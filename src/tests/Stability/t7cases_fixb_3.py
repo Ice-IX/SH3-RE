@@ -2066,3 +2066,62 @@ acase('CPageFinal::ResetAlpha (SH3A-06)', 'sh3exe', 0x00455f60, '?ResetAlpha@CPa
       lambda pair: (name_callees3(pair, 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', PF_SKIP), _pfa_hooks(True),
                     [_pfa(0x4e), _pfa(0x52), _pfa(0x55)])[2], _pfa_on,
       'Enabled=1: an end state past the title table gets the generic title', module=MOD)
+
+
+# --------------------------------------------------------------------------- Kernel: sObject::Load (A3-SIDE-13, KRN-05)
+KRN_HEAP = obj(30)       # (malloc: a bump allocator from obj(31); _msize answers 0x10)
+KRN_MALLOC = (b'\xa1' + P(KRN_HEAP) + b'\x8b\x4c\x24\x04\x83\xc1\x0f\x83\xe1\xf0\x01\x0d' + P(KRN_HEAP) + b'\xc3')
+
+
+def _sol_crt(on):
+    import emucheck
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        for n, v in (('malloc', KRN_MALLOC), ('_msize', b'\xb8\x10\x00\x00\x00\xc3')):
+            k = 'imp:%s!%s' % (dll, n)
+            if on:
+                emucheck.INTRINSICS[k] = v
+                emucheck.SILENT.add(k)
+            else:
+                emucheck.INTRINSICS.pop(k, None)
+                emucheck.SILENT.discard(k)
+
+
+def _sol(ncolors, nvert=4, colors=0):
+    """this obj(0) (geometry +0x28 -> obj(1): numVertices +0x28, numFaces +0x2c = 1, numMaterials +0x34, faceFlags
+    +0x58 -> obj(2) = [0], materials +0x5c = 0, vertexColors +0x64 = colors, flags +0xa5 = 0); the chunk obj(3): ids,
+    flags, position, rotation, one material obj(4), then ncolors colours 0x11223300 + i; malloc a bump allocator"""
+    chunk = (P(0x1234) + P(0x5678) + bytes(0x10) + b'\x00\x01' + bytes(12) + struct.pack('<3f', 0.5, 0.25, 0.125) + P(1) + P(obj(4)) + P(0) +
+             P(ncolors) + b''.join(P(0x00332211 + i) for i in range(ncolors)))
+    ov = {obj(0): bytes(0x100), obj(0) + 0x28: P(obj(1)), obj(1): bytes(0x28) + P(nvert) + P(1) + bytes(0x28) +
+          P(obj(2)) + P(0) + P(0) + P(colors) + bytes(0x50), obj(2): P(0), obj(3): chunk, obj(4): bytes(0x40),
+          KRN_HEAP: P(obj(31)), obj(31): bytes(0x100), obj(5): bytes(0x40)}
+    return regs(ecx=obj(0)), [obj(3), len(chunk)] + [0] * 10, ov
+
+
+def _sol_cols(r):
+    c = wint(r, obj(1) + 0x64) or 0
+    return [(wint(r, c + 4 * i) or 0) & 0xffffffff for i in range(4)]
+
+
+def _sol_then(t):
+    def run(pair, f):
+        try:
+            return t(pair, f)
+        finally:
+            _sol_crt(False)
+    return run
+
+
+acase('sObject::Load (A3-SIDE-13, KRN-05)', 'kernel', 0x10009600, '?Load@sObject@@UAEHPADH@Z', 'int',
+      ('A3-SIDE-13', 'KRN-05'),
+      lambda pair: (name_func(pair, 0x1000dac0, '?CreateStrips@sGeometry@@QAEPAEXZ'), _sol_crt(True),
+                    [_sol(4), _sol(4, 4, obj(5)), _sol(0)])[2],
+      _sol_then(trig([('a geometry chunk with 2 colours for 4 vertices and no colour array yet: the 2 colours, the '
+                        'other two opaque white, nothing read past the chunk (1.4b reads 4 from the chunk)',
+                        lambda: _sol(2), lambda r, o: returned(r) and
+                        _sol_cols(r) == [0xff223300, 0xff223300, 0xffffffff, 0xffffffff])]),
+                 ),
+      'Enabled=1: a short colour list fills only its colours, the rest of a new array opaque white', module=MOD,
+      follow=[(0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'), (0x1000a930, '?MatrixProduct@@YAXAAY122M00@Z'),
+              (None, '?InitTransform@@YAXAAUTransform3D@@_N1@Z'), (None, '?Init@Transform3D@@QAEX_N0@Z'),
+              (None, '?EngAlloc@@YAPAXIPBDH@Z')])
