@@ -1140,4 +1140,8 @@ CASES += [
     D('EffectManagers!CTimers::Update', 'effectmanagers', 0x100021c0, '?Update@CTimers@@UAEXM@Z', off=timers_off,
       follow=[(0x10001b10, TREE_INC_MF)]),
 ]
+CASES += [
+    # (case 1 calls a generated vtable entry 8: run_fn_dll's nop low pages)
+    D('SH3Controllers!Flag::Action', 'sh3controllers', 0x10007a60, '?Action@Flag@@UAEXM@Z'),
+]
 CASES += _simple()
