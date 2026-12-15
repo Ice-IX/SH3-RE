@@ -3232,3 +3232,57 @@ acase2('CPageBarracks::UpdateCrew (SH3A-60)', 'sh3exe', 0x00435b30, UCR_SYM, 'vo
        trig([('no player ship and none found (no damage controller): returns', _ucr(ship=False),
               lambda r, o: returned(r) and not o['outcome'].startswith('return'))]),
        'trigger: a boat without the damage controller', pops={obj(13) + 0x800: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateCompartment (SH3A-60)
+UCM_SYM = '?UpdateCompartment@CPageBarracks@@QAEXHPAMH0@Z'
+UCM_GETSEL = '?GetSelectionA@CSubTargeting@@QAEPAVCZonesProps@@XZ'
+
+
+def _ucm(sub=True, sel=True):
+    """UpdateCompartment(zone type 1, open obj(5) = 0.5, category 3, closed obj(6) = 0) on the page obj(0) (no damage
+    yet: the damage grows); g_pSubWeapon obj(9) or none; its GetSelectionA answers obj(20) (zone types +0x30 ->
+    obj(21), 0x44 each) or none; g_pGame's CGameInfo zero."""
+    from t7cases_fixb import _game
+    ov, data = _game({0: bytes(0x100), 0x1d9e00: bytes(0x100)})
+    ov.update({obj(0): bytes(0x400), obj(5): P(f32_(0.5)), obj(6): P(0), obj(20) + 0x30: P(obj(21)),
+               obj(21): bytes(0x100)})
+    ov[obj(22)] = P(obj(20) if sel else 0)
+    return (regs(ecx=obj(0)), [1, obj(5), 3, obj(6)] + [0] * 8, ov, {},
+            data + [(0x005546c4, '?g_pSubWeapon@@3PAUCSubTargeting@@A', P(obj(9) if sub else 0))])
+
+
+def _ucm_normal(pair):
+    name_func(pair, 0x004b4100, UCM_GETSEL)
+    name_func(pair, 0x005546c4, '?g_pSubWeapon@@3PAUCSubTargeting@@A')
+    name_func(pair, 0x00427bc0, '?RecoverCrew@CPageBarracks@@QAEXMH@Z')
+    _ucm_intr(True)
+    return [_ucm()]
+
+
+def _ucm_intr(on):
+    """GetSelectionA as silent code answering the dword at obj(22) (ours asks once more, for the fix's test)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[UCM_GETSEL] = b'\xa1' + P(obj(22)) + b'\xc3'
+        emucheck.SILENT.add(UCM_GETSEL)
+    else:
+        emucheck.INTRINSICS.pop(UCM_GETSEL, None)
+        emucheck.SILENT.discard(UCM_GETSEL)
+
+
+def _ucm_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _ucm(sub=False))
+        ro2, r2 = run2(pair, f, _ucm(sel=False))
+    finally:
+        _ucm_intr(False)
+    return [('a compartment hit with no targeting object (g_pSubWeapon none): returns (1.4b: %s)' % ro['outcome'],
+             returned(r) and not calls_to(r, 'RecoverCrew')),
+            ('a targeting object without a selection: returns (1.4b reads its zone types through none: %s)'
+             % ro2['outcome'], returned(r2) and not ro2['outcome'].startswith('return'))]
+
+
+acase2('CPageBarracks::UpdateCompartment', 'sh3exe', 0x0042a770, UCM_SYM, 'void', 'SH3A-60', _ucm_normal,
+       _ucm_trigger,
+       'trigger: no selection to read the zone types from')
