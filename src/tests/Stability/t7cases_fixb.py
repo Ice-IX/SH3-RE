@@ -2415,3 +2415,79 @@ CASES.append({'name': 'CContactsManager::UpdateContact', 'image': 'sh3exe', 'ova
               'pops': {obj(2) + 0x800: 0, obj(2) + 0x810: 4},
               'spec': "a sonar report halves the contact's range error once, when it is drawn, not on every report "
                       '(GAMEPLAY_FIXES.md FixContactRangeNoise)'})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CRadioMessageList::Update (FixRadioQueueSkip, MIS-31)
+RQ_MINUTES = 'imp:SimData.dll!?MinutesBetweenDates@@YAJJJJJ@Z'
+RQ_ADDMIN = 'imp:SimData.dll!?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z'
+RQ_RADIO_ON = '?AreRadioReportsOn@CRadioReports@@QAE_NXZ'
+RQ_MEMMOVE = ('imp:MSVCR71.dll!memmove', 'imp:msvcr71.dll!memmove')
+# AddMinutesToDateAndTime(date, time, minutes, &date, &time): the next play far in the future (no message due)
+RQ_ADDMIN_CODE = bytes.fromhex('8b442410c700ffffff7f8b442414c70000000000c3')
+# memmove(dst, src, n) for dst < src (erase moves the tail down): rep movsb
+RQ_MEMMOVE_CODE = bytes.fromhex('56578b7c240c8b7424108b4c2414fcf3a48b44240c5f5ec3')
+
+
+def _rq_names(pair):
+    import emucheck
+    name_func(pair, 0x00491980, RQ_RADIO_ON)
+    emucheck.INTRINSICS[RQ_ADDMIN] = RQ_ADDMIN_CODE
+    for k in RQ_MEMMOVE:
+        emucheck.INTRINSICS[k] = RQ_MEMMOVE_CODE
+        emucheck.SILENT.add(k)
+
+
+def _rq(days, date=100, time=12):
+    """this obj(0): m_msgs empty (size +0xc 0), m_nNext +0x14 0, m_played (data +0x1c = obj(1), size +0x20) holding
+    the messages obj(2 + i) with m_nDay +0x1c = days[i], m_nHour 12 (a day before the date: expired, MinutesBetweenDates
+    answers 100 > 5); radio reports off; Update(x, y, date, time)."""
+    ov = {obj(0): bytes(0x28), obj(0) + 0x1c: P(obj(1)) + P(len(days)) + P(8),
+          obj(1): b''.join(P(obj(2 + i)) for i in range(len(days))) + bytes(4 * (8 - len(days)))}
+    for i, d in enumerate(days):
+        m = bytearray(0x34)
+        m[0x1c:0x20] = P(d)
+        m[0x20:0x24] = P(12)
+        m[0x2c:0x30] = P(1)
+        ov[obj(2 + i)] = bytes(m)
+    data = [(0x0055408c, '?g_pRadioReports@@3PAVCRadioReports@@A', P(obj(12)))]
+    return regs(ecx=obj(0)), [0, 0, date, time] + [0] * 8, ov, {RQ_MINUTES: 100, RQ_RADIO_ON: 0}, data
+
+
+RQ_SETS = [(99, 99, 100), (99, 100, 99), (99, 99, 99), (100, 100), (99,), (100, 99, 99, 100), (101, 99, 99)]
+
+
+def _rq_off(pair):
+    _rq_names(pair)
+    return [_rq(s) for s in RQ_SETS]
+
+
+def _rq_on(pair, f):
+    out = []
+    _rq_names(pair)
+    for days in RQ_SETS:
+        rg, args, ov, rets, data = _rq(days)
+        pair.data = data
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixRadioQueueSkip'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+            pair.data = []
+        n = wint(r, obj(0) + 0x20)
+        n = len(days) if n is None else n
+        left = []
+        for i in range(n):
+            v = wint(r, obj(1) + 4 * i)
+            left.append(obj(2 + i) if v is None else v & 0xffffffff)
+        want = [obj(2 + i) for i, d in enumerate(days) if d >= 100]
+        out.append(('played queue with message days %s on day 100: every expired one removed in one pass, %d left '
+                    '(1.4b: the message after a removed one is skipped)' % (list(days), n),
+                    returned(r) and left == want))
+    return out
+
+
+CASES.append({'name': 'CRadioMessageList::Update', 'image': 'sh3exe', 'ova': 0x004c8e10,
+              'sym': '?Update@CRadioMessageList@@QAEXHHJJ@Z', 'ret': 'void', 'switches': ['FixRadioQueueSkip'],
+              'entry': 'MIS-31', 'off': _rq_off, 'on': _rq_on,
+              'spec': 'removing a message from the played queue checks the message moved into its place in the '
+                      'same pass (GAMEPLAY_FIXES.md FixRadioQueueSkip)'})
