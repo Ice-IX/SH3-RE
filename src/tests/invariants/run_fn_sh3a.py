@@ -318,7 +318,7 @@ def unify_names(pair):
     # named there: the same literal (`data/NavalAcademy/%s/...' at 0x5237c4)
     ob = pair.orig.image_bytes
     for nm, va in list(pair.new.by_name.items()):
-        if not nm.startswith('??_C@_0') or nm in pair.orig.by_name:
+        if not nm.startswith('??_C@_0'):
             continue
         nb = pair.new.image_bytes
         o = va - pair.new.lo
@@ -327,14 +327,13 @@ def unify_names(pair):
             continue
         lit = nb[o:e + 1]
         k = ob.find(lit)
-        if k < 0 or ob.find(lit, k + 1) >= 0 or (k and ob[k - 1] != 0):
-            continue
-        ova = pair.orig.lo + k
-        if pair.orig.pe.names.get(ova) or pair.orig.pe.is_code(ova):
-            continue
-        pair.orig.pe.add_name(ova, nm)
-        pair.orig.by_name[nm] = ova
-        n += 1
+        while k >= 0:      # (every copy that starts a string: the same text, compared by name)
+            ova = pair.orig.lo + k
+            if (not k or ob[k - 1] == 0 or ova % 4 == 0) and not pair.orig.pe.names.get(ova) and not pair.orig.pe.is_code(ova):
+                pair.orig.pe.add_name(ova, nm)
+                pair.orig.by_name.setdefault(nm, ova)
+                n += 1
+            k = ob.find(lit, k + 1)
     pair.orig._ident.clear()
     return n
 

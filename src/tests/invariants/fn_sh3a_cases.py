@@ -392,7 +392,24 @@ CASES = [
      'intrinsics': {'imp:msvcr71.dll!strtok': 'a1%s' '40' 'a3%s' '83f809' '7709' 'c1e004' '05%s' 'c3' '33c0' 'c3'
                     % (P(obj(3) + 0x400).hex(), P(obj(3) + 0x400).hex(), P(obj(3)).hex()),
                     'imp:msvcr71.dll!atoi': '8b442404' '8b00' '25ff010000' 'c3'}},
-    {'id': 'sh3!CLoadingPage::Start', 'sym': '?Start@CLoadingPage@@QAEXPAD@Z', 'max_insns': 400000},
+    {'id': 'sh3!CLoadingPage::Start', 'sym': '?Start@CLoadingPage@@QAEXPAD@Z',
+     # (cp::tycho::LoadingPathDefault returns the vanilla default: at the option's vanilla value it formats the same
+     #  six numbers into its own buffer, "59,690,250,690,550,690" for 1.4b's "59,690, 250,690, 550,690")
+     'intrinsics': {'?LoadingPathDefault@tycho@cp@@YAPBDPBD@Z': '8b442404c3'},
+     'names': [(0x554098, '?cls@?1??GetSoundMgrClass@@YAPAUsRuntimeClass@@XZ@4PAU2@A'),
+               (0x55409c, '??_B?1??GetSoundMgrClass@@YAPAUsRuntimeClass@@XZ@51')],
+     # fake objects with the pops of their methods: this (Message 3, Action 4, Show 13, ResetAlpha 23), its camera
+     # (+0x7058, SetActive 17), the loading notifier GetRuntimeClass returns (slot 3), the new map bitmap (EngAlloc:
+     # MoveTo 14; its bitmap array at +0x28: SetBitmap 0, nine arguments), the end zone (+0x2828: MoveTo 14) and
+     # the object at +0x7234 (slot 10, three arguments)
+     'gen': 'gen_chain', 'vtable': 1, 'vpops': {3: 12, 9: 4, 13: 12, 23: 0},
+     'this_bytes': [(0x2828, P(obj(5)).hex()), (0x7058, P(obj(6) + 0x400).hex()), (0x7234, P(obj(9)).hex())],
+     'rets': {'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(4), '??0MenuStaticBmp@@QAE@PAVMenuItem@@PBDI@Z': obj(4),
+              'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z': obj(8)},
+     'fixed': [(obj(4) + 0x28, P(obj(7) + 0x400))],
+     'vobjects': [(4, {14: 20}), (5, {14: 20}), (6, {17: 0}), (7, {0: 36}), (8, {3: 12}), (9, {10: 12})],
+     'code_pops': {**vpops(4, {14: 20}), **vpops(5, {14: 20}), **vpops(6, {17: 0}), **vpops(7, {0: 36}),
+                   **vpops(8, {3: 12}), **vpops(9, {10: 12})}},
     {'id': 'sh3!CLoadingPage::UpdateProgress', 'sym': '?UpdateProgress@CLoadingPage@@QAE_NXZ'},
     {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
     {'id': 'sh3!CManGunsTask::Update', 'sym': '?Update@CManGunsTask@@UAEXM@Z'},
