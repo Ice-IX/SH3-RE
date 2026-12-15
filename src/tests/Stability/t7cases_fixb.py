@@ -3791,3 +3791,89 @@ CASES.append({'name': 'CGameInfo::CheckShipsInRange', 'image': 'sh3exe', 'ova': 
               'follow': [(0x4b2e40, '?DistanceTo@sUnitContact@@QAEMPAVCEarthCoords@@@Z')],
               'spec': 'the danger test over the contacts uses the damage sums (*dmgA, *dmgB), not the always-set '
                       'pointers'})
+
+
+# --------------------------------------------------------------------------- StateMachine: CStateMachineClass::Process (MIS-46, the Process part)
+# this obj(0) (m_nID +4 = 7); the instance obj(1) (vtable obj(9): Reset slot 6; m_nID +4, m_pState +0x10, m_pNext
+# +0x14); its state obj(2) (m_transitions begin +0x10 / end +0x14 -> the array obj(3)); a transition (m_cond
+# +0xc: action index, args +0x10; m_actions +0x34 / +0x38; m_pTarget +0x40).  The conditions come from the class's
+# s_condActions_0 (data obj(10): one condition obj(11), vtable obj(12), Execute slot 4 an intrinsic driven by its
+# args block: 0 false, 1 true, 2 true after moving the transition vector to the array at block +4 / +8 and
+# overwriting the old slot (+0xc) with the decoy transition (+0x10), as a freed block's reuse would); the actions
+# from s_execActions_3 (data obj(15): obj(16), vtable obj(17), Execute slot 4 a compared stub).
+SM_COND_EXEC = 'indirect:0x%08x' % (obj(12) + 0x800 + 16 * 4)
+SM_ACT_EXEC = 'indirect:0x%08x' % (obj(17) + 0x800 + 16 * 4)
+
+
+def _sm_names(pair):
+    import emucheck
+    st = P(obj(2) + 0x10).hex()
+    emucheck.INTRINSICS[SM_COND_EXEC] = bytes.fromhex(
+        '8b442408' '8b08' '85c9' '7422' '83f902' '7518' '8b5004' '8915' + st + '8b5008' '8915' + P(obj(2) + 0x14).hex()
+        + '8b500c' '8b4810' '890a' 'b001' 'c20800' '32c0' 'c20800')
+    sym = '?Process@CStateMachineClass@SME@@UAE_NPAVCStateMachine@2@@Z'
+    nva = pair.new.by_name[sym]
+    f = (0x10002d40, None, nva, pair.new.extent(nva))
+    for nm, ova in (('FIXB_S_COND_ACTIONS', 0x10010d24), ('FIXB_S_EXEC_ACTIONS', 0x10010d34)):
+        if nm not in pair.new.by_name:
+            name_static(pair, nm, ova, f)
+    name_func(pair, 0x10002a30, '?FindAction@SME@@YAPAVCAction@1@PAUSActionCall@1@H@Z')
+
+
+def _sm_tr(i, mode, arg_tag, target, ctl=None):
+    """transition obj(0x20 + i): condition 0 with the args block obj(0x30 + i), one action call obj(0x40 + i)
+    (action 0, args arg_tag), the target."""
+    t = bytearray(0x48)
+    t[0xc:0x14] = P(0) + P(obj(0x30 + i))
+    t[0x34:0x3c] = P(obj(0x50 + i)) + P(obj(0x50 + i) + 4)
+    t[0x40:0x44] = P(target)
+    blk = P(mode) + (ctl or bytes(16))
+    return {obj(0x20 + i): bytes(t), obj(0x30 + i): blk, obj(0x40 + i): P(0) + P(arg_tag),
+            obj(0x50 + i): P(obj(0x40 + i))}
+
+
+def _sm(modes, same_id=True, realloc=False):
+    ov = {obj(0): P(0) + P(7), obj(1): P(obj(9)) + P(7 if same_id else 3) + bytes(8) + P(obj(2)) + P(0),
+          obj(2): bytes(0x10) + P(obj(3)) + P(obj(3) + 4 * len(modes)),
+          obj(3): b''.join(P(obj(0x20 + i)) for i in range(len(modes))), obj(10): P(obj(11)) + P(0),
+          obj(11): P(obj(12)), obj(15): P(obj(16)) + P(0), obj(16): P(obj(17))}
+    for i, m in enumerate(modes):
+        ctl = None
+        if m == 2:
+            # the vector moves to obj(4) (same transitions); the old slot i now holds the decoy obj(0x2f)
+            ctl = P(obj(4)) + P(obj(4) + 4 * len(modes)) + P(obj(3) + 4 * i) + P(obj(0x2f))
+        ov.update(_sm_tr(i, m, 0xa000 + i, obj(0x60 + i), ctl))
+    ov[obj(4)] = b''.join(P(obj(0x20 + i)) for i in range(len(modes)))
+    ov.update(_sm_tr(0xf, 0, 0xdead, obj(0x6f)))           # the decoy transition (its action args 0xdead)
+    ov.update(fake_vtable(obj(9), 8))
+    ov.update(fake_vtable(obj(12), 8))
+    ov.update(fake_vtable(obj(17), 8))
+    data = [(0x10010d24, 'FIXB_S_COND_ACTIONS', P(obj(10))), (0x10010d34, 'FIXB_S_EXEC_ACTIONS', P(obj(15)))]
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {}, data
+
+
+SM_NORMAL = [([0, 1],), ([1, 0],), ([0, 0, 0],), ([],), ([0, 1], False), ([0, 0, 1],)]
+
+
+def _sm_normal(pair):
+    _sm_names(pair)
+    return [_sm(*s) for s in SM_NORMAL]
+
+
+def _sm_acts(r):
+    return [c['args'][1] for c in r['calls'] if SM_ACT_EXEC in c['callee'] and len(c['args']) > 1]
+
+
+acase('CStateMachineClass::Process', 'statemachine', 0x10002d40,
+      '?Process@CStateMachineClass@SME@@UAE_NPAVCStateMachine@2@@Z', 'bool', 'MIS-46', _sm_normal,
+      _cleanup(trig([
+          ('the second transition\'s condition moves the transition vector (its old slot reused): the fired '
+           'transition\'s own action runs (args 0xa001), the state moves to its target',
+           _sm([0, 2]), lambda r, o: returned(r) and _sm_acts(r) == [0xa001] and wint(r, obj(1) + 0x10) == obj(0x61)
+           and _sm_acts(o) != [0xa001]),
+          ('the first condition moves it: its own action (0xa000), not the decoy\'s', _sm([2, 1]),
+           lambda r, o: returned(r) and _sm_acts(r) == [0xa000] and wint(r, obj(1) + 0x10) == obj(0x60))]),
+          [SM_COND_EXEC]),
+      'MIS-46 (Process): when the firing condition reallocated the state\'s transition vector, the transition read '
+      'before the condition ran supplies the actions (1.4b re-reads the freed slot); otherwise 1.4b\'s',
+      pops={obj(9) + 0x800 + 16 * 6: 0, obj(17) + 0x800 + 16 * 4: 8})
