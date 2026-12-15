@@ -1139,7 +1139,65 @@ def _setspeed_trigger(pair, f):
         emucheck.RET_OF.pop(FIND_BY_NAME, None)
 
 
+GET_TILE = '?GetTile@CTerrainTiles@@QAEPAUCTerrainTile@@HH@Z'
+
+
+def _sample(tile_found):
+    """CTerrainTiles::GetSample(lon, lat, x, y): GetTile (a stub) answers the tile (data +0x18) or 0; m_sizeX +0x10;
+    the height table s_heights is the image's."""
+    this, tile, data = obj(0), obj(1), obj(2)
+    ov = {this + 0x10: P(4), tile + 0x18: P(data), data: bytes(range(16))}
+    return this, [1, 2, 3, 2] + [0] * 8, ov, {GET_TILE: tile if tile_found else 0}
+
+
+def _sample_trigger(pair, f):
+    import emucheck
+    this, args, ov, rets = _sample(False)
+    emucheck.RET_OF.update(rets)
+    try:
+        return a_trigger([('no tile for (lon, lat): the sea-floor height -16, no NULL read', regs(ecx=this), args, ov,
+                           lambda rn, ro: returned(rn) and st0(rn) == -16.0)])(pair, f)
+    finally:
+        emucheck.RET_OF.pop(GET_TILE, None)
+
+
+SUBW_ORIG, SUBW_SYM = 0x5546c4, '?g_pSubWeapon@@3PAUCSubTargeting@@A'
+
+
+def _station(sub):
+    """SoundCmd::IsStationActive(station): g_pSubWeapon (CSubTargeting: +4 the selection, whose +4 is the boat;
+    the boat's parts +0x4A0, a part: running +0x3C, current / wanted +0xB4 / +0xB8)."""
+    st, sel, boat, part = obj(1), obj(2), obj(3), obj(4)
+    ov = {st + 4: P(sel), sel + 4: P(boat), boat + 0x4a0: P(part) + P(0), part + 0x3c: b'\x01',
+          part + 0xb4: fbytes(1.0, 2.0)}
+    return [(SUBW_ORIG, SUBW_SYM, P(st if sub else 0))], ov
+
+
+def _station_cases(sub, stations=(0, 1)):
+    data, ov = _station(sub)
+    return [(regs(ecx=obj(0)), [k] + [0] * 11, ov, {}, data) for k in stations]
+
+
+def _station_trigger(pair, f):
+    data, ov = _station(False)
+    pair.data = data
+    try:
+        return a_trigger([('no CSubTargeting yet (g_pSubWeapon NULL): false', regs(ecx=obj(0)), [0] * 12, ov,
+                           lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0)])(pair, f)
+    finally:
+        pair.data = ()
+
+
 CASES_A = [
+    {'name': 'CTerrainTiles::GetSample', 'image': 'sh3exe', 'ova': 0x00508170,
+     'sym': '?GetSample@CTerrainTiles@@UAEMHHHH@Z', 'ret': 'float', 'switches': [], 'fixes': ['SIM-203'],
+     'entry': 'SIM-203', 'off': lambda: [(regs(ecx=_sample(True)[0]),) + _sample(True)[1:]],
+     'trigger': _sample_trigger, 'fix_spec': 'trigger: a sample of a missing tile gives -16 (the sea floor)'},
+    {'name': 'SoundCmd::IsStationActive', 'image': 'sh3exe', 'ova': 0x00514640,
+     'sym': '?IsStationActive@SoundCmd@@QAE_NH@Z', 'ret': 'bool', 'switches': [], 'fixes': ['UI-26'],
+     'entry': 'UI-26', 'follow': [(0x004b4110, '?GetSelectionB@CSubTargeting@@QAEPAXXZ')],
+     'off': lambda: _station_cases(True), 'trigger': _station_trigger,
+     'fix_spec': 'trigger: no CSubTargeting (g_pSubWeapon NULL) gives false'},
     {'name': 'AnimationControl::SetSpeed', 'image': 'anim', 'ova': 0x10001330,
      'sym': '?SetSpeed@AnimationControl@@UAE_NPADM@Z', 'ret': 'bool', 'switches': [], 'fixes': ['COL-84'],
      'own_reads': [(obj(0) + 0x1c, obj(0) + 0x20)],     # (1.4b's test reads the controller's name, ours animName)
