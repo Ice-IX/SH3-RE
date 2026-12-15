@@ -2316,3 +2316,48 @@ acase('CStateMachineClass::Load', 'statemachine', 0x10002030, '?Load@CStateMachi
                   o['outcome'] != 'return')]), lambda: _sml_on(0)),
       'trigger: a state index that was not read or is out of range names no state', module=MOD,
       pops={obj(2) + 0x800 + 16 * 2: 8, obj(6) + 0x800 + 16 * 2: 4}, own_reads=[(obj(0) + 0x14, obj(0) + 0x18)])
+
+
+# --------------------------------------------------------------------------- MIS-32 / MIS-15: an air base's crew rating, an air base of no platform
+AIRSTRIKE = (0x00554c48, '?g_AirStrike@@3UCAirStrikeSettings@@A')     # m_dMaxRange +0, crew modifiers +8 (5 floats)
+GETAIR_LAND = 'imp:SimData.dll!?GetAirGroup@CLand@@QAEPAVCAirGroup@@J@Z'
+GETAIR_SEA = 'imp:SimData.dll!?GetAirGroup@CSea@@QAEPAVCAirGroup@@J@Z'
+
+
+def _airb(rating, plat):
+    """UpdateAirStrikes as _air with one air base (type 406, side 0, crew rating +0x98) in range (g_AirStrike's
+    m_dMaxRange 1e9; crew modifiers 0.5 .. 2.5, then 9.0 past them); FindPlatform answers obj(10) or none, its air
+    group none (the base loop ends there)."""
+    rg, args, ov, rets, data = _air(0, 0x196)
+    ov[obj(4) + 0x98] = P(rating & M)
+    ov[obj(1) + 0x7e8] = P(obj(9))
+    rets.update({FINDPLAT: obj(10) if plat else 0, GETAIR_LAND: 0, GETAIR_SEA: 0})
+    st = struct.pack('<d', 1e9) + b''.join(f32_(0.5 * (k + 1)).to_bytes(4, 'little') for k in range(5)) + \
+        f32_(9.0).to_bytes(4, 'little') * 8
+    return rg, args, ov, rets, data + [AIRSTRIKE + (st,)]
+
+
+def _crew_read(r, base, rating):
+    return any(k[0] == base + 8 + 4 * rating for k in r['reads'])
+
+
+_airb_va = []
+
+
+def _airb_n(pair):
+    _air_n(pair)
+    _airb_va[:] = ours(pair, AIRSTRIKE[1])
+    return [_airb(k, 1) for k in (0, 2, 4)]
+
+
+acase('CMisUnitsConfig::UpdateAirStrikes (air base)', 'sh3exe', 0x004bf4d0, '?UpdateAirStrikes@CMisUnitsConfig@@QAEXXZ',
+      'void', ('MIS-32', 'MIS-15'), _airb_n,
+      then(trig([('an air base of crew rating %d: the modifier of rating %d (1.4b read past the five)' % (k, c),
+                  _airb(k, 1), lambda r, o, k=k, c=c: returned(r) and _crew_read(r, _airb_va[0], c) and
+                  not _crew_read(r, _airb_va[0], k) and _crew_read(o, AIRSTRIKE[0], k)) for k, c in ((7, 4), (-3, 0))] +
+                [('an air base whose class has no platform: skipped (1.4b asked the null platform for its air group)',
+                  _airb(2, 0), lambda r, o: returned(r) and not calls_to(r, 'GetAirGroup') and
+                  calls_to(o, 'GetAirGroup'))]),
+           lambda: _quiet_alloc(False)),
+      'trigger: the crew rating is clamped to the five modifiers; a base without a platform is skipped', module=MOD,
+      follow=[(0x004bc3c0, TVEC_UNIT)], own_reads=[(obj(4) + 0x5c, obj(4) + 0x60)])
