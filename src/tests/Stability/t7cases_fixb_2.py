@@ -970,3 +970,58 @@ for _ova, _cls in ((0x004ab710, 'CMapRuler'), (0x004abb80, 'CMapRange')):
            (lambda o, c: lambda pair: (name_callees(pair, o, '?Draw@%s@@UAEXPAUsCamera@@MMPAM1M_N@Z' % c),
                                        [_mtdraw(0), _mtdraw(2), _mtdraw(4), _mtdraw(2, 1)])[1])(_ova, _cls),
            _mtdraw_trigger, 'trigger: Draw stops before an unpaired last point')
+
+
+# --------------------------------------------------------------------------- MessageNet: CIDManager::ReleaseID (GA-10)
+def _relid(idn, world=0, nxt=0xfffe, last=0xffff, n=8):
+    """CIDManager obj(0): m_firstFree +8 -> obj(6), m_lastFree +0x18 -> obj(7) (u16 per world), m_tables +0x2c /
+    +0x30 (one world: obj(2), the table: data +4 = obj(3), end +8; entries of 8 bytes: next u16 +0, obj +4),
+    m_worlds +0x44 -> obj(4) (8 bytes a world: empty +0, count +4); entry 2's next = nxt."""
+    ent = b''.join(P(nxt if i == 2 else 0xfffe) + P(obj(9)) for i in range(n))
+    ov = {obj(0) + 8: P(obj(6)), obj(0) + 0x18: P(obj(7)), obj(0) + 0x2c: P(obj(1)) + P(obj(1) + 4),
+          obj(0) + 0x44: P(obj(4)), obj(1): P(obj(2)), obj(2) + 4: P(obj(3)) + P(obj(3) + 8 * n), obj(3): ent,
+          obj(4): P(0) + P(5), obj(6): struct.pack('<H', 0xffff), obj(7): struct.pack('<H', last)}
+    return regs(ecx=obj(0)), [idn | world << 16] + [0] * 11, ov
+
+
+def _no_mgr_writes(r):
+    return not any(obj(0) <= a < obj(10) for a in r['writes'])
+
+
+acase2('CIDManager::ReleaseID', 'messagenet', 0x10001df0, '?ReleaseID@CIDManager@MsgNet@@UAEXUSIDNet@2@@Z', 'void',
+       'GA-10', lambda: [_relid(2), _relid(2, last=5), _relid(0xffff), _relid(2, 0xff)],
+       trig([('an id released a second time (its entry already free): nothing changed (1.4b: linked into the free '
+              'list again, the world count decremented again)', _relid(2, nxt=0xffff, last=2),
+              lambda r, o: returned(r) and _no_mgr_writes(r) and not _no_mgr_writes(o)),
+             ('an id past the world\'s table: nothing written', _relid(9),
+              lambda r, o: returned(r) and _no_mgr_writes(r) and not _no_mgr_writes(o)),
+             ('a world past the tables: nothing read or written there', _relid(2, 3),
+              lambda r, o: returned(r) and _no_mgr_writes(r))]),
+       'trigger: ReleaseID changes nothing for an id that is not in use',
+       own_reads=[(obj(0) + 0x30, obj(0) + 0x34), (obj(2) + 8, obj(2) + 12), (obj(3), obj(3) + 0x40)])     # (the
+#        fix's bounds and in-use tests)
+
+
+def _nsync(nil=0, editing=0, idv=7, mach=0):
+    """CPageNetSync obj(0): vtable obj(1) (Show slot 13), m_editing +0x115, m_id +0x116 (id 7, machine 0); the
+    default ID manager obj(2) (vtable obj(3): ReleaseID slot 0, SetCrtWorld slot 5 answers 0); IsNil answers nil."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x115: bytes([editing]) + struct.pack('<HB', idv, mach), obj(2): P(obj(3))}
+    for v in (1, 3):
+        ov.update(fake_vtable(obj(v), 16))
+    return (regs(ecx=obj(0)), [0] * 12, ov,
+            {'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ': obj(2),
+             'imp:MessageNet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ': obj(2),
+             'imp:messagenet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ': nil,
+             'imp:MessageNet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ': nil, slot(obj(3), 5): 0})
+
+
+acase2('CPageNetSync::Refresh', 'sh3exe', 0x00485420, '?Refresh@CPageNetSync@@UAEXXZ', 'void', 'GA-10',
+       lambda pair: (name_callees(pair, 0x00485420, '?Refresh@CPageNetSync@@UAEXXZ'),
+                     [_nsync(1), _nsync(0, 0, 0xffff, 0xff)])[1],     # (released: the fix's store, the nil
+#                     value again, is the trigger's)
+       trig([('the sync ID is released: it is set nil after the release, so a second Refresh does not release it '
+              'again (1.4b: kept)', _nsync(),
+              lambda r, o: returned(r) and len(calls_to(r, slot(obj(3), 0))) == 1 and
+              written(r, obj(0) + 0x116, 3) == b'\xff\xff\xff' and written(o, obj(0) + 0x116, 3) is None)]),
+       'trigger: Refresh clears the ID it released', own_reads=[(obj(0) + 0x116, obj(0) + 0x119)],
+       pops={obj(1) + 0x800 + 16 * 13: 12, obj(3) + 0x800: 4, obj(3) + 0x800 + 16 * 5: 4})
