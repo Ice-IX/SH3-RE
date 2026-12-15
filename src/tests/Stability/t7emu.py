@@ -160,6 +160,13 @@ class Pair:
                 emucheck.FOLLOW_RANGES.setdefault(self.orig.label, []).append((ova, self.orig.extent(ova)))
             emucheck.FOLLOW_RANGES.setdefault(self.new.label, []).append((nva, self.new.extent(nva)))
 
+    def follow_code(self, ranges):
+        """Code a case writes into its objects (e.g. a fake IsKindOf) runs for real on both sides: [(lo, hi)].
+        (After follow(), which clears the list.)"""
+        for lo, hi in ranges:
+            for side in (self.orig, self.new):
+                emucheck.FOLLOW_RANGES.setdefault(side.label, []).append((lo, hi))
+
     data = ()       # [(original address, our symbol, bytes)]: image data both sides start with (set per run)
 
     def _patch(self, side, buf):
@@ -207,8 +214,11 @@ class Pair:
         """Our image's writable data sections (zero reads there by our side only: see off_check's own_zero_reads)."""
         return [(va, va + vsize) for name, va, vsize, ch, rawp, rawn in self.new.pe.sections if ch & 0x80000000]
 
-    def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False, enabled=False):
-        """cases: [(regs, args, overlays)]; returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
+    def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False, enabled=False,
+                  own_reads=()):
+        """cases: [(regs, args, overlays)]; own_reads: [(lo, hi)] address ranges whose reads by our side only are
+        not compared (members only our class has, and the operands of a switch's test that short-circuits before
+        the switch); returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
         out = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'reached': {s: 0 for s in switches},
                'examples': []}
         emucheck.STAB_OFF = True
@@ -232,6 +242,8 @@ class Pair:
                     out['reached'][s] += 1
             sv = set(self.enabled_vars).union(*self.switch_vars.values()) if self.switch_vars else set(self.enabled_vars)
             for k in [k for k in rb['reads'] if k[0] in sv]:    # the switch tests themselves (teeth: nonzero)
+                del rb['reads'][k]
+            for k in [k for k in rb['reads'] if k not in ra['reads'] and any(lo <= k[0] < hi for lo, hi in own_reads)]:
                 del rb['reads'][k]
             diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
             if diffs:

@@ -76,12 +76,12 @@ def run_case(pair, c):
     pair.opts['pops'] = dict(c.get('pops', {}))
     off = c['off']
     cases = off(pair) if off.__code__.co_argcount else off()
-    r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')))
+    r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()))
     ok = r['different'] == 0 and r['equal'] > 0
     res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
     if c['switches']:
-        t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
+        t = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
                            teeth=True)
         res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
                     t['different'] > 0, ''))
@@ -91,7 +91,7 @@ def run_case(pair, c):
         # category A: with Enabled=1 (the fixes on, the switches off) normal inputs still give 1.4b's results
         normal = c.get('normal') or off
         ncases = normal(pair) if normal.__code__.co_argcount else normal()
-        e = pair.off_check(f, c['ret'], ncases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
+        e = pair.off_check(f, c['ret'], ncases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
                            enabled=True)
         res.append(('Enabled=1, normal inputs = 1.4b (%s): %d cases, %d equal, %d different' % (
             ', '.join(c['fixes']), len(ncases), e['equal'], e['different']),

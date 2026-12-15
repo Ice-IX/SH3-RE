@@ -575,6 +575,131 @@ def tip_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- CameraBehavior.dll
+def _sway(init, pending, mech):
+    """CMechShocksPendulum::Action(dt): m_bInit +0x74, m_pMech +0x78, m_vLocal +0x90, target +0x2C (local.t at
+    +0x5C); GD-08's m_bConvPending is a member of our class only (+0xF8 in our VC7.1 build)."""
+    this, tgt = obj(0), obj(1)
+    ov = {this + 0x2c: P(tgt), this + 0x74: bytes([init]), this + 0x78: P(obj(2) if mech else 0),
+          this + 0x90: fbytes(1.0, 2.0, 3.0), tgt + 0x5c: fbytes(4.0, 5.0, 6.0), this + 0x9c: bytes(0x64)}
+    ov[this + 0xf8] = bytes([pending])
+    return this, ov
+
+
+SWAY_SETS = [(1, 0, 1), (1, 1, 1), (1, 1, 0)]
+SWAY_OWN = [(obj(0) + 0x74, obj(0) + 0x7c), (obj(0) + 0x9c, obj(0) + 0x100)]
+
+
+def sway_off():
+    return [(regs(ecx=_sway(*s)[0]), [f32_(0.05)] + [0] * 11, _sway(*s)[1]) for s in SWAY_SETS]
+
+
+def sway_on(pair, f):
+    out = []
+    for init, pending, mech in SWAY_SETS:
+        this, ov = _sway(init, pending, mech)
+        r = pair.run_new(f, regs(ecx=this), [f32_(0.05)] + [0] * 11, ov, ['FixInteriorSwayInit'], True)
+        inits = sum(1 for c in r['calls'] if any('Init@CElasticPendulum' in n or 'Init@CMechPendulum' in n
+                                                 for n in c['callee']))
+        want = 1 if pending and mech else 0
+        out.append(('m_bInit %d, conversion pending %d, mechanical controller %s: Init retried %d time(s)' % (
+            init, pending, 'yes' if mech else 'no', want), r['outcome'] == 'return' and inits == want))
+    return out
+
+
+# A fake IsKindOf(id) (thiscall, ret 4) that runs for real: true for the ids of the 0-terminated list at `ids`.
+def iskindof_code(ids):
+    return (bytes.fromhex('8b542404b8') + P(ids) + bytes.fromhex('8b0885c974093bca740a83c004ebf1') +
+            bytes.fromhex('33c0c20400b801000000c20400'))
+
+
+def fake_object(at, ids):
+    """A controller at `at` with a vtable at at+0x100: slot 2 (IsKindOf) is iskindof_code (at+0x700, the ids at
+    at+0x780), the other slots stubs (fake_vtable).  Returns (overlays, the code range to follow)."""
+    vt = at + 0x100
+    ov = dict(fake_vtable(vt))
+    ov[vt] = ov[vt][:8] + P(at + 0x700) + ov[vt][12:]
+    ov[at] = P(vt)
+    ov[at + 0x700] = iskindof_code(at + 0x780)
+    ov[at + 0x780] = b''.join(P(i) for i in ids) + P(0)
+    return ov, (at + 0x700, at + 0x740)
+
+
+# --------------------------------------------------------------------------- EffectManagers.dll
+PARTICLES_ID, TEXCHANGER_ID = 0xb056fa34, 0x714ca7a1
+CHANGE_PARENT = 'ChangeParent@sObject'
+
+
+def _fx(mode, ctls, rctls):
+    """InteriorEffectsManager::PlayEffect(obj, mode): obj (parent +0x2C set, no child +0x30 / sibling +0x34), its
+    controllers (+0x24) and render controllers (+0xA0), each a fake_object with the class ids given."""
+    this, o = obj(0), obj(1)
+    ov = {this: P(obj(2)), o + 0x1c: P(obj(3)), obj(3): b'fx\0', o + 0x24: bytes(4), o + 0x2c: P(obj(4)),
+          o + 0x30: bytes(8), o + 0xa0: bytes(4)}
+    ov.update(fake_vtable(obj(2)))
+    code = []
+    for head, lst, base in ((0x24, ctls, 0x10), (0xa0, rctls, 0x20)):
+        prev = o + head
+        for k, ids in enumerate(lst):
+            at = obj(base + k)
+            c_ov, rng = fake_object(at, ids)
+            ov.update(c_ov)
+            ov[at + 4] = bytes(4)            # next
+            ov[at + 0x8d] = bytes(1)
+            ov[at + 0x242] = bytes(1)
+            ov[prev if prev == o + head else prev + 4] = P(at)
+            prev = at
+            code.append(rng)
+    return this, o, ov, code
+
+
+FX_SETS = [  # (mode, controllers' class ids, render controllers' class ids)
+    (0, [[TEXCHANGER_ID], []], [[PARTICLES_ID]]),
+    (0, [[TEXCHANGER_ID]], [[PARTICLES_ID]]),
+    (0, [[]], [[PARTICLES_ID], [TEXCHANGER_ID]]),
+    (1, [[TEXCHANGER_ID], []], [[TEXCHANGER_ID]]),
+    (2, [[0x17], []], [[PARTICLES_ID]]),
+]
+
+
+def _fx_pops(pair):
+    pops = pair.opts['pops']
+    for at in [obj(0x10 + k) for k in range(4)] + [obj(0x20 + k) for k in range(4)] + [obj(2) - 0x100]:
+        vt = at + 0x100
+        for i, n in ((11, 0), (12, 0), (14, 8), (15, 8)):     # Reset, Stop, PlayEffect, Enable(on, loop)
+            pops[vt + 0x800 + 16 * i] = n
+
+
+def fx_off(pair):
+    _fx_pops(pair)
+    out = []
+    for mode, ctls, rctls in FX_SETS:
+        this, o, ov, code = _fx(mode, ctls, rctls)
+        pair.follow_code(code)
+        out.append((regs(ecx=this), [o, mode] + [0] * 10, ov))
+    return out
+
+
+def fx_on(pair, f):
+    _fx_pops(pair)
+    out = []
+    for mode, ctls, rctls in FX_SETS:
+        this, o, ov, code = _fx(mode, ctls, rctls)
+        pair.follow_code(code)
+        r = pair.run_new(f, regs(ecx=this), [o, mode] + [0] * 10, ov, ['FixInteriorTextureEffects'], True)
+        changer = any(TEXCHANGER_ID in ids for ids in ctls + rctls)
+        moved = any(any(CHANGE_PARENT in n for n in c['callee']) for c in r['calls'])
+        # each render-list texture changer is reset (mode 0) / stopped (1, 2): slot 11 / 12 of its vtable
+        want_slot = 11 if mode == 0 else 12
+        rc = [obj(0x20 + k) for k, ids in enumerate(rctls) if TEXCHANGER_ID in ids]
+        hit = all(any(slot(at + 0x100, want_slot) in c['callee'] for c in r['calls']) for at in rc)
+        out.append(('mode %d, controllers %s / render %s: %s, render-list changers %s' % (
+            mode, ctls, rctls, 'moved to the root\'s parent' if mode == 0 and changer else 'not moved',
+            'reset' if mode == 0 else 'stopped'),
+            r['outcome'] == 'return' and moved == (mode == 0 and changer) and hit))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -632,6 +757,15 @@ CASES = [
     {'name': 'MenuLabel::GetTipAlpha', 'image': 'sh3exe', 'ova': 0x004ce1c0, 'sym': '?GetTipAlpha@MenuLabel@@QAEMXZ',
      'ret': 'float', 'switches': ['FixToolTipFadeIn'], 'entry': 'A3-G2-22', 'off': tip_off, 'on': tip_on,
      'spec': 'the fade-in runs 0..1 over the fade time after the delay'},
+    {'name': 'CMechShocksPendulum::Action', 'image': 'camerabehavior', 'ova': 0x1000a280,
+     'sym': '?Action@CMechShocksPendulum@@UAEXM@Z', 'ret': 'void', 'switches': ['FixInteriorSwayInit'],
+     'entry': 'GD-08', 'off': sway_off, 'on': sway_on, 'own_reads': SWAY_OWN,
+     'partial': 'the first-Init path (m_bInit 0: FindCtl, the collision manager) not emulated',
+     'spec': 'while the conversion is pending and the controller lives, Init is retried each frame'},
+    {'name': 'InteriorEffectsManager::PlayEffect', 'image': 'effectmanagers', 'ova': 0x10001b70,
+     'sym': '?PlayEffect@InteriorEffectsManager@@UAE_NPAUsObject@@H@Z', 'ret': 'bool',
+     'switches': ['FixInteriorTextureEffects'], 'entry': 'COL-91', 'off': fx_off, 'on': fx_on,
+     'spec': 'a texture changer found in either list moves the effect and is reset / stopped with it'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
