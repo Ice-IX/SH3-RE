@@ -265,8 +265,8 @@ MP3_FRAME = b'\x00\x11\xff\xfb\x90\x00' + bytes(40)
 CASES += [
     {'name': 'Mp3Stream::Fill', 'image': 'sound', 'ova': 0x10001060, 'sym': '?Fill@Mp3Stream@@QAEHXZ', 'ret': 'int',
      'switches': [], 'fixes': ['GE-15'], 'entry': 'GE-15',
-     'off': lambda: [_mp3(4, 46, MP3_FRAME, 100), _mp3(0, 0, b'', 0), _mp3(46, 46, MP3_FRAME, 7), _mp3(10, 46, MP3_FRAME, 0)],
-     'trigger': lambda pair, f: with_rets({'imp:msvcr71.dll!fread': 5}, lambda: a_trigger([
+     'off': lambda: _no_fread_intrinsic() or [_mp3(4, 46, MP3_FRAME, 100), _mp3(0, 0, b'', 0), _mp3(46, 46, MP3_FRAME, 7), _mp3(10, 46, MP3_FRAME, 0)],
+     'trigger': lambda pair, f: _no_fread_intrinsic() or with_rets({'imp:msvcr71.dll!fread': 5}, lambda: a_trigger([
          ('the position past the data (pos 50, len 46): the length becomes 0 + the read (5), no 4 GB memmove (1.4b: '
           'len - pos wraps)', *_mp3(50, 46, MP3_FRAME, 5)[:3],
           lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, obj(0) + 0x8008) == 0 and
@@ -274,8 +274,8 @@ CASES += [
      'fix_spec': 'trigger: Fill with the position past the data keeps nothing and reads anew'},
     {'name': 'Mp3Stream::Sync', 'image': 'sound', 'ova': 0x100010e0, 'sym': '?Sync@Mp3Stream@@QAEHPAI@Z', 'ret': 'int',
      'switches': [], 'fixes': ['GE-15'], 'entry': 'GE-15',
-     'off': lambda: [_mp3(0, 46, MP3_FRAME, 0), _mp3(1, 46, MP3_FRAME, 0), _mp3(3, 46, MP3_FRAME, 0)],
-     'trigger': lambda pair, f: with_rets({'imp:msvcr71.dll!fread': 0}, lambda: a_trigger([
+     'off': lambda: _no_fread_intrinsic() or [_mp3(0, 46, MP3_FRAME, 0), _mp3(1, 46, MP3_FRAME, 0), _mp3(3, 46, MP3_FRAME, 0)],
+     'trigger': lambda pair, f: _no_fread_intrinsic() or with_rets({'imp:msvcr71.dll!fread': 0}, lambda: a_trigger([
          ('2 valid bytes left and the file at its end (fread 0): 1 (end), no header read past the data',
           *_mp3(44, 46, MP3_FRAME, 0)[:3],
           lambda rn, ro: returned(rn) and rn['regs']['eax'] == 1 and written(rn, obj(2)) is None and
@@ -349,6 +349,15 @@ CASES += [
      'partial': 'gliReadTGA (the Caustics.cpp img->pixels test is COL-74\'s)',
      'fix_spec': 'trigger: a pixel block over 1 GB and failed colour-map / pixel allocations give NULL'},
 ]
+
+
+FREAD = 'imp:msvcr71.dll!fread'
+
+
+def _no_fread_intrinsic():
+    """(cAnswer::Load installs a scripted fread intrinsic: the cases scripting fread by RET_OF remove it.)"""
+    import emucheck
+    emucheck.INTRINSICS.pop(FREAD, None)
 
 
 # =========================================================================== Kernel.dll: sGeometry::Load (KRN-05, K-TMAP)
@@ -433,4 +442,223 @@ CASES += [
                 'cases sObject::Load and cEngAnswer::Answer)',
      'fix_spec': 'trigger: vertex / face counts past the chunk give 0; a vertex index past the vertices becomes 0; '
                  'TMAP set 0 is skipped; TMAP / NORM data past the chunk end the load'},
+]
+
+
+# =========================================================================== Kernel.dll: cEngAnswer::Answer (KRN-14, KRN-02, KRN-05, KRN-06)
+class Seq:
+    """A stub return value that changes call by call (emucheck packs RET_OF values with struct: __index__), for a
+    callee whose calls need different answers; reset() before each run."""
+    def __init__(self, *vals, cycle=False):
+        self.vals, self.i, self.cycle = vals, 0, cycle
+
+    def reset(self):
+        self.i = 0
+        return self
+
+    def __index__(self):
+        v = self.vals[self.i % len(self.vals) if self.cycle else min(self.i, len(self.vals) - 1)]
+        self.i += 1
+        return v
+
+
+FINDBYPID = '?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z'
+FINDBYID = '?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'     # (FindBypID is inlined: its FindByID call)
+NEWTEX = '?NewTexture@@YAPAUsTexture@@PAD0W4MatFlag@@W4TexFormat@@@Z'
+RC_GET = '?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+RC_CREATE = '?Create@sRuntimeClass@@SAPAUsRuntimeInstance@@PADPAPAU2@II@Z'
+ADDSECTOR = 'AddVisibleSectorID'
+
+
+def _ans(cmd, sub, chunk, pending=0, from_file=1):
+    """cEngAnswer::Answer(cmd, sub, size): data +0x2010, dataSize +0x2014, pendingTex +0x2230, fromFile +0x2234,
+    merging +0x2238, world +0x223C, root +0x2240, objectList / materialList / geometryList +0x2244 (each a pointer to
+    the list head: obj(6)).  new (EngAlloc, followed) gets malloc's obj(5), an instance whose vtable is the fake
+    obj(4) (Load [7]: 2 args)."""
+    this = obj(0)
+    ov = {this + 0x2010: P(obj(1) if chunk is not None else 0) + P(len(chunk or b'')),
+          this + 0x2230: P(pending) + P(from_file) + P(0) + P(obj(10)) + P(obj(10)) + P(obj(6)) * 3,
+          obj(6): P(obj(7)), obj(5): P(obj(4)) + bytes(0xc0), obj(9): bytes(0x40), obj(11) + 0x12: struct.pack('<H', 1002)}
+    if chunk:
+        ov[obj(1)] = chunk + bytes(16)
+    ov.update(fake_vtable(obj(4)))
+    return regs(ecx=this), args(cmd, sub, len(chunk or b'')), ov
+
+
+ANS_POPS = _upd({obj(4) + 0x800 + 16 * i: 4 for i in range(24)}, {obj(4) + 0x800 + 16 * 7: 8, obj(14) + 0x800 + 16 * 10: 28})
+ANS_RETS = {'??0sObject@@QAE@PAU0@PAUsGeometry@@PAPAUsRuntimeInstance@@@Z': obj(5),     # (a ctor answers this)
+            '??0sSectorAlignedBox@@QAE@PAUsObject@@PAUsGeometry@@PAPAUsRuntimeInstance@@@Z': obj(5),
+            FINDBYPID: obj(9), FINDBYID: 0, MALLOC: obj(5), MSIZE: 0x100, NEWTEX: obj(12), RC_GET: obj(11), RC_CREATE: obj(5)}
+
+
+def _obj_chunk(nmat, mats=b'', tail=b''):
+    """cmd 4: ID (8), parent ID (8: 0 = the root), geometry ID (8), then (2 bytes on) 40 bytes of flags / transform,
+    the material count and IDs (8 each), the vertex-colour count and colours, then the kind's own data."""
+    return P(0x11) + P(0x22) + bytes(8) + bytes(8) + bytes(2) + bytes(40 - 16) + P(nmat) + mats + tail
+
+
+def _box_tail(count, ids):
+    return P(0) + b'\x00' + fbytes(0, 0, 0, 1, 1, 1) + P(count) + b''.join(P(a) + P(b) for a, b in ids)
+
+
+MATS = P(0x61) + P(0x62) + P(0x63) + P(0x64)     # (found: obj(9); ID 0 or none would store &stdmat, an image address)
+ANS_OK = [_ans(4, 100, _obj_chunk(1, MATS[:8], P(0))), _ans(4, 100, _obj_chunk(2, MATS, P(0))),
+          _ans(4, 3, _obj_chunk(1, MATS[:8], _box_tail(2, [(1, 2), (3, 4)]))), _ans(0, 3, P(7)),
+          _ans(3, 0, P(1) * 8, pending=obj(8)), _ans(3, 0, P(1) * 8, pending=0)]
+
+
+def _found_by_id(nmat):
+    """FindByID along one run (FindBypID is followed on both sides; 1.4b inlines it at the material lookups),
+    repeated for each side: the object-exists test finds nothing, the geometry and the materials are found (obj(9))."""
+    return Seq(0, *[obj(9)] * (1 + nmat), cycle=True)
+
+
+WORLDID = [('fixa:worldID', 0x100680d0, 0x1006b120)]     # (Load.cpp's static worldID: the root sector's ID)
+
+
+def _ans_cases(pair):
+    name_statics(pair, WORLDID)
+    n = [1, 2, 1, 0, 0, 0]
+    return [c + (_upd(ANS_RETS, {FINDBYID: _found_by_id(k)}),) for c, k in zip(ANS_OK, n)]
+
+
+PD3D = (0x100775a0, '?pD3D@@3PAUIDirect3D9@@A')
+
+
+def _d3d_refusing():
+    """pD3D: a fake IDirect3D9 (vtable obj(14)) whose CheckDeviceFormat [10] (stdcall, 7 dwords) fails."""
+    ov = {obj(13): P(obj(14))}
+    ov.update(fake_vtable(obj(14)))
+    return [(PD3D[0], PD3D[1], P(obj(13)))], ov, {slot(obj(14), 10): 0x8876086a}
+
+
+def _ans_run(pair, f, case, rets, check, data=()):
+    """1.4b and ours (Enabled=1) on one input; Seq values restart for each side."""
+    rg, a, ov = case
+    seqs = [v for v in rets.values() if isinstance(v, Seq)]
+    out = {}
+    pair.data = data
+    try:
+        for side in ('orig', 'new'):
+            for s in seqs:
+                s.reset()
+            out[side] = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov) if side == 'orig' else
+                                  pair.run_new(f, rg, a, ov, (), True))
+    finally:
+        pair.data = ()
+    return check(out['new'], out['orig']), out['orig']['outcome']
+
+
+def _ans_trigger(pair, f):
+    name_statics(pair, WORLDID)
+    this = obj(0)
+    d3d_data, d3d_ov, d3d_rets = _d3d_refusing()
+    tex3 = _ans(3, 0, P(1) * 8, pending=obj(8))
+    tex3[2].update(d3d_ov)
+    tex3[2][this + 0x2220] = P(0) + P(0xc00) + P(0x51) + P(0x52)
+    items = [
+        ('an object chunk (cmd 4) arriving without data (an empty chunk): 0, nothing read through NULL',
+         _ans(4, 100, None), ANS_RETS,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not rn['calls']),
+        ('texture data (cmd 3) in the compressed format the device refuses (NewTexture 0): pendingTex cleared, no '
+         'refcount write through NULL', tex3, _upd(ANS_RETS, d3d_rets),
+         lambda rn, ro: returned(rn) and wint(rn, this + 0x2230) == 0 and not any(a < 0x10000 for a in rn['writes'])),
+        ('an object chunk with 0x10000000 material IDs in 0x4C bytes: 0, no material pointer written',
+         _ans(4, 100, _obj_chunk(0x10000000, bytes(8), P(0))), ANS_RETS,
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and no_writes(rn, obj(1), obj(1) + 0x1000)),
+        ('a sector box listing 1000 visible sectors with 2 in the chunk: the 2 and the two own IDs only',
+         _ans(4, 3, _obj_chunk(1, MATS[:8], _box_tail(1000, [(1, 2), (3, 4)]))), ANS_RETS,
+         lambda rn, ro: returned(rn) and len(calls_to(rn, ADDSECTOR)) == 4),
+        ('a sub-object controller (category 1002) whose class creation fails (Create 0): 0, no ID copied to NULL',
+         _ans(10, 9, P(0x31) + P(0x32) + P(0x41) + P(0x42) + b'\x00' + b'Unknown\0'),
+         _upd(ANS_RETS, {FINDBYID: Seq(obj(9), 0), RC_CREATE: 0}),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not any(a < 0x10000 for a in rn['writes']))]
+    out = []
+    for desc, case, rets, check in items:
+        ok, oo = _ans_run(pair, f, case, rets, check, d3d_data if case is tex3 else ())
+        out.append(('%s (1.4b: %s)' % (desc, oo), ok))
+    return out
+
+
+CASES += [
+    {'name': 'cEngAnswer::Answer', 'image': 'kernel', 'ova': 0x100078a0, 'sym': '?Answer@cEngAnswer@@UAEHHHH@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-14', 'KRN-02', 'KRN-05', 'KRN-06'], 'entry': 'KRN-14',
+     'follow': [(0x1000c5b0, ENGALLOC_IN), (None, NEWTEX), (0x10001790, FINDBYPID)], 'pops': ANS_POPS, 'off': _ans_cases, 'trigger': _ans_trigger,
+     'own_reads': [(obj(0) + 0x2010, obj(0) + 0x2014)],
+     'fix_spec': 'trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector '
+                 'IDs past the chunk are refused / not read; a failed controller creation returns 0'},
+]
+
+
+# =========================================================================== Kernel.dll: cAnswer::Load (KRN-14, the file side)
+FREAD_STATE = obj(15)     # [calls so far, the header's three dwords]
+
+
+def _fread_code():
+    """A cdecl fread(buf, size, n, f) for cAnswer::Load: the first call writes the header at FREAD_STATE + 4 and
+    returns 12, the second returns n (the chunk data read: its bytes are not written), later calls 0 (end of file)."""
+    x = struct.pack('<I', FREAD_STATE)
+    return (b'\xa1' + x + b'\xff\x05' + x +                       # mov eax, [X]; inc dword [X]
+            b'\x85\xc0\x75\x1b' +                                 # test eax, eax; jnz L1
+            b'\x8b\x4c\x24\x04' +                                 # mov ecx, [esp + 4]
+            b'\x8b\x15' + struct.pack('<I', FREAD_STATE + 4) + b'\x89\x11' +
+            b'\x8b\x15' + struct.pack('<I', FREAD_STATE + 8) + b'\x89\x51\x04' +
+            b'\xb8\x0c\x00\x00\x00\xc3' +                         # (the third dword below) mov eax, 12; ret
+            b'\x48\x75\x05' +                                     # L1: dec eax; jnz L2
+            b'\x8b\x44\x24\x0c\xc3' +                             # mov eax, [esp + 12]; ret
+            b'\x31\xc0\xc3')                                      # L2: xor eax, eax; ret
+
+
+def _fread_code_full():
+    """_fread_code with the header's third dword too (patched in: one more load / store before mov eax, 12)."""
+    c = _fread_code()
+    third = b'\x8b\x15' + struct.pack('<I', FREAD_STATE + 12) + b'\x89\x51\x08'
+    i = c.index(b'\xb8\x0c\x00\x00\x00\xc3')
+    c = c[:i] + third + c[i:]
+    return c.replace(b'\x85\xc0\x75\x1b', b'\x85\xc0\x75' + bytes([0x1b + len(third)]))
+
+
+def _cload(header, data=obj(3)):
+    """cAnswer::Load(file): fopen gives obj(2); CheckVersion ([2], 1 arg) a nonzero stub; Answer [1] (3 args)."""
+    import emucheck
+    emucheck.INTRINSICS[FREAD] = _fread_code_full()
+    this = obj(0)
+    ov = {this: P(obj(4)), this + 0x2010: P(data) + P(0x55), FREAD_STATE: P(0) + b''.join(P(h) for h in header),
+          obj(1): b'x.dat\0'}
+    ov.update(fake_vtable(obj(4)))
+    return regs(ecx=this), args(obj(1)), ov
+
+
+CLOAD_POPS = _upd({obj(4) + 0x800 + 16 * i: 4 for i in range(24)}, {obj(4) + 0x800 + 16 * 1: 12})
+CLOAD_RETS = {'imp:msvcr71.dll!fopen': obj(2), slot(obj(4), 2): 1}
+
+
+def _cload_off():
+    return [_cload((1, 2, 4)) + (CLOAD_RETS,), _cload((4, 100, 0x40)) + (CLOAD_RETS,),
+            _cload((1, 2, 4), data=0) + (CLOAD_RETS,), _cload((1, 2, 20000000)) + (CLOAD_RETS,)]
+
+
+def _cload_trigger(pair, f):
+    def answers(r):
+        return calls_to(r, 'indirect:0x%08x' % (obj(4) + 0x810))
+
+    def check(rn, ro):
+        names = [sorted(c['callee'])[0] for c in rn['calls']]
+        frees = [c['args'][0] for c in rn['calls'] if '??3@YAXPAX@Z' in c['callee']]
+        first_answer = names.index('indirect:0x%08x' % (obj(4) + 0x810)) if answers(rn) else -1
+        return (returned(rn) and len(answers(rn)) == 2 and frees == [obj(3)] and
+                names.index('??3@YAXPAX@Z') < first_answer and wint(rn, obj(0) + 0x2010) == 0)
+    return with_rets(CLOAD_RETS, lambda: a_trigger([
+        ('an empty chunk (begin: 0, 0, size 0) after a chunk\'s data: the old data freed and cleared before the '
+         'dispatch (1.4b: Answer sees the previous chunk\'s data, then frees it once at the end)', *_cload((0, 0, 0)),
+         check)])(pair, f))
+
+
+CASES += [
+    {'name': 'cAnswer::Load', 'image': 'kernel', 'ova': 0x10047270, 'sym': '?Load@cAnswer@@QAE_NPAD@Z', 'ret': 'bool',
+     'switches': [], 'fixes': ['KRN-14'], 'entry': 'KRN-14',
+     'follow': [(0x1000c5b0, '??2@YAPAXI@Z'), (None, ENGALLOC_IN)],     # (our plain new calls EngAlloc; 1.4b inlines it)
+     'pops': CLOAD_POPS,
+     'off': _cload_off, 'trigger': _cload_trigger,
+     'fix_spec': 'trigger: an empty chunk frees and clears the previous data before it is dispatched'},
 ]
