@@ -15,6 +15,8 @@ The programs (PROGRAMS below):
   fmt_colmsg   SH3Collisions.act's 8 damage messages (DamageMessages.cpp), the same round trip
   fmt_mission  SimData.dll's mission files (.mis: campaign layers, single / multiplayer missions, patrol patterns):
                CMission::Deserialize -> Serialize -> Deserialize -> Serialize on every shipped .mis, byte-identical
+  fmt_simdata  SimData.dll's unit database (DefSide, CargoDef, the platforms, the roster): the shipped data loaded,
+               saved, loaded and saved again into the run folder, every file byte-identical
   fmt_misnet   sh3.exe's 15 mission messages (MisNet.cpp; four of them are the instant save's), the same round trip
   fmt_msgstream  the message stream (MessageNet CNetStream: the body of every .sav / .isf chunk and network packet) and
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
@@ -72,6 +74,12 @@ PROGRAMS = {
                     ['FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp', 'MessageNet\\IDManager.cpp',
                      'MessageNet\\DefaultIDManager.cpp'],
                     'test_fmt_mission.cpp', dict(ENG), ['SimData', '..\\..\\lib\\include']),
+    'fmt_simdata': (['SimData\\' + t for t in ('SimData.cpp', 'Mission.cpp', 'MissionObjects.cpp', 'Units.cpp',
+                                                    'UnitNames.cpp', 'Sides.cpp', 'Platforms.cpp', 'RandomUnits.cpp',
+                                                    'Equipment.cpp', 'OrdnanceUnit.cpp', 'UnitsRoster.cpp')] +
+                    ['FileManager\\IniFile.cpp', 'FileManager\\CfgCrypt.cpp', 'MessageNet\\IDManager.cpp',
+                     'MessageNet\\DefaultIDManager.cpp'],
+                    'test_fmt_simdata.cpp', dict(ENG), ['SimData', '..\\..\\lib\\include']),
     'fmt_misnet': (['MessageNet\\Message.cpp', 'MessageNet\\MessageNet.cpp', 'MessageNet\\IDManager.cpp',
                     'MessageNet\\DefaultIDManager.cpp', 'Mission\\MisNet.cpp',
                     'SH3\\Pages\\PageBarracks.cpp', 'SH3\\Pages\\PageTorpedo.cpp', 'Mission\\MisContacts.cpp',
@@ -172,7 +180,7 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
         real = dict(vs2022.VS_IMPLICIT, **real)
     exe = os.path.join(out, name + '.exe')
     libs = ['msvcrt.lib', 'kernel32.lib', 'user32.lib', 'advapi32.lib', 'shlwapi.lib', 'ws2_32.lib']
-    cmd = [link_exe(), '/nologo', '/subsystem:console', '/nodefaultlib:msvcprt.lib', '/out:' + exe] + objs + libs
+    cmd = [link_exe(), '/nologo', '/subsystem:console', '/map', '/nodefaultlib:msvcprt.lib', '/out:' + exe] + objs + libs
     # every unresolved symbol not in `real`: a stand-in that names it and exits 2 (an engine call the test did not
     # expect); `real` ones: the test's stand-ins
     r = run(cmd, out)
