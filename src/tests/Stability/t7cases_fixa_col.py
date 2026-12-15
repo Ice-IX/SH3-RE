@@ -2058,3 +2058,55 @@ CASES += [
              lambda rn, ro: returned(rn) and wint(rn, 0x10021610) == 0 and wint(ro, 0x10020610) in (None, obj(7)))])(pair, f),
      'fix_spec': 'trigger: a terrain hit names no object'},
 ]
+
+
+# =========================================================================== EnvSim: VisualDamage::OnHit (COL-25, COL-26)
+def _vd(level=0.5, loaded=1, decal=True, verts=True, nfaces=0, faces=True, nmat=1, dirlen=1.0):
+    """VisualDamage::OnHit(hit obj(1) (m_vDir +0x24), level): this obj(0) (m_fMaxDamage +0x40 1, m_fMinDamage +0x44
+    0.1, m_bLoaded +0x9C, m_pDecal +0xA0 obj(2) (geometry +0x28 obj(3): numMaterials +0x34 nmat, vertices +0x38
+    obj(8)) or NULL); target +0x2C obj(4) (geometry +0x28 obj(5): numVertices 0, numFaces nfaces, vertices obj(6) or
+    NULL, faces +0x44 obj(7) or NULL).  EngAlloc: the bump allocator from obj(9)."""
+    from t7cases_fixa_gcd import ALLOC_CUR
+    ov = {obj(0) + 0x2c: P(obj(4)), obj(0) + 0x40: fbytes(1.0, 0.1), obj(0) + 0x9c: bytes([loaded, 0, 0, 0]),
+          obj(0) + 0xa0: P(obj(2) if decal else 0), obj(2) + 0x28: P(obj(3)), obj(3) + 0x34: P(nmat) + P(obj(8)),
+          obj(4) + 0x28: P(obj(5)), obj(5) + 0x28: P(0) + P(nfaces), obj(5) + 0x38: P(obj(6) if verts else 0),
+          obj(5) + 0x44: P(obj(7) if faces else 0), obj(1) + 0x24: fbytes(dirlen, 0, 0), ALLOC_CUR: P(obj(9))}
+    return regs(ecx=obj(0)), args(obj(1), f32_(level)), ov
+
+
+def _vd_on():
+    import emucheck
+    from t7cases_fixa_gcd import ENGALLOC, BUMP
+    emucheck.INTRINSICS[ENGALLOC] = BUMP
+
+
+def _vd_trig(pair, f):
+    _vd_on()
+    nalloc = lambda r: sum(1 for c in r['calls'] if 'EngAlloc' in sorted(c['callee'])[0])
+    try:
+        return trig([
+            ('COL-25: before the first Action (m_bLoaded 0, no decal object): false at once (1.4b goes on to '
+             'NULL->geometry of the decal)', *_vd(loaded=0, decal=False),
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and not rn['calls'] and faults(ro)),
+            ('COL-25: a mesh with faces but no face planes: false, the buffers freed (1.4b reads NULL planes)',
+             *_vd(nfaces=2, faces=False), lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and
+             called(rn, 'EngFree') and faults(ro)),
+            ('COL-26: a decal with 256 materials: no new decal, three Random32 draws kept (1.4b adds material 256, '
+             'whose byte index wraps)', *_vd(nmat=256), lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0
+             and [sorted(c['callee'])[0] for c in rn['calls']].count('imp:kernel.dll!?Random32@@YAIXZ') == 3 and
+             nalloc(rn) == 2 and (faults(ro) or nalloc(ro) > 2)),
+        ])(pair, f)
+    finally:
+        _bump_off()
+
+
+CASES += [
+    {'name': 'VisualDamage::OnHit', 'image': 'envsim', 'ova': 0x10012a20, 'sym': '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['COL-25', 'COL-26'], 'entry': 'COL-25',
+     'own_reads': [(obj(0) + 0x9c, obj(0) + 0xa4), (obj(2) + 0x28, obj(2) + 0x2c), (obj(4) + 0x28, obj(4) + 0x2c), (obj(0) + 0x2c, obj(0) + 0x30),
+                   (obj(5) + 0x28, obj(5) + 0x2c)],                                 # (the COL-25 tests: ours only)
+     'off': lambda: _vd_on() or [_vd(0.05), _vd(dirlen=0.01), _vd(verts=False)],
+     'trigger': _vd_trig,
+     'partial': 'a decal actually built (the mesh walk, the decal geometry grown) is not run',
+     'fix_spec': 'trigger: no decal object / no planes / 256 materials'},
+]
