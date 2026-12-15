@@ -13,13 +13,15 @@
 #define DRAWLIB_API __declspec(dllimport)
 #define DRAWLIB_INLINE(body) ;
 #endif
-// A drawable's constructor: the DLL defines it (DrawingObjects.cpp); sh3.exe's view has an in-class noinline body, as
-// sMaterial in Kernel.h (cl calls the import, then stores the client's own vtable; the scalar deleting destructors
-// are local to sh3.exe).
+// A drawable's constructor: the DLL defines it (DrawingObjects.cpp); sh3.exe's view has an in-class body that is only
+// the base call, so it must never be inlined: __declspec(noinline) makes cl call DrawLib's constructor (which
+// initialises the members: CDrawingLines' point list, the name, ...) and then store the client's own vtable (the
+// scalar deleting destructors are local to sh3.exe).  Inlined (VC7.1 without noinline, C7 step 6 to 2026-12-15),
+// the members stay garbage and the map's first Rectangle crashes.  VS2022 calls the import either way.
 #ifdef DRAWLIB_EXPORTS
 #define DRAWLIB_CTOR(decl, init) decl;
 #else
-#define DRAWLIB_CTOR(decl, init) decl init {}
+#define DRAWLIB_CTOR(decl, init) __declspec(noinline) decl init {}
 #endif
 
 #endif
