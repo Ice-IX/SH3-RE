@@ -1773,3 +1773,58 @@ acase('InitQualificationFlags', 'sh3exe', 0x0043ebb0, '?InitQualificationFlags@@
            [('a petty officer qualification 40: no flag written outside the record', _iqf(1, 4, 40),
              lambda r, o: returned(r) and _iqf_inside(r, _gcrew_va[0]) and not _iqf_inside(o, GCREW[0]))]),
       'trigger: a qualification outside 0..8 clears no flag', module=MOD)
+
+
+# --------------------------------------------------------------------------- GB-09: CPageNetLobby::Action without a net state
+GETRTCLASS = 'imp:Kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+
+
+def _nlobby(state, status=3):
+    """CPageNetLobby::Action(0.1) on obj(0) (m_state +0x8c 1, m_escPage +0xf0 7): the net state chain
+    GetRuntimeClass -> obj(1) (vtable obj(2), slot 5) -> obj(3) (vtable obj(4), slot 3) -> obj(5) (vtable obj(6), slot
+    15) = the state obj(7) (vtable obj(8): GetStatus slot 2 = status), or none (state 0); g_pGame obj(9)."""
+    ov = {obj(0) + 0x8c: P(1), obj(0) + 0xf0: P(7), obj(1): P(obj(2)), obj(3): P(obj(4)), obj(5): P(obj(6)),
+          obj(7): P(obj(8)), obj(9) + 0x108: P(obj(10)), obj(9) + 0x2a0: bytes(0x40)}
+    for v in (obj(2), obj(4), obj(6), obj(8)):
+        ov.update(fake_vtable(v, 20))
+    ov.update(fake_vtable(obj(11), 40))
+    ov[obj(10)] = P(obj(11))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {GETRTCLASS: obj(1), slot(obj(2), 5): obj(3),
+                                                          slot(obj(4), 3): obj(5), slot(obj(6), 15): obj(7) if state else 0,
+                                                          slot(obj(8), 2): status}, [G_PGAME + (P(obj(9)),)]
+
+
+acase('CPageNetLobby::Action', 'sh3exe', 0x00481550, '?Action@CPageNetLobby@@UAEXM@Z', 'void', 'GB-09',
+      lambda pair: (name_func(pair, 0x004d6460, '?Action@MenuPage@@UAEXM@Z'),
+                    name_func(pair, 0x004ceb80, '?Open@MenuPage@@QAEXIM@Z'), [_nlobby(1), _nlobby(1, 4)])[-1],
+      trig([('no net state: back to the escape page and return (1.4b called GetStatus through a null pointer)',
+             _nlobby(0), lambda r, o: returned(r) and len(calls_to(r, 'Open@MenuPage')) == 1 and
+             o['outcome'] != 'return')]),
+      'trigger: without a net state the lobby closes without using it', module=MOD,
+      follow=[(None, '?GetNetState@@YAPAUINetState@@XZ')],
+      pops={obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 15: 0,
+            obj(8) + 0x800 + 16 * 2: 0, obj(11) + 0x800 + 16 * 33: 0})
+
+
+# --------------------------------------------------------------------------- SH3B-50: no selectable player unit
+STL_GET = '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z'     # (CSubTypeList::Get, folded with it)
+
+
+def _smmsg(item):
+    """CPageSingleMission::Message(0xaaaa000e, 0x66000006, 0) on obj(0): m_units +0x282c obj(1) (m_sel +0x110 0),
+    the year text item m_2840 obj(2) (vtable obj(3) at +0x3c); CSubTypeList::Get answers obj(4) (year +0x10, type
+    +0xc) or none."""
+    ov = {obj(0) + 0x282c: P(obj(1)), obj(0) + 0x2840: P(obj(2)), obj(1) + 0x110: P(0), obj(2) + 0x3c: P(obj(3)),
+          obj(4) + 0xc: P(1) + P(1941)}
+    ov.update(fake_vtable(obj(3), 20))
+    return regs(ecx=obj(0)), [0xaaaa000e, 0x66000006, 0] + [0] * 9, ov, {STL_GET: obj(4) if item else 0}
+
+
+acase('CPageSingleMission::Message', 'sh3exe', 0x00454900, '?Message@CPageSingleMission@@UAEHHII@Z', 'int', 'SH3B-50',
+      lambda pair: (name_func(pair, 0x00471420, STL_GET), name_func(pair, 0x00440ba0, '?GetYearPeriod@@YAHHH@Z'),
+                    name_func(pair, 0x004ce840, '?Message@MenuGroup@@UAEHHII@Z'), [_smmsg(1)])[-1],
+      trig([('the unit list selection has no entry: no year text, the message passed on (1.4b read the entry '
+             'through a null pointer)', _smmsg(0), lambda r, o: returned(r) and
+             not calls_to(r, 'GetYearPeriod') and len(calls_to(r, 'Message@MenuGroup')) == 1 and
+             o['outcome'] != 'return')]),
+      'trigger: an empty unit selection skips the year text', module=MOD, pops={obj(3) + 0x800 + 16 * 2: 4})
