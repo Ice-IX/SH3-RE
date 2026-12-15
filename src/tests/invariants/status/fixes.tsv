@@ -236,7 +236,8 @@ MIS-68	reason		FIX_STATUS: "needs evidence (diagnostic where noted)": no fix in 
 MIS-69	open		Mission/MisContacts.cpp:979,981 sUnitContact::Serialize read: a failed/short ReadStr gives an empty name
 MIS-71	open		Mission/MisContacts.cpp HandleMessage: an existing own contact other than the received one is freed after g_pHighlighted / g_pSelectedContact / Selection_OnCont
 MIS-74	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-MIS-76	open		partly fixed; Mission/MisTDC.cpp:551 SelectTube returns false when no selected tube is inside the count; :559 SetTubeMask keeps the selection for a mask without a bit below t
+MIS-76	differential	src/tests/Stability/t7cases.py CTDC::SelectTube	Enabled=0 = the emulated 1.4b
+MIS-76	test	src/tests/Stability/t7cases.py CTDC::SelectTube	trigger: SelectTube with no selected tube inside the count returns false (SetTubeMask not tested)
 MIS-77	open		Mission/CrewAI.cpp:211,213 Dispatch: no FindByID through a missing unit/node/parts/sub-object list; :440 FollowCourse returns without m_p128/unit; :1145-1149 Ca
 MP-01	open		Multiplayer/Replay.cpp:1088 CPageRecord::Parse returns false (session marked bad) when a $-field is longer than m_sz173[0x10] / m_sz133[0x40]
 MP-02	open		(hardening only; verdict "most likely not a bug") Multiplayer/PageNetSession.cpp:580 bounded copy of the session name into r->m_szName[0x21]; the session-count
@@ -524,7 +525,8 @@ A3-G1-11	open		category B: switches.tsv FixOneFrameClick
 A3-G1-14	open		fixed (partly: the exit(0) paths; a crash still leaves the screen saver off); SH3/Main.cpp:31-42, :212, :336 the restore of SPI_SETSCREENSAVEACTIVE is registered with atexit under StabOn; the normal end of WinMain restores it and disarms
 A3-G1-15	open		category B: switches.tsv FixWoundedCounter
 A3-G1-16	open		category B: switches.tsv FixRestMarkMorale
-A3-G1-17	open		category B: switches.tsv FixTorpedoHitMorale
+A3-G1-17	differential	src/tests/Stability/t7cases.py CGameInfo::GetValue1feaa0	category B (FixTorpedoHitMorale): off (Enabled=0) = the emulated 1.4b CGameInfo::GetValue1feaa0 on inputs that reach the switch (run_t7.py, VC7.1 build); the count from the load (Serialize's s_stabHitBase) is set by the test, not by a load
+A3-G1-17	test	src/tests/Stability/t7cases.py CGameInfo::GetValue1feaa0	category B (FixTorpedoHitMorale): on: the barracks counts the hits since the load (A3-G1-17)
 A3-G1-18	open		SH3/Pages/PageBarracks.cpp:242 FillNamePool: STAB_RET(pool->n >= 121) in the inner loop
 A3-G1-19	open		SH3/Pages/PageBarracks.cpp:1332 ShowPoolList: STAB_SEL(m_9dc[i]->m_current, m_95c[i]->m_current) == -1
 A3-G1-20	open		SH3/Pages/PageBarracks.cpp:5979-5980 BalanceGive: if (StabOn() && cats[c] == -1) break; at the end of the record loop
@@ -554,7 +556,8 @@ A3-G2-01	open		Menu/MapTools.h:108, 125, 140 and Menu/MapTools.cpp:322-343 new H
 A3-G2-02	open		menubase/menucontrols.cpp:3131-3139 MenuListBox: the Page Down arm's body is skipped when StabOn() && m_numItems <= 0 (the key is still consumed); GetItem(-1) i
 A3-G2-03	open		category B: switches.tsv FixMedalExperienceSum
 A3-G2-04	open		category B: switches.tsv FixPlayerRankEvolution
-A3-G2-05	open		category B: switches.tsv FixMineDepthBand
+A3-G2-05	differential	src/tests/Stability/t7cases.py CMineItem::Place	category B (FixMineDepthBand): off (Enabled=0) = the emulated 1.4b CMineItem::Place on inputs that reach the switch (run_t7.py, VC7.1 build)
+A3-G2-05	test	src/tests/Stability/t7cases.py CMineItem::Place	category B (FixMineDepthBand): on: the mines lie between HeightIntervalMin and Max (A3-G2-05)
 A3-G2-06	differential	src/tests/Stability/t7cases.py IsSternAspect	category B (FixContactAspectStern): off (Enabled=0) = the emulated 1.4b IsSternAspect on inputs that reach the switch (run_t7.py, VC7.1 build)
 A3-G2-06	test	src/tests/Stability/t7cases.py IsSternAspect	category B (FixContactAspectStern): on: the stern arc is 180 - limit/2 .. 180 + limit/2 (A3-G2-06)
 A3-G2-09	open		category B: switches.tsv FixMpGeneratorShallowTest
@@ -601,7 +604,8 @@ COL-83	test	src/tests/Stability/t7cases.py AnimationControl::IsPlaying	category 
 COL-85	open		category B: switches.tsv FixLookoutSweepSpeed
 COL-89	differential	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): off (Enabled=0) = the emulated 1.4b CUnitMark::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
 COL-89	test	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): on: the stored sea height decays by 0.05 units per second (COL-89)
-COL-91	open		category B: switches.tsv FixInteriorTextureEffects
+COL-91	differential	src/tests/Stability/t7cases.py InteriorEffectsManager::PlayEffect	category B (FixInteriorTextureEffects): off (Enabled=0) = the emulated 1.4b InteriorEffectsManager::PlayEffect on inputs that reach the switch (run_t7.py, VC7.1 build)
+COL-91	test	src/tests/Stability/t7cases.py InteriorEffectsManager::PlayEffect	category B (FixInteriorTextureEffects): on: a texture changer found in either list moves the effect and is reset / stopped with it (COL-91)
 COL-93	open		category B: switches.tsv FixIndicatorLamps
 GA-01	open		category B: switches.tsv AutoEngageDefault
 GA-02	open		category B: switches.tsv PortTorpedoSwapRecord
@@ -614,7 +618,8 @@ GC-04	open		category B: switches.tsv FixSpraySpeedRamp
 GC-06	differential	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): off (Enabled=0) = the emulated 1.4b SunHorizontal on inputs that reach the switch (run_t7.py, VC7.1 build)
 GC-06	test	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): on: the declination angle, not its sine, goes to HorizontalCoords (GC-06)
 GC-16	open		category B: switches.tsv FixEnvDateAfterLoad
-GD-08	open		category B: switches.tsv FixInteriorSwayInit
+GD-08	differential	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	category B (FixInteriorSwayInit): off (Enabled=0) = the emulated 1.4b CMechShocksPendulum::Action on inputs that reach the switch (run_t7.py, VC7.1 build); the first-Init path (m_bInit 0: FindCtl, the collision manager) not emulated
+GD-08	test	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	category B (FixInteriorSwayInit): on: while the conversion is pending and the controller lives, Init is retried each frame (GD-08)
 GD-12	open		category B: switches.tsv FixAxisRotationReset
 GD-13	open		category B: switches.tsv ClampCameraZoom
 GE-07	open		category B: switches.tsv FixSinkingShipHydrophone
@@ -634,7 +639,8 @@ MIS-31	open		category B: switches.tsv FixRadioQueueSkip
 MIS-38	open		category B: switches.tsv FixMpGeneratorServiceDates
 MIS-61	open		category B: switches.tsv FixGunCrewFriendlyTargets
 MIS-62	open		category B: switches.tsv FixGunLockKeepsType
-MIS-72	open		category B: switches.tsv FixTdcEmptyTubeSpeed
+MIS-72	differential	src/tests/Stability/t7cases.py CTDC::SelectTube	category B (FixTdcEmptyTubeSpeed): off (Enabled=0) = the emulated 1.4b CTDC::SelectTube on inputs that reach the switch (run_t7.py, VC7.1 build)
+MIS-72	test	src/tests/Stability/t7cases.py CTDC::SelectTube	category B (FixTdcEmptyTubeSpeed): on: an empty tube keeps the defaults 3 / 30 instead of 0 (MIS-72)
 MIS-73	open		category B: switches.tsv FixShallowWaterLookAhead
 MP-25	open		category B: switches.tsv FixSensorDivisions
 MP-26	open		category B: switches.tsv FixSensorArcWrap

@@ -247,7 +247,7 @@ class Pair:
         return [(va, va + vsize) for name, va, vsize, ch, rawp, rawn in self.new.pe.sections if ch & 0x80000000]
 
     def off_check(self, f, ret_kind, cases, switches, ftol=0.0, own_zero_reads=False, teeth=False, enabled=False,
-                  own_reads=()):
+                  own_reads=(), own_writes=()):
         """cases: [(regs, args, overlays)]; own_reads: [(lo, hi)] address ranges whose reads by our side only are
         not compared (members only our class has, and the operands of a switch's test that short-circuits before
         the switch); returns {'equal', 'different', 'reached': {switch: n}, 'examples'}."""
@@ -280,6 +280,9 @@ class Pair:
             # (and writes there by our side only that leave the input byte as it was: our member set to its value)
             for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_reads)
                       and rb['writes'][a] == _overlay_byte(ov, a)]:
+                del rb['writes'][a]
+            # (our own statics, own_writes: bookkeeping that only the fixes read)
+            for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_writes)]:
                 del rb['writes'][a]
             diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
             if diffs:

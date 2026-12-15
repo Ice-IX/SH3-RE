@@ -346,6 +346,11 @@ def setkey_off():
     return [(regs(ecx=this), [k, f32_(v)] + [0] * 10, {}) for k in (0xb0, 0xb1, 0x41, 0xaf) for v in (1.0, 0.0)]
 
 
+def setkey_off_clicks():
+    this = obj(0)
+    return [(regs(ecx=this), [k, f32_(v)] + [0] * 10, {}) for k in (6, 1, 0x41) for v in (1.0, 0.0)]
+
+
 def setkey_on(pair, f):
     this = obj(0)
     out = []
@@ -355,6 +360,43 @@ def setkey_on(pair, f):
         out.append(('key 0x%02x: %s' % (k, 'stored' if want else 'ignored'),
                     r['outcome'] == 'return' and (got == 1.0 if want else got is None)))
     return out
+
+
+def _image_ones(pair, r):
+    """Our image's bytes the run set to 1 (input.cpp's bookkeeping statics)."""
+    s = pair.new
+    return sorted(a for a, v in r['writes'].items() if s.lo <= a < s.hi and v == 1)
+
+
+def oneclick_on(pair, f):
+    this = obj(0)
+    out = []
+    r = pair.run_new(f, regs(ecx=this), [0x41, f32_(1.0)] + [0] * 10, {}, ['FixOneFrameClick'], True)
+    ones = _image_ones(pair, r)
+    out.append(('key 0x41 down: stored and marked "down this frame"',
+                r['outcome'] == 'return' and wfloat(r, this + KEYS + 4 * 0x41) == 1.0 and len(ones) == 1))
+    if len(ones) == 1:
+        down = ones[0] - 0x41
+        pair.data = [(None, down + 0x41, b'\x01')]
+        try:
+            r = pair.run_new(f, regs(ecx=this), [0x41, f32_(0.0)] + [0] * 10, {}, ['FixOneFrameClick'], True)
+        finally:
+            pair.data = ()
+        out.append(('key 0x41 released in the frame it went down: the release waits for the next frame',
+                    r['outcome'] == 'return' and written(r, this + KEYS + 4 * 0x41) is None
+                    and len(_image_ones(pair, r)) == 1))
+    r = pair.run_new(f, regs(ecx=this), [6, f32_(1.0)] + [0] * 10, {}, ['FixOneFrameClick'], True)
+    out.append(('key 6 (the double click) is not marked', r['outcome'] == 'return'
+                and wfloat(r, this + KEYS + 4 * 6) == 1.0 and len(_image_ones(pair, r)) == 1))
+    return out
+
+
+def dblclick_on(pair, f):
+    this = obj(0)
+    r0 = pair.run_new(f, regs(ecx=this), [6, f32_(1.0)] + [0] * 10, {}, (), True)
+    r1 = pair.run_new(f, regs(ecx=this), [6, f32_(1.0)] + [0] * 10, {}, ['FixFastSecondClick'], True)
+    return [('a double click (key 6) marks the second click pending (one more bookkeeping flag than with the '
+             'switch off)', r1['outcome'] == 'return' and len(_image_ones(pair, r1)) == len(_image_ones(pair, r0)) + 1)]
 
 
 # --------------------------------------------------------------------------- Utils.dll
@@ -1025,6 +1067,20 @@ CASES = [
      'ret': 'void', 'switches': ['FixMediaKeyMouseLook'], 'entry': 'SH3A-31', 'off': setkey_off, 'on': setkey_on,
      'own_zero_reads': 'A3-G1-10 / A3-G1-11 bookkeeping: s_stabDown[key] is read (always 0 with the fixes off)',
      'spec': 'keys 0xB0 / 0xB1 (media next / previous track) are ignored'},
+    {'name': 'CGameInput::SetKey (A3-G1-11)', 'image': 'sh3exe', 'ova': 0x004013b0, 'sym': '?SetKey@CGameInput@@QAEXHM@Z',
+     'ret': 'void', 'switches': ['FixOneFrameClick'], 'entry': 'A3-G1-11', 'off': setkey_off_clicks,
+     'own_statics': [('?SetKey@CGameInput@@QAEXHM@Z', 3)],
+     'on': oneclick_on,   # (own_statics: s_stabLeftHeld, read only while a fixed double click is pending)
+     'own_zero_reads': 'A3-G1-10 / A3-G1-11 bookkeeping: s_stabDown[key] is read (always 0 with the fixes off)',
+     'partial': 'the SetKey part; the release at the next frame start (CGameInput::Update) not tested',
+     'spec': 'a key released in the frame it went down is released at the next frame start'},
+    {'name': 'CGameInput::SetKey (A3-G1-10)', 'image': 'sh3exe', 'ova': 0x004013b0, 'sym': '?SetKey@CGameInput@@QAEXHM@Z',
+     'ret': 'void', 'switches': ['FixFastSecondClick'], 'entry': 'A3-G1-10', 'off': setkey_off_clicks,
+     'own_statics': [('?SetKey@CGameInput@@QAEXHM@Z', 3)],
+     'on': dblclick_on,   # (own_statics: s_stabLeftHeld, read only while a fixed double click is pending)
+     'own_zero_reads': 'A3-G1-10 / A3-G1-11 bookkeeping: s_stabDown[key] is read (always 0 with the fixes off)',
+     'partial': 'the SetKey part; the second click in CGameInput::Update not tested',
+     'spec': 'a fast second click is marked for the next frame'},
     {'name': 'CBBoxFinder::Message', 'image': 'utils', 'ova': 0x10003f70, 'sym': '?Message@CBBoxFinder@@UAEHHII@Z',
      'ret': 'int', 'switches': ['FixCollisionBoxRotation'], 'entry': 'GE-18', 'off': bbox_off, 'on': bbox_on,
      'spec': 'all eight corners of a sub-object\'s box grow the bounding box'},

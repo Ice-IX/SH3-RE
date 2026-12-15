@@ -68,6 +68,16 @@ def paths(image, img_dir, exe_path):
     return r['original'], os.path.join(img_dir, image, r['dll'])
 
 
+def own_writes(pair, c):
+    """c['own_statics']: [our static's symbol or (function, k): the k-th absolute operand of our function] whose
+    writes by our side only are not compared (bookkeeping that only the fixes read)."""
+    out = []
+    for x in c.get('own_statics', ()):
+        a = pair.mem_operands(x[0])[x[1]] if isinstance(x, tuple) else pair.new.by_name[x]
+        out.append((a, a + (x[2] if isinstance(x, tuple) and len(x) > 2 else 1)))     # (size: 1 byte, or x[2])
+    return out
+
+
 def run_case(pair, c):
     """[(check, ok, detail)] of one case."""
     res = []
@@ -76,13 +86,13 @@ def run_case(pair, c):
     pair.opts['pops'] = dict(c.get('pops', {}))
     off = c['off']
     cases = off(pair) if off.__code__.co_argcount else off()
-    r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()))
+    r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c))
     ok = r['different'] == 0 and r['equal'] > 0
     res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
         len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
     if c['switches']:
         tc = c.get('teeth_cases')       # (inputs where the switch matters, when the off inputs avoid them)
-        t = pair.off_check(f, c['ret'], (tc(pair) if tc.__code__.co_argcount else tc()) if tc else cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
+        t = pair.off_check(f, c['ret'], (tc(pair) if tc.__code__.co_argcount else tc()) if tc else cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c),
                            teeth=True)
         res.append(('teeth: with the switch on, %d of the off cases differ from 1.4b' % t['different'],
                     t['different'] > 0, ''))
@@ -92,7 +102,7 @@ def run_case(pair, c):
         # category A: with Enabled=1 (the fixes on, the switches off) normal inputs still give 1.4b's results
         normal = c.get('normal') or off
         ncases = normal(pair) if normal.__code__.co_argcount else normal()
-        e = pair.off_check(f, c['ret'], ncases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()),
+        e = pair.off_check(f, c['ret'], ncases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c),
                            enabled=True)
         res.append(('Enabled=1, normal inputs = 1.4b (%s): %d cases, %d equal, %d different' % (
             ', '.join(c['fixes']), len(ncases), e['equal'], e['different']),
@@ -102,7 +112,7 @@ def run_case(pair, c):
         fc = c['finding']
         fcases = fc(pair) if fc.__code__.co_argcount else fc()
         d = pair.off_check(f, c['ret'], fcases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')),
-                           own_reads=c.get('own_reads', ()))
+                           own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c))
         res.append(('finding %s: off differs from 1.4b on %d of %d inputs (recorded, not fixed)' % (
             c.get('finding_id', c['entry']), d['different'], len(fcases)), None, chr(10).join(d['examples'])))
     if c.get('on'):

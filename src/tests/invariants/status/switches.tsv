@@ -59,7 +59,8 @@ FixMpGeneratorServiceDates	open		MIS-38, [Stability] default 1; Mission/MissionG
 FixGunCrewFriendlyTargets	open		MIS-61, [Stability] default 1; Mission/CrewAI.cpp
 FixGunLockKeepsType	open		MIS-62, [Stability] default 1; Mission/MisTargeting.cpp
 FixCameraCycleSensorOnly	open		MIS-63, [Stability] default 0; Mission/MisTargeting.cpp
-FixTdcEmptyTubeSpeed	open		MIS-72, [Stability] default 1; Mission/MisTDC.cpp
+FixTdcEmptyTubeSpeed	differential	src/tests/Stability/t7cases.py CTDC::SelectTube	off (Enabled=0) = the emulated 1.4b CTDC::SelectTube on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixTdcEmptyTubeSpeed	test	src/tests/Stability/t7cases.py CTDC::SelectTube	on: an empty tube keeps the defaults 3 / 30 instead of 0 (MIS-72)
 FixShallowWaterLookAhead	open		MIS-73, [Stability] default 1; Mission/MisTargeting.cpp
 FixCollisionCrewReaction	differential	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	off (Enabled=0) = the emulated 1.4b CShipDamageState::OnCollision on inputs that reach the switch (run_t7.py, VC7.1 build); OnCollision only (Action's and OnImpact's sites not tested)
 FixCollisionCrewReaction	test	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	on: only a collision of our own boat above the dust-effect energy counts (COL-13)
@@ -72,7 +73,8 @@ FixAnimationEndDetection	test	src/tests/Stability/t7cases.py AnimationControl::I
 FixLookoutSweepSpeed	open		COL-85, [Stability] default 1; SH3Controllers/WatchMan.cpp
 FixSubMarkerHeight	differential	src/tests/Stability/t7cases.py CUnitMark::Action	off (Enabled=0) = the emulated 1.4b CUnitMark::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixSubMarkerHeight	test	src/tests/Stability/t7cases.py CUnitMark::Action	on: the stored sea height decays by 0.05 units per second (COL-89)
-FixInteriorTextureEffects	open		COL-91, [Stability] default 0; EffectManagers/InteriorEffectsManager.cpp
+FixInteriorTextureEffects	differential	src/tests/Stability/t7cases.py InteriorEffectsManager::PlayEffect	off (Enabled=0) = the emulated 1.4b InteriorEffectsManager::PlayEffect on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixInteriorTextureEffects	test	src/tests/Stability/t7cases.py InteriorEffectsManager::PlayEffect	on: a texture changer found in either list moves the effect and is reset / stopped with it (COL-91)
 FixIndicatorLamps	open		COL-93, [Stability] default 1; SH3Controllers/SelfColor.cpp
 FixGlobalWindOnEffects	differential	src/tests/Stability/t7cases.py GlobalWind::Action	off (Enabled=0) = the emulated 1.4b GlobalWind::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixGlobalWindOnEffects	test	src/tests/Stability/t7cases.py GlobalWind::Action	on: every controller of the wind receiver family gets the wind (GC-02)
@@ -84,11 +86,13 @@ FixSensorDivisions	open		MP-25, [Stability] default 1; Sensors/Sensors.cpp
 FixSensorArcWrap	open		MP-26, [Stability] default 1; Sensors/Sensors.cpp
 IniParserFix	test	src/tests/FileManager/test_fm_inifile_parser.cpp	FileManager's parser, both settings and Enabled=0 (FileManager --stability); the name lookups in SimData / SH3ZonesProps / SH3Commands not tested
 FixCareerStatusText	open		CAREER-STATUS, [Stability] default 1; game/gameinfo.cpp
-FixInteriorSwayInit	open		GD-08, [Stability] default 0; camera/CameraBehavior/ShocksCollision.cpp
+FixInteriorSwayInit	differential	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	off (Enabled=0) = the emulated 1.4b CMechShocksPendulum::Action on inputs that reach the switch (run_t7.py, VC7.1 build); the first-Init path (m_bInit 0: FindCtl, the collision manager) not emulated
+FixInteriorSwayInit	test	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	on: while the conversion is pending and the controller lives, Init is retried each frame (GD-08)
 FixAxisRotationReset	open		GD-12, [Stability] default 1; camera/CameraBehavior/AxisRotation.cpp
 ClampCameraZoom	open		GD-13, [Stability] default 1; camera/CameraBehavior/CameraParams.cpp
 FixCrewHoverZoom	open		GD-13, [Stability] default 1; Menu/UnitPicker.cpp
-FixGridSquareNumbers	open		GD-20, [Stability] default 1; Menu/MapGrid.cpp
+FixGridSquareNumbers	differential	src/tests/Stability/t7cases.py CMapGrid::AppendSubAD	off (Enabled=0) = the emulated 1.4b CMapGrid::AppendSubAD on inputs that reach the switch (run_t7.py, VC7.1 build); AppendSubAD only; off = 1.4b for indices inside the tables, outside them it differs (finding T7-F1)
+FixGridSquareNumbers	test	src/tests/Stability/t7cases.py CMapGrid::AppendSubAD	on: an index outside the table takes the nearest valid number (GD-20)
 FixSinkingShipHydrophone	open		GE-07, [Stability] default 1; SH3Sound/SdShipCtl.cpp
 FixSonarPingRanking	open		GE-08, [Stability] default 1; SH3Sound/SdDetect.cpp
 FixDegenerateCollisionFaces	open		GE-16, [Stability] default 0; Utils/Geometry.cpp
@@ -110,8 +114,10 @@ FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapTarget	on: the s
 FixKernelControllers	differential	src/tests/Stability/t7cases.py SetSwapSource	off (Enabled=0) = the emulated 1.4b SetSwapSource on inputs that reach the switch (run_t7.py, VC7.1 build); the SetSwapTarget / SetSwapSource part; sFloatController / sVectorController::ComputeValue not tested
 FixKernelControllers	test	src/tests/Stability/t7cases.py SetSwapSource	on: the swap rectangle's bottom is y + h (K-Controllers (4))
 FixSearchlightFalloff	open		COL-95, [Stability] default 1; SH3Controllers/SearchLightEffect.cpp
-FixLookoutDeadAhead	open		COL-86, [Stability] default 1; SH3Controllers/WatchMan.cpp
-FixStateMachineVarBetween	open		KRN-30, [Stability] default 1; Utils/VarSet.cpp
+FixLookoutDeadAhead	differential	src/tests/Stability/t7cases.py WatchMan::RotateToTarget	off (Enabled=0) = the emulated 1.4b WatchMan::RotateToTarget on inputs that reach the switch (run_t7.py, VC7.1 build); RotateToTarget (the marker); WatchHasTarget in Turn / Action not tested
+FixLookoutDeadAhead	test	src/tests/Stability/t7cases.py WatchMan::RotateToTarget	on: a contact bearing of exactly 0 (dead ahead) is a target when the variable exists (COL-86)
+FixStateMachineVarBetween	differential	src/tests/Stability/t7cases.py CVarSet::Test	off (Enabled=0) = the emulated 1.4b CVarSet::Test on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixStateMachineVarBetween	test	src/tests/Stability/t7cases.py CVarSet::Test	on: IsGlobalVarBetween / IsLocalVarBetween: lo <= v <= hi (KRN-30)
 FixLargeMessages	test	src/tests/Stability/test_msgnet_save.cpp	on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
 FixSaveWindowMessages	test	src/tests/Stability/test_msgnet_save.cpp	on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
 FixSaveExitFlag	open		A3-G1-01, [Stability] default 1; SH3/Pages/PageFinal.cpp, SH3/Pages/PageSaveInGame.cpp
@@ -125,7 +131,8 @@ FixFastSecondClick	open		A3-G1-10, [Stability] default 0; SH3/input.cpp
 FixOneFrameClick	open		A3-G1-11, [Stability] default 1; SH3/input.cpp
 FixWoundedCounter	open		A3-G1-15, [Stability] default 1; SH3/Pages/PageBarracks.cpp
 FixRestMarkMorale	open		A3-G1-16, [Stability] default 1; SH3/Pages/PageBarracks.cpp
-FixTorpedoHitMorale	open		A3-G1-17, [Stability] default 1; game/gameinfo.cpp
+FixTorpedoHitMorale	differential	src/tests/Stability/t7cases.py CGameInfo::GetValue1feaa0	off (Enabled=0) = the emulated 1.4b CGameInfo::GetValue1feaa0 on inputs that reach the switch (run_t7.py, VC7.1 build); the count from the load (Serialize's s_stabHitBase) is set by the test, not by a load
+FixTorpedoHitMorale	test	src/tests/Stability/t7cases.py CGameInfo::GetValue1feaa0	on: the barracks counts the hits since the load (A3-G1-17)
 FixAftRoomCasualties	open		A3-G1-21, [Stability] default 1; SH3/Pages/PageBarracks.cpp
 FixDiveOfficerPost	open		A3-G1-22, [Stability] default 1; SH3/Pages/PageBarracks.cpp
 FixHireOfficerPost	open		A3-G1-23, [Stability] default 1; SH3/Pages/PageBarracks.cpp
@@ -142,7 +149,8 @@ FixSnorkelPicture	open		A3-G1-42, [Stability] default 0; SH3/Pages/PageUboat.cpp
 FixHudClockDate	open		A3-G1-46, [Stability] default 0; SH3/Pages/PageLayout.cpp
 FixMedalExperienceSum	open		A3-G2-03, [Stability] default 0; game/gameinfo.cpp
 FixPlayerRankEvolution	open		A3-G2-04, [Stability] default 1; game/gameinfo.cpp
-FixMineDepthBand	open		A3-G2-05, [Stability] default 0; game/MineFields.cpp
+FixMineDepthBand	differential	src/tests/Stability/t7cases.py CMineItem::Place	off (Enabled=0) = the emulated 1.4b CMineItem::Place on inputs that reach the switch (run_t7.py, VC7.1 build)
+FixMineDepthBand	test	src/tests/Stability/t7cases.py CMineItem::Place	on: the mines lie between HeightIntervalMin and Max (A3-G2-05)
 FixContactAspectStern	differential	src/tests/Stability/t7cases.py IsSternAspect	off (Enabled=0) = the emulated 1.4b IsSternAspect on inputs that reach the switch (run_t7.py, VC7.1 build)
 FixContactAspectStern	test	src/tests/Stability/t7cases.py IsSternAspect	on: the stern arc is 180 - limit/2 .. 180 + limit/2 (A3-G2-06)
 FixMpGeneratorShallowTest	open		A3-G2-09, [Stability] default 1; Mission/MissionGenerator.cpp
