@@ -2043,3 +2043,63 @@ acase2('CNetSettings::FillSession', 'sh3exe', 0x00409ab0, FS_SYM, 'void', 'SH3A-
        'trigger: over-long strings are cut to their description fields',
        # (strings of the fields' full length: ours stops at the limit, not at their NUL)
        own_reads=FS_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CreateMapViews (UI-20)
+CMV_SYM = '?CreateMapViews@@YAHPADPAVCTerrainMaps@@@Z'
+INI_CTOR_P = 'imp:filemanager.dll!??0CIniFile@@QAE@PAD_N@Z'
+# EngAlloc as a bump allocator from obj(21) (its pointer at obj(20)), 0x1000 a block
+BUMP = b'\xa1' + P(obj(20)) + b'\x81\x05' + P(obj(20)) + P(0x1000) + b'\xc3'
+CTOR3 = b'\x8b\xc1\xc2\x0c\x00'     # a constructor of 3 arguments answering this
+CMV_CTORS = ('??0CTerrainPal@@QAE@PAVCTerrainMaps@@HH@Z', '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z',
+             '??0CNavMapView@@QAE@HPAVCIniFile@@H@Z')
+CMV_OWN = []
+
+
+def _cmv(n, cmd=0x23):
+    ov = {obj(20): P(obj(21)), obj(21): b'\x55' * 0x8000}
+    return (regs(), [obj(1), obj(2)] + [0] * 10, ov,
+            {'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': n & M,
+             'imp:filemanager.dll!?GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z': obj(5),
+             '?GetCommandID@SH3Commands@@SAHPBD@Z': cmd},
+            [(None, 0x0065b360, P(0x400)),     # (ours: g_cp.tycho.mapRenderLimit, 1.4b's constant 0x400)
+             (0x005543e8, '?g_pTerrainPal@@3PAVCTerrainPal@@A', P(0))])
+
+
+def _cmv_intr(on):
+    import emucheck
+    for k, code in [(ENG_ALLOC, BUMP)] + [(c, CTOR3) for c in CMV_CTORS]:
+        if on:
+            emucheck.INTRINSICS[k] = code
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    (emucheck.SILENT.add if on else emucheck.SILENT.discard)(ENG_ALLOC)     # (its __LINE__ argument differs)
+
+
+def _cmv_normal(pair):
+    name_callees(pair, 0x004a8e40, CMV_SYM)
+    name_strings(pair, 0x004a8e40, CMV_SYM)
+    CMV_OWN[:] = [(a + 0x4c0, a + 0x4c4) for a in ours(pair, '?g_cp@@3UCommunityPatchOptions@@A')]
+    for oa, s in ((0x005543e8, '?g_pTerrainPal@@3PAVCTerrainPal@@A'), (0x00554474, '?g_nMapViews@@3HA'),
+                  (0x00554478, '?g_mapViews@@3PAPAVCMapView@@A')):
+        name_func(pair, oa, s)
+    _cmv_intr(True)
+    return [_cmv(0), _cmv(2), _cmv(3, 0x25)]
+
+
+def _cmv_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _cmv(-3))
+        ro2, r2 = run2(pair, f, _cmv(2, 0x99))
+    finally:
+        _cmv_intr(False)
+    nv = ours(pair, '?g_nMapViews@@3HA')[0]
+    return [('MapsNb=-3: no map views, returns 0 (1.4b: %d, an allocation of -12 bytes)' % (ro['regs']['eax'] - (1 << 32)
+                                                                                        if ro['regs']['eax'] >> 31 else ro['regs']['eax']),
+             returned(r) and r['regs']['eax'] == 0 and wint(r, nv) == 0),
+            ('2 maps with an unknown MapID: both slots NULL (1.4b leaves them uninitialised)',
+             returned(r2) and written(r2, obj(21) + 0x1000, 8) == bytes(8))]
+
+
+acase2('CreateMapViews', 'sh3exe', 0x004a8e40, CMV_SYM, 'int', 'UI-20', _cmv_normal, _cmv_trigger,
+       'trigger: a negative map count and unknown map ids', own_reads=CMV_OWN)
