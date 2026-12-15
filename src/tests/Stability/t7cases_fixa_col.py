@@ -2464,3 +2464,32 @@ CASES += [
              lambda rn, ro: returned(rn) and _caust_m(rn) == 0 and faults(ro))])(pair, f),
      'fix_spec': 'trigger: short / unread / not decodable / wrong format / too small / no pixels'},
 ]
+
+
+# =========================================================================== SH3Controllers: Flag::Action (COL-75)
+def _flag(head=0, frame=5):
+    """Flag::Action(0): this obj(0) (next +4 NULL, pprev +8 = &obj(1)->controllers, target +0x2C obj(1), m_pSea
+    +0x40 NULL); obj(1): controllers +0x24, geometry +0x28 obj(2), renderControllers +0xA0 NULL; obj(2): drawList
+    +0xA0 obj(3) (built: the flag was set up before), source +0x98 NULL, vtable obj(12) (Action [9]),
+    verticesChanged +0xA4 0; obj(4): another root.  g_pFlagGeom = head, g_nFlagFrame = frame
+    (data entries: both images' statics)."""
+    ov = {obj(0) + 4: P(0) + P(obj(1) + 0x24), obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: P(0),
+          obj(1) + 0xa0: P(0), obj(1) + 0x28: P(obj(2)), obj(2) + 0x98: P(0), obj(2) + 0xa0: P(obj(3)),
+          obj(4) + 0xa0: P(obj(3)), obj(2): P(obj(12)), obj(4): P(obj(12)), obj(2) + 0xa4: bytes(4), obj(4) + 0xa4: bytes(4)}
+    ov.update(fake_vtable(obj(12)))
+    data = [(0x1001f3bc, '?g_pFlagGeom@@3PAUsGeometry@@A', P(head)), (0x1001f120, '?g_nFlagFrame@@3IA', P(frame))]
+    return regs(ecx=obj(0)), args(f32_(0.0)), ov, {}, data
+
+
+CASES += [
+    {'name': 'Flag::Action', 'image': 'sh3controllers', 'ova': 0x10007a60, 'sym': '?Action@Flag@@UAEXM@Z', 'ret': 'void',
+     'switches': [], 'fixes': ['COL-75'], 'entry': 'COL-75',
+     'off': lambda pair: _map_range(pair, 0x1001f120, 0x100211b0, 4) or _map_range(pair, 0x1001f3bc, 0x1002145c, 4) or
+     [_flag(obj(4)), _flag(obj(2)), _flag(obj(4), 0)],
+     'own_reads': [(0x1002145c, 0x10021460), (0x1001f3bc, 0x1001f3c0)],   # (COL-75's g_pFlagGeom test; 1.4b reloads it, codegen)
+     'pops': {obj(12) + 0x800 + 16 * 9: 4},
+     'trigger': trig([_it('a flag with its draw list built while g_pFlagGeom is NULL (the first root freed): the root is '
+                          'registered and stepped (1.4b steps through NULL)', _flag(0),
+                          lambda rn, ro: returned(rn) and called(rn, 'Link') and faults(ro))]),
+     'fix_spec': 'trigger: g_pFlagGeom NULL'},
+]
