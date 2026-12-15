@@ -15,6 +15,11 @@ def acase2(*a, **kw):
     acase(*a, **kw)
 
 
+def low_reads(r):
+    """the run's reads in the first 64 KB (a NULL object's field; that page is mapped in some runs)."""
+    return [k[0] for k in r['read_pcs'] if k[0] < 0x10000]
+
+
 def calls_to(r, s):
     return [c for c in r['calls'] if any(s in x for x in c['callee'])]
 
@@ -83,3 +88,173 @@ acase2('sTexture::Load', 'kernel', 0x10019910, '?Load@sTexture@@QAE_NXZ', 'bool'
        'trigger: a render target whose creation fails is not left a render target, what was created is released',
        pops=TEX_POPS, follow=[(None, '?StabLoadFailed@@YAXPAUsTexture@@@Z')],
        )
+
+
+# --------------------------------------------------------------------------- sh3.exe: crew AI (MIS-77)
+GET_AP = 'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+GET_AP_CODE = b'\x8b\x41\x28\x8b\x00\xc3'          # Kernel's sAutoPointer::Get: return *m_p (+0x28)
+FIND_CTL = 'imp:utils.dll!?FindCtl@utl@@YAPAUsController@@PAUsObject@@I_N@Z'
+
+
+def _radar_on(sensors, radar=-1, manned=1, on=1):
+    """CRadarStation obj(0): m_pSensors +8 = obj(1) or 0 (the weapon system: auto pointers +0x40 + 0x2c i, their
+    target cell +0x28 -> obj(2) + 4 i, manned bytes +0x1f8 + i); the sensor obj(3) (type +0x48 = 2, on +0x4c)."""
+    ov = {obj(0) + 8: P(obj(1) if sensors else 0), obj(2): bytes(40), obj(3) + 0x48: P(2) + bytes([on]),
+          obj(1) + 0x1f8: bytes([manned] * 10)}
+    for i in range(10):
+        ov[obj(1) + 0x68 + 0x2c * i] = P(obj(2) + 4 * i)
+    if radar >= 0:
+        ov[obj(2) + 4 * radar] = P(obj(3))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _radar_normal(pair):
+    import emucheck
+    pair.follow_code([(0x004c0460, 0x004c04a0)])     # 1.4b's FindRadar (inline in ours) runs for real
+    emucheck.INTRINSICS[GET_AP] = GET_AP_CODE
+    emucheck.SILENT.add(GET_AP)
+    return [_radar_on(1), _radar_on(1, 3), _radar_on(1, 0, 0), _radar_on(1, 9, 1, 0)]
+
+
+def _radar_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS[GET_AP] = GET_AP_CODE
+    emucheck.SILENT.add(GET_AP)
+    try:
+        ro, r = run2(pair, f, _radar_on(0))
+    finally:
+        emucheck.INTRINSICS.pop(GET_AP, None)
+        emucheck.SILENT.discard(GET_AP)
+    return [('no weapon system (m_pSensors NULL): no radar (false, m_nRadar -1), nothing read through it (1.4b: %s)'
+             % ro['outcome'], returned(r) and r['regs']['eax'] & 0xff == 0 and wint(r, obj(0) + 0x30) == -1)]
+
+
+acase2('CRadarStation::IsRadarOn', 'sh3exe', 0x004c04a0, '?IsRadarOn@CRadarStation@@QAE_NXZ', 'bool', 'MIS-77',
+       _radar_normal, _radar_trigger, 'trigger: FindRadar answers -1 without a weapon system',
+       own_reads=[(0x0051d5e4, 0x0051d5e8)])     # (1.4b's import slot of Get, inline in ours)
+
+
+def _radar_ctor(ctl):
+    """the unit obj(1) (renderControllers +0xa0); FindCtl answers obj(6) (unit_Ship: m_p +0x130 = obj(7)) or 0."""
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, {obj(1) + 0xa0: P(obj(2)), obj(6) + 0x130: P(obj(7))},
+            {FIND_CTL: obj(6) if ctl else 0})
+
+
+acase2('CRadarStation::CRadarStation', 'sh3exe', 0x004c03f0, '??0CRadarStation@@QAE@PAUsObject@@@Z', 'ptr',
+       'MIS-77', lambda: [_radar_ctor(1)],
+       trig([('a unit without its controller 0x2dd99997 (FindCtl 0): m_pOwnUnit 0, nothing read through it',
+              _radar_ctor(0), lambda r, o: returned(r) and wint(r, obj(0) + 0x10) == 0 and
+              wint(r, obj(0) + 0xc) == 0 and not low_reads(r))]),
+       'trigger: the constructor keeps no owner unit when the controller is missing')
+
+
+def _radar_upd(ctl):
+    """started (+0) 1; m_pCtl +0xc = obj(1) (m_p +0x130 = obj(2): heading +0x78) or 0."""
+    return (regs(ecx=obj(0)), [0] * 12, {obj(0): b'\x01', obj(0) + 0xc: P(obj(1) if ctl else 0),
+                                         obj(1) + 0x130: P(obj(2)), obj(2) + 0x78: P(f32_(1.5))})
+
+
+def _radar_upd_normal(pair):
+    name_func(pair, 0x004b7f40, '?GetObjectHeading@@YAMPAUsController@@@Z')
+    name_func(pair, 0x004c1100, '?Operate@CRadarStation@@QAEXM@Z')
+    return [_radar_upd(1)]
+
+
+acase2('CRadarStation::Update', 'sh3exe', 0x004c11f0, '?Update@CRadarStation@@QAEXM@Z', 'void', 'MIS-77',
+       _radar_upd_normal,
+       trig([('started, no unit controller (m_pCtl NULL): returns, nothing read through it, no Operate',
+              _radar_upd(0), lambda r, o: returned(r) and not r['calls'])]),
+       'trigger: Update returns without a unit controller')
+
+
+def _follow(inst, unit=1, n=0, cur=0):
+    """CAlertTask obj(0): vtable obj(5) (Reset slot 6), m_pOwner +4 = obj(1) (m_pInstance +0x128 = obj(2) or 0;
+    its m_unit +0x28 = obj(3) or 0: waypoints size +0x2c, current +0x34), m_nFollowCourse +0xc = 1."""
+    ov = {obj(0): P(obj(5)), obj(0) + 4: P(obj(1)), obj(0) + 0xc: P(1), obj(1) + 0x128: P(obj(2) if inst else 0),
+          obj(2) + 0x28: P(obj(3) if unit else 0), obj(3) + 0x2c: P(n), obj(3) + 0x34: P(cur)}
+    ov.update(fake_vtable(obj(5), 8))
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+acase2('CAlertTask::FollowCourse', 'sh3exe', 0x004c2840, '?FollowCourse@CAlertTask@@QAEXXZ', 'void', 'MIS-77',
+       lambda: [_follow(1), _follow(1, 1, 2, 2)],
+       trig([('no unit instance: returns, nothing read through it', _follow(0),
+              lambda r, o: returned(r) and not r['calls']),
+             ('an instance without its unit: returns, nothing read through it', _follow(1, 0),
+              lambda r, o: returned(r) and not r['calls'])]),
+       'trigger: FollowCourse returns without an instance or unit')
+
+
+CONTACTS_MGR = (0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A')
+FIND_BY_ID = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+CREW_TASKS = (8, 0x28, 0xf0, 0x38, 0xf8, 0x108)     # the tasks' sub-objects (OnMessage: vtable slot 7)
+
+
+def _dispatch(sub=1, target=1, rc=1, subobj=1, set_handler=0):
+    """CCrewAI obj(0): m_pHandler +0x118 (0: the argument obj(1) is taken), m_pSim +0x11c = obj(6), m_pInstance
+    +0x128 = 0, m_pWeapons +0x12c = 0, the tasks (vtable obj(5)); the handler obj(1): m_sub +0x84 = obj(2) (target
+    +0x2c = obj(3): subObjects +0x20 = obj(4), renderControllers +0xa0 = obj(4)); FindByID answers 0."""
+    ov = {obj(0) + 0x118: P(obj(1) if set_handler else 0) + P(obj(6)) + bytes(12) + P(0) + P(0),
+          obj(1) + 0x84: P(obj(2) if sub else 0), obj(2) + 0x2c: P(obj(3) if target else 0),
+          obj(3) + 0x20: P(obj(4) if subobj else 0), obj(3) + 0xa0: P(obj(4) if rc else 0)}
+    for t in CREW_TASKS:
+        ov[obj(0) + t] = P(obj(5))
+    ov.update(fake_vtable(obj(5), 8))
+    return (regs(ecx=obj(0)), [7, 0, 0, 0, obj(1)] + [0] * 7, ov, {FIND_BY_ID: 0},
+            [CONTACTS_MGR + (P(obj(8)),), SUBWEAPON + (P(obj(8)),)])
+
+
+def _dispatch_normal(pair):
+    name_func(pair, 0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z')
+    name_func(pair, 0x004b84f0, '?GetUnitPosition@@YAXPAXPAVobj_Hydro@@PAVCEarthCoords@@@Z')
+    name_func(pair, 0x004bc460, '?OppositeSide@@YAHH@Z')
+    return [_dispatch(), _dispatch(set_handler=1), _dispatch(1, 1, 1, 0)]
+
+
+acase2('CCrewAI::Dispatch', 'sh3exe', 0x004c4100, '?Dispatch@CCrewAI@@UAEHIHHHPAVSubCmd@@@Z', 'int', 'MIS-77',
+       _dispatch_normal,
+       trig([('a handler without its submarine (m_sub NULL): no weapon system or instance looked up through it, '
+              'the tasks still get the order', _dispatch(0),
+              lambda r, o: returned(r) and not low_reads(r) and not calls_to(r, 'FindByID') and
+              len(calls_to(r, slot(obj(5), 7))) == 6),
+             ('a submarine without its node (target NULL): nothing read through it', _dispatch(1, 0),
+              lambda r, o: returned(r) and not low_reads(r) and not calls_to(r, 'FindByID')),
+             ('a node without its parts (renderControllers NULL): no weapon-system lookup through NULL, the '
+              'instance is still looked up', _dispatch(1, 1, 0),
+              lambda r, o: returned(r) and len(calls_to(r, 'FindByID')) == 1 and
+              len(calls_to(o, 'FindByID')) == 2)]),     # (1.4b: FindByID on NULL, the first of its two)
+       'trigger: Dispatch looks nothing up through a missing submarine, node or part list',
+       pops={obj(5) + 0x800 + 16 * 7: 16})
+
+
+def _canatk(motor, prop, null_motor=(), null_prop=(), rud=(0.1, 0.1)):
+    """CAttackTask obj(0): m_pOwner +4 = obj(1) (m_pHandler +0x118 = obj(2): m_sub +0x84 = obj(3)); the submarine:
+    m_pRecs +0x320 = obj(4) (stride 0x20, m_pProp +0x10 -> obj(6) + 0x100 i: its damage pointer +0xa4 -> obj(7) +
+    4 i), m_nRecs +0x324, motor damage pointers +0x37c = obj(5) (-> obj(8) + 4 i), rudders +0x2d4 / +0x2d8 (obj(9),
+    obj(9) + 0x100; damage obj(7) + 0x80 / + 0x84)."""
+    n = len(motor)
+    ov = {obj(0) + 4: P(obj(1)), obj(1) + 0x118: P(obj(2)), obj(2) + 0x84: P(obj(3)),
+          obj(3) + 0x320: P(obj(4)) + P(n), obj(3) + 0x37c: P(obj(5)),
+          obj(3) + 0x2d4: P(obj(9)) + P(obj(9) + 0x100), obj(9) + 0xa4: P(obj(7) + 0x80),
+          obj(9) + 0x1a4: P(obj(7) + 0x84), obj(7) + 0x80: P(f32_(rud[0])) + P(f32_(rud[1])),
+          obj(5): b''.join(P(0 if i in null_motor else obj(8) + 4 * i) for i in range(n)),
+          obj(8): b''.join(P(f32_(v)) for v in motor), obj(7): b''.join(P(f32_(v)) for v in prop)}
+    for i in range(n):
+        ov[obj(4) + 0x20 * i + 0x10] = P(0 if i in null_prop else obj(6) + 0x100 * i)
+        ov[obj(6) + 0x100 * i + 0xa4] = P(obj(7) + 4 * i)
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+acase2('CAttackTask::CanAttack', 'sh3exe', 0x004c1480, '?CanAttack@CAttackTask@@QAE_NXZ', 'bool', 'MIS-77',
+       lambda: [_canatk([0.0, 0.0], [0.0, 0.0]), _canatk([0.5, 0.0], [0.0, 0.0]), _canatk([0.1] * 5, [0.3] * 5),
+                _canatk([0.1] * 6, [0.1] * 6, rud=(0.5, 0.5)), _canatk([0.1, 0.2, 0.1, 0.1], [0.1] * 4)],
+       trig([('a propeller without its motor damage value: skipped, the others decide (attack allowed)',
+              _canatk([0.0, 0.0], [0.0, 0.0], null_motor=(1,)),
+              lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 1 and not low_reads(r)),
+             ('a propeller without its part: skipped, a damaged motor still forbids the attack',
+              _canatk([0.0, 0.9], [0.0, 0.0], null_prop=(0,)),
+              lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not low_reads(r))]),
+       'trigger: CanAttack skips a propeller without motor damage value or part',
+       follow=[(None, '?CanAttackStab@@YA_NPAVunit_Submarine@@@Z')],
+       partial='0 propellers: 1.4b computes 0 * (1 / 0) = NaN and allows the attack, ours 0 and allows it; the '
+               'same answer, the NaN is not observable at the function\'s result')
