@@ -1127,3 +1127,84 @@ acase('CPageFinal::FillResults (A2-EXE-04)', 'sh3exe', 0x00455df0, '?FillResults
       'Enabled=1: an objective without a name does not fault the results page', module=MOD,
       pops={obj(3) + 0x830: 4}, own_reads=[(obj(20), obj(23)), (obj(9), obj(9) + 0x10), (obj(0) + 0x4338,
                                                                                       obj(0) + 0x44c8)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLoadInMission::ScanSaves (SH3B-49)
+FD_STATE, FD_LIST = obj(30), obj(31)     # (the fake directory: next index, count; entries of 0x118 bytes)
+# strstr(h, n), cdecl, real (1.4b's test; silent, as our build with the fixes on compares the suffix instead)
+STRSTR = bytes.fromhex('5657' '8B74240C' '8B7C2410' '33C9' '8A040F' '84C0' '7410' '3A040E' '7503' '41' 'EBF1'
+                       '803E00' '7408' '46' 'EBE3' '8BC6' '5F5E' 'C3' '33C0' '5F5E' 'C3')
+
+
+def _fd_step(ok):
+    """one directory entry into fd (the second argument): answers ok (or -1 past the end)"""
+    body = (b'\x69\xf0\x18\x01\x00\x00\x81\xc6' + P(FD_LIST) + b'\xff\x05' + P(FD_STATE) + b'\x8b\x7c\x24\x10\xb9' +
+            P(70) + b'\xf3\xa5' + (b'\x33\xc0' if ok == 0 else b'\x6a\x01\x58') + b'\x5f\x5e\xc3')
+    return (b'\x56\x57\xa1' + P(FD_STATE) + b'\x3b\x05' + P(FD_STATE + 4) + b'\x73' + bytes([len(body)]) + body +
+            b'\x83\xc8\xff\x5f\x5e\xc3')
+
+
+def _fd_code():
+    code = {'_findfirst': b'\xc7\x05' + P(FD_STATE) + P(0) + _fd_step(1), '_findnext': _fd_step(0), 'strstr': STRSTR}
+    out = dict(('imp:%s!%s' % (d, n), v) for n, v in code.items() for d in ('msvcr71.dll', 'MSVCR71.dll'))
+    out['?StabCleanSaveLeftovers@@YAXXZ'] = b'\xc3'     # (another fix's sweep of leftovers: out of the trace here)
+    return out
+
+
+FD_SILENT = ['?StabCleanSaveLeftovers@@YAXXZ', 'imp:msvcr71.dll!strstr', 'imp:MSVCR71.dll!strstr']
+
+
+def _fd_on(on):
+    import emucheck
+    for k, v in _fd_code().items():
+        if on:
+            emucheck.INTRINSICS[k] = v
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+    for k in FD_SILENT:
+        (emucheck.SILENT.add if on else emucheck.SILENT.discard)(k)
+
+
+def _lsv(files):
+    """this obj(0): m_listBox +0x11c -> obj(1) (vtable obj(2): AddItem slot 39), m_entries +0x120 (count) / +0x124
+    (head); the directory: files = [(name, attrib)]; EngAlloc answers 0 (no entry object)"""
+    ov = {obj(0) + 0x11c: P(obj(1)) + P(0) + P(0), obj(1): P(obj(2)), obj(3): b'dir\0', FD_STATE: P(0) + P(len(files)),
+          FD_LIST: b''.join(P(a) + bytes(16) + n + bytes(260 - len(n)) for n, a in files) or b'\0'}
+    ov.update(fake_vtable(obj(2), 40))
+    return regs(ecx=obj(0)), [obj(3)] + [0] * 11, ov, {'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': 0}
+
+
+def _lsv_names(pair):
+    name_func(pair, 0x004713d0, '??0CSaveEntry@@QAE@PBD0PAPAUsAutoList@@@Z')
+    name_func(pair, 0x004b7950, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z')
+
+
+def _lsv_on(pair, f):
+    import emucheck
+    out = []
+    for k in FD_SILENT:
+        emucheck.SILENT.discard(k)
+    try:
+        for desc, files, want in (
+                ('"Patrol.sav.bak" next to "Patrol.sav" (1.4b lists both: strstr)', [(b'Patrol.sav', 0),
+                                                                                      (b'Patrol.sav.bak', 0)], 1),
+                ("a save name of 259 characters (name[0x100] would overflow in 1.4b's strcpy): not listed",
+                 [(b'x' * 255 + b'.sav', 0), (b'Ok.sav', 0)], 1),
+                ('".sav" alone (no name): not listed', [(b'.sav', 0)], 0)):
+            ro, r = run2(pair, f, _lsv(files))
+            add = [c for c in r['calls'] if slot(obj(2), 39) in c['callee']]
+            oadd = [c for c in ro['calls'] if slot(obj(2), 39) in c['callee']]
+            out.append(('%s: %d listed (1.4b: %d, %s)' % (desc, want, len(oadd), ro['outcome']),
+                        returned(r) and len(add) == want))
+    finally:
+        _fd_on(False)
+    return out
+
+
+_lsv_wrap, _LSV_OWN = own_global_reads(['__imp__strstr'], [(FD_LIST, FD_LIST + 0x1000), (0x0051d6ec, 0x0051d6f0)])
+acase('CPageLoadInMission::ScanSaves (SH3B-49)', 'sh3exe', 0x004714d0, '?ScanSaves@CPageLoadInMission@@QAEXPBD@Z',
+      'void', 'SH3B-49', _lsv_wrap(lambda pair: (_lsv_names(pair), _fd_on(True),
+                                       [_lsv([]), _lsv([(b'.', 0x10), (b'..', 0x10), (b'A.sav', 0), (b'Sub', 0x10),
+                                                        (b'notes.txt', 0), (b'Long patrol 1941.sav', 0)])])[2]),
+      _lsv_on, 'Enabled=1: only names ending in .sav that fit the 256-byte buffer are listed', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 39: 4}, own_reads=_LSV_OWN)     # (the strstr IAT slots)
