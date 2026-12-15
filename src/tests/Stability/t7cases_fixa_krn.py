@@ -881,3 +881,75 @@ CASES += [
      'partial': 'sTexture::Load (the palette expansion; gliReadTGA\'s own fixes: the case gliReadTGA)',
      'fix_spec': 'trigger: a palette index past cmapEntries reads the last entry'},
 ]
+
+
+# =========================================================================== FileManager.dll: CIniFile::FindSection (KRN-21)
+def ini_hash(s):
+    h = 0
+    for c in s:
+        h = (h * 33 + c) & 0xffffffff
+    return h
+
+
+def _tree(nodes_at, head, items):
+    """A VC7.1 std::map / multimap <key, pointer> as memory: the head node `head` (isnil) and one node per item at
+    nodes_at + 0x40 i, chained as a right spine (keys ascending; each node black: a valid but unbalanced tree is
+    enough for find / lower_bound).  Node: _Left +0, _Parent +4, _Right +8, key +0xC, value +0x10, _Color +0x14,
+    _Isnil +0x15."""
+    ov = {}
+    items = sorted(items)
+    addr = [nodes_at + 0x40 * i for i in range(len(items))]
+    root = addr[0] if addr else head
+    for i, (k, v) in enumerate(items):
+        parent = addr[i - 1] if i else head
+        right = addr[i + 1] if i + 1 < len(addr) else head
+        ov[addr[i]] = P(head) + P(parent) + P(right) + P(k) + P(v) + b'\x01\x00\x00\x00'
+    ov[head] = P(addr[0] if addr else head) + P(root) + P(addr[-1] if addr else head) + bytes(12) + b'\x01\x01\x00\x00'
+    return ov
+
+
+def _section(at, name_at, name, nxt=0):
+    """strSection {name, comment, hash, entries, next} at `at` (its name string at name_at; name None: a deleted one,
+    name 0 with the hash kept)."""
+    ov = {at: P(name_at if name is not None else 0) + P(0) + P(ini_hash(name if name is not None else b'A')) + P(0) +
+          P(nxt)}
+    if name is not None:
+        ov[name_at] = name + b'\0'
+    return ov
+
+
+def _findsec(query, last=None, nxt=None, mapped=()):
+    """CIniFile::FindSection(name): m_pLastSection +0x108 (obj(1), its next obj(2)), m_pData +0x110 -> the map
+    obj(5) {comparator, head obj(6), size}; the map's sections obj(8) + 0x20 i (named b'S<i>' or as given)."""
+    this = obj(0)
+    ov = {this: bytes(0x120), this + 0x108: P(obj(1) if last is not None else 0) + P(0) + P(obj(5)),
+          obj(10): query + b'\0'}
+    if last is not None:
+        ov.update(_section(obj(1), obj(1) + 0x100, last, obj(2) if nxt is not False else 0))
+    if nxt not in (None, False) or (last is not None and nxt is None):
+        pass
+    if nxt not in (False,) and last is not None:
+        ov.update(_section(obj(2), obj(2) + 0x100, nxt))
+    secs = []
+    for i, nm in enumerate(mapped):
+        ov.update(_section(obj(8) + 0x20 * i, obj(9) + 0x20 * i, nm))
+        secs.append((ini_hash(nm), obj(8) + 0x20 * i))
+    ov.update(_tree(obj(7), obj(6), secs))
+    ov[obj(5)] = P(0) + P(obj(6)) + P(len(secs))
+    return regs(ecx=this), args(obj(10)), ov
+
+
+FINDSEC_OK = [_findsec(b'Alpha', b'Alpha', b'Beta'), _findsec(b'Beta', b'Alpha', b'Beta'),
+              _findsec(b'Gamma', b'Alpha', b'Beta', [b'Gamma', b'Delta']), _findsec(b'Gamma', mapped=[b'Gamma']),
+              _findsec(b'Zeta', b'Alpha', b'Beta', [b'Gamma']), _findsec(b''), _findsec(b'Delta', None, None, [b'Delta'])]
+
+CASES += [
+    {'name': 'CIniFile::FindSection', 'image': 'filemanager', 'ova': 0x10005760,
+     'sym': '?FindSection@CIniFile@@IAEPAUstrSection@1@PBD@Z', 'ret': 'ptr', 'switches': [], 'fixes': ['KRN-21'],
+     'entry': 'KRN-21', 'off': a_normal(FINDSEC_OK),
+     'trigger': lambda pair, f: a_trigger([
+         ('the current section\'s successor is a deleted one (name 0, the hash of the asked name kept): not taken, '
+          'the index has none: 0 (1.4b: strcmp(NULL, name))', *_findsec(b'A', b'Alpha', None),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, obj(0) + 0x108) in (None, obj(1)))])(pair, f),
+     'fix_spec': 'trigger: a successor section with a NULL name is not compared'},
+]
