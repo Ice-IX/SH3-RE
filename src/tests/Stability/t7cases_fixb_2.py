@@ -2630,3 +2630,143 @@ acase2('CReloadCmd::Execute', 'statemachinectl', 0x10004d90, RLD_SYM, 'int', 'MI
        'trigger: the reloaded graph\'s key is the argument string',
        pops={obj(1) + 0x800 + 16 * 2: 0, obj(3) + 0x800 + 16 * 1: 4, obj(13) + 0x800 + 16 * 3: 12,
              obj(9) + 0x800: 4, obj(6) + 0x800 + 16 * 15: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::Update (MIS-64; its MIS-65 case: part 1)
+SUBT_FUNCS = ((0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z'),
+              (0x004b7f90, '?GetSpeedKnots@@YAMPAVunit_Ship@@@Z'),
+              (0x004b3490, '?UpdatePlayerContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords'
+                           '@@PAMMMH@Z'),
+              (0x004b8d40, '?SelectPart@CMisSelection@@QAEXHMM@Z'),
+              (0x004b7600, '?Observe@CTDC@@QAEXPAUsUnitContact@@0_N1@Z'),
+              (0x004bc2b0, '?Update@CSonarStation@@QAEXM@Z'),
+              (0x004c11f0, '?Update@CRadarStation@@QAEXM@Z'))
+FIND_BY_ID = 'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+
+
+def _stu(sub=True, holder=True):
+    """CSubTargeting::Update(dt 0.1), as part 1's MIS-65 case (this obj(0), TDC obj(1), selection obj(2), view obj(3)
+    with vtable obj(4), stations obj(7) / obj(8), timers not due), but Get44980 (slot 17) answers the list entry
+    obj(11) (controller +0xc obj(12): vtable obj(13), IsKindOf slot 2 true; its unit object +0x2c obj(14); next
+    none); the unit's subObjects +0x20 = obj(15) when sub; FindByID answers the selection holder obj(16) (m_selTarget
+    +0x2c set) when holder, else none."""
+    ov = {obj(0): P(obj(1)) + P(obj(2)) + P(obj(6)), obj(0) + 0x10: P(f32_(5.0)) * 2,
+          obj(0) + 0x20: P(obj(7)) + P(obj(8)), obj(1) + 0x34: b'\0', obj(1) + 0xa4: b'\0', obj(2) + 4: P(obj(3)),
+          obj(3): P(obj(4)), obj(3) + 0x130: P(obj(5)), obj(11): bytes(0x10), obj(11) + 0xc: P(obj(12)),
+          obj(12): P(obj(13)), obj(12) + 0x2c: P(obj(14)), obj(14) + 0x20: P(obj(15) if sub else 0),
+          obj(16) + 0x2c: P(obj(17))}
+    ov.update(fake_vtable(obj(4), 20))
+    ov.update(fake_vtable(obj(13), 4))
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov,
+            {slot(obj(4), 17): obj(11), slot(obj(13), 2): 1, FIND_BY_ID: obj(16) if holder else 0},
+            [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(9))),
+             (0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(10))),
+             (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(0)),
+             (0x005547f0, '?g_pAimedContact@@3PAUsUnitContact@@A', P(0)),
+             (0x005546c8, '?g_bRealismRecognition@@3_NA', b'\1')])
+
+
+def _stu_intr(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[SUBT_FUNCS[4][1]] = bytes([0xc2, 0x10, 0x00])   # (part 1's note: Observe's bool, codegen)
+    else:
+        emucheck.INTRINSICS.pop(SUBT_FUNCS[4][1], None)
+
+
+def _stu_normal(pair):
+    for va, sym in SUBT_FUNCS:
+        name_func(pair, va, sym)
+    _stu_intr(True)
+    return [_stu()]
+
+
+def _stu_trigger(pair, f):
+    try:
+        out = []
+        for kw, what in (({'sub': False, 'holder': False}, 'a unit object without subobjects'),
+                         ({'holder': False}, 'a unit object without a selection holder')):
+            ro, r = run2(pair, f, _stu(**kw))
+            out.append(('%s in the view\'s list: skipped, the update goes on (1.4b: %s)' % (what, ro['outcome']),
+                        returned(r) and not ro['outcome'].startswith('return') and
+                        len(calls_to(r, FIND_BY_ID)) == (1 if kw.get('sub', True) else 0)))
+    finally:
+        _stu_intr(False)
+    return out
+
+
+acase2('CSubTargeting::Update', 'sh3exe', 0x004b4fc0, '?Update@CSubTargeting@@QAEXM@Z', 'void', 'MIS-64',
+       _stu_normal, _stu_trigger, 'trigger: a unit without a selection holder is skipped',
+       pops={obj(4) + 0x800 + 16 * 17: 0, obj(13) + 0x800 + 16 * 2: 4},
+       follow=[(None, '?UpdateTDC@CSubTargeting@@QAEX_N@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::Init (MIS-64)
+STI_SYM = '?Init@CSubTargeting@@QAEXPAUsRefTarget@@PAUsObject@@@Z'
+STI_ALLOC = ('imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+# EngAlloc as code: a bump allocator from obj(40) (its pointer at obj(39)), 0x100 bytes each
+STI_BUMP = b'\xa1' + P(obj(39)) + b'\x81\x05' + P(obj(39)) + P(0x100) + b'\xc3'
+
+
+def _sti(sub=True, holder=True):
+    """CSubTargeting obj(0) (no stations yet); Init(player obj(20) (no subobjects), scene obj(21)): the submarine
+    (FindSubObjectByID) obj(22) (its object +0x2c obj(24), subObjects obj(25)); new answers 0x100-byte blocks from
+    obj(40), each with +4 = the view obj(3) (the selection's m_pView: vtable obj(4), Get44980 slot 17 answers the list
+    entry obj(11): controller +0xc obj(12), vtable obj(13) IsKindOf slot 2 true, its unit object +0x2c obj(14) with
+    subObjects +0x20 obj(15) when sub); FindByID answers the selection holder obj(16) (m_selTarget set) when holder;
+    the constructors stubs; GetGameplaySettings obj(23)."""
+    ov = {obj(0): bytes(0x40), obj(20): bytes(0x40), obj(22) + 0x2c: P(obj(24)), obj(24) + 0x20: P(obj(25)),
+          obj(23): bytes(0x40), obj(39): P(obj(40)), obj(40): (P(0) + P(obj(3)) + bytes(0xf8)) * 12,
+          obj(3): P(obj(4)), obj(26): P(0) + P(obj(3)), obj(27): bytes(0x40), obj(11): bytes(0x10),
+          obj(11) + 0xc: P(obj(12)), obj(12): P(obj(13)),
+          obj(12) + 0x2c: P(obj(14)), obj(14) + 0x20: P(obj(15) if sub else 0), obj(16) + 0x2c: P(obj(17))}
+    ov.update(fake_vtable(obj(4), 20))
+    ov.update(fake_vtable(obj(13), 4))
+    return (regs(ecx=obj(0)), [obj(20), obj(21)] + [0] * 10, ov,
+            {'imp:kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(22), slot(obj(4), 17): obj(11),
+             slot(obj(13), 2): 1, FIND_BY_ID: obj(16) if holder else 0,
+             'imp:utils.dll!?GetGameplaySettings@@YAPAUGameplaySettings@@XZ': obj(23),
+             # (the constructors answer `this`: the selection obj(26) (m_pView +4), the others obj(27))
+             '??0CMisSelection@@QAE@PAVunit_Submarine@@PAVCZonesProps@@@Z': obj(26), '??0SelTarget@@QAE@XZ': obj(27),
+             '??0CTDC@@QAE@PAVwpn_SubTorpedoSys@@@Z': obj(27), '??0CSonarStation@@QAE@PAUsRuntimeInstance@@@Z': obj(27),
+             '??0CRadarStation@@QAE@PAUsObject@@@Z': obj(27)},
+            [(0x005546c8, '?g_bRealismRecognition@@3_NA', b'\0')])
+
+
+def _sti_intr(on):
+    import emucheck
+    for k in STI_ALLOC:
+        if on:
+            emucheck.INTRINSICS[k] = STI_BUMP
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _sti_normal(pair):
+    for va, sym in ((0x004b77d0, '??0CTDC@@QAE@PAVwpn_SubTorpedoSys@@@Z'),
+                    (0x004b8770, '??0CMisSelection@@QAE@PAVunit_Submarine@@PAVCZonesProps@@@Z'),
+                    (0x004b88d0, '?Selection_AddObjectTree@@YAXPAPAUsAutoList@@PAUsObject@@_N@Z'),
+                    (0x004b8600, '??0SelTarget@@QAE@XZ'), (0x004bbd20, '??0CSonarStation@@QAE@PAUsRuntimeInstance@@@Z'),
+                    (0x004c03f0, '??0CRadarStation@@QAE@PAUsObject@@@Z')):
+        name_func(pair, va, sym)
+    name_callees(pair, 0x004b4200, STI_SYM)
+    _sti_intr(True)
+    return [_sti()]
+
+
+def _sti_trigger(pair, f):
+    try:
+        out = []
+        for kw, what in (({'sub': False, 'holder': False}, 'a unit object without subobjects'),
+                         ({'holder': False}, 'a unit object without a selection holder')):
+            ro, r = run2(pair, f, _sti(**kw))
+            out.append(('%s in the view\'s list: skipped, Init goes on to the stations (1.4b: %s)' % (what, ro['outcome']),
+                        returned(r) and not ro['outcome'].startswith('return') and calls_to(r, '??0CRadarStation')))
+    finally:
+        _sti_intr(False)
+    return out
+
+
+acase2('CSubTargeting::Init', 'sh3exe', 0x004b4200, STI_SYM, 'void', 'MIS-64', _sti_normal, _sti_trigger,
+       'trigger: a unit without a selection holder is skipped',
+       pops={obj(4) + 0x800 + 16 * 17: 0, obj(13) + 0x800 + 16 * 2: 4})
