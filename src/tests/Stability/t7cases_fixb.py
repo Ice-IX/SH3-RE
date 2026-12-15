@@ -1524,18 +1524,16 @@ def _peri(recog, state=1):
     return regs(ecx=obj(0)), [0] * 12, ov
 
 
-PERI_SPEC = ('trigger: a periscope page without the recognition item (m_recog NULL) %s; the six other UI-33 functions '
-             '(OnOpen, ResetAlpha, CanRaise, CanZoomOut, CPeriscopeKeys::Draw, Action) have the same NULL tests of '
-             'menu items and are not run')
+PERI_SPEC = 'trigger: a periscope page without the recognition item (m_recog NULL) %s'
 acase('CPeriscopeView::Refresh', 'sh3exe', 0x004b05f0, '?Refresh@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
       lambda: [_peri(1, 1), _peri(1, 0)],
       trig([('no recognition item: m_editing = 0, nothing read through it', _peri(0),
              lambda r, o: returned(r) and wint(r, obj(0) + 0x1c4) == 0)]),
-      PERI_SPEC % 'returns with m_editing = 0 from Refresh', partial='Refresh and OnClose of the 8 UI-33 functions')
+      PERI_SPEC % 'returns with m_editing = 0 from Refresh')
 acase('CPeriscopeView::OnClose', 'sh3exe', 0x004b0790, '?OnClose@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
       lambda: [_peri(1)],
       trig([('no recognition item: OnClose does nothing', _peri(0), lambda r, o: returned(r) and not r['calls'])]),
-      PERI_SPEC % 'is a no-op in OnClose', partial='Refresh and OnClose of the 8 UI-33 functions')
+      PERI_SPEC % 'is a no-op in OnClose')
 
 
 # --------------------------------------------------------------------------- StateMachineCtl: CFakeAction::Execute (MIS-50, CFakeCond::IsActive)
@@ -1563,3 +1561,218 @@ acase('CFakeAction::Execute', 'statemachinectl', 0x100010a0, '?Execute@CFakeActi
       'StateMachineWrapper::Action has the same bound)',
       follow=[(None, '?IsActive@CFakeCond@@QAE_NXZ'), (None, '?IsParam@CFakeCond@@QAE_NPAD@Z')],   # (inline in 1.4b)
       own_reads=[(obj(1) + 0xc, obj(1) + 0x10)])     # (the fix's bound reads m_nKey also for an event type 1.4b ignores)
+
+
+# --------------------------------------------------------------------------- sh3.exe: the other UI-33 functions
+def _peri_open(recog, group, tdc=False, tubes=3):
+    """OnOpen: m_page +0 obj(3) (vtable obj(4): FindByID slot 21 answers obj(5) or 0; ID[0] +0xc), the lamps +0x30..
+    +0x5c none, g_pSubWeapon obj(8) -> m_pTDC; the stern group obj(5) children +0x50 obj(6) (next +4 none); m_recog
+    +0x1f8 obj(1) (vtable obj(2): ResetAlpha slot 23)."""
+    ov = {obj(0): P(obj(3)), obj(0) + 0x30: bytes(0x30), obj(0) + 0x1f0: b'\x07', obj(0) + 0x1f8: P(obj(1) if recog
+          else 0), obj(1): P(obj(2)), obj(1) + 0x8c: P(5), obj(3): P(obj(4)), obj(3) + 0xc: P(0x250000),
+          obj(5) + 0x50: P(obj(6)), obj(6) + 4: P(0), obj(6) + 0x8c: P(9), obj(8): P(obj(9) if tdc else 0)}
+    ov.update(fake_vtable(obj(2), 32))
+    ov.update(fake_vtable(obj(4), 32))
+    rets = {slot(obj(4), 21): obj(5) if group else 0, '?GetTubeCount@CTDC@@QAEHXZ': tubes,
+            '?IsSternTube@CTDC@@QAEHH@Z': 1}
+    return regs(ecx=obj(0)), [0] * 12, ov, rets, [SUBWEAPON + (P(obj(8)),)]
+
+
+def _peri_btn(drag_off, btn_off, handle_off, button):
+    """CanRaise / CanZoomOut, not dragging: the button (m_stadiButton / m_watchButton) obj(1) or none; the modal
+    handle 0x1234 is not g_MenuInput's."""
+    ov = {obj(0) + drag_off: b'\x00', obj(0) + btn_off: P(obj(1) if button else 0), obj(0) + handle_off: P(0x1234),
+          obj(1) + 0x100: P(7)}
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+def _peri_keys(bar):
+    """CPeriscopeKeys::Draw: m_bar +0x30 obj(1) (vtable obj(2): Draw slot 12, m_h +0x88), m_mode +4, m_barY +0x2c;
+    g_pSubWeapon none (gauge 0)."""
+    ov = {obj(0) + 4: P(0), obj(0) + 0x2c: P(f32_(100.0)), obj(0) + 0x30: P(obj(1) if bar else 0), obj(1): P(obj(2)),
+          obj(1) + 0x88: P(f32_(20.0))}
+    ov.update(fake_vtable(obj(2), 16))
+    return regs(ecx=obj(0)), [obj(9)] + [0] * 11, ov, {}, [SUBWEAPON + (P(0),)]
+
+
+PERI_POPS = {obj(4) + 0x800 + 16 * 21: 12}
+acase('CPeriscopeView::OnOpen', 'sh3exe', 0x004b0630, '?OnOpen@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
+      lambda pair: (name_func(pair, 0x004b6350, '?GetTubeCount@CTDC@@QAEHXZ'),
+                    name_func(pair, 0x004b62a0, '?IsSternTube@CTDC@@QAEHH@Z'),
+                    [_peri_open(1, 1), _peri_open(1, 1, True, 3), _peri_open(1, 1, True, 0)])[-1],
+      trig([('no stern lamp group (FindByID 0): nothing read through it', _peri_open(1, 0),
+             lambda r, o: returned(r)),
+            ('no recognition item: m_recogShown = 0, no call through it', _peri_open(0, 1),
+             lambda r, o: returned(r) and written(r, obj(0) + 0x1f0, 1) == b'\0' and
+             not any('indirect' in x and '%08x' % obj(2) in x for c in r['calls'] for x in c['callee']))]),
+      'trigger: no stern lamp group and no recognition item are skipped', pops=PERI_POPS)
+acase('CPeriscopeView::CanRaise', 'sh3exe', 0x004b1710, '?CanRaise@CPeriscopeView@@QAE_NXZ', 'bool', 'UI-33',
+      lambda: [_peri_btn(0x60, 0x6c, 0x64, 1)],
+      trig([('no stadimeter button: no store through it, false', _peri_btn(0x60, 0x6c, 0x64, 0),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and no_obj_writes(r, 0, obj(0)))]),
+      'trigger: a missing stadimeter button is skipped', follow=[(None, '?CanZoomIn@CPeriscopeView@@QAE_NXZ')])
+acase('CPeriscopeView::CanZoomOut', 'sh3exe', 0x004b1970, '?CanZoomOut@CPeriscopeView@@QAE_NXZ', 'bool', 'UI-33',
+      lambda: [_peri_btn(0x61, 0x70, 0x68, 1)],
+      trig([('no stopwatch button: no store through it', _peri_btn(0x61, 0x70, 0x68, 0),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and no_obj_writes(r, 0, obj(0)))]),
+      'trigger: a missing stopwatch button is skipped', follow=[(None, '?CanLower@CPeriscopeView@@QAE_NXZ')])
+acase('CPeriscopeKeys::Draw', 'sh3exe', 0x004b2340, '?Draw@CPeriscopeKeys@@QAEXPAX@Z', 'void', 'UI-33',
+      lambda: [_peri_keys(1)],
+      trig([('no gauge bar item: returns, nothing drawn', _peri_keys(0),
+             lambda r, o: returned(r) and not r['calls'] and not r['writes'])]),
+      'trigger: no gauge bar item returns', pops={obj(2) + 0x800 + 16 * 12: 4})
+
+
+def _peri_globals(realism=0):
+    return [G_PGAME + (P(obj(7)),), (0x005543dc, '?g_pGuiDials@@3PAUCGuiDials@@A', P(0)),
+            (0x005546c8, '?g_bRealismRecognition@@3_NA', bytes([realism])),
+            (0x005547e8, '?g_pHighlighted@@3PAUsUnitContact@@A', P(0)),
+            (0x005547f0, '?g_pAimedContact@@3PAUsUnitContact@@A', P(0)),
+            (0x005fefc8, '?s_current@CGameInfoTorpedo@@2PAV1@A', P(0)), SUBWEAPON + (P(0),)]
+
+
+def _peri_reset(recog, compass, page_item=0, shown=1):
+    """ResetAlpha: m_page +0 obj(3) (vtable obj(4): FindByID slot 21 -> obj(5) or 0), the lamps +0x48..+0x5c none,
+    m_compass +0x1e0 obj(1), m_1e8 / m_1ec none, m_recogShown +0x1f0, m_recog +0x1f8 obj(2); g_pGame obj(7) +0xd8
+    none (no sun test); SelectTube and SetRecognition are stubs."""
+    ov = {obj(0): P(obj(3)), obj(0) + 0x48: bytes(0x18), obj(0) + 0x1c4: P(3), obj(0) + 0x1e0: P(obj(1) if compass
+          else 0), obj(0) + 0x1e8: P(0) + P(0) + bytes([shown]) + bytes(7) + P(obj(2) if recog else 0),
+          obj(1) + 0x68: P(5), obj(2) + 0x8c: P(5), obj(3): P(obj(4)), obj(3) + 0xc: P(0x250000),
+          obj(5) + 0x3c: P(obj(6)), obj(7) + 0xd8: P(0), obj(7) + 0xe4: P(0)}
+    ov.update(fake_vtable(obj(4), 32))
+    ov.update(fake_vtable(obj(6), 8))
+    return regs(ecx=obj(0)), [0] * 12, ov, {slot(obj(4), 21): obj(5) if page_item else 0}, _peri_globals()
+
+
+def _peri_action(recog, item, active=0, state=1, realism=0):
+    """Action(dt, active): every member call a stub; m_14 none, g_pGame obj(7) without a camera manager, no dials,
+    no followed torpedo; m_1f4 +0x1f4 obj(1), m_recog +0x1f8 obj(2) (m_state +0x8c), m_dialsLocked +0x1fc."""
+    ov = {obj(0): P(obj(3)), obj(0) + 0x14: P(0), obj(0) + 0x1c4: P(2), obj(0) + 0x1f4: P(obj(1) if item else 0) +
+          P(obj(2) if recog else 0) + b'\x00', obj(1) + 0x8c: P(7), obj(2) + 0x8c: P(state), obj(3): P(obj(4)),
+          obj(3) + 0xc: P(0x250000), obj(7) + 0xd8: P(0), obj(7) + 0xe4: P(0)}
+    ov.update(fake_vtable(obj(4), 32))
+    return regs(ecx=obj(0)), [P_F(0.05), active] + [0] * 10, ov, {}, _peri_globals(realism)
+
+
+def P_F(v):
+    return f32_(v)
+
+
+acase('CPeriscopeView::ResetAlpha', 'sh3exe', 0x004b0eb0, '?ResetAlpha@CPeriscopeView@@QAEXXZ', 'void', 'UI-33',
+      lambda: [_peri_reset(1, 1), _peri_reset(1, 1, 1), _peri_reset(1, 1, 0, 0)],
+      trig([('no compass item: no store through it', _peri_reset(1, 0), lambda r, o: returned(r)),
+            ('no recognition item: no store through it', _peri_reset(0, 1), lambda r, o: returned(r))]),
+      'trigger: no compass and no recognition item are skipped', pops={obj(4) + 0x800 + 16 * 21: 12,
+                                                                      obj(6) + 0x800 + 16 * 2: 4})
+acase('CPeriscopeView::Action', 'sh3exe', 0x004b2430, '?Action@CPeriscopeView@@QAEXM_N@Z', 'void', 'UI-33',
+      lambda: [_peri_action(1, 1), _peri_action(1, 1, 0, 0), _peri_action(1, 1, 1), _peri_action(1, 1, 0, 1, 1)],
+      trig([('no recognition item: m_1f4 left, nothing read through it', _peri_action(0, 1),
+             lambda r, o: returned(r) and wint(r, obj(1) + 0x8c) is None),
+            ('no m_1f4 item: nothing stored through it', _peri_action(1, 0), lambda r, o: returned(r))]),
+      'trigger: no recognition item or no m_1f4 item skips the state copy', pops={obj(4) + 0x800 + 16 * 28: 12})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapWaypoint::Load (UI-22)
+WP_VT = obj(0x3d)
+
+
+def _wp(points):
+    """m_points +0x24: obj(5) (vtable WP_VT: the deleting destructor slot 0 is real code that unlinks it: m_points =
+    0, ret 4); m_attached +0x44, m_mapNewer +0x45; CMapTool::Load a stub."""
+    ov = {obj(0) + 0x24: P(obj(5) if points else 0), obj(0) + 0x44: b'\x01\x00', obj(5): P(WP_VT)}
+    ov.update(fake_vtable(WP_VT, 4))
+    return regs(ecx=obj(0)), [obj(9)] + [0] * 11, ov
+
+
+def _wp_trigger(pair, f):
+    import emucheck
+    k = slot(WP_VT, 0)
+    emucheck.INTRINSICS[k] = b'\xc7\x05' + P(obj(0) + 0x24) + P(0) + b'\xc2\x04\x00'
+    try:
+        ro, rn = run2(pair, f, _wp(1))
+    finally:
+        emucheck.INTRINSICS.pop(k, None)
+    names = [sorted(c['callee'])[0] for c in rn['calls']]
+    load = [i for i, n in enumerate(names) if 'Load@CMapTool' in n]
+    dtor = [i for i, n in enumerate(names) if n == k]
+    return [('a waypoint tool that still holds points: they are deleted before the load (1.4b: after it, the load '
+             'appended to them; 1.4b: %s)' % ro['outcome'],
+             returned(rn) and load and dtor and dtor[0] < load[0] and len(dtor) == 1)]
+
+
+acase('CMapWaypoint::Load', 'sh3exe', 0x004aab00, '?Load@CMapWaypoint@@UAEXPAVCIniFile@@@Z', 'void', 'UI-22',
+      lambda: [_wp(0)], _wp_trigger, 'trigger: points held before the load are deleted first, m_attached = 0',
+      pops={WP_VT + 0x800: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapRuler / CMapRange / CMapAngle::Hide (A3-G2-01)
+def _hide(pending, placed=0, drag=0):
+    """m_points +0x24 none (the point loop is CMapTool::Hide's, unchanged), m_drag +0x28, m_hover +0x2c, m_pending
+    +0x40, the angle's m_placed +0x44.  1.4b's slot is CMapTool::Hide: the overrides are ours."""
+    ov = {obj(0) + 0x24: P(0) + P(drag) + P(3), obj(0) + 0x40: P(pending) + P(placed)}
+    return regs(ecx=obj(0)), [0] * 12, ov
+
+
+for _sym, _what, _pl in (('?Hide@CMapRange@@UAE_NXZ', 'ruler / range (one folded function)', 0),
+                         ('?Hide@CMapAngle@@UAE_NXZ', 'angle', 1)):
+    acase('CMapTool::Hide -> ' + _sym.split('@')[1] + '::Hide', 'sh3exe', 0x004aa4b0, _sym, 'bool', 'A3-G2-01',
+          lambda: [_hide(0), _hide(0, 0, obj(6))],
+          trig([('Shift+Delete on an unfinished %s: the pending point (and the angle\'s placed one) forgotten' % _what,
+                 _hide(obj(5), obj(5) if _pl else 0, obj(5)),
+                 (lambda pl: lambda r, o: returned(r) and wint(r, obj(0) + 0x40) == 0 and
+                  (not pl or wint(r, obj(0) + 0x44) == 0))(_pl))]),
+          'trigger: Hide with a pending point clears m_pending (angle: and m_placed), as Deactivate / OnClick do',
+          follow=[(None, '?Hide@CMapTool@@UAE_NXZ')], own_reads=[(obj(0) + 0x40, obj(0) + 0x48)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CContactsManager::HandleMessage (MIS-71)
+OWNC = (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A')
+SELC = (0x0055469c, '?g_pSelectedContact@@3PAUsUnitContact@@A')
+HIGHL = (0x005547e8, '?g_pHighlighted@@3PAUsUnitContact@@A')
+
+
+def _cmh(own, sensors=1, typ=0xc317, hl=0, sel=0):
+    """from obj(1) (vtable obj(2): GetInterface slot 0 -> the contact obj(3), GetObjectType slot 1); the contact's
+    m_bShowSensors +0x128; the old own contact obj(4) (vtable obj(5): the deleting destructor slot 0, a stub);
+    m_pClosest[5] at this +0x30 (obj(4) in slot 2)."""
+    ov = {obj(1): P(obj(2)), obj(3) + 0x128: bytes([sensors]), obj(4): P(obj(5)),
+          obj(0) + 0x30: P(0) + P(0) + P(obj(4)) + P(0) + P(0)}
+    ov.update(fake_vtable(obj(2), 4))
+    ov.update(fake_vtable(obj(5), 4))
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {slot(obj(2), 0): obj(3), slot(obj(2), 1): typ},
+            [OWNC + (P(own),), SELC + (P(sel),), HIGHL + (P(hl),)])
+
+
+def ours(pair, *names):
+    return [pair.new.by_name[n] for n in names]
+
+
+def own_global_reads(names):
+    """(off wrapper, own_reads): the wrapper fills own_reads with our globals' addresses (known per build)."""
+    rng = []
+
+    def wrap(inputs):
+        def off(pair):
+            del rng[:]
+            rng.extend((a, a + 4) for a in ours(pair, *names))
+            return inputs()
+        return off
+    return wrap, rng
+
+
+def _cmh_trigger(pair, f):
+    own, hl, sel = ours(pair, OWNC[1], HIGHL[1], SELC[1])
+    ro, r = run2(pair, f, _cmh(obj(4), 1, 0xc317, obj(4), obj(4)))
+    return [('a second own contact while one exists: the old one is unlinked from the highlight / selection / '
+             'closest slots and deleted, then replaced (1.4b: %s)' % ro['outcome'],
+             returned(r) and wint(r, own) == obj(3) and wint(r, hl) == 0 and wint(r, sel) == 0 and
+             wint(r, obj(0) + 0x38) == 0 and any(slot(obj(5), 0) in c['callee'] for c in r['calls']) and
+             any('Selection_OnContactRemoved' in x for c in r['calls'] for x in c['callee']))]
+
+
+_cmh_wrap, _cmh_own = own_global_reads([OWNC[1]])
+acase('CContactsManager::HandleMessage', 'sh3exe', 0x004b2be0,
+      '?HandleMessage@CContactsManager@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'bool', 'MIS-71',
+      _cmh_wrap(lambda: [_cmh(0), _cmh(obj(3)), _cmh(0, 0), _cmh(obj(4), 0), _cmh(0, 1, 0x1234)]), _cmh_trigger,
+      'trigger: an existing own contact is freed (after the pointers to it are dropped) before the new one is set',
+      pops={obj(2) + 0x800: 8, obj(2) + 0x810: 0, obj(5) + 0x800: 4}, own_reads=_cmh_own)
