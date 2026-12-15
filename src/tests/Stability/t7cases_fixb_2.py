@@ -1462,3 +1462,52 @@ def _lof_trigger(pair, f):
 
 acase2('CPageBarracks::LoadOfficerFaces', 'sh3exe', 0x00413710, LOF_SYM, 'void', 'SH3A-46', _lof_normal,
        _lof_trigger, 'trigger: a face index outside the 52 faces names face 0 or 51')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::RegisterUsedNames (MIS-05)
+RUN_SYM = '?RegisterUsedNames@CMisUnitsConfig@@QAEXXZ'
+FIND_PLAT_U = 'imp:simdata.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PAVCUnit@@@Z'
+FIND_PLAT_N = 'imp:simdata.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PADW4EUnitType@@@Z'
+
+
+def _run(plat_u=True, plat_n=True, cls_plat=True, units=1, rdefs=1, nations=1, by_country=False):
+    """g_pSim obj(1): mission +0x7e4 = obj(2), sim data +0x7e8 = obj(3). The mission's units (+0x27b0 data obj(4),
+    size +0x27b4) -> the unit obj(5); random groups (+0x27c0 obj(7), +0x27c4) -> group obj(8) (units +0x58 obj(9),
+    +0x5c) -> the definition obj(10) (class name +0x10 = obj(11)); the roster's countries (+0x9c obj(12), +0xa0)
+    -> the nation obj(13) (rosters[2] +0x34 obj(14), +0x38 1) -> the class obj(15) (date +0x10 0, platform +0x1c
+    obj(6) or 0). Both FindPlatform answer obj(6) (file +0x10) or 0; no ID manager."""
+    ov = {obj(2) + 0x27a0: P(0) + P(0) + bytes(8) + P(obj(4)) + P(units) + bytes(8) + P(obj(7)) + P(rdefs),
+          obj(4): P(obj(5)), obj(7): P(obj(8)), obj(8) + 0x58: P(obj(9)) + P(1), obj(9): P(obj(10)),
+          obj(10) + 0x10: P(0 if by_country else obj(11)), obj(11): b'Class\0', obj(3) + 0x9c: P(obj(12)) + P(nations),
+          obj(12): P(obj(13)), obj(13) + 0x34: P(obj(14)) + P(1), obj(14): P(obj(15)),
+          obj(15) + 0x10: P(0) + bytes(8) + P(obj(6) if cls_plat else 0), obj(1) + 0x7e4: P(obj(2)) + P(obj(3))}
+    rets = {'imp:messagenet.dll!?GetDefaultIDManager@MsgNet@@YAPAV?$TIDManager@VIBaseObject@MsgNet@@@1@XZ': 0,
+            FIND_PLAT_U: obj(6) if plat_u else 0, FIND_PLAT_N: obj(6) if plat_n else 0,
+            'imp:simdata.dll!?GetCountryDefSide@CDefaultSideList@@QAE?AW4EUnitSide@@PADJ@Z': 1,
+            'imp:simdata.dll!?FindCountryByName@CUnitsRoster@@QAEPAVCCountry@@PAD@Z': 0}
+    return regs(ecx=obj(0)), [0] * 12, ov, rets, [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(1)))]
+
+
+def _run_normal(pair):
+    name_callees(pair, 0x004b95f0, RUN_SYM)
+    name_func(pair, 0x004d7a90, '?LoadUnit@CGameSim@@QAEXPAD0HH@Z')
+    return [_run(), _run(units=0, rdefs=0, nations=0), _run(units=2, rdefs=0, nations=1)]
+
+
+def _run_trigger(pair, f):
+    out = []
+    for kw, what in (({'plat_u': False, 'rdefs': 0, 'nations': 0}, 'a mission unit whose class has no platform'),
+                     ({'plat_n': False, 'units': 0, 'nations': 0}, 'a random-group unit whose class has no platform'),
+                     ({'cls_plat': False, 'units': 0, 'rdefs': 0}, 'a roster class without a platform'),
+                     ({'by_country': True, 'units': 0, 'nations': 0},
+                      'a random-group unit by country whose country is not in the roster')):
+        ro, r = run2(pair, f, _run(**kw))
+        nfo = len(calls_to(ro, 'FindClassRosterByType'))
+        out.append(('%s: skipped, no unit loaded, no class lookup on it (1.4b: %s, %d class lookups)'
+                    % (what, ro['outcome'], nfo), returned(r) and not calls_to(r, 'LoadUnit') and
+                    not calls_to(r, 'FindClassRosterByType')))
+    return out
+
+
+acase2('CMisUnitsConfig::RegisterUsedNames', 'sh3exe', 0x004b95f0, RUN_SYM, 'void', 'MIS-05', _run_normal,
+       _run_trigger, 'trigger: a unit class without a platform is skipped')
