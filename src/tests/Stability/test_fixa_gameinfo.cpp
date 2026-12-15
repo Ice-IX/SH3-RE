@@ -15,6 +15,8 @@
 //   SIM-201: ReInitPatrolsFile grows the patrol records to at least m_curPatrol + 1;
 //   SIM-209 (B, FixDangerStateTest): CheckContactDistance tests the damage sums (on) or the pointers (off, 1.4b);
 //   SIM-207 (A part): ~CMsgList frees the node FixMessageQueueOverflow's 1.4b path hides past m_count;
+//   SIM-206: LoadCareerList stores a name only for a counted career folder;
+//   SIM-210 (LoadMessageTemplates, LoadAces): Param%d <= 7, aces <= 40 with <= 100 values;
 // Built and run by run_fixa_native.py.
 // LINK:
 // INCLUDE: ../../lib/include MessageNet Menubase game
@@ -411,6 +413,85 @@ static void TestMsgListDtor()
     }
 }
 
+// SIM-206: LoadCareerList keeps a name only for a folder with a career file (Careers_0.cfg); 1.4b copies every
+// folder's name to names[last], so a folder without one replaces the name of the counted folder before it
+static void TestCareerList()
+{
+    char keep[MAX_PATH];
+    strcpy(keep, s_userPath);
+    _mkdir("lcl"), _mkdir("lcl/data"), _mkdir("lcl/data/Cfg"), _mkdir("lcl/data/Cfg/Careers");
+    _mkdir("lcl/data/Cfg/Careers/A"), _mkdir("lcl/data/Cfg/Careers/B"), _mkdir("lcl/data/Cfg/Careers/C");
+    WriteText("lcl/data/Cfg/Careers/A/Careers_0.cfg", "x");
+    WriteText("lcl/data/Cfg/Careers/A/Patrols.cfg", "[INIT]\r\nPatrols=1\r\nSize=26\r\n[PATROL 000]\r\nPatrolNumber=7\r\n");
+    WriteText("lcl/data/Cfg/Careers/C/Careers_0.cfg", "x");
+    sprintf(s_userPath, "%s\\lcl", keep);
+    strcpy(g_PlayerName, "Nobody");
+    int got[2], nb[2];
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        CGameInfo *gi = NewInfo();
+        gi->m_nPatrols = 26, gi->m_nCareerSlots = 26;
+        for (int i = 0; i < 111; i++)
+            gi->m_patrols[i] = new(__FILE__, __LINE__) SPatrol[26], gi->m_careers[i] = new(__FILE__, __LINE__) SCareer[26];
+        gi->LoadCareerList();
+        got[on] = gi->m_patrols[0][0].m_patrolNumber, nb[on] = g_nbCareer;
+        for (int i = 0; i < 111; i++)
+            delete[] gi->m_patrols[i], delete[] gi->m_careers[i];
+        free(gi);
+    }
+    strcpy(s_userPath, keep);
+    Check(nb[0] == 2 && nb[1] == 2, "SIM-206: two career folders counted (A, C; B has no Careers_0.cfg) both ways");
+    Check(got[1] == 7 && got[0] == 0, "SIM-206: on reads A's Patrols.cfg as the first career; off (1.4b): B's name replaced A's, A not read");
+}
+
+// SIM-210 (parts): LoadMessageTemplates clamps Param%d to 7 (m_ogg[p][7]); LoadAces clamps Nb to 40 and NbVal to 100
+static void TestTemplates()
+{
+    _mkdir("data"), _mkdir("data/cfg");
+    WriteText("data/cfg/Message_CH.cfg", "[Msg0]\r\nMsgId=3\r\nParam0=9\r\nMsgOgg00=a\r\nMsgOgg06=g\r\nMsgOgg07=h\r\nParam1=2\r\nMsgOgg11=b\r\n");
+    int p[2][2], n[2];
+    char o[2][2][0x3c];
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        CGameInfo *gi = NewInfo();
+        if (on) {
+            gi->LoadMessageTemplates(0);
+            CMsgRecord &r = gi->m_msgTemplates[0][0];
+            Check(r.m_id == 3 && r.m_param[0] == 7 && !strcmp(r.m_ogg[0][6], "g") && !strcmp(r.m_ogg[0][0], "a") && r.m_param[1] == 2
+                  && !strcmp(r.m_ogg[1][1], "b") && r.m_nParams == 2,
+                  "SIM-210 on: Param0=9 read as 7 (MsgOgg00..06 into m_ogg[0][0..6]; 1.4b writes MsgOgg07/08 past it into m_ogg[1])");
+        }
+        free(gi);
+    }
+    // aces: Nb 45 / NbVal 150 with the fixes; an ordinary file the same both ways
+    WriteText("aces.cfg", "[INIT]\r\nNb=45\r\n[ITEM0]\r\nName=Prien\r\nNbVal=150\r\nTonnage149=5\r\nTonnage99=3\r\n[ITEM39]\r\nName=Last\r\n");
+    WriteText("aces_ok.cfg", "[INIT]\r\nNb=2\r\n[ITEM0]\r\nName=Kretschmer\r\nNbVal=2\r\nDate1=1940\r\nTonnage1=7.5\r\n[ITEM1]\r\nName=Schepke\r\n");
+    {
+        s_stabEnabled = 1;
+        CGameInfo *gi = NewInfo();
+        g_basicIni_ey.Destroy();
+        g_basicIni_ey.CreateIniData("aces.cfg");
+        gi->LoadAces();
+        Check(gi->m_nAces == 40 && gi->m_aceNbVal[0] == 100 && gi->m_aceTonnage[0][99] == 3.0f && !strcmp(gi->m_aceName[39], "Last"),
+              "SIM-210 on: aces Nb 45 -> 40, NbVal 150 -> 100 (values 0..99 read)");
+        free(gi);
+    }
+    for (int on = 0; on < 2; on++) {
+        s_stabEnabled = on;
+        CGameInfo *gi = NewInfo();
+        g_basicIni_ey.Destroy();
+        g_basicIni_ey.CreateIniData("aces_ok.cfg");
+        gi->LoadAces();
+        n[on] = gi->m_nAces;
+        p[on][0] = gi->m_aceNbVal[0], p[on][1] = gi->m_aceDate[0][1];
+        strcpy(o[on][0], gi->m_aceName[1]);
+        o[on][1][0] = gi->m_aceTonnage[0][1] == 7.5f;
+        free(gi);
+    }
+    Check(n[0] == 2 && n[1] == 2 && p[0][0] == 2 && p[1][0] == 2 && p[0][1] == 1940 && p[1][1] == 1940 && !strcmp(o[0][0], "Schepke")
+          && !strcmp(o[1][0], "Schepke") && o[0][1][0] && o[1][1][0], "SIM-210: an ordinary aces file is read the same on and off");
+}
+
 static LONG WINAPI Crash(EXCEPTION_POINTERS *e)
 {
     printf("crash at %p\n", e->ExceptionRecord->ExceptionAddress);
@@ -432,6 +513,8 @@ int main()
     TestPatrolGrowth();
     TestDangerState();
     TestMsgListDtor();
+    TestCareerList();
+    TestTemplates();
     printf("test_fixa_gameinfo: %d checks, %d failed\n", s_run, s_failed);
     return s_failed ? 1 : 0;
 }
