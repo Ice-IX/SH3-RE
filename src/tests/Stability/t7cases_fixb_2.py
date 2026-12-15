@@ -3505,3 +3505,73 @@ def _inr_trigger(pair, f):
 
 acase2('CPageTorpedo::InitRoom', 'sh3exe', 0x0040c4b0, INR_SYM, 'void', 'SH3B-36', _inr_normal, _inr_trigger,
        'trigger: more than 2 extra fore reserve slots')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerHist::FillText (SH3A-07)
+FTX_SYM = '?FillText@CPageCareerHist@@QAEXXZ'
+FTX_LOG, FTX_AT = obj(0x50), 0x00100100      # (FTX_AT in the stack area's unused bottom: not compared)
+FTX_STRRCHR = bytes.fromhex('8B54240433C08A0A3A4C240875028BC284C9740342EBEFC3')
+# sprintf: with the format "%s" puts the canary 'ZZZZ' in the 4 bytes before the destination (remembered at
+# FTX_AT) and copies the argument; any other format writes nothing
+FTX_SPRINTF = (bytes.fromhex('8B442408' '6681382573' '752A' '80780200' '7524' '5657' '8B7C240C' '8B742414' '8D47FC'
+                             'C7005A5A5A5A') + b'\xa3' + P(FTX_AT) +
+               bytes.fromhex('8A06' '8807' '46' '47' '84C0' '75F6' '5F5E' 'C3'))
+# MenuStr: answers obj(5); logs the 4 bytes before the last "%s" destination (the emblem name) to FTX_LOG
+FTX_GETSTR = (b'\xa1' + P(FTX_AT) + bytes.fromhex('85C0' '7407' '8B00') + b'\xa3' + P(FTX_LOG) + b'\xb8' + P(obj(5)) +
+              b'\xc2\x04\x00')
+FTX_INTR = [('imp:%s!%s' % (d, n), c) for d in ('msvcr71.dll', 'MSVCR71.dll')
+            for n, c in (('sprintf', FTX_SPRINTF), ('strrchr', FTX_STRRCHR))] + \
+           [(GETSTR_KEY, FTX_GETSTR), ('?StabSLen@@YAIPBD000@Z', b'\x33\xc0\xc3'),
+            ('?StabFmtCut@@YAPADPADIPBD1IZZ', b'\xc3')]
+
+
+def _ftx_intr(on):
+    """all silent: ours asks for more strings (the A2-B-01 bound), uses StabSLen / StabFmtCut for the text and
+    strrchr twice ('/' and '\\\\')."""
+    import emucheck
+    for k, code in FTX_INTR:
+        if on:
+            emucheck.INTRINSICS[k] = code
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _ftx(path):
+    """CPageCareerHist::FillText on obj(0) (m_textBuf +0x110): career 0 (GetCurrentCareer), m_curPatrol (+0x1d9b00)
+    1, career record obj(0x41) (m_careers[0] +0x1d9b28: number 0, no flotillas, nothing sunk), the emblem path
+    m_e0[0] +0x1d9ec8."""
+    gi = obj(0x30)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9a00: bytes(0x600),
+          gi + 0x1d9b00: P(1), gi + 0x1d9b28: P(obj(0x41)), obj(0x41): bytes(0x5d0), obj(0): bytes(0x600),
+          gi + 0x1d9ec8: path.encode() + b'\0', FTX_LOG: P(0), obj(5): b'x\0'}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {'?GetCurrentCareer@CGameInfo@@QAEHXZ': 0, 'imp:msvcr71.dll!_strcmpi': 1},
+            [G_PGAME + (P(obj(0x20)),)])
+
+
+def _ftx_normal(pair):
+    name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ')
+    _ftx_intr(True)
+    return [_ftx('data/Menu/emblems/e1.tga'), _ftx('data/x/abcd')]
+
+
+def _ftx_trigger(pair, f):
+    out = []
+    try:
+        for path in ('emblem.tga', 'data\\Menu\\e1.tga'):
+            ro, r = run2(pair, f, _ftx(path))
+            out.append(('the emblem path %r has no \'/\': the text is built (1.4b: %s)' % (path, ro['outcome']),
+                        returned(r) and written(r, FTX_LOG, 4) == b'ZZZZ' and
+                        (not ro['outcome'].startswith('return') or low_reads(ro))))
+        ro, r = run2(pair, f, _ftx('data/x/ab'))
+        out.append(('an emblem name of 2 characters: not cut (1.4b writes a 0 2 bytes before the name buffer: %r)'
+                    % written(ro, FTX_LOG, 4), returned(r) and written(r, FTX_LOG, 4) == b'ZZZZ' and
+                    written(ro, FTX_LOG, 4) == b'ZZ\0Z'))
+    finally:
+        _ftx_intr(False)
+    return out
+
+
+acase2('CPageCareerHist::FillText', 'sh3exe', 0x00463c00, FTX_SYM, 'void', 'SH3A-07', _ftx_normal, _ftx_trigger,
+       'trigger: an emblem path without \'/\', an emblem name shorter than its extension')
