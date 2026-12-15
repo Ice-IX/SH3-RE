@@ -20,6 +20,7 @@ Exit status 0 = every case passed.
 """
 import argparse
 import os
+import struct
 import subprocess
 import sys
 import time
@@ -76,12 +77,65 @@ def _norm_calls(res, side):
 _compare = emucheck.compare
 
 
+def _drop_inline_iat_reads(res, side):
+    """the reads of the import slots of KERNEL_INLINES (the original's calls; our build inlines the body)"""
+    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES}
+    if not slots:
+        return res
+    return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots})
+
+
 def compare_file_literals(t, ra, rb, ret_kind, ftol):
-    """emucheck.compare with __FILE__ literal arguments of calls (and the __LINE__ after them) compared as equal (see _file_literal)."""
+    """emucheck.compare with __FILE__ literal arguments of calls (and the __LINE__ after them) compared as equal (see
+    _file_literal), and without the reads of the KERNEL_INLINES import slots."""
+    ra, rb = _drop_inline_iat_reads(ra, t.orig), _drop_inline_iat_reads(rb, t.new)
     return _compare(t, _norm_calls(ra, t.orig), _norm_calls(rb, t.new), ret_kind, ftol)
 
 
 emucheck.compare = compare_file_literals
+
+
+def _transform3d_ctor():
+    """Transform3D::Transform3D(bool init) (Kernel 0x100010b0): flag = false; if (init) Init(true, true).  The Init
+    call goes to the import's fake target (recorded as the call to Init that our inlined body makes)."""
+    init = emucheck.imp_target('kernel.dll!?Init@Transform3D@@QAEX_N0@Z')
+    return bytes.fromhex('C6413000' '807C240400' '740D' '51' '6A01' '6A01' 'B8') + struct.pack('<I', init) + \
+        bytes.fromhex('FFD0' '59' '8BC1' 'C20400')
+
+
+# Kernel exports that 1.4b's plugins call and our functional build's client view of Kernel.h inlines (KERNEL_EXPORTS
+# bodies, e.g. Transform3D's constructor and sAutoPointer::Get; Kernel.h "client inline bodies"): the original's call
+# runs the export's code (copied from the original Kernel.dll: a leaf without relocations, or the constructor above)
+# and is not recorded, so both sides compare by their effects.
+KERNEL_INLINES = ['??0Transform3D@@QAE@_N@Z', '?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ',
+                  '??BsAutoPointer@@QAEPAUsRefTarget@@XZ', '?GetColumn@Transform3D@@QAEXAAY02MH@Z']
+
+
+def _leaf_code(pe, va):
+    """The bytes of the original's leaf function at va up to its ret, or None (a call, a relocation, too long)."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    for i in md.disasm(pe.read(va, 0x80) or b'', va):
+        if i.mnemonic == 'call' or any(a in pe.relocs for a in range(i.address, i.address + i.size)):
+            return None
+        if i.mnemonic == 'ret':
+            return pe.read(va, i.address + i.size - va)
+    return None
+
+
+def install_kernel_inlines():
+    import check_dll
+    orig = check_dll.PE(dll_recipes.RECIPES['kernel']['original'])
+    for name in KERNEL_INLINES:
+        if name not in orig.exports:
+            continue
+        code = _transform3d_ctor() if name.startswith('??0Transform3D') else _leaf_code(orig, orig.exports[name][1])
+        if code:
+            emucheck.INTRINSICS['imp:kernel.dll!' + name] = code
+            emucheck.SILENT.add('imp:kernel.dll!' + name)
+
+
+install_kernel_inlines()
 
 
 def apply_names(pair, c):

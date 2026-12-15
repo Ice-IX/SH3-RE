@@ -111,6 +111,22 @@ def fn_range(pair, sym):
 R32 = 'imp:kernel.dll!?Random32@@YAIXZ'
 
 
+def ops(pair, sym):
+    """The image data operands of our function sym ([disp] or [reg + disp], disp in the image's data), in order."""
+    import capstone
+    va = pair.new.by_name[sym]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo], va):
+        for o in i.operands:
+            if o.type == capstone.x86.X86_OP_MEM:
+                a = o.mem.disp & 0xffffffff
+                if pair.new.in_image(a) and not pair.new.pe.is_code(a) and a not in pair.new.pe.iat:
+                    out.append(a)
+    return out
+
+
 # --------------------------------------------------------------------------- EnvSim: the community-patch weather
 # (our additions: the spec is the comment of each function in CPEnvSim.cpp, the ports of H.sie's / Stiebler's /
 # OneAlex's EnvSim.act caves).  Layouts: SEnvMgr m_fog.m_nTarget +0x2bc (byte), m_pSunLight +0xec (fog-relative:
@@ -232,10 +248,67 @@ def anyface_checks(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- SH3Controllers: our helpers
+def sqr_inv_checks(pair, f):
+    """BirdCtrl.cpp's Sqr / Inv: x * x and 1 / x rounded to float; their only uses are the dynamic initializers of
+    g_fBirdDist2 = Sqr(1) = 1 and g_fBirdRepel = Inv(1 - 0.8f) = 5.0000005 (0x40a00001, the original's value)"""
+    out = []
+    for x in (1.0, 0.5, -3.0, 7.25):
+        r = ours(pair, '?Sqr@@YAMM@Z', [f32(x)])
+        out.append(('Sqr(%g) = %g' % (x, x * x), returned(r) and rf(st0(r)) == rf(x * x)))
+    for x, want in ((rf(1.0 - rf(0.8)), 0x40a00001), (4.0, f32(0.25)), (-0.5, f32(-2.0))):
+        r = ours(pair, '?Inv@@YAMM@Z', [f32(x)])
+        out.append(('Inv(%.8g) = 0x%08x' % (x, want), returned(r) and f32(st0(r)) == want))
+    return out
+
+
+def spotkey_checks(pair, f):
+    out = []
+    for a, b, rng in ((2.0, 3.0, 100.0), (1.0, 0.05, 250.0), (0.5, 1.0, 1.0)):
+        r = ours(pair, '?SpotKey@@YAMMMM@Z', [f32(a), f32(b), f32(rng)])
+        out.append(('SpotKey(%g, %g, %g) = B x Range / A = %g' % (a, b, rng, b * rng / a),
+                    returned(r) and rf(st0(r)) == rf(b * rng / a)))
+    return out
+
+
+def acquirespot_checks(pair, f):
+    """COL-95 (FixSearchlightFalloff): one spot material per K = B x Range / A, refcounted, 16 slots"""
+    sym = '?AcquireSpotMaterial@@YAPAUsRefTarget@@MMM@Z'
+    tab = ops(pair, sym)[1]                 # s_SpotMats (key, material) x 16
+    follow = [fn_range(pair, '?SpotKey@@YAMMMM@Z')]
+    a, b, rng = 2.0, 3.0, 100.0
+    k = rf(b * rng / a)
+    out = []
+    mat = obj(3)
+    slots = bytearray(16 * 8)
+    struct.pack_into('<fI', slots, 5 * 8, k, mat)
+    struct.pack_into('<fI', slots, 2 * 8, k + 1, obj(4))
+    r = ours(pair, sym, [f32(a), f32(b), f32(rng)], ov={mat + 0x18: P(2)}, data=[(tab, bytes(slots))], follow=follow)
+    out.append(('a material with the same K: returned, refcount 2 -> 3, nothing created',
+                returned(r) and r['regs']['eax'] == mat and wi(r, mat + 0x18) == 3 and not r['calls']))
+    full = b''.join(struct.pack('<fI', 1000.0 + i, obj(4) + 0x40 * i) for i in range(16))
+    r = ours(pair, sym, [f32(a), f32(b), f32(rng)], data=[(tab, full)], follow=follow)
+    out.append(('all 16 slots in use with other K: 0 (the caller falls back to the shared material)',
+                returned(r) and r['regs']['eax'] == 0 and not r['calls']))
+    slots = bytearray(16 * 8)
+    struct.pack_into('<fI', slots, 0, k + 1, obj(4))
+    r = ours(pair, sym, [f32(a), f32(b), f32(rng)], data=[(tab, bytes(slots))], follow=follow)
+    m = wi(r, tab + 12)
+    out.append(('a new K: a material is created in the first free slot (1) with its K and returned',
+                returned(r) and wf(r, tab + 8) == k and m not in (None, 0) and r['regs']['eax'] == m & 0xffffffff
+                and wi(r, tab) is None))
+    return out
+
+
 CASES = [
     A('EnvSim!CPEnvSim_NightFar', 'envsim', '?CPEnvSim_NightFar@@YAMPAVFogTable@@N@Z', nightfar_checks),
     A('EnvSim!CPEnvSim_WeatherTimer', 'envsim', '?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z', weathertimer_checks),
     A('EnvSim!CPEnvSim_WeatherCycle', 'envsim', '?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z', weathercycle_checks),
     A('EnvSim!CPEnvSim_StieblerWind', 'envsim', '?CPEnvSim_StieblerWind@@YAXPAVSEnvMgr@@@Z', stieblerwind_checks),
     A('EnvSim!StabAnyFaceInRange', 'envsim', '?StabAnyFaceInRange@@YA_NPAUsGeometry@@PAMM@Z', anyface_checks),
+    A('SH3Controllers!Sqr', 'sh3controllers', '?Sqr@@YAMM@Z', sqr_inv_checks),
+    A('SH3Controllers!Inv', 'sh3controllers', '?Inv@@YAMM@Z', lambda pair, f: []),     # (sqr_inv_checks)
+    A('SH3Controllers!SpotKey', 'sh3controllers', '?SpotKey@@YAMMMM@Z', spotkey_checks),
+    A('SH3Controllers!AcquireSpotMaterial', 'sh3controllers', '?AcquireSpotMaterial@@YAPAUsRefTarget@@MMM@Z',
+      acquirespot_checks),
 ]
