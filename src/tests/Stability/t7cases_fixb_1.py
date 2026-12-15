@@ -3554,6 +3554,32 @@ CAMPMODE = (0x005f603c, '?g_CampaignMode@@3HA')
 
 
 GCREW_OURS = [0]
+GCU = '?GetCategoryUsed@CPageBarracks@@QAEHHPAH0@Z'
+GCU_CODE = bytes.fromhex('8B44240CC70004000000' '8B442408C70001000000' '33C0C20C00')    # (*srcCat = 4, *used = 1)
+
+
+def _bswap2(on=True):
+    """CPageBarracks::Message(0xaaaa001d, crew figure 2, 0): crew member 15 (category 4: GetCategoryUsed) dropped
+    onto compartment 5 (HitOfficer) on crew member 20 (HitCrew; id 7); the rest as _bswap."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[GCU] = GCU_CODE
+    else:
+        emucheck.INTRINSICS.pop(GCU, None)
+    r, a, ov, rets, data = _bswap()
+    b = bytearray(ov[obj(0)])
+    for base, n in ((0x2108, 108), (0x22b8, 108), (0x2468, 108), (0x1300, 12)):     # (figures, rest marks, spec icons,
+        for i in range(n):                                                         # skill bars)
+            b[base + 4 * i:base + 4 + 4 * i] = P(obj(2))
+    ov[obj(0)] = bytes(b)
+    ov[obj(6)] = bytes(0xd8) + P(obj(7)) + bytes(0xf24)    # (g_pGame->m_sim->m_gameInfo obj(8))
+    ov[obj(7) + 0x83c] = P(obj(8))
+    crew = bytearray(data[2][2])
+    crew[15 * 0xe4 + 0x38:15 * 0xe4 + 0x3c] = P(4)
+    crew[20 * 0xe4 + 0x38:20 * 0xe4 + 0x3c] = P(7)
+    data[2] = GCREW + (bytes(crew),)
+    rets.update({'?HitCrew@CPageBarracks@@QAEHMMH@Z': 20})
+    return r, [0xaaaa001d, 0x27700003, 0] + [0] * 9, ov, rets, data
 
 
 def _bswap_on(pair, f):
@@ -3563,7 +3589,17 @@ def _bswap_on(pair, f):
              'to post 3 is tagged with its category 2 (1.4b: %s, post 5\'s old record id 7: a wrong NrComp)'
              % wint(ro, GCREW[0] + 3 * 0xe4 + 0x38),
              returned(rn) and wint(rn, g + 3 * 0xe4 + 0x38) == 2 and wint(ro, GCREW[0] + 3 * 0xe4 + 0x38) == 7 and
-             wint(rn, g + 5 * 0xe4 + 0x38) == 3 == wint(ro, GCREW[0] + 5 * 0xe4 + 0x38))]
+             wint(rn, g + 5 * 0xe4 + 0x38) == 3 == wint(ro, GCREW[0] + 5 * 0xe4 + 0x38))] + _bswap2_on(pair, f)
+
+
+def _bswap2_on(pair, f):
+    ro, rn = run2(pair, f, _bswap2(), switches=['FixCrewSwapCompartment'])
+    _bswap2(False)
+    g = GCREW_OURS[0]
+    return [('FixCrewSwapCompartment on: crew member 15 (category 4) swapped with member 20 of compartment 5: the man '
+             'who comes back to slot 15 is tagged with category 4 (1.4b: %s, the target compartment 5)'
+             % wint(ro, GCREW[0] + 15 * 0xe4 + 0x38),
+             returned(rn) and wint(rn, g + 15 * 0xe4 + 0x38) == 4 and wint(ro, GCREW[0] + 15 * 0xe4 + 0x38) == 5)]
 
 
 def _bswap(dst=5, dst_id=7):
@@ -3593,7 +3629,7 @@ def _bswap(dst=5, dst_id=7):
 
 
 acase('CPageBarracks::Message', 'sh3exe', 0x0042f3e0, '?Message@CPageBarracks@@UAEHHII@Z', 'int', 'A3-G1-31',
-      lambda pair: (GCREW_OURS.__setitem__(0, pair.new.by_name[GCREW[1]]), [_bswap(), _bswap(dst_id=-1)])[-1],
+      lambda pair: (GCREW_OURS.__setitem__(0, pair.new.by_name[GCREW[1]]), [_bswap(), _bswap(dst_id=-1), _bswap2()])[-1],
       _bswap_on,
       'trigger: a swapped officer carries his new post\'s category', module=MOD,
       switches=['FixCrewSwapCompartment'],
