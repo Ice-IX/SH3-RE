@@ -1690,3 +1690,35 @@ CASES += [
      'trigger': _ssc_act_trigger,
      'fix_spec': 'trigger: without a sound device a failed creation is marked done; a device appearing later retries'},
 ]
+
+
+# =========================================================================== SH3Sound.act: SdMenu::Action, the first update (GE-11)
+CSS_FN = '?CreateSoundSource@@YAPAVSoundSourceCtl@@PAPAUsRuntimeInstance@@PAXIPAD2H_N3@Z'
+CSS_FN_ORIG = '?CreateSoundSource@@YAPAUSoundSource@@PAPAUsRuntimeInstance@@PAXIPAD2H_N3@Z'     # (1.4b's map name)
+
+
+def _css_alias():
+    """1.4b's map names CreateSoundSource's return type SoundSource, ours SoundSourceCtl: the same function."""
+    import emucheck
+    emucheck.ALIASES[CSS_FN_ORIG] = CSS_FN
+
+
+def _sdmenu(flag=0):
+    """SdMenu::Action(dt) on obj(0) (m_bFlag +0x44, the 35 slots after it); CreateSoundSource (a call in the image,
+    not run) answers the controller obj(5) (vtable the fake obj(6): Action [9]) or, in the trigger, 0."""
+    ov = {obj(0): bytes(0x100), obj(0) + 0x44: bytes([flag]), obj(5): P(obj(6)) + bytes(0x2f0)}
+    ov.update(fake_vtable(obj(6)))
+    return regs(ecx=obj(0)), args(f32_(0.5)), ov
+
+
+CASES += [
+    {'name': 'SdMenu::Action', 'image': 'sh3sound', 'ova': 0x10003710, 'sym': '?Action@SdMenu@@UAEXM@Z', 'ret': 'void',
+     'switches': [], 'fixes': ['GE-11'], 'entry': 'GE-11', 'pops': {obj(6) + 0x800 + 16 * 9: 4},
+     'off': lambda: _css_alias() or [c + ({CSS_FN: obj(5)},) for c in (_sdmenu(), _sdmenu(flag=1))],
+     'trigger': lambda pair, f: with_rets({CSS_FN: 0}, lambda: a_trigger([
+         ('no "SoundSource" class (Sound.act not loaded): every CreateSoundSource gives NULL, the slots stay NULL, the '
+          'menu marked done (1.4b: the music track\'s flags written through NULL)', *_sdmenu(),
+          lambda rn, ro: returned(rn) and rn['writes'].get(obj(0) + 0x44) in (1, b'\x01') and not returned(ro))])(
+         pair, f)),
+     'fix_spec': 'trigger: a NULL CreateSoundSource result is skipped'},
+]
