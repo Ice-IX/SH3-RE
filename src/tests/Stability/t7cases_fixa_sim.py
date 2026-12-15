@@ -7,7 +7,7 @@ addresses against 1.4b.
 import struct
 
 from t7emu import written, wint, fbytes
-from t7cases import P, regs, returned, f32_
+from t7cases import P, regs, returned, f32_, fake_vtable, slot
 from t7emu import obj
 from t7cases_fixa import args, with_rets
 
@@ -376,4 +376,76 @@ CASES += [
      'off': lambda: [(regs(ecx=obj(0)), args(obj(2)), {}, {'imp:msvcr71.dll!fopen': 0})],   # (no file: returns)
      'trigger': _radio_finding,
      'fix_spec': 'finding FA-sim-1 (no fix): 1.4b takes a missing text from the line buffer\'s leftover'},
+]
+
+
+# =========================================================================== SH3Sim.act: _SimMan::Message (SIM-01)
+# SIMMSG_LIGHT (0xF235): the light p1 (a fake sRefTarget: vtable obj(5); IsKindOf (slot 2) answers 1, GetClassID
+# (slot 1) the class) goes to m_aLights[m_nLights++] (m_nLights +0x60, m_aLights[50] +0x64; CSimLink::Set a stub).
+LIGHT_VT = obj(5)
+
+
+def _light(n, cls=5):
+    this, light = obj(0), obj(1)
+    ov = {this + 0x60: P(n), light: P(LIGHT_VT), light + 0x1c: P(obj(2)), obj(2): b'Lamp\0'}
+    ov.update(fake_vtable(LIGHT_VT))
+    rets = {slot(LIGHT_VT, 2): 1, slot(LIGHT_VT, 1): cls}
+    return regs(ecx=this), args(0xF235, light, 0), ov, rets
+
+
+def _light_trigger(pair, f):
+    rg, a, ov, rets = _light(50)
+    ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    return [('a 51st light (m_nLights 50): not stored, the count stays 50 (1.4b: %s, count %s)' % (ro['outcome'], wint(ro, obj(0) + 0x60)),
+             returned(rn) and wint(rn, obj(0) + 0x60) is None and wint(ro, obj(0) + 0x60) == 51
+             and not any('Set@CSimLink' in n for c in rn['calls'] for n in c['callee']))]
+
+
+CASES += [
+    {'name': '_SimMan::Message lights (SIM-01)', 'image': 'sh3sim', 'ova': 0x10001db0, 'sym': '?Message@_SimMan@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['SIM-01'], 'entry': 'SIM-01', 'pops': {LIGHT_VT + 0x800 + 16 * 2: 4},
+     'off': lambda: [_light(3), _light(49), _light(0, 0xD), _light(7, 0xE)], 'trigger': _light_trigger,
+     'fix_spec': 'trigger: a light past the 50 slots is dropped'},
+]
+
+
+# =========================================================================== SH3Sim.act: cmdr_AIShip::ReportContact (SIM-04, SIM-16)
+# cmdr_AIShip: m_pRecord +0xA4 (CUnit: m_pGroup +0x74; CUnitGroup: m_pLeader +0x34; the leader CUnit's commander
+# +0x04).  The leader's commander (a fake: vtable CMDR_VT; IsKindOf slot 2, ReportContact slot 32) gets the contact.
+# p (CAIPoint): m_nKind +0x1C (0: our own path returns false at once).
+CMDR_VT = obj(6)
+
+
+def _report(cmdr, fight=1, group=True, own=False):
+    this, rec, grp, leader, p = obj(0), obj(1), obj(2), obj(3), obj(7)
+    ov = {this + 0xa4: P(rec), rec + 0x74: P(grp if group else 0), grp + 0x34: P(rec if own else leader), leader + 0x04: P(obj(4) if cmdr else 0),
+          obj(4): P(CMDR_VT), p + 0x1c: P(0)}
+    ov.update(fake_vtable(CMDR_VT, 40))
+    return regs(ecx=this), args(p), ov, {slot(CMDR_VT, 2): fight, slot(CMDR_VT, 32): 1}
+
+
+def _report_ct_trigger(pair, f):
+    rg, a, ov, rets = _report(True)
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    out = [('a fight commander as the leader: the contact is still passed on to it',
+            returned(rn) and any(slot(CMDR_VT, 32) in c['callee'] for c in rn['calls']))]
+    for desc, inp in (('a leader without a commander', (False,)), ('a leader whose commander is no fight commander', (True, 0))):
+        rg, a, ov, rets = _report(*inp)
+        ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+        rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+        fwd = lambda r: any(slot(CMDR_VT, 32) in c['callee'] for c in r['calls'])
+        out.append(('%s: the contact stays with the ship (false), not passed on (1.4b: %s%s)' % (
+            desc, ro['outcome'], ', passed to it' if fwd(ro) else ''),
+            returned(rn) and not fwd(rn) and (rn['regs']['eax'] & 0xff) == 0 and (ro['outcome'] != 'return' or fwd(ro))))
+    return out
+
+
+CASES += [
+    {'name': 'cmdr_AIShip::ReportContact leader (SIM-04, SIM-16)', 'image': 'sh3sim', 'ova': 0x1001aae0,
+     'sym': '?ReportContact@cmdr_AIShip@@UAE_NH@Z', 'ret': 'bool', 'switches': [], 'fixes': ['SIM-04', 'SIM-16'],
+     'entry': 'SIM-04', 'pops': {CMDR_VT + 0x800 + 16 * 2: 4, CMDR_VT + 0x800 + 16 * 32: 4},
+     'off': lambda: [_report(True)], 'normal': lambda: [_report(True, group=False), _report(True, own=True)],
+     'trigger': _report_ct_trigger,
+     'fix_spec': 'trigger: no leader commander, or one that is no fight commander: the ship keeps the contact'},
 ]
