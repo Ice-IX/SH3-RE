@@ -2,10 +2,11 @@
 ours, built with the stability fixes on (STAB_ENABLED) by the original toolchain (cl/link 7.10.3077) or, with
 --vs2022, by the pinned VS2022 toolset with the 3a flags (../vs2022.py), as Stability/run_tests.py does.
 
-Usage: python run_fixa_native.py [--vs2022]
-TESTS: test file -> the sources it links (relative to src/silenthunter_root/silenthunter3/src); INCLUDES: a test's extra
-include folders (the same base; the linked TU's build.json includes).
+Usage: python run_fixa_native.py [--vs2022] [test_fixa_name ...]
+Every test_fixa_*.cpp here; its header lines // LINK: and // INCLUDE: name the sources it links and its extra
+include folders (relative to src/silenthunter_root/silenthunter3/src).
 """
+import glob
 import os
 import shutil
 import subprocess
@@ -17,13 +18,19 @@ from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', '..', 'silenthunter_root', 'silenthunter3', 'src')
-TESTS = {
-    'test_fixa_speech.cpp': [r'SH3Sound\CPSound.cpp'],      # KRN-61 (FixSpeechVoicePrefix)
-    'test_fixa_wolfpack.cpp': [r'SH3Sim\CPSim.cpp'],         # cp.tsv hsie.wolfpack_sensor (CPSimWolfpack)
-}
-INCLUDES = {
-    'test_fixa_wolfpack.cpp': ['Utils', 'Sim', 'MessageNet'],
-}
+def tests():
+    """{test file: (linked sources, include folders)} of every test_fixa_*.cpp here, from its header lines
+    `// LINK: a.cpp b.cpp` and `// INCLUDE: dir dir` (relative to src/silenthunter_root/silenthunter3/src)."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(HERE, 'test_fixa_*.cpp'))):
+        link, inc = [], []
+        for line in open(p, encoding='utf-8', errors='replace'):
+            if line.startswith('// LINK:'):
+                link += line[8:].split()
+            elif line.startswith('// INCLUDE:'):
+                inc += line[11:].split()
+        out[os.path.basename(p)] = (link, inc)
+    return out
 
 
 def main(argv=()):
@@ -47,10 +54,14 @@ def main(argv=()):
         extra = [ftol]
     os.makedirs(out, exist_ok=True)
     failed = 0
-    for test, srcs in TESTS.items():
+    TESTS = tests()
+    only = [a for a in argv if not a.startswith('--')]     # (test name prefixes: run only those)
+    if only:
+        TESTS = {t: v for t, v in TESTS.items() if any(t.startswith(o) for o in only)}
+    for test, (srcs, inc) in TESTS.items():
         stem = os.path.splitext(test)[0]
         exe = os.path.join(out, stem + '.exe')
-        incs = [a for i in INCLUDES.get(test, []) for a in ('/I', os.path.normpath(os.path.join(SRC, i)))]
+        incs = [a for i in inc for a in ('/I', os.path.normpath(os.path.join(SRC, i)))]
         cmd = [cl] + flags + incs + ['/Fo' + out + '\\', '/Fe' + exe, os.path.join(HERE, test)] + \
             [os.path.normpath(os.path.join(SRC, s)) for s in srcs] + extra + ['kernel32.lib']
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=out)

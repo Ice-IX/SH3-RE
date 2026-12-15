@@ -6,6 +6,7 @@
 //   on  (1): the role and the phrase after the first backslash, so voices 10..100 are replaced too;
 //   both: a name shorter than the prefix is not read past its end (no substitution).
 // Built and run by run_fixa_native.py.
+// LINK: SH3Sound/CPSound.cpp
 #include <stdio.h>
 #include <string.h>
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h"

@@ -6,6 +6,8 @@
 //   the first two targets are remembered and give 0 (also on later calls); a third target gives 0 when its
 //   address has bit 8 clear, else 10000 in game minutes whose low nibble is 2, 4 or 8, otherwise 0.
 // Built and run by run_fixa_native.py (CPSim.cpp linked; this exe has no CP export, so g_cpSim is set here).
+// LINK: SH3Sim/CPSim.cpp
+// INCLUDE: Utils Sim MessageNet
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>

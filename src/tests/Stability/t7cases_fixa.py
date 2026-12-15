@@ -685,3 +685,19 @@ CASES += [
                 'GetEventName\'s index test not run)',
      'fix_spec': 'trigger: a block too short for the fixed record gives 0'},
 ]
+
+
+# =========================================================================== more cases: t7cases_fixa_<part>.py
+def _more():
+    import glob
+    import importlib
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in sorted(glob.glob(os.path.join(here, 't7cases_fixa_*.py'))):
+        m = importlib.import_module(os.path.splitext(os.path.basename(p))[0])
+        for c in m.CASES:
+            c.setdefault('_file', 'src/tests/Stability/' + os.path.basename(p))
+            CASES.append(c)
+
+
+_more()
