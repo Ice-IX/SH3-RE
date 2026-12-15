@@ -480,3 +480,94 @@ acase2('MenuPage::Back', 'sh3exe', 0x004cebe0, '?Back@MenuPage@@UAEXXZ', 'void',
        trig([('a previous page id that names no page: returns, nothing read through NULL', _page_back(5, 0, 0.0),
               lambda r, o: returned(r) and not low_reads(r) and not calls_to(r, slot(obj(5), 23)))]),
        'trigger: Back returns when the previous page does not exist', pops={obj(5) + 0x800 + 16 * 23: 0})
+
+
+# --------------------------------------------------------------------------- sh3.exe: SendGameMessage's result (SH3A-32)
+SGM = '?SendGameMessage@@YAPAUsRuntimeInstance@@IHIIPAH@Z'
+CMDLOG_ON = '?CmdLogOn@@YA_NXZ'
+SGM_SENT = b'\x8b\x44\x24\x14\xc7\x00\x01\x00\x00\x00\x33\xc0\xc3'     # *result = 1, return 0 (cdecl)
+
+
+def _sgm(found, garbage=0x1234):
+    """g_pGame obj(0) (+0x50 the instance list obj(1)); FindByID answers obj(2) (vtable obj(3): Message slot 3
+    answers 7) or 0; result -> obj(4) (0x5a5a5a5a before); ecx (1.4b's uninitialised r: push ecx) = garbage."""
+    ov = {obj(0) + 0x50: P(obj(1)), obj(2): P(obj(3)), obj(4): P(0x5a5a5a5a)}
+    ov.update(fake_vtable(obj(3), 8))
+    return (regs(ecx=garbage), [0x3f000000, 0xaaaa1003, 0x200, 9, obj(4)] + [0] * 7, ov,
+            {FIND_BY_ID_EXE: found, slot(obj(3), 3): 7}, [G_PGAME + (P(obj(0)),)])
+
+
+def _sgm_normal():
+    """our [Debug] CmdLogOn runs as code answering false, out of the call trace (1.4b has no such call)."""
+    import emucheck
+    emucheck.INTRINSICS[CMDLOG_ON] = b'\x33\xc0\xc3'
+    emucheck.SILENT.add(CMDLOG_ON)
+    return [_sgm(obj(2)), _sgm(obj(2), 0)]
+
+
+def _sgm_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _sgm(0))
+    finally:
+        emucheck.INTRINSICS.pop(CMDLOG_ON, None)
+        emucheck.SILENT.discard(CMDLOG_ON)
+    return [('the object is missing: *result = 0 (1.4b: its uninitialised local, here 0x%x; %s)' % (
+             wint(ro, obj(4)) & M if written(ro, obj(4)) else 0, ro['outcome']),
+             returned(r) and written(r, obj(4)) == P(0) and r['regs']['eax'] == 0)]
+
+
+acase2('SendGameMessage', 'sh3exe', 0x00402b50, SGM, 'ptr', 'SH3A-32', _sgm_normal, _sgm_trigger,
+       'trigger: SendGameMessage stores 0 as the result when the object is missing',
+       pops={obj(3) + 0x800 + 16 * 3: 12})
+
+
+def _ccc(sent, garbage=0x1234):
+    """g_pContactsMgr obj(0): GetClosest answers obj(1) (a contact) for every slot; GetTimeComprManager answers obj(2)
+    (vtable obj(3): SetTimeCompr slot 7); SendGameMessage runs as code that sets *result = 1 (sent) or is a stub
+    that leaves it (the panel page missing); ecx (1.4b's uninitialised `sent`: push ecx) = garbage."""
+    import emucheck
+    if sent:
+        emucheck.INTRINSICS[SGM] = SGM_SENT
+    else:
+        emucheck.INTRINSICS.pop(SGM, None)
+    ov = {obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(3), 8))
+    return (regs(ecx=garbage), [0] * 12, ov,
+            {'?GetClosest@CContactsManager@@QAEPAUsUnitContact@@H@Z': obj(1),
+             'imp:utils.dll!?GetTimeComprManager@@YAPAVITimeComprManager@@XZ': obj(2), SGM: 0},
+            [CONTACTS_MGR + (P(obj(0)),)])
+
+
+RSSM = '?ReduceShipSightedMode@hooks@cp@@YAHH@Z'
+
+
+def _ccc_normal(pair):
+    """our CommunityPatches hook ReduceShipSightedMode runs as code answering 1 (its value with the option off, 1.4b's
+    constant), out of the call trace."""
+    import emucheck
+    emucheck.INTRINSICS[RSSM] = b'\xb8\x01\x00\x00\x00\xc3'
+    emucheck.SILENT.add(RSSM)
+    name_func(pair, 0x00402b50, SGM)
+    name_func(pair, 0x004b2b30, '?GetClosest@CContactsManager@@QAEPAUsUnitContact@@H@Z')
+    name_func(pair, 0x004b2b40, '?ClearClosest@CContactsManager@@QAEXH@Z')
+    return [_ccc(1)]
+
+
+def _ccc_trigger(pair, f):
+    import emucheck
+    try:
+        ro, r = run2(pair, f, _ccc(0))
+    finally:
+        emucheck.INTRINSICS.pop(SGM, None)
+        emucheck.INTRINSICS.pop(RSSM, None)
+        emucheck.SILENT.discard(RSSM)
+    return [('the panel page is missing (SendGameMessage leaves the result): no contact cleared (1.4b: %d of 5 '
+             'cleared by its uninitialised local)' % len(calls_to(ro, 'ClearClosest')),
+             returned(r) and not calls_to(r, 'ClearClosest') and len(calls_to(r, 'SendGameMessage')) == 5 and
+             calls_to(ro, 'ClearClosest'))]
+
+
+acase2('MisCmd::CheckClosestContacts', 'sh3exe', 0x005139f0, '?CheckClosestContacts@MisCmd@@QAEXXZ', 'void',
+       'SH3A-32', _ccc_normal, _ccc_trigger,
+       'trigger: a message the panel did not take clears no closest contact', pops={obj(3) + 0x800 + 16 * 7: 8})
