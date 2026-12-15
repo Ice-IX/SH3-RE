@@ -10,6 +10,8 @@ StabSwitchRead (sh3.exe's Stability.cpp) from the environment and runs itself on
   fixb_mpgen    FixMpGeneratorScriptedLayer (MIS-17): CMissionGenerator::Generate (Mission\MissionGenerator.cpp)
                 loading made-up campaign layers through SimData's real CMission::Deserialize; stopped by the first
                 random number after the layer loop
+  fixb_zones    FixZonesForceMultiplier (A3-COL-02): CZonesPropsData::CZonesPropsData (SH3Collisions\SH3ZonesProps.cpp)
+                on a made-up Data\Zones.cfg with the <cargo>ForceMultiplyer keys
 
 The switch off is checked against 1.4b's code as the original binary has it (each test names the instructions); the
 switch on against docs/stability/GAMEPLAY_FIXES.md.
@@ -42,6 +44,11 @@ PROGRAMS = {
                    ['MessageNet\\IDManager.cpp', 'MessageNet\\DefaultIDManager.cpp'],
                    'test_fixb_mpgen.cpp', dict(STANDINS, **{'__imp_?EngAlloc@@YAPAXIPBDH@Z': '_fixb_pMpgenAlloc'}),
                    ['Mission', 'SimData', 'MessageNet', 'Utils', 'game', 'menubase', 'Menu', '..\\..\\lib\\include']),
+    'fixb_zones': (['SH3Collisions\\SH3ZonesProps.cpp'] + INI, 'test_fixb_zones.cpp', dict(STANDINS, **{
+                       '__imp_??0sRuntimeInstance@@QAE@PAPAU0@@Z': '_fixb_pCtor1',
+                       '__imp_??0sRefTarget@@QAE@PAPAUsRuntimeInstance@@@Z': '_fixb_pCtor1',
+                       '?WriteLog@@YAXPBDZZ': '_fixb_Log'}),
+                   ['SH3Collisions', 'Kernel', '..\\..\\lib\\include']),
 }
 
 

@@ -41,6 +41,11 @@ static void *FixbNewFileLine(unsigned size, const char *f, int l) { (void)f; (vo
 extern "C" void *fixb_pRandom32 = (void *)FixbRandom32;
 extern "C" void *fixb_pNewFileLine = (void *)FixbNewFileLine;
 extern "C" void __fastcall fixb_ThisNop(void *self, void *edx) { (void)self; (void)edx; }
+// a __thiscall constructor with one argument (sRuntimeInstance(sRuntimeInstance **)): returns this
+static void *__fastcall FixbCtor1(void *self, void *edx, void *a) { (void)edx; (void)a; return self; }
+extern "C" void *fixb_pCtor1 = (void *)FixbCtor1;
+// a cdecl log call (WriteLog(const char *, ...)): its format printed
+extern "C" void __cdecl fixb_Log(const char *fmt, ...) { printf("       log: %s%s", fmt, strchr(fmt, '\n') ? "" : "\n"); }
 
 static void WriteText(const char *path, const char *text)
 {
