@@ -625,3 +625,54 @@ acase2('SMActionInst::PlayAnim', 'statemachinectl', 0x10002ee0, '?PlayAnim@SMAct
        own_reads=[(obj(11) + 63, obj(11) + 64)],     # (a 63-character name: ours stops at the limit, not at its NUL)
        partial='CQueuedAnim\'s constructor (0x10002cf0: the queued name, the same copy): it stores the class vtable '
                'address, which differs between 1.4b and our image, so off = 1.4b cannot compare it in the emulator')
+
+
+# --------------------------------------------------------------------------- sh3.exe: MenuItem::~MenuItem (UI-13)
+MENU_HOVER = '?g_MenuHover_m5@@3PAVMenuItem@@A'
+MENU_TIP = '?g_MenuTipControl_z5@@3PAVMenuControl@@A'
+MENU_INPUT = '?g_MenuInput@@3VCMenuInput@@A'
+MI_VTABLES = ((0x0052cae8, '??_7MenuItem@@6BsRefTarget@@@'), (0x0052c998, '??_7MenuMaterials@@6B@'),
+              (0x0052c97c, '??_7MenuText@@6B@'))     # (1.4b's vtables the destructor stores, named as ours)
+
+
+def _midtor(pair, hover=0, tip=0, modal=0, prev=0, focus=0):
+    """MenuItem obj(0) (no children: +0x50 0); our menu pointers (the UI-13 set: the hover item, the tip control,
+    g_MenuInput's modal +0xae4 / previous modal +0xae8) and the focus = this or obj(9)."""
+    inp = ours(pair, MENU_INPUT)[0]
+    v = lambda x: P(obj(0) if x else obj(9))
+    return (regs(ecx=obj(0)), [0] * 12, {obj(0) + 0x50: P(0)}, {},
+            [(None, MENU_HOVER, v(hover)), (None, MENU_TIP, v(tip)), (None, inp + 0xae4, v(modal)),
+             (None, inp + 0xae8, v(prev)), MENU_FOCUS + (v(focus),)])
+
+
+_mi_own = []
+
+
+def _midtor_normal(pair):
+    for va, sym in MI_VTABLES:
+        name_func(pair, va, sym)
+    name_func(pair, 0x004cc5d0, '?Free@MenuMaterials@@QAEXXZ')
+    inp = ours(pair, MENU_INPUT)[0]
+    _mi_own[:] = [(a, a + 4) for a in ours(pair, MENU_HOVER, MENU_TIP)] + [(inp + 0xae4, inp + 0xaec)]
+    return [_midtor(pair), _midtor(pair, focus=1)]
+
+
+def _midtor_trigger(pair, f):
+    out = []
+    inp = ours(pair, MENU_INPUT)[0]
+    hv, tp = ours(pair, MENU_HOVER, MENU_TIP)
+    for kw, at, desc in ((dict(hover=1), hv, 'the hover item'), (dict(tip=1), tp, 'the tip control'),
+                         (dict(prev=1), inp + 0xae8, 'the previous modal item')):
+        ro, r = run2(pair, f, _midtor(pair, **kw))
+        out.append(('a deleted item that is still %s: that pointer is cleared (1.4b: left)' % desc,
+                    returned(r) and written(r, at) == P(0) and written(ro, at) is None))
+    ro, r = run2(pair, f, _midtor(pair, modal=1))
+    out.append(('a deleted item that is still the modal item: the modal state is restored (RestoreModal) and the '
+                'pointer cleared', returned(r) and len(calls_to(r, 'RestoreModal')) == 1 and
+                written(r, inp + 0xae4) == P(0) and not calls_to(ro, 'RestoreModal')))
+    return out
+
+
+acase2('MenuItem::~MenuItem', 'sh3exe', 0x004ccc80, '??1MenuItem@@UAE@XZ', 'void', 'UI-13', _midtor_normal,
+       _midtor_trigger, 'trigger: a deleted menu item leaves no hover, tip or modal pointer to itself',
+       own_reads=_mi_own, own_statics=[MENU_HOVER, MENU_TIP])
