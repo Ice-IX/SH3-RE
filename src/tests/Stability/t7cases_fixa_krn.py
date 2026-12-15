@@ -282,3 +282,70 @@ CASES += [
           not any(obj(0) + 8 + 46 <= a < obj(0) + 8 + 0x8000 for a, _ in rn['reads']))])(pair, f)),
      'fix_spec': 'trigger: Sync with fewer than 4 valid bytes refills first and ends (1) at the end of the file'},
 ]
+
+
+# =========================================================================== Kernel.dll: EngAlloc (KRN-10), gliReadTGA (GE-24)
+MALLOC, MSIZE = 'imp:msvcr71.dll!malloc', 'imp:msvcr71.dll!_msize'
+
+
+def _ealloc(size, got):
+    return regs(), args(size, 0, 0), {}, {MALLOC: got, MSIZE: 64}
+
+
+CASES += [
+    {'name': 'EngAlloc', 'image': 'kernel', 'ova': 0x1000c5b0, 'sym': '?EngAlloc@@YAPAXIPBDH@Z', 'ret': 'ptr',
+     'switches': [], 'fixes': ['KRN-10'], 'entry': 'KRN-10',
+     'off': lambda: [_ealloc(16, obj(1)), _ealloc(0, obj(1)), _ealloc(0x10000, obj(2))],
+     'trigger': lambda pair, f: with_rets({MALLOC: 0, MSIZE: 64}, lambda: a_trigger([
+         ('malloc fails (NULL): NULL, no _msize(NULL) (1.4b passes NULL to _msize: the CRT\'s invalid-parameter '
+          'path) and allocsize unchanged', *_ealloc(32, 0)[:3],
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not calls_to(rn, '_msize') and
+          not rn['writes'])])(pair, f)),
+     'partial': 'the size-0 case keeps 1.4b\'s NULL (FIX_STATUS: partly fixed)',
+     'fix_spec': 'trigger: a failed malloc gives NULL without _msize(NULL)'},
+]
+
+ENGALLOC_IN = '?EngAlloc@@YAPAXIPBDH@Z'
+
+
+def _tga(itype, bpp, w, h, cmap=None, desc=0x20, pix=b''):
+    """gliReadTGA(data): the 18-byte TGA header (idLength, colorMapType, imageType, cmap index / length / entry
+    size, origin, width, height, bpp, descriptor), then the colour map and the pixels."""
+    cm_len, cm_type = (len(cmap) // 3, 1) if cmap else (0, 0)
+    hdr = bytes([0, cm_type, itype, 0, 0, cm_len & 0xff, cm_len >> 8, 24 if cmap else 0, 0, 0, 0, 0,
+                 w & 0xff, w >> 8, h & 0xff, h >> 8, bpp, desc])
+    return regs(), args(obj(0)), {obj(0): hdr + (cmap or b'') + pix + bytes(64)}
+
+
+TGA_OK = [_tga(2, 24, 2, 2, pix=bytes(range(12))), _tga(2, 32, 2, 1, pix=bytes(range(8))),
+          _tga(3, 8, 3, 1, pix=b'\x01\x02\x03'), _tga(1, 8, 2, 1, cmap=bytes(range(6)), pix=b'\x00\x01'),
+          _tga(10, 24, 2, 1, pix=b'\x81\x10\x20\x30'), _tga(7, 8, 1, 1)]
+
+
+TGA_FOLLOW = [(0x1000c5b0, ENGALLOC_IN), (None, '__allmul')]     # (EngAlloc = operator new; 1.4b mostly inlines it; our 64-bit test)
+
+
+def _tga_cases():
+    return [c + ({MALLOC: obj(1), MSIZE: 64},) for c in TGA_OK]
+
+
+def _tga_trigger(pair, f):
+    out = with_rets({MALLOC: obj(1), MSIZE: 64}, lambda: a_trigger([
+        ('65535 x 65535 x 32 bit (16 GB: 1.4b\'s int size wraps): NULL, no pixel block allocated',
+         *_tga(2, 32, 0xffff, 0xffff),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and len(calls_to(rn, 'malloc')) == 0)])(pair, f))
+    out += with_rets({MALLOC: 0, MSIZE: 0}, lambda: a_trigger([
+        ('the pixel allocation fails (NULL): NULL, nothing written through NULL', *_tga(2, 24, 2, 2, pix=bytes(12)),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not any(a < 0x10000 for a in rn['writes'])),
+        ('the colour-map allocation fails (NULL): NULL, nothing written through NULL',
+         *_tga(1, 8, 2, 1, cmap=bytes(6), pix=b'\x00\x01'),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not any(a < 0x10000 for a in rn['writes']))])(pair, f))
+    return out
+
+
+CASES += [
+    {'name': 'gliReadTGA', 'image': 'kernel', 'ova': 0x1001bf50, 'sym': '?gliReadTGA@@YAPAUgliGenericImage@@PAD@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['GE-24'], 'entry': 'GE-24', 'off': _tga_cases, 'follow': TGA_FOLLOW, 'trigger': _tga_trigger,
+     'partial': 'gliReadTGA (the Caustics.cpp img->pixels test is COL-74\'s)',
+     'fix_spec': 'trigger: a pixel block over 1 GB and failed colour-map / pixel allocations give NULL'},
+]
