@@ -18,6 +18,53 @@ import t7cases_fixa  # noqa: E402
 
 run_t7.OUT = os.path.join(HERE, 'build', 't7fixa')
 
+def _isolated(run_case):
+    """run_case with emucheck's module tables (INTRINSICS, RET_OF, ALIASES, SILENT, ...) and scalar settings
+    restored after every case, so that a case's stand-ins never reach the next one (the dicts / lists / sets are
+    restored in place: other modules hold references to them)."""
+    import emucheck
+
+    def snap():
+        out = {}
+        for k, v in vars(emucheck).items():
+            if k.startswith('__') or callable(v) or isinstance(v, type(emucheck)):
+                continue
+            if isinstance(v, dict):
+                out[k] = ('d', v, dict(v))
+            elif isinstance(v, list):
+                out[k] = ('l', v, list(v))
+            elif isinstance(v, set):
+                out[k] = ('s', v, set(v))
+            elif isinstance(v, (int, float, str, bool)) or v is None:
+                out[k] = ('v', None, v)
+        return out
+
+    def restore(s):
+        for k, (kind, obj, val) in s.items():
+            if kind == 'd':
+                obj.clear()
+                obj.update(val)
+                setattr(emucheck, k, obj)
+            elif kind == 'l':
+                obj[:] = val
+                setattr(emucheck, k, obj)
+            elif kind == 's':
+                obj.clear()
+                obj.update(val)
+                setattr(emucheck, k, obj)
+            else:
+                setattr(emucheck, k, val)
+
+    def wrapped(pair, c):
+        s = snap()
+        try:
+            return run_case(pair, c)
+        finally:
+            restore(s)
+    return wrapped
+
+
 if __name__ == '__main__':
+    run_t7.run_case = _isolated(run_t7.run_case)
     t7cases.CASES = t7cases_fixa.CASES
     sys.exit(run_t7.main())
