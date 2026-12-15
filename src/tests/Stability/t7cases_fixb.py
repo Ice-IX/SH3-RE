@@ -2177,3 +2177,63 @@ CASES.append({'name': 'WatchMan::Action', 'image': 'sh3controllers', 'ova': 0x10
               'own_reads': [(obj(0) + 0xad, obj(0) + 0xae)],     # (m_nRadMask: ours; set to the 7 it holds)
               'spec': 'a sector / speed set in radians by SetSector or StartRotate is not converted from degrees '
                       'again on the first frame (GAMEPLAY_FIXES.md FixLookoutSweepSpeed)'})
+
+
+# --------------------------------------------------------------------------- SH3Collisions: CZoneState::FindLinkObject (FixZoneLinkRelink, COL-23)
+AP_GET = 'imp:Kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+AP_GET_CODE = bytes.fromhex('8b41288b00c3')     # sAutoPointer::Get: *(this + 0x28), as our build inlines it
+
+
+def _zlink(linked, found, part=1):
+    """this obj(0): m_pZone +0x10 = obj(1) (m_pLinkTo +0x14 = obj(2), ID[0] +0xc = 0x1234), m_pLinkObj +0x50 = obj(4)
+    (an sAutoPointer: vtable obj(5), the deleting destructor slot 0; its target cell +0x28 = obj(10) holding the
+    linked part obj(6) or 0); the part's parent +0x2c obj(7) (vtable obj(8): RemoveChild slot 12);
+    FindSubObjectByInstance answers obj(9), obj(6) or 0."""
+    import emucheck
+    emucheck.INTRINSICS[AP_GET] = AP_GET_CODE
+    emucheck.SILENT.add(AP_GET)
+    ov = {obj(0) + 0x10: P(obj(1)), obj(0) + 0x50: P(obj(4) if linked else 0), obj(1) + 0x14: P(obj(2)),
+          obj(2) + 0xc: P(0x1234), obj(4): P(obj(5)), obj(4) + 0x28: P(obj(10)), obj(10): P(obj(6) if part else 0),
+          obj(6) + 0x2c: P(obj(7)), obj(7): P(obj(8))}
+    ov.update(fake_vtable(obj(5), 4))
+    ov.update(fake_vtable(obj(8), 16))
+    return (regs(ecx=obj(0)), [obj(3)] + [0] * 11, ov,
+            {'imp:Utils.dll!?FindSubObjectByInstance@utl@@YAPAUsObject@@PAU2@I@Z': {9: obj(9), 6: obj(6), 0: 0}[found],
+             # (EngAlloc answers 0: the new sAutoPointer's vtable is each image's own address)
+             'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': 0})
+
+
+ZLINK_CASES = [(0, 9), (0, 0), (1, 9), (1, 6), (1, 0), (1, 9, 0)]
+
+
+def _zlink_on(pair, f):
+    import emucheck
+    out = []
+    for linked, found, what, want_assign, want_remove in (
+            (1, 9, 'the part found under the new root: re-linked to it', True, False),
+            (1, 0, 'not found under the new root: the old link kept', False, False),
+            (1, 6, 'found as the same object: unchanged', False, False)):
+        rg, args, ov, rets = _zlink(linked, found)
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixZoneLinkRelink'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+        names = [x for c in r['calls'] for x in c['callee']]
+        assign = [c['args'][:1] for c in r['calls'] if any('Assign@sAutoPointer' in x for x in c['callee'])]
+        removed = slot(obj(8), 12) in names
+        out.append(('a second zone set-up with a linked part, %s; the part is not deleted (1.4b: RemoveChild)' % what,
+                    returned(r) and not removed and bool(assign) == want_assign and
+                    (not want_assign or assign[0] == [obj(9)])))
+    emucheck.INTRINSICS.pop(AP_GET, None)
+    emucheck.SILENT.discard(AP_GET)
+    return out
+
+
+CASES.append({'name': 'CZoneState::FindLinkObject', 'image': 'sh3collisions', 'ova': 0x10007430,
+              'sym': '?FindLinkObject@CZoneState@@QAEXPAUsObject@@@Z', 'ret': 'void', 'switches': ['FixZoneLinkRelink'],
+              'entry': 'COL-23', 'off': lambda: [_zlink(*s) for s in ZLINK_CASES], 'on': _zlink_on,
+              'pops': {obj(5) + 0x800: 4, obj(8) + 0x800 + 16 * 12: 12},
+              'own_reads': [(0x100190c4, 0x100190c8)],     # (the original's IAT slot of sAutoPointer::Get; ours inlines it)
+              'spec': 'a second zone set-up looks the linked part up again under the new root and keeps the link '
+                      'when it is not found; the part is never deleted there (GAMEPLAY_FIXES.md FixZoneLinkRelink)'})
