@@ -135,8 +135,11 @@ def add_aliases(pair, image):
 DATA_ALIASES = {
     'sh3collisions': [(0x100202d4, '?g_ColisionableObjects@@3PAUsAutoList@@A'),
                       (0x100202d0, 'fn_sim_ColObjStartClass:0x10021334'),
-                      # (SH3ColManager.cpp's and StaticObject.cpp's file statics: paired by pair_operands - fixed
-                      # addresses of ours here went stale when our .bss layout moved)
+                      # SH3ColManager.cpp's file statics (its comments give the original's .bss addresses; ours
+                      # are in another order: s_RayHit, s_Quad, s_TerrainHit, s_fHeights) and StaticObject.cpp's
+                      (0x10020550, 'fn_sim_s_fHeights:0x100216a0'), (0x10020560, 'fn_sim_s_TerrainHit:0x10021660'),
+                      (0x100205a0, 'fn_sim_s_Quad:0x10021630'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
+                      (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8'),
                       (0x10020208, '?g_nCubeCorners@@3PAY02HA'),
                       (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],
     'sh3sim': [(0x1003c448, '?g_aAIShipPrio@@3PAY06HA'),       # (cmdr_AIShip::ChooseTarget)
@@ -191,10 +194,7 @@ def pair_operands(pair, ova, nva):
     deltas = {n - o for o, ns in cand.items() for n in ns if not orig.pe.is_code(o)}
     for o in O:
         near = [x for x in O if abs(x - o) <= 0x80]
-        # (the deltas proposed for o itself first: statics of one file within 0x80 of each other can move apart
-        # - SH3ColManager.cpp's s_fHeights / s_TerrainHit / s_Quad / s_RayHit are reordered in our .bss)
-        own_d = {n - o for n in cand.get(o, ()) if o + (n - o) in N}
-        best = max(sorted(own_d or deltas), key=lambda d: (o + d in N, sum(x + d in N for x in near)), default=None)
+        best = max(sorted(deltas), key=lambda d: (o + d in N, sum(x + d in N for x in near)), default=None)
         if best is not None and o + best in N:
             one[o] = o + best
             keep.add(o)
