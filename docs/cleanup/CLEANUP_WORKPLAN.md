@@ -2374,7 +2374,31 @@ the C7 step 6 regression (section 6 item 15) and three VC7.1-only rounding drift
 * against the cleanup's start (build\cleanup_base\diff_full, --exact): 276 PASS, bit-exact.
 The stored full columns (and vc71_ref\quick) still had the case hash from before C9 step 9; the case blob regenerated
 with the old ?vf33@wpn_SubTorpedoSys@@ name hashes to the stored value, so their outputs stand and the manifests
-take the new hash (the old one kept in ref.json). Left: V3 against build\v3_before (665cc257), the end milestone.
+take the new hash (the old one kept in ref.json). 
+
+**V3, the end milestone (2026-12-14, the user): the cleanup's start (build\v3_before, 665cc257) against the
+cleaned build (build\vs2022\Release, 8f85c1f7); a new mission, StateDump=1, MessageLog=1, RandomLog=2000000.
+Nothing observable moved; every difference traces to a real-time input, as at the C7 V3.**
+* RandomLog.log: from StateDump's fixed re-seed (53483344) 1,160,322 draws equal in value and drawing module; then
+  Sound.act CPlaylist::PlayNext (the music playlist, which picks the next track when the playing one ends by the
+  sound card's play position) takes its draw on another frame; 71 Sound.act draws in both. Before the re-seed the
+  WinMain seed is the clock's.
+* statedump_1.txt: 96,786 keys, 12 differences, all downstream of that draw: the generator's next value, group G19's
+  waypoint and position (EvolveUnit's random Loop draw, as at C7), group G129's randomly chosen ship (Medium Cargo
+  / Small Freighter). statedump_ini.txt: only FixMissingAmmoTable, retired in C9b step 3.
+* MessageNet.log: received and delivered (6,033 each) identical; sent, with the post time masked (field 0 is the
+  post time; the messenger clock carries the load's real length, -0.05 s), the first 1,500 equal and in order,
+  then the ship commands that follow the shifted draws.
+* SimDataIDs.log: 40,952 lines each, identical with the vftable addresses masked (all six SimData vftables 8 bytes
+  lower in the new image).
+* vs\compare_image.py, each of the 28 images before against after with both maps: no export, vftable or data
+  difference. 20 images lack imports the start had, 42 in all, of 7 members: Kernel Transform3D(bool) and
+  sAutoPointer::Get, MessageNet SIDNet's constructor, operator=, IsNil and SetNil, and sMaterial::GetColor (Utils).
+  C7 step 6 dropped their noinline, so callers inline them; each inlined body is the DLL's own (section 6
+  item 15 for Kernel; SIDNet's are IDManager.cpp / DefaultIDManager.cpp's, memberwise operator= in both views;
+  GetColor copies the same 16 bytes at +0x2C, colorVec / colorQ). Codegen only.
+
+**The cleanup (C0-C10) is done.**
 
 ## 5. The VC7.1 build during and after the cleanup
 
