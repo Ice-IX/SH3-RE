@@ -134,7 +134,7 @@ GD-16	open		partly fixed; camera/CameraBehavior/FreeMove.cpp:98 reference object
 GD-17	open		Menu/NavMap.cpp:1040 DrawGrid returns for range < 1 (or NaN); :1492 PixPerUnit <= 0 -> 1; :1517 a zoom level whose atol is < 1 -> 1 (instead of skipping the ent
 GD-18	open		Menu/NavMap.cpp:2027 n clamped to 6 once, before the fan and the later reads
 GD-19	open		Menu/NavMap.cpp:949 (DrawSymbol: no highlight without material 5), :995 (DrawMarker), :1014 (DrawScale), :1666 (AddMask), :1680 (DrawRuler): material and textur
-GD-20	open		(A part) Menu/MapGrid.cpp: the grid-number text buffers of every AppendSub_* are 16 bytes (were 5 or 8; unconditional); the table reads are clamped under the ca
+GD-20	open		(A part) Menu/MapGrid.cpp: the grid-number text buffers of every AppendSub_* are 16 bytes (were 5 or 8; unconditional); the table reads are clamped under the ca T7-F1 (round 2, t7cases_fixb.py "CMapGrid::AppendSubXX (T7-F1)" cases): all 16 AppendSubXX: off = 1.4b inside the tables; outside them, with FixGridSquareNumbers off, the 9 local-table functions AL (8 of 33 inputs), AN (16/33), AO (2/27), BF (1/27), BG (5/27), BH (12/27), CF (1/27), CH (7/30), CJ (7/30) also read other stack words than 1.4b, as AppendSubAD; the global-table ones (AEtoAG, AHAJ, AKAM, CG, CK, CO) and CN: no difference.
 GD-21	open		partly fixed; movietex/movietex.cpp:200 the Bink frame buffer is allocated W*H*8 (the texture is at most W x 2H), so the full-texture upload no longer reads past it. NOT done
 GD-24	open		camera/CameraBehavior/Springs.cpp:154,172 / Springs.h:46: CRotSpring has a new sAutoPointer m_TargetRef. It is assigned with every 0xCE48E007, and an Assign of
 GD-25	reason		FIX_STATUS: "not a bug": no fix in the code to test
