@@ -2491,3 +2491,63 @@ CASES.append({'name': 'CRadioMessageList::Update', 'image': 'sh3exe', 'ova': 0x0
               'entry': 'MIS-31', 'off': _rq_off, 'on': _rq_on,
               'spec': 'removing a message from the played queue checks the message moved into its place in the '
                       'same pass (GAMEPLAY_FIXES.md FixRadioQueueSkip)'})
+
+
+# --------------------------------------------------------------------------- MissionEngine: CMissionEngine::EvolveObjects (FixTrafficSkipAfterRemoval, MIS-28)
+EVOLVE_UNIT = '?EvolveUnit@CMissionEngine@@AAEXPAVCUnit@@N@Z'
+# EvolveUnit(unit, double dt) as an intrinsic: counts the call in unit +8; a unit whose +0 is set removes itself from
+# the mission's m_units (data +0x27b0, size +0x27b4), as DeleteUnit does at its last waypoint
+EVOLVE_UNIT_CODE = bytes.fromhex(
+    '8b442404' 'ff4008' '833800' '7436' '8b5108' '5657' '8bb2b0270000' '8bbab4270000' '31c9'
+    '39f9' '7d1d' '39048e' '7403' '41' 'ebf4'
+    '4f' '39f9' '7d0a' '8b448e04' '89048e' '41' 'ebf2'
+    '89bab4270000' '5f5e' 'c20c00')
+
+
+def _evo_names(pair):
+    import emucheck
+    name_func(pair, 0x10001460, EVOLVE_UNIT)
+    name_func(pair, 0x10001a90, '?EvolveRandomGroup@CMissionEngine@@AAEXPAVCRandomUnitGroup@@N@Z')
+    emucheck.INTRINSICS[EVOLVE_UNIT] = EVOLVE_UNIT_CODE
+    emucheck.SILENT.add(EVOLVE_UNIT)
+
+
+def _evo(removed):
+    """engine obj(0): m_pMission +8 = obj(1) with m_units (+0x27b0 data obj(2), +0x27b4 size) = the units obj(3 + i)
+    (+0 removes itself, +8 the evolve count); no groups or random groups; dt 1.0."""
+    n = len(removed)
+    ov = {obj(0) + 8: P(obj(1)), obj(1) + 0x27a0: bytes(0x30), obj(1) + 0x27b0: P(obj(2)) + P(n),
+          obj(2): b''.join(P(obj(3 + i)) for i in range(n))}
+    for i, rm in enumerate(removed):
+        ov[obj(3 + i)] = P(rm) + P(0) + P(0)
+    return regs(ecx=obj(0)), list(struct.unpack('<2I', struct.pack('<d', 1.0))) + [0] * 10, ov
+
+
+EVO_SETS = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 1, 1), (0, 1, 1, 0), (1,)]
+
+
+def _evo_off(pair):
+    _evo_names(pair)
+    return [_evo(s) for s in EVO_SETS]
+
+
+def _evo_on(pair, f):
+    out = []
+    _evo_names(pair)
+    for rm in EVO_SETS:
+        r = pair.run_new(f, *_evo(rm), switches=['FixTrafficSkipAfterRemoval'], enabled=True)
+        counts = [wint(r, obj(3 + i) + 8) for i in range(len(rm))]
+        out.append(('units removing themselves %s: every unit evolved once in the step, %s (1.4b: the unit after a '
+                    'removed one is skipped)' % (list(rm), counts), returned(r) and counts == [1] * len(rm)))
+    import emucheck
+    emucheck.INTRINSICS.pop(EVOLVE_UNIT, None)
+    emucheck.SILENT.discard(EVOLVE_UNIT)
+    return out
+
+
+CASES.append({'name': 'CMissionEngine::EvolveObjects', 'image': 'missionengine', 'ova': 0x10001cf0,
+              'sym': '?EvolveObjects@CMissionEngine@@AAEXN@Z', 'ret': 'void', 'switches': ['FixTrafficSkipAfterRemoval'],
+              'entry': 'MIS-28', 'off': _evo_off, 'on': _evo_on,
+              'spec': 'a unit removed by its own evolve step does not make the loop skip the next unit (the units '
+                      'loop; the groups / random groups loops and DoInitialEvolve use the same step-back macro) '
+                      '(GAMEPLAY_FIXES.md FixTrafficSkipAfterRemoval)'})
