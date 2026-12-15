@@ -948,6 +948,49 @@ def varset_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- sh3.exe: CMineItem (MineFields.cpp)
+MINE_MIN, MINE_MAX = -30.0, -15.0
+
+
+def _mine():
+    """CMineItem::Place(proto, parent, originX, originZ): this: owner +0 (density +0x64 = 1 per km^2, HeightMin
+    +0x68, HeightMax +0x6C), x / z +8 / +0x10, radius +0x18 = 0.5 km (one mine), key +0x28; proto->Clone (slot 5)
+    answers the mine object, whose local.t (+0x5C) gets the position (y at +0x60, 0.1 m)."""
+    this, owner, proto, mine = obj(0), obj(1), obj(2), obj(3)
+    ov = {this: P(owner), this + 8: struct.pack('<ddd', 1000.0, 2000.0, 0.5), this + 0x28: P(77),
+          owner + 0x64: fbytes(1.0, MINE_MIN, MINE_MAX), proto: P(obj(4)), mine + 0x5c: bytes(16)}
+    ov.update(fake_vtable(obj(4)))
+    return this, [proto, obj(5), 0, 0] + [0] * 8, ov, {slot(obj(4), 5): mine}
+
+
+def mine_off():
+    out = []
+    for k in range(6):
+        this, args, ov, rets = _mine()
+        out.append((regs(ecx=this), args, ov, rets))
+    return out
+
+
+def mine_on(pair, f):
+    import emucheck
+    out = []
+    ys = []
+    for k in range(6):
+        this, args, ov, rets = _mine()
+        emucheck.RET_OF.update(rets)
+        try:
+            r = pair.run_new(f, regs(ecx=this), args, ov, ['FixMineDepthBand'], True, case=k)
+        finally:
+            for n in rets:
+                emucheck.RET_OF.pop(n, None)
+        y = wfloat(r, obj(3) + 0x60)
+        ys.append(y)
+    ok = all(y is not None and MINE_MIN - 1e-3 <= y * 10.0 <= MINE_MAX + 1e-3 for y in ys)
+    out.append(('6 random draws: every mine between HeightMin and HeightMax (%s m)' % ', '.join(
+        '%.1f' % (y * 10.0) if y is not None else '-' for y in ys), ok))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -1037,6 +1080,10 @@ CASES = [
     {'name': 'CVarSet::Test', 'image': 'utils', 'ova': 0x10007350, 'sym': '?Test@CVarSet@@UAE_NPBDMM@Z',
      'ret': 'bool', 'switches': ['FixStateMachineVarBetween'], 'entry': 'KRN-30', 'off': varset_off, 'on': varset_on,
      'spec': 'IsGlobalVarBetween / IsLocalVarBetween: lo <= v <= hi'},
+    {'name': 'CMineItem::Place', 'image': 'sh3exe', 'ova': 0x0050b740,
+     'sym': '?Place@CMineItem@@QAEXPAUsObject@@0HH@Z', 'ret': 'void', 'switches': ['FixMineDepthBand'],
+     'entry': 'A3-G2-05', 'off': mine_off, 'on': mine_on,
+     'spec': 'the mines lie between HeightIntervalMin and Max'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,
