@@ -2934,3 +2934,34 @@ CASES.append({'name': 'CBSphereFinder::Message', 'image': 'utils', 'ova': 0x1000
               'follow': [(0x10002a30, '?TransformPoint@@YAXPAMPAUTransform3D@@0@Z')],
               'spec': "the merged bounding sphere takes a containing sub-object's sphere at its centre in the "
                       "root's space (GAMEPLAY_FIXES.md FixOrbitCameraCentre)"})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CFontBase::ComputeLines (FixLongOneLineText, SIM-221)
+def _font1(text, flags=0x20):
+    """a loaded font obj(0) (m_loaded +0x384, m_lineCount +0x13a0, m_lineEnds +0x3a0); ComputeLines(0, 0, 100, 20,
+    text obj(1), flags, 1, 1): FONT_ONELINE (0x20) gives one line ending at the text's last visible character."""
+    ov = {obj(0) + 0x384: b'\x01', obj(0) + 0x3a0: bytes(8), obj(0) + 0x13a0: P(0), obj(1): text + b'\x00'}
+    return regs(ecx=obj(0)), [f32_(0), f32_(0), f32_(100.0), f32_(20.0), obj(1), flags, f32_(1.0), f32_(1.0),
+                              0, 0, 0, 0], ov
+
+
+FONT1_TEXTS = [b'A', b'Hello', b'x' * 100, b'x' * 127, b'x' * 128, b'x' * 200, b'x' * 255, b'x' * 256, b'x' * 300,
+               b'ab cd']
+
+
+def _font1_on(pair, f):
+    out = []
+    for n in (127, 128, 200, 300):
+        r = pair.run_new(f, *_font1(b'y' * n), switches=['FixLongOneLineText'], enabled=True)
+        e = wint(r, obj(0) + 0x3a0)
+        out.append(('a one-line text of %d characters: its line ends at index %s = %d - 1 (1.4b: the length as a '
+                    'signed char, negative from 128 on)' % (n, e, n), returned(r) and e == n - 1))
+    return out
+
+
+CASES.append({'name': 'CFontBase::ComputeLines', 'image': 'sh3exe', 'ova': 0x0050e280,
+              'sym': '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z', 'ret': 'int', 'switches': ['FixLongOneLineText'],
+              'entry': 'SIM-221', 'off': lambda: [_font1(t) for t in FONT1_TEXTS], 'on': _font1_on,
+              'follow': [(0x0050d960, '?GetLength@CTextCursor@@QAEDXZ'), (None, '?VisibleLength@@YAHPBD@Z')],
+              'spec': 'a FONT_ONELINE text of 128 or more characters ends its line at its last character '
+                      '(the one-line part of GAMEPLAY_FIXES.md FixLongOneLineText)'})
