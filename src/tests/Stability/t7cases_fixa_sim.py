@@ -1785,3 +1785,62 @@ CASES += [
      'trigger': _initranks_trigger,
      'fix_spec': 'trigger: a wrong width with no WriteMessage calls nothing'},
 ]
+
+
+# =========================================================================== sh3.exe: CSunHalo::Update / Render (SIM-223)
+# this obj(0) (m_sun +0x00 = obj(1): geometry +0x28 = obj(2), materials +0x5C = obj(3), [0] = the material obj(4):
+# colorVec +0x2C (0.5, 0.25, 1.0), alpha +0x38 0.75; m_intensity +0xB4 0.5); the camera obj(5) (its methods are
+# stubs: ProjectToViewport answers 1).  sOcclusionQuery::bAvailable (a Kernel data import) reads as NULL in the
+# emulator: Update takes the no-query path.  Render: sCamera::DrawPrimitive runs as code copying the points to obj(50)
+# (as for DrawRank); the colour is at +0x0C of each point.
+def _halo(geom=True, mat=True, intensity=0.5):
+    this = obj(0)
+    ov = {this: P(obj(1)), this + 0xb4: fbytes(intensity), obj(1) + 0x28: P(obj(2) if geom else 0), obj(2) + 0x5c: P(obj(3)),
+          obj(3): P(obj(4) if mat else 0), obj(4) + 0x2c: fbytes(0.5, 0.25, 1.0, 0.75), obj(50): bytes(0x90)}
+    rets = {'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z': 1}
+    return regs(ecx=this), args(obj(5)), ov, rets
+
+
+def _halo_render_off():
+    _rank_intrinsics()
+    return [_halo(), _halo(intensity=0.01), _halo(geom=False, intensity=0.01)]
+
+
+def _halo_update_trigger(pair, f):
+    import emucheck
+    out = []
+    for desc, inp, at in (('a sun without geometry', _halo(geom=False), 0x5c), ('a sun without material', _halo(mat=False), 0x38)):
+        rg, a, ov, rets = inp
+        emucheck.NULL_FAULT = False
+        try:
+            ro, rn = with_rets(rets, lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)))
+        finally:
+            emucheck.NULL_FAULT = True
+        rd = lambda r: any(k[0] == at for k in r['reads'])
+        out.append(('%s: no halo (m_intensity 0), nothing read through NULL (1.4b reads NULL+0x%x: %s)' % (desc, at, rd(ro)),
+                    returned(rn) and not rd(rn) and rd(ro) and wfloat(rn, obj(0) + 0xb4) == 0.0))
+    return out
+
+
+def _halo_render_trigger(pair, f):
+    try:
+        rg, a, ov, rets = _halo(geom=False)
+        ro, rn = with_rets(rets, lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True)))
+        col = lambda r: tuple(wfloat(r, obj(50) + 0xc + 4 * i) for i in range(4))
+        return [('a sun without geometry: the halo is white times m_intensity (1.4b: %r, from the uninitialised colour)' % (col(ro),),
+                 returned(rn) and col(rn) == (0.5, 0.5, 0.5, 1.0) and col(ro) != col(rn))]
+    finally:
+        _rank_intrinsics(False)
+
+
+CASES += [
+    {'name': 'CSunHalo::Update (SIM-223)', 'image': 'sh3exe', 'ova': 0x00503ce0, 'sym': '?Update@CSunHalo@@QAEXPAUsCamera@@@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-223'], 'entry': 'SIM-223',
+     'off': lambda: [_halo(), _halo(intensity=0.0)], 'trigger': _halo_update_trigger,
+     'partial': 'the occlusion-query path (bAvailable set) has no case: the import reads as NULL in the emulator',
+     'fix_spec': 'trigger: a sun without geometry / material gives no halo'},
+    {'name': 'CSunHalo::Render (SIM-223)', 'image': 'sh3exe', 'ova': 0x00503940, 'sym': '?Render@CSunHalo@@QAEXPAUsCamera@@@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-223'], 'entry': 'SIM-223',
+     'off': _halo_render_off, 'trigger': _halo_render_trigger,
+     'fix_spec': 'trigger: a sun without geometry: a white halo'},
+]
