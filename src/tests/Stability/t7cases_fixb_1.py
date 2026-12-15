@@ -1605,3 +1605,78 @@ acase('SayNumber', 'statemachinectl', 0x10002360, '?SayNumber@@YA_NPAUsObject@@P
                   _sayn_name(o) != _sayn_name(r)) for n in (59, 64, 200)]), lambda: _sayn_on(0)),
       'trigger: the phrase name stays inside name[64]', module=MOD, pops={obj(3) + 0x800 + 16 * 17: 4},
       own_reads=[(obj(4) + 0x3a, obj(4) + 0x40)])     # (1.4b's strncpy reads the terminator of a 58-char prefix)
+
+
+
+# --------------------------------------------------------------------------- SH3B-26: g_subAmmoCfg rows clamped / a boat not in the table
+from t7cases_fixb import _game     # noqa: E402
+AMMOCFG = (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A')     # SSubAmmoCfg[12], 0xa5c bytes each
+GETSTARTINFO = '?GetStartInfo@CPageUboat@@QAEXPAH000@Z'
+FINDROOMCFG = '?FindRoomCfg@CPageUboat@@QAEHXZ'
+
+
+def _ammocfg():
+    """g_subAmmoCfg[0]: m_year[0] 1939, m_guns[r][0] = 100 + r for the 12 rows from +0x7b4 (rows 10 and 11 are the
+    next fields: what 1.4b read for a later year)."""
+    b = bytearray(0x7b4 + 12 * 0x1c)
+    b[0x84:0x88] = P(1939)
+    for r in range(12):
+        b[0x7b4 + r * 0x1c:0x7b8 + r * 0x1c] = P(100 + r)
+    return AMMOCFG + (bytes(b),)
+
+
+def _ubt(year, cfg=0, reset=1):
+    """CPageUboat::UpdateBoatType(reset) on obj(0): GetStartInfo answers `year`, FindRoomCfg cfg; m_coningTower
+    (gi +0x1d9e64) 7."""
+    import emucheck
+    emucheck.INTRINSICS[GETSTARTINFO] = bytes.fromhex('8B44240CC700') + P(year) + bytes.fromhex('C21000')
+    ov, data = _game({0x1d9e64: P(7)})
+    return regs(ecx=obj(0)), [reset] + [0] * 11, ov, {FINDROOMCFG: cfg & M}, data + [_ammocfg()]
+
+
+def _ubt_n(pair):
+    name_func(pair, 0x00457f90, GETSTARTINFO)
+    name_func(pair, 0x00458280, FINDROOMCFG)
+    return [_ubt(1939), _ubt(1945), _ubt(1948), _ubt(1945, 0, 0)]
+
+
+def _gi_tower(r):
+    return wint(r, obj(0x30) + 0x1d9e64)
+
+
+acase('CPageUboat::UpdateBoatType', 'sh3exe', 0x004582c0, '?UpdateBoatType@CPageUboat@@QAEX_N@Z', 'void', 'SH3B-26',
+      _ubt_n,
+      then(trig([('the year 1950 (row 11 of 10): the last row\'s type 109 (1.4b read 111 past the table)',
+                  lambda: _ubt(1950), lambda r, o: returned(r) and _gi_tower(r) == 109 and _gi_tower(o) == 111),
+                 ('a year before the table (1938, row -1): row 0', lambda: _ubt(1938),
+                  lambda r, o: returned(r) and _gi_tower(r) == 100),
+                 ('the boat is not in the table (FindRoomCfg -1): nothing changed (1.4b read g_subAmmoCfg[-1])',
+                  lambda: _ubt(1940, -1), lambda r, o: returned(r) and not r['writes'] and o['writes'])]),
+           lambda: __import__('emucheck').INTRINSICS.pop(GETSTARTINFO, None)),
+      'trigger: the year row is clamped to the table, a boat without a row keeps its values', module=MOD)
+
+
+SETUPBOAT = '?SetupBoat@CPageUboat@@QAEXHHH_N@Z'
+STARTYEAR = (0x005f5fb4, '?g_startYear@@3HA')
+
+
+def _selb(year, campaign=0, keep=0):
+    """CPageUboat::SelectBoat(campaign, 0, keep) on obj(0) (m_pCampaignPic +0x60c obj(1)); g_startYear year; the
+    career's m_coningTower 100, m_curPatrol (+0x1d9b00) 0."""
+    ov, data = _game({0x1d9e64: P(100), 0x1d9b00: P(0)})
+    ov[obj(0) + 0x60c] = P(obj(1))
+    return regs(ecx=obj(0)), [campaign, 0, keep] + [0] * 9, ov, {}, data + [_ammocfg(), STARTYEAR + (P(year),)]
+
+
+def _setup_type(r):
+    c = calls_to(r, 'SetupBoat')
+    return c[0]['args'][0] if len(c) == 1 else None
+
+
+acase('CPageUboat::SelectBoat', 'sh3exe', 0x0045f760, '?SelectBoat@CPageUboat@@QAEXHH_N@Z', 'void', 'SH3B-26',
+      lambda pair: (name_func(pair, 0x0045e6a0, SETUPBOAT), [_selb(1939), _selb(1944), _selb(1948, 0, 1)])[-1],
+      trig([('g_startYear 1950 (row 11 of 10): the last row\'s type 109 (1.4b: 111, read past the row table)',
+             _selb(1950), lambda r, o: returned(r) and _setup_type(r) == 109 and _setup_type(o) == 111),
+            ('a campaign not in the table: no SetupBoat (1.4b read the entry after the table)', _selb(1940, 5),
+             lambda r, o: returned(r) and not calls_to(r, 'SetupBoat') and _setup_type(o) is not None)]),
+      'trigger: the year row is clamped to the table, a boat without a row is not set up', module=MOD)
