@@ -157,3 +157,99 @@ acase('CMisUnitsConfig::HandleMessage (MIS-26: 0x74 / 0x75)', 'sh3exe', 0x004c75
       'trigger: detach / set-leader messages for a unit without a group are consumed without effect',
       pops=dict(list(MSG_POPS.items()) + [(obj(11) + 0x810, 0)]), module=MOD,
       follow=[(None, '?FindSimObject@@YAPAVCTypeID@@USIDNet@MsgNet@@@Z')])     # (inline in 1.4b)
+
+
+# --------------------------------------------------------------------------- simdata: FilterByDate (MIS-08)
+def _fbd(typ, leader=True, entry=19400101, exit_=19430101):
+    """obj(0) (vtable obj(1): GetTypeID slot 0 = typ); a unit / group leader obj(2) (entry +0xa4, exit +0xac); a
+    group's m_pLeader +0x34."""
+    tgt = obj(0) if typ == 0x20001000 else obj(2)
+    ov = {obj(0): P(obj(1)), obj(0) + 0x34: P(obj(2) if leader else 0), tgt + 0xa4: P(entry), tgt + 0xac: P(exit_)}
+    ov.update(fake_vtable(obj(1), 2))
+    return regs(), [obj(0), 19410101, 19420101] + [0] * 9, ov, {slot(obj(1), 0): typ}
+
+
+acase('FilterByDate (MIS-08)', 'simdata', 0x10013a20, '?FilterByDate@@YA_NPAVCTypeID@@JJ@Z', 'bool', 'MIS-08',
+      lambda: [_fbd(0x20001000), _fbd(0x20001001), _fbd(0x20001001, True, 19440101), _fbd(0x20001000, True, 1, 2)],
+      trig([('a group without a leader: filtered out (false), no read through NULL', _fbd(0x20001001, False),
+             lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 0)]),
+      'Enabled=1: a leaderless group is outside every date range', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: SPlatformInfo ctor (MIS-25)
+def _spi(name, tex=0):
+    """this obj(0); the platform obj(1): m_szFile +0x10 -> obj(2)"""
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, {obj(0): bytes(16), obj(1) + 0x10: P(obj(2)), obj(2): name + b'\0'},
+            {'imp:FileManager.dll!?LoadTgaTexture@@YAPAUsTexture@@PADII0@Z': tex})
+
+
+acase('SPlatformInfo::SPlatformInfo (MIS-25)', 'sh3exe', 0x004b5200, '??0SPlatformInfo@@QAE@PAVCPlatform@@@Z', 'void',
+      'MIS-25', lambda: [_spi(b'NKLKatyusha'), _spi(b'x' * 247)],
+      trig([('an icon name of 300 characters (the 256-byte buffer would overflow): no sprintf, no texture, no icon',
+             _spi(b'x' * 300),
+             lambda r, o: returned(r) and not calls_to(r, 'sprintf') and not calls_to(r, 'LoadTgaTexture') and
+             wint(r, obj(0) + 4) == 0 and wint(r, obj(0) + 8) == 0)]),
+      'Enabled=1: a platform file name longer than 247 characters gets no silhouette icon', module=MOD,
+      own_reads=[(obj(2), obj(2) + 0x200)])     # (the length check reads the name)
+
+
+# --------------------------------------------------------------------------- simdata: CUsedNamesMap::GetNextAvailableName (MIS-25)
+GUAN = '?GetUnitAvailableName@CUsedNamesMap@@QAEXPAVCClassRoster@@PAD@Z'
+
+
+def _gnan(disp, date=19410101):
+    """the roster obj(1): appearance +0x10, disappearance +0x14, m_szDisplayName +0x18 -> obj(2); GetUnitAvailableName
+    a stub (pops 8)"""
+    return (regs(ecx=obj(0)), [obj(1), date] + [0] * 10,
+            {obj(1) + 0x10: P(19390101) + P(19450101) + P(obj(2)), obj(2): disp + b'\0'})
+
+
+def _gnan_on(pair, f):
+    ro, r = run2(pair, f, _gnan(b'Type VIIC ' + b'x' * 600))
+    co, c = calls_to(ro, 'GetUnitAvailableName'), calls_to(r, 'GetUnitAvailableName')
+    so = co[0]['args'][1] if co and len(co[0]['args']) > 1 else None
+    sn = c[0]['args'][1] if c and len(c[0]['args']) > 1 else None
+    return [('a DisplayName of 610 characters: the name is built in a stack buffer, not in the 512-byte static '
+             '(1.4b: into its static %s; ours: %s), and no name results' % (so and hex(so), sn and hex(sn)),
+             returned(r) and len(c) == 1 and sn is not None and sn >= 0x00100000 and sn != so and
+             r['regs']['eax'] == 0)]
+
+
+acase('CUsedNamesMap::GetNextAvailableName (MIS-25)', 'simdata', 0x1000c9c0,
+      '?GetNextAvailableName@CUsedNamesMap@@QAEPADPAVCClassRoster@@J@Z', 'ptr', 'MIS-25',
+      lambda pair: (name_func(pair, 0x1000c860, GUAN),
+                    name_static(pair, 's_szName@UnitNames', 0x100260c8,
+                                pair.func(0x1000c9c0, '?GetNextAvailableName@CUsedNamesMap@@QAEPADPAVCClassRoster@@J@Z')),
+                    [_gnan(b'Type VIIC'), _gnan(b'x' * 499), _gnan(b'Type VIIC', 19380101)])[2],
+      _gnan_on, 'Enabled=1: a DisplayName longer than 499 characters cannot overflow the static name buffer',
+      module=MOD, own_reads=[(obj(2), obj(2) + 0x400), (obj(1) + 0x18, obj(1) + 0x1c)])
+
+
+# --------------------------------------------------------------------------- simdata: CCountry::LoadRoster (MIS-25)
+def _lr(dir_):
+    """dir obj(2); _findfirst answers -1 (no file)"""
+    return (regs(ecx=obj(0)), [obj(2), obj(3)] + [0] * 10, {obj(2): dir_ + b'\0'},
+            {'imp:msvcr71.dll!_findfirst': 0xffffffff})
+
+
+acase('CCountry::LoadRoster (MIS-25)', 'simdata', 0x10012ef0, '?LoadRoster@CCountry@@AAEXPADPAV?$TVector@PAX@@@Z',
+      'void', 'MIS-25', lambda: [_lr(b'data\\Roster\\German\\Sea'), _lr(b'd' * 249)],
+      trig([('a folder of 260 characters (the 256-byte mask would overflow): nothing searched, nothing written',
+             _lr(b'd' * 260), lambda r, o: returned(r) and not calls_to(r, '_findfirst') and
+             not any(a >= 0x10000 for a in r['writes']) or False)]),
+      'Enabled=1: a roster folder path too long for the 256-byte mask is skipped', module=MOD,
+      own_reads=[(obj(2), obj(2) + 0x200)])
+
+
+def _cl(name):
+    """the country obj(0) (its unit lists inside); the country name obj(2); LoadRoster a stub"""
+    return regs(ecx=obj(0)), [obj(2)] + [0] * 11, {obj(0): bytes(0x100), obj(2): name + b'\0'}
+
+
+acase('CCountry::Load (MIS-25)', 'simdata', 0x10013160, '?Load@CCountry@@QAEXPAD@Z', 'void', 'MIS-25',
+      lambda pair: (name_func(pair, 0x10012ef0, '?LoadRoster@CCountry@@AAEXPADPAV?$TVector@PAX@@@Z'),
+                    [_cl(b'German'), _cl(b'g' * 200)])[1],
+      trig([('a country name of 300 characters (the 256-byte folder paths would overflow): no roster loaded',
+             _cl(b'g' * 300), lambda r, o: returned(r) and not r['calls'])]),
+      'Enabled=1: a country whose roster folder paths do not fit 256 bytes is not loaded', module=MOD,
+      own_reads=[(obj(2), obj(2) + 0x200)], pops={})
