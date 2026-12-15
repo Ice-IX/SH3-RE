@@ -1974,3 +1974,58 @@ CASES += [
      'off': _sds_off, 'trigger': _sds_trig,
      'fix_spec': 'trigger: the registry is kept and the destructor unregisters while it lives'},
 ]
+
+
+# =========================================================================== SH3Collisions: RestrictMovement (COL-20)
+def _rm(radius, geom=True, move=(3.0, 0.0, 0.0), georad=1.0):
+    """RestrictMovement::Action(0.1) after its first run (m_bInit +0x40 1, m_pModel +0x94 obj(3)): this obj(0),
+    m_fRadius +0x44, the last position +0x88 (0, 0, 0); target +0x2C obj(1) (world.t +0x90 = move, geometry +0x28
+    obj(2) (radius +0x94 georad) or NULL).  Push: a stub."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: bytes([1, 0, 0, 0]) + fbytes(radius), obj(0) + 0x88: fbytes(0, 0, 0),
+          obj(0) + 0x94: P(obj(3)), obj(1) + 0x28: P(obj(2) if geom else 0), obj(1) + 0x90: fbytes(*move),
+          obj(2) + 0x94: fbytes(georad)}
+    return regs(ecx=obj(0)), args(f32_(0.1)), ov
+
+
+PUSH = '?Push@RestrictMovement@@QAEXPAM@Z'
+
+CASES += [
+    {'name': 'RestrictMovement::Action', 'image': 'sh3collisions', 'ova': 0x10008d90,
+     'sym': '?Action@RestrictMovement@@UAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-20'], 'entry': 'COL-20',
+     'off': a_normal([_rm(1.0), _rm(0.0), _rm(2.0, move=(0.5, 0.2, 0.0)), _rm(0.0, georad=0.4)]),
+     'trigger': trig([
+         ('Radius 0 and no geometry: returns (1.4b reads NULL->geometry->radius)', *_rm(0.0, False),
+          lambda rn, ro: returned(rn) and faults(ro)),
+         ('a step of 0 (Radius 0, geometry radius 0): only the final Push (1.4b steps forever)', *_rm(0.0, georad=0.0),
+          lambda rn, ro: returned(rn) and [c['callee'] for c in rn['calls']].count(frozenset([PUSH])) == 1 and
+          ro['outcome'] != 'return'),
+         ('a negative Radius (step < 0): only the final Push (1.4b steps away forever)', *_rm(-1.0),
+          lambda rn, ro: returned(rn) and [c['callee'] for c in rn['calls']].count(frozenset([PUSH])) == 1 and
+          ro['outcome'] != 'return')]),
+     'partial': 'the no-progress break (a step below half an ulp of s) needs some 2^24 steps; not run',
+     'fix_spec': 'trigger: no geometry / a step <= 0'},
+]
+
+
+def _rmpush(geom=True, parent=True, hits=0):
+    """RestrictMovement::Push(sphere obj(4)): this obj(0) (m_pModel +0x94 obj(3): geometry +0x28 obj(5) or NULL);
+    target +0x2C obj(1) (parent +0x2C obj(6) or NULL); IntersectSphereMesh answers `hits` (a stub)."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x94: P(obj(3)), obj(3) + 0x28: P(obj(5) if geom else 0),
+          obj(1) + 0x2c: P(obj(6) if parent else 0), obj(4): fbytes(0, 0, 0, 1.0)}
+    return regs(ecx=obj(0)), args(obj(4)), ov, {ISM: hits}
+
+
+ISM = 'imp:utils.dll!?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z'
+VIR = 'VectorInverseRotate'
+
+CASES += [
+    {'name': 'RestrictMovement::Push', 'image': 'sh3collisions', 'ova': 0x10008c40, 'sym': PUSH, 'ret': 'void',
+     'switches': [], 'fixes': ['COL-20'], 'entry': 'COL-20',
+     'off': lambda: [_rmpush(), _rmpush(hits=1), _rmpush(parent=True, hits=0)],
+     'trigger': trig([
+         _it('the model without geometry: returns before IntersectSphereMesh (1.4b passes it NULL)', _rmpush(False),
+             lambda rn, ro: returned(rn) and not called(rn, 'IntersectSphereMesh') and called(ro, 'IntersectSphereMesh')),
+         _it('a hit on a parentless object: returns before the push (1.4b rotates by NULL->parent->world)',
+             _rmpush(parent=False, hits=1), lambda rn, ro: returned(rn) and not called(rn, VIR) and called(ro, VIR))]),
+     'fix_spec': 'trigger: no geometry / no parent'},
+]
