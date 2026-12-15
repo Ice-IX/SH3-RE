@@ -26,8 +26,8 @@ Also: every in-game check depends on hand play (not repeatable, covers only what
 |---|---|---|---|---|
 | T1 | Manual debugging with the existing [Debug] switches and DLL bisection (no new runner) | diagnoses path and output bugs once seen in play | the user, when a bug shows | none new; one small tool |
 | T2 | Record-and-replay inputs for the differentials | drift at real values | the user plays once; then automatic | medium |
-| T3 | Invariants with teeth checks in every differential | whole classes, not drift | automatic (run_all) | small, ongoing |
-| T4 | Differential coverage report | where nothing looks | automatic | small |
+| T3 | Invariants project-wide, against a checklist: every covered function, every simulation field, every file format | whole classes, not drift | automatic (run_all, statedump compare) | large, ongoing |
+| T4 | Coverage report: differential and invariant status of every float function, field and format | where nothing looks | automatic | small |
 | T5 | Save round trip; x64 layout checks | the snapshot save system, 3c | automatic + one user run | medium |
 | T6 | test_cp_tycho fixed | "1 failed" means something again | done (786df220) | done |
 
@@ -70,23 +70,60 @@ A replay step of the K7 / run_cam / run_diff harnesses reads ArgLog.bin and adds
 compared like the generated ones (emulated 1.4b against ours). The recordings are kept in the repository (small,
 binary) so the cases stay in every later run. The user plays a normal session once with it on.
 
-## 5. T3: invariants
+## 5. T3: invariants, project-wide (scope decided 2026-12-15)
 
-Every differential area gets properties that must hold whatever the drift, each with a teeth check (a known-bad
-variant must fail it), as run_cam_tests.py does for the camera:
+An invariant is a property that must hold whatever the float drift; each one has a **teeth check**: a known-bad
+variant (the pre-fix formula, a sign flipped, a field forced out of range) must fail it, or the invariant does not
+count. run_cam_tests.py (the camera) is the model.
 
-- vectors and quaternions: Normalize gives length 1 within 4 ulps; QuatToMatrix gives an orthonormal matrix;
-  MatrixToQuat(QuatToMatrix(q)) = +-q;
-- transforms: Inverse(T) * T = identity within a bound;
-- the simulation (in the statedump compare): no NaN or infinity in any unit field; tank levels in [0, 1]; depth,
-  speed and heading within the unit's limits; the time of day in [0, 24);
+**Scope: the whole project, measured against three lists.** "Done" means every entry of every list has either an
+invariant with a teeth check or a one-line recorded reason why none applies (e.g. "pure interpolation of loaded
+values: the differential is enough", "output only, no property"). The lists and their status live in one file,
+`src/tests/invariants/CHECKLIST.md`, which T4 regenerates and run_all checks (an entry without either fails).
+
+1. **Functions.** Every function on T4's float-function list (sh3.exe and every DLL). Where a differential compares
+   it, the invariants sit in the same runner; otherwise in a native test against our build. Examples:
+   - vectors and quaternions: Normalize gives length 1 within 4 ulps; QuatToMatrix an orthonormal matrix;
+     MatrixToQuat(QuatToMatrix(q)) = +-q;
+   - transforms: Inverse(T) * T = identity within a bound; Transform then InverseTransform returns the point;
+   - the camera (done): the 2D-quad depth in front of the near plane, depth at zFar at most 1, the projection
+     within 4 ulps of the double reference, the viewport round trip;
+   - interpolators and curves (Bezier, bicubic): the end points are hit, the result lies within the control
+     points' range where the curve guarantees it;
+   - physics steps (SH3Sim): one step with zero time changes nothing; energy-like quantities do not grow without
+     input.
+2. **Simulation fields.** Every field StateDump writes (every unit, the weather and time, the player's boat, the
+   crew) gets a sanity rule in re/tools/statedump_compare.py, checked on every dump of every run (so each manual
+   StateDump run tests the whole simulation): no NaN or infinity anywhere; tank levels in [0, 1]; depth, speed and
+   heading within the unit's limits and heading normalised; damage and hull integrity in range; the time of day in
+   [0, 24); crew fatigue and morale in range; positions on the map. A rule's teeth check is a dump with the field
+   forced out of range (a fixture file in the tests).
+3. **File formats.** Every format the game reads or writes: the saves (with T5), communitypatches.ini, the .cfg /
+   .ini readers (CIniFile, FileManager's parsers), the .dat / .sim / .zon loaders where our code parses them, the
+   network messages (MessageNet). The invariant is the round trip: parse, write, parse again, equal results (and,
+   where the game only reads, parse twice and compare). The teeth check is a corrupted input that must be rejected
+   or reported, not silently accepted.
+
+**Out of reach, stated so the numbers are not read as "everything is tested":** rendering output, sound, and the
+UI flow (which page and view a command leads to). With no scripted runner (T1), these stay with play and the
+`[Debug]` switches.
+
+**Order:** the simulation fields first (one change to statedump_compare.py covers the most code), then the
+functions by T4's ranking, then the formats with T5's save work.
 
 ## 6. T4: coverage report
 
-A tool lists every function of sh3.exe and the DLLs that does float arithmetic (from the VC7.1 objects' x87
-opcodes) and marks the ones a differential compares (K7 SPECS, run_cam, run_diff's cases). The report, by module
-and by call count from a T2 recording, shows the uncovered functions that run most; new cases go there first.
-Printed by run_all as one line (covered / float functions) so the number is watched.
+A tool (re/tools/test_coverage.py) builds the three T3 lists and their status:
+
+- **functions:** every function of sh3.exe and the DLLs that does float arithmetic (from the VC7.1 objects' x87
+  opcodes), marked "differential" (K7 SPECS, run_cam, run_diff's cases) and "invariant" (or the recorded reason);
+- **fields:** every StateDump key, marked with its sanity rule (or the reason);
+- **formats:** every file reader and writer (from the sources' fopen / CIniFile / FileManager uses), marked with its
+  round-trip test (or the reason).
+
+It writes CHECKLIST.md and prints one line per list in run_all (e.g. `functions 412: 96 differential, 61
+invariant, 140 reasoned, 115 open`), so the open count is watched; with a T2 recording it ranks the open functions
+by how often they run, and new work goes there first.
 
 ## 7. T5: saves and x64
 
