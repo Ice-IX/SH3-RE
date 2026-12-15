@@ -849,3 +849,20 @@ def _frt_on(pair, f):
 acase('CPageTorpedo::FormatReloadTime (GA-05)', 'sh3exe', 0x0040d9e0, '?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z',
       'void', 'GA-05', lambda pair: (name_func(pair, 0x00517824, '__ftol2'), [_frt(s) for s in (0, 5, 17)])[1],
       _frt_on, 'Enabled=1: the reload times of slots 18 / 19 are printed into their own rows', module=MOD)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageNetGameSettings::UpdateMission (GA-12)
+def _num(name, dir_=b'data/Multiplayer/'):
+    """this obj(0): m_list +0x108 -> obj(1) (items +0x10c -> obj(2), selection +0x110 = 0; item 0 -> obj(3) = name),
+    m_dir +0x2920; g_pGame obj(4)"""
+    ov = {obj(0) + 0x108: P(obj(1)), obj(1) + 0x10c: P(obj(2)) + P(0), obj(2): P(obj(3)), obj(3): name + b'\0',
+          obj(0) + 0x2920: dir_ + b'\0'}
+    return regs(ecx=obj(0)), [0] * 12, ov, {GETSTR: obj(5)}, [G_PGAME + (P(obj(4)),)]
+
+
+acase('CPageNetGameSettings::UpdateMission (GA-12)', 'sh3exe', 0x00487560, '?UpdateMission@CPageNetGameSettings@@QAEXXZ',
+      'void', 'GA-12', lambda pair: (name_func(pair, 0x004ca800, GETSTR), [_num(b'Convoy'), _num(b'x' * 100)])[1],
+      trig([('a mission folder name of 140 characters (path[260] would overflow; 1.4b sprintf writes past it): the '
+             'mission is not loaded', _num(b'y' * 140), lambda r, o: returned(r) and not r['calls'])]),
+      'Enabled=1: a mission whose path does not fit MAX_PATH is not loaded', module=MOD,
+      own_reads=[(obj(3), obj(3) + 0x100), (obj(0) + 0x2920, obj(0) + 0x2a20)])
