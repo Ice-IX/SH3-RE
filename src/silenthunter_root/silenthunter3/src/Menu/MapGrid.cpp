@@ -2083,7 +2083,7 @@ extern const SGridBand g_gridBandsB[18][9] = {        // 0x527c70
     { {44.5f, 1}, {24.2f, 2}, {4.0f, 3}, {-16.2f, 4}, {-36.45f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0} },
     { {37.7f, 1}, {24.2f, 2}, {4.0f, 3}, {-16.2f, 4}, {-36.45f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0}, {0.0f, 0} },
 };
-extern const double g_528690[1] = { 0.9f };    // 0x528690  (most likely g_gridRowStep[-1]: the table starts here and the code indexes from 1)
+// 0x528690: 0.9, a double no code reads (g_gridRowStep is read with rows 0..10 only); left out since cleanup C9b
 extern const double g_gridRowStep[13] = { 1.2f, 0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 0.9f, 1.2f, 1.2f, 1.5f, 1.8f, 2.25f }; extern const double g_gridLatMin = -38.1f;    // 0x528698; 0x528700: the grid's southern edge, which GetName / DrawNames / DrawGrid read (rdataA: was the table's 14th element and a literal -38.1f in the code, a second copy of the constant)
 extern const int g_gridRowCount[12] = { 8, 9, 7, 7, 8, 14, 11, 11, 9, 5, 5, 9 };    // 0x528708
 extern const int g_sub8[10] = { 11, 12, 13, 21, 22, 23, 31, 32, 33, 9 };    // 0x528738

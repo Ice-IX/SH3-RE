@@ -7,7 +7,7 @@
 // a float nothing references (0x528fc8) and WrapAngle's -pi (0x528fcc).
 #include <string.h>
 #include "../Kernel/Kernel.h"
-extern const float g_528f68[2] = { 3.0f, 0.0f }; extern const float g_528f70[2] = { 0.08726646f, 0.0f };   // 0x528f68 / 0x528f70: two 8-byte constants no code reads (3.0f and 5 degrees in radians, each followed by a zero dword; names, types and users unknown)
+// 0x528f68 / 0x528f70: two 8-byte constants no code reads (left out since cleanup C9b) (3.0f and 5 degrees in radians, each followed by a zero dword; names, types and users unknown)
 #include "MapQuad.h"   // SMapColor, SMapQuad (the map colours are defined below)
 extern const SMapColor kColorGreen = { 0.1f, 0.6f, 0.1f, 1.0f };     // 0x528f78
 extern const SMapColor kColorRed = { 0.6f, 0.1f, 0.1f, 1.0f };       // 0x528f88
@@ -16,8 +16,7 @@ extern const SMapColor kColorGrey = { 0.3f, 0.3f, 0.3f, 1.0f };      // 0x528fa8
 extern const SMapColor kColorDark = { 0.1f, 0.1f, 0.1f, 1.0f };      // 0x528fb8
 // 0x528fc8: 14.377f, referenced by nothing in sh3.exe.  It is twice the 7.1885f of CMapView::UpdateLayers
 // (0x529388, NavMap.cpp), so the original probably had a named constant that code halves; its real name and
-// user are not known.
-extern const float g_528fc8 = 14.377f;
+// user are not known.  Left out since cleanup C9b.
 
 // Builds a white, untransformed screen quad spanning a0..a1 along the strip and b0..b1 across it, with
 // texture u running u0..u1 along the strip and v 0..1 across.  horiz = strip along screen x; otherwise the
