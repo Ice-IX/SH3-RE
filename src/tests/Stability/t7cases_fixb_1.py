@@ -2381,3 +2381,35 @@ acase('CPageTransfer::Message', 'sh3exe', 0x004664f0, '?Message@CPageTransfer@@U
              len(calls_to(r, 'Message@MenuGroup')) == 1 and
              (o['outcome'] != 'return' or wint(o, obj(0x30) + 0x1d9e3c) == M))]),
       'trigger: a transfer needs a selected flotilla', module=MOD, own_reads=[(obj(0) + 0x318, obj(0) + 0x31c)])
+
+
+# --------------------------------------------------------------------------- SH3B-47: an order id past the string table
+def _getstr_quiet(val):
+    """CMenuStrings::GetString answering val silently (ours asks twice when it is not null); None: off."""
+    import emucheck
+    if val is None:
+        emucheck.INTRINSICS.pop(GETSTR, None)
+        emucheck.SILENT.discard(GETSTR)
+    else:
+        emucheck.INTRINSICS[GETSTR] = b'\xb8' + P(val) + b'\xc2\x04\x00'
+        emucheck.SILENT.add(GETSTR)
+
+
+FORMATTIME = 'imp:SimData.dll!?FormatTime@@YAPADJ@Z'
+
+
+def _ucb(s):
+    """CPageLayout::UpdateCrewBar(g obj(1), sel 3, false, 1 line) on obj(0) (m_szCrewBarText +0x190): one log line
+    (next +4 none, m_nC +0xc 1, text +0x14 obj(2) 'Dive', order +0x1c 3, time +0x24); FormatTime answers obj(3); the
+    order's string (GetString 0x819) s."""
+    _getstr_quiet(s)
+    ov = {obj(1) + 4: P(0), obj(1) + 0xc: P(1), obj(1) + 0x14: P(obj(2)), obj(1) + 0x1c: P(3), obj(1) + 0x24: P(1200),
+          obj(2): b'Dive\0', obj(3): b'12:00\0', obj(4): b'Order\0'}
+    return regs(ecx=obj(0)), [obj(1), 3, 0, 1] + [0] * 8, ov, {FORMATTIME: obj(3)}
+
+
+acase('CPageLayout::UpdateCrewBar', 'sh3exe', 0x0047bb50, '?UpdateCrewBar@CPageLayout@@QAEXPAVCLogText@@H_NH@Z', 'void',
+      ('SH3B-47', 'SH3B-52'), lambda pair: (name_func(pair, 0x004ca800, GETSTR), [_ucb(obj(4))])[-1],
+      then(trig([('an order with no string (GetString null): an empty order name (1.4b: strlen(NULL))', lambda: _ucb(0),
+                  lambda r, o: returned(r) and o['outcome'] != 'return')]), lambda: _getstr_quiet(None)),
+      'trigger: an order id past the string table shows no name', module=MOD)
