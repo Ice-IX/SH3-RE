@@ -3200,3 +3200,53 @@ acase('CMissionGenerator::Generate', 'sh3exe', 0x004be820, '?Generate@CMissionGe
                   len(calls_to(o, slot(obj(0x62), 0))) == 1)]), lambda: _gen_on(False)),
       'trigger: a generation that finds no target frees what it built', module=MOD,
       pops={obj(0x62) + 0x800: 4})
+
+
+# --------------------------------------------------------------------------- SH3B-31: loading a torpedo into an empty slot
+UB_GETAT = '?GetAt@?$TNodeList@UCUboatItem@@@@QAEPAUCUboatItem@@H@Z'
+UB_ITEM_CTOR = '??0CUboatItem@@QAE@HHPAPAUsAutoList@@@Z'
+
+
+def _ltorp(old):
+    """CPageUboat::LoadTorpedo on obj(0): the list +0x62c obj(1) (vtable obj(2); m_sel +0x110 0), the torpedo page
+    +0x634 obj(3) (info group +0x708 0 = external, slot +0x704 0; m_pExtTorp[0] +0x2c4 obj(4), its frame +0x100 = old),
+    m_items +0x648 (one: GetAt answers obj(6), type +0xc 2, count +0x10 2), the equipment / marker buttons obj(5);
+    Ask answers no; 1000 renown; the game info's torpedo types (+0x1feb3c, 0x18 each) free; EngAlloc obj(0x43)
+    (silent), CUboatItem's constructor answers this."""
+    import emucheck
+    emucheck.INTRINSICS[UB_ITEM_CTOR] = b'\x8b\xc1\xc2\x0c\x00'
+    _quiet_alloc(True, obj(0x43))
+    ov = {obj(0): bytes(0x1000), obj(1): P(obj(2)), obj(1) + 0x110: P(0), obj(3) + 0x704: P(0) + P(0),
+          obj(3) + 0x2c4: P(obj(4)), obj(4) + 0x100: P(old & M), obj(6): bytes(0xc) + P(2) + P(2),
+          obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30)), obj(0x30) + 0x1feb3c: bytes(0x200)}
+    ov.update(fake_vtable(obj(2), 48))
+    b = bytearray(0x1000)
+    b[0x62c:0x630] = P(obj(1))
+    b[0x634:0x638] = P(obj(3))
+    b[0x648:0x64c] = P(1)
+    for k in range(8):
+        b[0x690 + 4 * k:0x694 + 4 * k] = P(obj(5))
+        b[0xa80 + 4 * k:0xa84 + 4 * k] = P(obj(5))
+    ov[obj(0)] = bytes(b)
+    return regs(ecx=obj(0)), [0] * 12, ov, {UB_GETAT: obj(6), '?Ask@CPageMessage@@QAEHPAD0H@Z': 0}, \
+        [G_PGAME + (P(obj(0x20)),), (0x005f5fac, '?g_PlayerRenown@@3MA', P(f32_(1000.0)))]
+
+
+def _ltorp_off():
+    __import__('emucheck').INTRINSICS.pop(UB_ITEM_CTOR, None)
+    _quiet_alloc(False)
+
+
+acase('CPageUboat::LoadTorpedo', 'sh3exe', 0x0045b2c0, '?LoadTorpedo@CPageUboat@@QAEXXZ', 'void', 'SH3B-31',
+      lambda pair: ([name_func(pair, va, n) for va, n in (
+          (0x00471420, UB_GETAT), (0x00456f10, '?SetCount@?$TNodeList@UCUboatItem@@@@QAEPAUCUboatItem@@HH@Z'),
+          (0x00456fb0, '?Remove@?$TNodeList@UCUboatItem@@@@QAEXH@Z'), (0x00456eb0, UB_ITEM_CTOR),
+          (0x004b7950, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z'), (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+          (0x0043dd70, '?Ask@CPageMessage@@QAEHPAD0H@Z'), (0x004ca800, GETSTR))], [_ltorp(3)])[-1],
+      then(trig([('a torpedo loaded into an empty slot frame (13): no list line / item for "type 13" (1.4b added one '
+                  'from m_torpedoTypes[13], past the 10 types)', lambda: _ltorp(13), lambda r, o: returned(r) and
+                  not calls_to(r, slot(obj(2), 39)) and calls_to(o, slot(obj(2), 39))),
+                 ('a missing slot frame (-1): no line either', lambda: _ltorp(-1), lambda r, o: returned(r) and
+                  not calls_to(r, slot(obj(2), 39)) and calls_to(o, slot(obj(2), 39)))]), _ltorp_off),
+      'trigger: only a real torpedo type taken out of a tube goes back to the list', module=MOD,
+      pops={obj(2) + 0x800 + 16 * k: n for k, n in ((35, 8), (37, 8), (39, 4), (40, 4))})
