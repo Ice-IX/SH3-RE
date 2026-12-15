@@ -569,3 +569,32 @@ def _label_ini():
 
 
 CASES += [_label_case()]
+
+
+# =========================================================================== SH3Collisions: CShipDamageState (COL-15)
+def _dmgstate(props=True, name=True, zones=True, id_=-1):
+    """CShipDamageState::HasFloodIn / HasDamageOn(compartment): this obj(0) (m_pZones +0x50: obj(2)); g_pZonesProps
+    (0x10020680) -> obj(4), a fake CZonesProps (vtable obj(5): FindCompartment answers id_); the name obj(1)."""
+    ov = {obj(0) + 0x50: P(obj(2) if zones else 0), obj(1): b'Bow\0', obj(4): P(obj(5))}
+    ov.update(fake_vtable(obj(5)))
+    rets = {slot(obj(5), i): id_ & 0xffffffff for i in range(24)}
+    data = [(0x10020680, '?g_pZonesProps@@3PAVCZonesProps@@A', P(obj(4) if props else 0))]
+    return regs(ecx=obj(0)), args(obj(1) if name else 0), ov, rets, data
+
+
+def _dmg_case(fn, ova):
+    sym = '?%s@CShipDamageState@@UAE_NPAD@Z' % fn
+    return {'name': 'CShipDamageState::%s' % fn, 'image': 'sh3collisions', 'ova': ova, 'sym': sym, 'ret': 'bool',
+            'switches': [], 'fixes': ['COL-15'], 'entry': 'COL-15', 'pops': {obj(5) + 0x800 + 16 * i: 4 for i in range(24)},
+            'off': lambda: [_dmgstate(props=False), _dmgstate(name=False), _dmgstate(zones=False)],
+            'trigger': trig([('an unknown compartment name (FindCompartment -1): false with the trace, no lookup of '
+                              'compartment -1 (1.4b looks up the uncategorised zones)', *_dmgstate()[:3],
+                              lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and
+                              not called(rn, 'FindCompartment@CShipDamageState') and called(ro, 'FindCompartment@CShipDamageState'),
+                              _dmgstate()[3], _dmgstate()[4])]),
+            'partial': 'normal inputs: the early returns (no zones props / name / zones controller); a known name '
+                       '(FindCompartment of the std::map cache) is not compared',
+            'fix_spec': 'trigger: an unknown compartment name gives false without the compartment -1 lookup'}
+
+
+CASES += [_dmg_case('HasFloodIn', 0x10012b20), _dmg_case('HasDamageOn', 0x10012be0)]
