@@ -366,6 +366,244 @@ def rnd(n, args='', ecx='', seed=1):
 
 
 ENGALLOC = '?EngAlloc@@YAPAXIPBDH@Z'
+# --------------------------------------------------------------------------- the generated-input differentials
+# id, image, the original's address, our symbol: emucheck's generated inputs (8 of seed 1, every argument and ecx of
+# value class "p") reach the function's arithmetic and return on both sides.  (An id with several symbols: one case
+# per overload, named id#2 ...)
+SIMPLE = '''
+BezierWaypoint!BezierWP::SetLink bezierwaypoint 10001f70 ?SetLink@BezierWP@@UAEXPAIPAU1@@Z
+BezierWaypoint!BezierWP::UpdateBezier bezierwaypoint 10001d90 ?UpdateBezier@BezierWP@@UAEPAUsBezier@@_N@Z
+BezierWaypoint!Rotate bezierwaypoint 10001880 ?Rotate@@YAXAAY02MAAY122M0@Z
+BezierWaypoint!Sub bezierwaypoint 100018e0 ?Sub@@YAXAAY02M00@Z
+BezierWaypoint!sBezier::Draw bezierwaypoint 10001070 ?Draw@sBezier@@UAEXPAUsCamera@@I@Z
+BezierWaypoint!sBezier::GetLength bezierwaypoint 10001a90 ?GetLength@sBezier@@UAEMM@Z
+BezierWaypoint!sBezier::GetPoint bezierwaypoint 100019d0 ?GetPoint@sBezier@@UAEXAAY02MM@Z
+BezierWaypoint!sBezier::GetTangent bezierwaypoint 10001a40 ?GetTangent@sBezier@@UAEXAAY02MM@Z
+CameraBehavior!AxisRender::Action camerabehavior 10001200 ?Action@AxisRender@@UAEXM@Z
+CameraBehavior!CAxisRotation::Action camerabehavior 10001c00 ?Action@CAxisRotation@@UAEXM@Z
+CameraBehavior!CAxisRotation::GetData camerabehavior 10001920 ?GetData@CAxisRotation@@UAEPADHPAH@Z
+CameraBehavior!CAxisRotation::Load camerabehavior 10001fe0 ?Load@CAxisRotation@@UAEHPADH@Z
+CameraBehavior!CAxisRotation::Message camerabehavior 10001730 ?Message@CAxisRotation@@UAEHHII@Z
+CameraBehavior!CCameraGlareEffect::Action camerabehavior 100028c0 ?Action@CCameraGlareEffect@@UAEXM@Z
+CameraBehavior!CCameraParams::Action camerabehavior 10003050 ?Action@CCameraParams@@UAEXM@Z
+CameraBehavior!CCameraParams::Apply camerabehavior 10003370 ?Apply@CCameraParams@@UAEX_N@Z
+CameraBehavior!CCameraParams::Message camerabehavior 10003130 ?Message@CCameraParams@@UAEHHII@Z
+CameraBehavior!CElasticPendulum::Action camerabehavior 10004d70 ?Action@CElasticPendulum@@UAEXM@Z
+CameraBehavior!CElasticPendulum::Init camerabehavior 10004a60 ?Init@CElasticPendulum@@QAEXXZ
+CameraBehavior!CFollowPath::Action camerabehavior 10005ed0 ?Action@CFollowPath@@UAEXM@Z
+CameraBehavior!CFreeMove::Initialize camerabehavior 10006e70 ?Initialize@CFreeMove@@QAEXXZ
+CameraBehavior!CFreeMove::Message camerabehavior 10006fe0 ?Message@CFreeMove@@UAEHHII@Z
+CameraBehavior!CMechPendulum::Action camerabehavior 100050e0 ?Action@CMechPendulum@@UAEXM@Z
+CameraBehavior!COptical::Message camerabehavior 100081f0 ?Message@COptical@@UAEHHII@Z
+CameraBehavior!COptical::SetZoom camerabehavior 10007f50 ?SetZoom@COptical@@QAEXM@Z
+CameraBehavior!CReportCamera::Render camerabehavior 100088f0 ?Render@CReportCamera@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+CameraBehavior!CRestrictedRotation::Init camerabehavior 10009150 ?Init@CRestrictedRotation@@QAEXXZ
+CameraBehavior!CRestrictedRotation::Message camerabehavior 100095a0 ?Message@CRestrictedRotation@@UAEHHII@Z
+CameraBehavior!CRotSpring::Action camerabehavior 1000ac90 ?Action@CRotSpring@@UAEXM@Z
+CameraBehavior!CShocksCollision::Action camerabehavior 10009ac0 ?Action@CShocksCollision@@UAEXM@Z
+CameraBehavior!CSphericalMove::Action camerabehavior 1000a6a0 ?Action@CSphericalMove@@UAEXM@Z
+CameraBehavior!CSphericalMove::Init camerabehavior 1000a540 ?Init@CSphericalMove@@QAEXXZ
+CameraBehavior!CSpring::Action camerabehavior 1000aa90 ?Action@CSpring@@UAEXM@Z
+CameraBehavior!InvSqrt camerabehavior 10004830 ?InvSqrt@@YAMM@Z
+CameraBehavior!RotatePoint camerabehavior 100018c0 ?RotatePoint@@YAXPAMPAUTransform3D@@0@Z
+CameraBehavior!ScaleVector camerabehavior 100019b0 ?ScaleVector@@YAXPAM0M@Z
+CameraBehavior!TransformPoint camerabehavior 100010c0 ?TransformPoint@@YAXPAMPAUTransform3D@@0@Z
+EnvSim!Clouds::Action envsim 100017f0 ?Action@Clouds@@UAEXM@Z
+EnvSim!Clouds::GetFresnel envsim 10002260 ?GetFresnel@Clouds@@QAEMXZ
+EnvSim!Clouds::GetReflectionIntensity envsim 100021f0 ?GetReflectionIntensity@Clouds@@QAEMXZ
+EnvSim!Clouds::GetWeather envsim 100021a0 ?GetWeather@Clouds@@QAEMXZ
+EnvSim!Clouds::SetWindHeading envsim 10001650 ?SetWindHeading@Clouds@@QAEXM@Z
+EnvSim!DrawStars envsim 10006e50 ?DrawStars@@YA_NPAUsCamera@@MM@Z
+EnvSim!EnvColors::FindWeather envsim 10002cb0 ?FindWeather@EnvColors@@QAEXMPAH0PAM@Z
+EnvSim!EnvColors::GetColorAt envsim 10002e30 ?GetColorAt@EnvColors@@QAEIPAUEnvWeatherType@@MH@Z
+EnvSim!EnvColors::GetFloat envsim 10002f30 ?GetFloat@EnvColors@@QAEMMMH@Z
+EnvSim!EnvColors::GetFloatAt envsim 10002d60 ?GetFloatAt@EnvColors@@QAEMPAUEnvWeatherType@@MH@Z
+EnvSim!EnvSim::Action envsim 1000e790 ?Action@EnvSim@@UAEXM@Z
+EnvSim!EnvSim::BeforeRender envsim 1000b820 ?BeforeRender@EnvSim@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+EnvSim!FindSkyEntries envsim 100083b0 ?FindSkyEntries@@YAXPAH0PAMPAUEnvSkyParams@@M@Z
+EnvSim!FindSkyTextures envsim 10008280 ?FindSkyTextures@@YAXPAH0PAMPAUEnvSkyParams@@M@Z
+EnvSim!Flash::Action envsim 100033a0 ?Action@Flash@@UAEXM@Z
+EnvSim!FogTable::GetAB envsim 10003c10 ?GetAB@FogTable@@QAEXPAM0@Z
+EnvSim!FogTable::GetEF envsim 10003c60 ?GetEF@FogTable@@QAEXPAM0@Z
+EnvSim!FogTable::GetG envsim 10003cb0 ?GetG@FogTable@@QAEMXZ
+EnvSim!FogTable::Update envsim 10003b90 ?Update@FogTable@@QAEXM@Z
+EnvSim!InitStarBrightness envsim 10006de0 ?InitStarBrightness@@YAXXZ
+EnvSim!LerpColor envsim 10002b10 ?LerpColor@@YAIIIM@Z
+EnvSim!Moon::SetSunAltitude envsim 10004cf0 ?SetSunAltitude@Moon@@QAEXM@Z
+EnvSim!MoonLatitudeTerms envsim 10006890 ?MoonLatitudeTerms@@YANNNNNNN@Z
+EnvSim!MoonLongitudeTerms envsim 10006420 ?MoonLongitudeTerms@@YANNNNNNN@Z
+EnvSim!Rain::Action envsim 10005a20 ?Action@Rain@@UAEXM@Z
+EnvSim!Rain::Wrap envsim 10005480 ?Wrap@Rain@@QAE_NPAURainDrop@@PAM@Z
+EnvSim!RandomRange envsim 10003290 ?RandomRange@@YAMMM@Z
+EnvSim!SEnvMgr::SetTime envsim 10009c40 ?SetTime@SEnvMgr@@QAEXMH@Z
+EnvSim!SEnvMgr::UpdateMoon envsim 1000b610 ?UpdateMoon@SEnvMgr@@QAE_NXZ
+EnvSim!SEnvMgr::UpdateMoonPhase envsim 10008eb0 ?UpdateMoonPhase@SEnvMgr@@QAEXXZ
+EnvSim!SEnvMgr::UpdateSun envsim 10008b60 ?UpdateSun@SEnvMgr@@QAE_NXZ
+EnvSim!ShipWake::Action envsim 1000f860 ?Action@ShipWake@@UAEXM@Z
+EnvSim!ShipWake::Message envsim 10010eb0 ?Message@ShipWake@@UAEHHII@Z
+EnvSim!ShipWakeRender::Action envsim 10011190 ?Action@ShipWakeRender@@UAEXM@Z
+EnvSim!ShipWakeRender::BeforeRender envsim 10011370 ?BeforeRender@ShipWakeRender@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+EnvSim!Sun::BeforeRender envsim 10012160 ?BeforeRender@Sun@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+EnvSim!SunEquatorial envsim 10007660 ?SunEquatorial@@YAXNPAN0@Z
+EnvSim!VectorLerp envsim 10004380 ?VectorLerp@@YAXAAY02M00M@Z
+EnvSim!VectorTransform envsim 10003630 ?VectorTransform@@YAXAAY02MAAUTransform3D@@0@Z
+EnvSim!VisualDamage::Action envsim 10013820 ?Action@VisualDamage@@UAEXM@Z
+Kernel!ActivateMaterial kernel 10011d10 ?ActivateMaterial@@YAXPAUsMaterial@@_N@Z
+Kernel!ChooseFormat kernel 1001b010 ?ChooseFormat@@YA?AW4_D3DFORMAT@@W41@K_NW4_D3DRESOURCETYPE@@@Z
+Kernel!ComposeTransform kernel 10001180 ?ComposeTransform@@YAXAAUTransform3D@@00@Z
+Kernel!ConnectFaces kernel 1000d900 ?ConnectFaces@@YAXPAUsGeometry@@HHPAUsStripFace@@H@Z
+Kernel!Init3DEngine kernel 10010c40 ?Init3DEngine@@YA_NHHH_NH0I@Z
+Kernel!InitSinTable kernel 1000bc50 ?InitSinTable@@YAHXZ
+Kernel!RelativeTransform kernel 100011f0 ?RelativeTransform@@YAXAAUTransform3D@@00@Z
+Kernel!TransformPoint kernel 10001120 ?TransformPoint@@YAXAAUTransform3D@@AAY02M1@Z
+Kernel!VectorMulAdd kernel 1000c5e0 ?VectorMulAdd@@YAXAAY02M0M0@Z
+Kernel!VectorRotate kernel 1000a250 ?VectorRotate@@YAXAAY02MAAY122M0@Z
+Kernel!sBiCubicEvaluator::ComputeMeshNormals kernel 1000c050 ?ComputeMeshNormals@sBiCubicEvaluator@@SAXPAY02M0PAY02GHM@Z
+Kernel!sCamera::DrawBitmap kernel 100146b0 ?DrawBitmap@sCamera@@QAEXMMMMMMMMMMMMM@Z
+Kernel!sCamera::DrawPrimitive kernel 10014b90 ?DrawPrimitive@sCamera@@QAEXPAPAUsPoint@@_N@Z
+Kernel!sCamera::EnableTexGen kernel 100125d0 ?EnableTexGen@sCamera@@SA_NEEEW4TexGenMode@@PAUQuat@@PAUTransform3D@@1@Z
+Kernel!sCamera::LineTo2D kernel 10015070 ?LineTo2D@sCamera@@QAEXMMI@Z
+Kernel!sCamera::LoadModelViewMatrix kernel 10012a90 ?LoadModelViewMatrix@sCamera@@SA_NPAUTransform3D@@@Z
+Kernel!sCamera::Pick kernel 1000fe30 ?Pick@sCamera@@QAEPAUsObject@@HHPAHPAY02M1P6A_NPAU2@@Z@Z
+Kernel!sCamera::RenderStripList kernel 100139d0 ?RenderStripList@sCamera@@AAEXPAUsObject@@AAUTransform3D@@@Z
+Kernel!sConicLight::Affect kernel 10006820 ?Affect@sConicLight@@UAE_NPAUsObject@@@Z
+Kernel!sConicLight::sConicLight kernel 10006390 ??0sConicLight@@QAE@PAUsObject@@PAUsGeometry@@IMMMPAPAUsRuntimeInstance@@@Z
+Kernel!sFloatArrayController::ComputeValue kernel 10005860 ?ComputeValue@sFloatArrayController@@UAE_NHM@Z
+Kernel!sFloatController::ComputeValue kernel 10004950 ?ComputeValue@sFloatController@@UAE_NHM@Z
+Kernel!sGeometry::ComputeBoundingBox kernel 1000d110 ?ComputeBoundingBox@sGeometry@@QAEXXZ
+Kernel!sLight::UpdateColor kernel 100066f0 ?UpdateColor@sLight@@QAEXXZ
+Kernel!sLight::sLight kernel 10006590 ??0sLight@@QAE@PAUsObject@@PAUsGeometry@@IMPAPAUsRuntimeInstance@@@Z
+Kernel!sMaterial::SetColor kernel 1000f3e0 ?SetColor@sMaterial@@QAEXPAUQuat@@@Z
+Kernel!sMaterial::sMaterial kernel 1000f1c0 ??0sMaterial@@QAE@IIMMMIPAUsTexture@@PAPAUsRuntimeInstance@@@Z
+Kernel!sObject::RayIntersect kernel 1000eca0 ?RayIntersect@sObject@@QAEHD@Z
+Kernel!sQuatController::ComputeValue kernel 10004ea0 ?ComputeValue@sQuatController@@UAE_NHM@Z
+Kernel!sQuatController::InitCacheData kernel 10004ce0 ?InitCacheData@sQuatController@@QAEXH@Z
+Kernel!sQuatController::Reset kernel 10004f50 ?Reset@sQuatController@@UAEXXZ
+Kernel!sRGBAController::ComputeValue kernel 100050d0 ?ComputeValue@sRGBAController@@UAE_NHM@Z
+Kernel!sRGBAController::Load kernel 10004fe0 ?Load@sRGBAController@@UAEHPADH@Z
+Kernel!sSectorAlignedBox::InSector kernel 1000f0d0 ?InSector@sSectorAlignedBox@@UAE_NAAY02M@Z
+Kernel!sSphericalLight::Affect kernel 10006730 ?Affect@sSphericalLight@@UAE_NPAUsObject@@@Z
+Kernel!sVectorController::ComputeValue kernel 10004b80 ?ComputeValue@sVectorController@@UAE_NHM@Z
+Particles!ColorOverLife particles 10006960 ?ColorOverLife@@YAXMPAUColorKey@@HAAY02M@Z
+Particles!FastParticleGenerator::Message particles 100033d0 ?Message@FastParticleGenerator@@UAEHHII@Z
+Particles!FastParticleGenerator::Update particles 10003930 ?Update@FastParticleGenerator@@QAEXPAUFastBitmapParticle@@HM@Z
+Particles!InitParticle particles 10003050 ?InitParticle@@YAXPAUFastParticle@@PAUFastBitmapParticle@@PAVFastParticleGenerator@@M@Z
+Particles!MatVec particles 10002070 ?MatVec@@YAXAAY02MAAY122M0@Z
+Particles!OverLife particles 10002fe0 ?OverLife@@YAMMAAUFastParticleParam@@@Z
+Particles!OverLife particles 100068f0 ?OverLife@@YAMMAAUParticleParam@@@Z
+Particles!ParticleGenerator::Message particles 10006ae0 ?Message@ParticleGenerator@@UAEHHII@Z
+Particles!Random particles 100020d0 ?Random@@YAMMM@Z
+SH3Controllers!BirdCtrl::BirdAhead sh3controllers 10002330 ?BirdAhead@BirdCtrl@@QAEXPAM00@Z
+SH3Controllers!BirdCtrl::GetCenter sh3controllers 10002380 ?GetCenter@BirdCtrl@@QAEXPAM@Z
+SH3Controllers!BirdCtrl::Message sh3controllers 100013a0 ?Message@BirdCtrl@@UAEHHII@Z
+SH3Controllers!BirdCtrl::Scatter sh3controllers 10001550 ?Scatter@BirdCtrl@@QAEXPAM@Z
+SH3Controllers!CDial::GetValue sh3controllers 10005a70 ?GetValue@CDial@@QAEMPAH@Z
+SH3Controllers!CDial::SetAngle sh3controllers 10005ba0 ?SetAngle@CDial@@QAEMPAMPAH_N@Z
+SH3Controllers!CRadarView::DrawProfile sh3controllers 1000c800 ?DrawProfile@CRadarView@@UAEXPAUsCamera@@MMII@Z
+SH3Controllers!CRadarView::DrawScales sh3controllers 1000c470 ?DrawScales@CRadarView@@QAEXPAUsCamera@@@Z
+SH3Controllers!CRadarView::Update sh3controllers 1000cd70 ?Update@CRadarView@@QAEXMM@Z
+SH3Controllers!CSensorData::Action sh3controllers 1000f5b0 ?Action@CSensorData@@UAEXM@Z
+SH3Controllers!CSensorData::RotateToTarget sh3controllers 1000f9f0 ?RotateToTarget@CSensorData@@UAEXM@Z
+SH3Controllers!CSensorData::Sweep sh3controllers 1000f760 ?Sweep@CSensorData@@UAEXHM@Z
+SH3Controllers!CSensorData::UpdateObject sh3controllers 1000fcc0 ?UpdateObject@CSensorData@@UAEXXZ
+SH3Controllers!CUnitMark::Action sh3controllers 10011800 ?Action@CUnitMark@@UAEXM@Z
+SH3Controllers!Caustics::Action sh3controllers 100045c0 ?Action@Caustics@@UAEXM@Z
+SH3Controllers!ClipPlane::BeforeRender sh3controllers 10005090 ?BeforeRender@ClipPlane@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Controllers!Dial::Message sh3controllers 10005f90 ?Message@Dial@@UAEHHII@Z
+SH3Controllers!Dial::Setup sh3controllers 10005860 ?Setup@Dial@@QAE_NXZ
+SH3Controllers!DialExp sh3controllers 100059e0 ?DialExp@@YAMMM@Z
+SH3Controllers!DialLog sh3controllers 10005960 ?DialLog@@YAMMM@Z
+SH3Controllers!EffectChoices::Action sh3controllers 10006360 ?Action@EffectChoices@@UAEXM@Z
+SH3Controllers!Environment::BeforeRender sh3controllers 10007160 ?BeforeRender@Environment@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Controllers!FadeObject::Action sh3controllers 10007470 ?Action@FadeObject@@UAEXM@Z
+SH3Controllers!FadeObject::BeforeRender sh3controllers 100074f0 ?BeforeRender@FadeObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Controllers!MeshAnimation::ComputeNormals sh3controllers 1000b2e0 ?ComputeNormals@MeshAnimation@@QAEXPAUsGeometry@@@Z
+SH3Controllers!RayPlane sh3controllers 10008520 ?RayPlane@@YAMPAM000@Z
+SH3Controllers!RayTracedHalo::BeforeRender sh3controllers 1000d4e0 ?BeforeRender@RayTracedHalo@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Controllers!RotatePoint sh3controllers 10003730 ?RotatePoint@@YAXPAMPAUTransform3D@@0@Z
+SH3Controllers!ShiftTexture::Action sh3controllers 10010d00 ?Action@ShiftTexture@@UAEXM@Z
+SH3Controllers!TransformPoint sh3controllers 10003790 ?TransformPoint@@YAXPAMPAUTransform3D@@0@Z
+SH3Controllers!UnderWaterFloatingObject::Action sh3controllers 100115b0 ?Action@UnderWaterFloatingObject@@UAEXM@Z
+SH3Controllers!VecLerp sh3controllers 10007940 ?VecLerp@@YAXPAM00M@Z
+SH3Controllers!VecMulAdd sh3controllers 100012a0 ?VecMulAdd@@YAXPAM00M@Z
+SH3Controllers!VecScale sh3controllers 100012e0 ?VecScale@@YAXPAM0M@Z
+SH3Controllers!WatchMan::Action sh3controllers 10012a20 ?Action@WatchMan@@UAEXM@Z
+SH3Controllers!WaterInteraction::Action sh3controllers 10012ef0 ?Action@WaterInteraction@@UAEXM@Z
+SH3Controllers!WaterReflection::BeforeRender sh3controllers 10013540 ?BeforeRender@WaterReflection@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Controllers!WrapAngle sh3controllers 1000ef00 ?WrapAngle@@YAMMM@Z
+SH3Sound!FadeCurve sh3sound 10004010 ?FadeCurve@@YAMM@Z
+SH3Sound!Gust::Get sh3sound 100020a0 ?Get@Gust@@QAEMXZ
+SH3Sound!Gust::Init sh3sound 10001ea0 ?Init@Gust@@QAEXM@Z
+SH3Sound!Gust::Update sh3sound 10001710 ?Update@Gust@@QAEPAU1@M@Z
+SH3Sound!InSphere sh3sound 10001dd0 ?InSphere@@YA_NPAM0@Z
+SH3Sound!IsSubmerged sh3sound 10006c80 ?IsSubmerged@@YA_NPAUsObject@@I@Z
+SH3Sound!Map sh3sound 100011c0 ?Map@@YAMMMMMMMM@Z
+SH3Sound!RandomRange sh3sound 10001750 ?RandomRange@@YAMMM@Z
+SH3Sound!RotateVector sh3sound 10008cd0 ?RotateVector@@YAXPAM00@Z
+SH3Sound!SdAmbient::SetVolume sh3sound 100022b0 ?SetVolume@SdAmbient@@QAEXHM@Z
+SH3Sound!SdDetect::Action sh3sound 100031c0 ?Action@SdDetect@@UAEXM@Z
+SH3Sound!SdDetect::Ping sh3sound 100034b0 ?Ping@SdDetect@@UAEXXZ
+SH3Sound!SdDetect::Recalc sh3sound 10003040 ?Recalc@SdDetect@@UAEXXZ
+SH3Sound!SdMusic::Action sh3sound 10004850 ?Action@SdMusic@@UAEXM@Z
+SH3Sound!SdMusic::StartLoad sh3sound 10004540 ?StartLoad@SdMusic@@QAEXXZ
+SH3Sound!SdProxyStop::Action sh3sound 100053d0 ?Action@SdProxyStop@@UAEXM@Z
+SH3Sound!SdProxyStop::BeforeRender sh3sound 10005440 ?BeforeRender@SdProxyStop@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Sound!SdShipCtl::BeforeRender sh3sound 100057b0 ?BeforeRender@SdShipCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
+SH3Sound!TransformPoint sh3sound 10007f60 ?TransformPoint@@YAXPAMAAUTransform3D@@0@Z
+Sound!CMp3File::Decode sound 10005d00 ?Decode@CMp3File@@UAEXXZ
+Sound!CPlaylist::Action sound 10002b90 ?Action@CPlaylist@@UAEXM@Z
+Sound!CPlaylist::IsLoaded sound 10001cb0 ?IsLoaded@CPlaylist@@QAEHH@Z
+Sound!CPlaylist::PlayNext sound 10002870 ?PlayNext@CPlaylist@@QAEXM@Z
+Sound!CPlaylist::WaitLoaded sound 10001d60 ?WaitLoaded@CPlaylist@@QAEHH@Z
+Sound!CSSource::GetPlayPos sound 10004e30 ?GetPlayPos@CSSource@@QAEMXZ
+Sound!CSSource::GetPlaySize sound 100045a0 ?GetPlaySize@CSSource@@QAEMXZ
+Sound!CSSource::SetPitch sound 10005090 ?SetPitch@CSSource@@QAEXM@Z
+Sound!CSSource::SetVolume sound 10005020 ?SetVolume@CSSource@@QAEXM@Z
+Sound!CSoundFile::GetDecoded sound 100015f0 ?GetDecoded@CSoundFile@@QAEMXZ
+Sound!CSoundFile::GetPlayed sound 10001630 ?GetPlayed@CSoundFile@@QAEMXZ
+Sound!III_antialias sound 1000d030 ?III_antialias@@YAXQAY0BC@MPAUgr_info_s@@@Z
+Sound!RandInt sound 10003d10 ?RandInt@@YAHH@Z
+Sound!RandRange sound 10001a90 ?RandRange@@YAMMM@Z
+Sound!SMicrophone::Action sound 100040e0 ?Action@SMicrophone@@UAEXM@Z
+Sound!SMicrophone::Message sound 10004270 ?Message@SMicrophone@@UAEHHII@Z
+Sound!SdPlaylist::Action sound 10003980 ?Action@SdPlaylist@@UAEXM@Z
+Sound!SoundMgr::GetCatVolume sound 10006ff0 ?GetCatVolume@SoundMgr@@UAEMH@Z
+Sound!SoundSourceCtl::Action sound 100084d0 ?Action@SoundSourceCtl@@UAEXM@Z
+Sound!SoundSourceCtl::ApplyVolume sound 100080d0 ?ApplyVolume@SoundSourceCtl@@QAEXXZ
+Sound!SoundSourceCtl::Create sound 10007d80 ?Create@SoundSourceCtl@@UAEXPBD_N@Z
+Sound!SoundSourceCtl::Message sound 100081c0 ?Message@SoundSourceCtl@@UAEHHII@Z
+Sound!TransformPoint sound 10003f30 ?TransformPoint@@YAXPAM00@Z
+Sound!dct12 sound 1000d7c0 ?dct12@@YAXPAM0000@Z
+Sound!dct36 sound 1000d220 ?dct36@@YAXPAM0000@Z
+Sound!dct64_1 sound 100094e0 ?dct64_1@@YAXPAM0000@Z
+Sound!get_gain sound 1000bea0 ?get_gain@@YAMPAUgr_info_s@@H@Z
+Sound!init_layer2 sound 1000a390 ?init_layer2@@YAXXZ
+Sound!make_decode_tables sound 1000e510 ?make_decode_tables@@YAXJ@Z
+Sound!mpstr::do_layer3 sound 1000e020 ?do_layer3@mpstr@@QAEHPAMPAH@Z
+Sound!synth_window sound 10009de0 ?synth_window@@YAXPAM00H@Z
+Utils!CBSphereFinder::Message utils 10005340 ?Message@CBSphereFinder@@UAEHHII@Z
+Utils!TransformPoint utils 10002a30 ?TransformPoint@@YAXPAMPAUTransform3D@@0@Z
+Utils!VectorMAdd utils 10003ff0 ?VectorMAdd@@YAXPAM00M@Z
+Utils!utl::GetDistance utils 10004290 ?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z
+Utils!utl::GetDistance utils 10004150 ?GetDistance@utl@@YAMAAY02M000PAY02M@Z
+Utils!utl::IntersectSphereWithBB utils 100050d0 ?IntersectSphereWithBB@utl@@YA_NAAY02MMAAY112M0@Z
+Utils!utl::Solve3x3System utils 10004030 ?Solve3x3System@utl@@YA_NAAY122MAAY02M1@Z
+anim!ExtAnimCtl::Action anim 10001ff0 ?Action@ExtAnimCtl@@UAEXM@Z
+anim!ExtAnimCtl::Update anim 10002180 ?Update@ExtAnimCtl@@UAE_NM@Z
+anim!MngExtAnim::Action anim 10002740 ?Action@MngExtAnim@@UAEXM@Z
+movietex!CAnimatedTexture::Action movietex 100017d0 ?Action@CAnimatedTexture@@UAEXM@Z
+'''
+
+
+def _simple():
+    out, seen = [], {}
+    for line in SIMPLE.strip().splitlines():
+        fid, image, ova, sym = line.split()
+        seen[fid] = seen.get(fid, 0) + 1
+        out.append(D(fid if seen[fid] == 1 else '%s#%d' % (fid, seen[fid]), image, int(ova, 16), sym))
+    return out
+
+
 CASES = [
     D('Kernel!sGeometry::RayIntersect', 'kernel', 0x1000d4e0, '?RayIntersect@sGeometry@@QAEHAAY02M0MPAM_N@Z', n=12,
       names=[(ENGALLOC, 0x1000c5b0, ENGALLOC)]),     # (the original's EngAlloc is named operator new in its reports)
@@ -386,3 +624,57 @@ CASES = [
     A('SH3Controllers!AcquireSpotMaterial', 'sh3controllers', '?AcquireSpotMaterial@@YAPAUsRefTarget@@MMM@Z',
       acquirespot_checks),
 ]
+CASES += [
+    D('Kernel!sTextureManager::MakeActive', 'kernel', 0x1001a9b0, '?MakeActive@sTextureManager@@QAEXPAUsTexture@@H@Z',
+      args='p,i:0:7'),
+    # (our ActionComposeOriginal, ActionOrder.cpp, runs for real: the two ComposeTransform inlines of 1.4b's Action)
+    D('Kernel!sTransform3DController::Action', 'kernel', 0x10005310, '?Action@sTransform3DController@@UAEXM@Z', n=10,
+      follow=[(None, '_ActionComposeOriginal')]),
+]
+
+
+def _geometry(k, nv=4, nf=3):
+    """an sGeometry at obj(0): numVertices +0x28, numFaces +0x2c, vertices +0x38, normals +0x3c, faceIndices +0x40
+    (int[3]), faces +0x44 (planes), the arrays in obj(1..4)"""
+    import random
+    rng = random.Random(1000 + k)
+    g = obj(0)
+    ov = {g + 0x28: P(nv) + P(nf), g + 0x38: P(obj(1)) + P(obj(2)) + P(obj(3)) + P(obj(4)),
+          obj(1): b''.join(F(rng.uniform(-8, 8)) for _ in range(3 * nv)),
+          obj(2): b''.join(F(rng.uniform(-1, 1)) for _ in range(3 * nv)),
+          obj(3): b''.join(P(rng.randrange(nv)) for _ in range(3 * nf)),
+          obj(4): b''.join(F(rng.uniform(-1, 1)) for _ in range(4 * nf))}
+    return g, ov
+
+
+def computenormals_off():
+    out = []
+    for k in range(8):
+        g, ov = _geometry(k)
+        r, _ = emucheck.make_inputs(1, k, '', '')
+        r['ecx'] = g
+        out.append((r, [k & 1, (k >> 1) & 1, (k >> 2) & 1] + [0] * 9, ov))
+    return out
+
+
+CASES += [
+    D('Kernel!sGeometry::ComputeNormals', 'kernel', 0x1000d2d0, '?ComputeNormals@sGeometry@@QAEX_N00@Z',
+      off=computenormals_off, follow=[(0x1000b610, '?ComputeFaceNormal@@YAXAAUQuat@@AAY02M11_N@Z')]),
+]
+
+
+def writetext_off():
+    out = []
+    txt = obj(5)
+    for k, s in enumerate((b'Hello 42\0', b'A\0', b'\0', b'x=1.5, y=-3!\0', b'SH3 1.4b\0', b'09:30\0')):
+        r, a = emucheck.make_inputs(1, k, 'i:0:800,i:0:600,i:0:1,k:%d,x,i:0:20' % txt, '')
+        out.append((r, a, {txt: s}))
+    return out
+
+
+CASES += [
+    D('Kernel!sCamera::WriteText', 'kernel', 0x10010020, '?WriteText@sCamera@@QAEXHHHPADIH@Z', off=writetext_off,
+      max_insns=400000, pair_ops=False,
+      names=[('?FontBits@@3PAIA', 0x10068178, '?FontBits@@3PAIA')]),   # (the original's copy of the table, by content)
+]
+CASES += _simple()

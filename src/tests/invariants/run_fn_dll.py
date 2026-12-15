@@ -20,6 +20,7 @@ Exit status 0 = every case passed.
 """
 import argparse
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -81,7 +82,7 @@ _compare = emucheck.compare
 
 def _drop_inline_iat_reads(res, side):
     """the reads of the import slots of KERNEL_INLINES (the original's calls; our build inlines the body)"""
-    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + INLINE_CALLEES}
+    slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + MESSAGENET_INLINES + INLINE_CALLEES}
     if not slots:
         return res
     return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots})
@@ -98,7 +99,21 @@ def compare_file_literals(t, ra, rb, ret_kind, ftol):
             if ra['regs'][r] != regs[r] and t.orig.in_image(ra['regs'][r]) and                     t.value(t.orig, ra['regs'][r]) == t.value(t.new, regs[r]):
                 regs[r] = ra['regs'][r]
         rb = dict(rb, regs=regs)
-    return _compare(t, _norm_calls(ra, t.orig), _norm_calls(rb, t.new), ret_kind, ftol)
+    diffs, nclose = _compare(t, _norm_calls(ra, t.orig), _norm_calls(rb, t.new), ret_kind, ftol)
+    return [d for d in (_drop_same_number(d) for d in diffs) if d], nclose
+
+
+_SAME_NUMBER = re.compile(r"original 0x([0-9a-f]{8}), new \('img', (\d+)\)")
+
+
+def _drop_same_number(d):
+    """a read whose value is the same number on both sides, an image address only in our (larger) image: equal"""
+    if not d.startswith('reads (') or d.endswith('...'):
+        return d
+    head, _, items = d.partition('): ')
+    keep = [x for x in items.split('; ') if not (_SAME_NUMBER.search(x) and
+                                                  int(_SAME_NUMBER.search(x).group(1), 16) == int(_SAME_NUMBER.search(x).group(2)))]
+    return '%s): %s' % (head.split(' (')[0] + ' (%d' % len(keep), '; '.join(keep)) if keep else None
 
 
 emucheck.compare = compare_file_literals
@@ -120,6 +135,8 @@ KERNEL_INLINES = ['??0Transform3D@@QAE@_N@Z', '?Get@sAutoPointer@@QAEPAUsRefTarg
                   '??BsAutoPointer@@QAEPAUsRefTarget@@XZ', '?GetColumn@Transform3D@@QAEXAAY02MH@Z']
 
 
+# MessageNet's likewise (MsgNet::SIDNet's constructor: the invalid id 0xffff / 0xff)
+MESSAGENET_INLINES = ['??0SIDNet@MsgNet@@QAE@XZ']
 # (and the import Transform3D's constructor calls: our inlined body reads its slot, the original's runs the call above)
 INLINE_CALLEES = ['?Init@Transform3D@@QAEX_N0@Z']
 
@@ -138,14 +155,16 @@ def _leaf_code(pe, va):
 
 def install_kernel_inlines():
     import check_dll
-    orig = check_dll.PE(dll_recipes.RECIPES['kernel']['original'])
-    for name in KERNEL_INLINES:
-        if name not in orig.exports:
-            continue
-        code = _transform3d_ctor() if name.startswith('??0Transform3D') else _leaf_code(orig, orig.exports[name][1])
-        if code:
-            emucheck.INTRINSICS['imp:kernel.dll!' + name] = code
-            emucheck.SILENT.add('imp:kernel.dll!' + name)
+    for image, names in (('kernel', KERNEL_INLINES), ('messagenet', MESSAGENET_INLINES)):
+        orig = check_dll.PE(dll_recipes.RECIPES[image]['original'])
+        dll = dll_recipes.RECIPES[image]['dll'].lower()
+        for name in names:
+            if name not in orig.exports:
+                continue
+            code = _transform3d_ctor() if name.startswith('??0Transform3D') else _leaf_code(orig, orig.exports[name][1])
+            if code:
+                emucheck.INTRINSICS['imp:%s!%s' % (dll, name)] = code
+                emucheck.SILENT.add('imp:%s!%s' % (dll, name))
 
 
 install_kernel_inlines()
@@ -276,7 +295,8 @@ def main(argv=None):
         try:
             res = []
             if c.get('ova') is not None:        # (None: a function of ours only, checked against its spec)
-                pair_operands(pair, pair.func(c['ova'], c['sym']))
+                if c.get('pair_ops', True):
+                    pair_operands(pair, pair.func(c['ova'], c['sym']))
                 apply_names(pair, c)
                 res = run_t7.run_case(pair, c)
             for desc, good in (c['checks'](pair, None) if c.get('checks') else ()):
