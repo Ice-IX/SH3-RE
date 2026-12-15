@@ -1494,3 +1494,114 @@ acase('CMisUnitsConfig::ReportRandomGroup', 'sh3exe', 0x004c9280,
              lambda r, o: returned(r) and not r['calls']) for e in (2, 7, M)]),
       'trigger: a CommandEntry outside the unit list reports nothing', module=MOD,
       own_reads=[(obj(1) + 0x5c, obj(1) + 0x60)])     # (the fix's size test)
+
+
+# --------------------------------------------------------------------------- MIS-60: the sonar station's tracked contact deleted
+HIGHL1 = '?g_pHighlighted@@3PAUsUnitContact@@A'
+
+
+def _cma60(sw, tracked=True, expire=True):
+    """CContactsManager::Action(1.0) on obj(0) (m_pClosest[5] +0x70 obj(9), m_fTimer +0x84 0.5): g_pContactList ->
+    obj(2) (vtable obj(3), deleting dtor slot 0; +0x34 sample time 0, +0x110 m_bRemoved 0, +0x124 lifetime 10 or
+    5000; now 1000); g_pSubWeapon = obj(5) (sw) or 0, its m_pSonarStation +0x20 = obj(6) whose +0x1c tracks obj(2)
+    (tracked) or obj(12)."""
+    ov = {obj(0) + 0x70: P(obj(9)) * 5 + P(f32_(0.5)), obj(2): P(obj(3)) + P(0), obj(2) + 0x34: P(0),
+          obj(2) + 0x110: b'\0', obj(2) + 0x124: P(10 if expire else 5000), obj(5) + 0x20: P(obj(6)),
+          obj(6) + 0x1c: P(obj(2) if tracked else obj(12))}
+    ov.update(fake_vtable(obj(3), 4))
+    return (regs(ecx=obj(0)), [f32_(1.0)] + [0] * 11, ov, {'?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z': 1000},
+            [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(2))),
+             (0x0055469c, '?g_pSelectedContact@@3PAUsUnitContact@@A', P(obj(12))),
+             GSIM + (P(obj(1)),), (None, HIGHL1, P(obj(12))), SUBWEAPON + (P(obj(5) if sw else 0),)])
+
+
+_cma60_own = []
+
+
+def _cma60_n(pair):
+    name_func(pair, 0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z')
+    name_func(pair, 0x004b8650, '?Selection_OnContactRemoved@@YAXPAUsUnitContact@@@Z')
+    _cma60_own[:] = [(a, a + 4) for a in ours(pair, HIGHL1)] + [(a, a + 4) for a in ours(pair, SUBWEAPON[1])] + \
+        [(obj(0) + 0x70, obj(0) + 0x84), (0x0051daac, 0x0051dab0), (obj(5) + 0x20, obj(5) + 0x24),
+         (obj(6) + 0x1c, obj(6) + 0x20)]
+    return [_cma60(0), _cma60(1, False), _cma60(1, True, False), _cma60(1, False, False)]
+
+
+acase('CContactsManager::Action (MIS-60)', 'sh3exe', 0x004b2920, '?Action@CContactsManager@@UAEXM@Z', 'void',
+      'MIS-60', _cma60_n,
+      trig([('the contact the sonar station tracks expires and is deleted: the station\'s slot cleared (1.4b kept the '
+             'deleted pointer)', lambda: _cma60(1),
+             lambda r, o: returned(r) and written(r, obj(6) + 0x1c) == P(0) and obj(6) + 0x1c not in o['writes'] and
+             len(r['calls']) == len(o['calls']))]),
+      'trigger: deleting an expired contact clears the sonar station\'s tracking slot', module=MOD,
+      pops={obj(3) + 0x800: 4}, own_reads=_cma60_own)
+
+
+# --------------------------------------------------------------------------- MIS-49: PlayNumber's file prefix bounded to SayNumber's name[64]
+GETSP = 'imp:StateMachine.dll!?GetStringParam@CArgsParser@SME@@QAEPADH@Z'
+GETDEFSET = 'imp:Utils.dll!?GetDefaultSet@@YAPAVIVariables@@XZ'
+
+
+def _pna(name):
+    """CPlayNumberAction::Execute(owner obj(1), args obj(10)): the owner's GetUnit (vtable obj(2) slot 14) = the unit
+    obj(3) (subObjects +0x20 obj(11)); both string parameters = obj(4) = name; GetDefaultSet obj(5) (vtable obj(6),
+    GetFloat slot 2); FindByID = the speech controller obj(7) (vtable obj(8), PlayNumber slot 18)."""
+    ov = {obj(1): P(obj(2)), obj(3) + 0x20: P(obj(11)), obj(4): name + b'\0', obj(5): P(obj(6)), obj(7): P(obj(8)),
+          obj(10): b'x\0'}
+    for v in (obj(2), obj(6), obj(8)):
+        ov.update(fake_vtable(v, 20))
+    return regs(ecx=obj(0)), [obj(1), obj(10)] + [0] * 10, ov, {slot(obj(2), 14): obj(3), GETSP: obj(4),
+                                                                GETDEFSET: obj(5), slot(obj(8), 18): 1}
+
+
+def _pna_quiet(on, h=None):
+    """FindByID answers the speech controller obj(7) (or h) silently: ours asks twice (the fix's test, then the
+    call)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[FINDBYID_K] = b'\xb8' + P(obj(7) if h is None else h) + b'\xc2\x0c\x00'
+        emucheck.SILENT.add(FINDBYID_K)
+    else:
+        emucheck.INTRINSICS.pop(FINDBYID_K, None)
+        emucheck.SILENT.discard(FINDBYID_K)
+
+
+acase('CPlayNumberAction::Execute', 'sh3exe', 0x00494970, '?Execute@CPlayNumberAction@@UAE_NPAXPAD@Z', 'bool', 'MIS-49',
+      lambda pair: (name_func(pair, 0x00494300, '?SetSoundVariant@@YAXPAD@Z'), _pna_quiet(1),
+                    [_pna(b'Num'), _pna(b'N' * 58)])[-1],
+      then(trig([('a %d-character file prefix: no PlayNumber (SayNumber\'s name[64] holds prefix + digit + "_end")' % n,
+             _pna(b'N' * n), lambda r, o: returned(r) and r['regs']['eax'] & 0xff == 0 and not calls_to(r, slot(obj(8), 18)) and
+             calls_to(o, slot(obj(8), 18))) for n in (59, 200)]), lambda: _pna_quiet(0)),
+      'trigger: a prefix SayNumber cannot hold is not played', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 14: 0, obj(6) + 0x800 + 16 * 2: 4, obj(8) + 0x800 + 16 * 18: 8},
+      own_reads=[(obj(4), obj(4) + 0x100)])     # (the fix's strlen)
+
+
+def _sayn(prefix):
+    """SayNumber(obj(1), inst obj(2) (vtable obj(3): PlayPhrase slot 17), 7, prefix obj(4)); sprintf writes the one
+    digit 'A'."""
+    ov = {obj(2): P(obj(3)), obj(4): prefix + b'\0'}
+    ov.update(fake_vtable(obj(3), 20))
+    return regs(), [obj(1), obj(2), 7, obj(4)] + [0] * 8, ov
+
+
+def _sayn_on(on):
+    import emucheck
+    _set_crt('sprintf', _sprintf_a(1) if on else None)
+    _set_crt('strncpy', CRT_CODE['strncpy'] if on else None)
+    emucheck.DEREF = 80 if on else 0
+
+
+def _sayn_name(r):
+    c = calls_to(r, slot(obj(3), 17))
+    return bytes(c[0]['deref'].get(0, b'')).split(b'\0')[0] if len(c) == 1 else None
+
+
+acase('SayNumber', 'statemachinectl', 0x10002360, '?SayNumber@@YA_NPAUsObject@@PAVSMActionInst@@IPAD@Z', 'bool',
+      'MIS-49', lambda: (_sayn_on(1), [_sayn(b'Num'), _sayn(b'N' * 58), _sayn(b'')])[-1],
+      then(trig([('a %d-character prefix: cut to 58, the phrase "<58>A_end" fits name[64] (1.4b: copied 64 '
+                  'unterminated bytes and wrote the digit and "_end" past them)' % n, _sayn(b'N' * n),
+                  lambda r, o: returned(r) and _sayn_name(r) == b'N' * 58 + b'A_end' and
+                  _sayn_name(o) != _sayn_name(r)) for n in (59, 64, 200)]), lambda: _sayn_on(0)),
+      'trigger: the phrase name stays inside name[64]', module=MOD, pops={obj(3) + 0x800 + 16 * 17: 4},
+      own_reads=[(obj(4) + 0x3a, obj(4) + 0x40)])     # (1.4b's strncpy reads the terminator of a 58-char prefix)
