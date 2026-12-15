@@ -1474,3 +1474,56 @@ CASES += [
      'entry': 'SIM-213', 'off': lambda: [_renown(u) for u in RN_NORMAL], 'trigger': _renown_trigger,
      'fix_spec': 'trigger: a side outside 0..2 gives no renown factor; names cut to their field; at most 100 sunk ships'},
 ]
+
+
+# =========================================================================== sh3.exe: CGameSim::Action (SIM-228)
+# this obj(0) (dt 1, g_bSceneDirty 1: no early return; GetTimeCompr 1.0: one sub step of 1; no player, no materials, stats off); m_lastAction +0x814 = the node obj(3) whose siblings (+0x34)
+# are obj(4) (vtable ACT_VT: Action is a stubbed virtual) or none; m_crewAI / m_units / m_terrain / m_gameInfo /
+# m_colManager, the time compression manager and the messenger are fakes with ACT_VT (their calls are stubs).  sInput::Input (a Kernel data import) reads as NULL:
+# the low pages read as zero (NULL_FAULT is off in off cases).
+ACT_VT = obj(30)
+# __allmul (64-bit product, callee pops 16): run for real, as the clock's FILETIME step uses it
+ALLMUL = bytes.fromhex('8B442408' '8B4C2410' '0BC8' '8B4C240C' '7509' '8B442404' 'F7E1' 'C21000'
+                       '53' 'F7E1' '8BD8' '8B442408' 'F7642414' '03D8' '8B442408' 'F7E1' '03D3' '5B' 'C21000')
+
+
+def _action(last=True, sib=True):
+    import emucheck
+    emucheck.INTRINSICS['__allmul'] = ALLMUL
+    emucheck.INTRINSICS['imp:Utils.dll!?GetTimeCompr@@YAMW4E_TimeCompr@@@Z'] = bytes.fromhex('D9E8C3')   # 1.0
+    emucheck.ALIASES['?CheckDepthReports@CGameInfo@@QAEXPAUCGameSimView@@M@Z'] = '?CheckDepthReports@CGameInfo@@QAEXPAVCGameSim@@M@Z'
+    emucheck.ALIASES['?UpdateReports@CGameInfo@@QAEXPAHPAUCGameSimView@@M@Z'] = '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z'
+    this = obj(0)
+    ov = {this + 0x7ec: P(obj(5)) + P(obj(6)), this + 0x79c: P(obj(7)), this + 0x83c: P(obj(8)), this + 0x818: P(obj(9)),
+          this + 0x814: P(obj(3) if last else 0), this + 0x824: fbytes(10.0, 2.0), obj(3) + 0x34: P(obj(4) if sib else 0),
+          obj(4): P(ACT_VT), obj(4) + 0x34: P(0), this + 0xc0: P(0), this + 0x7f8: P(0), this + 0x848: P(0),
+          this + 0x908: bytes(0x44)}
+    for k in (5, 6, 7, 8, 9, 10, 11):
+        ov[obj(k)] = P(ACT_VT)
+    ov.update(fake_vtable(ACT_VT, 24))
+    rets = {'imp:Utils.dll!?GetTimeComprManager@@YAPAVITimeComprManager@@XZ': obj(10),
+            'imp:MessageNet.dll!?GetDefaultMessenger@MsgNet@@YAPAVIMessenger@1@XZ': obj(11)}
+    return regs(ecx=this), args(0x3f800000), ov, rets, [(0x566644, '?g_bSceneDirty@@3_NA', b'\x01')]
+
+
+def _action_trigger(pair, f):
+    import emucheck
+    rg, a, ov, rets, data = _action(last=False)
+    emucheck.NULL_FAULT = False
+    try:
+        ro, rn = _with_data(pair, data, lambda: with_rets(rets, lambda: (pair.run_orig(f, rg, a, ov), pair.run_new(f, rg, a, ov, (), True))))
+    finally:
+        emucheck.NULL_FAULT = True
+    rd = lambda r: any(k[0] == 0x34 for k in r['reads'])
+    return [('no "LastAction" node (m_lastAction NULL): no sibling read through it, the step goes on (1.4b reads NULL+0x34: %s)' % rd(ro),
+             returned(rn) and not rd(rn) and rd(ro))]
+
+
+CASES += [
+    {'name': 'CGameSim::Action (SIM-228)', 'image': 'sh3exe', 'ova': 0x004d7190, 'sym': '?Action@CGameSim@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['SIM-228'], 'entry': 'SIM-228',
+     'pops': {ACT_VT + 0x800 + 16 * i: 0 if i in (5, 11) else 4 for i in range(24)}, 'follow': [(None, '?StateDumpScene@@YAXPAXM@Z')],
+     'own_zero_reads': True,      # (StateDumpScene, ours only: its switch s_on reads 0)
+     'off': lambda: [_action(), _action(sib=False)], 'trigger': _action_trigger,
+     'fix_spec': 'trigger: no LastAction node: the sub steps update no siblings'},
+]
