@@ -1782,3 +1782,42 @@ acase2('CPageNetSync::Action', 'sh3exe', 0x00485ec0, NSA_SYM, 'void', 'SH3B-45',
               and not calls_to(r, 'FindCtl'))]),
        'trigger: the chat page during the session teardown or with a bad unit index', pops=NSA_POPS,
        follow=[(None, s) for s in NSA_OURS], own_reads=NSA_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageHelp::LoadHelp (GB-18)
+LH_SYM = '?LoadHelp@CPageHelp@@QAEXXZ'
+SHOW_SEC = '?ShowSection@CPageHelp@@QAEXH@Z'
+
+
+def _lh(found=True, old=True):
+    """CPageHelp obj(0): m_sections[8] +0x10c (obj(1).. or 0); fopen answers obj(5) or 0, getc EOF at once (size 30),
+    ReadSection the new text obj(6)."""
+    ov = {obj(0) + 0x10c: b''.join(P(obj(1) + 0x100 * i if old else 0) for i in range(8))}
+    return regs(ecx=obj(0)), [0] * 12, ov, {'imp:msvcr71.dll!fopen': obj(5) if found else 0, 'imp:msvcr71.dll!getc': M,
+                                            '?ReadSection@CPageHelp@@QAEPADPAU_iobuf@@HPBD@Z': obj(6)}
+
+
+def _lh_normal(pair):
+    import emucheck
+    name_callees(pair, 0x00473700, LH_SYM, skip=(SHOW_SEC,))
+    name_strings(pair, 0x00473700, LH_SYM)
+    emucheck.INTRINSICS[SHOW_SEC] = b'\xc2\x04\x00'
+    emucheck.SILENT.add(SHOW_SEC)
+    return [_lh(), _lh(old=False), _lh(False)]
+
+
+def _lh_trigger(pair, f):
+    import emucheck
+    emucheck.INTRINSICS.pop(SHOW_SEC, None)
+    emucheck.SILENT.discard(SHOW_SEC)
+    ro, r = run2(pair, f, _lh())
+    sc = calls_to(r, 'ShowSection')
+    return [('reloading the help (a language change) with sections shown: the freed texts replaced, then '
+             'ShowSection(0) points the text item at the new section (1.4b: %d EngFree, no ShowSection: the item '
+             'keeps the freed text)' % len(calls_to(ro, 'EngFree')),
+             returned(r) and len(calls_to(r, 'EngFree')) == 8 and len(sc) == 1 and sc[0]['args'][:1] == [0] and
+             r['calls'].index(sc[0]) > max(r['calls'].index(c) for c in calls_to(r, 'EngFree')))]
+
+
+acase2('CPageHelp::LoadHelp', 'sh3exe', 0x00473700, LH_SYM, 'void', 'GB-18', _lh_normal, _lh_trigger,
+       'trigger: reloading the help re-shows section 0')
