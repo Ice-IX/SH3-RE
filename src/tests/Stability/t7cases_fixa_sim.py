@@ -254,6 +254,7 @@ CASES += [
     {'name': 'wpn_Cannon::RangeAt (SIM-114)', 'image': 'sh3sim', 'ova': 0x1000d9b0, 'sym': '?RangeAt@wpn_Cannon@@UAEMM@Z',
      'ret': 'float', 'switches': [], 'fixes': ['SIM-114'], 'entry': 'SIM-114',
      'off': _range_off, 'trigger': _range_trigger,
+     'partial': 'RangeAt part; wpn_Cannon::Init\'s 85-degree elevation clamp is not run (Init reads the cannon\'s .sim properties through the property system and binds its barrels, ammunition and sounds from the live ship model)',
      'fix_spec': 'trigger: a bisection that never reaches |f| < 5 (NaN speed, infinite drag) ends after 1000 steps'},
 ]
 
