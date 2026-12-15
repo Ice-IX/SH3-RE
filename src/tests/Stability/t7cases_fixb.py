@@ -3574,3 +3574,89 @@ acase('CPlayNumberAction::Execute', 'sh3exe', 0x00494970, '?Execute@CPlayNumberA
       'UI-27 (CPlayNumberAction): no speech controller or no file name: false, nothing spoken; otherwise 1.4b\'s',
       pops={obj(3) + 0x800 + 16 * 18: 8}, follow=[(0x517824, '__ftol2')],
       own_reads=[(obj(4) + 0x80, obj(4) + 0xc0)])      # (the strlen(file) of the test: ours only)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::TickCategory (FixMedalHitPoints, SH3A-54)
+# Quarters 6 (records 20..22 in g_CrewRanges[6], the officer record 8), the medic flag m_bQuartersMedic[0] (+0x384),
+# m_nWounded +0x130; a crew record (0xe4 bytes): id +0x38, m_grade +0x48, m_healthStatus +0x58, the medal slots
+# +0x80 / +0x94, m_hitPoints +0xa0.  UpdateCategoryMark is a compared call.
+def _crew_rec(id_, grade, status, hp, m1=0, m6=0):
+    r = bytearray(0xe4)
+    r[0x38:0x3c] = P(id_ & M)
+    r[0x48:0x4c] = P(grade)
+    r[0x58:0x5c] = P(status)
+    r[0x80:0x84] = P(m1)
+    r[0x94:0x98] = P(m6)
+    r[0xa0:0xa4] = struct.pack('<f', hp)
+    return bytes(r)
+
+
+def _tick(recs, officer, medic=1, wounded=3):
+    """recs: the three records of quarters 6 (records 20..22), officer: record 8; each (id, grade, status, hp, m1,
+    m6)."""
+    crew = bytearray(23 * 0xe4)
+    for i in range(23):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i, rc in [(8, officer)] + [(20 + k, r) for k, r in enumerate(recs)]:
+        if rc:
+            crew[i * 0xe4:(i + 1) * 0xe4] = _crew_rec(*rc)
+    ranges = b''.join(P(a) + P(b) for a, b in ((0, 0),) * 6 + ((20, 23), (23, 23), (0, 0), (0, 0)))
+    this = bytearray(0x390)
+    this[0x130:0x134] = P(wounded)
+    this[0x384] = medic
+    ov, gd = _game({0x1d9930: struct.pack('<2f', HP_STEP, HP_STEP1)})
+    ov[obj(0)] = bytes(this)
+    data = [(0x005f6238, '?g_crew@@3PAUSCrewRec@@A', bytes(crew)), (0x0056e720, '?g_CrewRanges@@3PAUCCrewRange@@A',
+                                                                    ranges),
+            (0x005fd30c, '?g_crewWoundedCount@@3HA', P(wounded))] + gd + [
+        (va, s, struct.pack('<9f', *vals)) for va, s, vals in HP_TABLES]
+    return regs(ecx=obj(0)), [6] + [0] * 11, ov, {}, data
+
+
+TICK_SETS = [
+    ([(1, 2, 1, 29.0, 0, 6), (2, 0, 0, 20.0, 1, 0), None], (9, 8, 1, 59.0)),          # wounded + medal; fit + medal
+    ([(1, 2, 1, 29.0), (2, 0, 0, 24.0, 1, 0), (3, 1, 0, 26.0)], (9, 8, 0, 70.0, 1, 6)),  # 1.4b clamps 24 -> 20
+    ([(1, 2, 1, -3.0, 0, 6), (2, 0, 1, 19.5), (3, 4, 2, 10.0)], (9, 8, 1, 30.0, 1, 0)),
+    ([(1, 2, 1, 29.0, 0, 6), (2, 0, 0, 20.0, 1, 0), None], (9, 8, 1, 59.0), 0),        # no medic
+    ([None, None, None], None)]
+
+
+def _tick_off(pair):
+    name_func(pair, 0x428620, '?UpdateCategoryMark@CPageBarracks@@QAEXH@Z')
+    return [_tick(*s) for s in TICK_SETS]
+
+
+def _tick_on(pair, f):
+    out = []
+    name_func(pair, 0x428620, '?UpdateCategoryMark@CPageBarracks@@QAEXH@Z')
+    crew = pair.new.by_name['?g_crew@@3PAUSCrewRec@@A']
+    for k, (recs, off, want, what) in enumerate((
+            (TICK_SETS[0][0], TICK_SETS[0][1], (30.0, 0, 1, 22.0, 0),
+             'wounded grade 2 with the wound badge (full 30 + 7) at 29: 30, still wounded; fit grade 0 with the '
+             '1st class medal (full 20 + 5) at 20: 22; the officer at 59 -> 60 = full: fit'),
+            (TICK_SETS[1][0], TICK_SETS[1][1], (30.0, 1, 1, 25.0, 0),
+             'a fit man with the 1st class medal at 24: 25 (his full value), not cut to the grade\'s 20')), 1):
+        rg, args, ov, rets, data = _tick(recs, off)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixMedalHitPoints'], True)
+        finally:
+            pair.data = ()
+        hp20, st20, wounded_gone, hp21 = (wfloat(r, crew + 20 * 0xe4 + 0xa0), wint(r, crew + 20 * 0xe4 + 0x58),
+                                          wint(r, obj(0) + 0x130), wfloat(r, crew + 21 * 0xe4 + 0xa0))
+        good = returned(r) and hp21 == want[3]
+        if k == 1:
+            good = good and hp20 == want[0] and st20 is None
+            good = good and wint(r, crew + 8 * 0xe4 + 0x58) == 0 and wounded_gone == 2
+        out.append(('%s (hp %s / %s)' % (what, hp20, hp21), good))
+    return out
+
+
+_tick_wrap, _tick_own = own_global_reads([G_PGAME[1]], [(G_PGAME[0], G_PGAME[0] + 4)])
+CASES.append({'name': 'CPageBarracks::TickCategory', 'image': 'sh3exe', 'ova': 0x0042cdc0,
+              'sym': '?TickCategory@CPageBarracks@@QAEXH@Z', 'ret': 'void', 'switches': ['FixMedalHitPoints'],
+              'entry': 'SH3A-54', 'off': _tick_wrap(_tick_off), 'on': _tick_on,
+              'own_reads': _tick_own,        # (our build loads g_pGame for the macro's medal bonus before the switch test)
+              'follow': [(None, '?MedalHpBonus@@YAMABUSCrewRec@@@Z')],
+              'spec': 'the medics heal a wounded man up to his full hit points with the medal bonus, and the fit '
+                      'regain theirs up to that value (GAMEPLAY_FIXES.md#sh3a-54)'})
