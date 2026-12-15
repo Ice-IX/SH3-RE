@@ -2132,3 +2132,48 @@ CASES.append({'name': 'WaterInteraction::Action', 'image': 'sh3controllers', 'ov
               'entry': 'COL-77', 'off': lambda: [_water(*s) for s in WATER_CASES], 'on': _water_on,
               'spec': 'an object whose transform did not change this frame compares height - Depth with the surface, '
                       'as a moved one does (GAMEPLAY_FIXES.md FixWaterCrossingDepth)'})
+
+
+# --------------------------------------------------------------------------- SH3Controllers: WatchMan::Action (FixLookoutSweepSpeed, COL-85)
+def _watch(rot, left, right, ini, mask=7):
+    """The first frame (m_pRef +0xa8 none) of an active lookout (m_bActive +0x54, m_fRotSpeed +0x44, m_fLeft +0x48,
+    m_fRight +0x4c, m_fIniAngle +0x50; m_nRadMask +0xad, ours: set by SetSector / StartRotate, which store radians);
+    target +0x2c = obj(1) whose parent +0x2c obj(2) is kind 9 (vtable obj(3): IsKindOf slot 2 answers 1); the
+    Kernel calls (UpdateMatrix, ToRadAngles) and Turn are stubs."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x44: struct.pack('<4f', rot, left, right, ini) + b'\x01',
+          obj(0) + 0xa8: P(0) + bytes([0, mask, 0, 0]), obj(1) + 0x2c: P(obj(2)), obj(1) + 0x38: bytes(0x34),
+          obj(1) + 0xb1: b'\x00', obj(2): P(obj(3))}
+    ov.update(fake_vtable(obj(3), 8))
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov, {slot(obj(3), 2): 1}
+
+
+WATCH_CASES = [(30.0, -90.0, 90.0, 0.0), (5.0, 10.0, 170.0, 45.0), (0.5, -45.0, 45.0, 60.0), (90.0, 0.0, 360.0, 400.0)]
+
+
+def _watch_on(pair, f):
+    out = []
+    for mask, what in ((7, 'all four'), (2, 'Left / Right'), (1, 'RotSpeed'), (4, 'IniAngle'), (0, 'none')):
+        rg, args, ov, rets = _watch(0.5, -1.0, 1.0, 0.25, mask)
+        emucheck_ret(rets)
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixLookoutSweepSpeed'], True)
+        finally:
+            emucheck_ret({k: None for k in rets})
+        rot = wfloat(r, obj(0) + 0x44)
+        lr = (wfloat(r, obj(0) + 0x48), wfloat(r, obj(0) + 0x4c))
+        k = 0.017453292
+        ok = returned(r) and (rot is None) == bool(mask & 1) and (lr == (None, None)) == bool(mask & 2)
+        if not mask & 1:
+            ok = ok and rot is not None and abs(rot - 0.5 * k) < 1e-7
+        out.append(('set in radians already: %s (m_nRadMask %d): those are not converted again, the rest from degrees '
+                    '(RotSpeed now %s, Left / Right %s)' % (what, mask, rot, lr), ok))
+    return out
+
+
+CASES.append({'name': 'WatchMan::Action', 'image': 'sh3controllers', 'ova': 0x10012a20,
+              'sym': '?Action@WatchMan@@UAEXM@Z', 'ret': 'void', 'switches': ['FixLookoutSweepSpeed'],
+              'entry': 'COL-85', 'off': lambda: [_watch(*s) for s in WATCH_CASES], 'on': _watch_on,
+              'pops': {obj(3) + 0x800 + 16 * 2: 4},
+              'own_reads': [(obj(0) + 0xad, obj(0) + 0xae)],     # (m_nRadMask: ours; set to the 7 it holds)
+              'spec': 'a sector / speed set in radians by SetSector or StartRotate is not converted from degrees '
+                      'again on the first frame (GAMEPLAY_FIXES.md FixLookoutSweepSpeed)'})
