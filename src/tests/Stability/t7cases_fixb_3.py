@@ -1045,3 +1045,43 @@ acase('CPageCaptainLog::SaveScrollOrigin (UI-09)', 'sh3exe', 0x00475ea0, '?SaveS
       'Enabled=1: the captain\'s log edit box gets its length through SetMaxLength', module=MOD,
       pops={obj(1) + 0x800 + 16 * 21: 12, obj(7) + 0x800 + 16 * 3: 4, obj(6) + 0x800 + 16 * 35: 4},
       own_reads=[(obj(5), obj(5) + 4), (obj(6) + 0x8c, obj(6) + 0x90)])     # (the virtual call's vtable reads)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageComMain::LoadSave (SH3A-29)
+RBF = {'imp:FileManager.dll!?ReadBinaryFile@@YAPADPADPAH@Z':
+       b'\x8b\x44\x24\x08\xc7\x00' + P(0x23) + b'\xb8' + P(obj(3)) + b'\xc3'}     # (data/user.dat: obj(3), 0x23 bytes)
+
+
+def _cml(rec):
+    """this obj(0): m_acc.m_name +0x108 (0x10), m_password +0x118 (0x11), then 0x40 guard bytes; user.dat = rec"""
+    return regs(ecx=obj(0)), [0] + [0] * 11, {obj(0) + 0x100: b'\x77' * 0x80, obj(3): rec}
+
+
+def _cml_setup(on):
+    import emucheck
+    _silent(RBF, False)
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        emucheck.INTRINSICS.pop('imp:%s!strcpy' % dll, None)
+    if on:
+        emucheck.INTRINSICS.update(RBF)
+        crt_real(('strcpy',))
+
+
+def _cml_on(pair, f):
+    out = []
+    try:
+        ro, r = run2(pair, f, _cml(b'K' + b'A' * 0x10 + b'K' + b'B' * 0x11))
+        out.append(('a user.dat whose name and password fields have no terminator (35 bytes of text): the name stays '
+                    'in m_name[0x10], the password in m_password[0x11] (1.4b copies on past them: %d bytes written)'
+                    % len([a for a in ro['writes'] if obj(0) + 0x100 <= a < obj(0) + 0x180]),
+                    returned(r) and r['writes'].get(obj(0) + 0x108 + 15) == 0 and
+                    r['writes'].get(obj(0) + 0x118 + 16) == 0 and no_obj_writes(r, obj(0) + 0x129, obj(0) + 0x180)))
+    finally:
+        _cml_setup(False)
+    return out
+
+
+acase('CPageComMain::LoadSave (SH3A-29)', 'sh3exe', 0x00488740, '?LoadSave@CPageComMain@@QAEX_N@Z', 'void', 'SH3A-29',
+      lambda: (_cml_setup(True), [_cml(b'K' + b'Kapitan\0' + b'\0' * 8 + b'K' + b'secret\0' + b'\0' * 10)])[1],
+      _cml_on, 'Enabled=1: a remembered login read from user.dat cannot overrun the name / password fields',
+      module=MOD, follow=[(0x004884a0, '?DecodeField@@YAXPAD0@Z')])
