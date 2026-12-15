@@ -1985,3 +1985,45 @@ CASES += [
      'off': lambda pair: _museum_names(pair) or [_museum()], 'trigger': _museum_trigger,
      'fix_spec': 'trigger: no Sky object / no Sun: the frame is drawn without them'},
 ]
+
+
+# =========================================================================== emulator state per case
+# Each case of this module starts from the emulator's tables as they were when the module was loaded (cases of other
+# modules that run first may leave intrinsics, silent calls, aliases or stub returns behind), and leaves them so.
+def _emu_snapshot():
+    import emucheck
+    return (dict(emucheck.INTRINSICS), set(emucheck.SILENT), dict(emucheck.ALIASES), dict(emucheck.RET_OF), emucheck.NULL_FAULT)
+
+
+def _emu_restore(snap):
+    import emucheck
+    for table, saved in zip((emucheck.INTRINSICS, emucheck.SILENT, emucheck.ALIASES, emucheck.RET_OF), snap):
+        table.clear()
+        table.update(saved)
+    emucheck.NULL_FAULT = snap[4]
+
+
+_EMU_START = _emu_snapshot()
+
+
+def _fresh_off(off):
+    def run(pair):
+        _emu_restore(_EMU_START)
+        return off(pair) if off.__code__.co_argcount else off()
+    return run
+
+
+def _clean_after(trig):
+    def run(pair, f):
+        nf = __import__('emucheck').NULL_FAULT       # (run_t7 sets it for the trigger and resets it after)
+        try:
+            return trig(pair, f)
+        finally:
+            _emu_restore(_EMU_START[:4] + (nf,))
+    return run
+
+
+for _c in CASES:
+    _c['off'] = _fresh_off(_c['off'])
+    if _c.get('trigger'):
+        _c['trigger'] = _clean_after(_c['trigger'])
