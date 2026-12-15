@@ -662,3 +662,86 @@ CASES += [
      'off': _cload_off, 'trigger': _cload_trigger,
      'fix_spec': 'trigger: an empty chunk frees and clears the previous data before it is dispatched'},
 ]
+
+
+# =========================================================================== Kernel.dll: sObject::Load (KRN-05: the vertex colours)
+def _oload(ncol, nvert=4, existing=True, geometry=True, nmat=1):
+    """sObject::Load(data, size): this obj(0) (geometry +0x28); the geometry obj(1) (numVertices +0x28, numFaces
+    +0x2C, numMaterials +0x34, faceFlags +0x58 -> obj(8) (material 0), materials +0x5C (0: none old), vertexColors
+    +0x64 -> obj(7) or 0, GEO_FLAGS +0xA5 0); the chunk obj(2): ID, flags, position, rotation, the material count
+    and pointers (8 bytes each, to obj(9)), the colour count and colours."""
+    this, g = obj(0), obj(1)
+    chunk = P(0x11) + P(0x22) + bytes(16) + b'\x00\x01' + fbytes(1, 2, 3, 0, 0, 0) + P(nmat)
+    chunk += b''.join(P(obj(9)) + P(0) for _ in range(nmat)) + P(ncol) + b''.join(P(0x112233 + i) for i in range(ncol))
+    gb = bytearray(0xb0)
+    struct.pack_into('<ii', gb, 0x28, nvert, 1)
+    struct.pack_into('<I', gb, 0x58, obj(8))
+    struct.pack_into('<I', gb, 0x64, obj(7) if existing else 0)
+    ov = {this: bytes(0xb4), this + 0x28: P(g if geometry else 0), g: bytes(gb), obj(8): bytes(4), obj(9): bytes(0x40),
+          obj(7): b'\xaa' * 64, obj(2): chunk + bytes(32)}
+    return regs(ecx=this), args(obj(2), len(chunk)), ov
+
+
+OLOAD_OK = [_oload(4), _oload(6), _oload(0), _oload(4, geometry=False), _oload(4, existing=False), _oload(4, nmat=2)]
+
+
+def _oload_trigger():
+    def colours_written(rn):
+        return sorted({(a - obj(7)) // 4 for a in rn['writes'] if obj(7) <= a < obj(7) + 64})
+    return [('2 colours for 4 vertices into the existing colour array: entries 0 and 1 only (1.4b: 4, the last two '
+             'from the bytes past the chunk)', *_oload(2),
+             lambda rn, ro: returned(rn) and colours_written(rn) == [0, 1] and colours_written(ro) == [0, 1, 2, 3])]
+
+
+CASES += [
+    {'name': 'sObject::Load', 'image': 'kernel', 'ova': 0x10009600, 'sym': '?Load@sObject@@UAEHPADH@Z', 'ret': 'int',
+     'switches': [], 'fixes': ['KRN-05'], 'entry': 'KRN-05',
+     'follow': [(0x1000c5b0, ENGALLOC_IN), (None, '?InitTransform@@YAXAAUTransform3D@@_N1@Z'),     # (inlined
+                (0x1000a320, '?Rotate@Transform3D@@QAEXIMH@Z'), (0x1000a2a0, '?Init@Transform3D@@QAEX_N0@Z'),  # differently)
+                (0x1000a930, '?MatrixProduct@@YAXAAY122M00@Z')],
+     'off': a_normal(OLOAD_OK), 'trigger': lambda pair, f: a_trigger(_oload_trigger())(pair, f),
+     'partial': 'sObject::Load (the vertex colours: n < numVertices)',
+     'fix_spec': 'trigger: a short colour list fills only its own entries of an existing colour array'},
+]
+
+
+# =========================================================================== Kernel.dll: sGeometry's copy constructor (KRN-03)
+def _gcopy(ntc, shared_tc=True, shared_v=False, colours=False):
+    """sGeometry::sGeometry(sGeometry &o): this obj(0); o obj(1) with numVertices 3, numFaces 1, numTexCoords ntc,
+    numMaterials 1 (materials -> obj(8) -> obj(9)), vertices obj(2), texCoords obj(3) (ntc * 12 bytes readable),
+    a controller obj(4) (next 0, target +0x2C) aimed at the texture coordinates (sharedFlags 2) or the vertices."""
+    this, o = obj(0), obj(1)
+    gb = bytearray(0xb0)
+    struct.pack_into('<iiii', gb, 0x28, 3, 1, ntc, 1)
+    struct.pack_into('<II', gb, 0x38, obj(2), obj(5))
+    struct.pack_into('<I', gb, 0x44, obj(6))
+    struct.pack_into('<II', gb, 0x5c, obj(8), obj(3))
+    struct.pack_into('<I', gb, 0x64, obj(10) if colours else 0)
+    struct.pack_into('<I', gb, 0x24, obj(4) if (shared_tc or shared_v) else 0)
+    cb = bytearray(0x40)
+    struct.pack_into('<I', cb, 0x2c, obj(3) if shared_tc else obj(2))
+    ov = {this: bytes(0xb0), o: bytes(gb), obj(4): bytes(cb), obj(8): P(obj(9)), obj(9): bytes(0x40),
+          obj(2): fbytes(*range(9)), obj(3): fbytes(*range(ntc * 3)) + b'\x77' * 16, obj(5): fbytes(*range(9)),
+          obj(6): bytes(16), obj(10): bytes(12)}
+    return regs(ecx=this), args(o), ov
+
+
+GCOPY_OK = [_gcopy(3, shared_tc=False), _gcopy(3, shared_tc=False, shared_v=True), _gcopy(0),
+            _gcopy(0, shared_tc=False, colours=True)]
+
+
+def _gcopy_trigger():
+    def tc_copied(rn):
+        p = wint(rn, obj(0) + 0x60)
+        p = p & 0xffffffff if p is not None else None
+        return p is not None and max([a - p for a in rn['writes'] if p <= a < p + 0x100] or [-1]) + 1
+    return [('a clone sharing animated texture coordinates (3 of them): 24 bytes copied (1.4b: 36, past the block)',
+             *_gcopy(3), lambda rn, ro: returned(rn) and tc_copied(rn) == 24 and tc_copied(ro) == 36)]
+
+
+CASES += [
+    {'name': 'sGeometry::sGeometry(sGeometry &)', 'image': 'kernel', 'ova': 0x1000c9b0, 'sym': '??0sGeometry@@QAE@AAU0@@Z',
+     'ret': 'ptr', 'switches': [], 'fixes': ['KRN-03'], 'entry': 'KRN-03', 'follow': [(0x1000c5b0, ENGALLOC_IN)],
+     'off': a_normal(GCOPY_OK), 'trigger': lambda pair, f: a_trigger(_gcopy_trigger())(pair, f),
+     'fix_spec': 'trigger: the texture coordinates of a vertex-sharing clone are copied as numTexCoords * 8 bytes'},
+]
