@@ -258,3 +258,32 @@ acase2('CAttackTask::CanAttack', 'sh3exe', 0x004c1480, '?CanAttack@CAttackTask@@
        follow=[(None, '?CanAttackStab@@YA_NPAVunit_Submarine@@@Z')],
        partial='0 propellers: 1.4b computes 0 * (1 / 0) = NaN and allows the attack, ours 0 and allows it; the '
                'same answer, the NaN is not observable at the function\'s result')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLayout::CloseCrewMenu (GA-09)
+PROMPT = '?g_stabCrewPromptContact@@3PAUsUnitContact@@A'
+
+
+def _crewmenu(unit, prompt, cmd=2, always=1):
+    """CPageLayout obj(0): vtable obj(1) (FindByID slot 21 answers obj(3)), m_pCrewMenuBox +0x5bc = obj(2) (vtable
+    obj(1): Refresh slot 24), m_nCrewMenuUnit +0x5c8 = obj(4) (type +0xfc) or 0; the 'always' item obj(3) (+0x100);
+    our prompt contact (the GA-09 global) = obj(4) or 0 (freed)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x5bc: P(obj(2)), obj(0) + 0x5c8: P(obj(4) if unit else 0), obj(2): P(obj(1)),
+          obj(4) + 0xfc: P(2), obj(3) + 0x100: bytes([always])}
+    ov.update(fake_vtable(obj(1), 32))
+    return (regs(ecx=obj(0)), [cmd] + [0] * 11, ov, {slot(obj(1), 21): obj(3)},
+            [(None, PROMPT, P(obj(4) if prompt else 0))])
+
+
+_cm_wrap, _cm_own = own_global_reads([PROMPT])
+acase2('CPageLayout::CloseCrewMenu', 'sh3exe', 0x0047d020, '?CloseCrewMenu@CPageLayout@@QAEXH@Z', 'void', 'GA-09',
+       _cm_wrap(lambda: [_crewmenu(1, 1), _crewmenu(1, 1, 0), _crewmenu(1, 1, 3, 0), _crewmenu(0, 0)]),
+       trig([('the prompt\'s contact was freed while the prompt was open: no category read through it, no order '
+              'and no "always" setting', _crewmenu(1, 0),
+              lambda r, o: returned(r) and not calls_to(r, slot(obj(1), 21)) and len(r['calls']) == len(o['calls']) - 4
+              and wint(r, obj(0) + 0x5c8) == 0)]),     # (1.4b: GetUnitCategory, FindByID, GetGameplaySettings, OnCrewEvent)
+       'trigger: a freed prompt contact is dropped before it is read',
+       own_reads=_cm_own, own_statics=[PROMPT], pops={obj(1) + 0x800 + 16 * 21: 12},
+       partial='the setter side, ~sUnitContact clearing the prompt pointer when it is freed: our destructor runs the '
+               'base sAutoList destructor inline (other vtables and calls than 1.4b), so no off = 1.4b comparison '
+               'exists for it; its one line is a store of 0 under an equality test')
