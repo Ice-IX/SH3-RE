@@ -1830,3 +1830,39 @@ CASES += [
      'off': lambda: _start_calls(True) or [_startb(0), _startb(2)], 'trigger': _startb_trigger,
      'fix_spec': 'trigger: an unopenable .isf refuses the load (MP-06); a missing .rsf does not (MP-07)'},
 ]
+
+
+# CPageModeC::Save: a mission whose save.tmp cannot be opened (A2-MP-07)
+WRA, WRAVT, WRB, WRBVT, REC, RECVT = obj(27), obj(28), obj(29), obj(30), obj(31), obj(32)
+
+
+def _savec(opened):
+    """CPageModeC::Save(arg): GetC (page slot 2) 0, arg NULL; the master chain with CreateWriterA (slot 19) WRA,
+    CreateWriterB (slot 20) WRB, CreateRecorder (slot 17) REC; the writers' Open (slot 5): A 1, B `opened` (save.tmp);
+    the default messenger / ID manager fakes (SMSG, SIDM)."""
+    ov, rets = _master_chain(True)
+    ov.update({SIDM: P(SIDMVT), SMSG: P(SMSGVT), WRA: P(WRAVT), WRB: P(WRBVT), REC: P(RECVT)})
+    for vt in (SIDMVT, SMSGVT, WRAVT, WRBVT, RECVT):
+        ov.update(fake_vtable(vt, 30))
+    rets.update({slot(PGVT, 2): 0, slot(MSTVT, 19): WRA, slot(MSTVT, 20): WRB, slot(MSTVT, 17): REC, GETIDM: SIDM,
+                 GETMSGR: SMSG, slot(WRAVT, 5): 1, slot(WRBVT, 5): int(opened)})
+    return regs(ecx=obj(0)), args(0), ov, rets
+
+
+SAVEC_POPS = {**PG_POPS, PGVT + 0x800 + 16 * 24: 4, WRAVT + 0x800 + 16 * 5: 12, WRBVT + 0x800 + 16 * 5: 12,
+              RECVT + 0x800 + 16 * 4: 4, RECVT + 0x800 + 16 * 5: 4, RECVT + 0x800 + 16 * 6: 4, SMSGVT + 0x800 + 16 * 10: 4,
+              SIDMVT + 0x800 + 16 * 5: 4, SIDMVT + 0x800 + 16 * 15: 4, SIDMVT + 0x800 + 16 * 17: 4}
+
+CASES += [
+    {'name': 'CPageModeC::Save', 'image': 'multiplayer', 'ova': 0x1000fad0, 'sym': '?Save@CPageModeC@@QAE_NH@Z',
+     'ret': 'bool', 'switches': [], 'fixes': ['A2-MP-07'], 'entry': 'A2-MP-07', 'follow': QUERY_FOLLOW, 'pops': SAVEC_POPS,
+     'off': lambda: [_savec(True)],
+     'trigger': lambda pair, f: with_rets(_savec(False)[3], lambda: a_trigger([
+         ('save.tmp cannot be opened (writer B\'s Open fails): the mission still starts (SetC(1), the recorder set) '
+          'but Save answers false (1.4b answers true and later saves copy nothing)', *_savec(False)[:3],
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and len(_called(rn, slot(PGVT, 24))) == 1 and
+          ro['regs']['eax'] & 0xff == 1)])(pair, f)),
+     'partial': 'CPageModeC::Save\'s result (A2-MP-07\'s third part); the name / time taken before the first SaveAs and '
+                'the reopen on the fail path are CPageModeC::Load\'s: a reason in reasons_mp.txt',
+     'fix_spec': 'trigger: an unopenable save.tmp makes Save answer false'},
+]
