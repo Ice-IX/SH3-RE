@@ -2996,3 +2996,52 @@ def _ffl_trigger(pair, f):
 
 acase2('CPageTransfer::FillFlotillas', 'sh3exe', 0x00466080, FFL_SYM, 'void', 'SH3B-20', _ffl_normal, _ffl_trigger,
        'trigger: more than 8 active flotillas')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::BalanceGive (A3-G1-20)
+BGV_SYM = '?BalanceGive@CPageBarracks@@QAEXPAH00_N0PA_N@Z'
+BGV_RANGES = 0x0056e720     # 1.4b: g_CrewRanges (first, last), 12 categories
+
+
+def _bgv(pair, n_fit, count):
+    """category 3 (the only source: cats obj(2), counts obj(3)+0x10 with counts[3] = count) has n_fit fit, rested
+    seamen at the start of its g_CrewRanges range; target 5 (targets obj(4)); low; MoveCrew answers true; the page
+    obj(0) (no damage / flooding); t obj(5), changed obj(6)."""
+    first, last = 3, 6      # (g_CrewRanges is set at run time: category 3 = crew 3 .. 5 here, the others empty)
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i in range(first, first + n_fit):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(i)
+    counts = [0] * 12
+    counts[3] = count
+    from t7cases_fixb import _game
+    ov, data = _game({0x30: bytes(0x40)})       # (m_compState 0: every target weak)
+    ov.update({obj(0): bytes(0x200), obj(2): P(3) + P(M) * 11, obj(3): bytes(0x10) + b''.join(P(x) for x in counts),
+               obj(4): P(5) + P(M) * 11, obj(5): P(7), obj(6): b'\0'})
+    return (regs(ecx=obj(0)), [obj(2), obj(3) + 0x10, obj(4), 1, obj(5), obj(6)] + [0] * 6, ov,
+            {'?MoveCrew@CPageBarracks@@QAE_NHHPAH@Z': 1},
+            data + [CREW + (bytes(crew),), (BGV_RANGES, '?g_CrewRanges@@3PAUCCrewRange@@A',
+                                            b''.join(P(3) + P(6) if k == 3 else P(0) * 2 for k in range(12))),
+                    ])
+
+
+
+def _bgv_normal(pair):
+    name_callees(pair, 0x00428b00, BGV_SYM)
+    name_func(pair, BGV_RANGES, '?g_CrewRanges@@3PAUCCrewRange@@A')
+    name_func(pair, CREW[0], CREW[1])
+    return [_bgv(pair, 2, 3), _bgv(pair, 0, 2), _bgv(pair, 1, 2)]
+
+
+def _bgv_trigger(pair, f):
+    ro, r = run2(pair, f, _bgv(pair, 2, 1))
+    return [('category 3 emptied by its first move (counts[3] 1, two fit seamen): the scan stops, one move, '
+             'counts[-1] untouched (1.4b: %d moves, counts[-1] %r, reads g_CrewRanges[-1])'
+             % (len(calls_to(ro, 'MoveCrew')), written(ro, obj(3) + 0xc, 4)),
+             returned(r) and len(calls_to(r, 'MoveCrew')) == 1 and not written(r, obj(3) + 0xc, 4) and
+             (written(ro, obj(3) + 0xc, 4) or len(calls_to(ro, 'MoveCrew')) > 1 or _reads_in(ro, BGV_RANGES - 8, BGV_RANGES)))]
+
+
+acase2('CPageBarracks::BalanceGive', 'sh3exe', 0x00428b00, BGV_SYM, 'void', 'A3-G1-20', _bgv_normal, _bgv_trigger,
+       'trigger: an emptied source category ends its scan')
