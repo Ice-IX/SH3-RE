@@ -1176,4 +1176,143 @@ CASES += [
     D('SH3Controllers!CRadarView::DrawScale', 'sh3controllers', 0x1000c590,
       '?DrawScale@CRadarView@@UAEXPAUsCamera@@MMMMHHI@Z', off=radarscale_off),
 ]
+
+
+# What an sController's virtuals pop (Kernel.h: sVirtual [0] ~ [1] GetClassID [2] IsKindOf [3] Message, [4]
+# SweepSubObjects, sRuntimeInstance [5] Clone [6] GetRuntimeClass [7] Load [8] GetData, sRefTarget [9] Action [10]
+# DeleteMe, sController [11] Reset [12] Stop [13] Assign)
+CONTROLLER_POPS = [4, 0, 4, 12, 8, 0, 0, 8, 8, 4, 0, 0, 0, 12]
+FINDSOUND = '?FindSound@@YAPAVSoundSourceCtl@@PAUsObject@@PAD@Z'
+CREATE = 'imp:kernel.dll!?Create@sRuntimeClass@@SAPAUsRuntimeInstance@@PADPAPAU2@II@Z'
+
+
+def fake_controller(pair, at, vt):
+    """an sController at `at` (a fake vtable vt of CONTROLLER_POPS): the overlay"""
+    pair.opts['pops'].update({vt + 0x800 + 16 * i: n for i, n in enumerate(CONTROLLER_POPS)})
+    ov = dict(fake_vtable(vt, len(CONTROLLER_POPS)))
+    ov[at] = P(vt)
+    return ov
+
+
+def created_controller_off(args='', n=8, ecx=None):
+    """generated inputs; sRuntimeClass::Create gives a controller obj(2) with CONTROLLER_POPS (none in case 0)"""
+    def off(pair):
+        out = []
+        for k in range(n):
+            r, a = emucheck.make_inputs(1, k, args, '')
+            if ecx:
+                r['ecx'] = ecx
+            out.append((r, a, fake_controller(pair, obj(2), obj(7)), {CREATE: obj(2) if k else 0}))
+        return out
+    return off
+
+
+CASES += [
+    # (FindSound's parameter type is named differently in the original's reports)
+    D('SH3Sound!SdShipCtl::Init', 'sh3sound', 0x10005890, '?Init@SdShipCtl@@QAEXXZ', off=created_controller_off(),
+      names=[(FINDSOUND, 0x10008e60, FINDSOUND)]),
+]
+
+
+def shipctl_off(pair):
+    """SdShipCtl::Action: target +0x2c obj(1) (world.t[1] about -1..1: sinking or not), m_pOwner +0x40 obj(4)
+    (its loader generated: World() takes no argument), m_bFlag +0x44 1 (0 in case 0: Init), m_fStdByMaxRpm..
+    m_bLowDetail +0x48..+0x54, m_pSound[5] +0x58 fake controllers obj(2) (some 0), m_pEngine +0x6c generated (or 0),
+    no SonarTargets (+0x70 / +0x74 0: their deletes are not emulated), m_bSinking +0x88"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1300 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:0.1', '')
+        r['ecx'] = THIS
+        ov = fake_controller(pair, obj(2), obj(7))
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x40] = P(obj(4)) + bytes([k != 0]) + bytes(3)
+        ov[THIS + 0x48] = F(0.5) + F(rng.choice((0.0, 50.0))) + F(30.0) + bytes([k >> 1 & 1]) + bytes(3)
+        ov[THIS + 0x58] = b''.join(P(obj(2) if rng.random() < 0.8 else 0) for _ in range(5)) + \
+            P(obj(5) if k & 1 else 0) + P(0) + P(0)
+        ov[THIS + 0x88] = bytes([k >> 2 & 1])
+        ov[obj(1) + 0x94] = F(rng.uniform(-1, 1))
+        out.append((r, a, ov, {CREATE: obj(2)}))
+    return out
+
+
+CASES += [
+    D('SH3Sound!SdShipCtl::Action', 'sh3sound', 0x10005c90, '?Action@SdShipCtl@@UAEXM@Z', off=shipctl_off,
+      follow=[(0x100011c0, '?Map@@YAMMMMMMMM@Z')], names=[(FINDSOUND, 0x10008e60, FINDSOUND)]),
+]
+
+
+def subctl_off(pair):
+    """SdSubCtl::Action: target obj(1) (depth: world.t[1] -3..1), m_bFlag +0x44 (0 in case 0: Init), m_pSound[10]
+    +0x4c and the interior sounds +0x7c..+0x88 fake controllers obj(2) (some 0), m_pInterior +0x78 obj(8)
+    (SdPlaylist: our own code, stubbed) or 0, m_pEngine +0x8c generated or 0, m_pHydro +0x90 0, m_pInside +0x94
+    obj(9) or 0, m_pSky +0x98 generated, the rpm maxima, m_nEngine +0xc4 0 / 1, the timers"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1400 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:2', '')
+        r['ecx'] = THIS
+        ov = fake_controller(pair, obj(2), obj(7))
+        snd = lambda: P(obj(2) if rng.random() < 0.85 else 0)
+        ov[THIS + 0x2c] = P(obj(1))
+        ov[THIS + 0x44] = bytes([k != 0]) + bytes(3) + P(10) + b''.join(snd() for _ in range(10)) + P(5) + \
+            P(obj(8) if k & 2 else 0) + b''.join(snd() for _ in range(4)) + P(obj(5) if k & 1 else 0) + P(0) + \
+            P(obj(9) if k & 4 else 0) + P(obj(6)) + F(240.0) + F(150.0) + F(1.0) + F(100.0) + bytes([k & 1]) + \
+            bytes(3) + F(rng.choice((1000.0, 3.0, 0.1))) + P(rng.randrange(-1, 4)) + F(rng.uniform(0, 25)) + \
+            F(rng.choice((-1.0, 0.5, 5.0))) + bytes([rng.randrange(2)]) + bytes(3) + P(k >> 1 & 1) + P(rng.randrange(3))
+        ov[obj(1) + 0x94] = F(rng.uniform(-3, 1))
+        ov[obj(8) + 4] = P(rng.randrange(1, 6))
+        out.append((r, a, ov, {CREATE: obj(2)}))
+    return out
+
+
+CASES += [
+    D('SH3Sound!SdSubCtl::Action', 'sh3sound', 0x10007460, '?Action@SdSubCtl@@UAEXM@Z', off=subctl_off,
+      follow=[(0x100011c0, '?Map@@YAMMMMMMMM@Z')], names=[(FINDSOUND, 0x10008e60, FINDSOUND)]),
+]
+
+
+GETRTCLASS = 'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+
+
+# SoundMgr (Sound/SoundMgr.h): the sRuntimeClass slots (Kernel.h: [4] SweepSubObjects [5] CreateInstance [6] GetInfo
+# [7] Load [8] GetData), then [9] Action [10] Init [11] Clean [12] SetVolume
+# [13] GetVolume [14] GetCatVolume [15] SetFade [16] SetMute [17] GetMute [18] LoadSoundData [19] GetStats
+# [20] GetFileCache
+SOUNDMGR_POPS = [4, 0, 4, 12, 8, 12, 0, 12, 12] + [4, 0, 0, 8, 4, 4, 8, 8, 4, 4, 4, 0]
+
+
+def shsound_off(pair):
+    """SHSound::Action: m_pOwner +0x40 a fake controller obj(4) whose IsKindOf (slot 2) is true (false in case 0),
+    m_bFlag +0x44 (0 in case 1: the manager and receivers created), m_pMenu.. m_pMusic +0x48..+0x58 fake
+    controllers obj(2) (some 0; m_pMgr +0x4c a fake SoundMgr obj(11)), the fade / blur timers +0x1c4 / +0x1c8, m_pBlur +0x1cc, m_nFrame +0x1d0"""
+    import random
+    out = []
+    for k in range(8):
+        rng = random.Random(1500 + k)
+        r, a = emucheck.make_inputs(1, k, 'f:0:1', '')
+        if k == 2:
+            a[0] = 0
+        r['ecx'] = THIS
+        ov = fake_controller(pair, obj(2), obj(7))
+        ov.update(fake_controller(pair, obj(4), obj(10)))
+        ctl = lambda: P(obj(2) if rng.random() < 0.8 else 0)
+        mgr = SOUNDMGR_POPS
+        pair.opts['pops'].update({obj(12) + 0x800 + 16 * i: n for i, n in enumerate(mgr)})
+        ov.update(fake_vtable(obj(12), len(mgr)))
+        ov[obj(11)] = P(obj(12))
+        ov[THIS + 0x40] = P(obj(4)) + bytes([k != 1]) + bytes(3) + ctl() + P(obj(11) if k != 3 else 0) + \
+            b''.join(ctl() for _ in range(3))
+        ov[THIS + 0x1c4] = F(rng.choice((0.0, 0.5, 3.0))) + F(rng.choice((0.0, 1.0, 3.0, 5.2))) + ctl() + P(rng.randrange(3))
+        out.append((r, a, ov, {vslot(obj(10), 2): int(k != 0), CREATE: obj(2), GETRTCLASS: obj(11)}))
+    return out
+
+
+CASES += [
+    # (1.4b calls CreateSoundSource, ours inlines it: run it)
+    D('SH3Sound!SHSound::Action', 'sh3sound', 0x10008170, '?Action@SHSound@@UAEXM@Z', off=shsound_off,
+      follow=[(0x10007bb0, '?CreateSoundSource@@YAPAVSoundSourceCtl@@PAPAUsRuntimeInstance@@PAXIPAD2H_N3@Z')]),
+]
 CASES += _simple()
