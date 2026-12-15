@@ -789,3 +789,74 @@ CASES += [
      'trigger': _hh_trigger,
      'fix_spec': 'trigger: half a pair: the missing charge is skipped, the other fires'},
 ]
+
+
+# =========================================================================== SH3Sim.act: wpn_SubTorpedoSys::FireTube (SIM-102)
+# FireTube(i, aim false) on a loaded, open tube: m_bMaster +0x50 (0), m_Link.m_pTarget (the boat: its sound object
+# m_n344 +0x344, vtable SND_VT: Message slot 3) +0x84, m_pTubes +0xAC (STorpTube 0x38: m_pTorpedo +0x00 (obj(4):
+# m_Link +0x58, m_fGyroAngle +0xF4), m_bOpen +0x04, m_vPos[2] +0x14, the external door controller m_p1C +0x1C (its
+# target +0x2C), m_fLoad +0x28, m_fLaunch +0x30, m_fGyro +0x34), m_nTubes +0xB0.  TubeFlooded and
+# CSimLink::Set runs for real.
+SND_VT = obj(20)
+
+
+def _fire(door):
+    this, boat, tubes = obj(0), obj(1), obj(2)
+    tube = P(obj(4)) + bytes([1, 0, 0, 0]) + bytes(12) + fbytes(5.0) + P(0) + P(obj(5) if door else 0) + bytes(8) + \
+        fbytes(0.0) + bytes(4) + fbytes(0.0, 2.0)
+    ov = {this + 0x50: bytes(1), this + 0x84: P(boat), this + 0xac: P(tubes) + P(2), tubes: tube + tube,
+          boat + 0x344: P(obj(3)), obj(3): P(SND_VT), obj(5) + 0x2c: P(obj(6) + 0x38), obj(4) + 0xf4: fbytes(1.0)}
+    ov.update(fake_vtable(SND_VT, 8))
+    return regs(ecx=this), args(1, 0), ov, {}
+
+
+def _fire_trigger(pair, f):
+    rg, a, ov, rets = _fire(False)
+    ro = with_rets(rets, lambda: pair.run_orig(f, rg, a, ov))
+    rn = with_rets(rets, lambda: pair.run_new(f, rg, a, ov, (), True))
+    snd = lambda r: any(slot(SND_VT, 3) in c['callee'] for c in r['calls'])
+    return [('a tube without an external door controller: launched (0, m_fLaunch 1), no door sound (1.4b: %s)' % ro['outcome'],
+             returned(rn) and rn['regs']['eax'] == 0 and not snd(rn) and obj(2) + 0x38 + 0x30 in rn['writes']
+             and ro['outcome'] != 'return')]
+
+
+CASES += [
+    {'name': 'wpn_SubTorpedoSys::FireTube door (SIM-102)', 'image': 'sh3sim', 'ova': 0x10012e10,
+     'sym': '?FireTube@wpn_SubTorpedoSys@@UAEHH_N@Z', 'ret': 'int', 'switches': [], 'fixes': ['SIM-102'], 'entry': 'SIM-102',
+     'follow': [(0x10002120, '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z'), (0x10011490, '?TubeFlooded@wpn_SubTorpedoSys@@QAE_NH@Z')],
+     'pops': {SND_VT + 0x800 + 16 * 3: 12},     # (TubeFlooded: out of line in 1.4b, m_bMaster 0: false)
+     'off': lambda: [_fire(True)], 'trigger': _fire_trigger,
+     'fix_spec': 'trigger: no external door controller: the launch goes on without the door sound'},
+]
+
+
+# =========================================================================== SH3Sim.act: CSimBombNet::SerializeState (SIM-108)
+# this: m_pCtl +0x80 (the amun_Bomb b: vtable BOMB_VT (Release slot 27), running +0x3C, m_fDelay +0xF0); the stream s
+# (CMsgStream: writing +0x10).  SimSerLink / SimSerByte / SimSerInt are stubs (the bytes stay as the overlay has them).
+BOMB_VT = obj(20)
+
+
+def _bombser(writing, delay=2.0, running=1):
+    this, b, s = obj(0), obj(1), obj(2)
+    ov = {this + 0x80: P(b), b: P(BOMB_VT), b + 0x3c: bytes([running]), b + 0xf0: fbytes(delay),
+          s: P(0) + P(obj(3)) + P(64) + P(0) + bytes([writing]) + bytes(7) + bytes(1)}
+    ov.update(fake_vtable(BOMB_VT, 32))
+    return regs(ecx=this), args(s), ov
+
+
+def _bombser_trigger(pair, f):
+    rg, a, ov = _bombser(1)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, (), True)
+    rel = lambda r: any(slot(BOMB_VT, 27) in c['callee'] for c in r['calls'])
+    return [('writing the state of a falling bomb with a delay: not released (1.4b releases it: %s)' % rel(ro),
+             returned(rn) and not rel(rn) and rel(ro))]
+
+
+CASES += [
+    {'name': 'CSimBombNet::SerializeState writer (SIM-108)', 'image': 'sh3sim', 'ova': 0x10023bc0,
+     'sym': '?SerializeState@CSimBombNet@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['SIM-108'],
+     'entry': 'SIM-108', 'pops': {BOMB_VT + 0x800 + 16 * 27: 4}, 'own_reads': [(obj(2) + 0x10, obj(2) + 0x11)],
+     'off': lambda: [_bombser(0), _bombser(0, 0.5), _bombser(1, 2.0, 0)], 'trigger': _bombser_trigger,
+     'fix_spec': 'trigger: the writer does not release the bomb again'},
+]
