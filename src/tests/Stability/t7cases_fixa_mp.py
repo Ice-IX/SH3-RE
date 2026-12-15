@@ -1147,9 +1147,7 @@ CASES += [
      'off': lambda: [_readmsg(b'\x20\x20', 16, False), _readmsg(b'\x20\x20', 4), _readmsg(b'\x20\x20', 0x3000),
                      _readmsg(b'\x00\x20', 0x10), _readmsg(b'\x00\x04', 0x10)],
      'trigger': _readmsg_trigger,
-     'partial': 'ReadMsg\'s order; MP-203\'s other part (CGameClient::Poll_ReadTCPMessages drops the connection when '
-                'its fifo cannot take a received block) needs a failed CGSFifo::Write after a recv on the client\'s '
-                'TCP socket: a reason in reasons_mp.txt',
+     'partial': 'ReadMsg\'s order; CGameClient::Poll_ReadTCPMessages\' disconnect is a separate case',
      'fix_spec': 'trigger: a too large length is an error before "wait for more data"'},
 ]
 
@@ -1865,4 +1863,36 @@ CASES += [
      'partial': 'CPageModeC::Save\'s result (A2-MP-07\'s third part); the name / time taken before the first SaveAs and '
                 'the reopen on the fail path are CPageModeC::Load\'s: a reason in reasons_mp.txt',
      'fix_spec': 'trigger: an unopenable save.tmp makes Save answer false'},
+]
+
+
+# CGameClient::Poll_ReadTCPMessages: the fifo cannot take a received block (MP-203's second part)
+GCVT, GCB, GCBVT = obj(1), obj(2), obj(3)
+
+
+def _pollread(n, fifo_ok=True, pending=1):
+    """CGameClient::Poll_ReadTCPMessages(): the client obj(0) (vtable GCVT: slot 5 Disconnect), m_pCallback +4 (GCB,
+    vtable GCBVT: slot 4 OnDisconnected), m_Tcp +0xC (Recv answers n, IsPending pending), m_Packet +0x64E4; the
+    fifo's Write answers fifo_ok (0: no memory)."""
+    ov = {obj(0): P(GCVT) + P(GCB) + bytes(0x7600), GCB: P(GCBVT)}
+    ov.update(fake_vtable(GCVT))
+    ov.update(fake_vtable(GCBVT))
+    rets = {'?Recv@CGSSocket@@QAEHPADH@Z': n & 0xffffffff, '?Write@SByteFifo@@QAE_NPADH@Z': int(fifo_ok),
+            '?IsPending@CGSSocket@@QAE_NXZ': pending, slot(GCVT, 5): 0}
+    return regs(ecx=obj(0)), args(), ov, rets
+
+
+CASES += [
+    {'name': 'CGameClient::Poll_ReadTCPMessages', 'image': 'multiplayer', 'ova': 0x10037ef0,
+     'sym': '?Poll_ReadTCPMessages@CGameClient@@QAEFXZ', 'ret': 'short', 'switches': [], 'fixes': ['MP-203'],
+     'entry': 'MP-203', 'off': lambda: [_pollread(0), _pollread(-1, True, 1)],
+     'trigger': lambda pair, f: with_rets(_pollread(0x100, False)[3], lambda: a_trigger([
+         ('a received block the fifo cannot take (no memory): the client disconnects and reports it (OnDisconnected), '
+          'GSERR_NOMEM (1.4b only answers GSERR_NOMEM: the stream has lost bytes and the next Process reads on)',
+          *_pollread(0x100, False)[:3],
+          lambda rn, ro: returned(rn) and len(_called(rn, slot(GCVT, 5))) == 1 and len(_called(rn, slot(GCBVT, 4))) == 1
+          and not _called(ro, slot(GCBVT, 4)))])(pair, f)),
+     'partial': 'the fifo failure (normal inputs: a closed or pending connection); a block the fifo takes goes on to '
+                'ReadMsg (its own case) and the message dispatch',
+     'fix_spec': 'trigger: a lost block drops the connection'},
 ]
