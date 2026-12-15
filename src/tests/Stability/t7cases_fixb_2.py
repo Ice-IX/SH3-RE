@@ -3091,3 +3091,28 @@ def _rcv_trigger(pair, f):
 acase2('CPageBarracks::RecoverCrew', 'sh3exe', 0x00427bc0, RCV_SYM, 'void', 'SH3A-40', _rcv_normal, _rcv_trigger,
        'trigger: members left with fractional hit points end the loops',
        follow=[(0x00427af0, '?TickRecovery@CPageBarracks@@QAEXH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CContactsManager::UpdateContact (MIS-57)
+UCT_SYM = '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z'
+
+
+def _uct(leader, flags=0):
+    """the A3-G2-16 case's report (t7cases_fixb._ucontact: the unit obj(1) already has the contact obj(3)), the unit
+    of a group obj(7) (m_pGroup +0x74; IsType slot 1 false: a sensor contact) whose leader (+0x34) is obj(8) or none;
+    the group has no contact yet."""
+    from t7cases_fixb import _ucontact
+    rg, args, ov, rets, data = _ucontact(0.0, flags)
+    ov.update({obj(1) + 0x74: P(obj(7)), obj(7): bytes(0x40), obj(7) + 0x34: P(obj(8) if leader else 0),
+               obj(8): bytes(0x80)})
+    rets = dict(rets)
+    rets[slot(obj(2), 1)] = 0
+    return rg, args, ov, rets, data
+
+
+acase2('CContactsManager::UpdateContact (MIS-57)', 'sh3exe', 0x004b3710, UCT_SYM, 'ptr', 'MIS-57',
+       lambda pair: [_uct(True), _uct(True, 0x01)],
+       trig([('a sensor report of a unit whose group has no leader: no group contact made (1.4b: reads the missing '
+              'leader)', _uct(False), lambda r, o: returned(r) and r['regs']['eax'] == obj(3) and
+              not calls_to(r, 'UpdateContact') and not o['outcome'].startswith('return'))]),
+       'trigger: a leaderless group gets no group contact', pops={obj(2) + 0x800: 0, obj(2) + 0x810: 4})
