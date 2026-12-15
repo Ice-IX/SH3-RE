@@ -1,5 +1,6 @@
 r"""t7cases_fixa_gcd.py: emulator cases of fix_a's GC (EnvSim / SH3Controllers), GD (camera, Menu) and COL-29 entries
 (status/fixes.tsv), loaded by t7cases_fixa.py and run by run_t7_fixa.py (run_t7.py's method)."""
+import os
 import struct
 
 from t7emu import obj, fbytes, wint, written
@@ -854,4 +855,87 @@ CASES += [
      'trigger': lambda pair, f: _rs_msg_same(pair, f) + _assign_rows(_rs_msg, [(obj(2), 'a target'), (0, 'no target (unlinks)')])(pair, f),
      'fix_spec': 'trigger: m_TargetRef follows every 0xCE48E007 target (by design an extra Kernel call with the fixes '
                  'on: no Enabled=1 comparison)'},
+]
+
+
+# =========================================================================== CameraBehavior.act: CCommandForward::Message (GD-15)
+SWEEP = 'Sweep@FullHSweep@utl@@'
+
+
+def _cf(msg, cam=True, extra=None):
+    """CCommandForward::Message(msg, 5, 6): m_Camera's ref (+0x44 + 0x28) -> the slot obj(1) = the virtual camera
+    obj(2) (or 0)."""
+    ov = {obj(0) + 0x6c: P(obj(1)), obj(1): P(obj(2) if cam else 0)}
+    ov.update(extra or {})
+    return regs(ecx=obj(0)), args(msg, 5, 6), ov
+
+
+# 1.4b calls the Kernel imports sAutoPointer::Get and sVirtual::sVirtual / ~sVirtual (the sweeper), ours has
+# their inline bodies: while this case runs they are intrinsics doing what Kernel's do (Get: *ref; the sVirtual
+# constructor / destructor: nothing past the vtable), not recorded as calls, and the read comparison is off (the
+# IAT slots read by 1.4b only); restored by the trigger step.
+CF_INTR = {'imp:Kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ': bytes.fromhex('8B4128' '8B00' 'C3'),
+           'imp:Kernel.dll!??0sVirtual@@QAE@XZ': bytes.fromhex('8BC1' 'C3'),
+           'imp:Kernel.dll!??1sVirtual@@UAE@XZ': bytes.fromhex('C3')}
+
+
+def _cf_off(specs):
+    def run():
+        import emucheck
+        emucheck.INTRINSICS.update(CF_INTR)
+        emucheck.SILENT.update(CF_INTR)
+        emucheck.READS = False
+        return [_cf(*s) for s in specs]
+    return run
+
+
+def _cf_restore():
+    import emucheck
+    for k in CF_INTR:
+        emucheck.INTRINSICS.pop(k, None)
+        emucheck.SILENT.discard(k)
+    emucheck.READS = os.environ.get('EMUCHECK_READS', '1') != '0'
+
+
+def _cf_trig(pair, f):
+    try:
+        return _cf_trig2(pair, f)
+    finally:
+        _cf_restore()
+
+
+def _cf_trig2(pair, f):
+    depth = pair.mem_operands('?Message@CCommandForward@@UAEHHII@Z')[1]     # (the function-local static s_nDepth)
+    out = []
+    for d, msg, ret, desc in ((8, 0xCE48E010, 1, 'the 9th nested forward'), (8, 0xCE48E01E, 0, 'the 9th nested 0xCE48E01E'),
+                              (7, 0xCE48E010, 1, 'the 8th nested forward')):
+        rg, a, ov = _cf(msg)
+        pair.set_switches((), True)         # (Enabled=1, and the static preset in our image: run_new's steps)
+        buf = bytearray(pair.new.image_bytes)
+        buf[depth - pair.new.lo:depth - pair.new.lo + 4] = P(d)
+        pair.new.image_bytes = bytes(buf)
+        try:
+            rn = pair._emulate(pair.new, f[2], f[3], rg, a, 1, 0, ov)
+        finally:
+            pair.new.image_bytes = pair.base_new
+        swept = [c for c in rn['calls'] if any(SWEEP in n for n in c['callee'])]
+        want = 0 if d >= 8 else 1
+        out.append(('%s (depth %d): returns %d, %s' % (desc, d, ret, 'not forwarded' if not want else
+                                                      'forwarded, the depth back to 7 after'),
+                    returned(rn) and rn['regs']['eax'] == ret and len(swept) == want and
+                    (d >= 8 or written(rn, depth) in (None, P(7)))))
+    return out
+
+
+CASES += [
+    {'name': 'CCommandForward::Message', 'image': 'camerabehavior', 'ova': 0x10004130,
+     'sym': '?Message@CCommandForward@@UAEHHII@Z', 'ret': 'int', 'switches': [], 'fixes': ['GD-15'], 'entry': 'GD-15',
+     'own_zero_reads': True,
+     'off': _cf_off([(0xCE48E010,), (0xCE48E01E,), (0xCE48E010, False), (0x1234,)]),
+     'trigger': _cf_trig,
+     'partial': 'the cycle itself needs camera objects whose CommandForward controllers forward to each other '
+                '(Sweep is a Utils import, a stub here): the trigger presets the depth counter as the 9th nested call '
+                'finds it',
+     'fix_spec': 'trigger: at depth 8 the message is not forwarded (returns 1, 0 for 0xCE48E01E); below it is '
+                 'forwarded once and the depth restored'},
 ]
