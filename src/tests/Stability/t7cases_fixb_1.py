@@ -2909,3 +2909,36 @@ acase('CTorpedoNet::Serialize', 'sh3exe', 0x00410110, '?Serialize@CTorpedoNet@@U
              lambda r, o: returned(r) and _tnet_bounded(r) and not _tnet_bounded(o))]),
       'trigger: a received room configuration is bounded by the page\'s tables', module=MOD,
       own_reads=[(obj(0) + 0x24, obj(0) + 0xe4)])     # (ours re-reads the members to bound them; same values kept)
+
+
+# --------------------------------------------------------------------------- A3-G1-43: the aft tubes' career store
+FSO_K = 'imp:Kernel.dll!?FindSubObjectByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
+GI_AFTTUBES = obj(0x30) + 0x1d9db0      # CGameInfo::m_aftTubes[2] (m_foreResIntern follows)
+
+
+def _iroom(fore, aft):
+    """CPageTorpedo::InitRoom on obj(0) (no room yet: m_pTorpSys +0x848 0; m_slotType[39] +0x130: 3 everywhere):
+    FindSubObjectByID answers the torpedo system obj(4) (tubes +0xac obj(5), stride 0x38); g_subAmmoCfg[0] is the boat
+    (campaign 0 version 0) with fore / aft tubes and no reloads; game mode 0."""
+    cfg = bytearray(12 * 0xa5c)
+    for i in range(1, 12):
+        cfg[i * 0xa5c:i * 0xa5c + 8] = P(9) + P(9)
+    cfg[8:16] = P(fore) + P(aft)
+    ov = {obj(0) + 0x130: P(3) * 39, obj(0) + 0x848: P(0), obj(0x20) + 0xd8: P(obj(0x21)),
+          obj(0x21) + 0x7f8: P(obj(0x22)), obj(0x21) + 0x83c: P(obj(0x30)), obj(0x30) + 0x1d9d00: bytes(0x200),
+          obj(0x30) + 0x1fead8: P(0), obj(4): bytes(0x200), obj(5): bytes(0x200)}
+    ov[obj(4) + 0xac] = P(obj(5))
+    return regs(ecx=obj(0)), [0] * 12, ov, {FSO_K: obj(4)}, \
+        [G_PGAME + (P(obj(0x20)),), AMMOCFG + (bytes(cfg),), (0x005f603c, '?g_CampaignMode@@3HA', P(0)),
+         (0x005f6040, '?g_subVersion@@3HA', P(0)), (0x005fd914, '?g_gameMode@@3HA', P(0))]
+
+
+acase('CPageTorpedo::InitRoom', 'sh3exe', 0x0040c4b0, '?InitRoom@CPageTorpedo@@QAEXXZ', 'void', 'A3-G1-43',
+      lambda pair: (name_func(pair, 0x0040ac20, '?UpdateRoom@CPageTorpedo@@QAEXXZ'),
+                    name_func(pair, 0x0040c1e0, '?UpdateUpgrades@CPageTorpedo@@QAEXXZ'),
+                    [_iroom(0, 2), _iroom(3, 0), _iroom(0, 1)])[-1],
+      trig([('4 fore tubes and 1 aft tube: the aft tube\'s type goes to m_aftTubes[0] (1.4b: m_aftTubes[4], i.e. '
+             'm_foreResIntern[2])', _iroom(4, 1), lambda r, o: returned(r) and
+             written(r, GI_AFTTUBES, 4) == P(3) and written(r, GI_AFTTUBES + 16, 4) is None and
+             written(o, GI_AFTTUBES + 16, 4) == P(3) and written(o, GI_AFTTUBES, 4) is None)]),
+      'trigger: an aft tube\'s type is stored at its own index', module=MOD)
