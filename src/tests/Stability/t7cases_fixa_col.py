@@ -598,3 +598,28 @@ def _dmg_case(fn, ova):
 
 
 CASES += [_dmg_case('HasFloodIn', 0x10012b20), _dmg_case('HasDamageOn', 0x10012be0)]
+
+
+# =========================================================================== SH3Collisions: CZoneCollector::Report (COL-09)
+def _collect(shape, n):
+    """CZoneCollector::Report(zone): this obj(0) (m_pMesh +0x04 -> CZonesMesh obj(1): m_pSpheres +0x04, m_pBoxes
+    +0x08, both obj(2)), m_nBoxes +0x108, m_nSpheres +0x20C; the zone obj(2) + 0x100 (m_nShape +0x04)."""
+    this = obj(0)
+    z = obj(2) + 0x100
+    ov = {this + 4: P(obj(1)), this + 0x108: P(n), this + 0x20c: P(n), obj(1) + 4: P(obj(2)) + P(obj(2)),
+          z + 4: P(shape)}
+    return regs(ecx=this), args(z), ov
+
+
+CASES += [
+    {'name': 'CZoneCollector::Report', 'image': 'sh3collisions', 'ova': 0x1000f6f0,
+     'sym': '?Report@CZoneCollector@@UAEXPAVCZone@@@Z', 'ret': 'void', 'switches': [], 'fixes': ['COL-09'],
+     'entry': 'COL-09', 'off': a_normal([_collect(0, 0), _collect(1, 5), _collect(0, 63), _collect(1, 63), _collect(2, 3)]),
+     'trigger': trig([('a 65th sphere zone (64 stored): counted (65), not stored past m_nSphereIdx (1.4b writes '
+                       'm_nSpheres itself)', *_collect(0, 64), lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x20c) == 65 and
+                       not any(obj(0) + 0x10c + 0x100 <= a < obj(0) + 0x20c for a in rn['writes'])),
+                      ('a 65th box zone: counted, not stored past m_nBoxIdx (1.4b overwrites m_nBoxes)', *_collect(1, 64),
+                       lambda rn, ro: returned(rn) and wint(rn, obj(0) + 0x108) == 65 and
+                       not wrote_any(rn, obj(0) + 0x8 + 0x100, obj(0) + 0x108))]),
+     'fix_spec': 'trigger: past 64 zones of a kind the count still grows and nothing is stored past the array'},
+]
