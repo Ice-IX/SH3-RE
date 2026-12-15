@@ -1,0 +1,150 @@
+id	status	where	note
+FixCareerSummaryShips	open		SH3A-08, [Stability] default 1; SH3/Pages/PageCareerHist.cpp
+FixCareerFlotillaList	open		SH3A-09, [Stability] default 1; SH3/Pages/CareerUtils.cpp
+FixLateWarQuit	open		SH3A-10, [Stability] default 1; SH3/Pages/PageCampaign.cpp, SH3/Pages/PageFinal.cpp
+FixCalendarLeapDay	open		SH3A-11, [Stability] default 1; SH3/Pages/PageCareerMenu.cpp
+FixDepartureBaseLookup	open		SH3A-19, [Stability] default 1; SH3/Pages/CampaignUtils.cpp, SH3/Pages/CareerUtils.cpp
+FixRadarModelLookup	open		SH3A-21, [Stability] default 1; SH3/Pages/CampaignUtils.cpp
+FixCareerStartEntry	open		SH3A-22, [Stability] default 1; SH3/Pages/PageCareerMain.cpp
+FixPromotionMarks	open		SH3A-25, [Stability] default 1; SH3/Pages/CareerUtils.cpp, SH3/Pages/PageBarracks.cpp
+FixMenuBarDir	open		SH3A-33, [Stability] default 1; SH3/Game.cpp
+FixRefusedPortDays	open		SH3A-34, [Stability] default 0; SH3/Pages/CampaignUtils.cpp
+FixFlotillaBaseDocking	open		SH3A-35, [Stability] default 0; SH3/Pages/PageFinal.cpp
+FixDamageControlCasualties	open		SH3A-39, [Stability] default 0; SH3/Pages/PageBarracks.cpp
+FixWatchPlanFlakCheck	open		SH3A-41, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixSwapCrewCategory	open		SH3A-42, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixDismissToPool	open		SH3A-43, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixReturnOfficerFull	open		SH3A-44, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixBarracksDisplay	open		SH3A-48, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixWoundedToBunks	open		SH3A-52, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixOfficerDropCompartment	open		SH3A-53, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixMedalHitPoints	open		SH3A-54, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixFreeHiring	open		SH3A-55, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixPromotedOfficerPost	open		SH3A-56, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixMedalHighlight	open		SH3A-57, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixDuplicateItemRepair	open		SH3A-59, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixNetMissionLine	open		GB-12, [Stability] default 1; SH3/Pages/PageNetSession.cpp
+CareerReplayPlayback	open		SH3B-03, [Stability] default 0; SH3/Pages/PageReplay.cpp, SH3/Pages/PageSaveInGame.cpp
+DeleteWarningText	open		SH3B-10, [Stability] default 1; SH3/Pages/PageLoadCareer.cpp
+TowerListHighlight	open		SH3B-27, [Stability] default 1; SH3/Pages/PageUboat.cpp
+TowerDefaultGuns	open		SH3B-28, [Stability] default 1; SH3/Pages/PageUboat.cpp
+FlakPairRenownCheck	open		SH3B-29, [Stability] default 1; SH3/Pages/PageUboat.cpp
+EmblemRenownCheck	open		SH3B-30, [Stability] default 1; SH3/Pages/PageUboat.cpp
+SnorkelRefitTime	open		SH3B-32, [Stability] default 1; SH3/Pages/PageUboat.cpp
+BoatInfoVariant	open		SH3B-33, [Stability] default 1; SH3/Pages/PageUboat.cpp
+ExtraReservesCaption	open		SH3B-37, [Stability] default 1; SH3/Pages/PageTorpedo.cpp
+AutoEngageDefault	open		GA-01, [Stability] default 1; SH3/Pages/PageLayout.cpp
+PortTorpedoSwapRecord	open		GA-02, [Stability] default 1; SH3/Pages/PageTorpedo.cpp
+AftReloadDragSlot	open		GA-03, [Stability] default 1; SH3/Pages/PageTorpedo.cpp
+DamagedRoomTubeIcons	open		GA-04, [Stability] default 0; SH3/Pages/PageTorpedo.cpp
+PeriscopeNameLength	open		UI-34, [Stability] default 1; Menu/PeriscopeView.cpp
+MissionBoatPreselect	open		UI-39, [Stability] default 1; Menu/MapTools.cpp
+FixStarShellFlareCheck	open		SIM-07, [Stability] default 0; SH3Sim/AIFight.cpp
+FixAswWaitAndListen	open		SIM-08, [Stability] default 0; SH3Sim/AIShip.cpp
+FixSinglePointBuoyancy	open		SIM-14, [Stability] default 1; SH3Sim/Hydro.cpp
+FixNetMultiBarrelShots	open		SIM-101, [Stability] default 1; SH3Sim/Cannon.cpp
+FixDudEffectRepeat	open		SIM-113, [Stability] default 1; SH3Sim/Torpedo.cpp
+FixSavedCrewReports	open		SIM-208, [Stability] default 1; game/gameinfo.cpp
+FixDangerStateTest	open		SIM-209, [Stability] default 0; game/gameinfo.cpp
+FixLongOneLineText	open		SIM-221, [Stability] default 1; game/font.cpp
+FixMapZoomSort	open		SIM-226, [Stability] default 1; game/TerrainMaps.cpp
+FixMpGeneratorScriptedLayer	open		MIS-17, [Stability] default 1; Mission/MissionGenerator.cpp
+FixMissionTimeTrigger	open		MIS-18, [Stability] default 0; Mission/MisEvTrigObj.cpp
+FixRadioFileLastLine	open		MIS-21, [Stability] default 1; Mission/CampaignRadioMessages.cpp
+FixTrafficSkipAfterRemoval	open		MIS-28, [Stability] default 0; MissionEngine/MissionEngine.cpp
+FixRadioQueueSkip	open		MIS-31, [Stability] default 0; Mission/CampaignRadioMessages.cpp
+FixMpGeneratorServiceDates	open		MIS-38, [Stability] default 1; Mission/MissionGenerator.cpp
+FixGunCrewFriendlyTargets	open		MIS-61, [Stability] default 1; Mission/CrewAI.cpp
+FixGunLockKeepsType	open		MIS-62, [Stability] default 1; Mission/MisTargeting.cpp
+FixCameraCycleSensorOnly	open		MIS-63, [Stability] default 0; Mission/MisTargeting.cpp
+FixTdcEmptyTubeSpeed	open		MIS-72, [Stability] default 1; Mission/MisTDC.cpp
+FixShallowWaterLookAhead	open		MIS-73, [Stability] default 1; Mission/MisTargeting.cpp
+FixCollisionCrewReaction	open		COL-13, [Stability] default 0; SH3Collisions/ShipDamageState.cpp
+FixAnyCompartmentFlooding	open		COL-14, [Stability] default 1; SH3Collisions/ShipDamageState.cpp
+FixZoneLinkRelink	open		COL-23, [Stability] default 0; SH3Collisions/DamageEffects.cpp
+FixSensorStationCount	open		COL-60, [Stability] default 1; SH3Controllers/SensorData.cpp
+FixAnimationEndDetection	open		COL-83, [Stability] default 1; anim/Anim.cpp
+FixLookoutSweepSpeed	open		COL-85, [Stability] default 1; SH3Controllers/WatchMan.cpp
+FixSubMarkerHeight	open		COL-89, [Stability] default 0; SH3Controllers/UnitMark.cpp
+FixInteriorTextureEffects	open		COL-91, [Stability] default 0; EffectManagers/InteriorEffectsManager.cpp
+FixIndicatorLamps	open		COL-93, [Stability] default 1; SH3Controllers/SelfColor.cpp
+FixGlobalWindOnEffects	open		GC-02, [Stability] default 1; EnvSim/GlobalWind.cpp
+FixSpraySpeedRamp	open		GC-04, [Stability] default 1; EnvSim/GeneratorControl.cpp
+FixSunDeclination	open		GC-06, [Stability] default 1; EnvSim/SEnvMgr.cpp
+FixEnvDateAfterLoad	open		GC-16, [Stability] default 1; EnvSim/SEnvMgr.cpp
+FixSensorDivisions	open		MP-25, [Stability] default 1; Sensors/Sensors.cpp
+FixSensorArcWrap	open		MP-26, [Stability] default 1; Sensors/Sensors.cpp
+IniParserFix	test	src/tests/FileManager/test_fm_inifile_parser.cpp	FileManager's parser, both settings and Enabled=0 (FileManager --stability); the name lookups in SimData / SH3ZonesProps / SH3Commands not tested
+FixCareerStatusText	open		CAREER-STATUS, [Stability] default 1; game/gameinfo.cpp
+FixInteriorSwayInit	open		GD-08, [Stability] default 0; camera/CameraBehavior/ShocksCollision.cpp
+FixAxisRotationReset	open		GD-12, [Stability] default 1; camera/CameraBehavior/AxisRotation.cpp
+ClampCameraZoom	open		GD-13, [Stability] default 1; camera/CameraBehavior/CameraParams.cpp
+FixCrewHoverZoom	open		GD-13, [Stability] default 1; Menu/UnitPicker.cpp
+FixGridSquareNumbers	open		GD-20, [Stability] default 1; Menu/MapGrid.cpp
+FixSinkingShipHydrophone	open		GE-07, [Stability] default 1; SH3Sound/SdShipCtl.cpp
+FixSonarPingRanking	open		GE-08, [Stability] default 1; SH3Sound/SdDetect.cpp
+FixDegenerateCollisionFaces	open		GE-16, [Stability] default 0; Utils/Geometry.cpp
+FixOrbitCameraCentre	open		GE-17, [Stability] default 1; Utils/Geometry.cpp
+FixCollisionBoxRotation	open		GE-18, [Stability] default 1; Utils/Geometry.cpp
+FixDeviceResetRetry	open		KRN-70, [Stability] default 0; Kernel/OTLENG_dx.CPP, SH3/Main.cpp
+FixAllFlagModels	open		COL-75, [Stability] default 1; SH3Controllers/Flag.cpp
+FixWaterCrossingDepth	open		COL-77, [Stability] default 1; SH3Controllers/WaterInteraction.cpp
+FixReflectionClipRestore	open		COL-78, [Stability] default 0; SH3Controllers/WaterReflection.cpp
+FixExtAnimEmptyRange	open		COL-96, [Stability] default 1; anim/ExtAnim.cpp
+FixMessageQueueOverflow	open		SIM-207, [Stability] default 1; game/gameinfo.cpp
+FixMediaKeyMouseLook	open		SH3A-31, [Stability] default 1; SH3/input.cpp
+FixPoolListBounds	open		SH3A-47, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixKernelControllers	open		K-Controllers, [Stability] default 1; Kernel/Kernel.cpp, Kernel/OTLENG_dx.CPP
+FixSearchlightFalloff	open		COL-95, [Stability] default 1; SH3Controllers/SearchLightEffect.cpp
+FixLookoutDeadAhead	open		COL-86, [Stability] default 1; SH3Controllers/WatchMan.cpp
+FixStateMachineVarBetween	open		KRN-30, [Stability] default 1; Utils/VarSet.cpp
+FixLargeMessages	test	src/tests/Stability/test_msgnet_save.cpp	on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
+FixSaveWindowMessages	test	src/tests/Stability/test_msgnet_save.cpp	on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
+FixSaveExitFlag	open		A3-G1-01, [Stability] default 1; SH3/Pages/PageFinal.cpp, SH3/Pages/PageSaveInGame.cpp
+FixWarOverCareerInfo	open		A3-G1-02, [Stability] default 1; SH3/Pages/PageLoadCareer.cpp
+FixNewCareerCancel	open		A3-G1-03, [Stability] default 1; game/gameinfo.cpp, SH3/Pages/PageCareerNew.cpp
+FixStartYearBoatType	open		A3-G1-04, [Stability] default 1; SH3/Pages/PageCareerMain.cpp
+FixPatrolReportRank	open		A3-G1-05, [Stability] default 1; SH3/Pages/PagePatrolHist.cpp
+FixRealismEscape	open		A3-G1-08, [Stability] default 1; SH3/Pages/PageGameplaySettings.cpp
+FixFlotillaLastDay	open		A3-G1-09, [Stability] default 1; SH3/Pages/CareerUtils.cpp
+FixFastSecondClick	open		A3-G1-10, [Stability] default 0; SH3/input.cpp
+FixOneFrameClick	open		A3-G1-11, [Stability] default 1; SH3/input.cpp
+FixWoundedCounter	open		A3-G1-15, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixRestMarkMorale	open		A3-G1-16, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixTorpedoHitMorale	open		A3-G1-17, [Stability] default 1; game/gameinfo.cpp
+FixAftRoomCasualties	open		A3-G1-21, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixDiveOfficerPost	open		A3-G1-22, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixHireOfficerPost	open		A3-G1-23, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixWoundedBadge	open		A3-G1-27, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixBridgeDoubleClick	open		A3-G1-29, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixCrewSwapCompartment	open		A3-G1-31, [Stability] default 1; SH3/Pages/PageBarracks.cpp
+FixCoatingDisplay	open		A3-G1-35, [Stability] default 1; SH3/Pages/PageUboat.cpp
+FixTorpedoStockReroll	open		A3-G1-36, [Stability] default 0; SH3/Pages/PageUboat.cpp
+FixTorpedoStockLines	open		A3-G1-37, [Stability] default 1; SH3/Pages/PageUboat.cpp
+KeepPrePatrolPurchases	open		A3-G1-38, [Stability] default 1; SH3/Pages/PageUboat.cpp
+FixPortTorpedoLoadout	open		A3-G1-39, [Stability] default 0; game/gameinfo.cpp, SH3/Pages/PageTorpedo.cpp
+FixPortDropSelection	open		A3-G1-40, [Stability] default 1; SH3/Pages/PageTorpedo.cpp
+FixSnorkelPicture	open		A3-G1-42, [Stability] default 0; SH3/Pages/PageUboat.cpp
+FixHudClockDate	open		A3-G1-46, [Stability] default 0; SH3/Pages/PageLayout.cpp
+FixMedalExperienceSum	open		A3-G2-03, [Stability] default 0; game/gameinfo.cpp
+FixPlayerRankEvolution	open		A3-G2-04, [Stability] default 1; game/gameinfo.cpp
+FixMineDepthBand	open		A3-G2-05, [Stability] default 0; game/MineFields.cpp
+FixContactAspectStern	open		A3-G2-06, [Stability] default 1; Menu/RadioReports.cpp
+FixMpGeneratorShallowTest	open		A3-G2-09, [Stability] default 1; Mission/MissionGenerator.cpp
+FixCrewReportTimeout	open		A3-G2-12, [Stability] default 1; game/gameinfo.cpp
+FixSaveKeepsCourse	open		A3-G2-13, [Stability] default 1; Menu/MapTools.cpp
+FixScopeTargetPointer	open		A3-G2-14, [Stability] default 1; Menu/PeriscopeView.cpp
+FixMapGridDarkLines	open		A3-G2-15, [Stability] default 1; Menu/NavMap.cpp
+FixContactRangeNoise	open		A3-G2-16, [Stability] default 0; Mission/MisContacts.cpp
+FixProfileScanKeepsRank	open		A3-G2-18, [Stability] default 1; game/gameinfo.cpp
+FixCrashDiveAlarm	open		A3-G2-21, [Stability] default 1; sh3commands/InOutCmd/SoundCmd.cpp
+FixToolTipFadeIn	open		A3-G2-22, [Stability] default 1; menubase/menucontrols.cpp
+FixMapKeyScrollSpeed	open		A3-G2-23, [Stability] default 1; Menu/NavMap.cpp
+FixCrewSoundVariant6	open		A3-G2-25, [Stability] default 1; Menu/SoundSM.cpp
+FixZonesForceMultiplier	open		A3-COL-02, [Stability] default 0; SH3Collisions/SH3ZonesProps.cpp
+FixAIAfterLoad	open		AI-01, [Stability] default 1; Mission/MisUnits.cpp, SH3Sim/AIShip.cpp
+FixSunkShipsReturn	open		AI-02, [Stability] default 1; Mission/CampaignRadioMessages.cpp, Mission/MisUnits.cpp
+FixSaveLastAttacker	test	src/tests/Stability/test_last_attacker.cpp	on: the 0x7E entry written and read back; off: test_last_attacker_off.cpp (nothing written)
+FixFoggyStormsMonthWrap	open		COL-29, [Stiebler] default 1; CommunityPatches
+FixFoggyStormsRainTime	open		COL-29, [Stiebler] default 0; CommunityPatches
+FixSpeechVoicePrefix	open		KRN-61, [Stiebler] default 1; CommunityPatches

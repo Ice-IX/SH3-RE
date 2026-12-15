@@ -1,0 +1,690 @@
+id	status	where	note
+COL-01	open		SH3Collisions/ColisionableObject.cpp:924,1075,1085,1093 (+ SH3ZonesCtrl.cpp:729 FindNearest) case 0x50: no body -> message skipped (true); no zones -> the no-zo
+COL-02	open		(extra) SH3Collisions/SH3ColManager.cpp:1121 Explode's area loop tests obj->geometry before reading its radius
+COL-03	open		SH3Collisions/Explossive.cpp:196 deferred RemoveChild(obj, true, true); m_pOwner (existing TRuntime member, only used by Explode's FindCtl) cleared as the "spen
+COL-04	open		SH3Collisions/DamageMessages.cpp:222 read mode: records with a negative start or an index >= GetZoneCount() are read into a scratch int (stream stays in step; s
+COL-05	open		SH3Collisions/DamageEffects.cpp:856 for n >= 256 with (n & 0xFF) < 128 the state buffer gets 128 states (Flood's writes up to byte 383 stay inside); m_nStates (
+COL-06	open		SH3Collisions/DamageMessages.cpp:150 read mode: a received count larger than the allocated one keeps the local m_nStates and reads the surplus states into a scr
+COL-07	open		SH3Collisions/DamageEffects.cpp:539,705 + DamageMessages.cpp:197 the start-up test (zones controller present and g_pZonesProps) is done inline before Action(0);
+COL-08	open		SH3Collisions/SH3CollisionEffects.cpp OnCollision / CheckZone and UpdateZones' linking return early without g_pZonesProps; a zone type < 0 is "no type" at every
+COL-09	open		SH3Collisions/SH3ZonesCtrl.cpp:542,545,641-651 the collector counts always but stores 64 per kind; Load's text: name %.100s, loops clamped to 64, a number is ap
+COL-10	open		SH3Collisions/SH3ZonesCtrl.cpp:145 the bad box is reported as &m_pBoxes[i]
+COL-11	open		SH3Collisions/SH3ZonesProps.cpp:430,436 FloodingTime 0 / HitPoints 0 give FLT_MAX instead of inf. kind3a 2026-11-30: the Father < -1 clamp is removed (:476): 1.
+COL-12	open		SH3Collisions/ShipDamageState.cpp:278-286 (new ~CShipDamageState, m_pRegistry) + ColisionableObject.h/.cpp (live-registry set ColTrackHitListeners / ColHitListe
+COL-15	open		SH3Collisions/ShipDamageState.cpp:266,289 HasFloodIn/HasDamageOn return false (with the existing trace text) for an unknown compartment (id -1)
+COL-16	open		SH3Collisions/ColisionableObject.cpp:829 CHitListeners::OnHit iterates a copy of the vector
+COL-17	reason		FIX_STATUS: "not a bug": no fix in the code to test
+COL-18	open		SH3Collisions/StaticObject.cpp:316,350 the overflow test (same log line, goto done) runs before each cell's writes; a cell size <= 0 leaves the grid empty (all
+COL-19	open		SH3Collisions/Explossive.cpp:148,195 push skipped without a parent; RemoveObject only when the static object's grid exists
+COL-20	open		partly fixed; SH3Collisions/RestrictMovement.cpp:121,124,165,173,181. kind3a 2026-11-30: the stepping loop is skipped only for !(step > 0) and stops when the stored float s +
+COL-21	open		SH3Collisions/SinkingEffects.cpp:160 no debris spawn when the walk ran off the list (d == NULL)
+COL-22	open		SH3Collisions/SH3ColManager.cpp:1038 the terrain branch clears s_RayHit.m_pHit
+COL-25	open		EnvSim/VisualDamage.cpp:123,146,182 OnHit returns false before the first Action (no decal) or without target geometry. kind3a 2026-11-30: the mesh arrays are te
+COL-26	open		partly fixed; EnvSim/VisualDamage.cpp:186 no new decal once the decal object has 256 materials or its vertices + texcoord offset would pass 65536 (limits and the three Random
+COL-27	open		EnvSim/SEnvMgr.cpp:2549-2550,2657-2679 client branch: m_pRain/m_pClouds tested (also the time-scale lines), received cloud indices clamped 0..2, fog indices 0..
+COL-28	open		EnvSim/SEnvMgr.cpp:1994-2081 the three message constructors set m_pMgr = 0 (with the fixes on), OnReceive returns true at once without a manager; GetMultiplayer
+COL-30	open		EnvSim/Rain.cpp:195,239,259 Action's drop loop runs i < m_nDrops && i < RAIN_MAXDROPS, BeforeRender draws at most RAIN_MAXDROPS. kind3a 2026-11-30: m_nDrops its
+COL-50	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+COL-51	open		SH3Controllers/BirdCtrl.cpp:70,354 the origin shift skips NULL birds; the constructor zeroes m_pBirdObj[]
+COL-52	open		SH3Controllers/BirdCtrl.cpp:366 the copy ctor sets m_bInit = false, zeroes the bird/sound/unit pointers and the mode fields, and sets m_Tr's rotation as the mai
+COL-53	open		SH3Controllers/BirdCtrl.cpp:168,266,292,401 Action returns (flock inactive) without g_pBirdRoot or a player unit; FindBirdGroup returns not-found without the gr
+COL-54	open		anim/Anim.cpp:205 *playing = a && a->m_pNodes
+COL-55	open		anim/Anim.cpp:122,123 type 5/6 records on a node without geometry are skipped (continue), as unknown types
+COL-56	open		EffectManagers/InteriorEffectsManager.cpp:148,151 s_pPlaying is assigned only after the parent test
+COL-58	open		EffectManagers/InteriorEffectsManager.cpp:109,116 category < 1 rejected (same warning); NULL objects skipped; at most MAX_INTERIOR_EFFECTS collected
+COL-59	open		Particles/FastParticleGenerator.cpp:535 a description with MaxParticles <= 0 emits nothing (no expiry/spawn on index -1)
+COL-61	open		SH3Controllers/SensorData.cpp:442 the copy ctor copies m_nSensorType (note: if stock interiors clone stations, the keep/remove decision becomes deterministic in
+COL-62	open		SH3Controllers/SensorData.cpp:22,268,357 SweepPeriod <= 0 (or NaN) gives step 0 in Rotate and no RotateToTarget sweep; WrapAngle folds /r/ > 720 (and inf/NaN ->
+COL-63	open		SH3Controllers/RadarView.cpp:201 copy ctor: m_nRangeSteps copied, m_nProfile/m_pProfile zeroed
+COL-64	open		SH3Controllers/RadarView.cpp:220 + RadarView.h:60,74 Update returns (contacts cleared) without ranges/profile; NextRange does nothing without ranges; InRange re
+COL-65	open		SH3Controllers/RadarView.cpp:153 AddContact increments only while < 10
+COL-66	open		Particles/ParticleGenerator.cpp:497,503 the report sprintfs use %.150s / %.16s; the object loop reports its own description (m_pObjectParticles[i]) (each statem
+COL-68	open		Particles/FastParticleGenerator.cpp:630,738,741,872 + ParticleGenerator.cpp:419,488,491 a NULL m_pOwner counts as "not hidden"; a parentless generator ends thro
+COL-69	open		Particles/ParticleGenerator.cpp:321,324 x clamped to [0, 2^22] before FtoB (count >= 5 then, or MaxParticles); a failed pool allocation gets a one-element pool
+COL-70	open		fixed (2026-11-28 COL-70b: CArrayProp also stops at an element size past the array, GWX/OneAlex particles.dat Oil_spot; COL-70c: the list count keeps that last element, as the original); property/property.cpp:157,269,274,307 CProperty::Load tests n > size - 4 (no wrap); CArrayProp passes min(record size, bytes left); CAllocListProp's count stops
+COL-71	open		property/property.cpp:394 CStrProp::LoadValue: an empty value stores "" (if m_nSize) and returns
+COL-72	open		partly fixed; property/property.cpp:666 an unterminated name in the copied reference block is cut at the block's last byte. Not done: the leak of never-resolved binds (CInsta
+COL-73	open		SH3Controllers/MeshAnimation.cpp:13,58 Action returns before the private copy when the source lacks faces/vertices/normals; ComputeNormals returns without norma
+COL-74	open		SH3Controllers/Caustics.cpp:44,45,47 the class ctor keeps m_pData NULL (caustics off) for a file < 18 bytes, a failed read, no image, or an image that is not 8-
+COL-75	open		(A part) SH3Controllers/Flag.cpp:119,120 the root flag geometry is registered whenever g_pFlagGeom is NULL (outside the draw-list block); the shared step needs
+COL-76	open		SH3Controllers/FadeObject.cpp:46 a parentless object is deleted through the deferred flags (_unk_0xae /= 0x18), not inside its own RCL loop
+COL-77	open		(A part) SH3Controllers/WaterInteraction.cpp:38,57,60 return without a parent; no clone work when Clone() returns NULL; without a kind-9 ancestor the clone goes
+COL-78	open		(A part) SH3Controllers/WaterReflection.cpp:69,71 the frustum walk stops at NULL and "no sector" counts as visible. The stage-2 texture part is B (not touched)
+COL-79	open		(SH3Controllers part) AimCannon.cpp:41 (no parent / barrel controller), GenControl.cpp:91 (GenHeightControl: no parent->parent), CityLights.cpp:42,46 (no owner
+COL-80	open		EffectManagers/InteriorSMProxy.cpp:88 CompName: bounded copy (StabCopy, 63 chars), NULL args -> "" (never reached: every caller tests args first)
+COL-81	open		SH3Controllers/Label.cpp:86 the new LabelEntry is named after m_szLabel (EngAlloc'd copy, freed by ~sRuntimeInstance), so the cache is found (the only caller pa
+COL-82	open		SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_'
+COL-84	open		anim/Anim.cpp:292 SetSpeed's "all" form tests animName
+COL-86	reason		FIX_STATUS: "moved to category B": no fix in the code to test
+COL-87	open		SH3Controllers/GenControl.h (m_bRangeSet/m_fRange/m_pSavedGen[6], ResetStab in both ctors), GenControl.cpp GenSpeedControl::Action (StabOn branch): Max keeps it
+COL-88	open		(FollowParent, UnitMark parts) SH3Controllers/FollowParent.h/.cpp (m_fRad[3]: radians go there, Default keeps degrees; STAB_SEL picks m_fDefault+3 with the fixe
+COL-90	open		partly fixed; SH3Controllers/FadeObject.cpp:40,60 the fade ends when the left time is not > 0 (Time <= 0, or exactly 0); no 0/0 factor. Not done: the +0xB1 bit-0 save/restore
+COL-92	open		SH3Controllers/ShellCounter.cpp:57 a shell that did not increment the counter clears m_nUnitId (an existing member read only by the destructor's decrement test)
+COL-94	open		BezierWaypoint/BezierWaypoint.cpp:147,177 SetLink/ClearLink clear m_pNext and m_bComputed (the next UpdateBezier resolves the new link). The sAutoPointer option
+COL-95	reason		FIX_STATUS: "moved to category B": no fix in the code to test
+COL-96	open		(A part) anim/ExtAnim.cpp:268,313 NULL AnimList entries / names (P7); the ExtAnimLink links now hold an sAutoPointer to their controller and skip dead ones (B5)
+COL-97	open		anim/Anim.cpp:35,85 Load: a block < 5 bytes or without a terminated name gets an empty name (inline scan, no memchr import); Play's record walk ends at a record
+COL-98	open		Particles/FastParticleGenerator.cpp:860 c[44][4] zeroed before it is filled
+COL-99	open		SH3Controllers/Dial.cpp:55,112,132 Setup returns false (dial inactive) for a Type outside 0..63 (the table is CGuiDials::m_values[64], Menu/Gui/GuiDials.h:15);
+COL-100	open		BezierWaypoint/BezierWaypoint.cpp:113,126,127,132,276,278,295 zero offset: no Normalize (zero tangent); no parent: identity rotation; Load returns 0 for a block
+GA-05	open		(part 1) PageTorpedo.cpp FormatReloadTime / SetSlotText: row texts cut to the 50-byte row (formatted in a local first). (part 2, premod-kind4, 2026-11-30) rows
+GA-06	open		PageTorpedo.cpp Action skips the room update while m_848 is NULL; (premod-kind4, 2026-11-30) the m_8c4 == 12 part: no g_subAmmoCfg entry matches (1.4b 0x40dee6
+GA-07	open		PageTorpedo.cpp:2028 CTorpedoNet::Serialize: slot types outside -1..13 -> -1 (empty, as the academy reset), the eight counts clamped to the page tables (m_c4 12
+GA-08	open		PageRecognitionManual.cpp:487 LastUnit mode 0 returns -1 when entry 0 is not a warship (no m_items[-1])
+GA-09	open		Mission/MisContacts.cpp:683 + SH3/Pages/PageLayout.cpp (OpenCrewMenu / CloseCrewMenu) new global g_stabCrewPromptContact (defined in MisContacts.cpp) set when t
+GA-10	open		SH3/Pages/PageNetSync.cpp:44 Refresh: STAB_DO(m_id.SetNil()) after ReleaseID (SetNil is the in-class noinline body sh3.exe already has)
+GA-11	open		PageNetSync.cpp:231,241 IsOutOfRangeA / B return "in range" without g_pOwnContact (or its m_114)
+GA-12	open		PageNetGameSettings.cpp:72,123,134 the mission path is built only when it fits path[] (UpdateMission keeps the old text; OK shows the start-error box); m_45 ter
+GA-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+GA-14	open		SH3/Pages/MenuUtils.cpp:649 GetCompassName: for heading < -1e7 the loop's own result is computed with fmod (a NaN result, i.e. -inf, gives 0) before the while (
+GA-15	open		(part) PageNetSync.cpp:54,123 m_view tested (DrawLines, SaveScrollOrigin)
+GA-16	open		PageTorpedo.cpp:1987 Refresh clears m_6f4 after the drop message (the drop handler breaks before clearing it)
+GA-17	open		SH3/Pages/PageInterior.cpp:98 OnClose: STAB_DO(m_screen = 0; m_screenTex = 0; m_screenObj = 0) (no Release; OnClose is only called by the mission-end loop at Ga
+GB-01	open		PageNetSession.cpp:673 type 2 boat name read into a 256-byte local and cut to the 16-byte m_10
+GB-02	open		PageNetLobby.cpp:281-282 FormatRow clamps m_198 (0..3) and m_gameType (0..1) before the table lookups
+GB-03	open		(option bytes) Game.cpp:2249 CNetSettings::Serialize clamps m_40[0] to 0..3 and m_40[1] / m_40[4] to 0..1 (UpdateInfo tables, LoadDefaultSettings' s_szDifficult
+GB-04	open		PageNetSession.cpp:525,699,799 SendSettings/boat-list/Action return when GetLocalPlayer() is NULL
+GB-05	open		PageNetResults.cpp:98,100,128, PageNetClassament.cpp:73,100 Compare/FormatRow: NULL state or player -> "?" row / NULL sorts first
+GB-06	open		PageNetResults.cpp:168, PageNetClassament.cpp:140 Fill clears m_rows with m_entries, so ResetAlpha's Sort runs on no stale row pointers (Rebuild refills and app
+GB-07	open		SH3/Pages/PageNetSession.cpp Action (~843), StartGame (~489, ~503), ResetAlpha (~633), ctor; PageNetSession.h new member `bool m_startFailed` (+0xb42, inside th
+GB-08	open		game/gameinfo.cpp:4716 SetCrewConfig: STAB_RET((unsigned)g_CampaignMode > 3) before the switch (no default label inside a STAB_DO: a case label in the if-block
+GB-09	open		PageNetLobby.cpp:175 Action returns after Open(m_escPage) when there is no state
+GB-10	open		PageAttackMap.cpp:51,136,210, PageNavigationMap.cpp:58,124,242 ResetAlpha / Message / Action do nothing with the map when GetMapView returned NULL (the attack m
+GB-11	reason		FIX_STATUS: "not fixed": no fix in the code to test
+GB-13	open		partly fixed; (NOT done: the GetStatus() == 2 test after the -1101 retry) PageNetMain.cpp:136,142,150 a failed Ubi.com connect sets m_shutdown again (Back then shuts the sess
+GB-14	open		/ GB-15 PageNetFinal.cpp:72,84,86 (master tested as below; item 0x54000001 tested), PageIngameOptions.cpp:63,64,82 (master; the two check boxes) (stabcc IDENTIC
+GB-15	open		PageSettingsMenu.cpp:24,26,28,41,46,51,54,79,90; PageSettings.cpp:49,67,74-76; PageNetLogin.cpp:21-22; PageNetSessionSettings.cpp:59,87; PageRadioMessages.cpp:1
+GB-16	open		PageNetLobby.cpp:212 join looks the selected session up by key among the state's live sessions
+GB-17	open		PageUZO.cpp:43,62 g_pSubWeapon tested in ResetAlpha; Action re-reads the selection's wetness pointer every frame BEFORE the read (:62, corrected 2026-11-30: no
+GB-18	open		PageHelp.cpp:202 LoadHelp ends with ShowSection(0) so the text item never keeps a freed section (ResetAlpha shows section 0 anyway)
+GC-03	open		SH3Controllers/RayTracedHalo.cpp:35 + RayTracedHalo.h:24 the ctor zeroes m_pLight/m_n50; the copy ctor zeroes m_pLight/m_n48/m_b4C/m_n50 and copies m_pSea. HEAD
+GC-05	open		EnvSim/GeneratorControl.cpp:231 FastGenSpeedControl counts i for a stopped fast generator too (identical when all share the same stopped state); include: commen
+GC-07	open		EnvSim/SEnvMgr.cpp:1410,1480,1571,1572,1615-1635 UpdateSun returns false for a geometry-less "Sun"; UpdateMoonPhase needs a geometry with >= 4 texcoords; Update
+GC-08	open		EnvSim/SEnvMgr.cpp:1382 UpdateTime's catch-up loop: the sum is stored as a float (as 1.4b stores and reloads it); when it does not grow (UpdateTime <= 0, or pos
+GC-09	open		EnvSim/SEnvMgr.cpp:1177,1181,1193,1195 FindSkyTextures/FindSkyEntries: hi clamped to 12 (lo <= hi follows), t = 0 for a zero denominator
+GC-10	open		EnvSim/Sky.cpp:143 BeforeRender returns false (sky not drawn by that camera) for a missing texture or one narrower than 128 px / zero height
+GC-11	open		EnvSim/EnvColors.cpp:120,146,169,182 GetFloat/GetColor return 0 with no weather types; GetFloatAt/GetColorAt return 0 for a type without colours (include: comme
+GC-12	open		EnvSim copy constructors moved out of line (headers now only declare them) and, with the fixes on, copy the properties and reset the runtime members; the origin
+GC-13	open		SH3Controllers/ShiftTexture.h:22 the copy ctor copies m_nTexUnit. HEADER EDIT (ShiftTexture.h is included only by ShiftTexture.cpp, which includes Stability.h f
+GC-14	reason		FIX_STATUS: "not a bug": no fix in the code to test
+GD-01	open		camera/CameraBehavior/FollowPath.cpp:44 ~CFollowPath also removes CameraTarget# from its parent (RemoveChild later+del: deferred to the parent's Action, drops t
+GD-02	open		camera/CameraBehavior/FollowPath.cpp:143-144 the CFollowPathMsgMonitor is created only when the target object has none yet
+GD-04	open		camera/CameraBehavior/FollowPath.cpp:184,195 a tangent length of 0 or NaN is replaced by 1e-6 in the step. kind3a 2026-11-30: no longer max(len, 1e-6): any othe
+GD-05	open		camera/CameraBehavior/ReportCamera.h:35 copy constructor initialises every member (own sMaterial(0xFE,...) like CReportMaterial, EngAlloc copy of EscapeEventNam
+GD-06	open		camera/CameraBehavior/ReportCamera.cpp:99 NULL EscapeEventName not strcmp'd
+GD-07	open		camera/CameraBehavior/FollowPathMonitor.cpp:22,34,104 + FollowPathMonitor.h m_FPRef: Message stores the sender's CFollowPath in an sAutoPointer; Freeze / GoNow
+GD-09	open		camera/CameraBehavior/ShocksCollision.cpp / .h: lifetime through the engine's sAutoPointer (Kernel Runtime.cpp:459-482). A target's ~sRefTarget clears the point
+GD-10	open		camera/CameraBehavior/Spherical.cpp:84 guard is `!obj->parent` (no NULL->geometry read; a parent without geometry still runs, as today)
+GD-11	open		camera/CameraBehavior/AxisRotation.cpp:185,276 Axe clamped to 0..2 (m_nAxe is unsigned: `> 2`) in Action and Reset
+GD-14	open		camera/CameraBehavior/Optical.cpp:159 E01F: a zoom <= 0 / NaN becomes 1.0 (no [Min,Max] clamp and no m_bActive test: both could change stock views)
+GD-15	open		camera/CameraBehavior/CommandForward.cpp:73 recursion depth limit 8 (function-local static in the STAB build only; DLL)
+GD-16	open		partly fixed; camera/CameraBehavior/FreeMove.cpp:98 reference object without geometry: height term 0 (m_pRef lifetime part SKIPPED: needs a new member)
+GD-17	open		Menu/NavMap.cpp:1040 DrawGrid returns for range < 1 (or NaN); :1492 PixPerUnit <= 0 -> 1; :1517 a zoom level whose atol is < 1 -> 1 (instead of skipping the ent
+GD-18	open		Menu/NavMap.cpp:2027 n clamped to 6 once, before the fan and the later reads
+GD-19	open		Menu/NavMap.cpp:949 (DrawSymbol: no highlight without material 5), :995 (DrawMarker), :1014 (DrawScale), :1666 (AddMask), :1680 (DrawRuler): material and textur
+GD-20	open		(A part) Menu/MapGrid.cpp: the grid-number text buffers of every AppendSub_* are 16 bytes (were 5 or 8; unconditional); the table reads are clamped under the ca
+GD-21	open		partly fixed; movietex/movietex.cpp:200 the Bink frame buffer is allocated W*H*8 (the texture is at most W x 2H), so the full-texture upload no longer reads past it. NOT done
+GD-24	open		camera/CameraBehavior/Springs.cpp:154,172 / Springs.h:46: CRotSpring has a new sAutoPointer m_TargetRef. It is assigned with every 0xCE48E007, and an Assign of
+GD-25	reason		FIX_STATUS: "not a bug": no fix in the code to test
+GE-01	open		Kernel/OTLENG_dx.CPP:1438 light pushed only while nLights < 20
+GE-03	open		Sound/SdPlaylist.cpp:191,228 Enable tests m_ppSounds; Select(-2) wraps with + n. Include block (5 lines) placed BEFORE the `#line 25` directive (+4 physical lin
+GE-04	open		Sound/SSource.cpp:650 SH3.sdl record longer than buf[16000]: the load ends there (no stack overflow)
+GE-05	open		Sound/SSource.cpp:228 SoundSourceCtl::Create: the WaveName append is cut to fit the 256-byte path (StabCopy). A cut name fails to open, as a missing file does.
+GE-06	open		Sound/SSource.cpp:738 (and :719, A2-CPK-05) with no sound device (!g_bSoundOK) a failed creation marks the controller created (m_b2EC): no DirectSound retry / l
+GE-11	open		SH3Sound/SdMenu.cpp:65 a NULL CreateSoundSource result is skipped (slot stays NULL)
+GE-12	open		SH3Sound/SdAirplane.cpp:43,54 Clamp maps NaN to lo. kind3a 2026-11-30: Map's early return for a zero segment width is removed: it divides as 1.4b (+-inf, clampe
+GE-13	open		SH3Sound/SdAmbient.cpp:263 local rain test only with a player unit (owner+0x7F8)
+GE-15	open		Sound/Mp3Stream.cpp:48,60 Fill clamps m_nPos to m_nLen; Sync refills / ends (1) when fewer than 4 valid bytes are left before the first read
+GE-20	open		Kernel/OTLENG_dx.CPP:2916-2917,3011-3012 a NULL error buffer gives "D3DXAssembleShader failed"
+GE-21	open		Kernel/OTLENG_dx.CPP:2499,2583 OptimizeIndices skipped for a batch of more than 65535 triangles
+GE-22	open		Kernel/OTLENG_dx.CPP:813 stage argument source codes > 4 map to D3DTA_CURRENT (ArgModifier index left: not checked)
+GE-24	open		Kernel/tga.cpp:156,176,178 the colour map and pixel allocations are tested and the pixel size is computed in 64 bits and capped at 1 GB (every TGA texture: the
+GE-25	reason		FIX_STATUS: "kept as is": no fix in the code to test
+GE-27	open		Kernel/Math.cpp:316 COLORBYTE: NaN -> 0
+GE-28	open		partly fixed; Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :429 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (r stays unwritt
+K-ComputeNormals	open		Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals`
+K-Controllers	open		(A part) Kernel/Kernel.cpp:50 FaInvScale: inv 0 instead of +inf for a flat frame, so no NaN reaches the short conversion (1.4b converts through _ftol2 0x1004784
+K-SetRenderTarget	open		Kernel/OTLENG_dx.CPP:2371,2376 return for t / t->data NULL; the kind-6 branch needs d->tex
+K-TMAP	open		Kernel/Load.cpp:770,772 set index k >= 0 && k < 4 (else skipped as today); a set past the chunk ends the extra blocks
+K-gliReadTGA	open		partly fixed; Kernel/TEXMGR_dx.CPP:223 palette index clamped to cmapEntries - 1. PARTIAL: the header / RLE bounds against the buffer size need gliReadTGA(char *) to take a si
+K-CreateDrawList16	open		Kernel/OTLENG_dx.CPP sGeometry::CreateDrawList (:2458-2480, :2517, :2628-2647), DrawBatch (:795), KernelImpl_D3D.h sDrawList::rebased (new member, internal stru
+KRN-01	open		Kernel/OTLENG_dx.CPP:517,586 PrimVB released only when set; :605 dl->vb released and cleared; :814 BeginPrimitives without PrimVB writes into a scratch block (S
+KRN-02	open		Kernel/Load.cpp:319 NewTexture 0: pendingTex cleared, break
+KRN-03	open		Kernel/Object.cpp:79 copy constructor copies numTexCoords * 8
+KRN-04	open		partly fixed; earlier batch (see the Progress table of STABILITY_FIXES.md): Kernel/Load.cpp:78 an over-long texture name refuses the texture, :87 and :305 return 0 without a
+KRN-05	open		Kernel/Load.cpp:186 (material IDs must lie in the chunk: the in-place pointer write), :209 (sector IDs bounded by the chunk), :652 (sObject::Load copies n = min
+KRN-06	open		Kernel/Load.cpp:544 sub-object Create() 0: return 0
+KRN-07	open		Kernel/OTLENG_dx.CPP:620-621 (reset: CreateVertexBuffer / Lock checked, vb 0 on failure), :2607-2614 (CreateDrawList: vb / ib Lock only when created), :2655 (Up
+KRN-08	open		Kernel/Kernel.cpp:315,317 the key search stops at key 0; t = 0 at/before key 0's time, 1 for a zero span (no 0/0); strictly increasing tracks unchanged
+KRN-09	open		partly fixed; Not done: with one key the float/vector/RGBA Resets still read keyValues[1] (as 1.4b). Done: Kernel/Kernel.cpp:380,414,473,551,602 (Reset of float/byte/vector/q
+KRN-10	open		partly fixed; Kernel/Object.cpp:19 EngAlloc: no _msize(NULL) when malloc fails (returns NULL). PARTIAL: size 0 still returns NULL (a 1-byte block would change callers that te
+KRN-12	open		Utils/Geometry.cpp:549 IntersectSphereMesh returns false for a geometry without faceIndices or vertices (numFaces kept: the entry's safer variant)
+KRN-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md); superseded 2026-12-02: the table is gone, queries count on the back buffer (Kernel/MultiSample.cpp
+KRN-14	open		Kernel/cServer/cServer.cpp:218 an empty chunk frees and clears `data` (still dispatched: begin/end chunks reach Answer) + Kernel/Load.cpp:117 Answer returns 0 f
+KRN-20	test	src/tests/FileManager/test_fm_inifile_parser.cpp	FindSection checks the name among equal hashes
+KRN-21	open		FileManager/IniFile.cpp:662 FindSection successor shortcut: STAB_SEL(s->name && !strcmp(...), !strcmp(...)) (guard only; the DeleteSection unlink not done)
+KRN-22	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the crypted-object early return closes the file
+KRN-23	open		FileManager/BigFile.cpp:215 FindFile also compares the entry's normalised name (a colliding name is "not found" instead of another file; the map type is unchang
+KRN-30	reason		FIX_STATUS: "moved to category B": no fix in the code to test
+KRN-32	open		Utils/CString.cpp:81 CString(NULL) gives "" (operator=(const char *) already tests NULL; operator=(CString) copies m_nSize bytes, safe)
+KRN-40	open		Sound/Sound.cpp:579 m_pEntry = 0 after the failure-path Remove (no second Remove / double free in ~CSSource); Duplicate / CreateBuffer(0, src) paths checked: no
+KRN-41	open		Sound/Playlist.cpp:532 CPL_THREAD (PreloadMode 1) prepares synchronously as CPL_IMMEDIATELY (the entry's "simplest overall fix"; stock never uses mode 1)
+KRN-42	open		Sound/Playlist.cpp:107,110,136,138,700,787,803 IsLoaded/WaitLoaded return 1 for a NULL m_pSound / m_pStream; message 5 skips slot 0/-1; the Action 0x80 branch a
+KRN-43	open		Sound/Playlist.cpp:532 same change (no preload thread, so no unsynchronised list access)
+KRN-44	open		SH3Sound/SdMusic.cpp:284 ~SdMusic waits until the loader thread is done (no 3 s cut-off); with KRN-46 the thread's last write is m_bLoaded Second audit (A2-CPK-
+KRN-45	open		SH3Sound/SdMusic.cpp:377,510 StartLoad returns (nothing owned) for no / out-of-range / empty state; Switch's same-track strcmp only with valid state/track indic
+KRN-46	open		SH3Sound/SdMusic.cpp:489-490,521 Load stores m_bOwned before m_bLoaded; a failed CreateThread sets m_bLoaded (no endless spin). (No Interlocked: m_bLoaded is a
+KRN-50	open		LipsSync/LipsSync.cpp:56 Play with set 0 dropped: speaks the phrase without the lips instead of NULL->Resize (ChangeSet already tests m_ppMorphs[0])
+KRN-60	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+KRN-62	test	src/tests/CommunityPatches/test_cp_patrolgrid.cpp	short keys not read past their end (also test_cp_crew, test_cp_stiebler_sim)
+KRN-65	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+KRN-66	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MIS-01	open		MissionEngine/MissionEngine.cpp:448 EvolveRandomGroup maps an interval of exactly 0 to 1 before the division (negative values untouched)
+MIS-02	open		SimData/Units.cpp:663,710,711 ArrangeGroupUnits: cols == 0 -> 1 (negative cols do not fault, kept); the convoy `i / rows`, `i % rows` divide by 1 when rows == 0
+MIS-03	open		(SimData part) SimData/RandomUnits.cpp:397 CRandomUnitGroup::Load: CommandEntry outside [0, RndUnit count) -> 0 (the size() tests in ReportRandomGroup / PickTar
+MIS-04	open		(SimData part) SimData/Equipment.cpp:310 CAirGroup::Load radius loop skips a squadron without platform; :304 the "air entry ... not found" message cuts the clas
+MIS-05	open		Mission/MisUnitsConfig.cpp:244-286,616 RegisterUsedNames/RegisterNationNames: skip a unit/group member/RndUnit without platform, a missing country, roster class
+MIS-06	open		(SimData part) Platforms.cpp:102,122 GetEquipment/GetSensor skip entries without NodeName; :448,461,511,524 SeekPlatform/SeekOrdnancePlatform return 0 for a nul
+MIS-07	open		(SimData part) Mission.cpp:470,472 FindGroupByName (null name; group made from a RndGroup without GroupName), :490,503 FindUnitByName/FindUnitByNameInMission, :
+MIS-08	open		(MissionEngine part) MissionEngine/MissionEngine.cpp:524 DoInitialEvolve skips a leaderless group (null test only, no leader election)
+MIS-09	open		Mission.cpp:1226 SaveDestroyedNames writes Country only with roster+country; UnitNames.cpp:304 FillFromMissionWithOrdnance skips an unknown ordnance class
+MIS-10	open		Mission/MisEvTrigObj.cpp:178 DoUnitEntryEvent: persistent group removal calls RemoveUnit once per copied unit, then DeleteGroup if the group still exists with u
+MIS-11	open		MissionEngine/MissionEngine.cpp:217,254,280,309,334,344 EvolveUnit / EvolveRandomGroupInstance stop at the (n+2)th consecutive zero/negative-time leg (n = the w
+MIS-12	open		MissionObjects.cpp:1346 CWaypointList::Load: NextWP < 0 -> 0 -- not done: (MissionEngine part) nothing needed in the engine: the load-time clamp in SimData CWay
+MIS-13	open		Mission/MisUnitsConfig.cpp:145 GetUnitTexture: negative CargoExt treated as out of range (return 0)
+MIS-14	open		Mission/MisUnitsDestroyed.cpp:14,62 both CDestroyedUnits::Add: category outside 0..2 is listed but not tallied; Mission/MisFight.cpp:121,138 UpdateAirStrikes: u
+MIS-15	open		Mission/MissionGenerator.cpp:845 (PickTargetGroup part) an air base without platform gets a 0 zone (IsInsideZone already skips 0)
+MIS-16	open		(SimData part) UnitNames.cpp:257 GetNextAvailableName returns 0 for a null roster (covers AddEscorts' unchecked FindUnitRoster); Mission.cpp:1117-1118 CreateRnd
+MIS-20	open		Mission/MisEvTrigObj.cpp:267 UpdateEventTriggers: m_triggers emptied before re-resolving (no growth per logic step) -- not done: (SimData part) the optional Tri
+MIS-23	open		Mission/MissionGenerator.cpp:786 Generate failure path frees engine and mission as the success path does
+MIS-24	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MIS-25	open		(SimData part) Platforms.cpp:844 LoadPlatforms skips a folder whose path/file would not fit 256 (this also bounds CPlatform::Load's .eqp/.sns names and the _T%0
+MIS-26	open		Mission/MisNet.cpp:222,264,299,317,326,329 OnReceive/OnSend of CMissLogicSaveMsg, CUnitsReportTimeISMsg, CEventsStateISMsg, C3DUnitsDataMsg: unknown ID consumed
+MIS-27	open		Mission/UnitUtils.cpp:372 ShowGameMessage: bounded copy of the menu string as text (StabCopy, no format), return when GetMessageBox() is 0
+MIS-29	open		(MissionEngine part) MissionEngine/MissionEngine.cpp:132 AdvanceTime: a failing SystemTimeToFileTime keeps m_stCurrent/date/time (prev = current) and returns. T
+MIS-30	open		UnitNames.cpp:204 CUnitNamesMap::IsUnitInList, :214 RemoveUnit walk the equal-hash range to the entry with that name (find() is lower_bound in this STL, so a no
+MIS-32	open		Mission/MisFight.cpp:171 UpdateAirStrikes: crew rating clamped to 0..4 for the modifier lookup
+MIS-33	open		Mission/MisFight.cpp:288-289 CreateAirStrike: dist == 0 exactly gives the offset (41000, 0) instead of NaN
+MIS-34	open		Mission/SM_Mission.cpp:59 FindContactInSector returns false without g_pContactsMgr / g_pOwnContact
+MIS-35	open		Mission/Logging.cpp:90,128 CLogbook Load/Save: the modal MessageBox per unknown entry is dropped (entry skipped as before; no log call, so no new import)
+MIS-39	open		StateMachine/StateMachine.cpp:720,742,744,750,757 TAG_STATENAME index bounds-checked; ints set to -1 before each Read so a short read gives a rejected index (th
+MIS-40	open		StateMachine/StateMachine.cpp:682,1056,1059 negative state/transition rejected in AddAction and SetTransitionTarget
+MIS-41	open		StateMachine/StateMachine.cpp:75,83,90 ReadString keeps at most max-1 chars + NUL inside dst, skips the rest of an over-long string; no dst[-1], end-of-data kee
+MIS-42	open		StateMachine/StateMachine.cpp:544,561 Assign: StabCopy into the 256-byte static; the 41st word ends the parse (*p = 0)
+MIS-43	open		StateMachineCtl/StateMachineWrapper.cpp:373,375 reload uses argv[i] (strcmp-equal to the freed class name) as the map key
+MIS-44	open		StateMachineCtl/SMActionInst.cpp:39,144 CQueuedAnim::m_szName and wrapper m_szState copied with StabCopy (63 chars)
+MIS-45	open		StateMachineCtl/FakeActionCtl.cpp:175,177 a refused registration stores NULL in the local map; entries with a NULL action add no condition
+MIS-46	open		StateMachine/StateMachine.cpp:876,884 Process re-reads `*it` as 1.4b does (0x10002de8) and takes the m_actions of the transition saved before the condition ran
+MIS-47	open		StateMachine/StateMachine.cpp:837 ~CStateMachineClass clears the shared handle cell and leaves it allocated (4-byte leak per destroyed class); instances then se
+MIS-48	open		StateMachineCtl/StateMachineCtl.cpp:112 later frames bind the wrapper's machine to the SMActionInst when it had none
+MIS-49	open		StateMachineCtl/StateMachineCtl.cpp:56 SayNumber: STAB_DO(strncpy(name, prefix, 0x40 - 6); name[0x40 - 6] = 0) STAB_ORIG(strncpy(name, prefix, 0x40))
+MIS-50	open		StateMachineCtl/StateMachineWrapper.cpp:268, FakeActionCtl.cpp:31 key codes outside 0..255 skipped (no toggle / condition false)
+MIS-51	open		StateMachine/StateMachine.cpp:970 AddStates rejects count > 65536 (and the short-read -1 from MIS-39)
+MIS-56	open		StateMachine/StateMachine.cpp:617-628: StateMachine.dll gets its own DllMain (it had the CRT's default stub). On DLL_PROCESS_DETACH with lpReserved != NULL (pro
+MIS-57	open		Mission/MisContacts.cpp:403 UpdateContact: no recursive group contact when the reporter group's leader data (m_pData) is 0
+MIS-58	open		Mission/MisContacts.cpp:543 Action: g_pHighlighted cleared when its contact is deleted (done at the delete in Action, not in Selection_OnContactRemoved: MisSele
+MIS-59	open		Mission/MisContacts.cpp:546 Action: m_pClosest[0..4] entries equal to the expiring contact cleared before delete
+MIS-60	open		Mission/MisContacts.cpp:546 Action: the sonar-tracking slot (g_pSubWeapon->m_pGuns +0x1c) cleared when it is the expiring contact
+MIS-63	open		(A part) Mission/MisTargeting.cpp:478 CycleTarget: STAB_RETV(!c, 0) for a NULL contact in the camera cycle (no own contact, or 100 NULL GetContact results); the
+MIS-64	open		Mission/MisTargeting.cpp:437,869 CSubTargeting::Init/Update: a unit object without sub-object list or selection holder is skipped
+MIS-65	open		Mission/CrewAI.cpp:137,2344,2483 (crew users) CSpeedTask::OnMessage/Execute and SelectAttackTarget test g_pSubWeapon->m_pCtl (gun helper) / m_pTDC
+MIS-66	open		Mission/CrewAI.cpp:1323,1334,1724,2483 SelectNearestEnemy / SelectNearestEnemyForGuns / SelectTargetInSights / SelectAttackTarget return when the game view is 0
+MIS-67	open		Mission/MisContacts.cpp:782 UpdateClosest: STAB_RET(!own) (own is the same for every contact and nothing is counted before it: equal to skipping all)
+MIS-68	reason		FIX_STATUS: "needs evidence (diagnostic where noted)": no fix in the code to test
+MIS-69	open		Mission/MisContacts.cpp:979,981 sUnitContact::Serialize read: a failed/short ReadStr gives an empty name
+MIS-71	open		Mission/MisContacts.cpp HandleMessage: an existing own contact other than the received one is freed after g_pHighlighted / g_pSelectedContact / Selection_OnCont
+MIS-74	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MIS-76	open		partly fixed; Mission/MisTDC.cpp:551 SelectTube returns false when no selected tube is inside the count; :559 SetTubeMask keeps the selection for a mask without a bit below t
+MIS-77	open		Mission/CrewAI.cpp:211,213 Dispatch: no FindByID through a missing unit/node/parts/sub-object list; :440 FollowCourse returns without m_p128/unit; :1145-1149 Ca
+MP-01	open		Multiplayer/Replay.cpp:1088 CPageRecord::Parse returns false (session marked bad) when a $-field is longer than m_sz173[0x10] / m_sz133[0x40]
+MP-02	open		(hardening only; verdict "most likely not a bug") Multiplayer/PageNetSession.cpp:580 bounded copy of the session name into r->m_szName[0x21]; the session-count
+MP-03	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MP-04	open		earlier batch (see the Progress table of STABILITY_FIXES.md) Second audit (A2-MP-01/02/08, A2-EXE-06): the temporaries are <file>.sh3tmp / .sh3bak (only those a
+MP-05	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MP-06	open		(Start part) Multiplayer/PageModes.cpp:294 CPageModeB::Start refuses the load (as for a missing .sav) when Run's reader would not open <path>/<file>.isf: since
+MP-07	open		Multiplayer/PageModes.cpp:302 CPageModeB::Start: only a copy error (2) of the .rsf fails the load; a missing .rsf (ConvertFile 1) no longer does (replay.tmp is
+MP-09	open		Multiplayer/Replay.cpp:271 CReplayMux::Write's walk stops on a failed length read, a length < 2 or a message running past the chunk
+MP-10	open		Multiplayer/PageModes.cpp:256 Sync stops its fast-forward when the head chunk's time is NaN (bit test, no _finite import); +inf behaves as before. No "no progre
+MP-13	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixSaveWindowMessages): on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
+MP-14	open		partly fixed; Not done: an unbounded wait; ~Master still releases the client/server/recorder after a timed-out StopThread. Done: Multiplayer/Master.cpp:511,546 StopThread sti
+MP-15	open		MessageNet/IDManager.cpp:205,213,237 FindObject returns 0 for a world/id outside the tables; GetMaxID 0xFFFF, GetNumIDs 0 for an invalid world
+MP-16	open		MessageNet/IDManager.cpp:188 ReleaseID ignores an out-of-range world/id and a slot not in use (next != 0xFFFE): no double release, no free-list cut, no count un
+MP-17	open		MessageNet/Message.cpp:617 Send drops a message whose destination machine has no stream (dest >= m_numMachines)
+MP-18	open		MessageNet/Message.cpp:833 a received packet is always parsed, also when the queue holds m_maxQueue messages (the limit still applies to Post). Deviation from t
+MP-19	open		MessageNet/Message.cpp:824,939 Update re-entry guard: any nested Update (in practice Post on a full queue from a handler) returns the queue size without doing a
+MP-20	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixLargeMessages): on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
+MP-21	open		UNSETTLED whether 1.4b crashes here at all (the evidence that would settle it: STABILITY_FIXES.md#mp-21). MessageNet/MessageNetImpl.h:23 ~CDefaultMessenger leav
+MP-22	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MP-23	open		Sensors/Sensors.cpp:825 UpdateSensors skips holders with no CUnit or no object data
+MP-24	open		Sensors/Sensors.cpp:886 Action stays uninitialised while m_pSub or m_pRootUnit is null; :364 no crew data: no efficiency update (switch on -1)
+MP-28	open		Multiplayer/PageNetSession.cpp:228,784,817,845,932 PollLobby uses code 0x1393 when the client is gone; Leave cases 7/9 test the lobby; Request5 fails (SetB(0x29
+MP-101	open		Multiplayer/Client.cpp:799,1407 OnReceive_PlayerLeft(master) only marks the client disconnected (m_bConnected = false; reason 666 parked as -666); CClient::Acti
+MP-102	open		Multiplayer/Client.cpp:1189,1315 SStartInfo::Serialize fails the stream for more than 8 players (OnStartGame then returns at its existing error test); OnStartGa
+MP-103	open		Multiplayer/SessionInfo.cpp:73 and Replay.cpp:608 (no declaration change, so no size parameter): before reading the player name / the save-header tag, a length
+MP-104	open		Multiplayer/Client.cpp:1297 OnDeleteBarrier's read-failure path only traces (no Clear with an unread/unchecked id)
+MP-105	open		Multiplayer/Client.cpp:869 OnReceive_PlayerPing returns for an unknown id
+MP-106	open		Multiplayer/Client.cpp IsBarrierSet / StabBarrierExpired / StabBarrierDone / SetBarrier / Disconnect, new member `m_nStabWaitStart[3]` (CClient is not exported)
+MP-107	open		Multiplayer/Client.cpp CStabClientLock in SendMessage (every library send: OnSend, barriers, start), Receive (Peek / OnData's queue reads), OnData (also its pla
+MP-108	open		earlier batch (see the Progress table of STABILITY_FIXES.md). Multiplayer/FileTransfer.cpp:483 + Stability/Stability.h:64-72 StabUnsafeRelPath: a received file
+MP-109	open		Multiplayer/FileTransfer.cpp:73,490 BuildPath returns 0 when the name has no '.' (instead of scanning before the name); OnReceive copies "" into m_Path when Bui
+MP-110	open		Multiplayer/FileTransfer.cpp:400 a received chunk longer than buf[0x400] or than the rest of the packet is neither read nor appended to the file
+MP-111	open		Multiplayer/FileTransfer.cpp:420,437 SetStatus ignores and OnFile returns 3 for a slot >= the slot vector's size
+MP-112	open		partly fixed; (type check only) Multiplayer/FileTransfer.cpp:460,482 OnSend/OnReceive use the object found by m_Owner only when GetObjectType() == 0x1F6. Not applied: the ~CG
+MP-113	open		Multiplayer/LobbyLan.cpp:188 CLobbyLan's constructor sets m_nSocket = -1 before the Init/Login early returns
+MP-114	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+MP-115	open		Multiplayer/LobbyRemote.cpp:371 StartLan stops and deletes a previous helper lobby before creating the new one
+MP-116	open		Multiplayer/Client.cpp:1363 OnSetBarrier ignores a 9th source (m_nSources >= 8). Not applied: the "sender not in m_Players" test (a legit sender whose NewPlayer
+MP-117	open		partly fixed; Multiplayer/Client.cpp:760,761,778,851 (OnConnect, OnReceive_NewPlayer, OnReceive_SessionInfo) bounded copies; Multiplayer/LobbyRemote.cpp:603-606,618,619 OnSes
+MP-118	reason		FIX_STATUS: "needs evidence (diagnostic where noted)": no fix in the code to test
+MP-201	open		Multiplayer/GameService/Source/GameServer.cpp:235,237 Log passes its formatted text as "%s" to Error and Print; GSTrace.cpp:91 Error logs "%s" (as Print does).
+MP-202	open		Multiplayer/GameService/Source/GSRegistry.cpp:302 (Add refuses at 8) and GameServer.cpp:49 (TGSList::Get: i < m_nCount; every caller tests the null result)
+MP-203	open		Multiplayer/GameService/Source/GSMessage.cpp:142 ReadMsg tests "too large" / "too small" before "wait for more data" (same log lines and codes; the TCP readers
+MP-204	open		Multiplayer/GameService/Source/GSSession.cpp:115 Pack (read) rejects (-3) a reply whose count A or B alone exceeds 8, not only the wrapping sum
+MP-205	open		Multiplayer/GameService/Source/GameLobbyLan.cpp:200,201 OnSession adds the new session first and announces it (NotifyNew) only when the list took it
+MP-206	open		Multiplayer/GameService/Source/GSSocket.cpp new CGSSocket::ConnectTimed (+ GSSocket.h declaration; a non-virtual member, no layout change), used by GameClient.c
+MP-207	open		Multiplayer/GameService/Source/GSSocket.cpp:243 Open sets m_hSocket = INVALID_SOCKET after closing it on a bind failure
+MP-208	open		(double report) Multiplayer/GameService/Source/GSLink.cpp:279 KeepAlive calls OnDisconnect only while still connected (Send already reported and dropped the lin
+SH3A-01	open		MenuMovie.cpp:491,497,534,540,547,549,596,602,624,630,637,639 CountPages / CountLogPages: a message taller than the box is a page of its own (advance), runs of
+SH3A-02	open		CampaignUtils.cpp:620,634 SetCampaignDate: the partner station writes skipped when the lookup found none
+SH3A-03	open		Game.cpp:2240 CNetText::Serialize: read length bounded by m_text[1000], text terminated
+SH3A-04	open		NetSettings.cpp:122,123,125 FillSession: m_133 / m_173 / m_122 copied bounded (no overrun of m_194 / m_198 or past the description)
+SH3A-05	open		PageFinal.cpp:411,416 FillResults drops an objective line only if it would be written past the end of the page object (in-object spills, e.g. the stock academy
+SH3A-06	open		PageFinal.cpp:465,489 end state outside 0x4e..0x55 shows title 0x239 instead of reading past titles[8]
+SH3A-07	open		PageCareerHist.cpp:147-148 (and PagePatrolHist.cpp:174-175) emblem name: after the last '/'; after the last '\' only when there is no '/' (the 1.4b failure, 0x4
+SH3A-12	open		CareerUtils.cpp:359,370 InitQualificationFlags clears m_da[q] only for q in 0..8
+SH3A-13	open		Game.cpp:1001,1009 SetupSlot: grade outside 0..8 -> 0; badge index outside 0..8 skipped -- not done: SetupSlot already fixed (SH3/Game.cpp:1001 mode clamp, :100
+SH3A-14	open		SH3/Game.cpp:2078 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object)
+SH3A-15	open		Game.cpp:1385,1391 CGame::Action; (premod-kind4, 2026-11-30) every other 1.4b site without a NULL test of the master (39 of 138 lookups in sh3.exe.vanilla; EnvS
+SH3A-16	reason		FIX_STATUS: "not a bug": no fix in the code to test
+SH3A-17	open		MenuMovie.cpp:303,304,322,323,336 CMenuProgressBar: caption buffer max(0x19, strlen + 1); NULL text -> "" (no uninitialised pointer); copy ctor copies m_border
+SH3A-18	open		PageCaptainLog.cpp:118-120, PageFinal.cpp:258-260 Log_%d.cfg path built in a 0x400 local (STAB_ORIG spans the original two-line sprintf)
+SH3A-23	open		SH3/Pages/PageCampaign.cpp:81-113 NewPatrol: the same (both tables tested and grown directly; career alloc max(own, patrols)+25); include on blank line 9
+SH3A-26	open		PageCredits.cpp:85 name defaults to "DATA/Menu/credits" before the language switch (languages 0..2 overwrite it as before)
+SH3A-27	open		PageAttackMap.cpp:197 UpdateTubeNames loops to min(GetTubeCount, 6)
+SH3A-28	open		partly fixed; PageAwards.cpp:96 medal values < 1 no longer index in front of m_medals (the >= 6 frame range not bounded: the bitmap array's frame count is not a known member)
+SH3A-29	open		PageComMain.cpp:398,400 user.dat records terminated at their last byte before DecodeField (game-written records unchanged; they fit m_name[0x10] / m_password[0x
+SH3A-30	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+SH3A-32	open		SH3/Game.cpp:689 SendGameMessage: `int r; STAB_DO(r = 0)`
+SH3A-36	open		game/gameinfo.cpp:4117-4118 NbFlotilla (both copies) clamped to 8, the career page's 8 button sets (the 10-entry data tables are then safe too)
+SH3A-37	open		partly fixed; (a), (b) MenuUtils.cpp:603,630 texts cut to 32 bytes; (c, part) SH3/Pages/PageConsole.cpp new member m_stabPushed: Refresh pops the command context only when Re
+SH3A-38	open		PageBarracks.cpp:5623,5632,5637,5639,5649,5651 RecoverCrew keeps at most 25 entries in list[25] (the 26th+ overwrote the return address)
+SH3A-40	open		PageBarracks.cpp:5520 a ticked member leaves the list once m_a0 < 0 (was <= -1: fractional values looped forever; identical for integer hit points)
+SH3A-45	open		PageBarracks.cpp:4442 m_2624 = 0 in the constructor (the mission-start reset left out: it changes the loaded-save morale, as the doc says)
+SH3A-46	open		game/gameinfo.cpp:1036,4905 Grad clamped to 0..8 at both crew loads (LoadCrewFile, LoadCrewConfig); also covers SH3A-13's grade -- not done: (Index part) every
+SH3A-47	open		(A part) SH3/Pages/PageBarracks.cpp: the hidden rows of pool list B no longer read pool records past e[120] (into pool 1 or past g_CrewPools); the visible part
+SH3A-49	open		PageBarracks.cpp:5722,7478 MoveToCategory(-1) returns false; DistributeRecruits skips the -1 entries of cats[]
+SH3A-50	open		SH3/Pages/PageBarracks.cpp:9548 (ResetCrewState) + :10414 (SetCampaignMode port branch) before a man is deleted the posts the original never tries get a chance
+SH3A-51	open		PageBarracks.cpp:6741 FillSecondOfficer's second loop runs only when post 2 was emptied by the first move (GetSkill(slots[i]) part left: B)
+SH3A-58	open		PageBarracks.cpp:9851 (zone ids >= 200 skipped like unmapped ones), 7380 (no g_subAmmoCfg entry: tube number from 0 instead of entry 12), 9591 (touched[11] not
+SH3A-60	open		partly fixed; PageBarracks.cpp:9779 (no damage controller: UpdateCrew returns), 10465 (RefreshPage HFindByID NULL), 10683 (ResetAlpha page 0x62000000 missing), 6444 (UpdateCo
+SH3A-61	open		partly fixed; earlier batch (see the Progress table of STABILITY_FIXES.md): f_5fd860[44], m_694[36], m_flotList[10] sized to their use; NOT done: m_2760[11] and m_1da452[0x11
+SH3B-01	open		PageSaveInGame.cpp:64 ScanDir stops at 50 names and skips base names of 256+ characters (stabcc IDENTICAL, numstat 1/1)
+SH3B-02	open		PageReplay.cpp:106 LoadList clears m_entries before the rescan (a delete then played / deleted the replay one row above); the first open is unchanged (Refresh a
+SH3B-04	open		SH3/Pages/PageReplay.cpp (Play arm of Message) the previous master mode (IMultiplayerSession::GetMode = Master::m_nMode, Multiplayer/Master.cpp:328; SetHost = M
+SH3B-05	open		partly fixed; (memory part) PageLoadCareer.cpp:288,363 no write past m_saveLines[100][50] (patrol 99 with 51+ saves); NOT FIXED: the wrong labels of saves 51+ of patrol i < 9
+SH3B-06	open		CareerUtils.cpp:1094 GetFileWriteTime defines its outputs on failure (empty date text, 0); PageLoadCareer.cpp:489,499,680 delete / load arms: an unreadable sele
+SH3B-08	open		PageLoadCareer.cpp:655 load of a save: <name>.sav and crew_config_<name>.cfg must open before LoadCareer (which deletes the later patrol folders); otherwise the
+SH3B-09	open		PageLoadCareer.cpp:561 deleting a completed patrol also empties the folders m_curPatrol - 1 and m_curPatrol
+SH3B-11	open		PagePatrolHist.cpp:174-175 the same fix in ShowPatrol (1.4b 0x4631b4-0x4631b7: strrchr with 0x2f)
+SH3B-12	open		PagePatrolHist.cpp:268 patrol label formatted in a 0x400 local (NULL format -> "%d") and cut to buf[28]
+SH3B-13	open		(page part) PageUboatAces.cpp:114,137,153 the ace loop bounded by the 40-entry tables; with Nb = 40 the player's name is shown from g_PlayerName instead of writ
+SH3B-14	open		PageSetPlayerName.cpp:95 (96 after the include line) ListCareers stops at 100 names and skips folder names of 0x31+ characters (they cannot be career names; eve
+SH3B-15	open		SH3/Pages/PageSetPlayerName.cpp ListCareers: cwd[0x104] (the size getcwd is told; a declaration change, not switch-gated: harmless in both states) and the cwd i
+SH3B-16	open		PageMuseum.cpp:429,530 ShowUnit / FillYears return when the selected list has no item at m_unit (no NULL m_items[0]); the m_category = GetCategory() resync is n
+SH3B-17	open		PageMuseum.cpp:446,462,464 ShowUnit returns on a NULL platform or a missing template unit
+SH3B-18	open		PageMuseum.cpp:173 LoadSides frees the previous side table
+SH3B-19	open		PageMuseum.cpp:153 GetCategory compares the list item in place (same strcmpi chain, no copy into name[20]; NULL item -> "")
+SH3B-20	open		PageTransfer.cpp:125,131 FillFlotillas fills at most 8 m_ids (9th+ active flotillas not listed; <= 8 unchanged)
+SH3B-21	open		(Transfer part) PageTransfer.cpp:136 no active flotilla: the current one is kept in m_ids[0] instead of exit(0)
+SH3B-22	open		PageTransfer.cpp:205 `CanTransfer() && m_sel != -1`: CanTransfer and its refusal box run first, as in 1.4b, then Transfer does nothing while no flotilla is chec
+SH3B-23	open		PageTransfer.cpp:223-224 the departure point's longitude and latitude stored in m_1d9e50 / m_departurePointLat (overwritten before use, except with FixDeparture
+SH3B-25	open		PageUboat.cpp:711,735 the partner station writes (0x2b / 3) skipped when FindCrewValue found none (no m_compCrew[-1][-1])
+SH3B-26	open		PageUboat.cpp:542,612,638,2015 (FindRoomCfg -1: UpdateBoatType / ResetEquipDefaults / ResetCrewSlots / ResetGuns keep the current values), 574 (FillTypeList), 1
+SH3B-31	open		PageUboat.cpp:1532 LoadTorpedo returns a slot to the stock only when its frame is a torpedo type 0..9
+SH3B-34	open		PageUboat.cpp:1183,1193-1195 ScanEmblems: files with no or a 5+ character extension (or a name too long for CUboatEquip) skipped; the flotilla emblem name taken
+SH3B-35	open		SH3/Pages/PageUboat.h m_bac[8] (was 7; m_be4 and later members move by 8, size check 0xc50 + 8; CPageUboat is an exe class, no DLL exports it, every user includ
+SH3B-36	open		(premod-kind4, 2026-11-30) PageTorpedo.cpp:686 InitRoom: the m_foreResExtra[i] store with i >= 2 (past the 2-element array; 1.4b 0x40c6fa..0x40c702 writes caree
+SH3B-38	open		game/gameinfo.cpp:4612 MaxAmmoPerSlot 0 (missing key) loads as 1: g_maxAmmoPerSlot is read only by CPageShell, whose every-frame division by it faulted (exact 0
+SH3B-39	open		PageShell.cpp:482 (types of mounts 4/5 reset with 0..3), 513..548 (a gun with id -1 adds nothing to m_300[-1]), 593 (the tail's i == 3 reads m_288[6] = m_300[0]
+SH3B-41	open		SH3/Pages/PageMessage.cpp Run (+ Layout split out, new member m_stabLabels in PageMessage.h): a Run while the box's loop is active (m_running) saves the outer b
+SH3B-42	open		SH3/Pages/PageGame.cpp ResetAlpha barrier loop (~566): the timeout is MP-106's (Wait turns false past the limit); the loop additionally calls PeekMessageA(PM_NO
+SH3B-44	open		PageNetSync.cpp:309 the joined text stops before the 64 KB buffer's end; 391 at most 64 lines (oldest dropped) and a received display time outside (0, 60] (0, N
+SH3B-45	open		PageNetSync.cpp:384 (no player list: HandleMessage returns), 321/325 (no state / NULL player), 329 (peer unit index outside the 32 player slots skipped)
+SH3B-46	open		PageNetSession.cpp:570,710 HandleMessage case 2 returns on NULL src/dst; boat-class text copied bounded (StabCopy 16)
+SH3B-47	open		/ SH3B-52 (PageLayout part) PageLayout.cpp:517 a NULL order string is "" (strlen(NULL)); the uncounted appends left as they are (the doc shows the 1 KB budget c
+SH3B-48	open		sh3commands/SH3Commands.cpp:249 GetCommandName: NULL for CMD_ID(cmd) >= CMD_COUNT (callers: PageInterior SetupScreen tests NULL (SH3B-48 fix); Menu.cpp passes i
+SH3B-49	open		PageLoadInMission.cpp:123 ScanSaves lists only names ending in ".sav" (case as before) that fit name[0x100]; the delete arm's substring match was GW-DeleteFiles
+SH3B-50	open		PageSingleMission.cpp:146,213 LoadMission / the unit-list change return when the list has no entry (stabcc IDENTICAL with the include as an #ifdef block + #line
+SH3B-52	open		PageNavalAcademy.cpp:101 (course names), PageMain.cpp:258 (default player name), with PageTransfer.cpp and PageLayout.cpp above: NULL menu strings become "", co
+SIM-01	open		SH3Sim/Sim.cpp:476 extra lights past the 50 slots are dropped
+SIM-02	open		SH3Sim/Sim.cpp:378 WaveHeight grid indices clamped to 0..64 (finite inputs unchanged)
+SIM-03	open		SH3Sim/Airplane.cpp:335 autopilot roll NaN (0/0 at zero speed) becomes 0 after the clamp (finite values bit-identical)
+SIM-04	open		SH3Sim/AIShip.cpp:908 (vf32), :1191 (vf35), :1553 (vf37) null leader commander tested at the three call sites (Leader() untouched)
+SIM-05	open		SH3Sim/AIShip.cpp:1470,1472 SimAIShipAttack skips both group-link branches when me->m_p164 is 0
+SIM-09	open		SH3Sim/Extensible.cpp:184,265 obj_Extensible / obj_Snorkel Init return 1 for a type outside 0..5
+SIM-10	open		SH3Sim/Sensor.cpp:83 obj_Sensor Init returns 1 for a type outside 0..3
+SIM-11	open		SH3Sim/Submarine.cpp:605,847-848,943,949 SetEngines writes rec[1] only with 2+ records; Vent sums only existing records; vf35 skips the engine switch with 0 rec
+SIM-12	open		SH3Sim/Funnel.cpp:176 after 1.4b's clamp of the shaft index: no smoke binding (Init returns 1) for i < 0 or for i > 0 with a NULL m_p8. kind3a 2026-11-30: i ==
+SIM-13	open		SH3Sim/Ship.cpp:123, SH3Sim/Submarine.cpp:188 copy ctors zero the copied engine arrays (m_300 / m_370 m_p8, m_pC)
+SIM-16	open		SH3Sim/AIFight.cpp:620 (vf31), AIShip.cpp:908 (vf32), :1191 (vf35) leader must be IsKindOf(AIFIGHT_CLASSID) before the cmdr_AIFight cast
+SIM-102	open		SH3Sim/SubTorpedoSys.cpp:712 no external door controller: the door sound is skipped
+SIM-104	open		SH3Sim/SimNetEx.cpp:345 AI-fight point reader loop stops on a stream error
+SIM-105	open		SH3Sim/SimNet.cpp:488,493,500,514,522 block loop stops on error / size < 8 / size past len; slot >= 1024 rejected; null spawned controller skips the block
+SIM-106	open		SH3Sim/SubTorpedoSys.cpp:1075,1085,1087 (net 0x978/0x979: tube index bounded, no torpedo -> return), :1184-1185 / :1209-1210 (bank and reserve counts read into
+SIM-107	open		SH3Sim/Cannon.cpp:884 (Shoot ignores barrel >= m_nAmmo / type outside 0..3), :933 (sender skips muzzles >= 8), :1012 (state reader bounds m_n1A0 / m_n1A4); KGun
+SIM-108	open		SH3Sim/SimNetEx.cpp:108 bomb Release only when reading
+SIM-109	open		SH3Sim/Bomb.cpp:81,94, SimNetEx.cpp:66 null carrier link: no bay decrement, no reparent (Update falls through to the depth-charge update)
+SIM-110	open		Sim/Amun.h:110 ~CSimAmmo: no `s_ap44988[m_nSlot] = 0` when m_nSlot >= SIMAMMO_SLOTS (1024, the existing "no slot" value the ctor leaves when the table is full).
+SIM-114	open		SH3Sim/Cannon.cpp:387 the clamp now catches angles >= 90 deg (pi/2) and sets 85 deg; values below 90 deg unchanged (narrower than the entry's 85-deg clamp, so 8
+SIM-115	open		SH3Sim/Cannon.cpp:899 (no shell controller: Shoot returns 0), KGun.cpp:179 (no geometry: skip the +0xA8 write), :266 (no charge controller: skip to the throw ef
+SIM-116	open		SH3Sim/AIShip.cpp:416, SH3Sim/AIHumanSub.cpp:74 the Init-failure returns after a successful cmdr_AIFight::Init give the weapons back &g_fSim108 (only those poin
+SIM-117	open		SH3Sim/Hedgehog.cpp:316 a missing charge of a pair is skipped inside the pair loop (the other one still fires)
+SIM-201	open		game/gameinfo.cpp:440,451 [INIT] Size missing/0 -> 75; :2605/2611/2617/2619 (ReInitCareerFile), :2660/2666/2672/2674 (ReInitPatrolsFile), :3614/3617/3623/3625 (
+SIM-202	open		game/Terrain.cpp:98 LoadSceneFile returns 0 when the file loaded nothing; :356 CForest keeps m_object = 0 (strrchr part not done: the only caller appends ".dat"
+SIM-203	open		game/TerUtils.cpp:739,759,771 GetHeight/GetCorners/GetSample return SEA_FLOOR for a tile that could not be loaded; game/TerrainMaps.cpp:155 ReadData writes 0 (d
+SIM-204	open		game/TerUtils.cpp:20,43-44 RleDecode8/16 return -1 (LoadTile's error path) for a run past the source or the tile size (126*126 / 601*601) and for the -128 / -32
+SIM-205	open		game/Env.cpp:171 Find falls back to the first type when neither the type nor the default type exists (remaining: a Terrain.cfg with no TerrainTypeDef at all sti
+SIM-206	open		game/gameinfo.cpp:2852 LoadCareerList stores a name only for a counted folder (one per folder), at most 100 names of < 50 characters (a counted folder beyond th
+SIM-207	open		(A part) game/gameinfo.cpp ~CMsgList frees the leftover message nodes; RemoveAll (on reload) left as is, freeing there would make swallowed messages reappear; t
+SIM-210	open		game/gameinfo.cpp:323 MsgOgg count <= 7; :880,884 aces <= 40 / values <= 100; :3934-3935 NbFlotilla clamped 0..8 (see SH3A-36); :3948,3952 NbDate/NbBases 0..10;
+SIM-211	open		game/gameinfo.cpp:6011 g_CampaignMode from the stream outside 0..3 -> 0; :6019 the -1 fill starts at max(m_count, 0); :6038-6050 extra tube values are consumed
+SIM-212	reason		FIX_STATUS: "not a bug": no fix in the code to test
+SIM-213	open		game/gameinfo.cpp:1596,1627 a side outside 0..2 contributes no renown; :1597 at most 100 sunk ships; :1598-1599 names/classes cut to 0x1d characters
+SIM-214	open		game/gameinfo.cpp:710,722,737 (save), :3140,3151,3165,3176 (ReadPatrolsFile), :4055,4065,4077,4087 (Init) the per-class list loops bounded to 20 and the sunk li
+SIM-215	open		game/scene.cpp:465 AddLoadError appends only while the name and the list fit their buffers; :478,:770 ReportLoadErrors / LoadScene write the '.' into an empty l
+SIM-216	open		game/scene.cpp:1676 Answer case 4: a null object goes to the "already loaded" log only for the flag combinations in which 1.4b dereferences it; with g_bObjectUn
+SIM-217	open		SH3/Game.cpp:2088 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object)
+SIM-218	open		game/gameinfo.cpp:1936-1955 FindHeadModels: cwd restored on the error path, too-long paths skipped, find handle closed; :1967 FindHeadFiles, :1987 CollectTgaFil
+SIM-220	open		game/ConfigureMan.cpp:50 DrawRank(-1) releases the render target before returning; :72 Rot normalised to 0..3; :111 InitRanks' WriteMessage test covers both siz
+SIM-222	open		game/WaterObject.cpp:550 ComputeHorizon skips a triangle's three CLIP_EDGEs once m_horizonCount > 30 (m_horizon[32], pairs complete)
+SIM-223	open		game/scene.cpp:959-960, 992, 1062-1063 DrawMuseum tests m_lights and m_sunHalo (scene part)
+SIM-224	open		game/Env.cpp:122 GetType returns the default type's index for a cell outside the raster; Env.cpp:215 a TerrainTypes.raw smaller than dimX*dimY is dropped so the
+SIM-225	open		game/Terrain.cpp:674,708 PlaceMines / PlaceNets return when "Dummy"/"NavalMine" or "AntiSubNetDummy"/"Col_AntiSubNet" are missing from the library
+SIM-227	open		game/Terrain.cpp:435 PurgeForests re-tests index i after an erase
+SIM-228	open		partly fixed; game/scene.cpp:1421 the object loop starts at 0 when m_814 is null (the m_814 part; the dangling-`next` part not done: no trigger shown and it needs deferred de
+UI-01	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+UI-02	open		movietex/movietex.cpp:179 a .bik movie in a PRELOAD mode is switched to NO_PRELOAD_LOOP before the texture is sized (streamed; the dtor then also closes the Bin
+UI-03	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+UI-04	open		sh3commands/InOutCmd/KeyCmd.cpp:79 (orig 78) the bound is tested before every key write (message + return, as the per-command test); :36 negative MaxKeyCommands
+UI-05	open		menubase/menucontrols.cpp:2818,2822 InsertItem shift starts at m_numItems; pos < 0 rejected
+UI-06	open		menubase/menumanagers.cpp:293 DrawCursor returns for m_curCursor out of range / NULL material / NULL texture; :101,:104 the sprintf formats bounded with precisi
+UI-07	open		menubase/menubase.cpp:35 Ease: the key index k as 1.4b computes it (0x4cc292-0x4cc2a0, -1 clamped to 0); returns 0 (end of the move) only when k > 3, outside th
+UI-08	open		menubase/menucontrols.cpp:2347,2355,2359,2368 MenuEditBox setters terminate m_text (owned buffer: at m_maxLen, it has maxLen+1 bytes; SetBuffer buffer: at m_max
+UI-09	open		PageCaptainLog.cpp:83 m_edit->SetMaxLength(0x3f6) instead of the raw m_maxLen store (no-op with the stock ini)
+UI-10	open		menubase/menucontrols.cpp:532,2777,2803,2834,2839,2869 (a) DrawScrambledText copy cut to 51 chars; (b) every type-1 strncpy (SetItem/AddItem/InsertItem shift+in
+UI-11	open		menubase/menucontrols.cpp:2763,2788,2818 (NULL text -> "" for types 1/2), :2857 (RemoveItem EngFrees the removed type-2 copy), :2893 (Grow returns before EngAll
+UI-12	test	src/tests/sh3commands/test_commands.cpp	StabFmt.h's checked format call (the call sites in the menus: not tested)
+UI-12	test	src/tests/sh3commands/test_stabfmt.cpp	StabFmt.h printf model property test
+UI-13	open		menubase/menubase.cpp:803 ~MenuItem also clears g_MenuHover_m5, g_MenuTipControl_z5 (== this), modal (RestoreModal) / prevModal
+UI-14	open		menubase/menucontrols.cpp:3383 UpdateMenuTooltip tests label.text for NULL
+UI-15	open		Menu/Gui/Dials.cpp:48,63 dialMin/realMin = 0, dialMax/realMax = 1, dial/crt/nw = 0 before the sscanf; :92 the SndList name copy stops at 127 characters (the res
+UI-16	open		menubase/menucontrols.cpp:2231 vertical slider Down clears VK_DOWN
+UI-19	open		camera/CameraManager.cpp:175,307,327 camera index < m_nCameras at load, E008 `>=`, E004 search starts at m_nCameras-1
+UI-20	open		Menu/NavMap.cpp:2284 m_zooms[0] = 1 in the ctor; :2511 negative MapsNb -> 0; :2514 g_mapViews zeroed after the new (GetMapView / broadcasts / DestroyMapViews al
+UI-21	open		Menu/MapTools.cpp:376 CMapTool::Load rounds PointsNb down to even for the "Ruler"/"Range" sections (_strcmpi, already imported); :1193,:1259 both Draw loops als
+UI-22	open		Menu/MapTools.cpp:721 CMapWaypoint::Load first empties the list (while (m_points) delete m_points; shared points do not free their objects): unsettled entry, ap
+UI-23	open		Menu/MapTools.cpp:1464 the mark label is formatted into a 512-byte temp with a checked format (StabFmtOk) and cut to m_label[0x14] (the _snprintf the entry asks
+UI-24	open		Menu/MapGrid.cpp:1807 bands 72-74 return "NO GRID" before AppendSub_49ca80 (the original's result, without the stray read)
+UI-25	open		sh3commands/InOutCmd/SubCmd.cpp:277 ctor sets m_gunCamera = -1; :783 the loop also ends after one round of 9-10-11 when the start value is outside the cycle (no
+UI-26	open		sh3commands/InOutCmd/SubCmd.cpp:316 (Reset: no master = mode 0), :1198-1207 (4 radar cases test m_stations as the cases above), CameraCmd.cpp:48 (Update returns
+UI-27	open		Menu/SoundSM.cpp:154 SetSoundVariant returns for NULL / < 2 / >= MAX_PATH names; :200 PlayExtMsg stops the parameter loop without controller/prefix/suffix (the
+UI-29	open		Menu/RadioReports.cpp:1008 the contact-line loop stops when the next line would not fit text[0x2000]
+UI-30	open		Menu/SaveMsgs.cpp:445,471 when the read overran (stream error) Serialize refills the payload from the current settings (the message's own OnSend), so OnReceive
+UI-32	open		menubase/menubase.cpp:471 HitTest uses this->GetAbsPos (callers always pass the focus: identical)
+UI-33	open		Menu/PeriscopeView.cpp:1027 Draw returns without m_bar; :307-308 Refresh, :333 OnOpen stern group, :335 OnOpen m_recog, :343 OnClose, :548 m_compass, :554 m_rec
+UI-35	open		menubase/menucontrols.cpp:612 (Navigate: bounded 64-step copy of the walk, stops at a non-MenuControl target), :1053 (Open: FindByID result tested), :1071 (Back
+UI-36	open		partly fixed; (partial; NOT done: a grey ramp, and the w*h*4 pixel buffer still leaks when AddTexture fails) Menu/TerrainPal.cpp:51 a palette shorter than 768 bytes is freed
+UI-37	open		movietex/movietex.cpp:160 share loop skips a controller without a file name; :174 bounded name copy (StabCopy, room for ".avi"); :205 AVIStreamRelease(pStream)
+UI-38	open		EventCamera/EventCamera.cpp / .h, EvLaunch.cpp:
+UI-40	open		Intro/Windowless.cpp:434 EC_ERRORABORT / EC_USERABORT also CloseClip (ends the loop); EC_ERROR_STILLPLAYING plays on as in 1.4b (Intro.dll 0x10001cc0 closes onl
+UI-41	open		Menu/GunSight.cpp:98 Select: no current ammo (< 0) returns false; :105 the selected-button store only for cur < m_count (the wild store). Deviation: an ammo ind
+UI-42	open		Menu/NavMap.cpp:420 StabMapIcon, used at :1948, :1966, :2478: g_mapIcons[5][4] read flat as 1.4b, [cat * 4 + size class]; only a flat index outside 0..19 gives
+UI-43	open		Menu/NavMap.cpp:2357,2369 %259s in both sscanf (the stale-value behaviour kept)
+UI-44	open		Menu/PageLoading.cpp:426,433,440 bounded copies of g_LastMission / g_customMission into path[0x200]; :447 media.cfg appended only when it fits
+UI-45	open		sh3commands/InOutCmd/AI_SM_Actions.cpp:184 the re-post keeps p2/p3
+UI-46	open		sh3commands/SH3Commands.cpp:38 GetCrewGroup bounded copy (StabCopy); :219 GetCommandID stops at 127 chars; :223 isalnum/isspace get unsigned char
+UI-48	open		menubase/menumanagers.cpp:630 on a reload the old section list is detached before Destroy (kept alive, a bounded leak of one text file per language change) so R
+A2-B-01	open		category B: switches.tsv FixCareerSummaryShips
+A2-B-02	open		category B: switches.tsv FixFreeHiring
+A2-B-03	open		category B: switches.tsv FixDepartureBaseLookup
+A2-B-04	open		category B: switches.tsv DamagedRoomTubeIcons
+A2-B-06	open		SH3/Pages/PageFinal.cpp:281 (SH3A-35: a base id without a menu string is no match) and SH3/Pages/PageUboat.cpp:2318 (SH3B-32: no compare when string 0x4ee is mi
+A2-CPK-01	open		Kernel/OTLENG_dx.CPP:602 (ResetDevice) and Kernel/TEXMGR_dx.CPP:87 (sTexture::Release): `STAB_DO(d->depthSurf = 0)` after the release, next to the existing `d->
+A2-CPK-02	open		Kernel/TEXMGR_dx.CPP:112 StabLoadFailed (releases what was created, renderTarget = false) on both failure exits of sTexture::Load (:180, :321); :382 autoMip cle
+A2-CPK-03	open		StateMachineCtl/SMActionInst.cpp:148 `STAB_RETV(!cls, true)` after GetClass()
+A2-CPK-04	open		Kernel/Load.cpp:739-743 (sGeometry::Load): a count < 0 or beyond the chunk gives numTexCoords = 0 and skips the TEXIDX / TMAP / NORM blocks; :763, :765 the bloc
+A2-CPK-05	open		Sound/SSource.cpp:719 (SoundSourceCtl::Action): `if (m_b2EC && !m_pSound && g_bSoundOK) m_b2EC = false`, so Create runs once more when the device has appeared
+A2-CPK-06	open		BezierWaypoint/BezierWaypoint.cpp:295 `STAB_RETV(size < 17, 0)` before the name test; :300 the 24-byte limit only on the old fixed-record path
+A2-CPK-07	open		fixed (with A3-FIX-03: a 30 s safety cut-off is back); SH3Sound/SdMusic.cpp:283-300 (~SdMusic): waits for m_bLoaded, and stops when the object's own loader thread has ended (handle m_StabLoad, :71, :522) or the obje
+A2-CPK-08	open		anim/ExtAnim.h:86 `if (StabOn()) m_Ref.Assign(ctl, NULL, NULL, 0)`
+A2-CPK-09	open		CommunityPatches: CPWolfpack.cpp:73 `(StabOn() && !IsMissionUnit(u))`; RadarTurmsOf (CPStieblerSimCalc.cpp:114, caller CPStieblerSim.cpp:330), PickGridOf (CPPat
+A2-CPK-10	open		StateMachine/StateMachine.cpp:83 `STAB_SEL(dst[n ? n - 1 : 0], dst[n - 1]) = 0`
+A2-CPK-12	open		Utils/Geometry.cpp:113 `const float *gb[2] = { bboxMin, bboxMax }` (GE-18's B path); StateMachine/StateMachine.cpp:876 `CTransition *stabTr = *it` taken before
+A2-CPK-13	test	src/tests/Stability/test_stab_switch.cpp	StabSwitchValue: which values turn a switch off
+A2-CPK-14	reason		comment-only change: no behaviour to test
+A2-CPK-15	open		fixed (partly: entries are still never cleared); Modernization/Modernization.cpp:44 kMaxViewCams 16 (was 4); :80, :836 a new camera takes the least recently used entry (a `used` stamp) instead of round-robin
+A2-CPK-16	open		fixed (partly: the vertex writers have no NULL path); Kernel/OTLENG_dx.CPP:891-895 the KRN-01 scratch block is allocated on the first batch and retried; :3166 sPointSpriteGeometry::UpdateDrawList returns on a faile
+A2-EXE-01	open		SH3/Pages/PagePatrolHist.cpp:269 the `STAB_ORIG(sprintf(buf, fmt, ...))` of UI-12 / SH3B-12 is its own statement (it was text of the `//` comment on the line ab
+A2-EXE-02	open		game/gameinfo.cpp:4905 LoadCrewConfig: the SH3A-46 / SH3A-13 grade clamp skips record 1 (`if (i != 1)`), as LoadCrewFile does: H.sie's BdU tonnage in record 1's
+A2-EXE-04	open		SH3/Pages/PageFinal.cpp:411,416 FillResults: the SH3A-05 length test counts a NULL objective name as 6 characters ("(null)", what sprintf prints) instead of cal
+A2-EXE-05	open		game/gameinfo.cpp:4845 GetSavedFilesPerPatrol: the save name is cut out of the found file name into a local (StabCopy) instead of first copying the whole `crew_
+A2-EXE-06	test	src/tests/Stability/test_stab_file.cpp	only our own suffixes are swept
+A2-EXE-06	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the temporary is <file>.sh3tmp
+A2-EXE-07	open		SH3/Pages/PageTransfer.cpp:109-110,136 FillFlotillas: the current flotilla is read once before the loop from m_flotList[m_flotSel] (index 0 when out of 0..9) an
+A2-EXE-08	open		Mission/UnitUtils.cpp:354-366,372 ShowGameMessage: new StabCopyMsgText copies the menu string as text: NULL gives "", `%%` gives `%` (what the original sprintf
+A2-EXE-09	open		sh3commands/StabFmt.h:174 StabFmtCut formats into a 512-byte stack buffer when the bound fits, `new[]` only above it (the per-frame renown line of PageBarracks
+A2-EXE-11	open		SH3/Pages/PageBarracks.cpp:5656-5676 RecoverCrew: the removal test is the original `<= -1.0f` again; with the fixes on the first loop returns after a pass that
+A2-EXE-12	test	src/tests/sh3commands/test_commands.cpp	the VC7.1 size prefixes
+A2-EXE-13	open		SH3/Pages/PageShell.cpp:514,521,528,535,542,549 the six SH3B-39 guards are `(unsigned)type < 11` (the size of m_300) instead of `>= 0`
+A2-EXE-14	open		SH3/Pages/PageUboat.cpp:2872 ShowCampaign uses SetCampaign's SH3B-26 expression: n < 12, else an empty price; the year row clamped to the table's 10 rows, 0..9
+A2-EXE-15	open		SH3/Pages/PageTDC.cpp:219 UpdateMode: `STAB_RET(!g_pSubWeapon \|\|!g_pSubWeapon->m_pTDC)` moved to the top, before the IsManualSpeed call; the later copy remove
+A2-EXE-16	open		SH3/Pages/PageLoadCareer.cpp:679 Load arm (save type 3): a failed GetFileWriteTime sets date1 = time1 = 0x7fffffff, as the delete arm does, so no other save cou
+A2-EXE-17	open		SH3/Pages/PageNetSession.cpp:625 the chat list is filled only when it exists; :739 the Start arm returns without net state (GB-04's line; 1.4b dereferences it a
+A2-EXE-18	open		game/TerUtils.cpp:44 RleDecode16: `STAB_RETV(len < 2, -1)` stands before the count is read
+A2-EXE-19	open		Menu/UnitPicker.cpp:335-336,346-347 Pick: the active-camera query (0xce48e009) runs only while a zoom-out is pending or just before a zoom-in is issued
+A2-EXE-20	open		SH3/Game.cpp:2240 CNetText::Serialize: after the first 1000 bytes the rest of an over-long peer text is skipped in the stream, or the stream error is set when i
+A2-MP-01	test	src/tests/Stability/test_stab_file.cpp	the commit / rollback of the save set
+A2-MP-02	open		Multiplayer/Replay.cpp:666 m_bStabLost, :691 StabState() (new slot 14), :850-875 Save refuses a log that lost data, :939 SendNetChunk marks a dropped chunk; Mul
+A2-MP-03	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixLargeMessages): on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
+A2-MP-04	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixSaveWindowMessages): on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
+A2-MP-06	open		Multiplayer/PageModes.cpp:517: a failed .rsf SaveAs of a writer without a file (StabState() == 1) is not an error (the empty .rsf temporary is written, as the o
+A2-MP-07	open		Multiplayer/PageModes.cpp:483, :498 the log's name and time are taken before the first SaveAs; :577 the fail path reopens the running log when the save started
+A2-MP-08	test	src/tests/Stability/test_stab_file.cpp	a read-only file is not replaced
+A2-MP-09	test	src/tests/Stability/test_msgnet_save.cpp	GetStat 6 counts messages
+A2-MP-10	open		Multiplayer/Master.cpp:291 m_nStabGen / m_hStabOld, :347, :492 StabThreadProc (runs while its generation is current), :511 StartThread starts a worker whenever
+A2-MP-11	open		MessageNet/Messenger.h:149 `bool m_bStabInUpdate` at the end of CMessenger (size 0x54); MessageNet/Message.cpp:824, :939, :1065 use it
+A2-MP-12	test	src/tests/Stability/test_stab_file.cpp	a write error keeps the old file
+A2-MP-13	open		MessageNet/Message.cpp:974: `msg->CheckFlags(3)` is evaluated inside the condition, after StabInSaveWindow(this)
+A2-MP-14	test	src/tests/Stability/test_msgnet_save.cpp	an escape running past the packet ends it
+A2-SIM-01	open		SH3Collisions/ColisionableObject.cpp:965 (no zone properties: the hit counts as zoneless); STAB_ZONETYPE (ColisionableObject.cpp:61-67, DamageEffects.cpp:65-71)
+A2-SIM-02	reason		FIX_STATUS: "not a bug": no fix in the code to test
+A2-SIM-03	open		SH3Sim/SubTorpedoSys.cpp:1191, :1216 the bank and reserve count loops are `x < n && (x < m_n0||!s->error)`. kind3a 2026-11-30: inside the allocated places they
+A2-SIM-05	open		EnvSim/CPEnvSim.cpp:81-89 the two always-true `o->size > offsetof(CPPluginOptions, ...)` tests removed, the comment corrected (same values as before)
+A2-SIM-06	open		SH3Controllers/SensorData.cpp:214 the switch-off branch of the copy constructor counts only for a type below 6 when the fixes are on (`!StabOn() \|\|(unsigned)m
+A3-COL-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+A3-COL-02	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+A3-COL-08	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+A3-COL-10	open		fixed (before the third fix round, snapshot 81546e5); Stability/Stability.h:146 `#define STAB_SEL(fixed, orig) (orig)`
+A3-FIX-01	test	src/tests/Stability/test_stab_file.cpp	the side files are part of the set
+A3-FIX-02	test	src/tests/Stability/test_stab_file.cpp	stale .sh3bak, discard
+A3-FIX-03	open		SH3Sound/SdMusic.cpp:70-74 loader handle per object (m_StabLoad), :281-300 destructor wait ends on loaded / thread ended / no thread / after 30 s, :520-526 Star
+A3-G1-01	open		category B: switches.tsv FixSaveExitFlag
+A3-G1-02	open		category B: switches.tsv FixWarOverCareerInfo
+A3-G1-03	open		category B: switches.tsv FixNewCareerCancel
+A3-G1-04	open		category B: switches.tsv FixStartYearBoatType
+A3-G1-05	open		category B: switches.tsv FixPatrolReportRank
+A3-G1-06	open		SH3/Pages/PageCareerMenu.cpp:161-168 under StabOn the day, month and year texts are written from m_day / m_month / m_year as Action does (month name only for 1.
+A3-G1-07	open		SH3/Pages/PageTDC.cpp:170 the "cut the last two characters" store only for a caption of 2+ characters; SH3/Pages/PageCaptainLog.cpp:50 m_page = 0 before it is c
+A3-G1-08	open		category B: switches.tsv FixRealismEscape
+A3-G1-09	open		category B: switches.tsv FixFlotillaLastDay
+A3-G1-10	open		category B: switches.tsv FixFastSecondClick
+A3-G1-11	open		category B: switches.tsv FixOneFrameClick
+A3-G1-14	open		fixed (partly: the exit(0) paths; a crash still leaves the screen saver off); SH3/Main.cpp:31-42, :212, :336 the restore of SPI_SETSCREENSAVEACTIVE is registered with atexit under StabOn; the normal end of WinMain restores it and disarms
+A3-G1-15	open		category B: switches.tsv FixWoundedCounter
+A3-G1-16	open		category B: switches.tsv FixRestMarkMorale
+A3-G1-17	open		category B: switches.tsv FixTorpedoHitMorale
+A3-G1-18	open		SH3/Pages/PageBarracks.cpp:242 FillNamePool: STAB_RET(pool->n >= 121) in the inner loop
+A3-G1-19	open		SH3/Pages/PageBarracks.cpp:1332 ShowPoolList: STAB_SEL(m_9dc[i]->m_current, m_95c[i]->m_current) == -1
+A3-G1-20	open		SH3/Pages/PageBarracks.cpp:5979-5980 BalanceGive: if (StabOn() && cats[c] == -1) break; at the end of the record loop
+A3-G1-21	open		category B: switches.tsv FixAftRoomCasualties
+A3-G1-22	open		category B: switches.tsv FixDiveOfficerPost
+A3-G1-23	open		category B: switches.tsv FixHireOfficerPost
+A3-G1-26	open		category B: switches.tsv FixBarracksDisplay
+A3-G1-27	open		category B: switches.tsv FixWoundedBadge
+A3-G1-28	open		category B: switches.tsv FixWoundedBadge
+A3-G1-29	open		category B: switches.tsv FixBridgeDoubleClick
+A3-G1-30	open		category B: switches.tsv FixPromotedOfficerPost
+A3-G1-31	open		fixed (changes a value written to the crew file: NrComp; not the format); SH3/Pages/PageBarracks.cpp:8745 crew swap: STAB_FIX_SEL(FixCrewSwapCompartment, srcCat, dst); :8526 officer swap: if (STAB_FIX(FixCrewSwapCompartment)) pk->id =
+A3-G1-32	open		SH3/Pages/PageBarracks.cpp:10541-10542 SetCampaignMode: under StabOn the widths get the "en" set before the language switch
+A3-G1-35	open		category B: switches.tsv FixCoatingDisplay
+A3-G1-36	open		category B: switches.tsv FixTorpedoStockReroll
+A3-G1-37	open		category B: switches.tsv FixTorpedoStockLines
+A3-G1-38	open		category B: switches.tsv KeepPrePatrolPurchases
+A3-G1-39	open		category B: switches.tsv FixPortTorpedoLoadout
+A3-G1-40	open		category B: switches.tsv FixPortDropSelection
+A3-G1-41	open		category B: switches.tsv FixCoatingDisplay
+A3-G1-42	open		fixed (A part under Enabled; B part: FixSnorkelPicture, default 0); SH3/Pages/PageUboat.cpp:37 (UB_NOPOS), :368, :402, :442: a missing "Pos" key hides the control instead of moving it to an unset rectangle (A); :434-441, :446-45
+A3-G1-43	open		fixed (changes values written to the career record: AftTubes0/1, ForeResIntern2/3; not the format); SH3/Pages/PageTorpedo.cpp:745-751 InitRoom: m_aftTubes[STAB_SEL(aft, i)], only for aft < 2
+A3-G1-44	open		SH3/Pages/PageUboat.cpp:1190 ScanEmblems: STAB_DO(_findclose(h)) after the loop
+A3-G1-45	open		SH3/Pages/PageUboat.cpp:1053 LoadEquipCfg: NbPct capped at 5; :1074, :1084, :1094 DrawSlots: j == 4 is the last point
+A3-G1-46	open		category B: switches.tsv FixHudClockDate
+A3-G2-01	open		Menu/MapTools.h:108, 125, 140 and Menu/MapTools.cpp:322-343 new Hide() overrides of CMapRuler, CMapRange, CMapAngle: STAB_DO(m_40 = 0) (angle also m_44 = 0), th
+A3-G2-02	open		menubase/menucontrols.cpp:3131-3139 MenuListBox: the Page Down arm's body is skipped when StabOn() && m_numItems <= 0 (the key is still consumed); GetItem(-1) i
+A3-G2-03	open		category B: switches.tsv FixMedalExperienceSum
+A3-G2-04	open		category B: switches.tsv FixPlayerRankEvolution
+A3-G2-05	open		category B: switches.tsv FixMineDepthBand
+A3-G2-06	open		category B: switches.tsv FixContactAspectStern
+A3-G2-09	open		category B: switches.tsv FixMpGeneratorShallowTest
+A3-G2-11	open		game/gameinfo.cpp:2262-2265 CMsgList::Insert duplicate arm: q->m_date = STAB_SEL(date, rec->m_date), same for the time
+A3-G2-12	open		category B: switches.tsv FixCrewReportTimeout
+A3-G2-13	open		category B: switches.tsv FixSaveKeepsCourse
+A3-G2-14	open		category B: switches.tsv FixScopeTargetPointer
+A3-G2-15	open		category B: switches.tsv FixMapGridDarkLines
+A3-G2-16	open		category B: switches.tsv FixContactRangeNoise
+A3-G2-17	open		game/gameinfo.cpp:3201-3203 ReadPatrolsFile: STAB_SEL(g_patrolsIni, g_subIni_8).GetPrivateProfileInt(section, "NbDaysInBase", 0)
+A3-G2-18	open		category B: switches.tsv FixProfileScanKeepsRank
+A3-G2-19	open		fixed (partly: the named-profile calls only; the in-career call with a missing Patrols.cfg is the original); game/gameinfo.cpp:2823-2826 ReInitPatrolsFile: STAB_DO(if (player != 0) ResetPatrol(career, 0)) after m_curPatrol = 0
+A3-G2-21	open		category B: switches.tsv FixCrashDiveAlarm
+A3-G2-22	open		category B: switches.tsv FixToolTipFadeIn
+A3-G2-23	open		category B: switches.tsv FixMapKeyScrollSpeed
+A3-G2-25	open		category B: switches.tsv FixCrewSoundVariant6
+A3-KES-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+A3-KES-02	open		fixed (our own code; not gated); Kernel/KernelImpl_D3D.h:156 MS_PRESENT also runs while the target is active; Kernel/MultiSample.cpp:314-322 MS_Frame resolves, then destroys the target when the
+A3-KES-03	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+A3-REV-02	open		fixed (2026-11-28: the first version set the flags before ReInitCareerFile, whose ReadCareerFile read them back as false; now the file is re-opened first and the flags set after it); SH3/Pages/PageCampaign.cpp:~266-275 ReInitCareerFile(NULL), then Finished / WarOver, then SaveCareer
+A3-REV-05	open		SH3Sim/SubTorpedoSys.cpp:1107 the 0x97A receiver returns when the peer's tube index is below 0 or not below m_nTubes, as the 0x978 / 0x979 arms (SIM-106)
+A3-REV-06	open		game/MineFields.cpp:120-121 the switch-off arm is the original expression, so the random draw stays on the x87 stack
+A3-REV-10	reason		comment-only change: no behaviour to test
+A3-SIDE-01	open		Multiplayer/Client.cpp:799 the MP-101 fix only clears m_bConnected; :1407 the -666 parking removed, so Action sets reason 5 as the original
+A3-SIDE-02	open		EnvSim/VisualDamage.cpp:186 limits 256 materials / 65536 vertices and three Random32() draws before the refusal returns
+A3-SIDE-03	open		category B: switches.tsv FixReflectionClipRestore
+A3-SIDE-06	open		category B: switches.tsv FixLateWarQuit
+A3-SIDE-13	open		Kernel/Load.cpp:655-660 a newly allocated colour array is filled with opaque white past the chunk's colours
+A3-SIDE-17	open		SH3/Pages/PageBarracks.cpp:9391-9393 braces around the STAB_DO / STAB_ORIG pair of a UI-12 site
+A3-SIM-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+V-01	open		SH3/Pages/CareerUtils.cpp:1217-1242 helpers, :1269-1281 UpdateCareerAfterDays keeps the current (or last-ending) flotilla instead of exit(0), :1315-1318 UpdateC
+V-02	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
+V-03	open		category B: switches.tsv FixSaveKeepsCourse
+COL-13	open		category B: switches.tsv FixCollisionCrewReaction
+COL-14	open		category B: switches.tsv FixAnyCompartmentFlooding
+COL-23	open		category B: switches.tsv FixZoneLinkRelink
+COL-29	open		category B: switches.tsv FixFoggyStormsMonthWrap, FixFoggyStormsRainTime
+COL-60	open		category B: switches.tsv FixSensorStationCount
+COL-83	open		category B: switches.tsv FixAnimationEndDetection
+COL-85	open		category B: switches.tsv FixLookoutSweepSpeed
+COL-89	open		category B: switches.tsv FixSubMarkerHeight
+COL-91	open		category B: switches.tsv FixInteriorTextureEffects
+COL-93	open		category B: switches.tsv FixIndicatorLamps
+GA-01	open		category B: switches.tsv AutoEngageDefault
+GA-02	open		category B: switches.tsv PortTorpedoSwapRecord
+GA-03	open		category B: switches.tsv AftReloadDragSlot
+GA-04	open		category B: switches.tsv DamagedRoomTubeIcons
+GB-12	open		category B: switches.tsv FixNetMissionLine
+GC-02	open		category B: switches.tsv FixGlobalWindOnEffects
+GC-04	open		category B: switches.tsv FixSpraySpeedRamp
+GC-06	open		category B: switches.tsv FixSunDeclination
+GC-16	open		category B: switches.tsv FixEnvDateAfterLoad
+GD-08	open		category B: switches.tsv FixInteriorSwayInit
+GD-12	open		category B: switches.tsv FixAxisRotationReset
+GD-13	open		category B: switches.tsv ClampCameraZoom
+GE-07	open		category B: switches.tsv FixSinkingShipHydrophone
+GE-08	open		category B: switches.tsv FixSonarPingRanking
+GE-16	open		category B: switches.tsv FixDegenerateCollisionFaces
+GE-17	open		category B: switches.tsv FixOrbitCameraCentre
+GE-18	open		category B: switches.tsv FixCollisionBoxRotation
+KRN-61	open		category B: switches.tsv FixSpeechVoicePrefix
+KRN-70	open		category B: switches.tsv FixDeviceResetRetry
+MIS-17	open		category B: switches.tsv FixMpGeneratorScriptedLayer
+MIS-18	open		category B: switches.tsv FixMissionTimeTrigger
+MIS-21	open		category B: switches.tsv FixRadioFileLastLine
+MIS-28	open		category B: switches.tsv FixTrafficSkipAfterRemoval
+MIS-31	open		category B: switches.tsv FixRadioQueueSkip
+MIS-38	open		category B: switches.tsv FixMpGeneratorServiceDates
+MIS-61	open		category B: switches.tsv FixGunCrewFriendlyTargets
+MIS-62	open		category B: switches.tsv FixGunLockKeepsType
+MIS-72	open		category B: switches.tsv FixTdcEmptyTubeSpeed
+MIS-73	open		category B: switches.tsv FixShallowWaterLookAhead
+MP-25	open		category B: switches.tsv FixSensorDivisions
+MP-26	open		category B: switches.tsv FixSensorArcWrap
+SH3A-08	open		category B: switches.tsv FixCareerSummaryShips
+CAREER-STATUS	open		category B: switches.tsv FixCareerStatusText
+SH3A-09	open		category B: switches.tsv FixCareerFlotillaList
+SH3A-10	open		category B: switches.tsv FixLateWarQuit
+SH3A-11	open		category B: switches.tsv FixCalendarLeapDay
+SH3A-19	open		category B: switches.tsv FixDepartureBaseLookup
+SH3A-20	open		fixed (always since cleanup C9b; was B: FixMissingAmmoTable, default 1); Mods: boat equipment and guns become random when Basic.cfg has no equipment table for the boat or year: SH3/Pages/CampaignUtils.cpp:350,401,575,599,640. Entry:
+SH3A-21	open		category B: switches.tsv FixRadarModelLookup
+SH3A-22	open		category B: switches.tsv FixCareerStartEntry
+SH3A-25	open		category B: switches.tsv FixPromotionMarks
+SH3A-31	open		category B: switches.tsv FixMediaKeyMouseLook
+SH3A-33	open		category B: switches.tsv FixMenuBarDir
+SH3A-34	open		category B: switches.tsv FixRefusedPortDays
+SH3A-35	open		category B: switches.tsv FixFlotillaBaseDocking
+SH3A-39	open		category B: switches.tsv FixDamageControlCasualties
+SH3A-41	open		category B: switches.tsv FixWatchPlanFlakCheck
+SH3A-42	open		category B: switches.tsv FixSwapCrewCategory
+SH3A-43	open		category B: switches.tsv FixDismissToPool
+SH3A-44	open		category B: switches.tsv FixReturnOfficerFull
+SH3A-48	open		category B: switches.tsv FixBarracksDisplay
+SH3A-52	open		category B: switches.tsv FixWoundedToBunks
+SH3A-53	open		category B: switches.tsv FixOfficerDropCompartment
+SH3A-54	open		category B: switches.tsv FixMedalHitPoints
+SH3A-55	open		category B: switches.tsv FixFreeHiring
+SH3A-56	open		category B: switches.tsv FixPromotedOfficerPost
+SH3A-57	open		category B: switches.tsv FixMedalHighlight
+SH3A-59	open		category B: switches.tsv FixDuplicateItemRepair
+SH3B-03	open		category B: switches.tsv CareerReplayPlayback
+SH3B-10	open		category B: switches.tsv DeleteWarningText
+SH3B-27	open		category B: switches.tsv TowerListHighlight
+SH3B-28	open		category B: switches.tsv TowerDefaultGuns
+SH3B-29	open		category B: switches.tsv FlakPairRenownCheck
+SH3B-30	open		category B: switches.tsv EmblemRenownCheck
+SH3B-32	open		category B: switches.tsv SnorkelRefitTime
+SH3B-33	open		category B: switches.tsv BoatInfoVariant
+SH3B-37	open		category B: switches.tsv ExtraReservesCaption
+SIM-07	open		category B: switches.tsv FixStarShellFlareCheck
+SIM-08	open		category B: switches.tsv FixAswWaitAndListen
+SIM-14	open		category B: switches.tsv FixSinglePointBuoyancy
+SIM-101	open		category B: switches.tsv FixNetMultiBarrelShots
+SIM-112	reason		FIX_STATUS: "not a bug": no fix in the code to test
+SIM-113	open		category B: switches.tsv FixDudEffectRepeat
+SIM-208	open		category B: switches.tsv FixSavedCrewReports
+SIM-209	open		category B: switches.tsv FixDangerStateTest
+SIM-221	open		category B: switches.tsv FixLongOneLineText
+AI-01	open		category B: switches.tsv FixAIAfterLoad
+AI-02	open		category B: switches.tsv FixSunkShipsReturn
+AI-03	test	src/tests/Stability/test_last_attacker.cpp	category B (FixSaveLastAttacker): on: the 0x7E entry written and read back; off: test_last_attacker_off.cpp (nothing written)
+SIM-226	open		category B: switches.tsv FixMapZoomSort
+UI-10a	open		menubase/menucontrols.cpp:525 DrawScrambledText: the copy length is cut to 51 characters (part (a) of UI-10; dead code in sh3.exe)
+UI-10b	open		menubase/menucontrols.cpp:2770,2796,2827,2832,2862 every type-1 strncpy (SetItem, AddItem, the InsertItem shift and insert, the RemoveItem shift) is terminated
+UI-34	open		category B: switches.tsv PeriscopeNameLength
+UI-39	open		category B: switches.tsv MissionBoatPreselect
+GW-CMsgList	open		game/gameinfo.cpp:2298, :2301 (CMsgList::Load): NbParam and Param%d clamped to 0..7
+GW-CreateIniData	test	src/tests/FileManager/test_fm_inifile_stab.cpp	a too-long line no longer ends the parse
+GW-DeleteFiles	open		game/gameinfo.cpp:1581 only `<name>.*` and `crew_config_<name>.*` at the start of the file name match; :1572 the working directory is restored on the no-file pa
+GW-GetSavedFilesPerPatrol	open		game/gameinfo.cpp:4842 at most 100 saves; :4844 only `crew_config_<name>.cfg` names that fit a slot; :4839 the working directory restored and the count cleared
+GW-LoadCrewFile	open		game/gameinfo.cpp:1047-1088 (LoadCrewFile) and :4927-4968 (LoadCrewConfig): NrQual clamped to 0..3, BodyIdx to 0..1, head / texture indices wrapped with a zero-
+GW-NewSection	test	src/tests/FileManager/test_fm_inifile_parser.cpp	the comment-only section's hash
+GW-SaveCareerGame	open		SH3/Pages/PageSaveInGame.cpp:419: a new name when the list already holds 100 is refused with a message box (string 0xbcf)
+GW-SaveFileAs	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the file replaced, no temporary left
+GW-SetPrivateProfileString	test	src/tests/FileManager/test_fm_inifile_stab.cpp	an over-long entry is refused
