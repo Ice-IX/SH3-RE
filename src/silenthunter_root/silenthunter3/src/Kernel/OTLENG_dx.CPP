@@ -1688,10 +1688,13 @@ void sCamera::SetActive()
 // FUNCTION: KERNEL 0x100141f0
 void sCamera::SetZRange(float n, float f)
 {
+    // b and the z offset in double (SSE2 float policy, as SetParameters): 1.4b keeps b on the x87 stack (fst to projZ,
+    // then a - b), so the offset came out exact; rounded to float first (VS2022) it cancels like SetParameters' did
+    // (0.03 / 2200: -0.03016 for -0.0300004; src/tests/Kernel/run_cam_tests.py).  No caller in the game's images.
     float a = (f + 1.0f) * 0.5f;
-    float b = (a * zFar - zNear * ((n + 1.0f) * 0.5f)) / (zFar - zNear);
-    projZ = b;
-    projZOffset = (a - b) * zFar;
+    double b = ((double)a * zFar - (double)zNear * ((n + 1.0f) * 0.5f)) / ((double)zFar - zNear);
+    projZ = (float)b;
+    projZOffset = (float)((a - b) * zFar);
 }
 
 // FUNCTION: KERNEL 0x10014250
