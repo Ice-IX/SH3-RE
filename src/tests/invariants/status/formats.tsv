@@ -11,26 +11,26 @@ CDetachFromGroupMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round tri
 CDisbandGroupMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CEventsStateISMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CExplosionMessage::Serialize	test	formats/test_fmt_colmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
-CFileMessage::Serialize	open		network / save stream form (Multiplayer/FileTransfer.cpp:309); not round-tripped yet
+CFileMessage::Serialize	reason		a stateful transfer protocol (header, chunks sized to the packet room, end mark; the receiver appends chunks to a file on disk): a stream round trip needs a two-ended transfer harness
 CGameInfo::Serialize	reason		the instant save's game state (.isf): CGameInfo::Serialize needs the live game object (g_pGame, the career); MP-103 (ReadString overflow on a tag over 31 characters, plain builds)
-CGameInfoTorpedo::Serialize	open		not round-tripped yet
-CGameSettingsMessage::Serialize	open		network / save stream form (SH3/Pages/PageNetSession.cpp:534); not round-tripped yet
+CGameInfoTorpedo::Serialize	test	formats/test_fmt_sh3msg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CGameSettingsMessage::Serialize	reason		serializes g_pGame->m_net (the live game's network settings) and the session's player list
 CLocationReachedMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
-CMapTools::Serialize	reason		needs the live map
+CMapTools::Serialize	test	formats/test_fmt_files.cpp	the form is the constant string "MapTool" (8 bytes): written, read back, one byte short refused; FINDING (1.4b sh3.exe 0x4ac7c0: sub esp,8; ReadString 0x4096f0): the string is read into an 8-byte stack buffer with no bound, a longer string from a save or a peer overruns the stack (not exercised)
 CMissLogicSaveMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
-CNetChat::Serialize	open		network / save stream form (Menu/ListModelCtl.cpp:303); not round-tripped yet
-CNetSettings::Serialize	open		network / save stream form (SH3/Game.cpp:2221); not round-tripped yet
-CNetText::Serialize	open		network / save stream form (SH3/Game.cpp:2215); not round-tripped yet
-CNSEnvMgrDateTimeMsg::Serialize	open		network / save stream form (EnvSim/SEnvMgr.cpp:2245); not round-tripped yet
-CNSEnvMgrMsg::Serialize	open		network / save stream form (EnvSim/SEnvMgr.cpp:2181); not round-tripped yet
-CNSEnvMgrTimeMsg::Serialize	open		network / save stream form (EnvSim/SEnvMgr.cpp:2236); not round-tripped yet
-CNTMessage::Serialize	open		network / save stream form (Multiplayer/NetworkTester.cpp:526); not round-tripped yet
+CNetChat::Serialize	test	formats/test_fmt_sh3msg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CNetSettings::Serialize	reason		see CNetText
+CNetText::Serialize	reason		part of CGameSettingsMessage: inline in SH3/Game.cpp only (the whole game TU), on g_pGame->m_net
+CNSEnvMgrDateTimeMsg::Serialize	test	formats/test_fmt_envmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CNSEnvMgrMsg::Serialize	test	formats/test_fmt_envmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CNSEnvMgrTimeMsg::Serialize	test	formats/test_fmt_envmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CNTMessage::Serialize	test	formats/test_fmt_mpmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CObjectDestroyedMessage::Serialize	test	formats/test_fmt_colmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 ColisionableObject::Serialize	reason		collision object state: needs the collision world
 CommunityPatches::communitypatches.ini	test	CommunityPatches/test_cp_loader.cpp	every key, missing file, warnings for bad values; read-only for the exe
 CommunityPatches::WriteLog	reason		diagnostic output only (written, never read back by the game)
-CPageNetObject::Serialize	open		barracks instant-save object; not round-tripped yet
-CPNSTextMessage::Serialize	open		network / save stream form (SH3/Pages/PageNetSync.cpp:408); not round-tripped yet
+CPageNetObject::Serialize	test	formats/test_fmt_sh3msg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CPNSTextMessage::Serialize	test	formats/test_fmt_sh3msg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CRemove3DInstMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CSaveAIOfficersSettingsMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CSaveDamageMessage::Serialize	reason		serializes the live damage state of the world (needs the collision world)
@@ -39,10 +39,10 @@ CSaveGameDataMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: 
 CSetGroupLeaderMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CShipBrakeMessage::Serialize	test	formats/test_fmt_colmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CShipDiedMessage::Serialize	test	formats/test_fmt_colmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
-CSimNetCtl::Serialize	open		SH3Sim network controller state; needs a live sim object
-CTimeComprManager::Serialize	open		small; not round-tripped yet
-CTorpedoNet::Serialize	open		torpedo page instant-save object; not round-tripped yet
-CUnitAttackerISMsg::Serialize	open		instant-save message (MisUnits.cpp); not round-tripped yet (class local to the TU; RoundTripType can reach it)
+CSimNetCtl::Serialize	reason		reading starts the controller (Start(): its live sim object) before SerializeState
+CTimeComprManager::Serialize	test	formats/test_fmt_envmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CTorpedoNet::Serialize	test	formats/test_fmt_sh3msg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
+CUnitAttackerISMsg::Serialize	test	Stability/test_last_attacker.cpp	our addition (last attacker, T7): its Serialize is LastAttackerMessage of Mission/LastAttacker.h, round-tripped there on a copy of the class
 CUnitDestroyedMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CUnitsReportTimeISMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 CUpdateLogicMsg::Serialize	test	formats/test_fmt_misnet.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
@@ -65,9 +65,9 @@ FileManager::CTextFile::CTextFile	test	FileManager/test_fm_inifile.cpp	tokenizer
 FileManager::CTextFile::NewLine	test	FileManager/test_fm_inifile.cpp	tokenizer; read-only
 FileManager::CTextFile::SetSeparator	test	FileManager/test_fm_inifile.cpp	tokenizer; read-only
 FileManager::GetSaveLoadFile	reason	FileManager/test_fm_userpath.cpp	a path setting, no file content
-FileManager::ReadBinaryFile	open		raw byte read; see WriteBinaryFile
+FileManager::ReadBinaryFile	test	formats/test_fmt_files.cpp	see WriteBinaryFile
 FileManager::SetSaveLoadFile	reason	FileManager/test_fm_userpath.cpp	a path setting, no file content
-FileManager::WriteBinaryFile	open		raw byte dump; a write-read test is cheap but not written yet
+FileManager::WriteBinaryFile	test	formats/test_fmt_files.cpp	write / append / overwrite read back equal; a changed byte seen; missing file NULL; a missing folder refused
 game::CEffectsConfig::CEffectsConfig	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 game::CFontBase::LoadFont	test	game/font/test_font.cpp	binary font (.off); read-only, parsed by the font tests; no corrupted-input check yet
 game::CForest::CForest	reason		forest .dat: the Kernel chunk loader, needs the live engine
@@ -121,8 +121,8 @@ Menu::CMapTools::Save	reason		navigation map marks of a save: needs the live men
 Menu::CMapWaypoint::CMapWaypoint	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 Menu::CPageLoadMenu::~CPageLoadMenu	reason		menu layout ini written by the live menu
 Menu::CreateMapViews	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
-Menu::SSaveDate::Load	open		<save>.dte: five raw ints; cheap round trip not written yet
-Menu::SSaveDate::Save	open		see SSaveDate::Load
+Menu::SSaveDate::Load	test	formats/test_fmt_files.cpp	<save>.dte: 50 save -> load round trips, exactly 20 bytes in field order; a 19-byte record and a missing file refused; FINDING: no range check (month 13, hour 25 load)
+Menu::SSaveDate::Save	test	formats/test_fmt_files.cpp	see SSaveDate::Load
 Menu::SWaypointPattern::Load	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 menubase::CMenuInput::LoadCursors	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 menubase::CMenuStrings::Load	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
@@ -138,7 +138,7 @@ Mission::CMisUnitsConfig::Init	test	FileManager/test_fm_ini_roundtrip.cpp	read-o
 Mission::CMisUnitsConfig::SetupPlayerUnit	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 Mission::CRadioMessageList::Load	open		campaign radio messages (text); read-only; no test yet
 Modernization::Log	reason		diagnostic output only (written, never read back by the game)
-Multiplayer::CFileMessage::Serialize	open		file-transfer chunk message: not round-tripped yet
+Multiplayer::CFileMessage::Serialize	reason		see CFileMessage::Serialize
 Multiplayer::CGameClient::OpenSockets	reason		a socket or session, not a file; the messages it carries are rows of their own
 Multiplayer::CGameServer::Init	reason		a socket or session, not a file; the messages it carries are rows of their own
 Multiplayer::CGameServer::Open	reason		a socket or session, not a file; the messages it carries are rows of their own
@@ -215,7 +215,7 @@ SH3::SaveScreenshot	reason		BMP screenshot, written only
 SH3::UpdateCareerRank	reason		needs the live game object (g_pGame / CGameInfo / the career folder); no out-of-game harness yet
 SH3::WinMain	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 SH3Collisions::CZonesPropsData::CZonesPropsData	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
-SH3Collisions::CZonesPropsData::SaveConfig	open		Zones.cfg writer (editor path); no round trip yet
+SH3Collisions::CZonesPropsData::SaveConfig	reason		Zones.cfg writer, reached only by the zones editor (MSG_ZP_SAVE); the effect and explosion names are written from the scene objects the loader resolved them to (the live equipment library), so a round trip needs the scene
 SH3Controllers::CausticsClass::CausticsClass	reason		caustics .tga into the renderer: needs the live engine
 SH3Sim::SSimCfgLoader::SSimCfgLoader	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 SH3Sound::SdMusic::Action	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
@@ -231,7 +231,7 @@ SimData::CDefaultSideList::Load	test	formats/test_fmt_simdata.cpp	DefSide.cfg
 SimData::CDefaultSideList::Save	test	formats/test_fmt_simdata.cpp	DefSide.cfg
 SimData::CMission::Deserialize	test	formats/test_fmt_mission.cpp	see Serialize
 SimData::CMission::Serialize	test	formats/test_fmt_mission.cpp	45 shipped .mis load-save-load-save byte-identical; FINDINGS: a cut file, random bytes and a missing file load without an error
-SimData::CMission::SerializeLayer	open		one layer of the editor's writer; not run yet
+SimData::CMission::SerializeLayer	test	formats/test_fmt_mission.cpp	layers 1-4 of all 45 shipped .mis: load -> layer save -> load -> layer save byte-identical (180)
 SimData::CPlatform::Load	test	formats/test_fmt_simdata.cpp	see CPlatform::Save
 SimData::CPlatform::Save	test	formats/test_fmt_simdata.cpp	FINDINGS (1.4b SIMDATA 0x1000dc50, editor-only): CSea/CLand::Save loop the air groups with the loadout count: 2 shipped units crash it, 18 lose air groups
 SimData::CPlatformsLibrary::LoadPlatforms	test	formats/test_fmt_simdata.cpp	see CPlatform::Save
@@ -246,11 +246,11 @@ Sound::COggFile::Open	reason		Ogg Vorbis (third-party decoder)
 Sound::MemoryFileCache::Load	reason		audio bytes cache, no format of its own
 Sound::Mp3Stream::Open	reason		audio decoder (third-party format); needs the sound device
 Sound::SoundDataLib::Serialize	open		sound library cache file; read/write pair not round-tripped yet
-SPlayerId::Serialize	open		network / save stream form (Multiplayer/SessionInfo.cpp:39); not round-tripped yet
+SPlayerId::Serialize	test	formats/test_fmt_mpmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output; input a filled record's own form; FINDING (1.4b build): a 40-character name is read past the 0x11-byte field (MP-103, refused only with the stability fix)
 SReplayFileHead::Serialize	test	formats/test_fmt_replay.cpp	replay file header, exact 20 bytes
 sSearchlightFireMsg::Serialize	test	formats/test_fmt_msgstream.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 sShipCmdMsg::Serialize	test	formats/test_fmt_msgstream.cpp	FINDING (verified in SH3Sim.act 0x10025980/0x100259a8): the shaft count (+0x44) is not serialized; the sender writes 17 bytes, a receiver (m_nShafts 0) reads 9: the shaft values never arrive
-SStartInfo::Serialize	open		network / save stream form (Multiplayer/Client.cpp:861); not round-tripped yet
+SStartInfo::Serialize	test	formats/test_fmt_mpmsg.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output; input a filled record's own form; FINDING (1.4b build): a player count of 9 is read past the 8 slots (MP-102, refused only with the stability fix)
 sSubDepthMsg::Serialize	test	formats/test_fmt_msgstream.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 Stability::CmdLog	reason		diagnostic output only (written, never read back by the game) (CommandLog.log)
 Stability::OpenOut	reason		diagnostic output only (written, never read back by the game)
@@ -259,17 +259,17 @@ Stability::StabCanReplace	reason	Stability/test_stab_file.cpp	file replacement h
 Stability::StabCopyFile	test	Stability/test_stab_file.cpp	byte copy, no format
 Stability::StabFileEmpty	reason		size check, parses nothing
 Stability::StabFileExists	reason		existence check, parses nothing
-Stability::StabIsNoFileMark	open		see StabWriteNoFileMark
-Stability::StabWriteNoFileMark	open		our marker file; no test of its own yet
+Stability::StabIsNoFileMark	test	Stability/test_stab_file.cpp	see StabWriteNoFileMark
+Stability::StabWriteNoFileMark	test	Stability/test_stab_file.cpp	TestNoFileMark: written, recognised, cut short, empty (not for .rsf), not confused with a real file
 sTorpedoExplMsg::Serialize	test	formats/test_fmt_msgstream.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 sTorpedoPosMsg::Serialize	test	formats/test_fmt_msgstream.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
 sTurretAnglesMsg::Serialize	test	formats/test_fmt_msgstream.cpp	stream round trip: random -> read -> write equal, read-write-read-write identical, one byte short sets the error, a changed byte changes the output
-sUnitContact::Serialize	open		contact samples written raw (SerializeBlock of ContactSample[3], vftable pointer and padding included): x86 layout in the stream, see layout.tsv ContactSample
-Utils::GameplaySettings::Init	open		see LoadSettings
-Utils::GameplaySettings::LoadSettings	open		GameplaySettings.cfg: Load/Save pair in Utils.dll; round trip not written yet
-Utils::GameplaySettings::LoadSettingsPercentages	open		see LoadSettings
-Utils::GameplaySettings::SaveMiscSettings	open		see LoadSettings
-Utils::GameplaySettings::SaveSettings	open		see LoadSettings
-Utils::GameplaySettings::SaveSettingsPercentages	open		see LoadSettings
+sUnitContact::Serialize	reason		reading resolves the unit id through SimData's ID manager and the platform names through g_pContactsMgr (the live mission); FINDING: the samples are written raw (SerializeBlock of ContactSample[3], 0xc0 bytes, sh3.exe 0x4b3c41) with CEarthCoords' vftable pointer, see layout.tsv ContactSample
+Utils::GameplaySettings::Init	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
+Utils::GameplaySettings::LoadSettings	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
+Utils::GameplaySettings::LoadSettingsPercentages	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
+Utils::GameplaySettings::SaveMiscSettings	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
+Utils::GameplaySettings::SaveSettings	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
+Utils::GameplaySettings::SaveSettingsPercentages	test	formats/test_fmt_gameplay.cpp	the shipped presets and weights (read only) and synthetic values: save -> load equal, second save identical; Init first / next run; FINDINGS: a switch other than true/false loads as off; a short AlwaysAutotargeting list fills 0s
 Utils::SetLanguage	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 Utils::TopLevelFilter	reason		crash dump, written only
