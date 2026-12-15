@@ -134,7 +134,8 @@ DATA_ALIASES = {
                       (0x10020550, 'fn_sim_s_fHeights:0x10021550'), (0x10020560, 'fn_sim_s_TerrainHit:0x10021560'),
                       (0x100205a0, 'fn_sim_s_Quad:0x100215a0'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
                       (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8'),       # StaticObject.cpp
-                      (0x10020208, '?g_nCubeCorners@@3PAY02HA')],    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
+                      (0x10020208, '?g_nCubeCorners@@3PAY02HA'),
+                      (0x10020518, '?s_pEffects@CCollisionFx@@2PAPAUsObject@@A')],    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
 }
 
 
@@ -494,6 +495,8 @@ def overwritten_after(after, reg):
         dst, _, src = x.op_str.partition(',')
         if x.mnemonic in ('mov', 'lea') and dst.strip() == reg and reg not in src:
             return True
+        if x.mnemonic in ('xor', 'sub') and dst.strip() == reg and src.strip() == reg:     # (xor edi, edi)
+            return True
         if reg in x.op_str:
             return False
     return False
@@ -577,6 +580,7 @@ def site_pushes(side, ret):
             if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and
                     not any(y.mnemonic == 'push' and y.op_str == x.op_str for y in ins[:j]) and (
                     nxt is not None and nxt.mnemonic == 'mov' and nxt.op_str.startswith(x.op_str + ',') or
+                    overwritten_after(ins[j + 1:k], x.op_str) or
                     overwritten_after(ins[k + 1:k + 8], x.op_str))):
                 n += 1
         elif x.mnemonic == 'pop':
@@ -614,6 +618,22 @@ FOLLOW_BOTH = {
                (0x100012c0, '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z')],
     'sh3collisions': [(0x100016a0, '?TransformPoint@@YAXPAM00@Z')],
 }
+# SH3Sim's CMsgStream helpers (leaves on the stream's buffer): each build inlines another subset of them and
+# LTCG gives the copies different conventions (1.4b's CSimCannonNet::SerializeState writes through a second
+# copy of SimWriteInt, 0x100255b0, reads through SimReadInt; ours inlines SimReadInt), so they run for real
+# on both sides and their effect on the stream is compared, not which copy was called
+FOLLOW_BOTH['sh3sim'] += [
+    (0x10024580, '?SimReadInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z'),
+    (0x100245e0, '?SimWriteInt@@YA_NPAUCMsgStream@MsgNet@@I@Z'),
+    (0x10024450, '?SimSerInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z'),
+    (0x100243f0, '?SimSerByte@@YA_NPAUCMsgStream@MsgNet@@PAE@Z'),
+    (0x10024630, '?SimReadByte@@YA_NPAUCMsgStream@MsgNet@@PAE@Z'),
+    (0x10024670, '?SimWriteByte@@YA_NPAUCMsgStream@MsgNet@@E@Z'),
+    (0x100254e0, '?SimSerDouble@@YA_NPAUCMsgStream@MsgNet@@PAN@Z'),
+    (0x100244b0, '?SimWriteFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z'),
+    (0x10024510, '?SimReadFloats@@YA_NPAUCMsgStream@MsgNet@@PAMI@Z'),
+    (0x10002060, '?SimWrapPos@CSimController@@SAXPAVCEarthCoords@@@Z')]     # (a leaf on the position: inlined in 1.4b's CSimAirplaneNet)
+ORIG_FOLLOW = {'sh3sim': [0x100255b0]}     # (1.4b's second SimWriteInt: ecx = the stream, the value on the stack)
 
 
 def orig_helpers(pair, keep):
@@ -679,6 +699,10 @@ INLINED_IMPORTS = {
         bytes.fromhex('668139FFFF' '7408' '807902FF' '0F94C0' 'C3' 'B001' 'C3'),
     'imp:messagenet.dll!??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z':      # memberwise copy, returns this
         bytes.fromhex('8B442404' '668B10' '668911' '8A5002' '885102' '8BC1' 'C20400'),
+    # Kernel.h's in-class Transform3D(bool init): flag (+0x30) = false (init = true would call Init: ud2,
+    # a fault on that side, so it shows as a difference instead of passing unseen)
+    'imp:kernel.dll!??0Transform3D@@QAE@_N@Z':
+        bytes.fromhex('C6413000' '807C240400' '7505' '8BC1' 'C20400' '0F0B'),
     'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ':                 # nil
         bytes.fromhex('66C701FFFF' 'C64102FF' '8BC1' 'C3'),
 }
@@ -734,6 +758,8 @@ def prepare(img_dir, name, ncases, other=None):
     f = p.func(c['ova'], other or c['sym'])
     both = [x for x in FOLLOW_BOTH.get(c['image'], []) if x[0] != c['ova']]
     p.follow(c.get('follow', []) + both + (own_helpers(p, {c['sym']} | {x[1] for x in both}) if c.get('follow_own', True) else []))
+    for va in ORIG_FOLLOW.get(c['image'], []):
+        emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
     if c.get('follow_orig_only', True):
         for va in orig_helpers(p, c['ova']):
             emucheck.FOLLOW_RANGES.setdefault(p.orig.label, []).append((va, p.orig.extent(va)))
