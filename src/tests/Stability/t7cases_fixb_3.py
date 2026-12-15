@@ -1336,3 +1336,43 @@ acase('CGameSettingsMessage::Serialize (GB-01)', 'sh3exe', 0x004836d0,
       lambda pair: (_gsm_follow(pair), [_gsm(b'U-47'), _gsm(b'U-47', True)])[1], _gsm_on,
       'Enabled=1: a received boat name is cut to the 16-byte field', module=MOD,
       pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x27) + 0x800 + 16 * 13: 8})
+
+
+# --------------------------------------------------------------------------- SimData: CAirGroup::Load (MIS-04)
+FPBN = '?FindPlatformByName@CPlatformsLibrary@@QAEPAVCPlatform@@PAD@Z'
+
+
+def _agl(found, cls=b'Arado196'):
+    """this obj(0) (m_squadrons +4.., m_nSquadrons +0x3c, m_fMaxRadius +0x40); the ini f obj(1) (vtable obj(2):
+    GetPrivateProfileInt slot 10 -> 2, GetPrivateProfileStringPtr slot 8 -> obj(1) + 0x100 = cls: ten squadrons);
+    FindPlatformByName -> obj(1) + 0x200 (m_fMaxRadius +0x70 = 9000) or 0; EngAlloc -> obj(0) + 0x400 (one squadron
+    object for all ten); StrDup -> obj(1) + 0x180; ms_pstSimData -> obj(1) + 0x400 (the pages of obj(0..2) only:
+    the run maps no other object page here)"""
+    ov = {obj(0): bytes(0x48), obj(0) + 0x400: bytes(0x40), obj(1): P(obj(2)), obj(1) + 0x100: cls + b'\0',
+          obj(1) + 0x180: cls + b'\0', obj(1) + 0x270: struct.pack('<f', 9000.0), obj(1) + 0x400: bytes(0x80)}
+    ov.update(fake_vtable(obj(2), 12))
+    return (regs(ecx=obj(0)), [obj(1), obj(1) + 0x80] + [0] * 10, ov,
+            {slot(obj(2), 10): 2, slot(obj(2), 8): obj(1) + 0x100, FPBN: obj(1) + 0x200 if found else 0,
+             '?StrDup@@YAPADPBD@Z': obj(1) + 0x180, 'imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(0) + 0x400},
+            [(0x100262c8, '?ms_pstSimData@CSimData@@2PAV1@A', P(obj(1) + 0x400))])
+
+
+def _agl_alloc():
+    """EngAlloc a plain stub (a bump allocator left in INTRINSICS by another case is taken out)"""
+    import emucheck
+    emucheck.INTRINSICS.pop('imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', None)
+    emucheck.SILENT.discard('imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+
+
+def _agl_on(pair, f):
+    ro, r = run2(pair, f, _agl(False))
+    return [('ten squadrons of an aircraft class not in the platforms library: loaded, the group radius stays 0 '
+             '(1.4b: %s)' % ro['outcome'], returned(r) and wint(r, obj(0) + 0x3c) == 10 and
+             r['writes'].get(obj(0) + 0x40, 0) == 0)]
+
+
+acase('CAirGroup::Load (MIS-04)', 'simdata', 0x10005c60, '?Load@CAirGroup@@UAEXPAXPAD@Z', 'void', 'MIS-04',
+      lambda pair: (name_func(pair, 0x1000e6e0, FPBN), name_func(pair, 0x10001720, '?StrDup@@YAPADPBD@Z'),
+                    name_func(pair, 0x1001a844, '??_7CAirSquadron@@6B@'), _agl_alloc(), [_agl(True)])[4], _agl_on,
+      'Enabled=1: an air group of an unknown aircraft class loads with radius 0', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 10: 12, obj(2) + 0x800 + 16 * 8: 12})
