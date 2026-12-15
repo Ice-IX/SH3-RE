@@ -1311,3 +1311,25 @@ CASES += [
      'fix_spec': 'trigger: a flat frame encodes as 1.4b (no observable difference: the A part removes the +inf / '
                  'NaN intermediate only)'},
 ]
+
+
+# =========================================================================== Sound.dll: CPlaylist::Prepare (KRN-41, KRN-43)
+def _plprep(mode, i=0, wait=1):
+    """CPlaylist::Prepare(i): m_nPreloadMode +0x348, m_nWaitMode +0x34C, m_nStatus +0x370, m_ppSounds +0x374 ->
+    obj(1), m_nCurrent +0x378 0.  PrepareSound (in-image) is a stub."""
+    this = obj(0)
+    ov = {this + 0x348: P(mode) + P(wait), this + 0x370: P(2) + P(obj(1)) + P(0) + P(0), obj(1): bytes(16)}
+    return regs(ecx=this), args(i), ov
+
+
+CASES += [
+    {'name': 'CPlaylist::Prepare', 'image': 'sound', 'ova': 0x10002490, 'sym': '?Prepare@CPlaylist@@QAEXH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-41', 'KRN-43'], 'entry': 'KRN-41',
+     'off': a_normal([_plprep(0), _plprep(2), _plprep(2, wait=0), _plprep(2, i=1), _plprep(3)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('PreloadMode 1 (CPL_THREAD): the track prepared at once (PrepareSound(i, 1)), no worker thread (1.4b: '
+          'CreateThread, a thread the destructor does not wait for)', *_plprep(1),
+          lambda rn, ro: returned(rn) and [c['args'][:2] for c in calls_to(rn, 'PrepareSound')] == [[0, 1]] and
+          not calls_to(rn, 'CreateThread') and calls_to(ro, 'CreateThread'))])(pair, f),
+     'fix_spec': 'trigger: CPL_THREAD prepares synchronously as CPL_IMMEDIATELY'},
+]
