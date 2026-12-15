@@ -13,6 +13,7 @@
 #define FM_USE_LOCALPROTO
 #include "../FileManager/FileManager.h"
 #include "SaveDate.h"
+#include "IMessageNet.h"
 
 static int g_fail, g_findings;
 #define CHECK(c) do { if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -113,10 +114,39 @@ static void SaveDate()
     printf("save date (.dte): 50 round trips\n");
 }
 
+// CMapTools::Serialize (Menu/MapTools.cpp, sh3.exe 0x4ac7c0): the map tools' instant-save / network form is only the
+// string "MapTool" (length byte + 7 characters); reading takes the string into an 8-byte stack buffer and ignores it.
+// Driven through the real function on zeroed storage (qualified call; it touches no field).
+class CMapTools { public: virtual void Serialize(MsgNet::CMsgStream *); };
+static void MapToolsForm()
+{
+    static unsigned char mem[0x400];
+    CMapTools *m = (CMapTools *)mem;
+    unsigned char buf[64];
+    MsgNet::CMsgStream s;
+    memset(&s, 0, sizeof s);
+    s.buffer = buf; s.size = sizeof buf; s.writing = true;
+    m->CMapTools::Serialize(&s);
+    CHECK(!s.error && s.pos == 8 && buf[0] == 7 && memcmp(buf + 1, "MapTool", 7) == 0);
+    // its own form reads back without an error and consumes the same 8 bytes
+    memset(&s, 0, sizeof s);
+    s.buffer = buf; s.size = 8; s.writing = false;
+    m->CMapTools::Serialize(&s);
+    CHECK(!s.error && s.pos == 8);
+    // teeth: one byte short sets the error
+    memset(&s, 0, sizeof s);
+    s.buffer = buf; s.size = 7; s.writing = false;
+    m->CMapTools::Serialize(&s);
+    CHECK(s.error);
+    // (a string longer than 7 characters is not read here: it would overrun the 8-byte stack buffer, see the report)
+    printf("CMapTools: the 8-byte form round trips\n");
+}
+
 int main()
 {
     Binary();
     SaveDate();
+    MapToolsForm();
     printf("fmt_files: %d failure(s), %d finding(s)\n", g_fail, g_findings);
     return g_fail ? 1 : 0;
 }
