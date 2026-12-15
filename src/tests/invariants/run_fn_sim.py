@@ -133,7 +133,8 @@ DATA_ALIASES = {
                       # SH3ColManager.cpp's file statics (its comments give the original's .bss addresses)
                       (0x10020550, 'fn_sim_s_fHeights:0x10021550'), (0x10020560, 'fn_sim_s_TerrainHit:0x10021560'),
                       (0x100205a0, 'fn_sim_s_Quad:0x100215a0'), (0x100205d0, 'fn_sim_s_RayHit:0x100215d0'),
-                      (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8')],      # StaticObject.cpp
+                      (0x100206e0, 'fn_sim_s_pCandidates:0x100217d8'),       # StaticObject.cpp
+                      (0x10020208, '?g_nCubeCorners@@3PAY02HA')],    # (CCellGrid::CCellGrid: [ebp - 4], ebp = +4)
 }
 
 
@@ -498,6 +499,31 @@ def overwritten_after(after, reg):
     return False
 
 
+def leftover(ins, j, pro):
+    """Argument dwords a cleanup ins[j] (add esp, N) right after a call leaves on the stack."""
+    try:
+        drop = int(ins[j].op_str.split(',')[1], 0) // 4
+    except ValueError:
+        return 0
+    m = j - 1
+    while m >= 0 and ins[m].mnemonic in ('fstp', 'fst', 'fxch', 'mov') and 'esp' not in ins[m].op_str.split(',')[0]:
+        m -= 1
+    while m >= 0 and ins[m].mnemonic in ('fstp', 'fst') and ins[m].op_str.startswith('dword ptr [esp'):
+        m -= 1
+    if m < 0 or ins[m].mnemonic != 'call':
+        return 0
+    pushed = 0
+    for y in reversed(ins[max(pro, 0):m]):
+        if y.mnemonic in ('call', 'ret') or y.mnemonic.startswith('j') or (
+                y.mnemonic in ('add', 'sub') and y.op_str.startswith('esp,')):
+            break
+        if y.mnemonic == 'push':
+            pushed += 1
+        elif y.mnemonic == 'pop':
+            pushed -= 1
+    return max(pushed - drop, 0)
+
+
 def site_pushes(side, ret):
     import bisect
     import capstone
@@ -531,8 +557,12 @@ def site_pushes(side, ret):
     n = 0
     for j in range(k - 1, -1, -1):
         x = ins[j]
-        if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j') or \
-                (x.mnemonic == 'add' and x.op_str.startswith('esp,')):
+        if x.mnemonic == 'add' and x.op_str.startswith('esp,') and j >= pro:
+            # (a cdecl call's cleanup that leaves some of its argument dwords on the stack for the next call:
+            # call RandomRange; fstp [esp + 4]; add esp, 4 - the float result becomes the next call's argument)
+            n += leftover(ins, j, pro)
+            break
+        if j < pro or x.mnemonic in ('call', 'ret') or x.mnemonic.startswith('j'):
             break
         if x.mnemonic == 'sub' and x.op_str.startswith('esp, '):     # room for double arguments (fstp [esp])
             try:
@@ -558,7 +588,8 @@ def site_pushes(side, ret):
 
 # Member functions to which LTCG passes the object in eax in both builds (): the ecx of
 # such a call is whatever the caller left there, not compared.
-LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ', '?Dud@amun_Torpedo@@QAEXXZ'}   # (Dud: in esi)
+LTCG_THIS = {'?LeaveGroup@cmdr_AIUnit@@QAEXXZ', '?Dud@amun_Torpedo@@QAEXXZ',     # (Dud: in esi)
+             '?Set@CSimLink@@QAEXPAUsRefTarget@@@Z'}     # (this in esi, the target in eax; ecx unused)
 
 
 # Leaf helpers run for real on both sides (t7emu follow): 1.4b calls them at some sites and has them inlined at
