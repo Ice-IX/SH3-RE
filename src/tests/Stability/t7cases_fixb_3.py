@@ -744,3 +744,29 @@ acase('CContactsManager::Action (MIS-59)', 'sh3exe', 0x004b2920, '?Action@CConta
       'Enabled=1: deleting an expired contact also clears the closest-contact slots that held it', module=MOD,
       pops={obj(3) + 0x800: 4}, own_zero_reads=True,
       own_reads=[(obj(0) + 0x70, obj(0) + 0x84), (0x0051daac, 0x0051dab0)])     # (1.4b's 0.0f constant: our compare has none)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CTerrainPal::Update (UI-36)
+def _tp_names(pair):
+    name_func(pair, 0x00517824, '__ftol2')
+    name_func(pair, 0x005066c0, '?SetViewSize@CTerrainMaps@@QAEXHH@Z')
+    name_func(pair, 0x00506700, '?Update@CTerrainMaps@@QAEXHH@Z')
+
+
+def _tp(pal=True, maps=True):
+    """this obj(0): m_material +0 -> obj(1) (textures[0] +0x50 -> obj(2): width +0x28 = 2, height +0x2c = 2, pixels
+    +0x3c -> obj(3)), m_maps +4 -> obj(4) (m_buffer +0x9c -> obj(5), 2 x 2 bytes; m_bufW +0xa0 = 2), m_palette +8 ->
+    obj(6) (768 bytes)"""
+    ov = {obj(0): P(obj(1)) + P(obj(4) if maps else 0) + P(obj(6) if pal else 0), obj(1) + 0x50: P(obj(2)),
+          obj(2) + 0x28: P(2) + P(2), obj(2) + 0x3c: P(obj(3)), obj(3): bytes(16), obj(4) + 0x9c: P(obj(5)) + P(2),
+          obj(5): bytes([0, 1, 2, 255]), obj(6): bytes(range(256)) * 3}
+    return regs(ecx=obj(0)), [f32_(v) for v in (0.0, 0.0, 100.0, 100.0, 2.0, 2.0)] + [0] * 6, ov
+
+
+acase('CTerrainPal::Update (UI-36)', 'sh3exe', 0x004aff00, '?Update@CTerrainPal@@QAEXMMMMMM@Z', 'void', 'UI-36',
+      lambda pair: (_tp_names(pair), [_tp(), _tp(True, False)])[1],
+      trig([('no palette (Terrain.act missing or short: m_palette NULL; 1.4b colours from address 0): the texture '
+             'left as it was', _tp(False), lambda r, o: returned(r) and no_obj_writes(r, obj(3), obj(3) + 16) and
+             not calls_to(r, 'Update@CTerrainMaps'))]),
+      'Enabled=1: the map terrain is not coloured without a full palette', module=MOD,
+      own_reads=[(obj(0) + 8, obj(0) + 12)])
