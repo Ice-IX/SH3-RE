@@ -992,3 +992,90 @@ CASES += [
           lambda rn, ro: returned(rn) and rn['regs']['eax'] == obj(8))])(pair, f)),
      'fix_spec': 'trigger: a hash hit whose entry has another name is "not found"'},
 ]
+
+
+# =========================================================================== Sound.dll: CPlaylist::IsLoaded / WaitLoaded (KRN-42)
+def _plload(snd=True, stream=True, filled=0, streamed=0, mode=2, wait=1, slot=None):
+    """CPlaylist: m_nPreloadMode +0x348, m_nWaitMode +0x34C, m_ppSounds +0x374 -> obj(1) (slot 0: the
+    SoundSourceCtl obj(2), or `slot`); the ctl's m_pSound +0x2BC -> the CSSource obj(3) (m_pStream +0x44 obj(4),
+    m_bStreamed +0x150, m_nFilled +0x178).  GetDecoded / GetPlayed are stubs (float: the same on both sides)."""
+    this = obj(0)
+    sb = bytearray(0x180)
+    struct.pack_into('<I', sb, 0x44, obj(4) if stream else 0)
+    sb[0x150] = streamed
+    struct.pack_into('<i', sb, 0x178, filled)
+    ov = {this + 0x348: P(mode) + P(wait), this + 0x374: P(obj(1)), obj(1): P(obj(2) if slot is None else slot),
+          obj(2) + 0x2bc: P(obj(3) if snd else 0), obj(3): bytes(sb), obj(4): bytes(16)}
+    return regs(ecx=this), args(0), ov
+
+
+PLLOAD_OK = [_plload(), _plload(filled=1), _plload(streamed=1), _plload(mode=0), _plload(slot=0),
+             _plload(slot=0xffffffff), _plload(wait=0)]
+
+
+def _plload_trigger(name):
+    return lambda pair, f: a_trigger([
+        ('%s: the slot\'s SoundSourceCtl has no CSSource (the sound system off): 1 (1.4b: reads NULL->m_nFilled)'
+         % name, *_plload(snd=False),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 1),
+        ('%s: a CSSource without its reader (the file could not be opened): 1, no GetDecoded(NULL) (1.4b: calls it)'
+         % name, *_plload(stream=False),
+         lambda rn, ro: returned(rn) and rn['regs']['eax'] == 1 and not calls_to(rn, 'GetDecoded') and
+         calls_to(ro, 'GetDecoded'))])(pair, f)
+
+
+CASES += [
+    {'name': 'CPlaylist::IsLoaded', 'image': 'sound', 'ova': 0x10001cb0, 'sym': '?IsLoaded@CPlaylist@@QAEHH@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42', 'off': a_normal(PLLOAD_OK),
+     'trigger': _plload_trigger('IsLoaded'),
+     'partial': 'IsLoaded / WaitLoaded (message 5 and Action 0x80: the playlist cases with -1 / NULL slots)',
+     'fix_spec': 'trigger: a NULL CSSource or reader gives 1'},
+    {'name': 'CPlaylist::WaitLoaded', 'image': 'sound', 'ova': 0x10001d60, 'sym': '?WaitLoaded@CPlaylist@@QAEHH@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42',
+     'off': a_normal([c for c in PLLOAD_OK if c[2][obj(1)] != P(0xffffffff)]),
+     'trigger': _plload_trigger('WaitLoaded'), 'fix_spec': 'trigger: a NULL CSSource or reader gives 1'},
+]
+
+
+# =========================================================================== Sound.dll: CPlaylist::Message 5 / Decode (KRN-42)
+def _plmsg(slot, msg=5, mode=2, streamed=0, stream=True, snd=True):
+    """CPlaylist: m_fDelay +0x358 / m_fTime +0x35C 0 (the pause over), m_ppSounds +0x374 -> obj(1), m_nCurrent +0x378
+    0, m_nNext +0x37C 0, m_nPreloadMode +0x348; slot 0 `slot` ('ctl': obj(2), a SoundSourceCtl with the fake
+    vtable obj(5): Message [3], IsEnded [27]; m_pSound +0x2BC -> obj(3), m_pStream +0x44 -> obj(4))."""
+    this = obj(0)
+    s = obj(2) if slot == 'ctl' else slot
+    sb = bytearray(0x180)
+    struct.pack_into('<I', sb, 0x44, obj(4) if stream else 0)
+    sb[0x150] = streamed
+    ov = {this + 0x348: P(mode) + P(1) + bytes(8) + P(0) + P(0), this + 0x370: P(0) + P(obj(1)) + P(0) + P(0),
+          obj(1): P(s), obj(2): P(obj(5)), obj(2) + 0x2bc: P(obj(3) if snd else 0), obj(3): bytes(sb),
+          obj(4): bytes(16)}
+    ov.update(fake_vtable(obj(5), 32))
+    return regs(ecx=this), args(msg, 0, 0) if msg is not None else args(0), ov
+
+
+PLMSG_POPS = _upd({obj(5) + 0x800 + 16 * i: 0 for i in range(32)}, {obj(5) + 0x800 + 16 * 3: 12})
+
+CASES += [
+    {'name': 'CPlaylist::Message (5)', 'image': 'sound', 'ova': 0x10002970, 'sym': '?Message@CPlaylist@@UAEHHII@Z',
+     'ret': 'int', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42', 'pops': PLMSG_POPS,
+     'off': a_normal([_plmsg('ctl'), _plmsg('ctl', msg=1)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('message 5 (resume) with slot 0 empty (NULL): nothing, 0 (1.4b: NULL->IsEnded())', *_plmsg(0),
+          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not rn['calls']),
+         ('message 5 with slot 0 being loaded by the thread (-1): nothing, 0 (1.4b: (-1)->IsEnded())',
+          *_plmsg(0xffffffff), lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and not rn['calls'])])(pair, f),
+     'fix_spec': 'trigger: message 5 skips a NULL / -1 slot'},
+    {'name': 'CPlaylist::Decode', 'image': 'sound', 'ova': 0x10002e40, 'sym': '?Decode@CPlaylist@@QAEXH@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['KRN-42'], 'entry': 'KRN-42',
+     'own_reads': [(obj(3) + 0x44, obj(3) + 0x48)],     # (the fix tests m_pStream before m_bStreamed)
+     'off': a_normal([_plmsg('ctl', None), _plmsg('ctl', None, streamed=1), _plmsg('ctl', None, mode=1),
+                      _plmsg(0, None), _plmsg(0xffffffff, None)]),
+     'trigger': lambda pair, f: a_trigger([
+         ('a SoundSourceCtl without a CSSource (sound system off): no decode (1.4b: NULL->m_bStreamed)',
+          *_plmsg('ctl', None, snd=False), lambda rn, ro: returned(rn) and not rn['calls']),
+         ('a CSSource without its reader: no decode through NULL (1.4b: CSoundFile::Decode inlined on NULL)',
+          *_plmsg('ctl', None, stream=False),
+          lambda rn, ro: returned(rn) and not rn['calls'] and not returned(ro))])(pair, f),
+     'fix_spec': 'trigger: no decode without a CSSource or reader'},
+]
