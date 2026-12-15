@@ -469,7 +469,12 @@ CASES = [
      # right, bottom) of a few km
      'args': 'p,f:100:5000,i:10:100,f:2:10,f:2:10', 'gen': 'gen_chain',
      'chain': [('this', (0x48,), ['f:-3000', 'f:1200', 'f:-500', 'f:8000']), ('this', (0x4c,), ['f:2500', 'f:9000']),
-               ('this', (0x50,), ['f:4000', 'f:5200', 'f:2500', 'f:15000']), ('this', (0x54,), ['f:-2500', 'f:3000'])]},
+               ('this', (0x50,), ['f:4000', 'f:5200', 'f:2500', 'f:15000']), ('this', (0x54,), ['f:-2500', 'f:3000'])],
+     # this->MapToScreenX / Y (slots 16, 17: a double argument, a float result on the x87 stack): x / 4 + 100
+     'vtable': 1, 'vpops': {16: 8, 17: 8},
+     'intrinsics': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * sl): 'dd442404' 'd80d%s' 'd805%s' 'c20800'
+                    % (P(obj(2)).hex(), P(obj(2) + 4).hex()) for sl in (16, 17)},
+     'fixed': [(obj(2), struct.pack('<ff', 0.25, 100.0))]},
     {'id': 'sh3!CMapView::DrawMarker', 'sym': '?DrawMarker@CMapView@@QAE_NPAUsCamera@@MMPAM_N@Z'},
     {'id': 'sh3!CMapView::DrawRuler', 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z'},
     {'id': 'sh3!CMapView::DrawScale', 'sym': '?DrawScale@CMapView@@QAEXPAUsCamera@@J@Z'},
