@@ -3575,3 +3575,50 @@ def _ftx_trigger(pair, f):
 
 acase2('CPageCareerHist::FillText', 'sh3exe', 0x00463c00, FTX_SYM, 'void', 'SH3A-07', _ftx_normal, _ftx_trigger,
        'trigger: an emblem path without \'/\', an emblem name shorter than its extension')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::Init (SH3B-38)
+GIN_SYM = '?Init@CGameInfo@@QAEXXZ'
+GIN_MAXAMMO = (0x00566a2c, '?g_maxAmmoPerSlot@@3PAHA')
+# GetPrivateProfileIntA (thiscall: section, key, default): "MaxA.." -> the dword at obj(31), any other key its default
+GIN_INT_CODE = (bytes.fromhex('8B442408' '81384D617841' '7508') + b'\xa1' + P(obj(31)) + b'\xc2\x0c\x00' +
+                bytes.fromhex('8B44240C') + b'\xc2\x0c\x00')
+
+
+def _gin(maxammo):
+    """CGameInfo obj(0x30) (zero) runs Init; every ini number its default but [SUBMARINE_AMMOLIMITS1..4]
+    MaxAmmoPerSlot = maxammo; the other ini calls, files and strings stubs."""
+    gi = obj(0x30)
+    return (regs(ecx=gi), [0] * 12, {gi: bytes(0x1000), gi + 0x1d9000: bytes(0x27000), obj(31): P(maxammo)}, {},
+            [GIN_MAXAMMO + (bytes(16),)])
+
+
+def _gin_intr(on):
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[LCC_INT] = GIN_INT_CODE
+    else:
+        emucheck.INTRINSICS.pop(LCC_INT, None)
+
+
+def _gin_normal(pair):
+    for va, sym in (GIN_MAXAMMO, LCC_NAMES[-1], (0x005f5fcc, '?g_awardedMedals@@3PAUSAwardedMedal@@A'),
+                    (0x005f6054, '?g_subEmblemIdx@@3HA'), (0x005f6058, '?g_equipment@@3PAUSEquipItem@@A')):
+        name_func(pair, va, sym)
+    _gin_intr(True)
+    return [_gin(40), _gin(1)]
+
+
+def _gin_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _gin(0))
+    finally:
+        _gin_intr(False)
+    ours = pair.new.by_name[GIN_MAXAMMO[1]]
+    return [('MaxAmmoPerSlot missing (0) in all 4 [SUBMARINE_AMMOLIMITS]: g_maxAmmoPerSlot is 1 (1.4b: %r)'
+             % written(ro, GIN_MAXAMMO[0], 16), returned(r) and written(r, ours, 16) == P(1) * 4 and
+             written(ro, GIN_MAXAMMO[0], 16) == P(0) * 4)]
+
+
+acase2('CGameInfo::Init', 'sh3exe', 0x004f0c60, GIN_SYM, 'void', 'SH3B-38', _gin_normal, _gin_trigger,
+       'trigger: no MaxAmmoPerSlot')
