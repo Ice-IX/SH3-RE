@@ -849,6 +849,53 @@ def grid_on(pair, f):
     return out
 
 
+# --------------------------------------------------------------------------- SH3Controllers.act: WatchMan
+GET_LOCAL_VARS = '?GetLocalVarsFrom@@YAPAVIVariables@@PAUsRefTarget@@@Z'
+WATCH_SETS = [(30.0, True), (0.0, True), (0.0, False), (-45.0, True)]   # (ContactBearing, the variable exists)
+
+
+def _watch(bearing, exists):
+    """WatchMan::RotateToTarget, called on the IWatchMan base (ecx = w: target at w-0x14, m_bActive w+0x14,
+    m_fTarget w+0x20; our COL-86 m_bTargetSet w+0x6C).  GetLocalVarsFrom answers a fake IVariables whose
+    GetFloat (slot 2) and IsEqual (slot 3) run for real: the bearing, and whether the variable exists."""
+    w, v = obj(0) + 0x100, obj(1)
+    vt, code = v + 0x100, v + 0x700
+    ov = {w - 0x14: P(obj(2)), w + 0x14: b'\x01', w + 0x20: fbytes(-1.0), w + 0x6c: b'\x00',
+          v: P(vt), vt: P(0) * 2 + P(code) + P(code + 0x10),
+          code: bytes.fromhex('d905') + P(code + 0x40) + bytes.fromhex('c20400'),
+          code + 0x10: bytes([0xb8]) + P(1 if exists else 0) + bytes.fromhex('c20800'),
+          code + 0x40: fbytes(bearing)}
+    return w, ov, {GET_LOCAL_VARS: v, 'imp:Utils.dll!' + GET_LOCAL_VARS: v}, [(code, code + 0x20)]
+
+
+def watch_off(pair):
+    out = []
+    for b, e in WATCH_SETS:
+        w, ov, rets, code = _watch(b, e)
+        pair.follow_code(code)
+        out.append((regs(ecx=w), [0] * 12, ov, rets))
+    return out
+
+
+def watch_on(pair, f):
+    import emucheck
+    out = []
+    for b, e in WATCH_SETS:
+        w, ov, rets, code = _watch(b, e)
+        pair.follow_code(code)
+        emucheck.RET_OF.update(rets)
+        try:
+            r = pair.run_new(f, regs(ecx=w), [0] * 12, ov, ['FixLookoutDeadAhead'], True)
+        finally:
+            for n in rets:
+                emucheck.RET_OF.pop(n, None)
+        want = b != 0.0 or e
+        got = (written(r, w + 0x6c, 1) or b'\0')[0]
+        out.append(('bearing %g, variable %s: target %s' % (b, 'set' if e else 'missing', 'set' if want else 'not set'),
+                    r['outcome'] == 'return' and bool(got) == want))
+    return out
+
+
 CASES = [
     {'name': 'AnimationControl::IsPlaying', 'image': 'anim', 'ova': 0x10001180,
      'sym': '?IsPlaying@AnimationControl@@UAE_NXZ', 'ret': 'bool',
@@ -930,6 +977,11 @@ CASES = [
      'partial': 'AppendSubAD only; off = 1.4b for indices inside the tables, outside them it differs (finding T7-F1)',
      'follow': [(None, '?GridSubPick@@YAHPBHHH@Z')],
      'spec': 'an index outside the table takes the nearest valid number'},
+    {'name': 'WatchMan::RotateToTarget', 'image': 'sh3controllers', 'ova': 0x100124f0,
+     'sym': '?RotateToTarget@WatchMan@@UAEXXZ', 'ret': 'void', 'switches': ['FixLookoutDeadAhead'], 'entry': 'COL-86',
+     'off': watch_off, 'on': watch_on, 'own_reads': [(obj(0) + 0x100 + 0x6c, obj(0) + 0x100 + 0x70)],
+     'partial': 'RotateToTarget (the marker); WatchHasTarget in Turn / Action not tested',
+     'spec': 'a contact bearing of exactly 0 (dead ahead) is a target when the variable exists'},
     {'name': 'AnimationControl::FindAnim', 'image': 'anim', 'ova': 0x10001140,
      'sym': '?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z', 'ret': 'ptr', 'switches': [],
      'fixes': ['COL-54'], 'entry': 'COL-54', 'off': findanim_normal, 'trigger': findanim_trigger,

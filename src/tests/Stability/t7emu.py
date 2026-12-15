@@ -261,6 +261,10 @@ class Pair:
                 del rb['reads'][k]
             for k in [k for k in rb['reads'] if k not in ra['reads'] and any(lo <= k[0] < hi for lo, hi in own_reads)]:
                 del rb['reads'][k]
+            # (and writes there by our side only that leave the input byte as it was: our member set to its value)
+            for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_reads)
+                      and rb['writes'][a] == _overlay_byte(ov, a)]:
+                del rb['writes'][a]
             diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
             if diffs:
                 out['different'] += 1
@@ -273,6 +277,13 @@ class Pair:
             else:
                 out['equal'] += 1
         return out
+
+
+def _overlay_byte(ov, a):
+    for at, b in ov.items():
+        if at <= a < at + len(b):
+            return b[a - at]
+    return None
 
 
 def random_cases(n, seed=1, args_spec='', ecx_spec='', overlays=None, fixed_regs=None):
