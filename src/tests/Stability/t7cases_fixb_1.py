@@ -917,3 +917,145 @@ acase('CPageConsole::Refresh', 'sh3exe', 0x00478ed0, '?Refresh@CPageConsole@@UAE
              == 0)]),
       'trigger: the console pops the "Console" command context only when its ResetAlpha pushed it', module=MOD,
       pops={obj(1) + 0x800 + 16 * 13: 12}, own_reads=[(obj(0) + 0x119, obj(0) + 0x11a)], own_statics=[STABPUSHED])
+
+
+# --------------------------------------------------------------------------- MIS-07: a nameless trigger / unit / group is no match
+S_A, S_B = obj(5), obj(6)
+NAME_OV = {S_A: b'Type2C\0', S_B: b'Other\0'}
+
+
+def _ctrig(arg, cls, name=0, trig_off=(0x1c, 0x20, 0x24, 0x28), count=0, need=1, done=0):
+    """a CCountTrigger obj(1) (m_bTriggered, m_nArg, m_nArg2, m_nCount at trig_off) and a CDestroyedUnit obj(2)
+    (m_pszName +0xc, m_pszClass +0x10), this obj(0)."""
+    t, a, n, c = trig_off
+    ov = dict(NAME_OV)
+    ov.update({obj(1) + t: bytes([done]), obj(1) + a: P(arg), obj(1) + n: P(need), obj(1) + c: P(count),
+               obj(2) + 0xc: P(name) + P(cls)})
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, ov
+
+
+acase('CMisUnitsConfig::CheckNameTrigger', 'sh3exe', 0x004b5580,
+      '?CheckNameTrigger@CMisUnitsConfig@@QAEXPAVCCountTrigger@@PAUCDestroyedUnit@@@Z', 'void', 'MIS-07',
+      lambda: [_ctrig(S_A, S_A), _ctrig(S_A, S_B), _ctrig(S_A, S_A, 0, count=1, need=3), _ctrig(S_B, S_A, done=1)],
+      trig([('a unit without a class: no match, no fault (1.4b: strcmp of NULL)', _ctrig(S_A, 0, need=5),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x28, 4)),
+            ('a trigger without its class name: no match', _ctrig(0, S_A, need=5),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x28, 4))]),
+      'trigger: a NULL class on either side is no match', module=MOD)
+
+acase('CMisUnitsConfig::CheckGroupTrigger', 'sh3exe', 0x004b55e0,
+      '?CheckGroupTrigger@CMisUnitsConfig@@QAEXPAVCCountTrigger@@PAUCDestroyedUnit@@@Z', 'void', 'MIS-07',
+      lambda: [_ctrig(S_A, 0, S_A), _ctrig(S_A, 0, S_B), _ctrig(S_A, 0, 0, done=1)],
+      trig([('a unit without a name: no match, no fault', _ctrig(S_A, 0, 0),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x1c, 1)),
+            ('a trigger without its group name: no match', _ctrig(0, 0, S_A),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x1c, 1))]),
+      'trigger: a NULL name on either side is no match', module=MOD)
+
+
+def _nobj(arg, cls, state=0, count=0, need=1):
+    """a CDestroyObjective obj(1): m_nState +0x1c and +0x20 (done), m_nArg +0x28, m_nNeed +0x2c, m_nCount +0x30."""
+    ov = dict(NAME_OV)
+    ov.update({obj(1) + 0x1c: P(state) + P(0), obj(1) + 0x28: P(arg) + P(need) + P(count), obj(2) + 0x10: P(cls)})
+    return regs(ecx=obj(0)), [obj(1), obj(2)] + [0] * 10, ov
+
+
+acase('CMisUnitsConfig::UpdateNamedObjective', 'sh3exe', 0x004b5900,
+      '?UpdateNamedObjective@CMisUnitsConfig@@QAEXPAVCDestroyObjective@@PAUCDestroyedUnit@@@Z', 'void', 'MIS-07',
+      lambda: [_nobj(S_A, S_A), _nobj(S_A, S_B), _nobj(S_A, S_A, 0, 0, 2), _nobj(S_A, S_A, 2)],
+      trig([('a unit without a class: no count, no fault', _nobj(S_A, 0, need=5),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x30, 4)),
+            ('an objective without its class name: no count', _nobj(0, S_A, need=5),
+             lambda r, o: returned(r) and not written(r, obj(1) + 0x30, 4))]),
+      'trigger: a NULL class on either side is no match', module=MOD)
+
+
+FGBN = '?FindGroupByName@CMission@@QAEPAVCUnitGroup@@PBD@Z'
+GFUBN = '?FindUnitByName@CUnitGroup@@QAEPAVCUnit@@PBD@Z'
+GRP, U1, U2 = obj(10), obj(11), obj(12)
+
+
+def _mission(gname=S_A, uname1=S_B, uname2=S_A, grp_units=True):
+    """CMission obj(0): groups +0x27a0 / +0x27a4 = [GRP] (name +0x20, units +0x28 / +0x2c = [U1, U2] or none), units
+    +0x27b0 / +0x27b4 = [U1, U2] (name +0x58)."""
+    ov = dict(NAME_OV)
+    ov.update({obj(0) + 0x27a0: P(obj(3)) + P(1), obj(0) + 0x27b0: P(obj(4)) + P(2), obj(3): P(GRP),
+               obj(4): P(U1) + P(U2), GRP + 0x20: P(gname), GRP + 0x28: P(obj(4)) + P(2 if grp_units else 0),
+               U1 + 0x58: P(uname1), U2 + 0x58: P(uname2)})
+    return ov
+
+
+def _fgbn(name, **kw):
+    return regs(ecx=obj(0)), [name] + [0] * 11, _mission(**kw)
+
+
+acase('CMission::FindGroupByName', 'simdata', 0x100077e0, FGBN, 'ptr', 'MIS-07',
+      lambda: [_fgbn(S_A), _fgbn(S_B), _fgbn(S_A, gname=S_B)],
+      trig([('a group without a name (a RndGroup without GroupName): skipped, no fault', _fgbn(S_A, gname=0),
+             lambda r, o: returned(r) and r['regs']['eax'] == 0),
+            ('no name asked: 0', _fgbn(0), lambda r, o: returned(r) and r['regs']['eax'] == 0)]),
+      'trigger: a NULL name on either side is no match', module=MOD)
+
+
+def _fubn(name, group, **kw):
+    return regs(ecx=obj(0)), [name, group] + [0] * 10, _mission(**kw)
+
+
+acase('CMission::FindUnitByName', 'simdata', 0x10007860, '?FindUnitByName@CMission@@QAEPAVCUnit@@PBD0@Z', 'ptr',
+      'MIS-07', lambda: [_fubn(S_A, 0), _fubn(S_B, 0), _fubn(S_A, S_A), _fubn(S_B, S_B), _fubn(0, 0)],
+      trig([('a nameless unit before the one asked for: skipped, the named one found', _fubn(S_A, 0, uname1=0),
+             lambda r, o: returned(r) and r['regs']['eax'] == U2),
+            ('in a group with a nameless unit', _fubn(S_A, S_A, uname1=0),
+             lambda r, o: returned(r) and r['regs']['eax'] == U2)]),
+      'trigger: a nameless unit is no match', module=MOD,
+      follow=[(0x100077e0, FGBN), (0x10018540, GFUBN)])
+
+acase('CMission::FindUnitByNameInMission', 'simdata', 0x10007910,
+      '?FindUnitByNameInMission@CMission@@QAEPAVCUnit@@PBD@Z', 'ptr', 'MIS-07',
+      lambda: [_fgbn(S_A), _fgbn(S_B), _fgbn(obj(7)), _fgbn(0)],
+      trig([('a nameless unit before the one asked for: skipped', _fgbn(S_A, uname1=0),
+             lambda r, o: returned(r) and r['regs']['eax'] == U2),
+            ('all nameless, the group scan too: 0', _fgbn(S_A, uname1=0, uname2=0),
+             lambda r, o: returned(r) and r['regs']['eax'] == 0)]),
+      'trigger: a nameless unit is no match', module=MOD, follow=[(0x10018540, GFUBN)])
+
+
+def _grp(name=0, leader=S_A, u1=S_B, u2=S_A):
+    """CUnitGroup GRP: units +0x28 / +0x2c = [U1, U2], m_pLeader +0x34, m_pszLeaderName +0x38."""
+    ov = _mission(uname1=u1, uname2=u2)
+    ov[GRP + 0x34] = P(obj(9)) + P(leader)
+    return regs(ecx=GRP), [name] + [0] * 11, ov
+
+
+acase('CUnitGroup::FindUnitByName', 'simdata', 0x10018540, GFUBN, 'ptr', 'MIS-07',
+      lambda: [_grp(S_A), _grp(S_B), _grp(obj(7)), _grp(0)],
+      trig([('a nameless unit: skipped', _grp(S_A, u1=0), lambda r, o: returned(r) and r['regs']['eax'] == U2)]),
+      'trigger: a nameless unit is no match', module=MOD)
+
+acase('CUnitGroup::UpdateUnitsReferences', 'simdata', 0x100185d0, '?UpdateUnitsReferences@CUnitGroup@@QAEXXZ', 'void',
+      'MIS-07', lambda: [_grp(), _grp(leader=S_B), _grp(leader=obj(7))],
+      trig([('no CommandUnitName: the leader stays 0, no fault', _grp(leader=0),
+             lambda r, o: returned(r) and wint(r, GRP + 0x34) == 0),
+            ('a nameless unit: skipped, the named leader found', _grp(u1=0),
+             lambda r, o: returned(r) and wint(r, GRP + 0x34) == U2)]),
+      'trigger: a NULL leader name or unit name is no match', module=MOD)
+
+
+def _fbn(vec, key, name, n1=S_B, n2=S_A):
+    """CMission obj(0)'s vector at vec (data, size) = [obj(11), obj(12)], their name key at +key."""
+    ov = dict(NAME_OV)
+    ov.update({obj(0) + vec: P(obj(4)) + P(2), obj(4): P(U1) + P(U2), U1 + key: P(n1), U2 + key: P(n2)})
+    return regs(ecx=obj(0)), [name] + [0] * 11, ov
+
+
+for _ova, _cls, _vec, _key in ((0x100079d0, 'MapZone', 0x27e0, 0x20), (0x10007a60, 'MapNote', 0x27d0, 0x20),
+                               (0x10007af0, 'RndGroup', 0x27c0, 0x50), (0x10007b80, 'Trigger', 0x2800, 0x14),
+                               (0x10007c10, 'Objective', 0x27f0, 0x14), (0x10007ca0, 'Event', 0x2810, 0x14)):
+    _ret = {'MapZone': 'CMapZone', 'MapNote': 'CMapNote', 'RndGroup': 'CRandomUnitGroup'}.get(_cls, 'C' + _cls)
+    acase('CMission::Find%sByName' % _cls, 'simdata', _ova, '?Find%sByName@CMission@@QAEPAV%s@@PBD@Z' % (_cls, _ret),
+          'ptr', 'MIS-07',
+          (lambda v, k: lambda: [_fbn(v, k, S_A), _fbn(v, k, S_B), _fbn(v, k, obj(7)), _fbn(v, k, 0)])(_vec, _key),
+          trig([('an element without its name key: skipped, the named one found', _fbn(_vec, _key, S_A, 0),
+                 lambda r, o: returned(r) and r['regs']['eax'] == U2),
+                ('none named: 0', _fbn(_vec, _key, S_A, 0, 0), lambda r, o: returned(r) and r['regs']['eax'] == 0)]),
+          'trigger: an element without its name key is no match', module=MOD)
