@@ -189,6 +189,66 @@ CAMPAIGN_COMPS = {'sets': [GAME_SET], 'insns': 400000,
                                    [(0x3e600000 + 0x1cca84 + 0x370 * (m * 15 + c), _pk(c)) for m in range(4) for c in range(15)] +
                                    [(0x3e600000 + 0x1cca84 + 0x370 * (m * 15 + c) + 0x330, _pk(3)) for m in range(4) for c in range(15)])}
 
+# Bounded generated inputs (a loop over a generated count or list never ends: the case ran to the instruction
+# limit on both sides).  _per_case: a spec's overlays as f(case, rng), the union of fixed dicts and functions
+# f(case) -> dict; _list: a linked list per case of counts[case % len] nodes at base + stride i, `head' pointing at
+# the first (0 for none), node i's +nxt at the next (the last 0), their other members generated; _k: per case
+# values[case % len] at addr.
+def _per_case(*parts):
+    def ov(c, rng):
+        out = {}
+        for p in parts:
+            out.update(p(c) if callable(p) else p)
+        return out
+    return ov
+
+
+def _list(head, counts, base, stride=0x100, nxt=4):
+    def f(c):
+        n = counts[c % len(counts)]
+        out = {head: _pk(base if n else 0)}
+        for i in range(n):
+            out[base + stride * i + nxt] = _pk(base + stride * (i + 1) if i + 1 < n else 0)
+        return out
+    return f
+
+
+def _k(addr, values, pack=None):
+    return lambda c: {addr: (pack or (lambda v: _pk(v & 0xffffffff)))(values[c % len(values)])}
+
+
+def _ret_from(addr, pop):
+    """an intrinsic returning the dword at addr (a per-case overlay): mov eax, [addr]; ret pop."""
+    return 'A1' + _pk(addr).hex() + 'C2' + struct.pack('<H', pop).hex()
+
+
+# GetDateTimeFromSystemTime(st, &date, &time) as code: *date = 19410615, *time = 1230 (cdecl)
+DATE_TIME_OUT = '8B442408C700B72E2801' '8B44240CC700CE040000' 'C3'
+# Random32() as code: an LCG whose state is the dword at 0x3e7f0000 (a per-case overlay)
+RANDOM32_LCG = 'A100007F3E' '69C0FD430300' '05C39E2600' 'A300007F3E' 'C3'
+INI_INT = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+
+
+def _mission_units(c):
+    n = [129, 0, 1, 2071, 75, 12, 300, 3][c % 8]
+    out = {0x3e5027b0: _pk(0x3e540000), 0x3e5027b4: _pk(n), 0x3e540000: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(n))}
+    for i in range(n):
+        out[0x3e60004c + 0x100 * i] = _pk(0x197 if i % 3 == 0 else 0x196)
+        out[0x3e60005c + 0x100 * i] = _pk(1 + (i // 3) % 2)
+    # the groups (+0x27a4 count, +0x27a0 array; each +0x2c units, +0x28 array): 10 (Campaign_SCR.mis [Group n])
+    # of up to 32 units (Campaign_RND.mis's largest random group), 0, 1 and 33 about them
+    g = [3, 0, 1, 10, 2, 1, 4, 2][c % 8]
+    sizes = [[2, 32, 0], [], [33], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1], [32], [5, 5, 5, 5], [3, 33]][c % 8]
+    out[0x3e5027a0] = _pk(0x3e548000)
+    out[0x3e5027a4] = _pk(g)
+    out[0x3e548000] = b''.join(_pk(0x3e550000 + 0x100 * j) for j in range(g))
+    for j in range(g):
+        out[0x3e550028 + 0x100 * j] = struct.pack('<II', 0x3e560000 + 0x100 * j, sizes[j])
+        out[0x3e560000 + 0x100 * j] = b''.join(_pk(0x3e600000 + 0x100 * ((7 * j + k) % max(n, 1)) if n else 0x3e580000)
+                                               for k in range(sizes[j]))
+    return out
+
+
 EMU_SPECS = {
     'sh3!CPageNetSync::IsOutOfRangeA': ('?IsOutOfRangeA@CPageNetSync@@QAE_NXZ', '', '', {}),
     'sh3!CPageNetSync::IsOutOfRangeB': ('?IsOutOfRangeB@CPageNetSync@@QAE_NXZ', '', '', {}),
@@ -196,7 +256,11 @@ EMU_SPECS = {
     'sh3!CPagePersFiles::Message': ('?Message@CPagePersFiles@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRadioMessages::Message': ('?Message@CPageRadioMessages@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRecognitionManual::DrawScale': ('?DrawScale@CPageRecognitionManual@@QAEXPAUsCamera@@MMMMHH@Z', 'p,f:0:800,f:0:600,f:50:400,f:10:40,i:2:10,i:1:100', '', {}),
-    'sh3!CPageRecognitionManual::LayoutCompartments': ('?LayoutCompartments@CPageRecognitionManual@@QAEXPAVCIniFile@@@Z', '', '', {}),
+    # the compartments item (this +0x13c) with 0 .. 20 children (+0x50, next +4: the loops 0x4796d3 and 0x479750),
+    # about the 14 compartments it names (Name1 .. Name14, 0x4797ff); a generated list never ended
+    'sh3!CPageRecognitionManual::LayoutCompartments': ('?LayoutCompartments@CPageRecognitionManual@@QAEXPAVCIniFile@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e50013c: _pk(0x3e510000)}, _list(0x3e510050, [3, 0, 1, 14, 15, 5, 20, 14], 0x3e520000))}),
     'sh3!CPageRecognitionManual::Message': ('?Message@CPageRecognitionManual@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRecognitionManual::ShowClass': ('?ShowClass@CPageRecognitionManual@@QAE_NPAVCPlatform@@@Z', '', '', {'ova': 0x00479eb0}),
     'sh3!CPageReplay::Message': ('?Message@CPageReplay@@UAEHHII@Z', '', '', {}),
@@ -205,7 +269,10 @@ EMU_SPECS = {
     'sh3!CPageSetPlayerName::Message': ('?Message@CPageSetPlayerName@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSetPlayerName::ResetAlpha': ('?ResetAlpha@CPageSetPlayerName@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24)),
     'sh3!CPageSettings::Message': ('?Message@CPageSettings@@UAEHHII@Z', '', '', {}),
-    'sh3!CPageSettings::ResetAlpha': ('?ResetAlpha@CPageSettings@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24)),
+    # the languages of data/cfg/Localization.cfg ([NbLang] Nb, 0x453aaf: the loop 0x453ac0 runs that often): 2 in
+    # the shipped file, 0, 1, 3 at the edges; a generated count never ended
+    'sh3!CPageSettings::ResetAlpha': ('?ResetAlpha@CPageSettings@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24, intrinsics={INI_INT: _ret_from(0x3e7f0000, 0xc)},
+                                                                                     overlays=_per_case(_k(0x3e7f0000, [2, 2, 0, 1, 2, 3])))),
     'sh3!CPageSettingsMenu::Message': ('?Message@CPageSettingsMenu@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSettingsMenu::ResetAlpha': ('?ResetAlpha@CPageSettingsMenu@@UAEXXZ', '', '', {}),
     'sh3!CPageShell::Action': ('?Action@CPageShell@@UAEXM@Z', '', '', {}),
@@ -214,9 +281,13 @@ EMU_SPECS = {
     'sh3!CPageSingleMission::Message': ('?Message@CPageSingleMission@@UAEHHII@Z', '', '', {}),
     'sh3!CPageTorpedo::FormatReloadTime': ('?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z', '', '', {}),
     'sh3!CPageTorpedo::HitReserve': ('?HitReserve@CPageTorpedo@@QAE_NMM@Z', '', '', {}),
-    'sh3!CPageTorpedo::HitReserveAt': ('?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
+    # the aft torpedo pictures (+0x350, 4 of them: the next member at +0x360), from 0 to the aft positions (the
+    # only caller 0x40eb4d passes 0 and +0x1dc): 0 .. 4, 5 just past; generated bounds ran ~1e9 slots
+    'sh3!CPageTorpedo::HitReserveAt': ('?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {'arg_values': {2: [0], 3: [2, 0, 1, 4, 2, 5, 3, 1]}}),
     'sh3!CPageTorpedo::HitSlot': ('?HitSlot@CPageTorpedo@@QAEHMMHH_N@Z', '', '', {}),
-    'sh3!CPageTorpedo::HitSlotAt': ('?HitSlotAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
+    # the fore torpedo pictures (+0x2f4, 23 of them up to +0x350), the tubes from 17 to 17 + the fore tubes (the
+    # only caller 0x40f8ce): 17 .. 23, 24 just past; generated bounds ran ~1e9 slots
+    'sh3!CPageTorpedo::HitSlotAt': ('?HitSlotAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {'arg_values': {2: [17], 3: [21, 17, 23, 18, 22, 19, 24, 20]}}),
     'sh3!CPageTorpedo::HitTube': ('?HitTube@CPageTorpedo@@QAE_NMM@Z', '', '', {}),
     'sh3!CPageTorpedo::HomeHitReserve': ('?HomeHitReserve@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
     'sh3!CPageTorpedo::HomeHitSlot': ('?HomeHitSlot@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
@@ -237,9 +308,22 @@ EMU_SPECS = {
     'sh3!CPageUboat::FillTorpedoStock': ('?FillTorpedoStock@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, regs={'ecx': 0x3e500000}, overlays={0x3e50064c: b'\0\0\0\0', 0x3e7f0000: b'%d\0'}, ret_of=MENU_STR['ret_of'], new_data=[(1, 12)])),
     'sh3!CPageUboat::InstallEquip': ('?InstallEquip@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, intrinsics={'?MatchTypeName@CPageUboat@@QAEXPAH@Z': MATCH_TYPE_1})),
     'sh3!CPageUboat::InstallGun': ('?InstallGun@CPageUboat@@QAEXXZ', '', '', {}),
-    'sh3!CPageUboat::LoadTorpedo': ('?LoadTorpedo@CPageUboat@@QAEXXZ', '', '', {}),
+    # the page's loadout list (+0x648 count, +0x64c the first node, next +4; walked by Get 0x471420 for each entry
+    # in the loop 0x45b560): 0 .. 14 entries, one per torpedo type (types -1 .. 13: GA-07's clamp of the slot
+    # types), 15 past; a generated count never ended.  The list box (+0x62c) selects an entry (+0x110: -1 none),
+    # the torpedo page (+0x634) a slot (+0x704: 1) of group 0 .. 2 (+0x708: external, fore, aft; 0x45b31d)
+    'sh3!CPageUboat::LoadTorpedo': ('?LoadTorpedo@CPageUboat@@QAEXXZ', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e50062c: _pk(0x3e530000), 0x3e500634: _pk(0x3e540000), 0x3e540704: _pk(1)},
+                              _k(0x3e530110, [1, -1, 0, 13, 4, 14, 1, 7]), _k(0x3e540708, [0, 1, 2, 1, 2, 0, 1, 2]),
+                              _k(0x3e500648, [3, 0, 1, 14, 5, 15, 2, 8]), _list(0x3e50064c, [3, 0, 1, 14, 5, 15, 2, 8], 0x3e520000))}),
     'sh3!CPageUboat::Message': ('?Message@CPageUboat@@UAEHHII@Z', '', '', {}),
-    'sh3!CPageUboat::PickBoatName': ('?PickBoatName@CPageUboat@@QAEXXZ', '', '', {}),
+    # the class roster FindClassRosterByName gives (a stub: given as 0x3e580000) with its boats (+0x2c / +0x30, the
+    # loop 0x45c8a6): the shipped data/Roster/German/Submarine/*.cfg have 7 (IIA) .. 570 (VIIC) [Unit n]; 0, 1, 571
+    # at the edges; a generated count never ended
+    'sh3!CPageUboat::PickBoatName': ('?PickBoatName@CPageUboat@@QAEXXZ', '', '', {
+        'ret_of': {'imp:simdata.dll!?FindClassRosterByName@CCountry@@QAEPAVCClassRoster@@PAD@Z': 0x3e580000},
+        'overlays': _per_case(_k(0x3e580030, [7, 0, 1, 570, 119, 571, 25, 88]))}),
     'sh3!CPageUboat::ShowBoatType': ('?ShowBoatType@CPageUboat@@QAEXHHH@Z', '', '', dict(UBOAT, **MENU_STR)),
     'sh3!CPageUboat::ShowGun': ('?ShowGun@CPageUboat@@QAEXH@Z', '', '', UBOAT),
     'sh3!CPageUboat::ShowTorpedo': ('?ShowTorpedo@CPageUboat@@QAEXH@Z', '', '', UBOAT),
@@ -264,15 +348,34 @@ EMU_SPECS = {
     'sh3!CPeriscopeView::UpdateTicks': ('?UpdateTicks@CPeriscopeView@@QAEXPAXM@Z', '', '', {}),
     'sh3!CPeriscopeView::UpdateViewport': ('?UpdateViewport@CPeriscopeView@@QAEXPAX@Z', '', '', {}),
     'sh3!CRadarStation::DetectContact': ('?DetectContact@CRadarStation@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z', '', '', {'ova': 0x004c07a0}),
-    'sh3!CRadioMessageList::Update': ('?Update@CRadioMessageList@@QAEXHHJJ@Z', '', '', {}),
-    'sh3!CRadioReports::AddContact': ('?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z', '', '', {}),
+    # the scheduled messages (+0x1c / +0x20, the loop 0x4c8e43 .. 0x4c8f93): the shipped campaign's messages_en.txt
+    # has 59; 0, 1, 60 at the edges; a generated count never ended
+    'sh3!CRadioMessageList::Update': ('?Update@CRadioMessageList@@QAEXHHJJ@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e500020, [5, 0, 1, 59, 60, 10, 30, 2]))}),
+    # g_pGame -> m_sim (+0xd8) whose string function (+0x948, a cdecl pointer: each call cleaned up by the caller's
+    # later add esp, which the call-site rule took for the callee's pop, so the stack went astray in 2 cases) is a
+    # fixed stub popping nothing, giving the text "Contact"; GetDateTimeFromSystemTime fills its out parameters
+    # (date 19410615, time 1230: a stub leaves them as the stack's leftovers, which differ by frame)
+    'sh3!CRadioReports::AddContact': ('?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z', '', '', {
+        'sets': [GAME_SET], 'pops': {0x3e7d0200: 0}, 'ret_of': {'indirect:0x3e7d0200': 0x3e7f0000},
+        'intrinsics': {'imp:simdata.dll!?GetDateTimeFromSystemTime@@YAXPAU_SYSTEMTIME@@PAJ1@Z': DATE_TIME_OUT},
+        'overlays': {0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d0948: _pk(0x3e7d0200), 0x3e7f0000: b'Contact\0'}}),
     'sh3!CRadioReports::FormatContactReport': ('?FormatContactReport@CRadioReports@@QAEPADPAD0PAH11_N2@Z', '', '', {'new_reads': ['?g_pOwnContact@@3PAUsUnitContact@@A', '?g_pSubWeapon@@3PAUCSubTargeting@@A']}),
     'sh3!CSceneLoader::Answer': ('?Answer@CSceneLoader@@UAEHHHH@Z', '', '', {}),
-    'sh3!CSeaFoam::Update': ('?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z', '', '', {'ova': 0x00505240}),
+    # the foam grid is a fixed 64 x 64 (0x5052c9 / 0x505315, 0x30c a row): a full update runs ~440 k instructions,
+    # past the default limit (3 of 8 cases timed out): the limit 600 k
+    'sh3!CSeaFoam::Update': ('?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z', '', '', {'ova': 0x00505240, 'insns': 600000}),
     'sh3!CSeaWaves::Gauss': ('?Gauss@CSeaWaves@@QAEMXZ', '', '', {}),
     'sh3!CSeaWaves::Init': ('?Init@CSeaWaves@@UAEXXZ', '', '', {'insns': 3000000, 'cases': 3, 'statics': SEA_STATICS}),
     'sh3!CSeaWaves::Update': ('?Update@CSeaWaves@@QAEXM@Z', 'f:0:1', '', {'insns': 3000000, 'cases': 3, 'statics': SEA_STATICS, 'regs': {'ecx': 0x3e500000}, 'overlays': {0x3e500004: struct.pack('<ff', 3.0, 20.0), 0x3e500098: struct.pack('<f', 1.0)}}),
-    'sh3!CSensorsCtl::UpdateOmniscient': ('?UpdateOmniscient@CSensorsCtl@@QAEXXZ', '', '', {'seed': 2}),
+    # the units the scene's object (+0x254) gives (its virtual +0x50, a fake slot returning the first of a list,
+    # next +4, walked by the loop 0x519880 .. 0x5199f9): 0 .. 300, about a mission's units (UpdateAirStrikes'
+    # lists start at 256, 0x4bf57c); a generated list never ended
+    'sh3!CSensorsCtl::UpdateOmniscient': ('?UpdateOmniscient@CSensorsCtl@@QAEXXZ', '', '', {
+        'seed': 2, 'regs': {'ecx': 0x3e500000},
+        'intrinsics': {'indirect:0x3e7d0140': _ret_from(0x3e7f0000, 0)},
+        'overlays': _per_case({0x3e500254: _pk(0x3e510000), 0x3e510000: _pk(0x3e7e0000), 0x3e7e0050: _pk(0x3e7d0140)},
+                              _list(0x3e7f0000, [5, 0, 1, 60, 150, 300, 20, 2], 0x3e540000))}),
     'sh3!CSonarStation::FindSensors': ('?FindSensors@CSonarStation@@QAEXXZ', '', '', {'ova': 0x4bc090, 'follow': [(0x4bbd90, None)]}),
     'sh3!CSonarStation::SetActive': ('?SetActive@CSonarStation@@QAEX_N@Z', '', '', {'ova': 0x004bbd90}),
     'sh3!CSpeedTask::Execute': ('?Execute@CSpeedTask@@QAEXM_N@Z', '', '', {}),
@@ -286,21 +389,57 @@ EMU_SPECS = {
     'sh3!CTDC::Solve': ('?Solve@CTDC@@QAE_N_N@Z', '', '', {}),
     'sh3!CTerrain::IsFlat': ('?IsFlat@CTerrain@@QAE_NHHHM@Z', '', '', {}),
     'sh3!CTerrain::Update': ('?Update@CTerrain@@QAEXM@Z', 'f:0:7200', '', {'regs': {'ecx': 0x3e500000}, 'overlays': {0x3e500004: _pk(49), 0x3e500068: _pk(8640) + _pk(4320)}, 'insns': 1000000}),
-    'sh3!CTerrainMap::ReadRaw': ('?ReadRaw@CTerrainMap@@QAE_NPADHHHHHHHPAH1@Z', '', '', {}),
+    # the maps of Data/Terrain/TerMaps.cfg (Map1 4320 x 2160 at 10000 m a pixel, Map2 21600 x 10800 at 2000: +4,
+    # +8, +0x1c) read into the only buffer, 1024 x 1024 (CTerrainMaps 0x509002), at their zoom levels (40000 ..
+    # 500); the region (left, top, right, bottom: 1 / 120000 degree, 0x5060d4 / 0x50611a) at most 64 pixels
+    # across, at the map's west and north edges, and empty.  A real view (CTerrainMaps::Update 0x506700: the view
+    # size SetViewSize 0x4aff4f gives, hundreds of pixels square, up to the buffer's 1 MB) passes the emulator's
+    # 256 KB write limit: that class is left out (the status row says so).  Generated sizes ran ~1e9 samples
+    'sh3!CTerrainMap::ReadRaw': ('?ReadRaw@CTerrainMap@@QAE_NPADHHHHHHHPAH1@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'insns': 400000,
+        'arg_values': {1: [1024], 2: [1024],
+                       3: [-320000, -320000, -64000, -21700000, 100000, -20000, -320000, -320000],
+                       4: [320000, 320000, 64000, 320000, 320000, 20000, 10900000, 320000],
+                       5: [320000, 320000, 64000, -21300000, 100000, 20000, 320000, 320000],
+                       6: [-320000, -320000, -64000, -320000, -320000, -20000, 10500000, -320000],
+                       7: [40000, 10000, 4000, 40000, 40000, 500, 20000, 20000]},
+        'overlays': _per_case(_k(0x3e500004, [4320, 4320, 21600, 4320, 4320, 21600, 4320, 4320]),
+                              _k(0x3e500008, [2160, 2160, 10800, 2160, 2160, 10800, 2160, 2160]),
+                              _k(0x3e50001c, [10000, 10000, 2000, 10000, 10000, 2000, 10000, 10000]))}),
     'sh3!CTerrainPal::Update': ('?Update@CTerrainPal@@QAEXMMMMMM@Z', '', '', {}),
     'sh3!CTerrainSector::AddForestObjects': ('?AddForestObjects@CTerrainSector@@QAEXXZ', '', '', {}),
     'sh3!CTerrainSector::CTerrainSector': ('??0CTerrainSector@@QAE@PAVCTerrain@@@Z', '', '', {'insns': 1500000, 'cases': 3}),
     'sh3!CTerrainSector::PlaceLocations': ('?PlaceLocations@CTerrainSector@@QAEXXZ', '', '', {}),
     'sh3!CTerrainSector::Render': ('?Render@CTerrainSector@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {}),
-    'sh3!CTerrainSector::UpdateHeights': ('?UpdateHeights@CTerrainSector@@QAEXH@Z', '', '', {}),
-    'sh3!CTerrainSector::UpdateNormals': ('?UpdateNormals@CTerrainSector@@QAEXH@Z', '', '', {}),
-    'sh3!CTerrainTiles::AddPolarIce': ('?AddPolarIce@CTerrainTiles@@QAEXPAUCTerrainTile@@@Z', '', '', {}),
+    # the grid size: the only caller (0x50a95c / 0x50a965) passes 25 (26 x 26 vertices); 0, 1, 3 (the short
+    # path below 4 a row), 24 and 26 at the edges; a generated size ran ~1e18 vertices
+    'sh3!CTerrainSector::UpdateHeights': ('?UpdateHeights@CTerrainSector@@QAEXH@Z', '', '', {'arg_values': {0: [25, 0, 3, 25, 24, 26, 1, 25]}}),
+    # the grid size: the only caller (0x50a95c / 0x50a965) passes 25 (26 x 26 vertices); 0, 1, 3 (the short
+    # path below 4 a row), 24 and 26 at the edges; a generated size ran ~1e18 vertices
+    # (26 x 26 normals run ~120 k instructions: the limit 300 k)
+    'sh3!CTerrainSector::UpdateNormals': ('?UpdateNormals@CTerrainSector@@QAEXH@Z', '', '', {'arg_values': {0: [25, 0, 3, 25, 24, 26, 1, 25]}, 'insns': 300000}),
+    # tiles of 601 x 601 samples (+0x10 / +0x14: the constructor's 0x259, 0x50743c) at 85 N (a band 3 .. 50 deep
+    # in each column, 0x5075de) and south of it (nothing done): the tile's latitude (+0x10) 85, 84, 0, -90.  North
+    # of 85 the whole tile is rewritten (601 x 601 bytes, ~9 M instructions: past the emulator's 256 KB write
+    # limit), so that class is left out (the status row says so).  Generated sizes and latitudes ran ~1e9 samples.
+    # A band runs up to ~500 k instructions: the limit 800 k
+    'sh3!CTerrainTiles::AddPolarIce': ('?AddPolarIce@CTerrainTiles@@QAEXPAUCTerrainTile@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'insns': 800000,
+        'arg_values': {0: [0x3e510000]},
+        'overlays': _per_case({0x3e500010: _pk(601) + _pk(601)}, _k(0x3e510010, [85, 84, 0, 85, -90, 85, 84, 85]))}),
     'sh3!CTerrainTiles::GetHeight': ('?GetHeight@CTerrainTiles@@UAEMNN@Z', '', '', {}),
     'sh3!CTerrainTypes::GetType': ('?GetType@CTerrainTypes@@QAEEHH@Z', '', '', {}),
     'sh3!CTextCursor::ParseTag': ('?ParseTag@CTextCursor@@QAEHXZ', '', '', {}),
     'sh3!CThickLine::Continue': ('?Continue@CThickLine@@QAEPAPAUsPoint@@MMM@Z', '', '', {}),
-    'sh3!CThickLine::DrawArc': ('?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z', '', '', {}),
-    'sh3!CThickLine::DrawCircle': ('?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z', '', '', {}),
+    # the angle step: the only callers (DrawArc 0x4a7c84, DrawCircle 0x4a8049) pass 0.0872665 (5 degrees); 10
+    # and 2.5 degrees about it, the arc's ends -pi .. pi (atan2's, 0x4a7c99) and one reversed.  A step of 0 loops
+    # for ever in 1.4b (not a caller's), left out; generated steps (~1e-20) never ended
+    'sh3!CThickLine::DrawArc': ('?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z', '', '', {'arg_values': {
+        4: ['f:-1.5', 'f:0', 'f:-3.14159', 'f:2', 'f:0.5', 'f:-0.3', 'f:-3.14159', 'f:1'],
+        5: ['f:1.5', 'f:3.14159', 'f:3.14159', 'f:-2', 'f:0.5', 'f:0.4', 'f:0', 'f:2.5'],
+        6: ['f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665']}}),
+    'sh3!CThickLine::DrawCircle': ('?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z', '', '', {'arg_values': {
+        4: ['f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665', 'f:1', 'f:0.0872665', 'f:3']}}),
     'sh3!CThickLine::Init': ('?Init@CThickLine@@QAEXMMMMMM@Z', '', '', {}),
     'sh3!CThickLine::Segment': ('?Segment@CThickLine@@QAEPAPAUsPoint@@MMMMMM@Z', '', '', {}),
     'sh3!CTimer::CTimer': ('??0CTimer@@QAE@XZ', '', '', {}),
@@ -309,12 +448,30 @@ EMU_SPECS = {
     'sh3!CUboatStateAction::IsBaseFar': ('?IsBaseFar@CUboatStateAction@@QAE_NN@Z', '', '', {}),
     'sh3!CUnitPicker::DrawName': ('?DrawName@CUnitPicker@@QAEXPAXMMMM@Z', '', '', {}),
     'sh3!CUnitPicker::Update': ('?Update@CUnitPicker@@QAEXM@Z', '', '', {}),
-    'sh3!CWaterObject::Action': ('?Action@CWaterObject@@UAEXM@Z', '', '', {}),
+    # the sea (+0xb4) with CSeaWaves::SetDefaults' values (0x504720: tile factors 4 / 4, bump tiling 27 / 33,
+    # scroll speed 5, wind 10 m/s along (0.7, 0, 0.7); wind 0 and 20 in two) and the bump offsets (+0x344 / +0x348)
+    # inside the -1 .. 1 the wrap loops 0x501f88 .. 0x501fd3 keep them in, at and just past the edges; frame times
+    # 0 .. 1 s.  A generated offset (1e9) never wraps: x + 1 == x past 2^24, so 1.4b loops for ever, left out
+    'sh3!CWaterObject::Action': ('?Action@CWaterObject@@UAEXM@Z', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'arg_values': {0: ['f:0.033', 'f:0.016', 'f:0.1', 'f:1', 'f:0.033', 'f:0', 'f:0.5', 'f:0.033']},
+        'overlays': _per_case({0x3e5000c4: struct.pack('<ff', 4.0, 0.0) + struct.pack('<f', 4.0),
+                               0x3e5000d4: struct.pack('<ff', 27.0, 33.0), 0x3e500120: struct.pack('<f', 5.0),
+                               0x3e500140: struct.pack('<fff', 0.7, 0.0, 0.7)},
+                              _k(0x3e500128, [10.0, 10.0, 0.0, 20.0, 10.0, 10.0, 10.0, 10.0], pack=lambda v: struct.pack('<f', v)),
+                              _k(0x3e500344, [(0.2, -0.3), (1.0, -1.0), (-0.99, 0.99), (0.0, 0.0), (1.5, -1.5),
+                                              (0.5, 0.5), (-1.0, 1.0), (0.9, -0.9)], pack=lambda v: struct.pack('<ff', *v)))}),
     'sh3!CWaterObject::CWaterObject': ('??0CWaterObject@@QAE@PAUsObject@@PAPAUsRuntimeInstance@@@Z', '', '', {'insns': 1500000, 'cases': 3}),
     'sh3!CWaterObject::ComputeHorizon': ('?ComputeHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
     'sh3!CWaterObject::GetHeight': ('?GetHeight@CWaterObject@@UAEMMM@Z', '', '', {}),
-    'sh3!CWaterObject::Render': ('?Render@CWaterObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {}),
-    'sh3!CWaterObject::RenderHorizon': ('?RenderHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
+    # the tiles drawn each way around the camera (+0x334, the loops 0x5035c0 / 0x5035e0 over -n .. n): Reset's 4
+    # (0x50183e), 0 .. 8 about it; a generated count never ended
+    'sh3!CWaterObject::Render': ('?Render@CWaterObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e500334, [4, 0, 1, 4, 8, 2, 6, 4]))}),
+    # the clipped horizon polygon's points (+0x4ec, the loop 0x503283): 0 .. 32, the size of its array (+0x36c, 32
+    # x 12 bytes up to the count), 33 just past; a generated count never ended
+    'sh3!CWaterObject::RenderHorizon': ('?RenderHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e5004ec, [5, 0, 1, 32, 33, 4, 12, 3]))}),
     'sh3!CWaterObject::RenderReflection': ('?RenderReflection@CWaterObject@@QAEXPAUsTexture@@PAUsCamera@@@Z', '', '', {}),
     'sh3!CWaterObject::RenderTile': ('?RenderTile@CWaterObject@@QAEXPAUsCamera@@HHM@Z', '', '', {}),
     'sh3!CWaterObject::SetupShaders': ('?SetupShaders@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
@@ -322,17 +479,33 @@ EMU_SPECS = {
     'sh3!CameraCmd::SendZoomed': ('?SendZoomed@CameraCmd@@QAEHIII@Z', '', '', {}),
     'sh3!CanAAGunsAim': ('?CanAAGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c3190}),
     'sh3!CanDeckGunsAim': ('?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c2f20}),
-    'sh3!CheckGunTarget': ('?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z', '', '', {}),
+    # the unit's guns (arg 0 +0x2bc, next +4, the loop 0x4c2374 .. 0x4c239d): 0 .. 43, the most equipment slots
+    # of a shipped ship (data/Sea/NBB_Nelson/NBB_Nelson.eqp), 44 just past; a generated list never ended
+    'sh3!CheckGunTarget': ('?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z', '', '', {
+        'arg_values': {0: [0x3e500000]}, 'overlays': _per_case(_list(0x3e5002bc, [3, 0, 1, 43, 44, 12, 6, 2], 0x3e520000))}),
     'sh3!ContactSample::GetRenderPos': ('?GetRenderPos@ContactSample@@QAEXPAM@Z', '', '', {}),
-    'sh3!CreateButtonColumn': ('?CreateButtonColumn@@YAXPAVMenuItem@@HPAPAV1@IHMMMMM@Z', '', '', {}),
-    'sh3!CreateMenuButtonColumn': ('?CreateMenuButtonColumn@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
-    'sh3!CreateMenuButtonRow': ('?CreateMenuButtonRow@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
+    # the button count (arg 1, the loop 0x4807a5 .. 0x480811): the only caller (0x4808b9) passes 3; 0, 1, 2, 4 about
+    # it; a generated count never ended
+    'sh3!CreateButtonColumn': ('?CreateButtonColumn@@YAXPAVMenuItem@@HPAPAV1@IHMMMMM@Z', '', '', {'arg_values': {1: [3, 0, 1, 3, 4, 2, 3, 3]}}),
+    # the button count (arg 1): the two callers pass 10 (0x44b215) and 5 (0x44f492); 0, 1, 2, 11 about them; a
+    # generated count never ended
+    'sh3!CreateMenuButtonColumn': ('?CreateMenuButtonColumn@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {'arg_values': {1: [10, 5, 0, 1, 11, 10, 5, 2]}}),
+    # the button count (arg 1): the only caller (0x45518a) passes 2; 0, 1, 3 about it; a generated count never ended
+    'sh3!CreateMenuButtonRow': ('?CreateMenuButtonRow@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {'arg_values': {1: [2, 0, 1, 3, 2, 2, 1, 2]}}),
     'sh3!CreateMenuRadioRow': ('?CreateMenuRadioRow@@YAPAVMenuRadio@@PAVMenuItem@@IHHPADH@Z', '', '', {}),
-    'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {}),
+    # the key count (arg 1): every caller (0x496e98, 0x496ecc, 0x497014, ..) passes 4 with a table of 4 keys
+    # (0x53cca8 / 0x53cce8, 16 bytes each); 0, 1, 2, 3, 5 about it; a generated count wrote ~1e9 keys
+    'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {'arg_values': {1: [4, 0, 1, 4, 5, 2, 3, 4]}}),
     'sh3!DialExp': ('?DialExp@@YAMMM@Z', '', '', {}),
     'sh3!DialLog': ('?DialLog@@YAMMM@Z', '', '', {}),
     'sh3!DoFrame': ('?DoFrame@@YA_NXZ', '', '', {'ret_of': {'imp:user32.dll!PeekMessageA': 0}, 'follow': [(None, '?StabInputFrameStart@@YAXXZ')], 'new_writes': [r'\?s_frame@\?A0x[0-9a-f]+@@3IA$']}),
-    'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {}),
+    # the angle step: the only caller (0x4ac223) passes 0.0872665 (5 degrees) with a radius of 10 and the arc's
+    # ends about -pi .. pi; 10 and 2.5 degrees about it, one arc reversed.  A step of 0 loops for ever in 1.4b
+    # (not a caller's), left out; generated steps never ended
+    'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {'arg_values': {
+        3: ['f:10'], 4: ['f:-1.5', 'f:0', 'f:-3.14159', 'f:2', 'f:0.5', 'f:-0.3', 'f:-3.14159', 'f:1'],
+        5: ['f:1.5', 'f:3.14159', 'f:3.14159', 'f:-2', 'f:0.5', 'f:0.4', 'f:0', 'f:2.5'],
+        7: ['f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665']}}),
     'sh3!DrawArrow': ('?DrawArrow@@YAXPAUsCamera@@MMMMIM@Z', '', '', {}),
     'sh3!DrawBitmapCentered': ('?DrawBitmapCentered@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapNineSlice': ('?DrawBitmapNineSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
@@ -340,8 +513,14 @@ EMU_SPECS = {
     'sh3!DrawBitmapRotated': ('?DrawBitmapRotated@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapStretched': ('?DrawBitmapStretched@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapThreeSlice': ('?DrawBitmapThreeSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
-    'sh3!DrawCircle': ('?DrawCircle@@YAXPAUsCamera@@MMMIM@Z', '', '', {}),
-    'sh3!DrawClock': ('?DrawClock@@YAXPAUsCamera@@HMMII@Z', '', '', {}),
+    # the angle step: the only caller (0x4abde3) passes 0.0872665 (5 degrees); 10 and 2.5 degrees, 1 and 3
+    # radians about it.  A step of 0 loops for ever in 1.4b (not a caller's), left out; generated steps never ended
+    'sh3!DrawCircle': ('?DrawCircle@@YAXPAUsCamera@@MMMIM@Z', '', '', {'arg_values': {
+        5: ['f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665', 'f:1', 'f:0.0872665', 'f:3']}}),
+    # menu string 0x7fe, copied into a 32-byte stack buffer (0x4489a7), is "N/A" in data/Menu/en_menu.txt (2046=):
+    # a generated text overran the buffer and the return address (2 cases ran into generated code)
+    'sh3!DrawClock': ('?DrawClock@@YAXPAUsCamera@@HMMII@Z', '', '', {'ret_of': {'?GetString@CMenuStrings@@UAEPADH@Z': 0x3e7f0000},
+                                                                     'overlays': {0x3e7f0000: b'N/A\0'}}),
     'sh3!DrawCross': ('?DrawCross@@YAXPAUsCamera@@MMMMI@Z', '', '', {}),
     'sh3!DrawCrossMark': ('?DrawCrossMark@@YAXPAUsCamera@@MMMI_N@Z', '', '', {}),
     'sh3!DrawDial': ('?DrawDial@@YAXPAUsCamera@@PAVMenuItem@@MMM@Z', '', '', {}),
@@ -356,7 +535,13 @@ EMU_SPECS = {
     'sh3!DrawMenuBitmap': ('?DrawMenuBitmap@@YAXPAUsCamera@@PAUsMaterial@@IMMMMMMMMMMPAMM@Z', '', '', {}),
     'sh3!DrawPlayerName': ('?DrawPlayerName@@YAXPAUsCamera@@PAUsController@@PAVCUnit@@IM@Z', '', '', {'ova': 0x44c860, 'intrinsics': {'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z': PROJECT_200_150}}),
     'sh3!DrawRotatedSprite': ('?DrawRotatedSprite@@YAXPAUsCamera@@PAUsMaterial@@MMMMPAUQuat@@@Z', '', '', {}),
-    'sh3!DrawSquareLabel': ('?DrawSquareLabel@@YAXPADMM@Z', '', '', {'cp': [0x333333aa]}),
+    # the label: the grid's callers format "%d%d" (0x528b70, DrawSubLabels9 0x49bb99) into it, two digits; the
+    # function copies it behind a 2-character prefix into a 32-byte stack buffer (0x4976c0 .. 0x49773a), so 29
+    # characters is the edge; longer texts overrun 1.4b's stack (a generated text did: the return address was
+    # overwritten), left out
+    'sh3!DrawSquareLabel': ('?DrawSquareLabel@@YAXPADMM@Z', '', '', {'cp': [0x333333aa], 'arg_values': {0: [0x3e7f0000]},
+        'overlays': _per_case(_k(0x3e7f0000, [b'11\0', b'99\0', b'5\0', b'\0', b'1' * 29 + b'\0', b'36\0', b'1234567\0', b'47\0'],
+                                 pack=lambda b: b))}),
     'sh3!DrawValue': ('?DrawValue@@YAXPAUsCamera@@MMMIIPADH@Z', '', '', {}),
     'sh3!Ease': ('?Ease@@YAMM@Z', 'f:0:1', '', {}),
     'sh3!EditLocations': ('?EditLocations@@YA_NPAUsCamera@@PAVCTerrainSector@@@Z', '', '', {}),
@@ -364,7 +549,11 @@ EMU_SPECS = {
     'sh3!EncodeField': ('?EncodeField@@YAXPAD0@Z', '', '', {}),
     'sh3!FastDistance': ('?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z', '', '', {'ova': 0x4e2070, 'follow': [(None, '?FastDistance@@YAMPBM0@Z')], 'reach': ['?FastDistance@@YAMPBM0@Z'], 'sets': [(0x5547ec, '?g_pSourceContact@@3PAUsUnitContact@@A', 0x3e400000)]}),
     'sh3!FindContactInSector': ('?FindContactInSector@@YA_NPAUsRefTarget@@MMM@Z', '', '', {}),
-    'sh3!FindNearbyBase': ('?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z', '', '', {'ova': 0x00444ca0}),
+    # the mission's units (+0x27b4 count, +0x27b0 array, the loop 0x444cd3 .. 0x444d64): 0 .. 2071, the units of
+    # the shipped campaign (data/Campaigns/Campaign: Campaign_LND.mis 129 + Campaign_SCR.mis 1942), every third a
+    # naval base (Type=407, 0x197: 75 in Campaign_LND.mis), half on the unit's side (+0x5c); a generated count never ended
+    'sh3!FindNearbyBase': ('?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z', '', '', {'ova': 0x00444ca0,
+        'arg_values': {0: [0x3e580000], 1: [0x3e500000]}, 'overlays': _per_case({0x3e58005c: _pk(1)}, _mission_units)}),
     'sh3!FindStep': ('?FindStep@@YAHMPAVCSubmarine@@@Z', '', '', {'ova': 0x004b8400}),
     'sh3!FormatPosition': ('?FormatPosition@@YAPADNN_N@Z', '', '', {}),
     'sh3!GetCompassName': ('?GetCompassName@@YAPADM@Z', '', '', {}),
@@ -385,7 +574,10 @@ EMU_SPECS = {
     'sh3!IsInRange': ('?IsInRange@@YA_NPAUsController@@PAUsUnitContact@@M@Z', '', '', {'ova': 0x4c23e0}),
     'sh3!IsPlayerHullAboveWater': ('?IsPlayerHullAboveWater@@YA_NXZ', '', '', {'ova': 0x0043deb0}),
     'sh3!IsSternAspect': ('?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z', '', '', {}),
-    'sh3!KeyCmd::Update': ('?Update@KeyCmd@@UAEXXZ', '', '', {}),
+    # the bound keys (+0x48, 12-byte entries at +0x44, the loop 0x516592 .. 0x516657): at most MaxKeyCommandsNb, 170
+    # in data/Cfg/Commands_en.cfg [Commands]; 0, 1, 169, 171 about it; a generated count never ended
+    'sh3!KeyCmd::Update': ('?Update@KeyCmd@@UAEXXZ', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e500044: _pk(0x3e540000)}, _k(0x3e500048, [40, 0, 1, 170, 169, 171, 12, 88]))}),
     'sh3!LerpVector': ('?LerpVector@@YAXPAM00M@Z', '', '', {}),
     'sh3!MenuButton::Draw': ('?Draw@MenuButton@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuCheckBox::Draw': ('?Draw@MenuCheckBox@@UAEXPAX@Z', '', '', {}),
@@ -398,10 +590,16 @@ EMU_SPECS = {
     'sh3!MenuHorizListBox::Draw': ('?Draw@MenuHorizListBox@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuItem::Action': ('?Action@MenuItem@@UAEXM@Z', '', '', {}),
     'sh3!MenuItem::DrawFrame': ('?DrawFrame@MenuItem@@UAEXPAXIHH@Z', '', '', {}),
-    'sh3!MenuItem::GetAbsPos': ('?GetAbsPos@MenuItem@@UAEXPAM0@Z', '', '', {}),
+    # the parent chain (+0x54, the loop 0x4cb820 .. 0x4cb833) ends at the menu tree's root (a null parent): 0 .. 8
+    # levels; a generated chain ran into a cycle (a parent its own ancestor), which no tree has
+    'sh3!MenuItem::GetAbsPos': ('?GetAbsPos@MenuItem@@UAEXPAM0@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case(_list(0x3e500054, [2, 0, 1, 3, 8, 2, 4, 1], 0x3e510000, nxt=0x54))}),
     'sh3!MenuItem::HitTest': ('?HitTest@MenuItem@@UAE_NPAMMMM_N@Z', '', '', {}),
     'sh3!MenuItem::MoveTo': ('?MoveTo@MenuItem@@UAEXMMMMM@Z', '', '', {}),
-    'sh3!MenuItem::SetAnimation': ('?SetAnimation@MenuItem@@QAEXHPAUsKeyController@@M@Z', '', '', {}),
+    # the callers pass slot 0 or 1 and a controller CreateMoveController made with 4 keys (+0x4c, the loop
+    # 0x4cc863 offsets each); 0, 1, 2, 5 keys about it; a generated count wrote ~1e9 keys
+    'sh3!MenuItem::SetAnimation': ('?SetAnimation@MenuItem@@QAEXHPAUsKeyController@@M@Z', '', '', {
+        'arg_values': {0: [0, 1, 0, 1, 0, 1, 1, 0], 1: [0x3e540000]}, 'overlays': _per_case(_k(0x3e54004c, [4, 0, 1, 4, 5, 2, 4, 4]))}),
     'sh3!MenuItem::SetFocus': ('?SetFocus@MenuItem@@SAXPAV1@_N@Z', '', '', {'imp_data': {'Kernel.dll!?Input@sInput@@2PAU1@A': 0x3e5a0000}}),
     'sh3!MenuItem::SetParent': ('?SetParent@MenuItem@@UAE_NPAV1@_N@Z', '', '', {}),
     'sh3!MenuItem::Show': ('?Show@MenuItem@@UAEX_NM0@Z', '', '', {}),
@@ -416,7 +614,18 @@ EMU_SPECS = {
     'sh3!MenuScrollText::Draw': ('?Draw@MenuScrollText@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuSlider::Action': ('?Action@MenuSlider@@UAEXM@Z', '', '', {}),
     'sh3!MenuSlider::Draw': ('?Draw@MenuSlider@@UAEXPAX@Z', '', '', {}),
-    'sh3!MenuStatBmpArray::Action': ('?Action@MenuStatBmpArray@@UAEXM@Z', '', '', {}),
+    # the parent's children (+0x54 -> +0x50, next +4), walked by FindByID (class 0x407) at 0x4cf114 / 0x4cf152: a
+    # finite list of 0 .. 11 items (CreateMenuButtonColumn's callers make groups of up to 10, 0x44b215), every one
+    # taken as a match (FindByID as code: the instance itself, ret 0xc); the stub's generated returns never ended.
+    # The hot key (+0x108) indexes g_MenuInput's 256-entry pressed / released arrays (0x565560 / 0x565660, a DIK
+    # scan code): 0 (none) .. 0xff; a generated key indexed generated memory at different addresses on the two
+    # sides.  Every key pressed, the odd ones released too
+    'sh3!MenuStatBmpArray::Action': ('?Action@MenuStatBmpArray@@UAEXM@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'intrinsics': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': '89C8C20C00'},
+        'sets': [(0x565560, '?g_MenuInput@@3VCMenuInput@@A', b'\1' * 0x100),
+                 (0x565560, '?g_MenuInput@@3VCMenuInput@@A', bytes(i & 1 for i in range(0x100)), 0x100)],
+        'overlays': _per_case({0x3e500054: _pk(0x3e510000)}, _list(0x3e510050, [3, 0, 1, 10, 11, 2, 5, 4], 0x3e520000),
+                              _k(0x3e500108, [0x1c, 0x39, 0x1c, 0, 0xff, 0x01, 0x1c, 0x02]))}),
     'sh3!MenuStatBmpArray::Draw': ('?Draw@MenuStatBmpArray@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuStaticBmp::Action': ('?Action@MenuStaticBmp@@UAEXM@Z', '', '', {}),
     'sh3!MenuStaticBmp::Draw': ('?Draw@MenuStaticBmp@@UAEXPAX@Z', '', '', {}),
@@ -428,31 +637,78 @@ EMU_SPECS = {
     'sh3!MisCmd::ReportContact': ('?ReportContact@MisCmd@@QAEXPAUsUnitContact@@HHH_N1@Z', '', '', {}),
     'sh3!OrdersQueue::PeekOrder': ('?PeekOrder@OrdersQueue@@SA_NPADPAXPAH22@Z', '', '', {}),
     'sh3!OrdersQueue::PopOrder': ('?PopOrder@OrdersQueue@@SAHHPAH@Z', '', '', {}),
-    'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40}),
-    'sh3!PickFigureName': ('?PickFigureName@@YAXPAUSBarracksFigure@@PAH1HH@Z', '', '', {}),
+    # the head set goes by value (0x7fb4 bytes, arguments 1 .. 0x1fed), so the pool and the out-pointers are
+    # arguments 0x1fee .. 0x1ff6: the generated 12 did not reach them, and the pool pointer was the stack's leftovers.
+    # The set: 3 / 4 nations (data/Crew/Head/OFF, POS: Head01..03 / Head01..04) of 1 .. 2 heads; the pool's count
+    # (+0x3c8, the loops 0x41eb60 ..): 1 .. 121, the size of its arrays (SHeadPool: 121 nations, 121 heads).  An
+    # empty pool (0, or every entry -1) refills it through 0x412ae0, which the re/progress report names
+    # FillNamePool and our source FillHeadPool: the call comparison fails on the name alone, so that edge is left out
+    'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40,
+        'arg_values': {1: [3, 4], 2: [1, 2, 2], 3: [2, 1], 4: [1], 5: [2], 0x1fee: [0x3e540000],
+                       **{0x1fef + k: [0x3e7f0000 + 0x10 * k] for k in range(8)}},
+        'overlays': _per_case(_k(0x3e5403c8, [10, 2, 1, 121, 60, 5, 120, 3]))}),
+    # Random32 as code (an LCG in generated memory, the same on both sides): the stub's one value never changed the
+    # surname, so a figure using it looped for ever (0x41ea10 .. restarts at figure 0).  The figures (0x5c bytes,
+    # surname +0): n 0 .. 31, the callers' figures so far (ShowCrewPage's f[32], f[n] written); surnames of 17 of
+    # the 19 (the 19.0 at 0x41ea32) about the picked one; unique 0 / 2 as the callers (0x41f1ee, 0x41fccd).  If the
+    # first n figures use all 19 surnames, 1.4b loops for ever: left out
+    'sh3!PickFigureName': ('?PickFigureName@@YAXPAUSBarracksFigure@@PAH1HH@Z', '', '', {
+        'intrinsics': {'imp:kernel.dll!?Random32@@YAIXZ': RANDOM32_LCG},
+        'arg_values': {0: [0x3e500000], 1: [0x3e7f0010], 2: [0x3e7f0020], 3: [5, 0, 1, 31, 18, 3, 10, 2], 4: [0, 2, 0, 2, 2, 0, 2, 1]},
+        'overlays': _per_case(lambda c: {0x3e500000 + 0x5c * i: _pk(i * 7 % 17) for i in range(32)},
+                              _k(0x3e7f0010, [0, 7, 3, 14, 18, 16, 5, 12]), _k(0x3e7f0000, [1, 2, 3, 4, 5, 6, 7, 8]))}),
     'sh3!RandomFigureFrame': ('?RandomFigureFrame@@YAXPAUSBarracksFigure@@PAHH1@Z', '', '', {}),
     'sh3!RandomFloat': ('?RandomFloat@@YAMMM@Z', '', '', {}),
     'sh3!RandomInt': ('?RandomInt@@YAHH@Z', '', '', {}),
     'sh3!RayBoxDistance': ('?RayBoxDistance@@YAMPAM00@Z', '', '', {}),
     'sh3!RelativeBearing': ('?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z', '', '', {}),
-    'sh3!ReloadCareerState': ('?ReloadCareerState@@YAXXZ', '', '', {}),
+    # g_pGame -> m_sim -> m_gameInfo with the patrols done (+0x1d9b00, the loops 0x43ed.. and 0x43f960 over them):
+    # 0 .. 50, inside the patrol tables (25 at the start, growing by 25: StartNewPatrol 0x4434e3), 15 where 1.4b's
+    # flotilla scan starts to run past its 10 entries (SH3A-09), 24 / 25 / 26 about the first growth; a generated
+    # count never ended
+    'sh3!ReloadCareerState': ('?ReloadCareerState@@YAXXZ', '', '', {'sets': [GAME_SET], 'insns': 400000,
+        'overlays': _per_case({0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d083c: _pk(0x3e600000)},
+                              _k(0x3e600000 + 0x1d9b00, [3, 0, 1, 25, 24, 15, 50, 26]))}),
     'sh3!ResetCampaignState': ('?ResetCampaignState@@YAXXZ', '', '', {}),
     'sh3!SH3Commands::Action': ('?Action@SH3Commands@@UAEXM@Z', '', '', {}),
-    'sh3!SWaypointPattern::Load': ('?Load@SWaypointPattern@@QAEXPBD@Z', '', '', {}),
+    # the waypoints the list's Load (+8, virtual +4, a stub) leaves (+0x14 count, +0x10 array, the loop 0x4ac4b0 ..
+    # 0x4ac4d7): data/Menu/Patterns/Pattern1..3.mis have 8, 5 and 10 ([Unit 1.Waypoint n]); 0, 1, 2, 11 about
+    # them; a generated count never ended
+    'sh3!SWaypointPattern::Load': ('?Load@SWaypointPattern@@QAEXPBD@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e500010: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(11))},
+                              _k(0x3e500014, [8, 5, 10, 0, 1, 2, 11, 8]))}),
     'sh3!SeaFFT': ('?SeaFFT@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFTInv': ('?SeaFFTInv@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFTInv_SSE': ('?SeaFFTInv_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFT_SSE': ('?SeaFFT_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
-    'sh3!SelectAttack': ('?SelectAttackTarget@CTargetTask@@QAEXXZ', '', '', {'ova': 0x4c4490, 'follow': [(None, '?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z')], 'reach': ['?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z'], 'new_reads': ['?g_pSubWeapon@@3PAUCSubTargeting@@A'], **dict(CREW_ON_PLAYER, sets=CREW_ON_PLAYER['sets'] + [(0x554694, '?g_pContactList@@3PAUsUnitContact@@A', 0x3e580000)])}),
+    'sh3!SelectAttack': ('?SelectAttackTarget@CTargetTask@@QAEXXZ', '', '', {'ova': 0x4c4490, 'follow': [(None, '?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z')], 'reach': ['?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z'], 'new_reads': ['?g_pSubWeapon@@3PAUCSubTargeting@@A'], **dict(CREW_ON_PLAYER, sets=CREW_ON_PLAYER['sets'] + [(0x554694, '?g_pContactList@@3PAUsUnitContact@@A', 0x3e580000)],
+        # the contact list (g_pContactList, next +4, the loop 0x4c4570 .. 0x4c46a7): 1 .. 300 contacts, about a
+        # mission's units (UpdateAirStrikes' lists start at 256, 0x4bf57c); a generated list never ended
+        overlays=_per_case(CREW_ON_PLAYER['overlays'], _list(0x3e7ff000, [4, 1, 2, 300, 40, 12, 100, 7], 0x3e580000, stride=0x400)))}),
     'sh3!SelectInSights': ('?SelectTargetInSights@CGunCrewTask@@QAEXXZ', '', '', {'ova': 0x4c2ab0, 'follow': [(None, '?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z')], 'reach': ['?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z'], **CREW_ON_PLAYER}),
     'sh3!Selection_GetWorldPos': ('?Selection_GetWorldPos@@YA_NPAVCEarthCoords@@@Z', '', '', {}),
     'sh3!SetCampaignDate': ('?SetCampaignDate@@YAXH@Z', 'i:0:1', '', dict(CAMPAIGN_COMPS, new_reads=[('?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', 0x24)])),
     'sh3!SoundCmd::ExecuteCmd': ('?ExecuteCmd@SoundCmd@@QAEHHM@Z', '', '', {}),
     'sh3!SplitDegrees': ('?SplitDegrees@@YAXMPAH00@Z', '', '', {}),
-    'sh3!StartNewPatrol': ('?StartNewPatrol@@YAXXZ', '', '', {}),
+    # g_pGame -> m_sim -> m_gameInfo with the patrol (+0x1d9b00, incremented first) and the patrol tables' size
+    # (+0x1d9b04: 25 at the start, growing by 25, 0x4434e3 .. 0x443509): patrols 0 .. 49 inside 25 / 50, the
+    # last before a growth (23 of 25, 48 of 50).  Growing copies 111 tables of n x 0x6dd8 bytes (0x443563): with
+    # n >= 1 over 3 MB, past the write limit, so the grown class is left out but for n = 0 (no copy; 111 x 25
+    # ResetPatrol / ResetCareerRecord calls, limit raised for those)
+    'sh3!StartNewPatrol': ('?StartNewPatrol@@YAXXZ', '', '', {'sets': [GAME_SET], 'insns': 400000,
+        'overlays': _per_case({0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d083c: _pk(0x3e600000)},
+                              _k(0x3e600000 + 0x1d9b00, [(0, 25), (5, 25), (-1, 0), (23, 25), (30, 50), (10, 25), (48, 50), (0, 50)],
+                                 pack=lambda v: struct.pack('<ii', *v)))}),
     'sh3!SubCmd::ExecuteCmd': ('?ExecuteCmd@SubCmd@@QAEHHHHH@Z', '', '', {}),
     'sh3!SubCmd::FireTorpedo': ('?FireTorpedo@SubCmd@@QAE_NXZ', '', '', {}),
-    'sh3!SubCmd::GetRouteInfo': ('?GetRouteInfo@SubCmd@@QAE_NPAUsUnitContact@@PAN1@Z', '', '', {'ova': 0x005115c0}),
+    # the contact's unit (+0xf8 -> +0x28) with its waypoints (+0x2c count, +0x28 array, the loop 0x511620 ..): the
+    # shipped campaign's longest route has 61 (Campaign_RND.mis RndGroup .Waypoint 0 .. 60; Campaign_SCR.mis 23);
+    # 0, 1, 62 about them; a generated count never ended
+    'sh3!SubCmd::GetRouteInfo': ('?GetRouteInfo@SubCmd@@QAE_NPAUsUnitContact@@PAN1@Z', '', '', {'ova': 0x005115c0,
+        'arg_values': {0: [0x3e500000]},
+        'overlays': _per_case({0x3e5000f8: _pk(0x3e510000), 0x3e510028: _pk(0x3e520000), 0x3e520028: _pk(0x3e540000),
+                               0x3e540000: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(62))},
+                              _k(0x3e52002c, [5, 0, 1, 61, 62, 23, 12, 2]))}),
     'sh3!SubCmd::ReportDepthUnderKeel': ('?ReportDepthUnderKeel@SubCmd@@QAEMXZ', '', '', {}),
     'sh3!SubCmd::ReportRangeToCourseEnd': ('?ReportRangeToCourseEnd@SubCmd@@QAEXXZ', '', '', {}),
     'sh3!SubCmd::ReportTargetRange': ('?ReportTargetRange@SubCmd@@QAEX_N0@Z', '', '', {}),
@@ -637,6 +893,12 @@ def align_statics(pair, f):
                 # a TU's _$E2, which the original's reports also infer, translated to another TU's)
                 names = [nm for nm in sorted(pair.new.pe.names.get(y) or ()) if pair.new.by_name.get(nm) == y]
                 name = names[0] if names else 'st_%08x' % x
+                # a name the reports give x that our map has too (not an ambiguous _$ / $ one) is kept: a
+                # misaligned pair of same-shape loads (our code has stability reads the original lacks) named the
+                # original's g_subVersion and g_CampaignMode g_pGame in ReloadCareerState / StartNewPatrol
+                if any(nm != name and nm in pair.new.by_name and not nm.startswith(('_$', '$'))
+                       for nm in pair.orig.pe.names.get(x) or ()):
+                    continue
                 if not names:
                     pair.new.pe.names[y] = {name}
                     pair.new.pe._sorted = None
@@ -1160,6 +1422,13 @@ def differential(pair, fid, spec, ncases, seed):
     # between the two images)
     seed = opts.get('seed', seed)
     cases = t7emu.random_cases(opts.get('cases', ncases), seed, args, ecx, opts.get('overlays'), opts.get('regs'))
+    # 'arg_values': {argument index: [one value per case, cycled]} a value argument from the original's callers or
+    # clamps (an int; a float as 'f:X'), so that a loop it bounds ends as in the game
+    for ai, vals in opts.get('arg_values', {}).items():
+        for i, (_, a, _) in enumerate(cases):
+            v = vals[i % len(vals)]
+            a.extend([0] * (ai + 1 - len(a)))     # an argument past the generated 12 (a by-value struct before it: 0s)
+            a[ai] = struct.unpack('<I', struct.pack('<f', float(v[2:])))[0] if isinstance(v, str) else v & 0xffffffff
     ret = opts.get('ret', emucheck.name_info(sym)[0])
     emucheck.STAB_OFF = True
     emucheck.NEW_ONLY_RANGES[:] = pair.new_only
@@ -1308,12 +1577,16 @@ def differential(pair, fid, spec, ncases, seed):
     emucheck.RET_OF.update(saved_ret)
     emucheck.NULL_FAULT = saved_null
     # compared: the cases whose results were compared (equal or different); both faulted / both at the instruction
-    # limit agree in outcome but compare no results.  A spec with no equal case, or a guard stop, fails.
-    ok = res['different'] == 0 and res['guard'] == 0 and res['equal'] > 0 and (not reach_rng or reached > 0)
+    # limit agree in outcome but compare no results.  A spec with no equal case, a guard stop, or an input both sides
+    # stopped at a limit (its generated inputs need bounding: every input must run to its ret) fails.
+    ok = (res['different'] == 0 and res['guard'] == 0 and res['equal'] > 0 and res['timeout'] == 0
+          and (not reach_rng or reached > 0))
     text = '%d cases, %d compared: %d equal, %d different; %d both faulted, %d both timed out' % (
         len(cases), res['equal'] + res['different'], res['equal'], res['different'], res['fault'], res['timeout'])
     if res['guard']:
         text += '; guard fired in %d (a failure)' % res['guard']
+    if res['timeout']:
+        text += ' (a failure: inputs that never return)'
     if reach_rng:
         text += ', %s reached in %d' % ('/'.join(opts['reach']), reached)
     if examples:

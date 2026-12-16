@@ -8,7 +8,8 @@ the same inputs (src/tests/Stability/t7emu.py's Pair: every [Stability] variable
 i.e. the fixes off = 1.4b).  emucheck compares the return value, every byte written outside the stack, the call
 trace with its arguments and the memory read; callees are stubs (their effects are not modelled), so a case checks
 the function's own logic.  A case passes when no input differs and at least `min_equal` inputs returned on both
-sides (inputs that fault or time out on both sides count separately and prove nothing).
+sides (inputs that fault on both sides count separately and prove nothing; an input that times out on both sides
+fails the case: its generated inputs are bounded from the original so that every input runs to its ret).
 
 The original's address of a function is the one the reconstruction's reports (re/progress/sh3exe, read only) give
 its decorated name, else the `// FUNCTION: SH3 0x...` annotation in front of its definition in our source, else
@@ -711,13 +712,17 @@ def run_case(pair, c):
             emucheck.INTRINSICS.pop(n, None)
             emucheck.SILENT.discard(n)
     need = c.get('min_equal', 1)
-    ok = r['different'] == 0 and r['equal'] >= need
+    ok = r['different'] == 0 and r['equal'] >= need and r['timeout'] == 0
     # (every input is compared: a timeout is the instruction limit max_insns (or emucheck's write / call limits),
-    #  never a wall clock; both sides stopped there have their calls, writes and reads up to it compared)
+    #  never a wall clock; both sides stopped there have their calls, writes and reads up to it compared.  An input
+    #  both sides stop at a limit fails the case all the same: its generated inputs need bounding, so that every
+    #  input runs to its ret)
     compared = r['equal'] + r['fault'] + r['timeout'] + r['different']
     assert compared == len(cases), (compared, len(cases))
     line = '%d inputs, %d compared: %d equal, %d both faulted, %d both timed out (at %d instructions), %d different' % (
         len(cases), compared, r['equal'], r['fault'], r['timeout'], pair.opts['max_insns'], r['different'])
+    if r['timeout']:
+        line += ' (a failure: inputs that never return)'
     if c.get('skip_inputs'):
         line += ' (inputs %s skipped)' % ','.join(str(k) for k in c['skip_inputs'])
     if accepted[0]:
