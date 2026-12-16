@@ -4,7 +4,7 @@ KRN, K-*, GD, GE, GC, GW-*, A2-SIM, A2-MP, A3-COL, A3-KES; docs/modernization/TE
 The cases are in t7cases_fixa.py; the method and the checks are run_t7.py's (off = 1.4b with Enabled=0, Enabled=1 on
 normal inputs = 1.4b, the trigger input from the FIX_STATUS row: no crash and the documented fallback).
 
-Usage: python run_t7_fixa.py [--img DIR] [--exe SH3EXE] [--only NAME,...] [--vs2022]
+Usage: python run_t7_fixa.py [--img DIR] [--exe SH3EXE] [--only NAME,...] [--vs2022] [--jobs N (default 3)]
 --vs2022: as run_t7.py (the emulator compares the VC7.1 build with the original; nothing to run for VS2022).
 """
 import os
@@ -84,4 +84,5 @@ def _isolated(run_case):
 if __name__ == '__main__':
     run_t7.run_case = _isolated(run_t7.run_case)
     t7cases.CASES = t7cases_fixa.CASES
+    run_t7.JOBS = 3         # (_isolated: no case depends on the ones before it, so workers can split the list)
     sys.exit(run_t7.main())

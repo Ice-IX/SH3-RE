@@ -352,24 +352,68 @@ def sdk_import_pops():
     from arlib import import_name, members
     dirs = [os.path.join(toolpaths.PSDK, 'Lib'), os.path.join(toolpaths.VC71, 'lib'),
             os.path.join(toolpaths.TOOLS, 'dxsdk_2003', 'Lib')]
-    for d in dirs:
-        for lib in sorted(glob.glob(os.path.join(d, '*.lib')) + glob.glob(os.path.join(d, '*.Lib'))):
-            try:
-                ms = members(lib)
-            except (OSError, ValueError):
+    libs = [lib for d in dirs for lib in sorted(glob.glob(os.path.join(d, '*.lib')) + glob.glob(os.path.join(d, '*.Lib')))]
+    # (the table from the disk cache when no library changed: every runner process needed ~0.5 s for it)
+    sig = []
+    for lib in libs:
+        try:
+            st = os.stat(lib)
+            sig.append((lib, st.st_size, st.st_mtime_ns))
+        except OSError:
+            sig.append((lib, None, None))
+    cached = _cache_load('sdk_import_pops', sig)
+    if cached is not None:
+        _SDK_POPS.update(cached)
+        return _SDK_POPS
+    for lib in libs:
+        try:
+            ms = members(lib)
+        except (OSError, ValueError):
+            continue
+        for mb in ms:
+            if not mb.is_short_import:
                 continue
-            for mb in ms:
-                if not mb.is_short_import:
-                    continue
-                try:
-                    dllname, sym, typ, nt, _ = mb.short_import()
-                except Exception:
-                    continue
-                mm = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', sym)
-                if mm and typ == 0:
-                    _SDK_POPS.setdefault((dllname.lower(), import_name(sym, nt)), int(mm.group(1)))
+            try:
+                dllname, sym, typ, nt, _ = mb.short_import()
+            except Exception:
+                continue
+            mm = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', sym)
+            if mm and typ == 0:
+                _SDK_POPS.setdefault((dllname.lower(), import_name(sym, nt)), int(mm.group(1)))
     _SDK_POPS.setdefault(('', ''), 0)      # (cached even when no library was found)
+    _cache_save('sdk_import_pops', sig, dict(_SDK_POPS))
     return _SDK_POPS
+
+
+CACHE_DIR = os.environ.get('EMUCHECK_CACHE') or os.path.join(toolpaths.BUILD, 'emucheck_cache')
+
+
+def _cache_load(name, sig):
+    """A value _cache_save stored under `name` with the same signature `sig` (the inputs' paths, sizes and times),
+    else None.  EMUCHECK_CACHE=0 turns the disk cache off."""
+    if CACHE_DIR == '0':
+        return None
+    import pickle
+    try:
+        with open(os.path.join(CACHE_DIR, name + '.pickle'), 'rb') as f:
+            s_, v = pickle.load(f)
+    except Exception:
+        return None
+    return v if s_ == sig else None
+
+
+def _cache_save(name, sig, value):
+    if CACHE_DIR == '0':
+        return
+    import pickle
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = os.path.join(CACHE_DIR, '%s.%d.tmp' % (name, os.getpid()))
+        with open(tmp, 'wb') as f:
+            pickle.dump((sig, value), f)
+        os.replace(tmp, os.path.join(CACHE_DIR, name + '.pickle'))
+    except OSError:
+        pass
 
 
 def _extent_of(side, va):
@@ -463,7 +507,19 @@ def norm_callee(n):
     return n
 
 
+_KINDS_MEMO = {}
+
+
 def callee_kinds(names):
+    """callee_kinds_of(names), memoized by the names (a pure function of them: every stub of a run asks for it)."""
+    k = tuple(names)
+    r = _KINDS_MEMO.get(k)
+    if r is None:
+        r = _KINDS_MEMO[k] = callee_kinds_of(names)
+    return r
+
+
+def callee_kinds_of(names):
     """(convention, return kind) of a callee from its call-trace names.  Decorated names first (the part
     after 'imp:DLL!' for an import: p4, 2026-11-21, before that every import counted as an undecorated cdecl
     name, so a float-returning import's stub pushed no st0 and a thiscall import's ecx was not compared);
@@ -519,10 +575,37 @@ TOOLCHAIN_LIBS = {'libcmt', 'libc', 'libcmtd', 'msvcrt', 'libcpmt', 'libcp', 'ms
 
 
 # --------------------------------------------------------------------------- one side (an image)
+_PE_FIELDS = ('path', 'base', 'sections', 'exports', 'imports', 'iat', 'relocs', 'names', '_sorted')
+
+
+def load_pe(path):
+    """check_dll.PE(path), its parsed tables from the disk cache when the same file (by content) was parsed before
+    (pefile took ~0.15 s an image in every runner process).  The cached object has no pefile object (.pe None):
+    emucheck uses the tables only."""
+    import hashlib
+    import inspect
+    raw = open(path, 'rb').read()
+    key = hashlib.sha1(raw).hexdigest()
+    sig = (os.path.basename(path).lower(), hashlib.sha1(inspect.getsource(check_dll.PE.__init__).encode()).hexdigest())
+    v = _cache_load('pe_' + key, sig)
+    if v is not None:
+        pe = check_dll.PE.__new__(check_dll.PE)
+        for k, x in zip(_PE_FIELDS, v):
+            setattr(pe, k, x)
+        pe.path = path
+        pe.raw = raw
+        pe.pe = None
+        return pe
+    pe = check_dll.PE(path)
+    if pe.raw == raw:
+        _cache_save('pe_' + key, sig, tuple(getattr(pe, k) for k in _PE_FIELDS))
+    return pe
+
+
 class Side:
     def __init__(self, label, path, map_path=None, image=None, mapnames=None):
         self.label = label
-        self.pe = check_dll.PE(path)
+        self.pe = load_pe(path)
         if map_path:
             for va, n in check_dll.read_map(map_path):
                 self.pe.add_name(va, n)
@@ -813,23 +896,49 @@ def gen_value(rng, spec):
     raise ValueError('bad value class %r' % spec)
 
 
-def page_content(seed, case, page, fill):
+_PVAL_HI = tuple(h << 24 for h in (0x3e, 0x3f, 0x40, 0xbe, 0xbf, 0xc0))
+_PAGE_CACHE = {}        # (seed, case, page, fill) -> the generated bytes before the overlays
+_PAGE_CACHE_MAX = 8192  # (32 MB)
+
+
+def _page_bytes(seed, case, page, fill):
+    """The generated bytes of a page (without OVERLAYS): per dword rng.random() < 0.85 (or fill 'floats') a p-value
+    (pval: rng.choice of the high byte, rng.getrandbits(24) & ~3), < 0.95 rng.randint(0, 15), else 0.  The same random
+    calls as before, made through the Random's own methods (choice(seq) is seq[_randbelow(len(seq))], randint(0, 15)
+    is _randbelow(16)): about twice as fast, the bytes identical (speed-up 2026-12-16)."""
+    key = (seed, case, page, fill)
+    b = _PAGE_CACHE.get(key)
+    if b is not None:
+        return b
     rng = random.Random((seed * 1000003 + case) * 0x100000 + (page >> 12))
-    out = bytearray(PAGE)
-    for i in range(0, PAGE, 4):
-        r = rng.random()
-        if fill == 'floats' or r < 0.85:
-            v = pval(rng)
+    rnd, below, bits = rng.random, rng._randbelow, rng.getrandbits
+    hi = _PVAL_HI
+    vals = [0] * (PAGE // 4)
+    floats = fill == 'floats'
+    for i in range(PAGE // 4):
+        r = rnd()
+        if floats or r < 0.85:
+            vals[i] = hi[below(6)] | (bits(24) & 0xfffffc)
         elif r < 0.95:
-            v = rng.randint(0, 15)
-        else:
-            v = 0
-        struct.pack_into('<I', out, i, v)
-    for a, b in OVERLAYS.items():          # --mem / --com: fixed bytes in generated memory
-        if a < page + PAGE and a + len(b) > page:
-            for i, byte in enumerate(b):
-                if page <= a + i < page + PAGE:
-                    out[a + i - page] = byte
+            vals[i] = below(16)
+    b = struct.pack('<%dI' % (PAGE // 4), *vals)
+    if len(_PAGE_CACHE) >= _PAGE_CACHE_MAX:
+        _PAGE_CACHE.clear()
+    _PAGE_CACHE[key] = b
+    return b
+
+
+def page_content(seed, case, page, fill):
+    """The deterministic content of a page of generated memory (both sides map the same bytes; cached, as the two
+    sides, the retries and a case's other runs map the same pages), with the OVERLAYS (--mem, --com) on top."""
+    b = _page_bytes(seed, case, page, fill)
+    hits = [(a, v) for a, v in OVERLAYS.items() if a < page + PAGE and a + len(v) > page]
+    if not hits:
+        return b
+    out = bytearray(b)
+    for a, v in hits:                       # (in OVERLAYS' order: a later overlay over an earlier one)
+        lo, hi = max(a, page), min(a + len(v), page + PAGE)
+        out[lo - page:hi - page] = v[lo - a:hi - a]
     return bytes(out)
 
 
@@ -858,7 +967,55 @@ def _x87_value(t):
     return sign * math.ldexp(mant, e - 16383 - 63)
 
 
+# EMUCHECK_TRACE=DIR (a test tool, off by default): every emulate() result (a digest of all of it: outcome,
+# registers, x87, writes, calls with their arguments, reads, read pcs, x87 values) and every compare() verdict (the
+# difference texts) appended as JSON lines to DIR\<pid>.jsonl, so that two runs of a runner can be compared input by
+# input (src/tests/emu_equiv.py: the equivalence check of the emulator speed-ups).
+TRACE = os.environ.get('EMUCHECK_TRACE')
+_TRACE_FILE = []
+
+
+def _canon(x):
+    """A deterministic, order-independent text form of a result value (dicts and sets sorted)."""
+    if isinstance(x, dict):
+        return '{%s}' % ','.join(sorted('%s:%s' % (_canon(k), _canon(v)) for k, v in x.items()))
+    if isinstance(x, (set, frozenset)):
+        return '<%s>' % ','.join(sorted(_canon(v) for v in x))
+    if isinstance(x, (list, tuple)):
+        return '[%s]' % ','.join(_canon(v) for v in x)
+    if isinstance(x, (bytes, bytearray)):
+        return 'b' + bytes(x).hex()
+    return repr(x)
+
+
+def trace(rec):
+    if not TRACE:
+        return
+    if not _TRACE_FILE:
+        os.makedirs(TRACE, exist_ok=True)
+        _TRACE_FILE.append(open(os.path.join(TRACE, '%d.jsonl' % os.getpid()), 'a', newline='\n'))
+    _TRACE_FILE[0].write(json.dumps(rec, sort_keys=True) + '\n')
+    _TRACE_FILE[0].flush()
+
+
+def _digest(x):
+    import hashlib
+    return hashlib.sha1(_canon(x).encode()).hexdigest()
+
+
 def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
+    res = _emulate_retry(side, fn_va, fn_end, regs, args, seed, case, opts)
+    if TRACE:
+        trace({'k': 'emu', 'side': side.label, 'fn': fn_va, 'end': fn_end, 'case': case, 'seed': seed,
+               'fpcw': opts.get('fpcw'), 'max': opts.get('max_insns'), 'in': _digest((regs, args)),
+               'out': res['outcome'], 'nw': len(res['writes']), 'nc': len(res['calls']), 'nr': len(res['reads']),
+               'd': _digest({k: v for k, v in res.items()})})
+        if os.environ.get('EMUCHECK_TRACE_FULL') == '1':      # (the whole result as text: for a digest that differs)
+            trace({'k': 'full', 'side': side.label, 'fn': fn_va, 'case': case, 'res': _canon(res)})
+    return res
+
+
+def _emulate_retry(side, fn_va, fn_end, regs, args, seed, case, opts):
     """One run of the function (_emulate); when its stack went astray (the stack check) and the call-site pops
     were not in use, once more with them (site_indirect_pop after the harness's own INDIRECT_POP rule): the
     virtual calls of fake objects then pop what their call sites pushed.  The second run's result stands (its
@@ -1003,11 +1160,11 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                 if p_ is not None:
                     pop, known = p_, True
         nargs, counted, src = arg_count(side, uc, callee_va, names, conv, pop, known, ret_addr, opts)
-        a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
+        a = list(struct.unpack('<%dI' % nargs, uc.mem_read(esp + 4, 4 * nargs))) if nargs > 0 else []
         rec = {'callee': ident, 'args': a, 'counted': counted, 'argsrc': src}
         ARGSTATS[src] = ARGSTATS.get(src, 0) + 1
         if not counted and ARGC:        # args unknown: the dwords above the return address (compare())
-            rec['stack'] = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(NARGS)]
+            rec['stack'] = list(struct.unpack('<%dI' % NARGS, uc.mem_read(esp + 4, 4 * NARGS)))
             un = ARGSTATS.setdefault('unknown_names', {})
             un[names[0]] = un.get(names[0], 0) + 1
         if conv in ('thiscall', 'fastcall'):
@@ -1064,15 +1221,18 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
 
     uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
                 on_unmapped)
-    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
+    # (outside the stack only: on_write ignores the stack's writes, and every push no longer calls into Python)
+    fast_hook(uc, U.UC_HOOK_MEM_WRITE, on_write, 0, STACK_LO - 1)
+    fast_hook(uc, U.UC_HOOK_MEM_WRITE, on_write, STACK_HI, 0xffffffff)
     if READS:
         install_read_hooks(uc, state)
     if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
         install_fpx_hooks(uc, side, [(fn_va, fn_end)] + list(FOLLOW_RANGES.get(side.label, ())), state,
                           map_page=lambda uc_, a, n: on_unmapped(uc_, U.UC_MEM_READ_UNMAPPED, a, n, 0, None))
-    # only code outside the function is intercepted (no Python callback per instruction inside it)
-    uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
-    uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
+    # only code outside the function is intercepted (no Python callback per instruction inside it), nor in the
+    # fixed regions (stubs, intrinsics, the return page) and the followed callees, where on_code returns at once
+    for lo_, hi_ in code_hook_ranges(side, fn_va, fn_end):
+        fast_hook(uc, U.UC_HOOK_CODE, on_code, lo_, hi_)
     esp = STACK_TOP
     frame = struct.pack('<I', RET_ADDR) + b''.join(struct.pack('<I', a) for a in args)
     uc.mem_write(esp, frame)
@@ -1119,6 +1279,61 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     top = (sw >> 11) & 7
     out['fpu_top'] = top
     out['st0'] = _x87_value(uc.reg_read(X.UC_X86_REG_FP0 + top))
+    return out
+
+
+def fast_hook(uc, htype, callback, begin, end):
+    """uc.hook_add(htype, callback, None, begin, end) for UC_HOOK_MEM_READ / UC_HOOK_MEM_WRITE / UC_HOOK_CODE with one
+    Python call layer less per event (the binding's per-hook closure and its exception guard, here in one wrapper that
+    does what the guard does: an exception is kept for emu_start to raise and stops the emulation).  The callback gets
+    the same arguments (user data None).  Falls back to hook_add when the binding's internals are not there."""
+    import ctypes
+    import unicorn as U
+    try:
+        from unicorn.unicorn_py3 import unicorn as ub
+        add = uc._Uc__do_hook_add
+        mem_t, code_t = ub.HOOK_MEM_ACCESS_CFUNC, ub.HOOK_CODE_CFUNC
+    except (ImportError, AttributeError):
+        return uc.hook_add(htype, callback, None, begin, end)
+    if htype in (U.UC_HOOK_MEM_READ, U.UC_HOOK_MEM_WRITE):
+        def mem_cb(handle, access, address, size, value, key):
+            try:
+                callback(uc, access, address, size, value, None)
+            except BaseException as e:
+                if uc._hook_exception is None:
+                    uc._hook_exception = e
+                uc.emu_stop()
+        return add(htype, ctypes.cast(mem_t(mem_cb), mem_t), begin, end)
+    if htype == U.UC_HOOK_CODE:
+        def code_cb(handle, address, size, key):
+            try:
+                callback(uc, address, size, None)
+            except BaseException as e:
+                if uc._hook_exception is None:
+                    uc._hook_exception = e
+                uc.emu_stop()
+        return add(htype, ctypes.cast(code_t(code_cb), code_t), begin, end)
+    return uc.hook_add(htype, callback, None, begin, end)
+
+
+def code_hook_ranges(side, fn_va, fn_end):
+    """[(first, last)] address ranges of emulate()'s code hook: 1 .. 0xffffffff without the function under test, the
+    FIXED regions outside the image and the side's FOLLOW_RANGES (on_code returns at once there: the same calls into
+    Python less every instruction of a stub, an intrinsic or a followed callee)."""
+    skip = [(fn_va, fn_end)]
+    for lo, hi in FIXED:            # (the part outside the image: on_code tests `not in the image and in FIXED')
+        skip += [(lo, min(hi, side.lo)), (max(lo, side.hi), hi)]
+    if FOLLOW_RANGES:
+        skip += list(FOLLOW_RANGES.get(side.label, ()))
+    out = []
+    cuts = sorted((lo, hi) for lo, hi in skip if lo < hi)
+    a = 1
+    for lo, hi in cuts:
+        if lo > a:
+            out.append((a, lo - 1))
+        a = max(a, hi)
+    if a <= 0xffffffff:
+        out.append((a, 0xffffffff))
     return out
 
 
@@ -1402,7 +1617,19 @@ def crt_argdwords():
     return _CRT_ARGS
 
 
+_ARGDW_MEMO = {}
+
+
 def name_argdwords(names):
+    """name_argdwords_of(names), memoized by the names (a pure function of them)."""
+    k = tuple(names)
+    if k in _ARGDW_MEMO:
+        return _ARGDW_MEMO[k]
+    r = _ARGDW_MEMO[k] = name_argdwords_of(names)
+    return r
+
+
+def name_argdwords_of(names):
     """(dwords, exact) of the first sizable callee name of a call trace identity, or None: decorated names
     (also behind imp:DLL! and __imp_), then undecorated C names by the CRT headers (with or without the
     leading '_'); signature-guessed names ('~NAME') last."""
@@ -2065,8 +2292,8 @@ def install_read_hooks(uc, state, skip=None, stack=(STACK_LO, STACK_HI)):
     import unicorn as U
     state.setdefault('reads', {})
     cb = read_hook(state, skip, stack)
-    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, 0, stack[0] - 1)
-    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, stack[1], 0xffffffff)
+    fast_hook(uc, U.UC_HOOK_MEM_READ, cb, 0, stack[0] - 1)
+    fast_hook(uc, U.UC_HOOK_MEM_READ, cb, stack[1], 0xffffffff)
 
 
 def read_value_key(t, side, size, v):
@@ -2436,6 +2663,14 @@ def _stab_keep(c):
 
 def compare(t, ra, rb, ret_kind, ftol):
     """[difference text] and the number of float-tolerance acceptances."""
+    diffs, nclose = _compare(t, ra, rb, ret_kind, ftol)
+    if TRACE:
+        trace({'k': 'cmp', 'fn': [ra.get('fn'), rb.get('fn')], 'in': _digest(ra.get('inputs')),
+               'oa': str(ra.get('outcome')), 'ob': str(rb.get('outcome')), 'diffs': diffs, 'close': nclose})
+    return diffs, nclose
+
+
+def _compare(t, ra, rb, ret_kind, ftol):
     if STAB_OFF:            # --stab-off: the switch helpers' calls are not compared (older builds make them)
         ra = dict(ra, calls=[c for c in ra.get('calls', []) if _stab_keep(c)])
         rb = dict(rb, calls=[c for c in rb.get('calls', []) if _stab_keep(c)])

@@ -943,7 +943,7 @@ def _prologue_level(side, start, md):
     ecx as a local slot) and local allocation (sub esp, N), with the register moves VC interleaves; and the set of
     registers it saves (a frame pointer's push ebp included: it is popped at the end like a saved register)."""
     esp, regs = 0, set()
-    for i in md.disasm(side.pe.read(start, 64) or b'', start):
+    for i in _disasm(side, start, 64):
         mn, op = i.mnemonic, i.op_str
         if mn == 'push' and op in regs:
             break                           # (a saved register pushed again: an argument)
@@ -969,11 +969,28 @@ def _prologue_level(side, start, md):
     return esp, regs - {'ecx'}
 
 
+_DISASM = {}
+
+
+def _disasm(side, va, n):
+    """[capstone instructions] of the n image bytes at va (md.disasm of side.pe.read(va, n), cached: indirect_pop and
+    its helpers decode the same caller many times)."""
+    key = (side.pe, va, n)
+    out = _DISASM.get(key)
+    if out is None:
+        import capstone
+        md = _DISASM.get('md')
+        if md is None:
+            md = _DISASM['md'] = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        out = _DISASM[key] = list(md.disasm(side.pe.read(va, n) or b'', va))
+    return out
+
+
 def _body_level(side, start, md):
     """esp between statements relative to the entry, from the function's first epilogue (pops and add esp, N
     before its ret: the saved registers and the locals); None for a frame-pointer epilogue (mov esp, ebp)."""
     ins = []
-    for i in md.disasm(side.pe.read(start, 0x8000) or b'', start):
+    for i in _disasm(side, start, 0x8000):
         ins.append(i)
         if i.mnemonic == 'ret' or i.mnemonic == 'int3':
             break
@@ -982,7 +999,7 @@ def _body_level(side, start, md):
     # (the epilogue proper starts at the last branch target: pops before it belong to one path, the late saves;
     # an add esp, N right after a call is that call's argument cleanup)
     targets = set()
-    for i in md.disasm(side.pe.read(start, 0x8000) or b'', start):
+    for i in _disasm(side, start, 0x8000):
         if i.mnemonic == 'int3':
             break
         if i.mnemonic.startswith('j') and i.op_str.startswith('0x'):
@@ -1014,7 +1031,7 @@ def _caller_cleans(side, md, at, nbytes):
     a branch: a cdecl call (through a register or a pointer) whose arguments the caller removes, possibly after
     further cdecl calls (VC merges the cleanup of consecutive sprintf calls)."""
     pushed = 0
-    for k, i in enumerate(md.disasm(side.pe.read(at, 96) or b'', at)):
+    for k, i in enumerate(_disasm(side, at, 96)):
         if k > 24:
             break
         if i.mnemonic == 'add' and i.op_str.startswith('esp, '):
@@ -1051,13 +1068,13 @@ def indirect_pop(side, ret_addr):
     start = ret_addr - d
     if names and side.pe.is_code(start) and d < 0x8000:
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-        ins = list(md.disasm(side.pe.read(start, d + 16) or b'', start))
+        ins = list(_disasm(side, start, d + 16))
         esp, at = 0, {}
         base, epi = _prologue_level(side, start, md)
         lazy = []
         # registers saved late: popped somewhere in the function but not saved by its prologue
         late = set()
-        whole = list(md.disasm(side.pe.read(start, 0x8000) or b'', start))
+        whole = _disasm(side, start, 0x8000)
         for k2, i2 in enumerate(whole):
             if i2.mnemonic == 'int3' and k2 and whole[k2 - 1].mnemonic == 'ret':
                 break
@@ -1163,6 +1180,25 @@ def own_data(pair):
         pair._own_data = [(va, syms[i + 1][0] if i + 1 < len(syms) else va + 4)
                           for i, (va, own) in enumerate(syms) if own]
     return pair._own_data
+
+
+_MERGED = {}
+
+
+def _in_ranges(x, ranges):
+    """any(lo <= x < hi for lo, hi in ranges), by bisection in the merged ranges (cached per list object)."""
+    import bisect
+    m = _MERGED.get(id(ranges))
+    if m is None or m[0] is not ranges:
+        iv = []
+        for lo, hi in sorted(r for r in ranges if r[0] < r[1]):
+            if iv and lo <= iv[-1][1]:
+                iv[-1][1] = max(iv[-1][1], hi)
+            else:
+                iv.append([lo, hi])
+        m = _MERGED[id(ranges)] = (ranges, [v[0] for v in iv], [v[1] for v in iv])
+    i = bisect.bisect_right(m[1], x) - 1
+    return i >= 0 and x < m[2][i]
 
 
 def own_ranges(pair):
@@ -1552,7 +1588,7 @@ def differential(pair, fid, spec, ncases, seed):
                       not any(pair.t.orig_to_new(q[0]) == y for q in ra['reads'] if isinstance(q[0], int))]:
                 del rb['reads'][k]
         for k in [k for k in rb['reads'] if k[0] in sv or
-                  (isinstance(k[0], int) and any(lo <= k[0] < hi for lo, hi in od))]:
+                  (isinstance(k[0], int) and _in_ranges(k[0], od))]:
             del rb['reads'][k]
         normalize(pair, ra, rb, opts, base)
         diffs, _ = emucheck.compare(pair.t, ra, rb, ret, opts.get('ftol', 0.0))

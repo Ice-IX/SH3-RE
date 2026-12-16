@@ -224,11 +224,28 @@ class PE:
         s = self.section_of(va)
         if s is None:
             return None
+        # (by runs between section boundaries, where section_of() is the same for every byte; the bytes as the
+        # former byte-by-byte loop gave them: the first section containing an address, its raw byte below its raw
+        # size, else 0; an IndexError past the file's end as before)
+        end = va + n
+        cuts = sorted({c for sec in self.sections for c in (sec[1], sec[1] + sec[2]) if va < c < end} | {end})
         out = bytearray()
-        for a in range(va, va + n):
+        a = va
+        for c in cuts:
             s = self.section_of(a)
-            off = a - s[1] if s else None
-            out.append(self.raw[s[4] + off] if s and off < s[5] else 0)
+            if s is None:
+                out += bytes(c - a)
+            else:
+                off, offe = a - s[1], c - s[1]
+                rawe = min(offe, s[5])
+                if off < rawe:
+                    if s[4] + rawe > len(self.raw):
+                        raise IndexError('index out of range')
+                    out += self.raw[s[4] + off:s[4] + rawe]
+                    out += bytes(offe - rawe)
+                else:
+                    out += bytes(offe - off)
+            a = c
         return bytes(out)
 
     def u32(self, va):
