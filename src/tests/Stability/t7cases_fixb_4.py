@@ -626,3 +626,59 @@ def _ru_on(pair, f):
 bcase('CMisUnitsConfig::ReportUnit', 'sh3exe', 0x004c9130, RU_SYM, 'void', 'FixSunkShipsReturn', 'AI-02', _ru_off,
       _ru_on, 'a ship booked as sunk is no longer reported as a radio contact',
       partial='ReportUnit; ReportGroup / OnWaypointReached / the clone checks of MisUnits.cpp (the same flag) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLayout::UpdateClock (FixHudClockDate, A3-G1-46)
+UC_SYM = '?UpdateClock@CPageLayout@@QAEX_N@Z'
+UC_FD = '?FormatDate@@YAPADGGGPAD@Z'
+UC_OWN = (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A')
+CEIL = 'imp:msvcr71.dll!ceil'
+# ceil(double), cdecl, the result in st0: frndint with the rounding control set to "up"
+CEIL_CODE = bytes.fromhex('83ec04' 'd93c24' '668b0424' '80e4f3' '80cc08' '6689442402' 'd96c2402' 'dd442408' 'd9fc'
+                          'd92c24' '83c404' 'c3')
+
+
+def _uc(y, mo, d, h, x, own=True):
+    """UpdateClock(force 1) on obj(0) (m_szClock +0x5cc); g_pGame obj(1) -> m_sim +0xd8 obj(2): m_time +0x82c the
+    SYSTEMTIME y-mo-d h:17; g_pOwnContact obj(3) (world x +0x40 = x: one hour per 1.8e6 east) or none; ceil runs
+    for real; FormatDate / GetString / sprintf stubs."""
+    ov = {obj(1) + 0xd8: P(obj(2)), obj(2) + 0x82c: struct.pack('<8H', y, mo, 0, d, h, 17, 0, 0),
+          obj(3) + 0x40: struct.pack('<d', x), obj(0) + 0x5cc: bytes(0x80)}
+    return regs(ecx=obj(0)), [1] + [0] * 11, ov, {P1.GETSTR: obj(9)}, [
+        G_PGAME + (P(obj(1)),), UC_OWN + (P(obj(3) if own else 0),)]
+
+
+UC_SETS = [(1943, 5, 10, 12, 0.0), (1943, 5, 10, 22, 5.4e6), (1943, 5, 31, 23, 3.6e6), (1943, 12, 31, 23, 1.8e6),
+           (1943, 5, 10, 1, -5.4e6), (1944, 3, 1, 0, -1.8e6), (1943, 1, 1, 0, -3.6e6), (1943, 5, 10, 12, 0.0, False)]
+
+
+def _uc_setup(pair):
+    import emucheck
+    name_globals(pair, [UC_OWN])
+    name_func(pair, 0x00448c30, UC_FD)
+    emucheck.INTRINSICS[CEIL] = CEIL_CODE
+    emucheck.SILENT.add(CEIL)
+
+
+def _uc_date(r):
+    c = [c['args'][:3] for c in r['calls'] if UC_FD in c['callee']]
+    return tuple(a & 0xffff for a in c[0]) if c else None
+
+
+def _uc_on(pair, f):
+    _uc_setup(pair)
+    out = []
+    for inp, want, what in (((1943, 5, 31, 23, 3.6e6), (1, 6, 1943), '31 May 23:17, two hours east: 1 June'),
+                            ((1943, 12, 31, 23, 1.8e6), (1, 1, 1944), '31 December 23:17, one hour east: 1 January 1944'),
+                            ((1944, 3, 1, 0, -1.8e6), (29, 2, 1944), '1 March 1944 0:17, one hour west: 29 February (leap year)'),
+                            ((1943, 1, 1, 0, -3.6e6), (31, 12, 1942), '1 January 1943, two hours west: 31 December 1942'),
+                            ((1943, 5, 10, 12, 0.0), (10, 5, 1943), 'noon at x 0: the same day, as 1.4b')):
+        ro, r = run2(pair, f, _uc(*inp), ('FixHudClockDate',))
+        out.append(('%s (FormatDate %s; 1.4b %s)' % (what, _uc_date(r), _uc_date(ro)), returned(r) and _uc_date(r) == want))
+    return out
+
+
+bcase('CPageLayout::UpdateClock', 'sh3exe', 0x0047d160, UC_SYM, 'void', 'FixHudClockDate', 'A3-G1-46',
+      lambda pair: (_uc_setup(pair), [_uc(*s) for s in UC_SETS])[1], _cleanup(_uc_on, [CEIL]),
+      'the HUD clock\'s date follows the local hour across midnight (month and year ends, leap years)',
+      follow=[(None, '?StabDaysInMonth@@YAHHH@Z')])
