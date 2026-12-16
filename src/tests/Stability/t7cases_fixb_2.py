@@ -3595,6 +3595,7 @@ def _gin(maxammo):
 
 def _gin_intr(on):
     import emucheck
+    _line_alloc(on)
     if on:
         emucheck.INTRINSICS[LCC_INT] = GIN_INT_CODE
     else:
@@ -3651,6 +3652,7 @@ def _gct_code(k, ret):
 
 def _gct_intr(on):
     import emucheck
+    _line_alloc(on)
     # (ResetPatrol / ResetCareerRecord: silent counters at obj(0x44) / +4: 111 x 75 calls pass the call limit)
     for key, code, silent in ((GCT_INT, _gct_code(0, 12), False), (GCT_EXIST, _gct_code(1, 4), False),
                               (GCT_SIDNET, GCT_SIDNET_CODE, True),
@@ -4002,3 +4004,27 @@ def _scm_trigger(pair, f):
 
 acase2('CPageBarracks::SetCampaignMode', 'sh3exe', 0x004378a0, SCM_SYM, 'void', 'A3-G1-32', _scm_normal, _scm_trigger,
        'trigger: a TextsLanguage outside 0..2', pops={obj(7) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- the allocators with __LINE__ arguments
+ALLOC_KEYS = ('imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:kernel.dll!??2@YAPAXIPBDH@Z')
+_ALLOC_SAVED = {}
+
+
+def _line_alloc(on):
+    """EngAlloc / operator new(size, __FILE__, __LINE__) as silent code answering obj(0x40): the line numbers are
+    source layout (ours differ); an intrinsic another case left for EngAlloc is put aside and restored."""
+    import emucheck
+    low = {k.lower() for k in ALLOC_KEYS}
+    if on:
+        for k in [k for k in emucheck.INTRINSICS if k.lower() in low]:
+            _ALLOC_SAVED[k] = emucheck.INTRINSICS.pop(k)
+        for k in ALLOC_KEYS:
+            emucheck.INTRINSICS[k] = b'\xb8' + P(obj(0x40)) + b'\xc3'
+            emucheck.SILENT.add(k)
+    else:
+        for k in ALLOC_KEYS:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+        emucheck.INTRINSICS.update(_ALLOC_SAVED)
+        _ALLOC_SAVED.clear()
