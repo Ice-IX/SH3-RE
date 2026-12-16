@@ -3955,3 +3955,50 @@ def _pbm_trigger(pair, f):
 acase2('CPageBarracks::Message', 'sh3exe', 0x0042f3e0, PBM_SYM, 'int', 'A3-SIDE-17', _pbm_normal, _pbm_trigger,
        'trigger: select an undamaged compartment (the SetTitle branch; Enabled=0 is the off = 1.4b check)',
        pops={obj(8) + 0x800 + 16 * 2: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::SetCampaignMode (A3-G1-32)
+SCM_SYM = '?SetCampaignMode@CPageBarracks@@QAEXH@Z'
+SCM_MOVETO = slot(obj(7), 14)
+
+
+def _scm(lang):
+    """the barracks page obj(0) (every dword of its first 16 KB -> the blank menu item obj(6), vtable obj(7): MoveTo
+    slot 14), campaign mode 1, the game page shown; GetLanguage(0) answers lang."""
+    from t7cases_fixb import _game
+    ov, data = _game({0: bytes(0x100), 0x1da400: bytes(0x100)})
+    ov.update({obj(0): P(obj(6)) * 0x1000, obj(6): P(obj(7)) + bytes(0x3fc), obj(0x20) + 0xf0: P(obj(0x22))})
+    ov.update(fake_vtable(obj(7), 24))
+    return (regs(ecx=obj(0)), [1] + [0] * 11, ov,
+            {'?IsActive@MenuPage@@QAE_NXZ': 1, SCM_LANG: lang},
+            data + [(0x005f603c, '?g_CampaignMode@@3HA', P(1))])
+
+
+SCM_LANG = 'imp:utils.dll!?GetLanguage@@YAHH@Z'
+
+
+def _scm_widths(r):
+    """the widths (3rd float) of the MoveTo calls with height 38 (the station checks)."""
+    out = []
+    for c in calls_to(r, SCM_MOVETO):
+        a = _cargs(c)
+        if len(a) >= 4 and a[3] == struct.unpack('<I', struct.pack('<f', 38.0))[0]:
+            out.append(struct.unpack('<f', P(a[2]))[0])
+    return out
+
+
+def _scm_normal(pair):
+    for va, sym in ((0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'), (0x005f603c, '?g_CampaignMode@@3HA')):
+        name_func(pair, va, sym)
+    return [_scm(0), _scm(1), _scm(2)]
+
+
+def _scm_trigger(pair, f):
+    ro, r = run2(pair, f, _scm(3))
+    a = [65.0, 65.0, 90.0, 65.0, 90.0, 65.0, 90.0, 90.0, 90.0, 60.0, 45.0]
+    return [('TextsLanguage 3 (texts in "en"): the station checks get the English widths (1.4b: %s)'
+             % _scm_widths(ro), returned(r) and _scm_widths(r)[:11] == a and _scm_widths(ro)[:11] != a)]
+
+
+acase2('CPageBarracks::SetCampaignMode', 'sh3exe', 0x004378a0, SCM_SYM, 'void', 'A3-G1-32', _scm_normal, _scm_trigger,
+       'trigger: a TextsLanguage outside 0..2', pops={obj(7) + 0x800 + 16 * 14: 20})
