@@ -2396,3 +2396,72 @@ bcase('CPageBarracks::LoadOfficerFaces', 'sh3exe', 0x00413710, LOF_SYM, 'void', 
       _lof_on, 'the officers\' portraits use the face\'s own frame (as the pool candidates do)',
       partial='LoadOfficerFaces; HireOfficer\'s and the details view\'s frame, and BuildQualPage\'s fitted-equipment '
               'picture (the same switch) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerHist::FillText (FixCareerSummaryShips SH3A-08, FixCareerStatusText)
+CH_FT = '?FillText@CPageCareerHist@@QAEXXZ'
+CH_LOG, CH_CUR = obj(0x51), obj(0x51) + 0x100
+# sprintf (cdecl): appends its format's first byte to the log at CH_LOG (cursor at CH_CUR), writes nothing else
+CH_SPRINTF = (bytes.fromhex('8B442408' '8B0D') + P(CH_CUR) + bytes.fromhex('8A10' '8811' '41' '890D') + P(CH_CUR) +
+              b'\xc3')
+CH_KEYS = ['imp:%s!sprintf' % d for d in ('msvcr71.dll', 'MSVCR71.dll')]
+
+
+def _chft(finished=1, war_over=0, ships=(3, 0, 0)):
+    """FillText on obj(0) (m_textBuf +0x110) for career 0 (GetCurrentCareer) after its first patrol (m_curPatrol
+    1: last = 0): its records m_careers[0] obj(0x41) (0x5d0 bytes each): record 0 with 2 flotillas (NbFlot +0x5c),
+    Finished +0x5c8, WarOver +0x5c9; the battleships sunk (+0x4c) of records 0, 1, 2 = ships; MenuStr answers
+    obj(5); sprintf logs its formats' first bytes."""
+    gi = obj(0x30)
+    recs = bytearray(0x5d0 * 3)
+    for n, s in enumerate(ships):
+        recs[0x5d0 * n + 0x4c:0x5d0 * n + 0x50] = P(s)
+    recs[0x5c:0x60] = P(2)
+    recs[0x5c8] = finished
+    recs[0x5c9] = war_over
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9a00: bytes(0x600),
+          gi + 0x1d9b00: P(1), gi + 0x1d9b28: P(obj(0x41)), obj(0x41): bytes(recs), obj(0): bytes(0x600),
+          obj(5): b'x\0', CH_LOG: bytes(0x100), CH_CUR: P(CH_LOG)}
+    return (regs(ecx=obj(0)), [0] * 12, ov, {'?GetCurrentCareer@CGameInfo@@QAEHXZ': 0, P1.GETSTR: obj(5)},
+            [G_PGAME + (P(obj(0x20)),)])
+
+
+def _ch_setup(pair):
+    import emucheck
+    name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ')
+    for k in CH_KEYS:
+        emucheck.INTRINSICS[k] = CH_SPRINTF
+        emucheck.SILENT.add(k)
+
+
+def _ch_ids(r):
+    return [c['args'][0] for c in r['calls'] if P1.GETSTR in c['callee']]
+
+
+def _ch_fmts(r):
+    return bytes(r['writes'].get(CH_LOG + i, 0xff) for i in range(16)).rstrip(b'\xff')
+
+
+def _ch_on(pair, f):
+    _ch_setup(pair)
+    sw = ('FixCareerSummaryShips', 'FixCareerStatusText')
+    out = []
+    ro, r = run2(pair, f, _chft(), sw)
+    out.append(('SH3A-08: a career whose last record sank 3 battleships (records 1, 2: none): the battleship line '
+                '(string 0x64d) is shown (asked %s; 1.4b %s: it read record 2, the flotilla loop\'s index)'
+                % (0x64d in _ch_ids(r), 0x64d in _ch_ids(ro)), returned(r) and 0x64d in _ch_ids(r)))
+    out.append(('CAREER-STATUS: a finished career: the status line is formatted with "%%s" (string 0x99) (formats '
+                '%r; 1.4b %r: an empty format, the line stays empty)' % (_ch_fmts(r), _ch_fmts(ro)),
+                returned(r) and _ch_fmts(r)[:1] == b'%' and 0x99 in _ch_ids(r)))
+    ro, r = run2(pair, f, _chft(1, 1), sw)
+    out.append(('CAREER-STATUS: finished with the war over: "%%s" twice (0x99, then 0x79d) (formats %r)' % _ch_fmts(r),
+                returned(r) and _ch_fmts(r)[:2] == b'%%' and 0x79d in _ch_ids(r)))
+    return out
+
+
+bcase('CPageCareerHist::FillText', 'sh3exe', 0x00463c00, CH_FT, 'void', ['FixCareerSummaryShips', 'FixCareerStatusText'],
+      'SH3A-08', lambda pair: (_ch_setup(pair), [_chft(), _chft(0), _chft(1, 1, (0, 0, 2)), _chft(0, 0, (1, 1, 1))])[1],
+      _cleanup(_ch_on, CH_KEYS),
+      'SH3A-08: the career summary counts the career\'s last record\'s sunk ships; CAREER-STATUS: the status line of a '
+      'finished career is shown', sw_entry={'FixCareerStatusText': 'CAREER-STATUS'},
+      partial='FillText; FixCareerStatusText\'s CGameInfo key ("WarOver") not run')
