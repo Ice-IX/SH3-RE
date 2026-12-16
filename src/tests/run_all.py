@@ -46,6 +46,7 @@ SUITES = [
     ('invariants/coverage', r'invariants\run_coverage.py', [], 'both'),
     ('invariants/fields', r'invariants\run_fields.py', [], 'both'),
     ('invariants/fn_sh3b', r'invariants\run_fn_sh3b.py', [], 'both'),   # sh3.exe functions vs the emulated 1.4b (T3 slice sh3b)
+    ('invariants/fn_sim', r'invariants\run_fn_sim.py', [], 'both'),
     ('Kernel K7', r'Kernel\run_tests.py', ['@kernel', 'k7'], 'tc'),
     ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),

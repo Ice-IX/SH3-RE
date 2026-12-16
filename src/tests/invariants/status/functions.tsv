@@ -555,38 +555,38 @@ LipsSync!FacialExpression::ChangeSet	open
 LipsSync!TransformPoint	open		
 LipsSync!VectorLerp	open		
 LipsSync!VectorSub	open		
-MessageNet!MsgNet::CIDManager::RegisterObject	open		
-MessageNet!MsgNet::CMessenger::Dequeue	open		
-MessageNet!MsgNet::CMessenger::Post	open		
-MissionEngine!CEarthCoords::AngleTo	open		
-MissionEngine!CEarthCoords::NormalizeCoords	open		
-MissionEngine!CEarthCoords::OffsetWithMeters	open		
-MissionEngine!CMissionEngine::AdvanceTime	open		
-MissionEngine!CMissionEngine::DoInitialEvolve	open		
-MissionEngine!CMissionEngine::EvolveRandomGroup	open		
+MessageNet!MsgNet::CIDManager::RegisterObject	test	invariants/run_fn_sim.py MsgNet::CIDManager::RegisterObject	emulated against the original 1.4b (0x10002aa0): 12 generated inputs equal (VC7.1 build, fixes off)
+MessageNet!MsgNet::CMessenger::Dequeue	test	invariants/run_fn_sim.py MsgNet::CMessenger::Dequeue	emulated against the original 1.4b (0x10003e60): 8 generated inputs equal (VC7.1 build, fixes off)
+MessageNet!MsgNet::CMessenger::Post	test	invariants/run_fn_sim.py MsgNet::CMessenger::Post	emulated against the original 1.4b (0x10004a90): 11 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CEarthCoords::AngleTo	test	invariants/run_fn_sim.py ME:CEarthCoords::AngleTo	emulated against the original 1.4b (0x100011c0): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CEarthCoords::NormalizeCoords	test	invariants/run_fn_sim.py ME:CEarthCoords::NormalizeCoords	emulated against the original 1.4b (0x10001110): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CEarthCoords::OffsetWithMeters	test	invariants/run_fn_sim.py ME:CEarthCoords::OffsetWithMeters	emulated against the original 1.4b (0x10001190): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CMissionEngine::AdvanceTime	test	invariants/run_fn_sim.py CMissionEngine::AdvanceTime	emulated against the original 1.4b (0x10001240): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CMissionEngine::DoInitialEvolve	test	invariants/run_fn_sim.py CMissionEngine::DoInitialEvolve	a mission of 2 units, 1 group, 1 random group (generated elements): emulated against the original 1.4b (0x10001db0): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CMissionEngine::EvolveRandomGroup	test	invariants/run_fn_sim.py CMissionEngine::EvolveRandomGroup	emulated against the original 1.4b (0x10001a90): 4 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!CMissionEngine::EvolveRandomGroupInstance	differential	diff/x_mission.py	
 MissionEngine!CMissionEngine::EvolveUnit	differential	diff/x_mission.py	
-MissionEngine!CMissionEngine::GetInGameTime	open		
-MissionEngine!HeadingDiff	open		
-MissionEngine!RandomInt	open		
+MissionEngine!CMissionEngine::GetInGameTime	test	invariants/run_fn_sim.py CMissionEngine::GetInGameTime	emulated against the original 1.4b (0x10001320): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!HeadingDiff	test	invariants/run_fn_sim.py HeadingDiff	emulated against the original 1.4b (0x100010e0): 12 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!RandomInt	test	invariants/run_fn_sim.py RandomInt	emulated against the original 1.4b (0x100010b0): 12 generated inputs equal (VC7.1 build, fixes off)
 movietex!CAnimatedTexture::Action	open		
 movietex!movietex::Action	open		
-Multiplayer!CClient::GetTime	open		
-Multiplayer!CGSLinkHandler::GetName	open		
-Multiplayer!CLobbyRemote::Action	open		
-Multiplayer!CPageNetSession::OnMessage	open		
-Multiplayer!CPageNetSession::Poll	open		
-Multiplayer!CReplayReader::Advance	open		
-Multiplayer!CReplayReader::GetTime	open		
-Multiplayer!CReplayWriter::Advance	open		
-Multiplayer!Master::Action	open		
-Multiplayer!NetworkMonitor::DrawBar	open		
-Multiplayer!NetworkMonitor::DrawGraph	open		
-Multiplayer!NetworkTester::Action	open		
-Multiplayer!NetworkTester::BeforeRender	open		
-Multiplayer!NetworkTester::DrawBar	open		
-Multiplayer!NetworkTester::DrawLevel	open		
-Multiplayer!NetworkTester::LerpColor	open		
+Multiplayer!CClient::GetTime	test	invariants/run_fn_sim.py CClient::GetTime	emulated against the original 1.4b (0x10001400): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CGSLinkHandler::GetName	test	invariants/run_fn_sim.py CGSLinkHandler::GetName	emulated against the original 1.4b (0x10043be0): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CLobbyRemote::Action	test	invariants/run_fn_sim.py CLobbyRemote::Action	emulated against the original 1.4b (0x10005eb0): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CPageNetSession::OnMessage	test	invariants/run_fn_sim.py CPageNetSession::OnMessage	emulated against the original 1.4b (0x1000eb40): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CPageNetSession::Poll	test	invariants/run_fn_sim.py CPageNetSession::Poll	emulated against the original 1.4b (0x1000ed30): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CReplayReader::Advance	test	invariants/run_fn_sim.py CReplayReader::Advance	emulated against the original 1.4b (0x1000b0b0): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CReplayReader::GetTime	test	invariants/run_fn_sim.py CReplayReader::GetTime	emulated against the original 1.4b (0x1000b140): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!CReplayWriter::Advance	test	invariants/run_fn_sim.py CReplayWriter::Advance	emulated against the original 1.4b (0x1000b840): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!Master::Action	test	invariants/run_fn_sim.py Master::Action	emulated against the original 1.4b (0x10007ee0): 8 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkMonitor::DrawBar	test	invariants/run_fn_sim.py NetworkMonitor::DrawBar	emulated against the original 1.4b (0x100090a0): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkMonitor::DrawGraph	test	invariants/run_fn_sim.py NetworkMonitor::DrawGraph	emulated against the original 1.4b (0x10008d90): 2 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkTester::Action	test	invariants/run_fn_sim.py NetworkTester::Action	emulated against the original 1.4b (0x10009300): 11 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkTester::BeforeRender	test	invariants/run_fn_sim.py NetworkTester::BeforeRender	emulated against the original 1.4b (0x1000a010): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkTester::DrawBar	test	invariants/run_fn_sim.py NetworkTester::DrawBar	emulated against the original 1.4b (0x10009a50): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkTester::DrawLevel	test	invariants/run_fn_sim.py NetworkTester::DrawLevel	emulated against the original 1.4b (0x100097c0): 12 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkTester::LerpColor	test	invariants/run_fn_sim.py NetworkTester::LerpColor	emulated against the original 1.4b (0x10009af0): 12 generated inputs equal (VC7.1 build, fixes off)
 Particles!ColorOverLife	open		
 Particles!FastParticleGenerator::Action	open		
 Particles!FastParticleGenerator::BeforeRender	open		
@@ -1264,103 +1264,103 @@ sh3!WrapMapPosition	differential	invariants/run_fn_sh3b.py	equals the emulated 1
 sh3!{anon}::DumpUnit::operator()	test	invariants/run_fn_sh3b.py OWN_TESTS	our [Debug] StateDump writer: the key prefix (b < 0 / >= 0), a missing unit's single line, a unit's 19 lines with the fields as set (strings quoted and escaped, player = this->player), stopping without a 3d object
 sh3!{anon}::FuelLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer, CPHsieRadio.cpp): no dials / no boat: not low; below 1/3 of the tank (double 0.333333f) or NaN: low; empty capacity (inf): not low
 sh3!{anon}::HullLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer): no sim / player / hull controller: not low; max / current hit points below 0.5: low
-SH3Collisions!CBoxZone::Distance2	open		
-SH3Collisions!CBoxZone::GetCenter	open		
-SH3Collisions!CBoxZone::GetHalfSize	open		
-SH3Collisions!CBoxZone::GetSize	open		
-SH3Collisions!CBoxZone::Grow	open		
-SH3Collisions!CBoxZone::SetCenter	open		
-SH3Collisions!CBoxZone::SetExtents	open		
-SH3Collisions!CBoxZone::SetHalfSize	open		
-SH3Collisions!CBoxZone::Translate	open		
-SH3Collisions!CCellGrid::CCellGrid	open		
-SH3Collisions!CCellGrid::Locate	open		
-SH3Collisions!CCollisionFx::Launch	open		
-SH3Collisions!CCollisionFx::Update	open		
-SH3Collisions!CExplossive::Explode	open		
-SH3Collisions!CMoveConstraint::Clear	open		
-SH3Collisions!CMoveConstraint::Constrain	open		
-SH3Collisions!ColisionableObject::Action	open		
-SH3Collisions!ColisionableObject::AddBreak	open		
-SH3Collisions!ColisionableObject::ApplyDamage	open		
-SH3Collisions!ColisionableObject::Break	open		
-SH3Collisions!ColisionableObject::CanBreak	open		
-SH3Collisions!ColisionableObject::CrashDamage	open		
-SH3Collisions!ColisionableObject::GetArmor	open		
-SH3Collisions!ColisionableObject::HitDamage	open		
-SH3Collisions!ColisionableObject::Message	open		
-SH3Collisions!ColisionableObject::Sink	open		
-SH3Collisions!ColisionableObject::Start	open		
-SH3Collisions!ColisionableObject::UpdateCenter	open		
-SH3Collisions!ColisionableObject::ZoneDamage	open		
-SH3Collisions!CollidePair	open		
-SH3Collisions!CShipDamageState::Action	open		
-SH3Collisions!CShipDamageState::OnCollision	open		
-SH3Collisions!CShipDamageState::ReportCollision	open		
-SH3Collisions!CSinkingEffects::Action	open		
-SH3Collisions!CSinkSweep::Message	open		
-SH3Collisions!CSphereZone::Contains	open		
-SH3Collisions!CSphereZone::Distance2	open		
-SH3Collisions!CSphereZone::GetSize	open		
-SH3Collisions!CSphereZone::Grow	open		
-SH3Collisions!CSphereZone::Translate	open		
-SH3Collisions!CStaticObject::BeforeRender	open		
-SH3Collisions!CStaticObject::BuildGrid	open		
-SH3Collisions!CStaticObject::Collide	open		
-SH3Collisions!CStaticObject::Collide2	open		
-SH3Collisions!CTerrainCollider::Action	open		
-SH3Collisions!CTerrainCollider::Collide	open		
-SH3Collisions!CTerrainCollider::Message	open		
-SH3Collisions!CZonesCtrl::FindNearest	open		
-SH3Collisions!CZonesMesh::RayIntersect	open		
-SH3Collisions!CZonesMesh::SplitBox	open		
-SH3Collisions!CZonesMesh::SplitSphere	open		
-SH3Collisions!CZonesPropsData::CZonesPropsData	open		
-SH3Collisions!CZonesPropsData::SaveConfig	open		
-SH3Collisions!CZoneState::GetTimeToSink	open		
-SH3Collisions!CZoneState::SetDamage	open		
-SH3Collisions!CZoneState::Update	open		
-SH3Collisions!DamageEffects::Action	open		
-SH3Collisions!DamageEffects::Explode	open		
-SH3Collisions!DamageEffects::Flood	open		
-SH3Collisions!DamageEffects::Sink	open		
-SH3Collisions!DamageEffects::StartEffect	open		
-SH3Collisions!Debris::Action	open		
-SH3Collisions!Debris::Start	open		
-SH3Collisions!Extreme	open		
-SH3Collisions!ImpulseBetween	open		
-SH3Collisions!ImpulseOnSurface	open		
-SH3Collisions!IsSubmerged	open		
-SH3Collisions!LinePlane	open		
-SH3Collisions!RandomRange	open		
-SH3Collisions!RayBoxExit	open		
-SH3Collisions!RayHit	open		
-SH3Collisions!RestrictMovement::Action	open		
-SH3Collisions!RestrictMovement::Push	open		
-SH3Collisions!RotateVector	open		
-SH3Collisions!sAmmoDamageInfo::GetDamage	open		
-SH3Collisions!sAmmoDamageInfo::GetData	open		
-SH3Collisions!sAmmoDamageInfo::Load	open		
-SH3Collisions!sAmmoDamageInfo::Penetrates	open		
-SH3Collisions!sAmmoDamageInfo::Randomize	open		
-SH3Collisions!ScalableParticleEffect::Action	open		
-SH3Collisions!ScaleVector	open		
-SH3Collisions!SH3CollisionEffects::OnCollision	open		
-SH3Collisions!SH3CollisionEffects::OnImpact	open		
-SH3Collisions!SH3ColManager::Action	open		
-SH3Collisions!SH3ColManager::Explode	open		
-SH3Collisions!SH3ColManager::RayCollide	open		
-SH3Collisions!SH3ColManager::TerrainCollide	open		
-SH3Collisions!SphereHit	open		
-SH3Collisions!SphereObjectHit	open		
-SH3Collisions!SphereOverlap	open		
-SH3Collisions!SweptSphere	open		
-SH3Collisions!SZoneNet::Apply	open		
-SH3Collisions!TerrainCell	open		
-SH3Collisions!TerrainLocate	open		
-SH3Collisions!TransformPoint	open		
-SH3Collisions!TransformPointInline	open		
-SH3Collisions!VectorLerp	open		
+SH3Collisions!CBoxZone::Distance2	test	invariants/run_fn_sim.py CBoxZone::Distance2	emulated against the original 1.4b (0x1000e910): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::GetCenter	test	invariants/run_fn_sim.py CBoxZone::GetCenter	emulated against the original 1.4b (0x1000e850): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::GetHalfSize	test	invariants/run_fn_sim.py CBoxZone::GetHalfSize	emulated against the original 1.4b (0x1000e8b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::GetSize	test	invariants/run_fn_sim.py CBoxZone::GetSize	emulated against the original 1.4b (0x1000e8e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::Grow	test	invariants/run_fn_sim.py CBoxZone::Grow	emulated against the original 1.4b (0x1000e700): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::SetCenter	test	invariants/run_fn_sim.py CBoxZone::SetCenter	emulated against the original 1.4b (0x1000e690): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::SetExtents	test	invariants/run_fn_sim.py CBoxZone::SetExtents	emulated against the original 1.4b (0x1000e7b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::SetHalfSize	test	invariants/run_fn_sim.py CBoxZone::SetHalfSize	emulated against the original 1.4b (0x1000e820): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::Translate	test	invariants/run_fn_sim.py CBoxZone::Translate	emulated against the original 1.4b (0x1000e650): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CCellGrid::CCellGrid	test	invariants/run_fn_sim.py CCellGrid::CCellGrid	emulated against the original 1.4b (0x100143a0): 5 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CCellGrid::Locate	test	invariants/run_fn_sim.py CCellGrid::Locate	emulated against the original 1.4b (0x10013540): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CCollisionFx::Launch	test	invariants/run_fn_sim.py CCollisionFx::Launch	effect 0-4 (its callers pass 0-2; a negative one indexes s_pEffects backwards on both): emulated against the original 1.4b (0x10009950): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CCollisionFx::Update	test	invariants/run_fn_sim.py CCollisionFx::Update	emulated against the original 1.4b (0x100098f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CExplossive::Explode	test	invariants/run_fn_sim.py CExplossive::Explode	emulated against the original 1.4b (0x10008290): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CMoveConstraint::Clear	test	invariants/run_fn_sim.py CMoveConstraint::Clear	emulated against the original 1.4b (0x100051f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CMoveConstraint::Constrain	test	invariants/run_fn_sim.py CMoveConstraint::Constrain	to[1] of the d < 0 branch within 1 ulp (finding FNSIM-2: 1.4b rounds t[1] to float there, ours keeps it in st): emulated against the original 1.4b (0x100050b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Action	test	invariants/run_fn_sim.py ColisionableObject::Action	emulated against the original 1.4b (0x10003a40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::AddBreak	test	invariants/run_fn_sim.py ColisionableObject::AddBreak	emulated against the original 1.4b (0x10003230): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::ApplyDamage	test	invariants/run_fn_sim.py ColisionableObject::ApplyDamage	one hit listener (this+0x180: the vector at +4): emulated against the original 1.4b (0x10003d60): 3 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Break	test	invariants/run_fn_sim.py ColisionableObject::Break	emulated against the original 1.4b (0x10001e70): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::CanBreak	test	invariants/run_fn_sim.py ColisionableObject::CanBreak	emulated against the original 1.4b (0x10001c80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::CrashDamage	test	invariants/run_fn_sim.py ColisionableObject::CrashDamage	emulated against the original 1.4b (0x10002e70): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::GetArmor	test	invariants/run_fn_sim.py ColisionableObject::GetArmor	emulated against the original 1.4b (0x100018f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::HitDamage	test	invariants/run_fn_sim.py ColisionableObject::HitDamage	emulated against the original 1.4b (0x10003600): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Message	test	invariants/run_fn_sim.py ColisionableObject::Message	emulated against the original 1.4b (0x10002a60): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Sink	test	invariants/run_fn_sim.py ColisionableObject::Sink	emulated against the original 1.4b (0x10003100): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Start	test	invariants/run_fn_sim.py ColisionableObject::Start	emulated against the original 1.4b (0x10002730): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::UpdateCenter	test	invariants/run_fn_sim.py caller:SH3ColManager::Action	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (g_ColisionableObjects: one object, its centre not valid, no body): emulated against the original 1.4b (0x1000d5a0): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::ZoneDamage	test	invariants/run_fn_sim.py ColisionableObject::ZoneDamage	emulated against the original 1.4b (0x10002bd0): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CollidePair	test	invariants/run_fn_sim.py CollidePair	emulated against the original 1.4b (0x1000b630): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CShipDamageState::Action	test	invariants/run_fn_sim.py CShipDamageState::Action	m_fCollCool (+0x74, COL-13, ours only) zero as constructed: emulated against the original 1.4b (0x10012130): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CShipDamageState::OnCollision	test	invariants/run_fn_sim.py CShipDamageState::OnCollision	emulated against the original 1.4b (0x10012d40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CShipDamageState::ReportCollision	test	invariants/run_fn_sim.py own:CShipDamageState::ReportCollision	ours only (no 1.4b counterpart): 7 checks of its specification on our VC7.1 build
+SH3Collisions!CSinkingEffects::Action	test	invariants/run_fn_sim.py CSinkingEffects::Action	emulated against the original 1.4b (0x10012fc0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSinkSweep::Message	test	invariants/run_fn_sim.py CSinkSweep::Message	emulated against the original 1.4b (0x10001ad0): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::Contains	test	invariants/run_fn_sim.py CSphereZone::Contains	emulated against the original 1.4b (0x100022f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::Distance2	test	invariants/run_fn_sim.py CSphereZone::Distance2	emulated against the original 1.4b (0x1000eb70): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::GetSize	test	invariants/run_fn_sim.py CSphereZone::GetSize	emulated against the original 1.4b (0x1000eb50): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::Grow	test	invariants/run_fn_sim.py CSphereZone::Grow	emulated against the original 1.4b (0x1000ea70): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::Translate	test	invariants/run_fn_sim.py CSphereZone::Translate	emulated against the original 1.4b (0x1000ea20): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CStaticObject::BeforeRender	test	invariants/run_fn_sim.py CStaticObject::BeforeRender	emulated against the original 1.4b (0x10013f60): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CStaticObject::BuildGrid	test	invariants/run_fn_sim.py CStaticObject::BuildGrid	emulated against the original 1.4b (0x10014830): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CStaticObject::Collide	test	invariants/run_fn_sim.py CStaticObject::Collide	emulated against the original 1.4b (0x10013b00): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CStaticObject::Collide2	test	invariants/run_fn_sim.py CStaticObject::Collide2	emulated against the original 1.4b (0x10013cd0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CTerrainCollider::Action	test	invariants/run_fn_sim.py CTerrainCollider::Action	emulated against the original 1.4b (0x100153a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CTerrainCollider::Collide	test	invariants/run_fn_sim.py CTerrainCollider::Collide	emulated against the original 1.4b (0x10014bf0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CTerrainCollider::Message	test	invariants/run_fn_sim.py CTerrainCollider::Message	emulated against the original 1.4b (0x10015560): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesCtrl::FindNearest	test	invariants/run_fn_sim.py CZonesCtrl::FindNearest	emulated against the original 1.4b (0x1000ff30): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesMesh::RayIntersect	test	invariants/run_fn_sim.py CZonesMesh::RayIntersect	emulated against the original 1.4b (0x1000efa0): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesMesh::SplitBox	test	invariants/run_fn_sim.py CZonesMesh::SplitBox	emulated against the original 1.4b (0x1000edf0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesMesh::SplitSphere	test	invariants/run_fn_sim.py CZonesMesh::SplitSphere	emulated against the original 1.4b (0x1000e100): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesPropsData::CZonesPropsData	test	invariants/run_fn_sim.py CZonesPropsData::CZonesPropsData	emulated against the original 1.4b (0x100115c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesPropsData::SaveConfig	test	invariants/run_fn_sim.py CZonesPropsData::SaveConfig	one zone type (no category, no effects), two cargo types: emulated against the original 1.4b (0x10010b80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZoneState::GetTimeToSink	test	invariants/run_fn_sim.py CZoneState::GetTimeToSink	emulated against the original 1.4b (0x100072d0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZoneState::SetDamage	test	invariants/run_fn_sim.py CZoneState::SetDamage	emulated against the original 1.4b (0x10007120): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZoneState::Update	test	invariants/run_fn_sim.py CZoneState::Update	emulated against the original 1.4b (0x10007610): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::Action	test	invariants/run_fn_sim.py DamageEffects::Action	emulated against the original 1.4b (0x10006b30): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::Explode	test	invariants/run_fn_sim.py DamageEffects::Explode	emulated against the original 1.4b (0x100054b0): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::Flood	test	invariants/run_fn_sim.py DamageEffects::Flood	emulated against the original 1.4b (0x10006870): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::Sink	test	invariants/run_fn_sim.py DamageEffects::Sink	emulated against the original 1.4b (0x10005780): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::StartEffect	test	invariants/run_fn_sim.py DamageEffects::StartEffect	emulated against the original 1.4b (0x10006480): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!Debris::Action	test	invariants/run_fn_sim.py Debris::Action	emulated against the original 1.4b (0x10007d40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!Debris::Start	test	invariants/run_fn_sim.py Debris::Start	emulated against the original 1.4b (0x10007b40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!Extreme	test	invariants/run_fn_sim.py caller:CCellGrid::GetRange	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x100135c0): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
+SH3Collisions!ImpulseBetween	test	invariants/run_fn_sim.py ImpulseBetween	emulated against the original 1.4b (0x1000b400): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ImpulseOnSurface	test	invariants/run_fn_sim.py ImpulseOnSurface	emulated against the original 1.4b (0x1000b250): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!IsSubmerged	test	invariants/run_fn_sim.py IsSubmerged	emulated against the original 1.4b (0x10015910): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!LinePlane	test	invariants/run_fn_sim.py LinePlane	emulated against the original 1.4b (0x1000a6b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RandomRange	test	invariants/run_fn_sim.py RandomRange	emulated against the original 1.4b (0x10001160): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RayBoxExit	test	invariants/run_fn_sim.py RayBoxExit	emulated against the original 1.4b (0x10013360): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RayHit	test	invariants/run_fn_sim.py RayHit	emulated against the original 1.4b (0x1000ab20): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RestrictMovement::Action	test	invariants/run_fn_sim.py RestrictMovement::Action	emulated against the original 1.4b (0x10008d90): 1 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RestrictMovement::Push	test	invariants/run_fn_sim.py RestrictMovement::Push	emulated against the original 1.4b (0x10008c40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RotateVector	test	invariants/run_fn_sim.py RotateVector	emulated against the original 1.4b (0x10008aa0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!sAmmoDamageInfo::GetDamage	test	invariants/run_fn_sim.py sAmmoDamageInfo::GetDamage	emulated against the original 1.4b (0x10001460): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!sAmmoDamageInfo::GetData	test	invariants/run_fn_sim.py sAmmoDamageInfo::GetData	emulated against the original 1.4b (0x10001100): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!sAmmoDamageInfo::Load	test	invariants/run_fn_sim.py sAmmoDamageInfo::Load	emulated against the original 1.4b (0x100010c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!sAmmoDamageInfo::Penetrates	test	invariants/run_fn_sim.py sAmmoDamageInfo::Penetrates	emulated against the original 1.4b (0x10001060): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!sAmmoDamageInfo::Randomize	test	invariants/run_fn_sim.py sAmmoDamageInfo::Randomize	emulated against the original 1.4b (0x10001390): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ScalableParticleEffect::Action	test	invariants/run_fn_sim.py ScalableParticleEffect::Action	emulated against the original 1.4b (0x10009630): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ScaleVector	test	invariants/run_fn_sim.py ScaleVector	emulated against the original 1.4b (0x10001700): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3CollisionEffects::OnCollision	test	invariants/run_fn_sim.py SH3CollisionEffects::OnCollision	emulated against the original 1.4b (0x10009c60): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3CollisionEffects::OnImpact	test	invariants/run_fn_sim.py SH3CollisionEffects::OnImpact	emulated against the original 1.4b (0x10009eb0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3ColManager::Action	test	invariants/run_fn_sim.py SH3ColManager::Action	emulated against the original 1.4b (0x1000d5a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3ColManager::Explode	test	invariants/run_fn_sim.py SH3ColManager::Explode	emulated against the original 1.4b (0x1000d2a0): 6 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3ColManager::RayCollide	test	invariants/run_fn_sim.py SH3ColManager::RayCollide	emulated against the original 1.4b (0x1000c8b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SH3ColManager::TerrainCollide	test	invariants/run_fn_sim.py SH3ColManager::TerrainCollide	emulated against the original 1.4b (0x1000bf20): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SphereHit	test	invariants/run_fn_sim.py SphereHit	emulated against the original 1.4b (0x1000a260): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SphereObjectHit	test	invariants/run_fn_sim.py SphereObjectHit	emulated against the original 1.4b (0x1000ad80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SphereOverlap	test	invariants/run_fn_sim.py SphereOverlap	emulated against the original 1.4b (0x1000a550): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SweptSphere	test	invariants/run_fn_sim.py SweptSphere	emulated against the original 1.4b (0x100157b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SZoneNet::Apply	test	invariants/run_fn_sim.py SZoneNet::Apply	emulated against the original 1.4b (0x10005380): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!TerrainCell	test	invariants/run_fn_sim.py TerrainCell	emulated against the original 1.4b (0x1000a8d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!TerrainLocate	test	invariants/run_fn_sim.py TerrainLocate	emulated against the original 1.4b (0x1000aa00): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!TransformPoint	test	invariants/run_fn_sim.py TransformPoint	emulated against the original 1.4b (0x100016a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!TransformPointInline	test	invariants/run_fn_sim.py TransformPointInline	the same code as 1.4b's TransformPoint: emulated against the original 1.4b (0x100016a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!VectorLerp	test	invariants/run_fn_sim.py VectorLerp	emulated against the original 1.4b (0x100092a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Controllers!AcquireSpotMaterial	open		
 SH3Controllers!AimCannon::Action	open		
 SH3Controllers!BirdCtrl::Action	open		
@@ -1432,194 +1432,194 @@ SH3Controllers!WaterInteraction::Action	open
 SH3Controllers!WaterReflection::Action	open		
 SH3Controllers!WaterReflection::BeforeRender	open		
 SH3Controllers!WrapAngle	open		
-SH3Sim!_SimMan::Update	open		
+SH3Sim!_SimMan::Update	test	invariants/run_fn_sim.py _SimMan::Update	m_nLights (+0x60) 3, m_pGame (+0x48) a pointer; dt 1/8, its reciprocal exact (finding FNSIM-4: 1.4b rounds 1/dt to float at 0x10001bf6, ours keeps it in st: 1 ulp in s_aWaves for other dt): emulated against the original 1.4b (0x10001a10): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!_SimMan::WaveHeight	differential	diff/x_motion.py	
-SH3Sim!amun_AcousticTorpedo::Init	open		
-SH3Sim!amun_AcousticTorpedo::Steer	open		
-SH3Sim!amun_Bold::Init	open		
-SH3Sim!amun_Bold::Update	open		
-SH3Sim!amun_Bomb::Update	open		
-SH3Sim!amun_DepthCharge::Hit	open		
-SH3Sim!amun_DepthCharge::Init	open		
-SH3Sim!amun_DepthCharge::Update	open		
-SH3Sim!amun_FaTorpedo::Set128	open		
-SH3Sim!amun_FaTorpedo::Set12C	open		
-SH3Sim!amun_LuTorpedo::Init	open		
-SH3Sim!amun_LuTorpedo::Steer	open		
-SH3Sim!amun_Shell::Init	open		
-SH3Sim!amun_Shell::Update	open		
-SH3Sim!amun_Torpedo::Explode	open		
-SH3Sim!amun_Torpedo::Hit	open		
-SH3Sim!amun_Torpedo::Init	open		
-SH3Sim!amun_Torpedo::Update	open		
-SH3Sim!CAIShipGroup::Merge	open		
-SH3Sim!CAIShipGroup::Update	open		
-SH3Sim!cmdr_AIAirplane::CheckDamage	open		
-SH3Sim!cmdr_AIAirplane::Navigate	open		
-SH3Sim!cmdr_AIFight::CountDownTimer	open		
+SH3Sim!amun_AcousticTorpedo::Init	test	invariants/run_fn_sim.py amun_AcousticTorpedo::Init	emulated against the original 1.4b (0x10023630): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_AcousticTorpedo::Steer	test	invariants/run_fn_sim.py amun_AcousticTorpedo::Steer	emulated against the original 1.4b (0x100236b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Bold::Init	test	invariants/run_fn_sim.py amun_Bold::Init	emulated against the original 1.4b (0x1001ecc0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Bold::Update	test	invariants/run_fn_sim.py amun_Bold::Update	emulated against the original 1.4b (0x1001edb0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Bomb::Update	test	invariants/run_fn_sim.py amun_Bomb::Update	emulated against the original 1.4b (0x1001f210): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_DepthCharge::Hit	test	invariants/run_fn_sim.py amun_DepthCharge::Hit	emulated against the original 1.4b (0x10020080): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_DepthCharge::Init	test	invariants/run_fn_sim.py amun_DepthCharge::Init	emulated against the original 1.4b (0x1001f7f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_DepthCharge::Update	test	invariants/run_fn_sim.py amun_DepthCharge::Update	emulated against the original 1.4b (0x1001f970): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_FaTorpedo::Set128	test	invariants/run_fn_sim.py amun_FaTorpedo::Set128	emulated against the original 1.4b (0x10020dc0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_FaTorpedo::Set12C	test	invariants/run_fn_sim.py amun_FaTorpedo::Set12C	emulated against the original 1.4b (0x100234d0): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_LuTorpedo::Init	test	invariants/run_fn_sim.py amun_LuTorpedo::Init	emulated against the original 1.4b (0x10023040): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_LuTorpedo::Steer	test	invariants/run_fn_sim.py amun_LuTorpedo::Steer	emulated against the original 1.4b (0x100231a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Shell::Init	test	invariants/run_fn_sim.py amun_Shell::Init	emulated against the original 1.4b (0x10020670): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Shell::Update	test	invariants/run_fn_sim.py amun_Shell::Update	emulated against the original 1.4b (0x100206f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Torpedo::Explode	test	invariants/run_fn_sim.py amun_Torpedo::Explode	emulated against the original 1.4b (0x10021ab0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Torpedo::Hit	test	invariants/run_fn_sim.py amun_Torpedo::Hit	emulated against the original 1.4b (0x10022d80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Torpedo::Init	test	invariants/run_fn_sim.py amun_Torpedo::Init	emulated against the original 1.4b (0x10021d80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_Torpedo::Update	test	invariants/run_fn_sim.py amun_Torpedo::Update	emulated against the original 1.4b (0x10021fc0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CAIShipGroup::Merge	test	invariants/run_fn_sim.py CAIShipGroup::Merge	emulated against the original 1.4b (0x10019130): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CAIShipGroup::Update	test	invariants/run_fn_sim.py CAIShipGroup::Update	emulated against the original 1.4b (0x10019210): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIAirplane::CheckDamage	test	invariants/run_fn_sim.py cmdr_AIAirplane::CheckDamage	emulated against the original 1.4b (0x10016170): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIAirplane::Navigate	test	invariants/run_fn_sim.py cmdr_AIAirplane::Navigate	emulated against the original 1.4b (0x10015a00): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::CountDownTimer	test	invariants/run_fn_sim.py cmdr_AIFight::CountDownTimer	emulated against the original 1.4b (0x10018d00): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIFight::Detect	differential	diff/x_sensors.py	
-SH3Sim!cmdr_AIFight::Engage	open		
-SH3Sim!cmdr_AIFight::FireControl	open		
-SH3Sim!cmdr_AIFight::Message	open		
-SH3Sim!cmdr_AIFight::Scan	open		
-SH3Sim!cmdr_AIFight::ShareContact	open		
-SH3Sim!cmdr_AIHumanSub::Init	open		
-SH3Sim!cmdr_AIShip::AvoidCollisions	open		
-SH3Sim!cmdr_AIShip::CheckDamage	open		
-SH3Sim!cmdr_AIShip::ChooseTarget	open		
-SH3Sim!cmdr_AIShip::Init	open		
-SH3Sim!cmdr_AIShip::LeaveFormation	open		
-SH3Sim!cmdr_AIShip::Message	open		
-SH3Sim!cmdr_AIShip::Navigate	open		
-SH3Sim!cmdr_AIShip::ReportContact	open		
-SH3Sim!cmdr_AIShip::ReshiftWaypoints	open		
-SH3Sim!cmdr_AIShip::RunGroups	open		
-SH3Sim!cmdr_AIShip::Scan	open		
-SH3Sim!cmdr_AIShip::Update	open		
-SH3Sim!cmdr_AIUnit::NextWaypoint	open		
-SH3Sim!cmdr_AIUnit::Update	open		
-SH3Sim!CPSimIntReloadPaused	open		
-SH3Sim!CPSimShipSpeed	open		
-SH3Sim!CSimAirplaneNet::Action	open		
-SH3Sim!CSimAirplaneNet::OnNetMessage	open		
-SH3Sim!CSimBombNet::OnNetMessage	open		
-SH3Sim!CSimBombNet::SendNetMessage	open		
-SH3Sim!CSimCannonNet::OnNetMessage	open		
-SH3Sim!CSimCannonNet::SerializeState	open		
-SH3Sim!CSimController::FromScene	open		
-SH3Sim!CSimController::FromSceneScaled	open		
-SH3Sim!CSimController::SimWrapPos	open		
-SH3Sim!CSimController::ToScene	open		
-SH3Sim!CSimController::ToSceneScaled	open		
-SH3Sim!CSimHydroNet::Action	open		
-SH3Sim!CSimImpulse::Action	open		
-SH3Sim!CSimKGunNet::OnNetMessage	open		
-SH3Sim!CSimShipNet::Action	open		
-SH3Sim!CSimSubNet::Action	open		
-SH3Sim!CSimSubTorpedoNet::OnNetMessage	open		
-SH3Sim!CSimTorpedoNet::Action	open		
-SH3Sim!CSimTorpedoNet::OnNetMessage	open		
-SH3Sim!CSimTorpedoNet::SendNetMessage	open		
-SH3Sim!CSimUnit::GetLight	open		
-SH3Sim!CSimUnit::GetWetArea	open		
-SH3Sim!CSimUnit::Init	open		
-SH3Sim!CSimUnit::SetBox	open		
-SH3Sim!CSimUnitBase::AddForce	open		
-SH3Sim!CSimUnitBase::ApplyImpulse	open		
-SH3Sim!CSimUnitBase::GetEnergy	open		
-SH3Sim!CSimUnitBase::GetImpulseFactor	open		
-SH3Sim!CSimUnitBase::GetPairImpulseFactor	open		
-SH3Sim!CSimUnitBase::GetPointVelocity	open		
-SH3Sim!CSimUnitBase::Init	open		
-SH3Sim!CSimUnitBase::Message	open		
-SH3Sim!CSimUnitBase::MoveTo	open		
-SH3Sim!CSimUnitBase::ToTarget	open		
-SH3Sim!CSimUnitBase::Update	open		
-SH3Sim!CSimUnitNet::Action	open		
-SH3Sim!CSimUnitNet::OnNetMessage	open		
-SH3Sim!KGunNetMul	open		
-SH3Sim!KGunNetRandom	open		
-SH3Sim!obj_Extensible::GetHeight	open		
-SH3Sim!obj_Extensible::Init	open		
-SH3Sim!obj_Extensible::SetHeight	open		
-SH3Sim!obj_Extensible::Update	open		
-SH3Sim!obj_Funnel::DeleteMe	open		
-SH3Sim!obj_Funnel::Init	open		
-SH3Sim!obj_Hydro::BreakUp	open		
-SH3Sim!obj_Hydro::ComputeForces	open		
-SH3Sim!obj_Hydro::DrawDebugText	open		
-SH3Sim!obj_Hydro::Init	open		
-SH3Sim!obj_Hydro::Update	open		
-SH3Sim!obj_Pendulum::Init	open		
-SH3Sim!obj_Pendulum::Update	open		
-SH3Sim!obj_Sensor::Init	open		
-SH3Sim!obj_Snorkel::Init	open		
-SH3Sim!obj_Snorkel::Update	open		
-SH3Sim!obj_Turret::Init	open		
-SH3Sim!obj_Turret::TurnPitch	open		
-SH3Sim!obj_Turret::TurnYaw	open		
-SH3Sim!obj_Turret::Update	open		
-SH3Sim!SAirWing::Act	open		
-SH3Sim!SAirWing::Attach	open		
-SH3Sim!SimAIShipAttack	open		
-SH3Sim!SimAIShipCenter	open		
-SH3Sim!SimAIShipDir	open		
-SH3Sim!SimAIShipFollow	open		
-SH3Sim!SimAIShipKeep	open		
-SH3Sim!SimAIShipNearest	open		
-SH3Sim!SimAIShipStation	open		
-SH3Sim!SimAIShipTurnAway	open		
-SH3Sim!SimAngDist2	open		
-SH3Sim!SimApproach	open		
-SH3Sim!SimClampAngle	open		
-SH3Sim!SimDampStep	open		
-SH3Sim!SimLightSweep	open		
-SH3Sim!SimMadV	open		
-SH3Sim!SimMulM3	open		
-SH3Sim!SimNetDue	open		
-SH3Sim!SimPosIn	open		
-SH3Sim!SimRandExp	open		
-SH3Sim!SimRandom	open		
-SH3Sim!SimRandomI	open		
-SH3Sim!SimRound	open		
-SH3Sim!SimRsqrt	open		
-SH3Sim!SimSerPos	open		
-SH3Sim!SimSerPosD	open		
-SH3Sim!SimSerPosI	open		
-SH3Sim!SimTdcIntercept	open		
-SH3Sim!SimTdcSolve	open		
-SH3Sim!SimWrap	open		
-SH3Sim!SimXformPt	open		
-SH3Sim!SShip300::Init	open		
-SH3Sim!SSimCfgLoader::SSimCfgLoader	open		
-SH3Sim!SSub41C::Blow	open		
-SH3Sim!SSub41C::Flood	open		
-SH3Sim!SSub41C::Pump	open		
-SH3Sim!STorpSteer::STorpSteer	open		
-SH3Sim!unit_Airplane::ComputeForces	open		
-SH3Sim!unit_Airplane::DrawDebugText	open		
-SH3Sim!unit_Airplane::Init	open		
-SH3Sim!unit_Airplane::Message	open		
-SH3Sim!unit_Ship::ComputeForces	open		
-SH3Sim!unit_Ship::DrawDebugText	open		
-SH3Sim!unit_Ship::GetLight	open		
-SH3Sim!unit_Ship::GetNoise	open		
-SH3Sim!unit_Ship::GetWetArea	open		
-SH3Sim!unit_Ship::Init	open		
-SH3Sim!unit_Ship::OrderPropeller	open		
-SH3Sim!unit_Ship::UpdateEngines	open		
-SH3Sim!unit_Submarine::ComputeForces	open		
-SH3Sim!unit_Submarine::DepthCtl	open		
-SH3Sim!unit_Submarine::DrawDebugText	open		
-SH3Sim!unit_Submarine::GetNoise	open		
-SH3Sim!unit_Submarine::GetWetArea	open		
-SH3Sim!unit_Submarine::Init	open		
-SH3Sim!unit_Submarine::OrderDepth	open		
-SH3Sim!unit_Submarine::UpdateEngines	open		
-SH3Sim!unit_Submarine::Vent	open		
-SH3Sim!wpn_BoldsLauncher::Fire	open		
-SH3Sim!wpn_Cannon::ElevationFor	open		
-SH3Sim!wpn_Cannon::Init	open		
-SH3Sim!wpn_Cannon::Message	open		
-SH3Sim!wpn_Cannon::RangeAt	open		
-SH3Sim!wpn_Cannon::Shoot	open		
-SH3Sim!wpn_Cannon::Update	open		
-SH3Sim!wpn_DCRack::Init	open		
-SH3Sim!wpn_DCRack::Update	open		
-SH3Sim!wpn_Hedgehog::Init	open		
-SH3Sim!wpn_Hedgehog::LoadSpigots	open		
-SH3Sim!wpn_Hedgehog::Update	open		
-SH3Sim!wpn_KGun::Fire	open		
-SH3Sim!wpn_KGun::Update	open		
-SH3Sim!wpn_Searchlight::Update	open		
-SH3Sim!wpn_SubTorpedoSys::FireTube	open		
-SH3Sim!wpn_SubTorpedoSys::Init	open		
-SH3Sim!wpn_SubTorpedoSys::Launch	open		
-SH3Sim!wpn_SubTorpedoSys::LoadTube	open		
-SH3Sim!wpn_SubTorpedoSys::Reload	open		
-SH3Sim!wpn_SubTorpedoSys::ReloadTube	open		
-SH3Sim!wpn_SubTorpedoSys::UnloadTube	open		
-SH3Sim!wpn_SubTorpedoSys::Update	open		
+SH3Sim!cmdr_AIFight::Engage	test	invariants/run_fn_sim.py cmdr_AIFight::Engage	emulated against the original 1.4b (0x10018af0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::FireControl	test	invariants/run_fn_sim.py cmdr_AIFight::FireControl	no units, one weapon, one aim point (generated lists run endless): emulated against the original 1.4b (0x10018170): 5 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::Message	test	invariants/run_fn_sim.py cmdr_AIFight::Message	emulated against the original 1.4b (0x10016ca0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::Scan	test	invariants/run_fn_sim.py cmdr_AIFight::Scan	emulated against the original 1.4b (0x10017a30): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::ShareContact	test	invariants/run_fn_sim.py cmdr_AIFight::ShareContact	emulated against the original 1.4b (0x10017e80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIHumanSub::Init	test	invariants/run_fn_sim.py cmdr_AIHumanSub::Init	emulated against the original 1.4b (0x10018ea0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::AvoidCollisions	open	invariants/run_fn_sim.py cmdr_AIShip::AvoidCollisions --known	USER: FNSIM-3: restore 1.4b's float rounding of the terrain probe point (px, pz spilled to float at 0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain height lookup differ in the low bits, or overflow to inf only in 1.4b)? (differs from the original 1.4b 0x1001d110 in the emulator differential, VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::CheckDamage	test	invariants/run_fn_sim.py cmdr_AIShip::CheckDamage	a ship of 2 propeller records and 2 wet compartments; no orders / led groups (their delete loops end only when the stubbed destructor unlinks the head): emulated against the original 1.4b (0x1001da20): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::ChooseTarget	test	invariants/run_fn_sim.py cmdr_AIShip::ChooseTarget	one contact, its priority class and ours in g_aAIShipPrio's range: emulated against the original 1.4b (0x1001a2b0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::Init	test	invariants/run_fn_sim.py cmdr_AIShip::Init	emulated against the original 1.4b (0x10019740): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::LeaveFormation	test	invariants/run_fn_sim.py cmdr_AIShip::LeaveFormation	emulated against the original 1.4b (0x10019df0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::Message	test	invariants/run_fn_sim.py cmdr_AIShip::Message	emulated against the original 1.4b (0x10019ad0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::Navigate	test	invariants/run_fn_sim.py cmdr_AIShip::Navigate	emulated against the original 1.4b (0x1001cab0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::ReportContact	test	invariants/run_fn_sim.py cmdr_AIShip::ReportContact	emulated against the original 1.4b (0x1001aae0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::ReshiftWaypoints	test	invariants/run_fn_sim.py own:cmdr_AIShip::ReshiftWaypoints	ours only (no 1.4b counterpart): 11 checks of its specification on our VC7.1 build
+SH3Sim!cmdr_AIShip::RunGroups	test	invariants/run_fn_sim.py cmdr_AIShip::RunGroups	emulated against the original 1.4b (0x1001a830): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::Scan	test	invariants/run_fn_sim.py cmdr_AIShip::Scan	emulated against the original 1.4b (0x1001a490): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::Update	test	invariants/run_fn_sim.py cmdr_AIShip::Update	emulated against the original 1.4b (0x100199d0): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIUnit::NextWaypoint	test	invariants/run_fn_sim.py cmdr_AIUnit::NextWaypoint	emulated against the original 1.4b (0x1001e4a0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIUnit::Update	test	invariants/run_fn_sim.py cmdr_AIUnit::Update	emulated against the original 1.4b (0x1001e5a0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CPSimIntReloadPaused	test	invariants/run_fn_sim.py own:CPSimIntReloadPaused	ours only (no 1.4b counterpart): 9 checks of its specification on our VC7.1 build
+SH3Sim!CPSimShipSpeed	test	invariants/run_fn_sim.py own:CPSimShipSpeed	ours only (no 1.4b counterpart): 11 checks of its specification on our VC7.1 build
+SH3Sim!CSimAirplaneNet::Action	test	invariants/run_fn_sim.py CSimAirplaneNet::Action	emulated against the original 1.4b (0x10027d30): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimAirplaneNet::OnNetMessage	test	invariants/run_fn_sim.py CSimAirplaneNet::OnNetMessage	emulated against the original 1.4b (0x10027e70): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimBombNet::OnNetMessage	test	invariants/run_fn_sim.py CSimBombNet::OnNetMessage	emulated against the original 1.4b (0x10023aa0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimBombNet::SendNetMessage	test	invariants/run_fn_sim.py CSimBombNet::SendNetMessage	emulated against the original 1.4b (0x10023990): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimCannonNet::OnNetMessage	test	invariants/run_fn_sim.py CSimCannonNet::OnNetMessage	emulated against the original 1.4b (0x10029f00): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimCannonNet::SerializeState	test	invariants/run_fn_sim.py CSimCannonNet::SerializeState	emulated against the original 1.4b (0x10029fe0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimController::FromScene	test	invariants/run_fn_sim.py CSimController::FromScene	emulated against the original 1.4b (0x10001270): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimController::FromSceneScaled	test	invariants/run_fn_sim.py CSimController::FromSceneScaled	emulated against the original 1.4b (0x10001300): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimController::SimWrapPos	test	invariants/run_fn_sim.py CSimController::SimWrapPos	emulated against the original 1.4b (0x10002060): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimController::ToScene	test	invariants/run_fn_sim.py CSimController::ToScene	emulated against the original 1.4b (0x10001230): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimController::ToSceneScaled	test	invariants/run_fn_sim.py CSimController::ToSceneScaled	emulated against the original 1.4b (0x100012c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimHydroNet::Action	test	invariants/run_fn_sim.py CSimHydroNet::Action	emulated against the original 1.4b (0x10027720): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimImpulse::Action	test	invariants/run_fn_sim.py CSimImpulse::Action	emulated against the original 1.4b (0x100301d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimKGunNet::OnNetMessage	test	invariants/run_fn_sim.py CSimKGunNet::OnNetMessage	emulated against the original 1.4b (0x1002ae40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimShipNet::Action	test	invariants/run_fn_sim.py CSimShipNet::Action	emulated against the original 1.4b (0x100278c0): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimSubNet::Action	test	invariants/run_fn_sim.py CSimSubNet::Action	emulated against the original 1.4b (0x100287e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimSubTorpedoNet::OnNetMessage	test	invariants/run_fn_sim.py CSimSubTorpedoNet::OnNetMessage	emulated against the original 1.4b (0x1002b8f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimTorpedoNet::Action	test	invariants/run_fn_sim.py CSimTorpedoNet::Action	emulated against the original 1.4b (0x10023d60): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimTorpedoNet::OnNetMessage	test	invariants/run_fn_sim.py CSimTorpedoNet::OnNetMessage	emulated against the original 1.4b (0x10024090): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimTorpedoNet::SendNetMessage	test	invariants/run_fn_sim.py CSimTorpedoNet::SendNetMessage	emulated against the original 1.4b (0x10023fb0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnit::GetLight	test	invariants/run_fn_sim.py CSimUnit::GetLight	emulated against the original 1.4b (0x100314c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnit::GetWetArea	test	invariants/run_fn_sim.py CSimUnit::GetWetArea	emulated against the original 1.4b (0x100313f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnit::Init	test	invariants/run_fn_sim.py CSimUnit::Init	emulated against the original 1.4b (0x10031270): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnit::SetBox	test	invariants/run_fn_sim.py CSimUnit::SetBox	emulated against the original 1.4b (0x100312f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::AddForce	test	invariants/run_fn_sim.py CSimUnitBase::AddForce	emulated against the original 1.4b (0x10030a10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::ApplyImpulse	test	invariants/run_fn_sim.py CSimUnitBase::ApplyImpulse	emulated against the original 1.4b (0x10030920): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::GetEnergy	test	invariants/run_fn_sim.py CSimUnitBase::GetEnergy	emulated against the original 1.4b (0x100305b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::GetImpulseFactor	test	invariants/run_fn_sim.py CSimUnitBase::GetImpulseFactor	emulated against the original 1.4b (0x100306c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::GetPairImpulseFactor	test	invariants/run_fn_sim.py CSimUnitBase::GetPairImpulseFactor	emulated against the original 1.4b (0x10030780): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::GetPointVelocity	test	invariants/run_fn_sim.py CSimUnitBase::GetPointVelocity	emulated against the original 1.4b (0x10030610): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::Init	test	invariants/run_fn_sim.py CSimUnitBase::Init	emulated against the original 1.4b (0x10030ae0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::Message	test	invariants/run_fn_sim.py CSimUnitBase::Message	emulated against the original 1.4b (0x10031170): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::MoveTo	test	invariants/run_fn_sim.py CSimUnitBase::MoveTo	emulated against the original 1.4b (0x10031060): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::ToTarget	test	invariants/run_fn_sim.py CSimUnitBase::ToTarget	emulated against the original 1.4b (0x10030f50): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::Update	test	invariants/run_fn_sim.py CSimUnitBase::Update	emulated against the original 1.4b (0x10030b50): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitNet::Action	test	invariants/run_fn_sim.py CSimUnitNet::Action	emulated against the original 1.4b (0x100271e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitNet::OnNetMessage	test	invariants/run_fn_sim.py CSimUnitNet::OnNetMessage	emulated against the original 1.4b (0x10027400): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!KGunNetMul	test	invariants/run_fn_sim.py KGunNetMul	the same code as 1.4b's SimMulM3: emulated against the original 1.4b (0x10006520): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!KGunNetRandom	test	invariants/run_fn_sim.py KGunNetRandom	the same code as 1.4b's SimRandom (VC7.1 folded the two copies): emulated against the original 1.4b (0x1000e8a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Extensible::GetHeight	test	invariants/run_fn_sim.py obj_Extensible::GetHeight	emulated against the original 1.4b (0x1002eb10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Extensible::Init	test	invariants/run_fn_sim.py obj_Extensible::Init	emulated against the original 1.4b (0x1002e960): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Extensible::SetHeight	test	invariants/run_fn_sim.py obj_Extensible::SetHeight	emulated against the original 1.4b (0x1002eb50): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Extensible::Update	test	invariants/run_fn_sim.py obj_Extensible::Update	emulated against the original 1.4b (0x1002ec10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Funnel::DeleteMe	test	invariants/run_fn_sim.py obj_Funnel::DeleteMe	emulated against the original 1.4b (0x1002f870): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Funnel::Init	test	invariants/run_fn_sim.py obj_Funnel::Init	emulated against the original 1.4b (0x1002f980): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Hydro::BreakUp	test	invariants/run_fn_sim.py obj_Hydro::BreakUp	emulated against the original 1.4b (0x100061a0): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Hydro::ComputeForces	test	invariants/run_fn_sim.py obj_Hydro::ComputeForces	2 hydro points (m_nPoints), 2 flooding parts (m_nWet): emulated against the original 1.4b (0x10005b00): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Hydro::DrawDebugText	test	invariants/run_fn_sim.py obj_Hydro::DrawDebugText	emulated against the original 1.4b (0x100063c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Hydro::Init	test	invariants/run_fn_sim.py obj_Hydro::Init	emulated against the original 1.4b (0x100051e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Hydro::Update	test	invariants/run_fn_sim.py obj_Hydro::Update	emulated against the original 1.4b (0x10005a50): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Pendulum::Init	test	invariants/run_fn_sim.py obj_Pendulum::Init	emulated against the original 1.4b (0x1002f1b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Pendulum::Update	test	invariants/run_fn_sim.py obj_Pendulum::Update	emulated against the original 1.4b (0x1002f2f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Sensor::Init	test	invariants/run_fn_sim.py obj_Sensor::Init	emulated against the original 1.4b (0x1002ff40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Snorkel::Init	test	invariants/run_fn_sim.py obj_Snorkel::Init	emulated against the original 1.4b (0x1002ecd0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Snorkel::Update	test	invariants/run_fn_sim.py obj_Snorkel::Update	emulated against the original 1.4b (0x1002ef10): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Turret::Init	test	invariants/run_fn_sim.py obj_Turret::Init	emulated against the original 1.4b (0x100144b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Turret::TurnPitch	test	invariants/run_fn_sim.py obj_Turret::TurnPitch	emulated against the original 1.4b (0x10014ff0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Turret::TurnYaw	test	invariants/run_fn_sim.py obj_Turret::TurnYaw	emulated against the original 1.4b (0x10014fa0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!obj_Turret::Update	test	invariants/run_fn_sim.py obj_Turret::Update	emulated against the original 1.4b (0x100152c0): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SAirWing::Act	test	invariants/run_fn_sim.py SAirWing::Act	emulated against the original 1.4b (0x10007a00): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SAirWing::Attach	test	invariants/run_fn_sim.py SAirWing::Attach	emulated against the original 1.4b (0x10006f40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipAttack	test	invariants/run_fn_sim.py SimAIShipAttack	emulated against the original 1.4b (0x1001bfa0): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipCenter	test	invariants/run_fn_sim.py SimAIShipCenter	emulated against the original 1.4b (0x1001bd40): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipDir	test	invariants/run_fn_sim.py SimAIShipDir	emulated against the original 1.4b (0x1001be30): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipFollow	test	invariants/run_fn_sim.py SimAIShipFollow	emulated against the original 1.4b (0x1001c930): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipKeep	test	invariants/run_fn_sim.py SimAIShipKeep	emulated against the original 1.4b (0x1001c6b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipNearest	test	invariants/run_fn_sim.py SimAIShipNearest	emulated against the original 1.4b (0x1001aa60): 6 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipStation	test	invariants/run_fn_sim.py SimAIShipStation	emulated against the original 1.4b (0x1001bea0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipTurnAway	test	invariants/run_fn_sim.py caller:cmdr_AIShip::ReportContact	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (a lone escort gets a confirmed sub contact: the hunt role turns it away; sAutoList constructor, Link, Remove run): emulated against the original 1.4b (0x1001aae0): 8 generated inputs equal (the helper ran in 8 of them) (VC7.1 build, fixes off)
+SH3Sim!SimAngDist2	test	invariants/run_fn_sim.py SimAngDist2	emulated against the original 1.4b (0x1000e8f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimApproach	test	invariants/run_fn_sim.py SimApproach	emulated against the original 1.4b (0x100084c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimClampAngle	test	invariants/run_fn_sim.py SimClampAngle	emulated against the original 1.4b (0x10015640): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimDampStep	test	invariants/run_fn_sim.py caller:amun_Torpedo::Update	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10021fc0): 12 generated inputs equal (the helper ran in 2 of them) (VC7.1 build, fixes off)
+SH3Sim!SimLightSweep	test	invariants/run_fn_sim.py SimLightSweep	emulated against the original 1.4b (0x10011160): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimMadV	test	invariants/run_fn_sim.py SimMadV	emulated against the original 1.4b (0x10004300): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimMulM3	test	invariants/run_fn_sim.py SimMulM3	emulated against the original 1.4b (0x10006520): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimNetDue	test	invariants/run_fn_sim.py SimNetDue	emulated against the original 1.4b (0x1002cda0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimPosIn	test	invariants/run_fn_sim.py SimPosIn	emulated against the original 1.4b (0x10002b60): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimRandExp	test	invariants/run_fn_sim.py caller:cmdr_AIAirplane::Navigate	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (a dive bomber 200 behind its target point at 100 up, 10 forward: the release window): emulated against the original 1.4b (0x10015a00): 11 generated inputs equal (the helper ran in 4 of them) (VC7.1 build, fixes off)
+SH3Sim!SimRandom	test	invariants/run_fn_sim.py SimRandom	emulated against the original 1.4b (0x1000e8a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimRandomI	test	invariants/run_fn_sim.py SimRandomI	the same code as 1.4b's SimRandom (VC7.1 folded the two copies): emulated against the original 1.4b (0x1000e8a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimRound	test	invariants/run_fn_sim.py SimRound	emulated against the original 1.4b (0x10001f90): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimRsqrt	test	invariants/run_fn_sim.py SimRsqrt	emulated against the original 1.4b (0x10004330): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimSerPos	test	invariants/run_fn_sim.py SimSerPos	emulated against the original 1.4b (0x1002ce60): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimSerPosD	test	invariants/run_fn_sim.py caller:CSimAIFightNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10024760): 7 generated inputs equal (the helper ran in 11 of them) (VC7.1 build, fixes off)
+SH3Sim!SimSerPosI	test	invariants/run_fn_sim.py caller:CSimAirplaneNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10027f30): 8 generated inputs equal (the helper ran in 8 of them) (VC7.1 build, fixes off)
+SH3Sim!SimTdcIntercept	test	invariants/run_fn_sim.py SimTdcIntercept	emulated against the original 1.4b (0x10013050): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimTdcSolve	test	invariants/run_fn_sim.py SimTdcSolve	emulated against the original 1.4b (0x10013180): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimWrap	test	invariants/run_fn_sim.py SimWrap	emulated against the original 1.4b (0x10008420): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimXformPt	test	invariants/run_fn_sim.py SimXformPt	emulated against the original 1.4b (0x10002c10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SShip300::Init	test	invariants/run_fn_sim.py SShip300::Init	emulated against the original 1.4b (0x100070b0): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SSimCfgLoader::SSimCfgLoader	test	invariants/run_fn_sim.py SSimCfgLoader::SSimCfgLoader	emulated against the original 1.4b (0x10002210): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SSub41C::Blow	test	invariants/run_fn_sim.py SSub41C::Blow	emulated against the original 1.4b (0x1000a690): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SSub41C::Flood	test	invariants/run_fn_sim.py SSub41C::Flood	emulated against the original 1.4b (0x1000a7d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SSub41C::Pump	test	invariants/run_fn_sim.py SSub41C::Pump	emulated against the original 1.4b (0x1000a770): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!STorpSteer::STorpSteer	test	invariants/run_fn_sim.py STorpSteer::STorpSteer	emulated against the original 1.4b (0x10021010): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Airplane::ComputeForces	test	invariants/run_fn_sim.py unit_Airplane::ComputeForces	emulated against the original 1.4b (0x10003990): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Airplane::DrawDebugText	test	invariants/run_fn_sim.py unit_Airplane::DrawDebugText	emulated against the original 1.4b (0x100040a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Airplane::Init	test	invariants/run_fn_sim.py unit_Airplane::Init	emulated against the original 1.4b (0x10003600): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Airplane::Message	test	invariants/run_fn_sim.py unit_Airplane::Message	emulated against the original 1.4b (0x10003f80): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::ComputeForces	test	invariants/run_fn_sim.py unit_Ship::ComputeForces	emulated against the original 1.4b (0x10008070): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::DrawDebugText	test	invariants/run_fn_sim.py unit_Ship::DrawDebugText	emulated against the original 1.4b (0x100081a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetLight	test	invariants/run_fn_sim.py unit_Ship::GetLight	emulated against the original 1.4b (0x100071b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetNoise	test	invariants/run_fn_sim.py unit_Ship::GetNoise	emulated against the original 1.4b (0x100072f0): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetWetArea	test	invariants/run_fn_sim.py unit_Ship::GetWetArea	emulated against the original 1.4b (0x100071d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::Init	test	invariants/run_fn_sim.py unit_Ship::Init	emulated against the original 1.4b (0x10007450): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::OrderPropeller	test	invariants/run_fn_sim.py unit_Ship::OrderPropeller	emulated against the original 1.4b (0x10007c10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::UpdateEngines	test	invariants/run_fn_sim.py unit_Ship::UpdateEngines	emulated against the original 1.4b (0x10007d80): 3 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::ComputeForces	test	invariants/run_fn_sim.py unit_Submarine::ComputeForces	SAirWing::Act stubbed (its own case runs it): it indexes a local float[3] with the wings' axis numbers, generated memory here, and the two frames lie 4 bytes apart: emulated against the original 1.4b (0x1000ad20): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::DepthCtl	test	invariants/run_fn_sim.py unit_Submarine::DepthCtl	emulated against the original 1.4b (0x1000a8d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::DrawDebugText	test	invariants/run_fn_sim.py unit_Submarine::DrawDebugText	emulated against the original 1.4b (0x1000b450): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::GetNoise	test	invariants/run_fn_sim.py unit_Submarine::GetNoise	emulated against the original 1.4b (0x10009d50): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::GetWetArea	test	invariants/run_fn_sim.py unit_Submarine::GetWetArea	emulated against the original 1.4b (0x10009b20): 5 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::Init	test	invariants/run_fn_sim.py unit_Submarine::Init	emulated against the original 1.4b (0x10009230): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::OrderDepth	test	invariants/run_fn_sim.py unit_Submarine::OrderDepth	emulated against the original 1.4b (0x1000abb0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::UpdateEngines	test	invariants/run_fn_sim.py unit_Submarine::UpdateEngines	emulated against the original 1.4b (0x10009f20): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::Vent	test	invariants/run_fn_sim.py unit_Submarine::Vent	emulated against the original 1.4b (0x1000a830): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_BoldsLauncher::Fire	test	invariants/run_fn_sim.py wpn_BoldsLauncher::Fire	emulated against the original 1.4b (0x1000bdc0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::ElevationFor	test	invariants/run_fn_sim.py wpn_Cannon::ElevationFor	emulated against the original 1.4b (0x1000d6c0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::Init	test	invariants/run_fn_sim.py wpn_Cannon::Init	emulated against the original 1.4b (0x1000d100): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::Message	test	invariants/run_fn_sim.py wpn_Cannon::Message	emulated against the original 1.4b (0x1000e750): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::RangeAt	test	invariants/run_fn_sim.py wpn_Cannon::RangeAt	emulated against the original 1.4b (0x1000d9b0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::Shoot	test	invariants/run_fn_sim.py wpn_Cannon::Shoot	emulated against the original 1.4b (0x1000dd10): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::Update	test	invariants/run_fn_sim.py wpn_Cannon::Update	emulated against the original 1.4b (0x1000df30): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_DCRack::Init	test	invariants/run_fn_sim.py wpn_DCRack::Init	emulated against the original 1.4b (0x1000ee20): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_DCRack::Update	test	invariants/run_fn_sim.py wpn_DCRack::Update	emulated against the original 1.4b (0x1000f1d0): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Hedgehog::Init	test	invariants/run_fn_sim.py wpn_Hedgehog::Init	emulated against the original 1.4b (0x1000f970): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Hedgehog::LoadSpigots	test	invariants/run_fn_sim.py wpn_Hedgehog::LoadSpigots	emulated against the original 1.4b (0x1000fab0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Hedgehog::Update	test	invariants/run_fn_sim.py wpn_Hedgehog::Update	emulated against the original 1.4b (0x1000fe20): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_KGun::Fire	test	invariants/run_fn_sim.py wpn_KGun::Fire	emulated against the original 1.4b (0x100108f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_KGun::Update	test	invariants/run_fn_sim.py wpn_KGun::Update	emulated against the original 1.4b (0x10010a60): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Searchlight::Update	test	invariants/run_fn_sim.py wpn_Searchlight::Update	emulated against the original 1.4b (0x10011280): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::FireTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::FireTube	emulated against the original 1.4b (0x10012e10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::Init	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Init	emulated against the original 1.4b (0x100120e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::Launch	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Launch	this in ebx in 1.4b (LTCG), on the stack in ours; m_nTubes (+0xb0) 2: emulated against the original 1.4b (0x10013690): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::LoadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::LoadTube	emulated against the original 1.4b (0x10012830): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::Reload	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Reload	emulated against the original 1.4b (0x10013360): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::ReloadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::ReloadTube	emulated against the original 1.4b (0x10012b10): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::UnloadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::UnloadTube	emulated against the original 1.4b (0x10012c40): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::Update	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Update	emulated against the original 1.4b (0x10013a00): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sound!FadeCurve	open		
 SH3Sound!Gust::Get	open		
 SH3Sound!Gust::Init	open		
@@ -1652,25 +1652,25 @@ SH3Sound!SonarCtl::Action	open
 SH3Sound!SonarCtl::BeforeRender	open		
 SH3Sound!SonarCtl::Turn	open		
 SH3Sound!TransformPoint	open		
-SimData!AddHeading	open		
-SimData!CEarthCoords::AngleTo	open		
-SimData!CEarthCoords::DistanceTo	open		
-SimData!CEarthCoords::FastDistanceTo	open		
-SimData!CEarthCoords::NormalizeCoords	open		
-SimData!CEarthCoords::OffsetWithKM	open		
-SimData!CEarthCoords::OffsetWithMeters	open		
-SimData!CEarthCoords::VertAngleTo	open		
+SimData!AddHeading	test	invariants/run_fn_sim.py AddHeading	emulated against the original 1.4b (0x10018280): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::AngleTo	test	invariants/run_fn_sim.py CEarthCoords::AngleTo	emulated against the original 1.4b (0x10014a90): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::DistanceTo	test	invariants/run_fn_sim.py CEarthCoords::DistanceTo	emulated against the original 1.4b (0x10001950): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::FastDistanceTo	test	invariants/run_fn_sim.py CEarthCoords::FastDistanceTo	emulated against the original 1.4b (0x10014a40): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::NormalizeCoords	test	invariants/run_fn_sim.py CEarthCoords::NormalizeCoords	emulated against the original 1.4b (0x100018a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::OffsetWithKM	test	invariants/run_fn_sim.py CEarthCoords::OffsetWithKM	emulated against the original 1.4b (0x10014a10): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::OffsetWithMeters	test	invariants/run_fn_sim.py CEarthCoords::OffsetWithMeters	emulated against the original 1.4b (0x10001920): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CEarthCoords::VertAngleTo	test	invariants/run_fn_sim.py CEarthCoords::VertAngleTo	emulated against the original 1.4b (0x10014ac0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CMapPos::RandomizeWithDistance	differential	diff/x_mission.py	
-SimData!CMission::AddUnitsToGroupFromRandomEntry	open		
-SimData!CMission::CreateGroupFromRndGroupInst	open		
-SimData!CMission::UpdateUnitsConfiguration	open		
-SimData!CUnitGroup::ArrangeGroupUnits	open		
-SimData!CUnitGroup::AutoArrangeGroupUnits	open		
-SimData!CUnitGroup::ComputeCenterPoint	open		
-SimData!CUnitGroup::OffsetGroupUnitsPos	open		
-SimData!CUnitGroup::PivotAroundLeader	open		
-SimData!CWaypointList::ComputeTravelTimeToLastWP	open		
-SimData!PseudoRandom	open		
+SimData!CMission::AddUnitsToGroupFromRandomEntry	test	invariants/run_fn_sim.py CMission::AddUnitsToGroupFromRandomEntry	emulated against the original 1.4b (0x1000a1b0): 3 generated inputs equal (VC7.1 build, fixes off)
+SimData!CMission::CreateGroupFromRndGroupInst	test	invariants/run_fn_sim.py CMission::CreateGroupFromRndGroupInst	emulated against the original 1.4b (0x1000a8f0): 7 generated inputs equal (VC7.1 build, fixes off)
+SimData!CMission::UpdateUnitsConfiguration	test	invariants/run_fn_sim.py CMission::UpdateUnitsConfiguration	emulated against the original 1.4b (0x100083c0): 2 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::ArrangeGroupUnits	test	invariants/run_fn_sim.py CUnitGroup::ArrangeGroupUnits	category 0, 3 units, 2 special and 3 convoy names, 1-3 columns: emulated against the original 1.4b (0x10018ed0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::AutoArrangeGroupUnits	test	invariants/run_fn_sim.py CUnitGroup::AutoArrangeGroupUnits	emulated against the original 1.4b (0x100193a0): 11 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::ComputeCenterPoint	test	invariants/run_fn_sim.py CUnitGroup::ComputeCenterPoint	emulated against the original 1.4b (0x100188e0): 8 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::OffsetGroupUnitsPos	test	invariants/run_fn_sim.py CUnitGroup::OffsetGroupUnitsPos	emulated against the original 1.4b (0x10018780): 8 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::PivotAroundLeader	test	invariants/run_fn_sim.py CUnitGroup::PivotAroundLeader	emulated against the original 1.4b (0x100186e0): 8 generated inputs equal (VC7.1 build, fixes off)
+SimData!CWaypointList::ComputeTravelTimeToLastWP	test	invariants/run_fn_sim.py CWaypointList::ComputeTravelTimeToLastWP	emulated against the original 1.4b (0x10002bf0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!PseudoRandom	test	invariants/run_fn_sim.py PseudoRandom	emulated against the original 1.4b (0x10013840): 12 generated inputs equal (VC7.1 build, fixes off)
 Sound!01class	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!accumulate_fit	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!attenuate_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
