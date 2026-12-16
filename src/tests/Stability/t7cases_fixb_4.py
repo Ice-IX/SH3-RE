@@ -2002,3 +2002,71 @@ def _ro_on(pair, f):
 bcase('CPageBarracks::ReturnOfficer', 'sh3exe', 0x00426300, RO_SYM, 'void', 'FixReturnOfficerFull', 'SH3A-44',
       lambda pair: (name_globals(pair, RO_POOLS), name_func(pair, 0x0043dd20, BM_SHOWOK), [_retoff(32), _retoff(40)])[2],
       _ro_on, 'an officer is not taken off his post when the pool cannot take him (32 candidates)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::MoveToCareer (FixDismissToPool, SH3A-43)
+MC_SYM = '?MoveToCareer@CPageBarracks@@QAEXH@Z'
+MC_CALLS = [(0x00412e60, '?FindCareerCrew@CPageBarracks@@QAEHH_N@Z'), (0x00425f30, '?SetQualification@CPageBarracks@@QAEXHH@Z'),
+            (0x0041c310, '?GetSkill@CPageBarracks@@QAEMHPAM@Z'), (0x00417f60, P1.GCU), (0x0043dd20, BM_SHOWOK)]
+MC_GLOBALS = RO_POOLS + [(0x005fce00, '?g_nPettyOfficers@@3HA'), (0x005fce04, '?g_nSeamen@@3HA')]
+
+
+def _mcar(grade, pos, na=2, nb=3):
+    """MoveToCareer(5) on obj(0) (zeroed; crew figures +0x2108 and skill bars +0x1300 obj(2)): g_crew[18] of grade
+    `grade` (petty officer >= 3 -> list A, else list B); FindCareerCrew answers pos (-1: ranks below everybody);
+    pool 0 with nA / nB entries (the entries numbered by their NrComp: e[i].id = 1000 + i); category 4
+    (GetCategoryUsed: t7cases_fixb_1.GCU_CODE); g_pGame -> m_gameInfo obj(0x60)."""
+    b = bytearray(0x2700)
+    for base, n in ((0x2108, 108), (0x1300, 12)):
+        for i in range(n):
+            b[base + 4 * i:base + 4 + 4 * i] = P(obj(2))
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    crew[18 * 0xe4 + 0x38:18 * 0xe4 + 0x3c] = P(4)
+    crew[18 * 0xe4 + 0x48:18 * 0xe4 + 0x4c] = P(grade)
+    pool = bytearray(0xc + 121 * 0xe4)
+    pool[0:0xc] = P(4) + P(na) + P(nb)
+    for i in range(121):
+        pool[0xc + i * 0xe4 + 0x38:0xc + i * 0xe4 + 0x3c] = P(1000 + i)
+    ov = {obj(0): bytes(b), obj(2): bytes(0x100), obj(6): bytes(0xd8) + P(obj(7)), obj(7) + 0x83c: P(BM_GI)}
+    return regs(ecx=obj(0)), [5] + [0] * 11, ov, {'?FindCareerCrew@CPageBarracks@@QAEHH_N@Z': pos & M}, [
+        P1.GCREW + (bytes(crew),), RO_POOLS[0] + (bytes(pool),), RO_POOLS[1] + (P(0),), MC_GLOBALS[2] + (P(5),),
+        MC_GLOBALS[3] + (P(9),), BM_GLOBALS[0] + (P(obj(9)),), G_PGAME + (P(obj(6)),)]
+
+
+def _mc_setup(pair):
+    import emucheck
+    name_globals(pair, MC_GLOBALS)
+    for va, sym in MC_CALLS:
+        name_func(pair, va, sym)
+    emucheck.INTRINSICS[P1.GCU] = P1.GCU_CODE
+
+
+def _mc_on(pair, f):
+    _mc_setup(pair)
+    pools = ours(pair, RO_POOLS[0][1])[0]
+    out = []
+    for grade, na, nb, slot_new, slot_old, what in ((4, 2, 3, 32 + 2, 31, 'a petty officer who ranks below everybody '
+                                                     '(FindCareerCrew -1) on list A of 2: stored at the end, e[34] (1.4b '
+                                                     'copied officer candidate e[31] over e[32] and stored him at e[31])'),
+                                                    (1, 2, 3, 62 + 3, 61, 'a seaman on list B of 3: stored at the end, e[65] '
+                                                     '(1.4b overwrote e[61], list A\'s last place)')):
+        ro, r = run2(pair, f, _mcar(grade, -1, na, nb), ('FixDismissToPool',))
+        a_new = pools + 0xc + slot_new * 0xe4 + 0x38
+        a_old = pools + 0xc + slot_old * 0xe4 + 0x38
+        oo = RO_POOLS[0][0] + 0xc + slot_old * 0xe4 + 0x38
+        out.append(('%s (e[%d] NrComp %s, e[%d] %s; 1.4b e[%d] %s)' % (what, slot_new, wint(r, a_new), slot_old,
+                                                                     wint(r, a_old), slot_old, wint(ro, oo)),
+                    returned(r) and wint(r, a_new) == -1 and wint(r, a_old) is None))
+    ro, r = run2(pair, f, _mcar(4, 1), ('FixDismissToPool',))
+    out.append(('a petty officer ranked second (pos 1): stored at e[33], the rest shifted, as 1.4b (%s)'
+                % wint(r, pools + 0xc + 33 * 0xe4 + 0x38), returned(r) and wint(r, pools + 0xc + 33 * 0xe4 + 0x38) == -1))
+    return out
+
+
+bcase('CPageBarracks::MoveToCareer', 'sh3exe', 0x00426010, MC_SYM, 'void', 'FixDismissToPool', 'SH3A-43',
+      lambda pair: (_mc_setup(pair), [_mcar(4, -1), _mcar(1, -1), _mcar(4, 1), _mcar(1, 0), _mcar(4, -1, 30)])[1],
+      _cleanup(_mc_on, [P1.GCU]),
+      'a man dismissed to the pool who ranks below everybody goes to the end of his list (no overwrite of another '
+      'list\'s entry)')
