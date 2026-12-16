@@ -329,7 +329,7 @@ EMU_SPECS = {
     'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {}),
     'sh3!DialExp': ('?DialExp@@YAMMM@Z', '', '', {}),
     'sh3!DialLog': ('?DialLog@@YAMMM@Z', '', '', {}),
-    'sh3!DoFrame': ('?DoFrame@@YA_NXZ', '', '', {'ret_of': {'imp:user32.dll!PeekMessageA': 0}, 'follow': [(None, '?StabInputFrameStart@@YAXXZ')], 'new_writes': ['?s_frame@?A0xc6aaa4c0@@3IA']}),
+    'sh3!DoFrame': ('?DoFrame@@YA_NXZ', '', '', {'ret_of': {'imp:user32.dll!PeekMessageA': 0}, 'follow': [(None, '?StabInputFrameStart@@YAXXZ')], 'new_writes': [r'\?s_frame@\?A0x[0-9a-f]+@@3IA$']}),
     'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {}),
     'sh3!DrawArrow': ('?DrawArrow@@YAXPAUsCamera@@MMMMIM@Z', '', '', {}),
     'sh3!DrawBitmapCentered': ('?DrawBitmapCentered@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
@@ -1219,6 +1219,18 @@ def differential(pair, fid, spec, ncases, seed):
         ra = pair.run_orig(f, regs, a, ov, seed=seed, case=i)
         ovn = mirror(seed, i, ov, base, opts['shift']) if opts.get('shift') else ov
         rb = pair.run_new(f, regs, a, ovn, seed=seed, case=i)
+        if not WALL_HITS[0] and (ra['outcome'] == 'timeout') != (rb['outcome'] == 'timeout'):
+            # one side at the instruction limit: the two builds' instruction counts differ (a long loop over
+            # generated counts ends just past the limit on one side); the case again with 8 times the limit
+            lim, g0 = pair.opts['max_insns'], GUARD_US
+            pair.opts['max_insns'] = lim * 8
+            GUARD_US = g0 * 8
+            try:
+                ra = pair.run_orig(f, regs, a, ov, seed=seed, case=i)
+                rb = pair.run_new(f, regs, a, ovn, seed=seed, case=i)
+            finally:
+                pair.opts['max_insns'] = lim
+                GUARD_US = g0
         if WALL_HITS[0]:
             res['stopped'] += 1
             continue
@@ -1249,8 +1261,8 @@ def differential(pair, fid, spec, ncases, seed):
                 del rb['reads'][k]
         # 'new_writes': our own objects' statics (OWN_OBJECTS: the [Debug] StateDump frame counter, ...) our side writes
         # whatever the options: no counterpart in 1.4b, not compared
-        for nm in opts.get('new_writes', ()):
-            y = pair.new.by_name[nm]
+        for nm in opts.get('new_writes', ()):              # (a regex of the decorated name: anonymous-namespace
+            y = pair.new.by_name[_sym_like(pair, nm)]       # hashes differ by build path)
             hi = next(h for lo, h in od if lo == y)
             for a in [a for a in rb['writes'] if isinstance(a, int) and y <= a < hi]:
                 del rb['writes'][a]
@@ -1726,7 +1738,7 @@ def _t_dump_unit(pair, ncases, seed):
     class / country quoted and escaped, type, side, commander, player (u == this->player), flags, spawned, in3d,
     grouped, waypoint, rec.x (double) and rec.y (float) bits from the record's fields, and 'obj' false then stops
     when the unit has no 3d object."""
-    sym = '??RDumpUnit@?A0xc6aaa4c0@@QAEXPBXPBDHH@Z'
+    sym = _sym_like(pair, r'\?\?RDumpUnit@\?A0x[0-9a-f]+@@QAEXPBXPBDHH@Z$')   # (the anonymous namespace's hash: per build)
     this, u, kind, s = OBJ(0), OBJ(1), OBJ(2), OBJ(3)
     out = []
     r = run_ours(pair, sym, [0, kind, 5, 0xffffffff], ecx=this, ov={this: u32(u), kind: b'L\0'})
