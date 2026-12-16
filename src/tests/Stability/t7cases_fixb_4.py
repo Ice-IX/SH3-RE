@@ -1050,3 +1050,45 @@ bcase('CPeriscopeView::DrawTargetMarker', 'sh3exe', 0x004b14c0, DTM_SYM, 'void',
       'the periscope\'s target pointer takes the contact\'s side and the viewport edges correctly (also for a '
       'viewport that does not start at x 0)',
       pops={obj(9) + 0x800 + 16 * 3: 12}, follow=[(0x004b0e70, '?Sign@@YAHM@Z')])
+
+
+# --------------------------------------------------------------------------- sh3controllers: WaterReflection::AfterRender (FixReflectionClipRestore, COL-78)
+WR_SYM = '?AfterRender@WaterReflection@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z'
+WR_STATE = (0x1001f9a0, '?g_nWaterState@@3IA')
+
+
+def _wr(state, n=3, saved=None):
+    """AfterRender(cam, tr, 1) on the controller obj(0): target +0x2c obj(1) -> geometry +0x28 obj(2) (numMaterials
+    +0x34 = n, materials +0x5c -> obj(3): obj(10 + i), alpha test +0xa7 = 1, textures[2] +0x58 = 0x77); ours only:
+    m_pSaved +0x70 -> obj(4) [(texture, alpha test)] (saved by BeforeRender) and m_nSaved +0x74; g_nWaterState."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(1) + 0x28: P(obj(2)), obj(2) + 0x34: P(n), obj(2) + 0x5c: P(obj(3)),
+          obj(3): b''.join(P(obj(10 + i)) for i in range(n))}
+    for i in range(n):
+        ov[obj(10 + i) + 0x58] = P(0x77)
+        ov[obj(10 + i) + 0xa7] = b'\x01'
+    if saved is not None:
+        ov[obj(0) + 0x70] = P(obj(4)) + P(len(saved)) + b'\x01'
+        ov[obj(4)] = b''.join(P(t) + bytes([a, 0, 0, 0]) for t, a in saved)
+    return regs(ecx=obj(0)), [obj(5), obj(6), 1] + [0] * 9, ov, {}, [WR_STATE + (P(state),)]
+
+
+def _wr_mats(r):
+    return [(wint(r, obj(10 + i) + 0x58), (written(r, obj(10 + i) + 0xa7, 1) or b'?')[0]) for i in range(3)]
+
+
+def _wr_on(pair, f):
+    name_globals(pair, [WR_STATE])
+    ro, r = run2(pair, f, _wr(2, 3, [(0, 0), (obj(7), 1), (0, 1)]), ('FixReflectionClipRestore',))
+    ro2, r2 = run2(pair, f, _wr(2, 3, None), ('FixReflectionClipRestore',))
+    return [('material 1 had the ClipPlane texture (and alpha test) in stage 2 before BeforeRender: given back; '
+             'materials 0 and 2 cleared as 1.4b (%s; 1.4b %s)' % (_wr_mats(r), _wr_mats(ro)),
+             returned(r) and _wr_mats(r) == [(0, 0), (obj(7), 1), (0, 0)] and wint(r, obj(0) + 0x78) is None and
+             (written(r, obj(0) + 0x78, 1) == b'\x00')),
+            ('nothing saved (no BeforeRender): every material cleared, as 1.4b (%s)' % _wr_mats(r2),
+             returned(r2) and _wr_mats(r2) == _wr_mats(ro2) == [(0, 0)] * 3)]
+
+
+bcase('WaterReflection::AfterRender', 'sh3controllers', 0x10013380, WR_SYM, 'void', 'FixReflectionClipRestore', 'COL-78',
+      lambda pair: (name_globals(pair, [WR_STATE]), [_wr(s, n) for s in (0, 1, 2, 3) for n in (0, 3)])[1], _wr_on,
+      'a material whose reflection stage held a ClipPlane texture gets it back after the reflection pass',
+      partial='AfterRender with BeforeRender\'s saved stage-2 list given; BeforeRender (which saves it) not run')
