@@ -2982,3 +2982,44 @@ bcase('CPageNetSession::UpdateInfo (FixNetMissionLine)', 'sh3exe', 0x004827c0, '
       'void', 'FixNetMissionLine', 'GB-12',
       lambda pair: (name_func(pair, 0x004ca800, P1.GETSTR), [_uinfo12(), _uinfo12(1), _uinfo12(0, b'Conv')])[1], _un_on,
       'the session text shows the sent mission file name, or "Generated" (the same on host and clients)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageReplay::Message (CareerReplayPlayback, SH3B-03)
+RPC_CNT = obj(0x60)
+RPC_KEYS = ['_StabFileExists']
+# ours' StabFileExists: the first call answers 0 (no <name>.msf), the next ones 1 (<name>.dte is there)
+RPC_FOPEN = b'\xff\x05' + P(RPC_CNT) + b'\xa1' + P(RPC_CNT) + b'\x48\xc3'
+RPC_LOAD = '?Load@SSaveDate@@QAE_NPBD@Z'
+
+
+def _rpc_setup(pair):
+    g = pair.new.by_name['?g_gameMode@@3HA']      # (ours keeps the game mode for SH3B-04's restore, also when off)
+    next(c for c in CASES if c['name'] == 'CPageReplay::Message (CareerReplayPlayback)')['own_reads'] = [(g, g + 4)]
+    name_func(pair, 0x00471420, P1.RP_GET)
+    name_func(pair, 0x004aa340, RPC_LOAD)
+    name_func(pair, 0x004aa220, '??0SSaveDate@@QAE@XZ')
+    name_func(pair, 0x004c4d80, '??1SSaveDate@@QAE@XZ')
+
+
+def _rpc_case():
+    regs_, args, ov, rets, data = P1._rplay(type_=0)
+    ov[RPC_CNT] = P(0)
+    return regs_, args, ov, rets, data
+
+
+def _rpc_on(pair, f):
+    import emucheck
+    for k in RPC_KEYS:
+        emucheck.INTRINSICS[k] = RPC_FOPEN
+    ro, r = run2(pair, f, _rpc_case(), ('CareerReplayPlayback',))
+    ld = lambda x: len(P1.calls_to(x, RPC_LOAD))
+    return [('playing a replay listed as a mission replay (type 0) without its .msf but with the .dte a career save '
+             'writes next to it: played as a career replay (the start date read: %d; 1.4b %d)' % (ld(r), ld(ro)),
+             ld(r) == 1 and ld(ro) == 0)]
+
+
+bcase('CPageReplay::Message (CareerReplayPlayback)', 'sh3exe', 0x00470e10, '?Message@CPageReplay@@UAEHHII@Z', 'int',
+      'CareerReplayPlayback', 'SH3B-03', lambda pair: (_rpc_setup(pair), [_rpc_case(), P1._rplay(0)])[1],
+      _cleanup(_rpc_on, RPC_KEYS), 'a replay saved during a career plays as a career replay',
+      partial='CPageReplay::Message; PageSaveInGame\'s .dte path (m_replayDir) not run', follow=[(None, P1.GMM)],
+      pops={**P1.MP_POPS, obj(0x2b) + 0x800 + 16 * 2: 8})
