@@ -4,7 +4,7 @@ over the save files").  Run with run_t7_fixb.py (FIXB_PART=4 for this part alone
 t7cases_fixb.py's and the other parts'."""
 import struct
 from t7cases_fixb import *  # noqa: F401,F403
-from t7cases_fixb import (_cleanup, acase, trig, run2, no_obj_writes, name_func, name_static, ours, own_global_reads, crt_real,
+from t7cases_fixb import (_cleanup, _game, acase, trig, run2, no_obj_writes, name_func, name_static, ours, own_global_reads, crt_real,
                           M, P, regs, obj, fake_vtable, slot, returned, wint, written, f32_, SUBWEAPON, G_PGAME, CASES)
 
 MOD = 't7cases_fixb_4'
@@ -730,3 +730,61 @@ bcase('CPageUboat::InitBoat', 'sh3exe', 0x0045f1f0, IB_SYM, 'void', 'KeepPrePatr
       'purchases made before the first patrol survive reloading the career (no reset to the year\'s defaults)',
       own_reads=[(IB_LOADED, IB_LOADED + 1)],
       partial='InitBoat with s_stabBoatLoaded as InitBoatLoaded sets it; the LoadCareer callers not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::FillTypeList (TowerListHighlight, SH3B-27)
+FTL_SYM = '?FillTypeList@CPageUboat@@QAEXXZ'
+FTL_GSI_CODE = bytes.fromhex('8b442404c70000000000' '8b442408c70000000000' '8b44240cc700' + P(1941).hex() +
+                             '8b442410c70006000000' 'c21000')     # GetStartInfo: campaign 0, version 0, June 1941
+FTL_VT = obj(4)
+
+
+def _ftl(towers, fitted, nothing_bought=1, patrol=0):
+    """FillTypeList on obj(0) (m_list +0x62c obj(3), vtable FTL_VT: AddItemID slot 38, SetSelection slot 43;
+    m_bNothingBought +0x658); the career (t7cases_fixb's _game, CGameInfo obj(0x30)): m_coningTower +0x1d9e64 =
+    fitted, m_curPatrol +0x1d9b00, the 13 tower types +0x1fec2c (0xdc each: idx, year, month 1, one boat
+    VIIB (0, 0)) from towers [(idx, year)]; g_subAmmoCfg[0]'s year rows: type 100 + row (part 1's table)."""
+    t = bytearray(13 * 0xdc)
+    for i in range(13):
+        t[i * 0xdc + 4:i * 0xdc + 8] = P(3000)
+    for i, (idx, year) in enumerate(towers):
+        t[i * 0xdc:i * 0xdc + 0x18] = P(idx) + P(year) + P(1) + P(1) + P(0) + P(0)
+    ov, data = _game({0x1d9e64: P(fitted), 0x1d9b00: P(patrol), 0x1fec2c: bytes(t), 0x1fea08: bytes(0x40)})
+    ov.update({obj(0) + 0x62c: P(obj(3)), obj(0) + 0x658: bytes([nothing_bought]), obj(3): P(FTL_VT)})
+    ov.update(fake_vtable(FTL_VT, 48))
+    return regs(ecx=obj(0)), [0] * 12, ov, {P1.FINDROOMCFG: 0}, data + [P1._ammocfg()]
+
+
+def _ftl_setup(pair):
+    import emucheck
+    name_func(pair, 0x00457f90, P1.GETSTARTINFO)
+    name_func(pair, 0x00458280, P1.FINDROOMCFG)
+    emucheck.INTRINSICS[P1.GETSTARTINFO] = FTL_GSI_CODE
+    emucheck.SILENT.add(P1.GETSTARTINFO)
+
+
+FTL_SETS = [([(100, 1939), (101, 1940), (102, 1941)], 100), ([(100, 1939), (101, 1940)], 101),
+            ([(100, 1939), (101, 1940)], 101, 0), ([(100, 1939), (101, 1940)], 100, 1, 2), ([(103, 1941)], 103)]
+
+
+def _ftl_sel(r):
+    return [c['args'][0] for c in r['calls'] if slot(FTL_VT, 43) in c['callee']]
+
+
+def _ftl_on(pair, f):
+    _ftl_setup(pair)
+    out = []
+    for towers, fitted, want, what in (
+            ([(100, 1939), (101, 1940), (102, 1941)], 100, [0],
+             'a new career with the 1939 tower 100 fitted: only its line 0 highlighted (1.4b also each tower that is '
+             'its own year\'s default)'),
+            ([(100, 1939), (101, 1940)], 101, [1], 'tower 101 fitted: line 1 only')):
+        ro, r = run2(pair, f, _ftl(towers, fitted), ('TowerListHighlight',))
+        out.append(('%s (SetSelection %s; 1.4b %s)' % (what, _ftl_sel(r), _ftl_sel(ro)), returned(r) and _ftl_sel(r) == want))
+    return out
+
+
+bcase('CPageUboat::FillTypeList', 'sh3exe', 0x00458370, FTL_SYM, 'void', 'TowerListHighlight', 'SH3B-27',
+      lambda pair: (_ftl_setup(pair), [_ftl(*s) for s in FTL_SETS])[1], _cleanup(_ftl_on, [P1.GETSTARTINFO]),
+      'at the start of a career the conning tower list highlights the fitted tower',
+      pops={FTL_VT + 0x800 + 16 * 38: 4, FTL_VT + 0x800 + 16 * 43: 4})
