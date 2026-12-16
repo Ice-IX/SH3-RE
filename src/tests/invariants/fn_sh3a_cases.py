@@ -281,6 +281,33 @@ MENU_TEXTS = [b'GO TO GAME\0', b'Torpedo waiting in queue for loading\0',
               b'\0', b'Moving in %s\0', b'Yes\0', b'CREW AWARDS\nU-BOAT ACES\0']
 
 
+def node_list(head, counts, base=40, nxt=4):
+    """fixed_k entries of a linked list per input: `head' points at obj(base), node i (obj(base + i)) links obj(base
+    + i + 1) at +nxt, the last one 0; counts[k] nodes for input k (0: head 0).  The nodes' other members stay
+    generated."""
+    out = [(head, [P(obj(base)) if n else P(0) for n in counts])]
+    for i in range(max(counts)):
+        out.append((obj(base + i) + nxt, [P(obj(base + i + 1)) if i + 1 < n else P(0) for n in counts]))
+    return out
+
+
+def map_tree(head, counts, values):
+    """fixed_k entries of a VC7.1 std::map<int, T *> per input (counts[k] elements): the head node at `head', the
+    elements after it (0x20 bytes each) as a right-leaning chain, element i the pair (i + 1, values + 0x40 i).
+    A node: _Left +0, _Parent +4, _Right +8, the pair +0xc, _Color +0x14, _Isnil +0x15 (_Inc 0x509710)."""
+    def node(i):
+        return head + 0x20 * (i + 1)
+
+    def nb(left, parent, right, key, val, isnil):
+        return struct.pack('<IIIIIBBH', left, parent, right, key, val, 1, isnil, 0)
+    out = [(head, [nb(node(0) if n else head, node(0) if n else head, node(n - 1) if n else head, 0, 0, 1)
+                   for n in counts])]
+    for i in range(max(counts)):
+        out.append((node(i), [nb(head, node(i - 1) if i else head, node(i + 1) if i + 1 < n else head, i + 1,
+                                 values + 0x40 * i, 0) for n in counts]))
+    return out
+
+
 def counted_yes(counter, pop=4):
     """x86 code of a callee that answers yes (al 1) while the dword at `counter' (an overlay, per input) is above
     0, counting it down: mov eax, [counter]; dec dword [counter]; test eax, eax; setg al; ret pop.  A loop over
@@ -341,7 +368,8 @@ CASES = [
     {'id': 'sh3!CContactsManager::Action', 'sym': '?Action@CContactsManager@@UAEXM@Z'},
     {'id': 'sh3!CContactsManager::FindNearest', 'sym': '?FindNearest@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMP6A_NH@Z@Z'},
     {'id': 'sh3!CContactsManager::FindNearestEx', 'sym': '?FindNearestEx@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMPAXP6A_NH@ZP6A_NPAU2@1@Z@Z'},
-    {'id': 'sh3!CContactsManager::UpdateContact', 'sym': '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z'},
+    # its virtual calls pop their own arguments (site_pops): without, inputs 6 and 7 ran into generated code
+    {'id': 'sh3!CContactsManager::UpdateContact', 'sym': '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z', 'site_pops': True},
     {'id': 'sh3!CCrewFigure::DrawRank', 'sym': '?DrawRank@CCrewFigure@@QAEXHH@Z'},
     {'id': 'sh3!CDial::GetValue', 'sym': '?GetValue@CDial@@QAEMPAH@Z'},
     {'id': 'sh3!CDial::Init', 'sym': '?Init@CDial@@QAEXPADPAMHMMMMIM@Z'},
@@ -642,8 +670,15 @@ CASES = [
     {'id': 'sh3!CMapGrid::DrawSubLabelsBlockRight2', 'sym': '?DrawSubLabelsBlockRight2@CMapGrid@@QAEXMMMH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::GetName', 'sym': '?GetName@CMapGrid@@QAEPADNN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapMark::Draw', 'sym': '?Draw@CMapMark@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
-    {'id': 'sh3!CMapRange::Draw', 'sym': '?Draw@CMapRange@@UAEXPAUsCamera@@MMPAM1M_N@Z', 'site_pops': True},     # (its virtual calls pop their arguments)
-    {'id': 'sh3!CMapRange::OnMove', 'sym': '?OnMove@CMapRange@@UAE_NNN@Z'},
+    {'id': 'sh3!CMapRange::Draw', 'sym': '?Draw@CMapRange@@UAEXPAUsCamera@@MMPAM1M_N@Z', 'site_pops': True,     # (its virtual calls pop their arguments)
+     # the tool's points (+0x24, linked by +4, appended by CMapTool::NewPoint 0x4ab5f0): ranges of two points each
+     # (the loop 0x4abbf8 .. 0x4abe80 steps two nodes), 1 .. 3 ranges or none; a generated list never ended
+     'gen': 'gen_chain', 'fixed_k': node_list(obj(0) + 0x24, [2, 4, 0, 2, 6, 2, 4, 2]), 'ecx': 'k:%d' % obj(0)},
+    {'id': 'sh3!CMapRange::OnMove', 'sym': '?OnMove@CMapRange@@UAE_NNN@Z',
+     # (as Draw: 1 .. 3 ranges or none; the point moved (+0x2c) one of them, the first or the second of the first
+     # range, or none)
+     'gen': 'gen_chain', 'ecx': 'k:%d' % obj(0), 'fixed_k': node_list(obj(0) + 0x24, [2, 4, 0, 2, 6, 2, 4, 2]) +
+     [(obj(0) + 0x2c, [P(obj(40)), P(obj(41)), P(0), P(obj(40)), P(obj(43)), P(0), P(obj(41)), P(obj(40))])]},
     {'id': 'sh3!CMapRuler::Draw', 'sym': '?Draw@CMapRuler@@UAEXPAUsCamera@@MMPAM1M_N@Z',
      # as CMapAngle::Draw, with four points (two rulers; the first pair 4 apart or far, the second far)
      'gen': 'gen_chain', 'args': 'p,f:-200:200,f:-200:200,p,p,f:1:10,i:0:1',
@@ -675,7 +710,11 @@ CASES = [
                     % (P(obj(2)).hex(), P(obj(2) + 4).hex()) for sl in (16, 17)},
      'fixed': [(obj(2), struct.pack('<ff', 0.25, 100.0))]},
     {'id': 'sh3!CMapView::DrawMarker', 'sym': '?DrawMarker@CMapView@@QAE_NPAUsCamera@@MMPAM_N@Z'},
-    {'id': 'sh3!CMapView::DrawRuler', 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z'},
+    {'id': 'sh3!CMapView::DrawRuler', 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z', 'gen': 'gen_chain',
+     # the divisions: 5, as its only caller passes (0x4a9162), and the edges -1, 0, 1, 6; the step (metres a
+     # division: the zoom table's entry x the scale, 0x4a9099) 100 .. 5000, on both sides of the km labels' 1000
+     # (0x4a5fe2); a generated count wrote ~1e9 labels
+     'arg_values': {1: [500, 1000, 2000, 100, 5000, 1000, 250, 1001], 2: [5, 5, 5, 0, 5, -1, 1, 6]}},
     {'id': 'sh3!CMapView::DrawScale', 'sym': '?DrawScale@CMapView@@QAEXPAUsCamera@@J@Z'},
     {'id': 'sh3!CMapView::DrawSensorArcs', 'sym': '?DrawSensorArcs@CMapView@@QAEXPAUsCamera@@PAUsUnitContact@@MM@Z',
      # contact (obj(10)): sensors shown, kind 1 / 2, display info == info or not; its unit's controller (obj(12),
@@ -711,12 +750,40 @@ CASES = [
     {'id': 'sh3!CMapView::SetZoom', 'sym': '?SetZoom@CMapView@@UAEX_N@Z',
      # (its virtual ScreenToMap 12, Zoom 23 and Center 10 on a fake vtable; a random one faulted on both sides)
      'gen': 'gen_chain', 'vtable': 1, 'vpops': {12: 8, 23: 12, 10: 24}},
-    {'id': 'sh3!CMapView::UpdateLayers', 'sym': '?UpdateLayers@CMapView@@QAEXMMMM@Z'},
-    {'id': 'sh3!CMapWaypoint::AddPattern', 'sym': '?AddPattern@CMapWaypoint@@QAEXHMM@Z'},
+    {'id': 'sh3!CMapView::UpdateLayers', 'sym': '?UpdateLayers@CMapView@@QAEXMMMM@Z', 'gen': 'gen_chain', 'site_pops': True,
+     # g_pGame -> m_sim (+0xd8): its CLocations (+0x79c) map of 209 locations (Data/Terrain/Locations.cfg's
+     # sections, CLocations::Load) or 0, 1, 2, 5, 30, walked by the map iterator's _Inc (0x509710, run for real: a
+     # stub never moves it, the loop 0x4a92a4 .. 0x4a9702); the mission (+0x7e4) with 0 .. 200 units (+0x27b4, the
+     # loop 0x4a97a0 .. 0x4a99fb).  A generated map and count never ended.  The layer (+0xc8) starts with no old
+     # objects (+0x18: the loop 0x4a9a09 deletes them, each unlinking itself in its destructor, which a stub does
+     # not: a generated list never ends); its virtual calls pop their arguments (site_pops).  The zoom index
+     # (+0x68) 0 .. 3 below both layers' limits (+0x80, +0x88: 4), so that both loops run
+     'ecx': 'k:%d' % obj(0), 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'chain': [('this', (0x68,), [0, 1, 2, 3, 0, 2, 1, 3])],
+     'fixed': [(obj(0) + 0xc8, P(obj(12))), (obj(12) + 0x18, P(0)), (obj(0) + 0x80, P(4)), (obj(0) + 0x88, P(4)),
+               (obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x79c, P(obj(7))), (obj(7) + 0x24, P(obj(50))),
+               (obj(6) + 0x7e4, P(obj(8))), (obj(8) + 0x27b0, P(obj(9)))],
+     'fixed_k': map_tree(obj(50), [209, 0, 1, 2, 209, 5, 30, 209], obj(52)) +
+     [(obj(8) + 0x27b4, [P(n) for n in (3, 0, 1, 50, 10, 0, 200, 20)])],
+     'follow': [(0x509710, '?_Inc@const_iterator@?$_Tree@V?$_Tmap_traits@HPAUCLocation@@U?$less@H@std@@V?$allocator@U?$pair@$$CBHPAUCLocation@@@std@@@3@$00@std@@@std@@QAEXXZ')]},
+    {'id': 'sh3!CMapWaypoint::AddPattern', 'sym': '?AddPattern@CMapWaypoint@@QAEXHMM@Z', 'gen': 'gen_chain',
+     # the search patterns (+0x4c, 0x20 each: the command key +4, the waypoints +0x10 / count +0x14) as the
+     # constructor 0x4ace80 reads data/Menu/Patterns/Patterns.cfg: PatternsNb 3 (+0x48), keys
+     # Search_pattern_1..3 (0xb5 .. 0xb7), 8 / 5 / 10 waypoints (Pattern1..3.mis); edges: 0, 1 and 4 patterns (a
+     # fourth, 0xb8, of 3 waypoints), a key not in the list.  A generated count searched ~1e9 entries (0x4acd14).
+     # The course's points so far (+0x24, linked by +4, walked to the last 0x4acd63): 0 .. 8 (a generated list
+     # never ended)
+     'ecx': 'k:%d' % obj(0), 'arg_values': {0: [0xb5, 0xb6, 0xb7, 0xb5, 0xb8, 0xb6, 0xb7, 0xb8]},
+     'fixed_k': node_list(obj(0) + 0x24, [2, 0, 1, 5, 3, 2, 0, 8]),
+     'chain': [('this', (0x48,), [3, 3, 3, 3, 3, 0, 1, 4])],
+     'fixed': [(obj(0) + 0x4c, P(obj(20))),
+               (obj(20), b''.join(struct.pack('<IIIIIIII', 0, 0xb5 + i, 0, 0, obj(21) + 0x400 * i, n, 0, 0)
+                                  for i, n in enumerate((8, 5, 10, 3))))]},
     {'id': 'sh3!CMapWaypoint::Draw', 'sym': '?Draw@CMapWaypoint@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
     {'id': 'sh3!CMenu::Update', 'sym': '?Update@CMenu@@QAEXXZ'},
     {'id': 'sh3!CMenuAnimScroll::Action', 'sym': '?Action@CMenuAnimScroll@@UAEXM@Z', 'site_pops': True},
-    {'id': 'sh3!CMenuAnimScroll::Draw', 'sym': '?Draw@CMenuAnimScroll@@UAEXPAX@Z'},
+    # its virtual calls pop their own arguments (site_pops): without, the stack went astray and ran into generated code
+    {'id': 'sh3!CMenuAnimScroll::Draw', 'sym': '?Draw@CMenuAnimScroll@@UAEXPAX@Z', 'site_pops': True},
     {'id': 'sh3!CMenuInput::IsMouseOver', 'sym': '?IsMouseOver@CMenuInput@@QAE_NPAVMenuItem@@@Z'},
     {'id': 'sh3!CMenuInput::Update', 'sym': '?Update@CMenuInput@@QAEXM@Z'},
     {'id': 'sh3!CMenuMovie::Draw', 'sym': '?Draw@CMenuMovie@@UAEXPAX@Z', 'site_pops': True},
@@ -759,7 +826,8 @@ CASES = [
     {'id': 'sh3!CMisUnitsConfig::UpdateRadioReports', 'sym': '?UpdateRadioReports@CMisUnitsConfig@@QAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CMissionGenerator::AddEscorts', 'sym': '?AddEscorts@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
     {'id': 'sh3!CMissionGenerator::AddPlayerSubs', 'sym': '?AddPlayerSubs@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
-    {'id': 'sh3!CMissionGenerator::Generate', 'sym': '?Generate@CMissionGenerator@@QAE_NPBD@Z'},
+    # the delete through its vtable (0x4becfb) pops its argument (site_pops): without, 7 inputs ran into generated code
+    {'id': 'sh3!CMissionGenerator::Generate', 'sym': '?Generate@CMissionGenerator@@QAE_NPBD@Z', 'site_pops': True},
     {'id': 'sh3!CMissionGenerator::GetStartTime', 'sym': '?GetStartTime@CMissionGenerator@@QAEXPAH0@Z'},
     {'id': 'sh3!CMissionGenerator::IsInsideZone', 'sym': '?IsInsideZone@CMissionGenerator@@QAE_NVCEarthCoords@@V?$TVector@PAVCEarthCoords@@@@V?$TVector@PAVCAirGroup@@@@@Z'},
     {'id': 'sh3!CMissionGenerator::IsNearShallows', 'sym': '?IsNearShallows@CMissionGenerator@@QAE_NVCEarthCoords@@@Z'},
@@ -1077,6 +1145,7 @@ CASES = [
     {'id': 'sh3!CPageMuseum::ShowUnit', 'sym': '?ShowUnit@CPageMuseum@@QAEXXZ'},
     {'id': 'sh3!CPageMuseum::UpdateCursor', 'sym': '?UpdateCursor@CPageMuseum@@QAEXXZ'},
     {'id': 'sh3!CPageNavalAcademy::Message', 'sym': '?Message@CPageNavalAcademy@@UAEHHII@Z'},
-    {'id': 'sh3!CPageNavigationMap::UpdateTips', 'sym': '?UpdateTips@CPageNavigationMap@@QAE_NMMM@Z'},
+    # its virtual calls pop their own arguments (site_pops): without, inputs 1 and 3 ran into generated code
+    {'id': 'sh3!CPageNavigationMap::UpdateTips', 'sym': '?UpdateTips@CPageNavigationMap@@QAE_NMMM@Z', 'site_pops': True},
     {'id': 'sh3!CPageNetSync::Action', 'sym': '?Action@CPageNetSync@@UAEXM@Z'},
 ]
