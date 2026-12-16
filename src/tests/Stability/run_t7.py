@@ -16,6 +16,7 @@ run_diff's job (src/tests/diff).  run_all.py runs this runner as a "both" row (o
 Exit status 0 = every case passed.
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -132,12 +133,22 @@ def run_case(pair, c):
     return res
 
 
+# Worker processes by default.  1 here: run_t7_fixb's cases carry state from case to case (a contiguous split
+# changes 899 of its emulated inputs, not its verdicts); run_t7_fixa restores emucheck's state after every case and
+# sets 3.
+JOBS = 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--img', help='build_all_dlls.py OUT of our VC7.1 DLLs')
     ap.add_argument('--exe', help='our VC7.1 sh3.exe (build_exe.py)')
     ap.add_argument('--only', help='comma list of case names (prefixes)')
     ap.add_argument('--vs2022', action='store_true')
+    ap.add_argument('--jobs', type=int, default=JOBS,
+                    help='worker processes, each a contiguous part of the cases in order (default JOBS: 1; only '
+                         'for case lists whose cases do not depend on the cases before them)')
+    ap.add_argument('--chunk', help=argparse.SUPPRESS)     # K/N: a worker, the K-th of N parts
     a = ap.parse_args(argv)
     if a.vs2022:
         log('run_t7 --vs2022: the emulator differential compares the VC7.1 build with the original; nothing to run '
@@ -149,7 +160,13 @@ def main(argv=None):
         cases = [c for c in cases if any(c['name'].startswith(k) for k in keys)]
     t0 = time.time()
     img_dir, exe_path = build({c['image'] for c in cases}, a.img, a.exe)
-    log('images: %s, sh3.exe: %s (%.0f s)' % (img_dir, exe_path, time.time() - t0))
+    if a.chunk:
+        k, n = (int(x) for x in a.chunk.split('/'))
+        cases = cases[len(cases) * k // n:len(cases) * (k + 1) // n]
+    else:
+        log('images: %s, sh3.exe: %s (%.0f s)' % (img_dir, exe_path, time.time() - t0))
+        if a.jobs > 1 and len(cases) > 1:
+            return parallel(a, argv, img_dir, exe_path, cases, t0)
     pairs, failed, checks = {}, 0, 0
     for c in cases:
         if c['image'] not in pairs:
@@ -175,6 +192,61 @@ def main(argv=None):
                     log('       ' + detail.replace('\n', '\n       '))
     for p in pairs.values():
         p.close()
+    if a.chunk:
+        # (the worker's counts, and its stack-check count for the parent's one exit line)
+        log('T7CHUNK ' + json.dumps({'checks': checks, 'failed': failed, 'astray': [
+            emucheck.ASTRAY['inputs'], emucheck.ASTRAY['fixed'], sorted(emucheck.ASTRAY['functions'])]}))
+        import atexit
+        atexit.unregister(emucheck._report_astray)      # (the parent reports the stack check, for all workers)
+        return 1 if failed else 0
+    log('run_t7: %d cases, %d checks, %d failed (%.0f s)' % (len(cases), checks, failed, time.time() - t0))
+    return 1 if failed else 0
+
+
+def parallel(a, argv, img_dir, exe_path, cases, t0):
+    """The cases in a.jobs worker processes (this script again with --chunk K/N: a contiguous part each, in order),
+    their output printed in the cases' order: the same lines as one process gives, the same counts.  (Each worker
+    sets up its own images' pairs; every case is run as in one process: run_case after the cases before it in its
+    part.)"""
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    n = min(a.jobs, len(cases))
+    base = [sys.executable, os.path.abspath(sys.argv[0])]
+    if img_dir is not None:
+        base += ['--img', img_dir]
+    if exe_path is not None:
+        base += ['--exe', exe_path]
+    if a.only:
+        base += ['--only', a.only]
+
+    def work(k):
+        return subprocess.run(base + ['--chunk', '%d/%d' % (k, n)], capture_output=True, text=True,
+                              errors='replace')
+    checks = failed = 0
+    with ThreadPoolExecutor(max_workers=n) as ex:
+        for r in ex.map(work, range(n)):
+            done = None
+            for line in r.stdout.splitlines():
+                if line.startswith('T7CHUNK '):
+                    done = json.loads(line[8:])
+                else:
+                    log(line)
+            if r.stderr:
+                sys.stderr.write(r.stderr)
+            if done is None:
+                log('worker %s failed (exit status %d)' % (r.args[-1], r.returncode))
+                failed += 1
+                continue
+            checks += done['checks']
+            failed += done['failed']
+            ins, fixed, funcs = done['astray']
+            if ins:
+                if not emucheck.ASTRAY['inputs']:
+                    import atexit
+                    atexit.register(emucheck._report_astray)
+                emucheck.ASTRAY['inputs'] += ins
+                emucheck.ASTRAY['fixed'] += fixed
+                emucheck.ASTRAY['functions'].update(tuple(f) for f in funcs)
     log('run_t7: %d cases, %d checks, %d failed (%.0f s)' % (len(cases), checks, failed, time.time() - t0))
     return 1 if failed else 0
 
