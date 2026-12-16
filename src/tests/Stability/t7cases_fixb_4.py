@@ -975,3 +975,78 @@ bcase('CPageUboat::BuyEquip', 'sh3exe', 0x0045e380, BE_SYM, 'void', 'SnorkelRefi
       'the snorkel purchase takes the snorkel item and the refit days of group 0, where it lives (1.4b: the third '
       'item and a read past the 7 groups)',
       follow=[(None, '?Get@?$TNodeList@UCUboatEquip@@@@QAEPAUCUboatEquip@@H@Z')])     # (inline in 1.4b)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPeriscopeView::DrawTargetMarker (FixScopeTargetPointer, A3-G2-14)
+DTM_SYM = '?DrawTargetMarker@CPeriscopeView@@QAEXPAX@Z'
+DTM_VIT = 'imp:Kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z'
+DTM_PTV = 'imp:Kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z'
+DTM_DRAW = '?DrawMarker@@YAXPAUsCamera@@MMMIH_N@Z'
+# VectorInverseTransform(v, m, t): v = the 3 floats at obj(12); ProjectToViewport(out, v): out = obj(13)[0..1],
+# answers the byte at obj(13) + 8
+DTM_VIT_CODE = bytes.fromhex('8b442404' '8b0d') + P(obj(12)) + bytes.fromhex('8908' '8b0d') + P(obj(12) + 4) + \
+    bytes.fromhex('894804' '8b0d') + P(obj(12) + 8) + bytes.fromhex('894808' 'c3')
+DTM_PTV_CODE = bytes.fromhex('8b442404' '8b0d') + P(obj(13)) + bytes.fromhex('8908' '8b0d') + P(obj(13) + 4) + \
+    bytes.fromhex('894804' '0fb605') + P(obj(13) + 8) + bytes.fromhex('c20800')
+
+
+DTM_MOD = ('?Mod_ViewEnterLayout@@YAXPAX@Z', '?Mod_UiResume@@YAXPAX@Z')
+
+
+def _dtm(v, out, ok, angle=20.0):
+    """DrawTargetMarker(cam obj(10)) on the view obj(0) (viewport centre m_cx +4 = 500, half width m_hw +8 = 300,
+    m_cy +0xc 300, m_hh +0x10 200: the viewport 200 .. 800 of the screen); g_pSubWeapon obj(1) -> TDC obj(2) (fire
+    angle +0x9c); the source contact obj(4) (m_pSubObj +0xf8 obj(5) -> +0x2c obj(6) -> +0x28 obj(7)); the camera
+    manager g_pGame obj(3) +0xe4 obj(8) (vtable obj(9), Query slot 3 a stub); the contact in camera space v, its
+    projection out (relative to the viewport) and whether it projects (ok)."""
+    ov = {obj(0) + 4: struct.pack('<4f', 500, 300, 300, 200), obj(1): P(obj(2)), obj(2) + 0x9c: struct.pack('<f', angle),
+          obj(4) + 0xf8: P(obj(5)), obj(5) + 0x2c: P(obj(6)), obj(6) + 0x28: P(obj(7)), obj(3) + 0xe4: P(obj(8)),
+          obj(8): P(obj(9)), obj(12): struct.pack('<3f', *v), obj(13): struct.pack('<2f', *out) + bytes([ok])}
+    ov.update(fake_vtable(obj(9), 8))
+    return regs(ecx=obj(0)), [obj(10)] + [0] * 11, ov, {}, [
+        SUBWEAPON + (P(obj(1)),), G_PGAME + (P(obj(3)),), PV_GLOBALS[0] + (P(obj(4)),), PV_GLOBALS[1] + (b'\0',)]
+
+
+def _dtm_setup(pair):
+    import emucheck
+    name_globals(pair, PV_GLOBALS)
+    name_func(pair, 0x00446c50, DTM_DRAW)
+    name_func(pair, 0x004b0e70, '?Sign@@YAHM@Z')
+    emucheck.INTRINSICS[DTM_VIT] = DTM_VIT_CODE
+    emucheck.INTRINSICS[DTM_PTV] = DTM_PTV_CODE
+    emucheck.SILENT.update((DTM_VIT, DTM_PTV))
+    for k in DTM_MOD:       # (our build's mod hooks around the camera's layout: no-ops)
+        emucheck.INTRINSICS[k] = b'\xc3'
+        emucheck.SILENT.add(k)
+
+
+DTM_SETS = [((1, 2, 3), (300, 150), 1), ((1, 2, 3), (300, 250), 1), ((5, -3, 1), (0, 0), 0), ((-5, 3, 1), (0, 0), 0),
+            ((1, 1, 1), (100, 50), 1), ((1, 1, 1), (700, 50), 1), ((1, 1, 1), (900, 50), 1), ((1, 1, 1), (-50, 50), 1)]
+
+
+def _dtm_draw(r):
+    c = [c['args'] for c in r['calls'] if DTM_DRAW in c['callee']]
+    return (round(struct.unpack('<f', P(c[0][1]))[0], 1), c[0][5]) if c else None
+
+
+def _dtm_on(pair, f):
+    _dtm_setup(pair)
+    out = []
+    for inp, want, what in ((((5, -3, 1), (0, 0), 0), (801.0, 1), 'a contact behind the scope, to the right (camera x +5, '
+                              'y -3): the pointer at the right edge, pointing right (1.4b took the side from y)'),
+                             (((1, 1, 1), (100, 50), 1), (300.0, 3), 'a contact in view at 100 px of the viewport (which '
+                              'starts at x 200): the marker on it (1.4b compared with the absolute edge: a left pointer)'),
+                             (((1, 1, 1), (700, 50), 1), (801.0, 1), 'a contact past the right edge (700 of 600 px): the '
+                              'right pointer at the right edge + 1 (1.4b drew it in view at 900)'),
+                             (((1, 1, 1), (-50, 50), 1), (199.0, 0), 'past the left edge: the left pointer at the left '
+                              'edge - 1, as 1.4b')):
+        ro, r = run2(pair, f, _dtm(*inp), ('FixScopeTargetPointer',))
+        out.append(('%s ((x, dir) %s; 1.4b %s)' % (what, _dtm_draw(r), _dtm_draw(ro)), returned(r) and _dtm_draw(r) == want))
+    return out
+
+
+bcase('CPeriscopeView::DrawTargetMarker', 'sh3exe', 0x004b14c0, DTM_SYM, 'void', 'FixScopeTargetPointer', 'A3-G2-14',
+      lambda pair: (_dtm_setup(pair), [_dtm(*s) for s in DTM_SETS])[1], _cleanup(_dtm_on, [DTM_VIT, DTM_PTV] + list(DTM_MOD)),
+      'the periscope\'s target pointer takes the contact\'s side and the viewport edges correctly (also for a '
+      'viewport that does not start at x 0)',
+      pops={obj(9) + 0x800 + 16 * 3: 12}, follow=[(0x004b0e70, '?Sign@@YAHM@Z')])
