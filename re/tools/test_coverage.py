@@ -346,6 +346,10 @@ DIFF_TARGETS = {
                           ('SimData', '?UpdateRandomWaypoints@CWaypointList@@'),
                           ('SimData', '?RandomizeWithDistance@CMapPos@@')],
     'diff/x_motion.py': [('SH3Sim', '?WaveHeight@_SimMan@@')],
+    # (run_t7's off = 1.4b checks are emucheck differentials of these against 1.4b)
+    'Stability/run_t7.py': [('CameraBehavior', '?Reset@CAxisRotation@@'), ('CameraBehavior', '?Action@CMechShocksPendulum@@')],
+    # (inlined by 1.4b into the function a run_fn_dll case compares; ours is run for real (follow) there)
+    'invariants/run_fn_dll.py (followed)': [('EnvSim', '?FloatGetHeight@@'), ('Kernel', '_ActionComposeOriginal')],
     'diff/x_sensors.py': [('sh3', '?Action@CSensorsCtl@@'), ('sh3', '?UpdateSensorStates@CSensorsCtl@@'),
                           ('sh3', '?UpdateSensors@CSensorsCtl@@'), ('sh3', '?Detect@CSensorsCtl@@'),
                           ('SH3Sim', '?Detect@cmdr_AIFight@@')],
@@ -439,6 +443,29 @@ def differential_sources():
     for path in sorted(glob.glob(os.path.join(TESTS, 'invariants', 'run_fn_*.py'))):
         for p in _emu_spec_targets(path):
             out.append(('invariants/' + os.path.basename(path), 'sh3', p))
+    out += _fn_dll_sources()
+    return out
+
+
+def _fn_dll_sources():
+    """invariants/run_fn_dll.py: its emulator differentials against 1.4b (the D cases with an original address and
+    the SIMPLE list of fn_dll_cases.py; its A cases check functions of ours against a spec and are not listed)"""
+    path = os.path.join(TESTS, 'invariants', 'fn_dll_cases.py')
+    if not os.path.exists(path):
+        return []
+    text = open(path, encoding='utf-8').read()
+    out = []
+    consts = dict(re.findall(r"^([A-Z_0-9]+) = '([^']+)'", text, re.M))
+    for fid, image, sym in re.findall(r"^\s+[DM]\('([^'#]+)', '(\w+)', 0x[0-9a-fA-F]+,\s*('[^']+'|[A-Z_0-9]+)", text, re.M):
+        sym = sym.strip("'") if sym.startswith("'") else consts.get(sym)
+        if sym:
+            out.append(('invariants/run_fn_dll.py ' + fid, image, sym))
+    q = "'" * 3
+    if 'SIMPLE = ' + q in text:
+        for line in text.split('SIMPLE = ' + q, 1)[1].split(q, 1)[0].strip().splitlines():
+            f = line.split()
+            if len(f) == 4:
+                out.append(('invariants/run_fn_dll.py ' + f[0], f[1], f[3]))
     return out
 
 
