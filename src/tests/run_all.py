@@ -45,6 +45,7 @@ SUITES = [
     ('invariants/EnvSim', r'invariants\run_env_inv.py', [], 'tc'),
     ('invariants/coverage', r'invariants\run_coverage.py', [], 'both'),
     ('invariants/fields', r'invariants\run_fields.py', [], 'both'),
+    ('invariants/fn_sh3a', r'invariants\run_fn_sh3a.py', [], 'both'),     # sh3.exe float functions vs the emulated 1.4b
     ('invariants/fn_sh3b', r'invariants\run_fn_sh3b.py', [], 'both'),   # sh3.exe functions vs the emulated 1.4b (T3 slice sh3b)
     ('invariants/fn_sim', r'invariants\run_fn_sim.py', [], 'both'),
     ('invariants/fn_dll', r'invariants\run_fn_dll.py', [], 'tc'),
