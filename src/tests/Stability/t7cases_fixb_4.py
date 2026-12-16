@@ -3460,3 +3460,67 @@ def _oc_on(pair, f):
 bcase('CPageLayout::OpenCrewMenu', 'sh3exe', 0x0047db50, OC_SYM, 'bool', 'AutoEngageDefault', 'GA-01',
       lambda pair: (_oc_setup(pair), [_ocm(), _ocm(0)])[1], _cleanup(_oc_on, [OC_EV]),
       'the "always" crew order of a contact\'s category is given with that contact as the target')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTypeList::Fill (MissionBoatPreselect, UI-39)
+SF_SYM = '?Fill@CSubTypeList@@QAEXPAVCSubTypeListCtl@@PAVCMission@@@Z'
+SF_SEL = slot(obj(2), 43)       # CSubTypeListCtl::SetSelection
+# sprintf (cdecl) with %s and %d only, for real
+SF_SPRINTF = bytes.fromhex('565753' '8B7C2410' '8B742414' '8D5C2418' 'AC' '3C25' '7535' 'AC' '3C73' '750F' '8B13' '83C304'
+                           '8A02' '84C0' '74EB' 'AA' '42' 'EBF6' '8B03' '83C304' '33C9' '33D2' '6A0A' 'F73424' '83C404'
+                           '80C230' '52' '41' '85C0' '75ED' '58' 'AA' '49' '75FB' 'EBC6' 'AA' '84C0' '75C1' '5B5F5E' '33C0' 'C3')
+SF_STRCMP = bytes.fromhex('5657' '8B74240C' '8B7C2410' '8A06' '3A07' '750D' '84C0' '7404' '4647' 'EBF2' '33C0' '5F5E' 'C3'
+                          '1BC0' '83C801' '5F5E' 'C3')      # (_stricmp: the names are of one case)
+SF_KEYS = {'imp:%s!%s' % (d, n): code for d in ('msvcr71.dll', 'MSVCR71.dll')
+           for n, code in (('sprintf', SF_SPRINTF), ('_stricmp', SF_STRCMP), ('strncmp', BV_STRNCMP),
+                           ('strlen', CRT_CODE['strlen']), ('??2@YAPAXI@Z', P3.KRN_MALLOC))}
+
+
+SF_FPU = ['?FindPlayerUnit@CMission@@QAEPAVCUnit@@XZ'] + ['imp:%s!?FindPlayerUnit@CMission@@QAEPAVCUnit@@XZ' % d
+                                                       for d in ('simdata.dll', 'SimData.dll', 'SIMDATA.dll')]
+
+
+def _sfill(cls=b'SSTypeVIIC'):
+    """CSubTypeList::Fill(list obj(1) (vtable obj(2): AddString 39, Clear 41, SetSelection 43), mission obj(3)) on the
+    empty list obj(0): the mission's start year 1945 (+0x2790), its player unit (FindPlayerUnit) obj(4) of class `cls'
+    (+0x54) named "U" (+0x58); every boat type's first year (g_subAmmoCfg[j].m_year[0]) 1945: one entry per type;
+    new a bump allocator (obj(31) on)."""
+    cfg = bytearray(12 * 0xa5c)
+    for j in range(12):
+        cfg[j * 0xa5c + 0x84:j * 0xa5c + 0x88] = P(1945)
+    ov = {obj(0): bytes(0x10), obj(1): P(obj(2)), obj(3) + 0x2790: P(1945), obj(4) + 0x54: P(obj(5)) + P(obj(6)),
+          obj(5): cls + b'\0', obj(6): b'U\0', P3.KRN_HEAP: P(obj(31))}
+    ov.update(fake_vtable(obj(2), 48))
+    return regs(ecx=obj(0)), [obj(1), obj(3)] + [0] * 10, ov, {k: obj(4) for k in SF_FPU}, \
+        [P1.AMMOCFG + (bytes(cfg),)]
+
+
+def _sf_setup(pair):
+    import emucheck
+    name_func(pair, 0x004d6724, '?FindPlayerUnit@CMission@@QAEPAVCUnit@@XZ')
+    name_func(pair, 0x004b7950, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z')
+    name_func(pair, 0x00529408, '??_7CSubTypeItem@@6B@')     # (the new items' vtable)
+    for k, code in SF_KEYS.items():
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+
+
+def _sf_sel(r):
+    return [c['args'][0] for c in P1.calls_to(r, SF_SEL)]
+
+
+def _sf_on(pair, f):
+    _sf_setup(pair)
+    out = []
+    for cls, want, what in ((b'SSTypeVIIC', [3], 'a mission with a VIIC: the VIIC line is selected'),
+                            (b'SSTypeVIIC/42', [5], 'a VIIC/42: its line'), (b'SSTypeIIA', [0], 'an IIA: its line')):
+        ro, r = run2(pair, f, _sfill(cls), ('MissionBoatPreselect',))
+        out.append(('%s (SetSelection %s; 1.4b %s)' % (what, _sf_sel(r), _sf_sel(ro)), returned(r) and _sf_sel(r)[-1:] == want))
+    return out
+
+
+bcase('CSubTypeList::Fill', 'sh3exe', 0x004a9d50, SF_SYM, 'void', 'MissionBoatPreselect', 'UI-39',
+      lambda pair: (_sf_setup(pair), [_sfill(), _sfill(b'SSTypeIXD2'), _sfill(b'SSTypeXXI')])[1],
+      P1.then(_cleanup(_sf_on, list(SF_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(SF_KEYS)),
+      'the mission\'s boat type is the line selected in the boat list',
+      pops={obj(2) + 0x800 + 16 * 39: 4, obj(2) + 0x800 + 16 * 41: 0, obj(2) + 0x800 + 16 * 43: 4})
