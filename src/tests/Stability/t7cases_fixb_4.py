@@ -1459,3 +1459,49 @@ bcase('CGunCrewTask::DeckGunAim', 'sh3exe', 0x004c2fb0, DGA_SYM, 'void', 'FixGun
       'the deck gun crew\'s "fire at will" picks only contacts of the side it fights',
       follow=[(None, DGA_ENEMY)],
       partial='DeckGunAim (the accept filter run for real); AAGunAim\'s filters (the same side test) not run')
+
+
+# --------------------------------------------------------------------------- sh3sound: SdDetect::Action (FixSonarPingRanking, GE-08)
+SD_SYM = '?Action@SdDetect@@UAEXM@Z'
+SD_GLOBALS = [(0x1000f9b0, '?g_pDetectList@@3PAUsAutoList@@A'), (0x1000f964, '?g_nAmbientEnv@@3HA')]
+
+
+def _sdd(others, active=1, dist=500.0):
+    """Action(0.1) on the initialised SdDetect obj(0) (target +0x2c, m_bInit +0x40, m_pSonar +0x48 obj(5), m_pPlatform
+    +0x4c obj(2), m_fTimer +0x50 50, the escort's own values +0x54..+0x64); the platform: its target point +0xfc
+    obj(4) (the player's unit obj(8) -> parent the player obj(7) = m_pGame +0x48 obj(6) +0x7f8; range +0xa0 = dist,
+    speed +0x70 3, flags +0x14: active (bit 3)), m_pArmament +0xd8 obj(3) (sonar [3] +0x18 = obj(5), range +0xb4
+    3000 m); g_pDetectList: this, then the other SdDetects obj(10 + k) (others: [(m_bInit, m_nCount, active,
+    dist)])."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: b'\x01' + bytes(7) + P(obj(5)) + P(obj(2)) + P(f32_(50.0)),
+          obj(2) + 0x48: P(obj(6)), obj(2) + 0xd8: P(obj(3)), obj(2) + 0xfc: P(obj(4)), obj(3) + 0x18: P(obj(5)),
+          obj(5) + 0xb4: P(f32_(3000.0)), obj(6) + 0x7f8: P(obj(7)), obj(8) + 0x2c: P(obj(7)),
+          obj(4) + 0x14: P(8 if active else 0), obj(4) + 0x4c: P(obj(8)), obj(4) + 0x70: P(f32_(3.0)),
+          obj(4) + 0xa0: P(f32_(dist)), obj(20): P(0) + P(obj(21) if others else 0) + bytes(4) + P(obj(0))}
+    for k, (init, cnt, act, d) in enumerate(others):
+        ov[obj(21 + k)] = P(0) + P(obj(22 + k) if k + 1 < len(others) else 0) + bytes(4) + P(obj(10 + k))
+        ov[obj(10 + k) + 0x40] = bytes([init]) + bytes(0x17) + P(f32_(d)) + P(f32_(3.0)) + bytes([act, 0, 0, 0]) + \
+            struct.pack('<i', cnt)
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {}, [SD_GLOBALS[0] + (P(obj(20)),), SD_GLOBALS[1] + (P(0),)]
+
+
+SD_SETS = [[], [(1, -1, 1, 100.0), (1, -1, 1, 200.0)], [(1, 0, 1, 100.0)], [(0, 3, 1, 100.0), (1, 2, 0, 50.0)],
+           [(1, 0, 1, 900.0), (1, 1, 1, 100.0), (1, -1, 1, 50.0)]]
+
+
+def _sdd_on(pair, f):
+    name_globals(pair, SD_GLOBALS)
+    out = []
+    for others, want, what in (([(1, -1, 1, 100.0), (1, -1, 1, 200.0)], 0, 'two nearer escorts that stopped tracking the '
+                                 'player (m_nCount -1): not ranked, this pinger is heard (count 0; 1.4b 2: silent)'),
+                                ([(1, 0, 1, 100.0), (1, 1, 1, 200.0)], 2, 'two nearer tracking escorts: ranked, as 1.4b'),
+                                ([(0, 0, 1, 100.0)], 0, 'a nearer one not set up yet (m_bInit 0): not ranked')):
+        ro, r = run2(pair, f, _sdd(others), ('FixSonarPingRanking',))
+        got = wint(r, obj(0) + 0x64)
+        out.append(('%s (count %s; 1.4b %s)' % (what, got, wint(ro, obj(0) + 0x64)), returned(r) and got == want))
+    return out
+
+
+bcase('SdDetect::Action', 'sh3sound', 0x100031c0, SD_SYM, 'void', 'FixSonarPingRanking', 'GE-08',
+      lambda pair: (name_globals(pair, SD_GLOBALS), [_sdd(o) for o in SD_SETS])[1], _sdd_on,
+      'only escorts that are tracking the player this frame compete for the one sonar ping heard')
