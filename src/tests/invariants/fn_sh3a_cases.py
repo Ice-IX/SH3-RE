@@ -646,7 +646,23 @@ CASES = [
     {'id': 'sh3!CNavMapView::CNavMapView', 'sym': '??0CNavMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CNavMapView::DrawUnits', 'sym': '?DrawUnits@CNavMapView@@QAEXPAUsCamera@@_N@Z'},
     {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z'},
-    {'id': 'sh3!CNetClassModel::Fill', 'sym': '?Fill@CNetClassModel@@QAEXXZ'},
+    {'id': 'sh3!CNetClassModel::Fill', 'sym': '?Fill@CNetClassModel@@QAEXXZ',
+     # the session state through fake objects (GetRuntimeClass -> obj(13), slot 5 -> obj(14), slot 3 -> obj(15),
+     # slot 15 -> obj(16), FindPlayer slot 13 -> 1: every player present) and the mission state as for
+     # CNetResultsModel::Fill: player 0 with one destroyed unit, player 1 with two, the rest none
+     'gen': 'gen_chain',
+     'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7ec, P(obj(7))),
+               (obj(7) + 0x2818, b''.join(P(obj(8) if i == 0 else obj(9) if i == 1 else 0) + b'\0' * 28
+                                          for i in range(32))),
+               (obj(8) + 4, P(0)), (obj(9) + 4, P(obj(10))), (obj(10) + 4, P(0))],
+     'vobjects': [(13, {5: 12}), (14, {3: 12}), (15, {15: 0}), (16, {13: 8})],
+     'code_pops': {**vpops(13, {5: 12}), **vpops(14, {3: 12}), **vpops(15, {15: 0}), **vpops(16, {13: 8})},
+     'rets': {'imp:kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z': obj(13),
+              'indirect:0x%08x' % (obj(13) + 0x800 + 16 * 5): obj(14),
+              'indirect:0x%08x' % (obj(14) + 0x800 + 16 * 3): obj(15),
+              'indirect:0x%08x' % (obj(15) + 0x800 + 16 * 15): obj(16),
+              'indirect:0x%08x' % (obj(16) + 0x800 + 16 * 13): 1}},
     {'id': 'sh3!CNetItem::Place', 'sym': '?Place@CNetItem@@QAEXPAUsObject@@0HH@Z'},
     {'id': 'sh3!CNetResultsModel::Fill', 'sym': '?Fill@CNetResultsModel@@QAEXXZ',
      # the mission state (g_pGame +0xd8 +0x7ec, obj(7)) with players 0 and 1 only (their file names set, the rest
