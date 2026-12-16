@@ -1813,3 +1813,57 @@ bcase('CPageBarracks::Message (medals)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int', ['
       'longer marked open', sw_entry={'FixMedalHighlight': 'SH3A-57'},
       follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20},
       partial='the medal drop; FixWoundedBadge\'s ResetCrewState site not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::Message, promotion (FixPromotedOfficerPost, SH3A-56)
+BP_GLOBALS = [(0x0056f2f8, '?g_crewExperience@@3PAMA'), (0x005fcdfc, '?g_nOfficers@@3HA'),
+              (0x005fce00, '?g_nPettyOfficers@@3HA'), (0x005fd330, '?g_submarineCfg@@3PAUSSubmarineCfg@@A'), SLOTPOS]
+
+
+def _bprom(exp=1000.0, slot_x=1):
+    """CPageBarracks::Message(0xaaaa001d, the promotion button 0x67000640, 0) (_bmedal's page) with petty officer
+    slot 5 selected (m_nSelPetty +0x1340 5: g_crew[18], grade 5, NrComp 7, Prom set, experience exp); officer posts
+    0..3 taken (_bswap's post 3), post 4 free (MapRankIndex(4) = 2: g_crewSlotPos[0][2].x = slot_x); 3 officers of at most 10, 5
+    petty officers (at least 1); g_crewExperience[6] 100."""
+    r, a, ov, rets, data = _bmedal(0)
+    b = bytearray(ov[obj(0)])
+    b[0x133c:0x1348] = P(M) + P(5) + P(M)
+    for i in range(108):
+        b[0x2108 + 4 * i:0x210c + 4 * i] = P(obj(2))
+    ov[obj(0)] = bytes(b)
+    gi = next(i for i, d in enumerate(data) if d[0] == P1.GCREW[0])
+    crew = bytearray(data[gi][2])
+    for i in range(3):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(i)
+    rec = 18 * 0xe4
+    crew[rec + 0x38:rec + 0x3c] = P(7)
+    crew[rec + 0x40:rec + 0x4c] = P(1) + P(5) + P(5)
+    crew[rec + 0x60:rec + 0x64] = P(f32_(exp))
+    crew[rec + 0xd0] = 1
+    data[gi] = P1.GCREW + (bytes(crew),)
+    sp = bytearray(0x60)
+    sp[2 * 8:2 * 8 + 4] = P(slot_x)
+    cfg = bytearray(0x40)
+    cfg[4:8] = P(10)
+    cfg[0xc:0x10] = P(1)
+    data += [BP_GLOBALS[0] + (b''.join(P(f32_(v)) for v in (0, 10, 20, 30, 40, 50, 100, 200, 300)),),
+             BP_GLOBALS[1] + (P(3),), BP_GLOBALS[2] + (P(5),), BP_GLOBALS[3] + (bytes(cfg),),
+             SLOTPOS + (bytes(sp),)]
+    return r, [0xaaaa001d, 0x67000640, 0] + [0] * 9, ov, rets, data
+
+
+def _bp_on(pair, f):
+    _bm_setup(pair)
+    g = GCREW_OURS4[0] + 4 * 0xe4
+    go = P1.GCREW[0] + 4 * 0xe4
+    ro, r = run2(pair, f, _bprom(), ('FixPromotedOfficerPost',))
+    return [('petty officer (NrComp 7) promoted into the free officer post 4: tagged with the post\'s compartment '
+             'MapRankIndex(4) = 2 and no promotion mark (NrComp %s, Prom %s; 1.4b NrComp %s, Prom %s)'
+             % (wint(r, g + 0x38), r['writes'].get(g + 0xd0), wint(ro, go + 0x38), ro['writes'].get(go + 0xd0)),
+             returned(r) and wint(r, g + 0x38) == 2 and r['writes'].get(g + 0xd0) == 0)]
+
+
+bcase('CPageBarracks::Message (promotion)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int', 'FixPromotedOfficerPost', 'SH3A-56',
+      lambda pair: (_bm_setup(pair), name_globals(pair, BP_GLOBALS), [_bprom(), _bprom(50.0), _bprom(slot_x=0)])[2],
+      _bp_on, 'a petty officer promoted to officer gets the post\'s compartment tag and loses the promotion mark',
+      follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
