@@ -1505,3 +1505,39 @@ def _sdd_on(pair, f):
 bcase('SdDetect::Action', 'sh3sound', 0x100031c0, SD_SYM, 'void', 'FixSonarPingRanking', 'GE-08',
       lambda pair: (name_globals(pair, SD_GLOBALS), [_sdd(o) for o in SD_SETS])[1], _sdd_on,
       'only escorts that are tracking the player this frame compete for the one sonar ping heard')
+
+
+# --------------------------------------------------------------------------- sh3.exe: SoundCmd::ExecuteCmd (FixCrashDiveAlarm, A3-G2-21)
+SC_SYM = '?ExecuteCmd@SoundCmd@@QAEHHM@Z'
+SC_SELB = '?GetSelectionB@CSubTargeting@@QAEPAXXZ'
+
+
+def _scmd(depth, crash=70.0, cmd=173):
+    """ExecuteCmd(cmd, 0) on obj(0): g_pGame obj(1) -> m_sound +0xd0 obj(2) (vtable obj(3): Message slot 3 a stub);
+    ours (StabCrashDiveRefused, run for real): g_pSubWeapon obj(4), GetSelectionB answers the boat obj(5) at
+    `depth` m (GC height +0x180 0, y +0xb4 = -depth), g_pOwnContact obj(6) -> +0x114 obj(7) -> the platform obj(8)
+    (crash depth +0x7c)."""
+    ov = {obj(1) + 0xd0: P(obj(2)), obj(2): P(obj(3)), obj(5) + 0xb4: P(f32_(-depth)), obj(5) + 0x180: P(0),
+          obj(6) + 0x114: P(obj(7)), obj(7): P(obj(8)), obj(8) + 0x7c: P(f32_(crash))}
+    ov.update(fake_vtable(obj(3), 8))
+    return regs(ecx=obj(0)), [cmd, 0] + [0] * 10, ov, {SC_SELB: obj(5)}, [
+        G_PGAME + (P(obj(1)),), SUBWEAPON + (P(obj(4)),), UC_OWN + (P(obj(6)),)]
+
+
+def _scmd_alarm(r):
+    return any(slot(obj(3), 3) in c['callee'] and c['args'][:1] == [0x64] for c in r['calls'])
+
+
+def _scmd_on(pair, f):
+    out = []
+    for depth, want, what in ((90.0, False, 'crash dive ordered at 90 m (below the crash depth 70 m: SubCmd ignores the '
+                               'order): no alarm (1.4b rang it)'), (20.0, True, 'at 20 m: the alarm, as 1.4b')):
+        ro, r = run2(pair, f, _scmd(depth), ('FixCrashDiveAlarm',))
+        out.append(('%s (alarm %s; 1.4b %s)' % (what, _scmd_alarm(r), _scmd_alarm(ro)), returned(r) and _scmd_alarm(r) == want))
+    return out
+
+
+bcase('SoundCmd::ExecuteCmd', 'sh3exe', 0x005147f0, SC_SYM, 'int', 'FixCrashDiveAlarm', 'A3-G2-21',
+      lambda pair: [_scmd(d) for d in (20.0, 90.0)] + [_scmd(90.0, 70.0, 174)], _scmd_on,
+      'no dive alarm for a crash dive order that SubCmd ignores (the boat already below the crash depth)',
+      follow=[(None, '?StabCrashDiveRefused@@YA_NXZ')], pops={obj(3) + 0x800 + 16 * 3: 12})
