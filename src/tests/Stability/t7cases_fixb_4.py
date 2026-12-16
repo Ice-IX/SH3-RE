@@ -1251,3 +1251,50 @@ def _iav_on(pair, f):
 bcase('CSubTargeting::IsAreaVisible', 'sh3exe', 0x004b49e0, IAV_SYM, 'bool', 'FixShallowWaterLookAhead', 'MIS-73',
       lambda pair: (_iav_setup(pair), [_iav(*s) for s in IAV_SETS])[1], _cleanup(_iav_on, [FASTSIN, FASTCOS]),
       'the shallow-water test looks ahead along the contact\'s heading, as far as its speed reaches in the given time')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::SetupGroup (FixAIAfterLoad, AI-01)
+SG_SYM = '?SetupGroup@CMisUnitsConfig@@QAEXPAVCUnitGroup@@@Z'
+SG_SWEEP = 'Sweep@FullHSweep@utl'
+SG_GRC = 'imp:Kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
+
+
+def _sg(mode, n=3):
+    """SetupGroup(group obj(1)) on obj(0) (m_pPlayerUnit +0x88 = obj(6)): the group's units +0x28 -> obj(2) (count
+    +0x2c = n): obj(5 + k) (m_pObject +0xbc = obj(15 + k)), the leader +0x34 obj(5); ours: "Multiplayer.Master"
+    (GetRuntimeClass answers obj(10) -> slot 5 obj(11) -> slot 3 obj(12) -> GetMode slot 31 = mode); SetupUnit, CopyWPOnAllUnits and utl::FullHSweep::Sweep stubs."""
+    ov = {obj(0) + 0x88: P(obj(6)), obj(1) + 0x28: P(obj(2)) + P(n) + P(0) + P(obj(5)),
+          obj(2): b''.join(P(obj(5 + k)) for k in range(n)), obj(10): P(obj(20)), obj(11): P(obj(21)), obj(12): P(obj(22))}
+    for k in range(n):
+        ov[obj(5 + k) + 0xbc] = P(obj(15 + k))
+    for v in (20, 21, 22):
+        ov.update(fake_vtable(obj(v), 32))
+    return regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {SG_GRC: obj(10), slot(obj(20), 5): obj(11),
+                                                       slot(obj(21), 3): obj(12), slot(obj(22), 31): mode}
+
+
+def _sg_setup(pair):
+    name_func(pair, 0x004ba530, '?SetupUnit@CMisUnitsConfig@@QAEXPAVCUnit@@@Z')
+
+
+def _sg_swept(r):
+    return [(c['args'][0] - obj(15)) // (obj(16) - obj(15)) for c in r['calls'] if any(SG_SWEEP in n for n in c['callee'])]
+
+
+def _sg_on(pair, f):
+    _sg_setup(pair)
+    out = []
+    for mode, n, want, what in ((3, 3, [2], 'a save loading (mode 3), three ships (the leader, the player\'s, one more): '
+                                 'the third asked to shift its copied waypoints again (SIMMSG_AI_RESHIFT)'),
+                                (3, 5, [2, 3, 4], 'five ships: the three followers'),
+                                (2, 3, [], 'a server (mode 2), not loading: nothing, as 1.4b')):
+        ro, r = run2(pair, f, _sg(mode, n), ('FixAIAfterLoad',))
+        out.append(('%s (swept %s)' % (what, _sg_swept(r)), returned(r) and _sg_swept(r) == want))
+    return out
+
+
+bcase('CMisUnitsConfig::SetupGroup', 'sh3exe', 0x004ba610, SG_SYM, 'void', 'FixAIAfterLoad', 'AI-01',
+      lambda pair: (_sg_setup(pair), [_sg(m, n) for m in (3, 2) for n in (0, 1, 3)])[1], _sg_on,
+      'after loading a save, the escort ships shift their copied waypoints again (they sailed in one line)',
+      pops={obj(20) + 0x800 + 16 * 5: 12, obj(21) + 0x800 + 16 * 3: 12},
+      partial='SetupGroup (the message sent); cmdr_AIShip::Init / Message (SH3Sim, the reshift itself) not run')
