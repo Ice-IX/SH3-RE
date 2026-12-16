@@ -281,6 +281,10 @@ MENU_TEXTS = [b'GO TO GAME\0', b'Torpedo waiting in queue for loading\0',
               b'\0', b'Moving in %s\0', b'Yes\0', b'CREW AWARDS\nU-BOAT ACES\0']
 
 
+MUSEUM_UNITS = ((1, 0), (0, -1), (3, 2), (30, 29), (5, -1), (2, 0), (10, 4), (30, 0))   # (units, the shown one)
+CHAT_LINES = (3, 0, 1, 10, 60, 12, 2, 5)    # CNetChat::Action's lines per input (12: 255 characters each)
+
+
 def node_list(head, counts, base=40, nxt=4):
     """fixed_k entries of a linked list per input: `head' points at obj(base), node i (obj(base + i)) links obj(base
     + i + 1) at +nxt, the last one 0; counts[k] nodes for input k (0: head 0).  The nodes' other members stay
@@ -820,12 +824,32 @@ CASES = [
     {'id': 'sh3!CMisUnitsConfig::ReportRandomGroup', 'sym': '?ReportRandomGroup@CMisUnitsConfig@@QAEXPAVCRandomUnitGroup@@HPAVCRandomUnitGroupInst@@K@Z'},
     {'id': 'sh3!CMisUnitsConfig::ReportUnit', 'sym': '?ReportUnit@CMisUnitsConfig@@QAEXPAVCUnit@@K@Z'},
     {'id': 'sh3!CMisUnitsConfig::UpdateAirStrikeOdds', 'sym': '?UpdateAirStrikeOdds@CMisUnitsConfig@@QAEXXZ'},
-    {'id': 'sh3!CMisUnitsConfig::UpdateAirStrikes', 'sym': '?UpdateAirStrikes@CMisUnitsConfig@@QAEXXZ'},
+    {'id': 'sh3!CMisUnitsConfig::UpdateAirStrikes', 'sym': '?UpdateAirStrikes@CMisUnitsConfig@@QAEXXZ', 'gen': 'gen_chain',
+     # g_pSim -> the mission (+0x7e4): its units (+0x27b0 / count +0x27b4, the loop 0x4bf5e0 .. 0x4bf74b) 0 .. 300,
+     # past the 256 the original's lists start with (0x4bf57c), and its groups (+0x27a0 / +0x27a4, 0x4bf772) 0 .. 12,
+     # each with 4 units (+0x28 / +0x2c, 0x4bf7a0).  Generated counts ran ~1e9 units.  Air strikes on (+0x2c2c),
+     # the countdown (+0x24) and the mission's +0x275c at the edges of the early returns 0x4bf4ee .. 0x4bf517
+     'ecx': 'k:%d' % obj(0), 'data': [(0x554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(5)))],
+     'chain': [('this', (0x2c2c,), [1, 1, 1, 1, 0, 1, 1, 1]), ('this', (0x24,), [1, 0, 1, 1, 1, 2, 1, 1])],
+     'fixed': [(obj(5) + 0x7e4, P(obj(8))), (obj(8) + 0x27b0, P(obj(9))), (obj(8) + 0x27a0, P(obj(10))),
+               (obj(10), b''.join(P(obj(11) + 0x40 * i) for i in range(12))),
+               (obj(11), b''.join(struct.pack('<10sI4sII4sI', b'', 0, b'', obj(12), 4, b'', 1).ljust(0x40, b'\0')
+                                  for i in range(12)))],
+     'fixed_k': [(obj(8) + 0x27b4, [P(n) for n in (20, 0, 1, 300, 50, 256, 5, 100)]),
+                 (obj(8) + 0x27a4, [P(n) for n in (3, 0, 12, 1, 0, 5, 12, 2)]),
+                 (obj(8) + 0x275c, [P(n) for n in (1, 0, 1, 0, 1, 1, 2, 0)])]},
     {'id': 'sh3!CMisUnitsConfig::UpdateLogic', 'sym': '?UpdateLogic@CMisUnitsConfig@@QAEXM@Z'},
     {'id': 'sh3!CMisUnitsConfig::UpdatePatrolOrders', 'sym': '?UpdatePatrolOrders@CMisUnitsConfig@@QAEXXZ'},
     {'id': 'sh3!CMisUnitsConfig::UpdateRadioReports', 'sym': '?UpdateRadioReports@CMisUnitsConfig@@QAEXM@Z', 'site_pops': True},
-    {'id': 'sh3!CMissionGenerator::AddEscorts', 'sym': '?AddEscorts@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
-    {'id': 'sh3!CMissionGenerator::AddPlayerSubs', 'sym': '?AddPlayerSubs@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
+    # the target group's units (arg 1 +0x28 / +0x2c, the loop 0x4bcdd0 .. 0x4bce47): 0 .. 32, the largest group in
+    # Data/Campaigns/Campaign/Campaign_RND.mis (sum of its RndUnits' No=), 33 just past; the escort setting (+0x1c)
+    # 0 .. 3 (0x4bce58; SetDefaults 0x4bc2fe: 3), 4 past.  A generated count copied ~1e9 entries
+    {'id': 'sh3!CMissionGenerator::AddEscorts', 'sym': '?AddEscorts@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z',
+     'gen': 'gen_chain', 'chain': [(1, (0x2c,), [5, 0, 1, 32, 12, 33, 2, 20]), ('this', (0x1c,), [3, 0, 1, 2, 3, 4, 0, 3])]},
+    # the number of player boats (+0x30, the loop 0x4bd5a3 runs max(1, it) times): 1 .. 8 (SetDefaults 0x4bc30c: 8),
+    # 0 and 9 at the edges.  A generated count made ~1e9 boats
+    {'id': 'sh3!CMissionGenerator::AddPlayerSubs', 'sym': '?AddPlayerSubs@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z',
+     'gen': 'gen_chain', 'chain': [('this', (0x30,), [1, 8, 0, 2, 8, 4, 9, 1])]},
     # the delete through its vtable (0x4becfb) pops its argument (site_pops): without, 7 inputs ran into generated code
     {'id': 'sh3!CMissionGenerator::Generate', 'sym': '?Generate@CMissionGenerator@@QAE_NPBD@Z', 'site_pops': True},
     {'id': 'sh3!CMissionGenerator::GetStartTime', 'sym': '?GetStartTime@CMissionGenerator@@QAEXPAH0@Z'},
@@ -848,7 +872,19 @@ CASES = [
     {'id': 'sh3!CMissionGenerator::PlaceNear', 'sym': '?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z'},
     {'id': 'sh3!CNavMapView::CNavMapView', 'sym': '??0CNavMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CNavMapView::DrawUnits', 'sym': '?DrawUnits@CNavMapView@@QAEXPAUsCamera@@_N@Z'},
-    {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z', 'site_pops': True},
+    # the chat's lines as AddLine 0x4af700 links them (text +0, id +4, time +8, prev +0xc, next +0x10; head +0x178,
+    # tail +0x17c): 0 .. 60, texts of 1 .. 255 characters (a sent text is cut to 255, 0x4af8a2 / 0x4af8c0); the
+    # redraw flag (+0x10188) set in most.  A generated list never ended (0x4af518 .. 0x4af574 also strlen()s the
+    # whole buffer per line, so 60 short and 12 full lines rather than the 0x10000 the first loop allows)
+    {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z', 'site_pops': True, 'gen': 'gen_chain',
+     'ecx': 'k:%d' % obj(0), 'chain': [('this', (0x10188,), [1, 1, 1, 0, 1, 1, 1, 1])],
+     'fixed': [(obj(30), b'Ahoy\0'), (obj(31), b'x' * 255 + b'\0')],
+     'fixed_k': [(obj(0) + 0x178, [P(obj(40)) if n else P(0) for n in CHAT_LINES]),
+                 (obj(0) + 0x17c, [P(obj(40 + n - 1)) if n else P(0) for n in CHAT_LINES])] +
+     [(obj(40 + i), [struct.pack('<IIfII', obj(30) if n != 12 else obj(31), i, 0.0 if i % 3 else 5.0,
+                                 obj(40 + i - 1) if i else 0, obj(40 + i + 1) if i + 1 < n else 0)
+                     for n in CHAT_LINES]) for i in range(max(CHAT_LINES))],
+     'max_insns': 250000},     # 12 full lines: ~4e4 bytes strlen()ed twice, 4 instructions a byte
     {'id': 'sh3!CNetClassModel::Fill', 'sym': '?Fill@CNetClassModel@@QAEXXZ',
      # the session state through fake objects (GetRuntimeClass -> obj(13), slot 5 -> obj(14), slot 3 -> obj(15),
      # slot 15 -> obj(16), FindPlayer slot 13 -> 1: every player present) and the mission state as for
@@ -967,7 +1003,13 @@ CASES = [
     {'id': 'sh3!CPageBarracks::LoadPoolFaces', 'sym': '?LoadPoolFaces@CPageBarracks@@QAEXXZ'},
     {'id': 'sh3!CPageBarracks::Message', 'sym': '?Message@CPageBarracks@@UAEHHII@Z'},
     {'id': 'sh3!CPageBarracks::PlaceCourse', 'sym': '?PlaceCourse@CPageBarracks@@QAEXXZ'},
-    {'id': 'sh3!CPageBarracks::PlaceCrewSlots', 'sym': '?PlaceCrewSlots@CPageBarracks@@QAEXHHHMMHH_N@Z'},
+    # a compartment row (arg 0: 0 .. 11, 0x4132d3 tests 11) and its slots first .. last (args 1, 2; 16 to a row, the
+    # index row * 16 + slot at 0x413205), as the 11 callers (0x4385c3 .. ) pass them from the boat's slot tables;
+    # edges: a full row, no slot, last before first.  Generated slots ran ~1e9; the buttons' virtual calls pop
+    # their own arguments (site_pops: else the stack went astray)
+    {'id': 'sh3!CPageBarracks::PlaceCrewSlots', 'sym': '?PlaceCrewSlots@CPageBarracks@@QAEXHHHMMHH_N@Z',
+     'gen': 'gen_chain', 'site_pops': True,
+     'arg_values': {0: [0, 1, 2, 11, 5, 3, 10, 4], 1: [0, 0, 3, 0, 2, 0, 5, 1], 2: [3, 1, 6, 16, 2, 15, 8, 0]}},
     {'id': 'sh3!CPageBarracks::PlaceQualSlot', 'sym': '?PlaceQualSlot@CPageBarracks@@QAEXH@Z', 'site_pops': True},
     {'id': 'sh3!CPageBarracks::RadioSkill', 'sym': '?RadioSkill@CPageBarracks@@QAEMH@Z'},
     {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
@@ -1064,7 +1106,16 @@ CASES = [
      'skip_inputs': [4]},
     {'id': 'sh3!CPageCredits::Message', 'sym': '?Message@CPageCredits@@UAEHHII@Z'},
     {'id': 'sh3!CPageDeckgun::Draw', 'sym': '?Draw@CPageDeckgun@@UAEXPAX@Z'},
-    {'id': 'sh3!CPageDeckgun::DrawRangeScale', 'sym': '?DrawRangeScale@CPageDeckgun@@QAEXPAUsCamera@@MHMMMMHHHMMMM@Z'},
+    # the only caller (0x4789e5) passes 20 marks (arg 7: the loop 0x4780c0 .. 0x478249 runs 21 times), 100 m apart
+    # (arg 8), 500 m labels (arg 9); edges: 0, 1, 21 marks, none (-1), other steps.  A generated count never ended
+    {'id': 'sh3!CPageDeckgun::DrawRangeScale', 'sym': '?DrawRangeScale@CPageDeckgun@@QAEXPAUsCamera@@MHMMMMHHHMMMM@Z',
+     # the page's zoom (+0x108) at 2 or more, the zoomed sight (0x477fbc: below 2 nothing is drawn); 1 (the
+     # constructor's) and 1.9 in two; the label calls pop their own arguments (site_pops: else the stack went
+     # astray at the first label)
+     'gen': 'gen_chain', 'ecx': 'k:%d' % obj(0), 'site_pops': True,
+     'fixed_k': [(obj(0) + 0x108, [fbytes(v) for v in (2.0, 4.0, 2.0, 1.0, 2.0, 2.5, 6.0, 1.9)])],
+     'arg_values': {7: [20, 20, 0, 1, 20, 21, 20, -1], 8: [100, 100, 100, 100, 50, 100, 200, 100],
+                                       9: [500, 500, 500, 500, 500, 500, 1000, 500]}},
     {'id': 'sh3!CPageEffects::Action', 'sym': '?Action@CPageEffects@@UAEXM@Z'},
     {'id': 'sh3!CPageEffects::OnHit', 'sym': '?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z', 'site_pops': True},
     {'id': 'sh3!CPageEffects::OnOpen', 'sym': '?OnOpen@CPageEffects@@UAEXXZ'},
@@ -1142,7 +1193,19 @@ CASES = [
                (obj(7) + 0x200, b'AN 54\0'), (obj(7) + 0x300, b'Grid %s\0')] + MO_TEXT_FONTS,
      'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}, **MO_TEXTS},
     {'id': 'sh3!CPageMuseum::Message', 'sym': '?Message@CPageMuseum@@UAEHHII@Z'},
-    {'id': 'sh3!CPageMuseum::ShowUnit', 'sym': '?ShowUnit@CPageMuseum@@QAEXXZ'},
+    # the museum's mission (g_pGame +0xd8 +0x7e4) with 0 .. 30 units (+0x27b0 / +0x27b4, searched for the shown one
+    # at 0x467c00 .. 0x467c3c: +0x60 0 and +0xb6 1), the shown one last, first or missing.  A generated count
+    # searched ~1e9 units.  The copy CUnit(template) makes (0x467d54, a stub: given as obj(58)) with 0 .. 3
+    # waypoints (+0x28 / +0x2c, each given the speed at 0x467ea0; a generated count wrote ~1e9)
+    {'id': 'sh3!CPageMuseum::ShowUnit', 'sym': '?ShowUnit@CPageMuseum@@QAEXXZ', 'gen': 'gen_chain', 'site_pops': True,
+     'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
+     'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7e4, P(obj(8))), (obj(8) + 0x27b0, P(obj(9))),
+               (obj(9), b''.join(P(obj(60) + 0x100 * i) for i in range(30)))],
+     'fixed_k': [(obj(8) + 0x27b4, [P(n) for n, _ in MUSEUM_UNITS])] +
+     [(obj(60) + 0x100 * i + 0x60, [P(0 if i == w else 1) for _, w in MUSEUM_UNITS]) for i in range(30)] +
+     [(obj(60) + 0x100 * i + 0xb6, [b'\1' if i == w else b'\0' for _, w in MUSEUM_UNITS]) for i in range(30)] +
+     [(obj(58) + 0x28, [P(obj(59)) + P(k % 4) for k in range(8)])],
+     'rets': {'imp:simdata.dll!??0CUnit@@QAE@PAV0@@Z': obj(58)}},
     {'id': 'sh3!CPageMuseum::UpdateCursor', 'sym': '?UpdateCursor@CPageMuseum@@QAEXXZ'},
     {'id': 'sh3!CPageNavalAcademy::Message', 'sym': '?Message@CPageNavalAcademy@@UAEHHII@Z'},
     # its virtual calls pop their own arguments (site_pops): without, inputs 1 and 3 ran into generated code
