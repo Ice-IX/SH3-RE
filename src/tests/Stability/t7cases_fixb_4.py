@@ -1405,3 +1405,57 @@ bcase('cmdr_AIFight::Engage', 'sh3sim', 0x10018af0, EN_SYM, 'bool', 'FixStarShel
       lambda pair: (_en_setup(pair), [_en(*s) for s in EN_SETS])[1], _en_on,
       'an escort fires no star shell while a flare burns within about 1 km of the aim point',
       pops={obj(3) + 0x800 + 16: 0})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGunCrewTask::DeckGunAim (FixGunCrewFriendlyTargets, MIS-61)
+DGA_SYM = '?DeckGunAim@CGunCrewTask@@QAEXXZ'
+DGA_FIND = '?FindNearestEx@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMPAXP6A_NH@ZP6A_NPAU2@1@Z@Z'
+DGA_CAN = '?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z'
+DGA_ENEMY = '?CanDeckGunsAimEnemy@@YA_NPAUsUnitContact@@PAX@Z'
+DGA_GLOBALS = [(0x005547f4, '?g_pDeckTarget@@3PAUsUnitContact@@A'), RU_GLOBALS[0],
+               (0x0053d0e4, '?ms_cannonSelectionRange@CCrewAIConfig@@2MA')]
+# FindNearestEx (thiscall, 7 arguments) offering one candidate, the contact obj(31), to the accept callback (the 7th
+# argument, cdecl (contact, context = the 5th)): answers it when accepted, else NULL
+DGA_FIND_CODE = (bytes.fromhex('8b44241c' 'ff742414' '68') + P(obj(31)) + bytes.fromhex('ffd0' '83c408' '84c0' '7408' 'b8') +
+                 P(obj(31)) + bytes.fromhex('c21c00' '33c0' 'c21c00'))
+
+
+def _dga(side, enemy=2):
+    """DeckGunAim on the task obj(0): no deck target (g_pDeckTarget 0, m_nDeckTarget +8 0, mode +0x10 0); m_pOwner +4
+    obj(1) (the enemy side +0x124 = enemy); g_pContactsMgr obj(12); the candidate contact obj(31) of side +0x108."""
+    ov = {obj(0) + 4: P(obj(1)) + P(0) + bytes(4) + P(0), obj(1) + 0x124: P(enemy), obj(31) + 0x108: P(side)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {DGA_CAN: 1}, [DGA_GLOBALS[0] + (P(0),), DGA_GLOBALS[1] + (P(obj(12)),),
+                                                         DGA_GLOBALS[2] + (P(f32_(5000.0)),)]
+
+
+def _dga_setup(pair):
+    name_globals(pair, DGA_GLOBALS)
+    name_func(pair, 0x004b3270, DGA_FIND)
+    name_func(pair, 0x004b8bf0, '?Selection_Set@@YAXPAUsUnitContact@@HH@Z')
+    name_func(pair, 0x004c2f20, DGA_CAN)
+
+
+def _dga_found(r):
+    return any('Selection_Set' in n for c in r['calls'] for n in c['callee'])
+
+
+def _dga_on(pair, f):
+    """FindNearestEx offers the candidate to the accept callback our build passes (run for real: CanDeckGunsAimEnemy,
+    whose CanDeckGunsAim answers 1)."""
+    import emucheck
+    _dga_setup(pair)
+    emucheck.INTRINSICS[DGA_FIND] = DGA_FIND_CODE
+    out = []
+    for side, want, what in ((1, False, 'a friendly ship (side 1, the crew fights side 2): not taken as the deck gun\'s '
+                              'target'), (0, False, 'a neutral (side 0): not taken'),
+                             (2, True, 'an enemy (side 2): taken')):
+        ro, r = run2(pair, f, _dga(side), ('FixGunCrewFriendlyTargets',))
+        out.append(('%s (taken %s)' % (what, _dga_found(r)), returned(r) and _dga_found(r) == want))
+    return out
+
+
+bcase('CGunCrewTask::DeckGunAim', 'sh3exe', 0x004c2fb0, DGA_SYM, 'void', 'FixGunCrewFriendlyTargets', 'MIS-61',
+      lambda pair: (_dga_setup(pair), [_dga(s) for s in (0, 1, 2)])[1], _cleanup(_dga_on, [DGA_FIND]),
+      'the deck gun crew\'s "fire at will" picks only contacts of the side it fights',
+      follow=[(None, DGA_ENEMY)],
+      partial='DeckGunAim (the accept filter run for real); AAGunAim\'s filters (the same side test) not run')
