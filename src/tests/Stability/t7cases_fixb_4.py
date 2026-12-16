@@ -2305,3 +2305,59 @@ bcase('CPageBarracks::DistributeSailors', 'sh3exe', 0x0042d350, DS_SYM, 'void', 
       lambda pair: (_ds_setup(pair), [_dsail(), _dsail(()), _dsail(free=(8,)), _dsail((7,))])[1], _ds_on,
       'diving, the bridge officer skips free posts whose compartment is destroyed',
       follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")])
+
+
+# --------------------------------------------------------------------------- sh3.exe: MarkPromotions (FixPromotionMarks, SH3A-25)
+MP_GLOBALS = [BP_GLOBALS[0], BP_GLOBALS[1], BP_GLOBALS[2], (0x005fce04, '?g_nSeamen@@3HA'), BP_GLOBALS[3], CMODE,
+              P1.GCREWRANGES]
+
+
+def _mprom(seamen=10, po=3, min_sea=5, min_po=1, min_off=2, max_po=10, grades=(2, 5)):
+    """MarkPromotions: category 4 (g_CrewRanges 20..20 + n) with one man per grade in grades (patrols 1,
+    experience 1000 over g_crewExperience 0, 10, .. 80); g_nSeamen / g_nPettyOfficers / g_nOfficers 3;
+    g_submarineCfg[0] NrMinOff, NrMaxOff 10, NrMaxPO, NrMinPO, NrMinSeamen."""
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for n, g in enumerate(grades):
+        r = (20 + n) * 0xe4
+        crew[r + 0x38:r + 0x3c] = P(4)
+        crew[r + 0x40:r + 0x44] = P(1)
+        crew[r + 0x48:r + 0x4c] = P(g)
+        crew[r + 0x60:r + 0x64] = P(f32_(1000.0))
+    rg = bytearray(96)
+    rg[32:40] = P(20) + P(20 + len(grades))
+    cfg = bytearray(0x40)
+    cfg[0:0x18] = P(min_off) + P(10) + P(max_po) + P(min_po) + P(30) + P(min_sea)
+    return regs(), [0] * 12, {}, {}, [
+        P1.GCREW + (bytes(crew),), MP_GLOBALS[0] + (b''.join(P(f32_(10.0 * i)) for i in range(9)),),
+        MP_GLOBALS[1] + (P(3),), MP_GLOBALS[2] + (P(po),), MP_GLOBALS[3] + (P(seamen),), MP_GLOBALS[4] + (bytes(cfg),),
+        CMODE + (P(0),), P1.GCREWRANGES + (bytes(rg),)]
+
+
+def _mp_marked(r, base):
+    return [r['writes'].get(base + (20 + n) * 0xe4 + 0xd0) for n in range(2)]
+
+
+def _mp_on(pair, f):
+    _bm_setup(pair)
+    g = GCREW_OURS4[0]
+    out = []
+    for kw, want, what in (({}, [1, 1], 'a seaman (grade 2) with 10 seamen over a minimum of 5, and a petty officer '
+                             '(grade 5) with 3 over a minimum of 1: both marked for promotion (1.4b: neither, its '
+                             'minimum tests inverted and the petty officer\'s against NrMinOff)'),
+                            ({'seamen': 5, 'po': 1}, [None, None], 'the boat at its minimum of seamen (5) and of petty '
+                             'officers (1): neither marked'),
+                            ({'max_po': 3}, [None, 1], 'no room for another petty officer (NrMaxPO 3): the seaman not '
+                             'marked, as 1.4b')):
+        ro, r = run2(pair, f, _mprom(**kw), ('FixPromotionMarks',))
+        out.append(('%s (Prom %s; 1.4b %s)' % (what, _mp_marked(r, g), _mp_marked(ro, P1.GCREW[0])),
+                    returned(r) and _mp_marked(r, g) == want))
+    return out
+
+
+bcase('MarkPromotions', 'sh3exe', 0x0043ea60, '?MarkPromotions@@YAHXZ', 'int', 'FixPromotionMarks', 'SH3A-25',
+      lambda pair: (name_globals(pair, MP_GLOBALS), [_mprom(), _mprom(5, 1), _mprom(max_po=3), _mprom(4, 4, 6, 5, 3)])[1],
+      _mp_on, 'promotion marks: a seaman qualifies with enough seamen left over NrMinSeamen, a petty officer with '
+      'enough petty officers left over NrMinPO',
+      partial='MarkPromotions; ShowQualPage\'s figure marks (the same tests) not run')
