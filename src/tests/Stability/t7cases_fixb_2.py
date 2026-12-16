@@ -4385,3 +4385,68 @@ def _cas_trigger(pair, f):
 
 acase2('CMisUnitsConfig::CreateAirStrike', 'sh3exe', 0x004bee70, CAS_SYM, 'void', 'MIS-33', _cas_normal, _cas_trigger,
        'trigger: base and target at one point')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapView::DrawContacts (UI-42)
+DCT_SYM = '?DrawContacts@CMapView@@QAEXPAUsCamera@@_N@Z'
+DCT_DRAW = '?DrawSymbol@CMapView@@QAE_NPAUsCamera@@MMPAY0CA@DPAUsMaterial@@PAM3_N4@Z'
+
+
+def _dct(size):
+    """DrawContacts(cam obj(2), no click) on the map view obj(0) (fake vtable: MapToScreenX / Y slots 0x10, 0x11):
+    one contact obj(1) of kind 3 (an aircraft symbol), type 200 (GetUnitCategory: 4), size class `size`; no own
+    contact; the icons g_mapIcons[5][4] obj(0x30) + i, the map materials after them obj(0x38) + i."""
+    ov = {obj(0): P(obj(5)) + bytes(0x100), obj(1): bytes(0x130), obj(1) + 0xfc: P(200), obj(1) + 0x108: P(1),
+          obj(1) + 0x10c: P(size), obj(1) + 0x11c: P(3), obj(1) + 0x124: P(1), obj(3): bytes(0x40)}
+    ov.update(fake_vtable(obj(5)))
+    rets = {'?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z': 10, GGS: obj(3),
+            '?GetGameplaySettings@@YAPAUGameplaySettings@@XZ': obj(3), '?GetUnitCategory@@YAHH@Z': 4,
+            '?GetSideColor@@YAPAUSMapColor@@HM@Z': obj(6), '?GetContactLabels@@YAPADPAUsUnitContact@@_N@Z': obj(7)}
+    data = [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(1))),
+            (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(0)),
+            (0x005547ec, '?g_pSourceContact@@3PAUsUnitContact@@A', P(0)),
+            (0x005543f0, '?g_mapIcons@@3PAY03PAUsMaterial@@A', b''.join(P(obj(0x30) + i) for i in range(20))),
+            (0x00554440, '?g_pMapBackground@@3PAPAUsMaterial@@A', b''.join(P(obj(0x38) + i) for i in range(9))),
+            (0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(0x20)))]
+    return regs(ecx=obj(0)), [obj(2), 0] + [0] * 10, ov, rets, data
+
+
+def _dct_icon(r):
+    return [_cargs(c)[4] if len(_cargs(c)) > 4 else None for c in calls_to(r, DCT_DRAW)]
+
+
+DCT_COLOR = '?GetSideColor@@YAPAUSMapColor@@HM@Z'
+DCT_LABELS = '?GetContactLabels@@YAPADPAUsUnitContact@@_N@Z'
+
+
+def _dct_intr(on):
+    """GetSideColor (pure): a silent obj(6); ours (the STAB_SEL icon argument) calls GetUnitCategory before it,
+    1.4b after it.  GetContactLabels: a silent obj(7) (its bool argument: 1.4b pushes stack garbage above the low
+    byte)."""
+    import emucheck
+    for k, v in ((DCT_COLOR, obj(6)), (DCT_LABELS, obj(7))):
+        if on:
+            emucheck.INTRINSICS[k] = b'\xb8' + P(v) + b'\xc3'
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _dct_normal(pair):
+    _dct_intr(True)
+    return [_dct(0), _dct(3)]
+
+
+def _dct_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _dct(7))
+    finally:
+        _dct_intr(False)
+    return [('size class 7 (category 4: flat 23): no icon (1.4b: past g_mapIcons, the map material [3]: %s)'
+             % [hex(x) for x in _dct_icon(ro) if x is not None],
+             returned(r) and _dct_icon(r) == [0] and _dct_icon(ro) == [obj(0x38) + 3])]
+
+
+acase2('CMapView::DrawContacts', 'sh3exe', 0x004a6c20, DCT_SYM, 'void', 'UI-42', _dct_normal, _dct_trigger,
+       'trigger: an icon index past the table', pops={slot(obj(5), 0x10): 8, slot(obj(5), 0x11): 8})
