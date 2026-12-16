@@ -858,7 +858,53 @@ def _x87_value(t):
     return sign * math.ldexp(mant, e - 16383 - 63)
 
 
+# EMUCHECK_TRACE=DIR (a test tool, off by default): every emulate() result (a digest of all of it: outcome,
+# registers, x87, writes, calls with their arguments, reads, read pcs, x87 values) and every compare() verdict (the
+# difference texts) appended as JSON lines to DIR\<pid>.jsonl, so that two runs of a runner can be compared input by
+# input (src/tests/emu_equiv.py: the equivalence check of the emulator speed-ups).
+TRACE = os.environ.get('EMUCHECK_TRACE')
+_TRACE_FILE = []
+
+
+def _canon(x):
+    """A deterministic, order-independent text form of a result value (dicts and sets sorted)."""
+    if isinstance(x, dict):
+        return '{%s}' % ','.join(sorted('%s:%s' % (_canon(k), _canon(v)) for k, v in x.items()))
+    if isinstance(x, (set, frozenset)):
+        return '<%s>' % ','.join(sorted(_canon(v) for v in x))
+    if isinstance(x, (list, tuple)):
+        return '[%s]' % ','.join(_canon(v) for v in x)
+    if isinstance(x, (bytes, bytearray)):
+        return 'b' + bytes(x).hex()
+    return repr(x)
+
+
+def trace(rec):
+    if not TRACE:
+        return
+    if not _TRACE_FILE:
+        os.makedirs(TRACE, exist_ok=True)
+        _TRACE_FILE.append(open(os.path.join(TRACE, '%d.jsonl' % os.getpid()), 'a', newline='\n'))
+    _TRACE_FILE[0].write(json.dumps(rec, sort_keys=True) + '\n')
+    _TRACE_FILE[0].flush()
+
+
+def _digest(x):
+    import hashlib
+    return hashlib.sha1(_canon(x).encode()).hexdigest()
+
+
 def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
+    res = _emulate_retry(side, fn_va, fn_end, regs, args, seed, case, opts)
+    if TRACE:
+        trace({'k': 'emu', 'side': side.label, 'fn': fn_va, 'end': fn_end, 'case': case, 'seed': seed,
+               'fpcw': opts.get('fpcw'), 'max': opts.get('max_insns'), 'in': _digest((regs, args)),
+               'out': res['outcome'], 'nw': len(res['writes']), 'nc': len(res['calls']), 'nr': len(res['reads']),
+               'd': _digest({k: v for k, v in res.items()})})
+    return res
+
+
+def _emulate_retry(side, fn_va, fn_end, regs, args, seed, case, opts):
     """One run of the function (_emulate); when its stack went astray (the stack check) and the call-site pops
     were not in use, once more with them (site_indirect_pop after the harness's own INDIRECT_POP rule): the
     virtual calls of fake objects then pop what their call sites pushed.  The second run's result stands (its
@@ -2436,6 +2482,14 @@ def _stab_keep(c):
 
 def compare(t, ra, rb, ret_kind, ftol):
     """[difference text] and the number of float-tolerance acceptances."""
+    diffs, nclose = _compare(t, ra, rb, ret_kind, ftol)
+    if TRACE:
+        trace({'k': 'cmp', 'fn': [ra.get('fn'), rb.get('fn')], 'in': _digest(ra.get('inputs')),
+               'oa': str(ra.get('outcome')), 'ob': str(rb.get('outcome')), 'diffs': diffs, 'close': nclose})
+    return diffs, nclose
+
+
+def _compare(t, ra, rb, ret_kind, ftol):
     if STAB_OFF:            # --stab-off: the switch helpers' calls are not compared (older builds make them)
         ra = dict(ra, calls=[c for c in ra.get('calls', []) if _stab_keep(c)])
         rb = dict(rb, calls=[c for c in rb.get('calls', []) if _stab_keep(c)])
