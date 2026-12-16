@@ -2465,3 +2465,50 @@ bcase('CPageCareerHist::FillText', 'sh3exe', 0x00463c00, CH_FT, 'void', ['FixCar
       'SH3A-08: the career summary counts the career\'s last record\'s sunk ships; CAREER-STATUS: the status line of a '
       'finished career is shown', sw_entry={'FixCareerStatusText': 'CAREER-STATUS'},
       partial='FillText; FixCareerStatusText\'s CGameInfo key ("WarOver") not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: ReloadCareerState (FixCareerFlotillaList, SH3A-09)
+RCS_GLOBALS = [(0x005f5f60, '?g_PlayerName@@3PADA'), (0x005f5fa4, '?g_PlayerRank@@3HA'), RENOWN,
+               (0x005f5fa8, '?g_playerExperience@@3MA'), CMODE, (0x005f6040, '?g_subVersion@@3HA')]
+RCS_CALLS = [(0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ'), (0x0043e580, '?StoreTubeConfig@@YAXXZ'),
+             (0x004e86a0, '?PlayerAwardMedals@CGameInfo@@QAEXXZ'), (0x004f0250, '?SaveCareer@CGameInfo@@QAEXH_N@Z')]
+
+
+def _rcs(flots):
+    """ReloadCareerState for career 0 (GetCurrentCareer) after len(flots) patrols (m_curPatrol +0x1d9b00): the
+    patrol records m_patrols[0] (+0x1d9944) obj(0x42) (0x6dd8 bytes each, Flotilla +0x5f3c = flots[i]); the career
+    records m_careers[0] obj(0x41) (0x5d0 bytes each); the emblem paths m_e0 empty; strcpy real."""
+    gi = obj(0x30)
+    n = len(flots)
+    pats = bytearray(0x6dd8 * n)
+    for i, fl in enumerate(flots):
+        pats[0x6dd8 * i + 0x5f3c:0x6dd8 * i + 0x5f40] = P(fl)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9900: bytes(0x700), gi + 0x1d9b00: P(n),
+          gi + 0x1d9944: P(obj(0x42)), gi + 0x1d9b28: P(obj(0x41)), obj(0x41): bytes(0x5d0 * n), obj(0x42): bytes(pats)}
+    return (regs(), [0] * 12, ov, {'?GetCurrentCareer@CGameInfo@@QAEHXZ': 0},
+            [G_PGAME + (P(obj(0x20)),), RCS_GLOBALS[0] + (b'Kaleun\0',)])
+
+
+def _rcs_setup(pair):
+    name_globals(pair, RCS_GLOBALS)
+    for va, sym in RCS_CALLS:
+        name_func(pair, va, sym)
+    crt_real(('strcpy',))
+
+
+def _rcs_on(pair, f):
+    _rcs_setup(pair)
+    out = []
+    for flots, want, what in (((905, 905, 0), 2, 'patrols in flotillas 905, 905, 0: two flotillas listed (1.4b: one, its '
+                               'scan read the cleared entry 1, 0, as a match)'),
+                              ((905, 906, 905), 2, 'flotillas 905, 906, 905: two, as 1.4b')):
+        ro, r = run2(pair, f, _rcs(flots), ('FixCareerFlotillaList',))
+        last = obj(0x41) + 0x5d0 * (len(flots) - 1) + 0x5c
+        out.append(('%s (NbFlot %s; 1.4b %s)' % (what, wint(r, last), wint(ro, last)), returned(r) and wint(r, last) == want))
+    return out
+
+
+bcase('ReloadCareerState', 'sh3exe', 0x0043eca0, '?ReloadCareerState@@YAXXZ', 'void', 'FixCareerFlotillaList', 'SH3A-09',
+      lambda pair: (_rcs_setup(pair), [_rcs((905, 905, 0)), _rcs((905, 906, 905)), _rcs((0,)), _rcs((905, 0, 0, 906))])[1],
+      _cleanup(_rcs_on, ['imp:msvcr71.dll!strcpy', 'imp:MSVCR71.dll!strcpy']),
+      'the career\'s flotilla list scans only the entries found so far')
