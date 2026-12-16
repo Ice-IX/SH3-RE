@@ -292,3 +292,42 @@ bcase('CPageBarracks::RefreshCrewIfDue', 'sh3exe', 0x0041da30, '?RefreshCrewIfDu
       'FixWoundedCounter', 'A3-G1-15', _rcd_off, _rcd_on,
       'a wounded man who is lost leaves the wounded counter whatever his health (the test is his kind, not 0 hit points)',
       partial='RefreshCrewIfDue; the same test in RefreshAll / UpdateCompartment not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::FillItemList (FixTorpedoStockLines, A3-G1-37)
+FIL_VT = obj(5)
+
+
+def _fil(types):
+    """FillItemList on obj(0): m_items (+0x648 count, +0x64c head) the nodes obj(10 + k) (next +4, the torpedo type
+    m_str +0xc, count +0x10 = 3 + k); m_list +0x62c obj(4) (vtable FIL_VT: AddItem slot 39 stub); the line
+    buffers this +0x224 + 0x32 b; GetString answers obj(9)."""
+    ov = {obj(0) + 0x648: P(len(types)) + P(obj(10) if types else 0), obj(0) + 0x62c: P(obj(4)),
+          obj(4): P(FIL_VT) + bytes(0x200), obj(9): b'G7e\0'}
+    ov.update(fake_vtable(FIL_VT, 48))
+    for k, t in enumerate(types):
+        ov[obj(10 + k)] = P(0) + P(obj(11 + k) if k + 1 < len(types) else 0) + P(0) + P(t) + P(3 + k)
+    return regs(ecx=obj(0)), [0] * 12, ov, {P1.GETSTR: obj(9)}
+
+
+FIL_SETS = [[], [0], [0, 1, 2], [4, 1], [3, 0, 7, 2], [12, 1], [0x20, 1]]
+
+
+def _fil_lines(r):
+    return [(c['args'][0] - obj(0) - 0x224) // 0x32 for c in r['calls'] if slot(FIL_VT, 39) in c['callee']]
+
+
+def _fil_on(pair, f):
+    out = []
+    for types, want, what in (([4, 1], [4, 1], 'types 4 and 1: rows use the type\'s line buffers 4 and 1'),
+                              ([0, 1, 2], [0, 1, 2], 'types 0, 1, 2 in order: buffers 0, 1, 2 (as 1.4b)'),
+                              ([0x20, 1], [0, 1], 'a type number past the 16 buffers (0x20): the row index, as 1.4b')):
+        ro, r = run2(pair, f, _fil(types), ('FixTorpedoStockLines',))
+        out.append(('%s (got %s; 1.4b %s)' % (what, _fil_lines(r), _fil_lines(ro)), returned(r) and _fil_lines(r) == want))
+    return out
+
+
+bcase('CPageUboat::FillItemList', 'sh3exe', 0x0045c9b0, '?FillItemList@CPageUboat@@QAEXXZ', 'void',
+      'FixTorpedoStockLines', 'A3-G1-37', lambda pair: [_fil(t) for t in FIL_SETS], _fil_on,
+      'each torpedo stock row is printed in its torpedo type\'s line buffer (the one LoadTorpedo / FillTorpedoStock '
+      'update), not the row\'s', pops={FIL_VT + 0x800 + 16 * 39: 4})
