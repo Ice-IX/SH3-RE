@@ -2744,3 +2744,39 @@ bcase('CGameInfo::LoadCareerList', 'sh3exe', 0x004f0920, '?LoadCareerList@CGameI
       'FixProfileScanKeepsRank', 'A3-G2-18', lambda pair: (_lcl_setup(pair), [_lcl()])[1], _lcl_on,
       'the career list scan keeps the player\'s rank and does not carry other profiles\' medals over',
       partial='an empty careers folder; the other profiles\' ReInitCareerFile (which changes the rank) a stub')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapWaypoint::Save (FixSaveKeepsCourse, A3-G2-13)
+MW_CALLS = [(0x004acc40, '?Attach@CMapWaypoint@@QAEXPAUsUnitContact@@@Z'),
+            (0x004ac9c0, '?DropReached@CMapWaypoint@@QAE_NPAVCUnit@@@Z'), (0x004ab520, '?Save@CMapTool@@UAEXPAVCIniFile@@@Z')]
+
+
+def _mwsave(points=1, unit=True):
+    """CMapWaypoint::Save(ini obj(9)) on obj(0): m_contact +0x40 -> obj(1) = the player's contact obj(2) (m_pSubObj
+    +0xf8 obj(3) -> m_unit +0x28 obj(4), or none); m_points +0x24 as the memory has it."""
+    return regs(ecx=obj(0)), [obj(9)] + [0] * 11, {obj(0) + 0x40: P(obj(1)), obj(1): P(obj(2)),
+                                                    obj(2) + 0xf8: P(obj(3) if unit else 0), obj(3) + 0x28: P(obj(4))}, {}
+
+
+def _mw_setup(pair):
+    for va, sym in MW_CALLS:
+        name_func(pair, va, sym)
+
+
+def _mw_calls(r):
+    return [n.split('@')[0][1:] for c in r['calls'] for n in c['callee'] if n in [s for _, s in MW_CALLS]]
+
+
+def _mw_on(pair, f):
+    _mw_setup(pair)
+    ro, r = run2(pair, f, _mwsave(), ('FixSaveKeepsCourse',))
+    return [('saving the course: the tool is attached to the player\'s unit first (as the first map draw does), then '
+             'DropReached and the save (%s; 1.4b %s)' % (_mw_calls(r), _mw_calls(ro)),
+             returned(r) and _mw_calls(r)[:1] == ['Attach'] and _mw_calls(ro)[:1] != ['Attach'])]
+
+
+bcase('CMapWaypoint::Save', 'sh3exe', 0x004ace40, '?Save@CMapWaypoint@@UAEXPAVCIniFile@@@Z', 'void', 'FixSaveKeepsCourse',
+      'A3-G2-13', lambda pair: (_mw_setup(pair), [_mwsave(), _mwsave(unit=False)])[1], _mw_on,
+      'a saved course is attached to the player\'s unit before the save (no lost course, no dropped first waypoint)',
+      own_reads=[(obj(0) + 0x24, obj(0) + 0x28)],     # (ours tests m_points under the master switch's guard first)
+      partial='Save\'s calls; Attach and DropReached stubs')
