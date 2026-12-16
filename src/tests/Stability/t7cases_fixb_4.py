@@ -2203,3 +2203,56 @@ def _bt_on(pair, f):
 bcase('CPageBarracks::BalanceTake', 'sh3exe', 0x00428eb0, BT_SYM, 'void', 'FixWatchPlanFlakCheck', 'SH3A-41',
       lambda pair: (_bt_setup(pair), [_btake((5, 10)), _btake((5, 10), 0), _btake((10,)), _btake((10, 5)), _btake((5,))])[1],
       _bt_on, 'the watch plans test the "reported" flag of the flak crew they take men from (the source category)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateWatch (FixWoundedToBunks, SH3A-52)
+UW_SYM = '?UpdateWatch@CPageBarracks@@QAEXH_N@Z'
+UW_TC = 'imp:Utils.dll!?GetTimeCompr@@YAMW4E_TimeCompr@@@Z'
+UW_RR = '?RebalanceRecovering@CPageBarracks@@QAEXPAH00@Z'
+UW_TC_CODE = (bytes.fromhex('837c240412' '7509') + b'\x68' + P(f32_(8.0)) + bytes.fromhex('d90424' '58' 'c3') +
+              b'\x68' + P(f32_(1.0)) + bytes.fromhex('d90424' '58' 'c3'))     # GetTimeCompr: 8 for 0x12, else 1
+# RebalanceRecovering(cats, counts, targets) (thiscall): copies counts[12] to obj(40)
+UW_RR_CODE = (bytes.fromhex('56' '57' '8b742410' 'bf') + P(obj(40)) + bytes.fromhex('b90c000000' 'f3a5' '5f' '5e' 'c20c00'))
+
+
+def _uwatch():
+    """UpdateWatch(0, 0) on obj(0) (zeroed: last day / time 0) with the game time at the last update (g_pGame obj(6)
+    -> m_sim obj(7): hours, seconds 0; m_gameInfo obj(0x60)): only the tail runs, the time compression above the
+    watch tick's (GetTimeCompr 8 for 0x12, 1 for 4); the crew: categories 0..11 at 10 i .. 10 i + 3, men in
+    category c: c % 4."""
+    rg = bytearray(96)
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for c in range(12):
+        rg[8 * c:8 * c + 8] = P(10 * c) + P(10 * c + 3)
+        for j in range(c % 4):
+            crew[(10 * c + j) * 0xe4 + 0x38:(10 * c + j) * 0xe4 + 0x3c] = P(c)
+    ov = {obj(0): bytes(0x2700), obj(6): bytes(0xd8) + P(obj(7)), obj(7) + 0x824: bytes(8), obj(7) + 0x83c: P(BM_GI)}
+    return regs(ecx=obj(0)), [0, 0] + [0] * 10, ov, {}, [
+        P1.GCREW + (bytes(crew),), P1.GCREWRANGES + (bytes(rg),), G_PGAME + (P(obj(6)),), CMODE + (P(0),)]
+
+
+def _uw_setup(pair):
+    import emucheck
+    name_globals(pair, [CMODE])
+    name_func(pair, 0x0042dd50, UW_RR)
+    emucheck.INTRINSICS[UW_TC] = UW_TC_CODE
+    emucheck.SILENT.add(UW_TC)
+
+
+def _uw_on(pair, f):
+    import emucheck
+    _uw_setup(pair)
+    emucheck.INTRINSICS[UW_RR] = UW_RR_CODE
+    ro, r = run2(pair, f, _uwatch(), ('FixWoundedToBunks',))
+    got = [wint(r, obj(40) + 4 * c) for c in range(12)]
+    return [('the watch tick moves the wounded to the bunks with counts[] filled: each category\'s crew count (%s)'
+             % got, returned(r) and got == [c % 4 for c in range(12)])]
+
+
+bcase('CPageBarracks::UpdateWatch', 'sh3exe', 0x00436f40, UW_SYM, 'void', 'FixWoundedToBunks', 'SH3A-52',
+      lambda pair: (_uw_setup(pair), [_uwatch()])[1], _cleanup(_uw_on, [UW_TC, UW_RR]),
+      'the wounded are moved to the bunks with the categories\' real crew counts (1.4b passed an unfilled array)',
+      partial='UpdateWatch\'s tail (the time compression above the watch tick); RebalanceRecovering a stub (on: a '
+              'copy of the counts it is given)')
