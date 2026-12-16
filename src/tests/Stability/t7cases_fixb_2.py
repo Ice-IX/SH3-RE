@@ -4259,3 +4259,51 @@ def _scd_trigger(pair, f):
 
 acase2('SetCampaignDate', 'sh3exe', 0x00445b60, SCD_SYM, 'void', 'SH3A-20', _scd_normal, _scd_trigger,
        'trigger: no ammunition table entry / row for the year', own_reads=SCD_OWN)
+
+
+# --------------------------------------------------------------------------- EnvSim: VisualDamage::OnHit (A3-SIDE-02)
+VDH_SYM = '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z'
+
+
+def _vdh(nmat, dverts=0, has_verts=False, src_tc=0):
+    """VisualDamage obj(0) loaded (+0x9c), damage 0..1 (+0x40 / +0x44), alpha 0.5, ranges 1 / 0.5; its target
+    (+0x2c) obj(2) with the geometry obj(3) (no vertices or faces, vertices array obj(10), src_tc texture
+    coordinates); the decal (+0xa0) obj(4) with the geometry obj(5): dverts vertices (array obj(11) when has_verts),
+    nmat materials (array obj(12) -> material obj(13), vtable obj(14)); the hit obj(6) all 1.0, level 0.5; EngAlloc
+    silent code answering obj(0x40)."""
+    one = struct.pack('<f', 1.0)
+    ov = {obj(0): bytes(0x100), obj(0) + 0x2c: P(obj(2)), obj(0) + 0x40: one + P(0) + struct.pack('<3f', 0.5, 1.0, 0.5),
+          obj(0) + 0x9c: P(1) + P(obj(4)),
+          obj(2): bytes(0x28) + P(obj(3)) + one * 0x20, obj(3): bytes(0x28) + P(0) * 2 + P(src_tc) + P(0) +
+          P(obj(10)) + bytes(0x60), obj(4): bytes(0x28) + P(obj(5)) + bytes(0x40),
+          obj(5): bytes(0x28) + P(dverts) + P(0) + P(0) + P(nmat) + P(obj(11) if has_verts else 0) + bytes(0x20) +
+          P(obj(12)) + bytes(0x40), obj(6): one * 0x20, obj(10): bytes(0x40), obj(11): bytes(0x40),
+          obj(12): P(obj(13)) * 0x101, obj(13): P(obj(14)) + bytes(0x80), obj(0x40): P(obj(13)) * 0x400}
+    ov.update(fake_vtable(obj(14), 24))
+    return regs(ecx=obj(0)), [obj(6), struct.unpack('<I', struct.pack('<f', 0.5))[0]] + [0] * 10, ov
+
+
+def _vdh_normal(pair):
+    _line_alloc(True)
+    return [_vdh(0), _vdh(1, 4, True), _vdh(255, 10, True, 5)]
+
+
+def _vdh_trigger(pair, f):
+    out = []
+    try:
+        for text, inp in (('a decal of 256 materials: no 257th material', _vdh(256, 4, True)),
+                          ('a decal of 65530 vertices + 10 texture coordinates: not grown past 65536 vertices',
+                           _vdh(1, 65530, True, 10))):
+            ro, r = run2(pair, f, inp)
+            nm = lambda x: written(x, obj(5) + 0x28, 16)
+            out.append(('%s (1.4b grows it: counts %r, %s)' % (text, nm(ro), ro['outcome']),
+                        returned(r) and (r['regs']['eax'] & 0xff) == 0 and nm(r) is None and
+                        (nm(ro) is not None or ro['outcome'] == 'timeout')))     # (1.4b copying 65530 vertices passes the write limit)
+    finally:
+        _line_alloc(False)
+    return out
+
+
+acase2('VisualDamage::OnHit', 'envsim', 0x10012a20, VDH_SYM, 'bool', 'A3-SIDE-02', _vdh_normal, _vdh_trigger,
+       'trigger: a decal at 256 materials / 65536 vertices',
+       own_reads=[(obj(0) + 0x9c, obj(0) + 0x9d)])      # (ours: COL-25's loaded test first)
