@@ -2361,3 +2361,38 @@ bcase('MarkPromotions', 'sh3exe', 0x0043ea60, '?MarkPromotions@@YAHXZ', 'int', '
       _mp_on, 'promotion marks: a seaman qualifies with enough seamen left over NrMinSeamen, a petty officer with '
       'enough petty officers left over NrMinPO',
       partial='MarkPromotions; ShowQualPage\'s figure marks (the same tests) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::LoadOfficerFaces (FixBarracksDisplay, SH3A-48)
+LOF_SYM = '?LoadOfficerFaces@CPageBarracks@@QAEXXZ'
+LOF_SBC = '?SetBitmapChecked@MenuControl@@QAEXHPADIIIMMMM@Z'
+
+
+def _lof(face):
+    """LoadOfficerFaces on obj(0) (the portrait control +0x1160 obj(1)): no pool candidates (pool 0); every officer
+    record g_crew[0..12] with face Index (+0x34) `face`."""
+    crew = bytearray(121 * 0xe4)
+    for i in range(13):
+        crew[i * 0xe4 + 0x34:i * 0xe4 + 0x38] = P(face)
+    return regs(ecx=obj(0)), [0] * 12, {obj(0) + 0x1160: P(obj(1))}, {}, [
+        P1.GCREW + (bytes(crew),), RO_POOLS[0] + (P(0),), RO_POOLS[1] + (P(0),)]
+
+
+def _lof_frames(r):
+    return sorted({c['args'][0] for c in r['calls'] if LOF_SBC in c['callee']})
+
+
+def _lof_on(pair, f):
+    out = []
+    for face, what in ((47, 'officer face 47: frame 47 (1.4b 79, past the 77 frames: blank)'),
+                       (5, 'officer face 5: frame 5, the same picture as pool frame 5 (1.4b 37, pool face 37\'s frame)')):
+        ro, r = run2(pair, f, _lof(face), ('FixBarracksDisplay',))
+        out.append(('%s (frames %s; 1.4b %s)' % (what, _lof_frames(r), _lof_frames(ro)), returned(r) and _lof_frames(r) == [face]))
+    return out
+
+
+bcase('CPageBarracks::LoadOfficerFaces', 'sh3exe', 0x00413710, LOF_SYM, 'void', 'FixBarracksDisplay', 'SH3A-48',
+      lambda pair: (name_globals(pair, RO_POOLS + [(0x0053e6d8, '?g_OfficerFaces@@3PAY0BAA@DA')]), [_lof(5), _lof(30)])[1],
+      _lof_on, 'the officers\' portraits use the face\'s own frame (as the pool candidates do)',
+      partial='LoadOfficerFaces; HireOfficer\'s and the details view\'s frame, and BuildQualPage\'s fitted-equipment '
+              'picture (the same switch) not run')
