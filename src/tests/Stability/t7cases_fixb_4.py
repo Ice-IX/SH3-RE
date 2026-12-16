@@ -1595,3 +1595,104 @@ bcase('SdShipCtl::Action', 'sh3sound', 0x10005c90, SSC_SYM, 'void', 'FixSinkingS
       lambda pair: (_ssc_setup(pair), [_ssc(), _ssc(False), _ssc(True, False)])[1], _ssc_on,
       'a sinking ship\'s hydrophone loops are stopped and deleted (the propeller loop no longer plays on)',
       pops=SSC_POPS)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSensorsCtl::Detect (FixSensorDivisions MP-25, FixSensorArcWrap MP-26)
+DET_SYM = '?Detect@CSensorsCtl@@QAEXPAVCSimUnit@@PAUsUnitContact@@PAVCUnit@@PAVcmdr_AIFight@@KM@Z'
+DET_NORM = 'imp:Kernel.dll!?Normalize@@YAMAAY02M0@Z'
+DET_BRG = '?BearingTo@@YAMPAVCEarthCoords@@M0@Z'
+DET_ELV = '?ElevationTo@@YAMPAVCEarthCoords@@M0@Z'
+DET_PRM = '?GetSensorParams@@YAPAUSSensorParams@@H@Z'
+DET_GRP = '?GetTargetClassGroup@@YAHH@Z'
+DET_GLOBALS = [(0x00631110, '?g_fSensorLight@@3MA'), (0x005439d4, '?g_fSensorMoon@@3MA')]
+
+
+def _fret(v, pop=0):
+    """code answering the float v (st0), ret pop."""
+    return b'\x68' + P(f32_(v)) + b'\xd9\x04\x24\x58' + (b'\xc2' + struct.pack('<H', pop) if pop else b'\xc3')
+
+
+DET_CODE = obj(31)          # obj(5)'s GetLight (thiscall, 1 argument): 0.0, the chance gone (one look decided)
+
+
+def _det(elev=(0.0, 360.0), brg=(0.0, 360.0), fog=0.0, light=500.0, moon=2000.0):
+    """Detect(obj(5), no contact, obj(6), no holder, 100, 1 s) on CSensorsCtl obj(0) (m_pSub +0x254 obj(1), own
+    +0x130 obj(2)); the target 1 km away (Normalize answers 1000), bearing and elevation 0 (BearingTo/ElevationTo
+    answer 0); one sensor, [0] (m_sensors +0x40 + 0x2c i, Get = *(+0x28)), obj(10): visual (type 1), manned, on,
+    range 5 km, no sweep arc, period 1 s, at 10 m (0..100), one elevation sector obj(11) and one bearing sector
+    obj(12) (Min, Max degrees); its Sensors.cfg entry obj(13) (fog factor +4, light factor +8 1, waves +0xc 0); the
+    target's hull box -1..1 m; g_fSensorLight / g_fSensorMoon (the clear / full-fog distances).  Reaching obj(5)'s
+    GetLight (vtable obj(30) slot 38, answering 0) = the sensor passed every gate up to the light factor."""
+    ov = {obj(0) + 0x254: P(obj(1)) + P(obj(3)) + P(f32_(0.0)) + P(f32_(1.0)), obj(1) + 0xb0: bytes(12),
+          obj(1) + 0x130: P(obj(2)), obj(0) + 0x1f8: b'\x01' + bytes(9),
+          obj(0) + 0x204: P(f32_(1.0)) + bytes(36) + bytes(40), obj(14): P(0) + P(obj(10)),
+          obj(5): P(obj(30)), obj(5) + 0x2c: P(obj(7)), obj(5) + 0x94: bytes(4), obj(5) + 0xac: bytes(4),
+          obj(5) + 0xb0: struct.pack('<3f', 1000.0, 0.0, 0.0), obj(5) + 0x124: P(f32_(5.0)) + bytes(4) + P(f32_(50.0)),
+          obj(7) + 0x28: P(obj(8)), obj(7) + 0x60: P(f32_(0.0)), obj(8) + 0x74: P(f32_(-1.0)), obj(8) + 0x80: P(f32_(1.0)),
+          obj(6) + 0x4c: P(1), obj(6) + 0x60: P(0),
+          obj(10) + 0x48: P(1) + b'\x01\x00\x00\x00' + struct.pack('<4f', 0.0, 5000.0, 0.0, 100.0),
+          obj(10) + 0x70: struct.pack('<2f', 1.0, 0.0), obj(10) + 0x80: P(f32_(10.0)), obj(10) + 0x98: P(2),
+          obj(10) + 0x9c: P(obj(12)) + P(1) + P(obj(11)) + P(1), obj(11): struct.pack('<2f', *elev),
+          obj(12): struct.pack('<2f', *brg), obj(13): struct.pack('<4f', 0.0, fog, 1.0, 0.0),
+          DET_CODE: _fret(0.0, 4)}
+    for i in range(10):
+        ov[obj(0) + 0x68 + 0x2c * i] = P(obj(14) + (4 if i == 0 else 0))
+    ov.update(fake_vtable(obj(30), 40))
+    ov[obj(30) + 4 * 38] = P(DET_CODE)
+    return (regs(ecx=obj(0)), [obj(5), 0, obj(6), 0, 100, f32_(1.0)] + [0] * 6, ov,
+            {slot(obj(30), 2): 0, DET_PRM: obj(13), DET_GRP: 0},
+            [DET_GLOBALS[0] + (P(f32_(light)),), DET_GLOBALS[1] + (P(f32_(moon)),)])
+
+
+def _det_setup(pair):
+    import emucheck
+    name_globals(pair, DET_GLOBALS)
+    for va, sym in ((0x00490a10, DET_BRG), (0x004c0730, DET_ELV), (0x00519ce0, DET_PRM), (0x004a5080, DET_GRP),
+                    (0x00490860, '?IsAngleOutside@@YA_NMMM@Z'), (0x00490890, '?IsAngleBetween@@YA_NMMM@Z'),
+                    (0x004c0700, '?Clamp@@YAMMMM@Z')):
+        name_func(pair, va, sym)
+    pair.follow_code([(DET_CODE, DET_CODE + 0x10)])
+    for k, code in ((DET_NORM, _fret(1000.0)), (DET_BRG, _fret(0.0)), (DET_ELV, _fret(0.0)),
+                    (GET_AP, b'\x8b\x41\x28\x8b\x00\xc3')):
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+
+
+GET_AP = 'imp:kernel.dll!?Get@sAutoPointer@@QAEPAUsRefTarget@@XZ'
+DET_SETS = [{}, {'elev': (340.0, 20.0)}, {'brg': (340.0, 20.0)}, {'elev': (10.0, 20.0)}, {'brg': (300.0, 20.0)},
+            {'fog': 1.0, 'moon': 400.0}, {'fog': 1.0}, {'fog': 1.0, 'light': 2000.0, 'moon': 400.0}]
+
+
+def _det_looked(r):
+    return (obj(30) + 0x98, 4) in r['reads']     # (GetLight's vtable entry read: the call to our code)
+
+
+def _det_on(pair, f):
+    _det_setup(pair)
+    out = []
+    for kw, want, what in (({'elev': (340.0, 20.0)}, True, 'MP-26: an elevation sector written 340..20 and the target at 0: '
+                             'inside, the sensor looks'),
+                            ({'brg': (340.0, 20.0)}, True, 'MP-26: a bearing sector 340..20, the target dead ahead: '
+                             'inside, the sensor looks'),
+                            ({'brg': (10.0, 20.0)}, False, 'MP-26: a bearing sector 10..20, the target at 0: outside'),
+                            ({}, True, 'a 0..360 sector: the sensor looks, as 1.4b'),
+                            ({'fog': 1.0, 'moon': 400.0}, False, 'MP-25: full fog at 400 m with the clear distance 500 m '
+                             '(full fog at or below the clear distance), the target 1 km away: not seen (1.4b\'s fog '
+                             'term turned positive above 1 and the sensor looked)'),
+                            ({'fog': 1.0}, True, 'MP-25: the clear distance 500 m, full fog at 2 km, the target 1 km: '
+                             'the fog term as 1.4b, the sensor looks')):
+        ro, r = run2(pair, f, _det(**kw), ('FixSensorDivisions', 'FixSensorArcWrap'))
+        out.append(('%s (looks %s; 1.4b %s)' % (what, _det_looked(r), _det_looked(ro)), returned(r) and _det_looked(r) == want))
+    return out
+
+
+bcase('CSensorsCtl::Detect', 'sh3exe', 0x00518700, DET_SYM, 'void', ['FixSensorDivisions', 'FixSensorArcWrap'], 'MP-25',
+      lambda pair: (_det_setup(pair), [_det(**k) for k in DET_SETS])[1],
+      _cleanup(_det_on, [DET_NORM, DET_BRG, DET_ELV, GET_AP]),
+      'MP-25: full fog at or below the clear distance makes the clear distance a hard edge; MP-26: sensor sectors '
+      'written from > to are read round the dial',
+      follow=[(0x00490860, '?IsAngleOutside@@YA_NMMM@Z'), (0x00490890, '?IsAngleBetween@@YA_NMMM@Z'),
+              (0x004c0700, '?Clamp@@YAMMMM@Z')],
+      own_reads=[(0x0051d5e4, 0x0051d5e8)], pops={obj(30) + 0x800 + 16 * 2: 4},
+      partial='the fog term and the sector tests; MP-25\'s zero-width clamp (an infinity in 1.4b that ends in the '
+              'same "not seen") not run')
