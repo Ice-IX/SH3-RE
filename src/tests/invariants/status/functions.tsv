@@ -602,225 +602,225 @@ Particles!ParticleGenerator::Message	open
 Particles!Random	open		
 Particles!UpdateBitmapParticle	open		
 Particles!UpdateObjectParticle	open		
-sh3!AddAngles	open		
-sh3!AimDeckGunAtTarget	open		
-sh3!AimDeckGunAtTarget1	open		
-sh3!AngleDiff	open		
-sh3!AngleDifference	open		
-sh3!AngleToVolume	open		
-sh3!BearingTo	open		
-sh3!BezierPatch	open		
-sh3!BmpLineTo	open		
-sh3!BmpMoveTo	open		
-sh3!CAirStrikeSettings::Load	open		
+sh3!AddAngles	differential	invariants/run_fn_sh3a.py	
+sh3!AimDeckGunAtTarget	differential	invariants/run_fn_sh3a.py	
+sh3!AimDeckGunAtTarget1	differential	invariants/run_fn_sh3a.py	
+sh3!AngleDiff	differential	invariants/run_fn_sh3a.py	
+sh3!AngleDifference	differential	invariants/run_fn_sh3a.py	
+sh3!AngleToVolume	differential	invariants/run_fn_sh3a.py	
+sh3!BearingTo	differential	invariants/run_fn_sh3a.py	
+sh3!BezierPatch	differential	invariants/run_fn_sh3a.py	
+sh3!BmpLineTo	differential	invariants/run_fn_sh3a.py	
+sh3!BmpMoveTo	differential	invariants/run_fn_sh3a.py	
+sh3!CAirStrikeSettings::Load	differential	invariants/run_fn_sh3a.py	
 sh3!CameraCmd::DoCommand	open		
 sh3!CameraCmd::SendZoomed	open		
 sh3!CanAAGunsAim	open		
 sh3!CanAttackStab	open		
 sh3!CanDeckGunsAim	open		
-sh3!CAttackMapView::CAttackMapView	open		
-sh3!CAttackMapView::DrawAttackView	open		
-sh3!CAttackMapView::Project	open		
-sh3!CAttackTask::Attack	open		
-sh3!CAttackTask::CanAttack	open		
-sh3!CAttackTask::Turn	open		
-sh3!CContactsManager::Action	open		
-sh3!CContactsManager::FindNearest	open		
-sh3!CContactsManager::FindNearestEx	open		
-sh3!CContactsManager::UpdateContact	open		
-sh3!CCrewFigure::DrawRank	open		
-sh3!CDial::GetValue	open		
-sh3!CDial::Init	open		
-sh3!CDial::SetAngle	open		
-sh3!CDial::Update	open		
-sh3!CEarthCoords::AngleTo	open		
-sh3!CEarthCoords::DistanceTo	open		
-sh3!CEarthCoords::FastDistanceTo	open		
-sh3!CEarthCoords::NormalizeCoords	open		
-sh3!CFontBase::ComputeLines	open		
-sh3!CFontBase::DrawString	open		
-sh3!CFontBase::GetLineHeight	open		
-sh3!CFontBase::GetLinesFit	open		
-sh3!CFontBase::GetTextWidth	open		
-sh3!CFontBase::GetWordWidth	open		
-sh3!CFontBase::Render	open		
-sh3!CGame::CreateControl	open		
-sh3!CGame::Update	open		
-sh3!CGameInfo::ApplyAcademyBonus	open		
-sh3!CGameInfo::CheckContactDistance	open		
-sh3!CGameInfo::CheckDamageReports	open		
-sh3!CGameInfo::CheckDepthReports	open		
-sh3!CGameInfo::CheckHullReports	open		
-sh3!CGameInfo::ComputeCrewQualification	open		
-sh3!CGameInfo::EvolveCrewExperience	open		
-sh3!CGameInfo::Init	open		
-sh3!CGameInfo::IsPeriscopeDepth	open		
-sh3!CGameInfo::IsPlayerSubmerged	open		
-sh3!CGameInfo::PlayerAwardMedals	open		
-sh3!CGameInfo::UpdateExamScore	open		
-sh3!CGameInfo::UpdateRenownForTest	open		
-sh3!CGameInfo::UpdateRenownInPatrol	open		
-sh3!CGameInfo::UpdateReports	open		
-sh3!CGameInfoTorpedo::Action	open		
-sh3!CGameInput::Update	open		
-sh3!CGameSim::Action	open		
-sh3!CGameSim::CGameSim	open		
-sh3!CGameSim::CreateUnitObject	open		
-sh3!CGameSim::DrawMuseum	open		
-sh3!CGameSim::LoadMuseumScene	open		
-sh3!CGameSim::LoadScene	open		
-sh3!CGameSim::RenderPostEffect	open		
-sh3!CGameSim::SetupSky	open		
-sh3!CGroupComStatus::Action	open		
-sh3!CGuiDials::Action	open		
-sh3!CGunCrewTask::AAGunAim	open		
-sh3!CGunCrewTask::AAGunFire	open		
+sh3!CAttackMapView::CAttackMapView	differential	invariants/run_fn_sh3a.py	
+sh3!CAttackMapView::DrawAttackView	differential	invariants/run_fn_sh3a.py	
+sh3!CAttackMapView::Project	differential	invariants/run_fn_sh3a.py	
+sh3!CAttackTask::Attack	differential	invariants/run_fn_sh3a.py	
+sh3!CAttackTask::CanAttack	differential	invariants/run_fn_sh3a.py	
+sh3!CAttackTask::Turn	differential	invariants/run_fn_sh3a.py	
+sh3!CContactsManager::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CContactsManager::FindNearest	differential	invariants/run_fn_sh3a.py	
+sh3!CContactsManager::FindNearestEx	differential	invariants/run_fn_sh3a.py	
+sh3!CContactsManager::UpdateContact	differential	invariants/run_fn_sh3a.py	
+sh3!CCrewFigure::DrawRank	differential	invariants/run_fn_sh3a.py	
+sh3!CDial::GetValue	differential	invariants/run_fn_sh3a.py	
+sh3!CDial::Init	differential	invariants/run_fn_sh3a.py	
+sh3!CDial::SetAngle	differential	invariants/run_fn_sh3a.py	
+sh3!CDial::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CEarthCoords::AngleTo	differential	invariants/run_fn_sh3a.py	
+sh3!CEarthCoords::DistanceTo	differential	invariants/run_fn_sh3a.py	
+sh3!CEarthCoords::FastDistanceTo	differential	invariants/run_fn_sh3a.py	
+sh3!CEarthCoords::NormalizeCoords	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::ComputeLines	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::DrawString	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::GetLineHeight	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::GetLinesFit	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::GetTextWidth	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::GetWordWidth	differential	invariants/run_fn_sh3a.py	
+sh3!CFontBase::Render	differential	invariants/run_fn_sh3a.py	
+sh3!CGame::CreateControl	differential	invariants/run_fn_sh3a.py	
+sh3!CGame::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::ApplyAcademyBonus	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::CheckContactDistance	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::CheckDamageReports	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::CheckDepthReports	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::CheckHullReports	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::ComputeCrewQualification	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::EvolveCrewExperience	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::Init	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::IsPeriscopeDepth	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::IsPlayerSubmerged	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::PlayerAwardMedals	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::UpdateExamScore	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::UpdateRenownForTest	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::UpdateRenownInPatrol	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfo::UpdateReports	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInfoTorpedo::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CGameInput::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::CGameSim	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::CreateUnitObject	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::DrawMuseum	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::LoadMuseumScene	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::LoadScene	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::RenderPostEffect	differential	invariants/run_fn_sh3a.py	
+sh3!CGameSim::SetupSky	differential	invariants/run_fn_sh3a.py	
+sh3!CGroupComStatus::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CGuiDials::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CGunCrewTask::AAGunAim	differential	invariants/run_fn_sh3a.py	
+sh3!CGunCrewTask::AAGunFire	differential	invariants/run_fn_sh3a.py	
 sh3!CGunCrewTask::ComputeDeckGunAim	differential	diff/x_crewai.py	
-sh3!CGunCrewTask::DeckGunAim	open		
-sh3!CGunCrewTask::DeckGunFire	open		
+sh3!CGunCrewTask::DeckGunAim	differential	invariants/run_fn_sh3a.py	
+sh3!CGunCrewTask::DeckGunFire	differential	invariants/run_fn_sh3a.py	
 sh3!CGunCrewTask::RandomizeAimError	differential	diff/x_crewai.py	
-sh3!CGunSight::Draw	open		
-sh3!CGunSight::Init	open		
+sh3!CGunSight::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CGunSight::Init	differential	invariants/run_fn_sh3a.py	
 sh3!CheckGunTarget	open		
 sh3!ClampFatigue	open		
-sh3!CLoadingPage::AddSegment	open		
-sh3!CLoadingPage::Draw	open		
-sh3!CLoadingPage::LoadPath	open		
-sh3!CLoadingPage::Start	open		
-sh3!CLoadingPage::UpdateProgress	open		
-sh3!CLocations::Load	open		
-sh3!CManGunsTask::Update	open		
-sh3!CMapAngle::Draw	open		
-sh3!CMapGrid::AppendIrregularSquareA	open		
-sh3!CMapGrid::AppendIrregularSquareBC	open		
-sh3!CMapGrid::AppendSubAD	open		
-sh3!CMapGrid::AppendSubAEtoAG	open		
-sh3!CMapGrid::AppendSubAHAJ	open		
-sh3!CMapGrid::AppendSubAKAM	open		
-sh3!CMapGrid::AppendSubAL	open		
-sh3!CMapGrid::AppendSubAN	open		
-sh3!CMapGrid::AppendSubAO	open		
-sh3!CMapGrid::AppendSubBF	open		
-sh3!CMapGrid::AppendSubBG	open		
-sh3!CMapGrid::AppendSubBH	open		
-sh3!CMapGrid::AppendSubCF	open		
-sh3!CMapGrid::AppendSubCG	open		
-sh3!CMapGrid::AppendSubCH	open		
-sh3!CMapGrid::AppendSubCJ	open		
-sh3!CMapGrid::AppendSubCK	open		
-sh3!CMapGrid::AppendSubCN	open		
-sh3!CMapGrid::AppendSubCO	open		
-sh3!CMapGrid::AppendSubSquare	open		
-sh3!CMapGrid::Draw	open		
-sh3!CMapGrid::DrawLabelsAD	open		
-sh3!CMapGrid::DrawRow	open		
-sh3!CMapGrid::DrawRowNames	open		
-sh3!CMapGrid::DrawSquareAD	open		
-sh3!CMapGrid::DrawSquareAE	open		
-sh3!CMapGrid::DrawSquareAF	open		
-sh3!CMapGrid::DrawSquareAG	open		
-sh3!CMapGrid::DrawSquareAH	open		
-sh3!CMapGrid::DrawSquareAJ	open		
-sh3!CMapGrid::DrawSquareAK	open		
-sh3!CMapGrid::DrawSquareAL	open		
-sh3!CMapGrid::DrawSquareAM	open		
-sh3!CMapGrid::DrawSquareAN	open		
-sh3!CMapGrid::DrawSquareAO	open		
-sh3!CMapGrid::DrawSquareBF	open		
-sh3!CMapGrid::DrawSquareBG	open		
-sh3!CMapGrid::DrawSquareBH	open		
-sh3!CMapGrid::DrawSquareCF	open		
-sh3!CMapGrid::DrawSquareCH	open		
-sh3!CMapGrid::DrawSquareCJ	open		
-sh3!CMapGrid::DrawSquareCK	open		
-sh3!CMapGrid::DrawSquareCN	open		
-sh3!CMapGrid::DrawSquareCO	open		
-sh3!CMapGrid::DrawSquareLabels	open		
-sh3!CMapGrid::DrawSubGrid	open		
-sh3!CMapGrid::DrawSubLabels6x5	open		
-sh3!CMapGrid::DrawSubLabels9	open		
-sh3!CMapGrid::DrawSubLabels9x3	open		
-sh3!CMapGrid::DrawSubLabels9x6	open		
-sh3!CMapGrid::DrawSubLabels9x7	open		
-sh3!CMapGrid::DrawSubLabelsBlock2	open		
-sh3!CMapGrid::DrawSubLabelsBlock3	open		
-sh3!CMapGrid::DrawSubLabelsBlock4	open		
-sh3!CMapGrid::DrawSubLabelsBlock5	open		
-sh3!CMapGrid::DrawSubLabelsBlockRight2	open		
-sh3!CMapGrid::GetName	open		
-sh3!CMapMark::Draw	open		
-sh3!CMapRange::Draw	open		
-sh3!CMapRange::OnMove	open		
-sh3!CMapRuler::Draw	open		
-sh3!CMapView::Action	open		
-sh3!CMapView::AddBitmap	open		
-sh3!CMapView::AddMask	open		
-sh3!CMapView::Center	open		
-sh3!CMapView::CMapView	open		
-sh3!CMapView::DrawCoarseGrid	open		
-sh3!CMapView::DrawContacts	open		
-sh3!CMapView::DrawGrid	open		
-sh3!CMapView::DrawMarker	open		
-sh3!CMapView::DrawRuler	open		
-sh3!CMapView::DrawScale	open		
-sh3!CMapView::DrawSensorArcs	open		
-sh3!CMapView::DrawShape	open		
-sh3!CMapView::DrawSymbol	open		
-sh3!CMapView::DrawTerrain	open		
-sh3!CMapView::DrawTorpedoes	open		
-sh3!CMapView::DrawVector	open		
-sh3!CMapView::LoadConfig	open		
-sh3!CMapView::MapToScreenX	open		
-sh3!CMapView::MapToScreenY	open		
-sh3!CMapView::OnCommand	open		
-sh3!CMapView::ScreenToMapX	open		
-sh3!CMapView::ScreenToMapY	open		
-sh3!CMapView::SetCursor	open		
-sh3!CMapView::SetZoom	open		
-sh3!CMapView::UpdateLayers	open		
-sh3!CMapWaypoint::AddPattern	open		
-sh3!CMapWaypoint::Draw	open		
-sh3!CMenu::Update	open		
-sh3!CMenuAnimScroll::Action	open		
-sh3!CMenuAnimScroll::Draw	open		
-sh3!CMenuInput::IsMouseOver	open		
-sh3!CMenuInput::Update	open		
-sh3!CMenuMovie::Draw	open		
-sh3!CMenuProgressBar::Draw	open		
-sh3!CMenuTextImg::DrawPage	open		
-sh3!CMineFields::AddLine	open		
-sh3!CMineItem::Place	open		
-sh3!CMisSelection::Update	open		
-sh3!CMissionGenerator::AddEscorts	open		
-sh3!CMissionGenerator::AddPlayerSubs	open		
-sh3!CMissionGenerator::Generate	open		
-sh3!CMissionGenerator::GetStartTime	open		
-sh3!CMissionGenerator::IsInsideZone	open		
-sh3!CMissionGenerator::IsNearShallows	open		
-sh3!CMissionGenerator::PickTargetGroup	open		
-sh3!CMissionGenerator::PlaceNear	open		
-sh3!CMisUnitsConfig::CreateAirStrike	open		
-sh3!CMisUnitsConfig::DistanceToPlayer	open		
-sh3!CMisUnitsConfig::IsInPlayerRange	open		
-sh3!CMisUnitsConfig::OnContactReported	open		
-sh3!CMisUnitsConfig::OnRadioMessageSent	open		
-sh3!CMisUnitsConfig::RegisterKill	open		
-sh3!CMisUnitsConfig::ReportGroup	open		
-sh3!CMisUnitsConfig::ReportRandomGroup	open		
-sh3!CMisUnitsConfig::ReportUnit	open		
-sh3!CMisUnitsConfig::UpdateAirStrikeOdds	open		
-sh3!CMisUnitsConfig::UpdateAirStrikes	open		
-sh3!CMisUnitsConfig::UpdateLogic	open		
-sh3!CMisUnitsConfig::UpdatePatrolOrders	open		
-sh3!CMisUnitsConfig::UpdateRadioReports	open		
-sh3!CNavMapView::CNavMapView	open		
-sh3!CNavMapView::DrawUnits	open		
-sh3!CNetChat::Action	open		
-sh3!CNetClassModel::Fill	open		
-sh3!CNetItem::Place	open		
-sh3!CNetResultsModel::Fill	open		
-sh3!CNetResultsModel::FormatRow	open		
-sh3!CNets::Load	open		
+sh3!CLoadingPage::AddSegment	differential	invariants/run_fn_sh3a.py	
+sh3!CLoadingPage::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CLoadingPage::LoadPath	differential	invariants/run_fn_sh3a.py	
+sh3!CLoadingPage::Start	differential	invariants/run_fn_sh3a.py	
+sh3!CLoadingPage::UpdateProgress	differential	invariants/run_fn_sh3a.py	
+sh3!CLocations::Load	differential	invariants/run_fn_sh3a.py	
+sh3!CManGunsTask::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CMapAngle::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendIrregularSquareA	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendIrregularSquareBC	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAD	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAEtoAG	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAHAJ	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAKAM	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAL	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAN	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubAO	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubBF	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubBG	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubBH	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCF	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCG	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCH	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCJ	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCK	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCN	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubCO	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::AppendSubSquare	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawLabelsAD	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawRow	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawRowNames	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAD	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAE	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAF	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAG	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAH	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAJ	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAK	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAL	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAM	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAN	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareAO	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareBF	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareBG	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareBH	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCF	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCH	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCJ	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCK	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCN	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareCO	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSquareLabels	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubGrid	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabels6x5	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabels9	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabels9x3	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabels9x6	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabels9x7	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabelsBlock2	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabelsBlock3	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabelsBlock4	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabelsBlock5	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::DrawSubLabelsBlockRight2	differential	invariants/run_fn_sh3a.py	
+sh3!CMapGrid::GetName	differential	invariants/run_fn_sh3a.py	
+sh3!CMapMark::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMapRange::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMapRange::OnMove	differential	invariants/run_fn_sh3a.py	
+sh3!CMapRuler::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::AddBitmap	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::AddMask	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::Center	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::CMapView	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawCoarseGrid	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawContacts	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawGrid	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawMarker	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawRuler	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawScale	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawSensorArcs	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawShape	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawSymbol	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawTerrain	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawTorpedoes	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::DrawVector	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::LoadConfig	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::MapToScreenX	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::MapToScreenY	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::OnCommand	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::ScreenToMapX	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::ScreenToMapY	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::SetCursor	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::SetZoom	differential	invariants/run_fn_sh3a.py	
+sh3!CMapView::UpdateLayers	differential	invariants/run_fn_sh3a.py	
+sh3!CMapWaypoint::AddPattern	differential	invariants/run_fn_sh3a.py	
+sh3!CMapWaypoint::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMenu::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuAnimScroll::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuAnimScroll::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuInput::IsMouseOver	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuInput::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuMovie::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuProgressBar::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CMenuTextImg::DrawPage	differential	invariants/run_fn_sh3a.py	
+sh3!CMineFields::AddLine	differential	invariants/run_fn_sh3a.py	
+sh3!CMineItem::Place	differential	invariants/run_fn_sh3a.py	
+sh3!CMisSelection::Update	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::AddEscorts	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::AddPlayerSubs	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::Generate	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::GetStartTime	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::IsInsideZone	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::IsNearShallows	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::PickTargetGroup	differential	invariants/run_fn_sh3a.py	
+sh3!CMissionGenerator::PlaceNear	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::CreateAirStrike	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::DistanceToPlayer	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::IsInPlayerRange	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::OnContactReported	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::OnRadioMessageSent	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::RegisterKill	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::ReportGroup	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::ReportRandomGroup	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::ReportUnit	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::UpdateAirStrikeOdds	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::UpdateAirStrikes	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::UpdateLogic	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::UpdatePatrolOrders	differential	invariants/run_fn_sh3a.py	
+sh3!CMisUnitsConfig::UpdateRadioReports	differential	invariants/run_fn_sh3a.py	
+sh3!CNavMapView::CNavMapView	differential	invariants/run_fn_sh3a.py	
+sh3!CNavMapView::DrawUnits	differential	invariants/run_fn_sh3a.py	
+sh3!CNetChat::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CNetClassModel::Fill	differential	invariants/run_fn_sh3a.py	
+sh3!CNetItem::Place	differential	invariants/run_fn_sh3a.py	
+sh3!CNetResultsModel::Fill	differential	invariants/run_fn_sh3a.py	
+sh3!CNetResultsModel::FormatRow	differential	invariants/run_fn_sh3a.py	
+sh3!CNets::Load	differential	invariants/run_fn_sh3a.py	
 sh3!CommunityPatches::ParseFloat	open		
 sh3!ContactSample::GetRenderPos	open		
 sh3!cp::core::AtLeastOnceOf	differential	diff/t_cp.cpp	
@@ -858,108 +858,108 @@ sh3!cp::stiebler::SilentRunningStepOf	differential	diff/t_cp.cpp
 sh3!cp::stiebler::SurvivorSplitOf	differential	diff/t_cp.cpp	
 sh3!cp::wolfpack::PackBearingsOf	differential	diff/t_cp.cpp	
 sh3!cp::wolfpack::PlaceOneOf	differential	diff/t_cp.cpp	
-sh3!CPageAcademy::Message	open		
-sh3!CPageAcademy::StartExam	open		
-sh3!CPageAttackMap::Message	open		
-sh3!CPageAttackMap::UpdateMarker	open		
-sh3!CPageAudioSettings::Message	open		
-sh3!CPageAwards::Message	open		
-sh3!CPageBarracks::Action	open		
-sh3!CPageBarracks::AddFatigue	open		
-sh3!CPageBarracks::AddFatigue2	open		
-sh3!CPageBarracks::BalanceSkills	open		
-sh3!CPageBarracks::CPageBarracks	open		
-sh3!CPageBarracks::CrewSkill	open		
-sh3!CPageBarracks::Decay	open		
-sh3!CPageBarracks::DecayMorale	open		
-sh3!CPageBarracks::DecaySkill	open		
-sh3!CPageBarracks::FatigueRate	open		
-sh3!CPageBarracks::FormatHours	open		
-sh3!CPageBarracks::FormatTime	open		
-sh3!CPageBarracks::GetSkill	open		
-sh3!CPageBarracks::HireFromPool	open		
-sh3!CPageBarracks::HireOfficer	open		
-sh3!CPageBarracks::HitCrew	open		
-sh3!CPageBarracks::HitOfficer	open		
-sh3!CPageBarracks::LoadPoolFaces	open		
-sh3!CPageBarracks::Message	open		
-sh3!CPageBarracks::PlaceCourse	open		
-sh3!CPageBarracks::PlaceCrewSlots	open		
-sh3!CPageBarracks::PlaceQualSlot	open		
-sh3!CPageBarracks::RadioSkill	open		
-sh3!CPageBarracks::RecoverCrew	open		
-sh3!CPageBarracks::ReloadOfficerFaces	open		
-sh3!CPageBarracks::ResetCrewState	open		
-sh3!CPageBarracks::ResetCrewStats	open		
-sh3!CPageBarracks::SaveScrollOrigin	open		
-sh3!CPageBarracks::SetCampaignMode	open		
-sh3!CPageBarracks::SetPoolOrigin	open		
-sh3!CPageBarracks::ShowCategoryInfo	open		
-sh3!CPageBarracks::ShowCrewDetails	open		
-sh3!CPageBarracks::ShowCrewPage	open		
-sh3!CPageBarracks::ShowItemGauge	open		
-sh3!CPageBarracks::ShowPoolEntry	open		
-sh3!CPageBarracks::ShowWatchCrew	open		
-sh3!CPageBarracks::TickCategory	open		
-sh3!CPageBarracks::TickRecovery	open		
-sh3!CPageBarracks::Train	open		
-sh3!CPageBarracks::TrainItem	open		
-sh3!CPageBarracks::TrainOfficer	open		
-sh3!CPageBarracks::TrainSkill	open		
-sh3!CPageBarracks::UpdateCategoryIcon	open		
-sh3!CPageBarracks::UpdateCompartment	open		
-sh3!CPageBarracks::UpdateCrew	open		
-sh3!CPageBarracks::UpdateItem	open		
-sh3!CPageBarracks::UpdateRestMark	open		
-sh3!CPageBarracks::UpdateWatch	open		
-sh3!CPageBinocular::Draw	open		
-sh3!CPageBinocular::DrawBearing	open		
-sh3!CPageBinocular::DrawTargetMark	open		
-sh3!CPageCampaign::Message	open		
-sh3!CPageCaptainLog::Message	open		
-sh3!CPageCareerHist::Message	open		
-sh3!CPageCareerMain::Message	open		
-sh3!CPageCareerMenu::Action	open		
-sh3!CPageCareerMenu::Message	open		
-sh3!CPageCareerNew::Message	open		
-sh3!CPageCareerNew::ResetAlpha	open		
-sh3!CPageCredits::Message	open		
-sh3!CPageDeckgun::Draw	open		
-sh3!CPageDeckgun::DrawRangeScale	open		
-sh3!CPageEffects::Action	open		
-sh3!CPageEffects::OnHit	open		
-sh3!CPageEffects::OnOpen	open		
-sh3!CPageEventCamera::Action	open		
-sh3!CPageEventCamera::SaveScrollOrigin	open		
-sh3!CPageFore::Message	open		
-sh3!CPageFore::ResetAlpha	open		
-sh3!CPageGame::Action	open		
-sh3!CPageGameplaySettings::Message	open		
-sh3!CPageLayout::Action	open		
-sh3!CPageLayout::Draw	open		
-sh3!CPageLayout::HitButton	open		
-sh3!CPageLayout::ShowHint	open		
-sh3!CPageLayout::UpdateClock	open		
-sh3!CPageLayout::UpdateCrewGroups	open		
-sh3!CPageLayout::UpdateCursor	open		
-sh3!CPageLayout::UpdateDials	open		
-sh3!CPageLayout::UpdateFlash	open		
-sh3!CPageLayout::UpdateZoomMarks	open		
-sh3!CPageLoadCareer::Message	open		
-sh3!CPageLoadInMission::Message	open		
-sh3!CPageLoadMenu::UpdateBar	open		
-sh3!CPageLogs::Message	open		
-sh3!CPageMain::ResetAlpha	open		
-sh3!CPageMessage::CPageMessage	open		
-sh3!CPageMissionOrder::DrawObjectives	open		
-sh3!CPageMissionOrder::DrawObjectiveStates	open		
-sh3!CPageMissionOrder::DrawOrders	open		
-sh3!CPageMuseum::Message	open		
-sh3!CPageMuseum::ShowUnit	open		
-sh3!CPageMuseum::UpdateCursor	open		
-sh3!CPageNavalAcademy::Message	open		
-sh3!CPageNavigationMap::UpdateTips	open		
-sh3!CPageNetSync::Action	open		
+sh3!CPageAcademy::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageAcademy::StartExam	differential	invariants/run_fn_sh3a.py	
+sh3!CPageAttackMap::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageAttackMap::UpdateMarker	differential	invariants/run_fn_sh3a.py	
+sh3!CPageAudioSettings::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageAwards::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::AddFatigue	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::AddFatigue2	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::BalanceSkills	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::CPageBarracks	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::CrewSkill	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::Decay	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::DecayMorale	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::DecaySkill	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::FatigueRate	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::FormatHours	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::FormatTime	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::GetSkill	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::HireFromPool	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::HireOfficer	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::HitCrew	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::HitOfficer	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::LoadPoolFaces	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::PlaceCourse	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::PlaceCrewSlots	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::PlaceQualSlot	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::RadioSkill	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::RecoverCrew	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ReloadOfficerFaces	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ResetCrewState	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ResetCrewStats	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::SaveScrollOrigin	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::SetCampaignMode	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::SetPoolOrigin	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowCategoryInfo	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowCrewDetails	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowCrewPage	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowItemGauge	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowPoolEntry	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::ShowWatchCrew	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::TickCategory	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::TickRecovery	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::Train	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::TrainItem	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::TrainOfficer	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::TrainSkill	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateCategoryIcon	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateCompartment	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateCrew	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateItem	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateRestMark	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBarracks::UpdateWatch	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBinocular::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBinocular::DrawBearing	differential	invariants/run_fn_sh3a.py	
+sh3!CPageBinocular::DrawTargetMark	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCampaign::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCaptainLog::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerHist::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerMain::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerMenu::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerMenu::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerNew::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCareerNew::ResetAlpha	differential	invariants/run_fn_sh3a.py	
+sh3!CPageCredits::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageDeckgun::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CPageDeckgun::DrawRangeScale	differential	invariants/run_fn_sh3a.py	
+sh3!CPageEffects::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageEffects::OnHit	differential	invariants/run_fn_sh3a.py	
+sh3!CPageEffects::OnOpen	differential	invariants/run_fn_sh3a.py	
+sh3!CPageEventCamera::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageEventCamera::SaveScrollOrigin	differential	invariants/run_fn_sh3a.py	
+sh3!CPageFore::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageFore::ResetAlpha	differential	invariants/run_fn_sh3a.py	
+sh3!CPageGame::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageGameplaySettings::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::Action	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::Draw	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::HitButton	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::ShowHint	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateClock	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateCrewGroups	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateCursor	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateDials	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateFlash	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLayout::UpdateZoomMarks	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLoadCareer::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLoadInMission::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLoadMenu::UpdateBar	differential	invariants/run_fn_sh3a.py	
+sh3!CPageLogs::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMain::ResetAlpha	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMessage::CPageMessage	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMissionOrder::DrawObjectives	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMissionOrder::DrawObjectiveStates	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMissionOrder::DrawOrders	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMuseum::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMuseum::ShowUnit	differential	invariants/run_fn_sh3a.py	
+sh3!CPageMuseum::UpdateCursor	differential	invariants/run_fn_sh3a.py	
+sh3!CPageNavalAcademy::Message	differential	invariants/run_fn_sh3a.py	
+sh3!CPageNavigationMap::UpdateTips	differential	invariants/run_fn_sh3a.py	
+sh3!CPageNetSync::Action	differential	invariants/run_fn_sh3a.py	
 sh3!CPageNetSync::IsOutOfRangeA	open		
 sh3!CPageNetSync::IsOutOfRangeB	open		
 sh3!CPagePatrolHist::Message	open		

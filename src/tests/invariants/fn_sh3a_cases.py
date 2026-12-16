@@ -781,7 +781,7 @@ CASES = [
     {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
      'args': 'f:0:5,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::ReloadOfficerFaces', 'sym': '?ReloadOfficerFaces@CPageBarracks@@QAEXXZ'},
-    dict({'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ'}, **HOISTED_GAME),
+    {'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ', **HOISTED_GAME},
     {'id': 'sh3!CPageBarracks::ResetCrewStats', 'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:120'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ',
@@ -815,8 +815,8 @@ CASES = [
      'gen': 'gen_chain', 'chain': [('this', (0x1350,), [0, 1, 1, 0]), ('this', (0x1330,), [0, 3, 7, 12]),
                                    ('this', (0x1334,), [2, 0, 9, 5])]},     # (pool entry 0..29)
     {'id': 'sh3!CPageBarracks::ShowWatchCrew', 'sym': '?ShowWatchCrew@CPageBarracks@@QAEX_N0@Z'},
-    dict(    {'id': 'sh3!CPageBarracks::TickCategory', 'sym': '?TickCategory@CPageBarracks@@QAEXH@Z',
-     'args': 'i:0:11'}, **HOISTED_GAME),     # (category 0..11)
+    {'id': 'sh3!CPageBarracks::TickCategory', 'sym': '?TickCategory@CPageBarracks@@QAEXH@Z',
+     'args': 'i:0:11', **HOISTED_GAME},     # (category 0..11)
     {'id': 'sh3!CPageBarracks::TickRecovery', 'sym': '?TickRecovery@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:120'},     # (crew record 0..120)
     {'id': 'sh3!CPageBarracks::Train', 'sym': '?Train@CPageBarracks@@QAEXPAUSCrewRec@@HH@Z',
@@ -939,16 +939,16 @@ CASES = [
      'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)],
      # (1.4b's CPageMessage vtables after the IBaseObject one are unnamed: MenuText +0x3c, MenuMaterials +0x28)
      'names': [(0x520728, '??_7CPageMessage@@6BMenuText@@@'), (0x520744, '??_7CPageMessage@@6BMenuMaterials@@@')]},
-    dict({'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
-         **MO_OBJECTIVES),
-    dict({'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},
-         **MO_OBJECTIVES),
-    dict({'id': 'sh3!CPageMissionOrder::DrawOrders', 'sym': '?DrawOrders@CPageMissionOrder@@QAEHHPAX@Z',
+    {'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z',
+     **MO_OBJECTIVES},
+    {'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z',
+     **MO_OBJECTIVES},
+    {'id': 'sh3!CPageMissionOrder::DrawOrders', 'sym': '?DrawOrders@CPageMissionOrder@@QAEHHPAX@Z',
      # the mission (g_pGame +0xd8 +0x7ec) with its patrol grid's name; the menu strings one `%s' format
      'args': 'i:0:20,p', 'gen': 'gen_chain', 'data': [(0x5449b0, '?g_pGame@@3PAVCGame@@A', P(obj(5)))],
      'fixed': [(obj(5) + 0xd8, P(obj(6))), (obj(6) + 0x7ec, P(obj(7))), (obj(7) + 0x64, P(obj(7) + 0x200)),
                (obj(7) + 0x200, b'AN 54\0'), (obj(7) + 0x300, b'Grid %s\0')] + MO_TEXT_FONTS,
-     'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}}, **MO_TEXTS),
+     'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}, **MO_TEXTS},
     {'id': 'sh3!CPageMuseum::Message', 'sym': '?Message@CPageMuseum@@UAEHHII@Z'},
     {'id': 'sh3!CPageMuseum::ShowUnit', 'sym': '?ShowUnit@CPageMuseum@@QAEXXZ'},
     {'id': 'sh3!CPageMuseum::UpdateCursor', 'sym': '?UpdateCursor@CPageMuseum@@QAEXXZ'},
