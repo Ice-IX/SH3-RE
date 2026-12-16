@@ -1346,6 +1346,7 @@ def _sdmdtor(loaded, handle=0):
 
 WFSO = 'imp:kernel32.dll!WaitForSingleObject'
 _COMPARE = []
+_SDM_SLOTS = [0, 0]     # our WaitForSingleObject and Sleep IAT slots (by name: our images move with the build path)
 
 
 def _iat_slot_unlocated(on):
@@ -1357,17 +1358,29 @@ def _iat_slot_unlocated(on):
         _COMPARE.append(emucheck.compare)
 
         def compare(t, ra, rb, *a, **k):
-            for r in (ra, rb):
-                r['reads'].pop((0x1000b020, 4), None)
+            ra['reads'].pop((0x1000b020, 4), None)          # (1.4b's Sleep slot)
+            rb['reads'].pop((_SDM_SLOTS[0], 4), None)       # (our WaitForSingleObject slot)
             return _COMPARE[0](t, ra, rb, *a, **k)
         emucheck.compare = compare
     elif not on and _COMPARE:
         emucheck.compare = _COMPARE.pop()
+
+
+def _sdm_off(pair):
+    from t7cases_fixa_col import _map_range, _nsym
+    _map_range(pair, 0x1000bb30, _nsym(pair, '??_7SdMusic@@6B@'), 4)     # (the vtable the destructor stores: by name)
+    _SDM_SLOTS[:] = [pair.new.by_name['__imp__WaitForSingleObject@8'], pair.new.by_name['__imp__Sleep@4']]
+    c = [x for x in CASES if x['name'] == 'SdMusic::~SdMusic'][0]
+    c['own_reads'] = [(obj(0) + 0x1c4, obj(0) + 0x1c8), (_SDM_SLOTS[1], _SDM_SLOTS[1] + 4)]
+    _iat_slot_unlocated(True)
+    return [_sdmdtor(1)]
+
+
 CASES += [
     {'name': 'SdMusic::~SdMusic', 'image': 'sh3sound', 'ova': 0x10003e30, 'sym': '??1SdMusic@@UAE@XZ', 'ret': 'void',
      'switches': [], 'fixes': ['KRN-44'], 'entry': 'KRN-44',
-     'own_reads': [(obj(0) + 0x1c4, obj(0) + 0x1c8), (0x1000b024, 0x1000b028)],     # (m_StabLoad.h; our Sleep slot)
-     'off': lambda: _iat_slot_unlocated(True) or [_sdmdtor(1)],
+     'own_reads': [(obj(0) + 0x1c4, obj(0) + 0x1c8)],     # (m_StabLoad.h; our Sleep slot: added by _sdm_off)
+     'off': lambda pair: _sdm_off(pair),
      'trigger': lambda pair, f: _iat_slot_unlocated(False) or _rows_with_rets([
          ('a load in progress (m_bLoaded 0), the loader thread running (its handle not signalled): waits up to 2000 '
           'x 15 ms (1.4b: 200, then frees the object under the thread)', *_sdmdtor(0, 0x77), {WFSO: 0x102},
@@ -1385,7 +1398,17 @@ CASES += [
 PRIM = {'bInScene': (0x1007756d, '?bInScene@@3_NA'), 'PrimVB': (0x10077580, '?PrimVB@@3PAUIDirect3DVertexBuffer9@@A'),
         'PrimBase': (0x1007734c, '?PrimBase@@3HA'), 'PrimCount': (0x10077348, '?PrimCount@@3HA'),
         'PrimLock': (0x1007759c, '?PrimLock@@3PAMA')}
-S_PRIMSCRATCH = 0x1017ad40     # ours only: BeginPrimitives' static s_PrimScratch (A2-CPK-16), found in its code
+S_PRIMSCRATCH = [None]     # ours only: BeginPrimitives' static s_PrimScratch (A2-CPK-16), no map symbol: _prim_at
+BEGINPRIM = '?BeginPrimitives@@YAXW4_D3DPRIMITIVETYPE@@@Z'
+
+
+def _prim_at(pair):
+    """s_PrimScratch's address in our Kernel image: BeginPrimitives' 5th absolute memory operand (its first read of s_PrimScratch),
+    read from the code, so it follows the image's layout."""
+    a = pair.mem_operands(BEGINPRIM)[4]
+    S_PRIMSCRATCH[0] = a
+    c = [x for x in CASES if x['name'] == 'BeginPrimitives'][0]
+    c['own_reads'] = [(a, a + 4)]
 
 
 def _prim(vb=True, base=0, count=0, type_=4):
@@ -1396,7 +1419,7 @@ def _prim(vb=True, base=0, count=0, type_=4):
             (PRIM['PrimVB'][0], PRIM['PrimVB'][1], P(obj(2) if vb else 0)),
             (PRIM['PrimBase'][0], PRIM['PrimBase'][1], P(base)),
             (PRIM['PrimCount'][0], PRIM['PrimCount'][1], P(count)),
-            (None, S_PRIMSCRATCH, P(obj(9)))]
+            (None, S_PRIMSCRATCH[0], P(obj(9)))]
     ov = {obj(2): P(obj(3))}
     ov.update(fake_vtable(obj(3)))
     return regs(esi=type_), args(), ov, {}, data
@@ -1408,8 +1431,8 @@ PRIM_POPS = {obj(3) + 0x800 + 16 * 11: 20, obj(3) + 0x800 + 16 * 12: 4, obj(3) +
 CASES += [
     {'name': 'BeginPrimitives', 'image': 'kernel', 'ova': 0x10011b30, 'sym': '?BeginPrimitives@@YAXW4_D3DPRIMITIVETYPE@@@Z',
      'ret': 'void', 'switches': [], 'fixes': ['KRN-01'], 'entry': 'KRN-01', 'pops': PRIM_POPS,
-     'own_reads': [(S_PRIMSCRATCH, S_PRIMSCRATCH + 4)],
-     'off': lambda: [_prim(), _prim(base=100), _prim(base=100, type_=2)],
+     'own_reads': [],     # (s_PrimScratch: set by _prim_at)
+     'off': lambda pair: _prim_at(pair) or [_prim(), _prim(base=100), _prim(base=100, type_=2)],
      'trigger': lambda pair, f: a_trigger([
          ('no dynamic vertex buffer (PrimVB 0 after a failed reset): the batch goes to the scratch block, no Lock '
           '(1.4b: NULL->Lock)', *_prim(vb=False)[:3],
@@ -1418,7 +1441,7 @@ CASES += [
      'fix_spec': 'trigger: BeginPrimitives without PrimVB writes into the scratch block'},
     {'name': 'FlushPrimitives', 'image': 'kernel', 'ova': 0x10011bc0, 'sym': '?FlushPrimitives@@YAXXZ', 'ret': 'void',
      'switches': [], 'fixes': ['KRN-01'], 'entry': 'KRN-01', 'pops': PRIM_POPS,
-     'off': lambda: [_prim(), _prim(base=100)],
+     'off': lambda pair: _prim_at(pair) or [_prim(), _prim(base=100)],
      'trigger': lambda pair, f: a_trigger([
          ('no dynamic vertex buffer: nothing unlocked or drawn, the batch emptied (1.4b: NULL->Unlock)',
           *_prim(vb=False, count=6)[:3],
@@ -1561,7 +1584,12 @@ def _sdl_intrinsics(on):
 
 
 SDL_DATA = [(0x10032eec, '?pData@SoundDataLib@@2PAUSSourceData@@A', P(0)),
-            (0x10033010, 0x10033f30, P(obj(10)))]      # g_SoundInfoProp.m_pProp (ours: g_SoundInfoProp + 4)
+            (0x10033010, None, P(obj(10)))]      # g_SoundInfoProp.m_pProp (ours: g_SoundInfoProp + 4, by _sdl_at)
+
+
+def _sdl_at(pair):
+    """SDL_DATA's g_SoundInfoProp.m_pProp at our map address of g_SoundInfoProp + 4 (in place: the rows hold the list)."""
+    SDL_DATA[1] = (0x10033010, pair.new.by_name['?g_SoundInfoProp@@3USoundInfoProp@@A'] + 4, P(obj(10)))
 
 
 def _sdl(lengths):
@@ -1578,6 +1606,7 @@ def _sdl_engallocs(r):
 
 
 def _sdl_trigger(pair, f):
+    _sdl_at(pair)
     _sdl_intrinsics(True)
     try:
         return _rows_with_rets([
@@ -1595,7 +1624,7 @@ CASES += [
     {'name': 'SoundDataLib::Serialize (load)', 'image': 'sound', 'ova': 0x10008bf0,
      'sym': '?Serialize@SoundDataLib@@SA_NPBD_N@Z', 'ret': 'bool', 'switches': [], 'fixes': ['GE-04'], 'entry': 'GE-04',
      'follow': [(0x10007250, '??0SoundInfo@@QAE@XZ'), (0x100079e0, '?Load@SoundInfoProp@@QAEHPAUSoundInfo@@PADH@Z')],
-     'off': lambda: _sdl_intrinsics(True) or [c[:3] + (c[3], SDL_DATA) for c in
+     'off': lambda pair: _sdl_at(pair) or _sdl_intrinsics(True) or [c[:3] + (c[3], SDL_DATA) for c in
                                              (_sdl([20, 30]), _sdl([]), _sdl([16000, 5]), _sdl([20, 30])[:3] + ({},))],
      'trigger': _sdl_trigger,
      'fix_spec': 'trigger: a record longer than the 16000-byte buffer ends the load'},
