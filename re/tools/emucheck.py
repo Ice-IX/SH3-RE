@@ -211,6 +211,7 @@ NAMES = []           # --name NAME=ORIGVA,NEWVA: an unnamed static named on both
 FIXED_REGS = {}      # --reg R=SPEC: an input register's value class (or a number) {register: spec}
 RET_OF = {}          # --ret-of NAME=V, --com ret:NAME=IFACE: a callee's return value in eax {name: value}
 IMP_DATA = {}        # {dll!name: bytes}: initial contents of an imported variable (e.g. a Kernel static pointer)
+SITE_POPS_RETRY = True  # emulate(): an input whose stack went astray is run again with the call-site pops
 ESP_CHECK_SKIP = set()  # function addresses (either side) exempt from emulate()'s stack check (a case's opt-out)
 INDIRECT_POP = None  # f(side, return address) -> callee-pop bytes of a call to a generated address, or None
 FOLLOW_SYMS = []     # --follow SYM (or ORIGVA=NEWVA): callees executed for real, each side its own copy
@@ -830,6 +831,29 @@ def _x87_value(t):
 
 
 def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
+    """One run of the function (_emulate); when its stack went astray (the stack check) and the call-site pops
+    were not in use, once more with them (site_indirect_pop after the harness's own INDIRECT_POP rule): the
+    virtual calls of fake objects then pop what their call sites pushed.  The second run's result stands (its
+    'site_pops' True); astray again, it is reported as astray."""
+    global INDIRECT_POP
+    res = _emulate(side, fn_va, fn_end, dict(regs), list(args), seed, case, opts)
+    if 'stack astray' not in str(res['outcome']) or not SITE_POPS_RETRY or INDIRECT_POP is site_indirect_pop:
+        return res
+    old = INDIRECT_POP
+
+    def chained(side_, ret_addr):
+        p_ = old(side_, ret_addr) if old is not None else None
+        return p_ if p_ is not None else site_indirect_pop(side_, ret_addr)
+    INDIRECT_POP = chained
+    try:
+        res = _emulate(side, fn_va, fn_end, dict(regs), list(args), seed, case, opts)
+    finally:
+        INDIRECT_POP = old
+    res['site_pops'] = True
+    return res
+
+
+def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     CURRENT_FN[side.label] = fn_va
     import unicorn as U
     from unicorn import x86_const as X
@@ -917,6 +941,10 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         else:
             pop = opts['pops'].get(callee_va, 0)
             known = callee_va in opts['pops']
+            if not known and ret_addr == RET_ADDR and side.callee_pop(fn_va) is not None:
+                # (a tail jump of the function itself (jmp [edx + 0x64] after its epilogue): the callee returns
+                #  to our caller in its place, with the function's own pop)
+                pop, known = side.callee_pop(fn_va), True
             if not known and INDIRECT_POP is not None:      # a harness's call-site rule (None: 0 assumed)
                 p_ = INDIRECT_POP(side, ret_addr)
                 if p_ is not None:
@@ -1548,7 +1576,8 @@ def site_pops(side, va, slot_pops=None):
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     end = side.extent(va)
-    ins = list(md.disasm(side.image_bytes[va - side.lo:end - side.lo], va))
+    code_ = side.image_bytes[va - side.lo:end - side.lo] if hasattr(side, 'image_bytes') else side.pe.read(va, end - va)
+    ins = list(md.disasm(code_ or b'', va))
     targets = set()
     for i in ins:
         if i.mnemonic.startswith('j') and i.op_str.startswith('0x'):
@@ -1557,7 +1586,7 @@ def site_pops(side, va, slot_pops=None):
     while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi') or
                               ins[pro].op_str in ('ebp, esp',) or ins[pro].op_str.startswith('esp, ')):
         pro += 1
-    out, keys = {}, {}
+    out, keys, partial = {}, {}, set()
     for k, i in enumerate(ins):
         if i.mnemonic != 'call' or k <= pro:
             continue
@@ -1599,6 +1628,8 @@ def site_pops(side, va, slot_pops=None):
             elif x.mnemonic == 'pop':
                 n -= 4
             elif x.mnemonic == 'add' and x.op_str.startswith('esp, '):
+                if n <= 0:
+                    partial.add(i.address + i.size)     # (nothing pushed since: the bytes it left may be ours)
                 break               # (the clean-up of an earlier cdecl call: this call's arguments come after it)
             elif x.mnemonic in ('sub', 'add') and x.op_str.startswith('esp, ') and \
                     re.match(r'esp, (0x[0-9a-f]+|\d+)$', x.op_str):
@@ -1630,7 +1661,7 @@ def site_pops(side, va, slot_pops=None):
     # (where the stack depth is known both before a virtual call (from the entry, along the code's paths) and after
     #  it (from the straight path on to a `ret'), the difference is its pop: it counts arguments pushed before a
     #  branch (push 0; jne ..; push eax; push 0; call [edx + 0xc]) that the backward count above stops at)
-    out.update(_depth_pops(side, ins, pro, dict(out)))
+    out.update(_depth_pops(side, ins, pro, dict(out), partial))
     # (a case's 'slot_pops' {vtable offset: pop}: the method's own pop, where the counts cannot tell an argument
     #  of a later cdecl call from one of the method's (1.4b's sprintf(.., GetDisplayName(..), o->Get(a, 1), ..)))
     for x in ins:
@@ -1640,7 +1671,7 @@ def site_pops(side, va, slot_pops=None):
     return out
 
 
-def _depth_pops(side, ins, pro, back):
+def _depth_pops(side, ins, pro, back, partial=()):
     """{return address: pop} of the virtual calls (call [reg + n]) whose pop follows from the stack depths."""
     at = {x.address: k for k, x in enumerate(ins)}
 
@@ -1719,9 +1750,9 @@ def _depth_pops(side, ins, pro, back):
                 break
             if x.mnemonic == 'call' and re.match(r'dword ptr \[e[a-z]{2}( \+ (0x[0-9a-f]+|\d+))?\]$', x.op_str):
                 a_ = after_depth(k + 1)
-                if a_ is None and base is not None and x.address + x.size not in back and d > base:
-                    # (no ret on the straight path without another such call, and no push counted back to the
-                    #  previous call: the bytes above the prologue's are this call's (TransformPoint(p, m, p) then
+                if a_ is None and base is not None and x.address + x.size in partial and d > base:
+                    # (no ret on the straight path without another such call, and the count back stopped at a
+                    #  partial cdecl clean-up: the bytes above the frame's are this call's (TransformPoint(p, m, p) then
                     #  add esp, 4: its other 8 bytes are the double argument of the virtual call that follows))
                     a_ = base
                 if a_ is None or d - a_ < 0:
