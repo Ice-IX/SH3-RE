@@ -4028,3 +4028,58 @@ def _line_alloc(on):
             emucheck.SILENT.discard(k)
         emucheck.INTRINSICS.update(_ALLOC_SAVED)
         _ALLOC_SAVED.clear()
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::UpdateEquip (A3-G1-42)
+UEQ_SYM = '?UpdateEquip@CPageUboat@@QAEXH@Z'
+UEQ_INI = 'imp:filemanager.dll!??0CIniFile@@QAE@PBD_N@Z'
+UEQ_PTR = slot(obj(9), 8)       # CIniFile::GetPrivateProfileStringPtr (virtual)
+
+
+def _ueq_intr(on):
+    """the CIniFile constructor as code: its vtable obj(9) (its calls stubs)."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[UEQ_INI] = b'\xc7\x01' + P(obj(9)) + b'\x8b\xc1\xc2\x08\x00'
+    else:
+        emucheck.INTRINSICS.pop(UEQ_INI, None)
+
+
+def _ueq(i, pos=True):
+    """CPageUboat::UpdateEquip(i) on obj(0): the radar / RWR / snorkel pictures -> obj(6) (vtable obj(7): MoveTo
+    slot 14); the conning tower cfg answers every string key with "1,2,3,4" (pos) or "" (no Pos key)."""
+    from t7cases_fixb import _game
+    ov, data = _game({0x1d9e00: bytes(0x200), 0x1fe000: bytes(0x1000)})
+    ov.update({obj(0) + 0xaa0: P(obj(6)) * 3, obj(6): P(obj(7)) + bytes(0x1fc), obj(5): b'1,2,3,4\0\0'})
+    ov.update(fake_vtable(obj(7), 24))
+    ov.update(fake_vtable(obj(9), 24))
+    return regs(ecx=obj(0)), [i] + [0] * 11, ov, {UEQ_PTR: obj(5) + (0 if pos else 8)}, data
+
+
+def _ueq_normal(pair):
+    name_func(pair, *LCC_NAMES[-1])
+    _ueq_intr(True)
+    return [_ueq(4), _ueq(5), _ueq(7)]
+
+
+def _ueq_trigger(pair, f):
+    out = []
+    try:
+        for i, nm in ((4, 'radar'), (5, 'radar warning receiver'), (7, 'snorkel')):
+            ro, r = run2(pair, f, _ueq(i, False))
+            mv = lambda x: len(calls_to(x, slot(obj(7), 14)))
+            out.append(('the %s picture without a Pos key: hidden, not placed with stack garbage (1.4b: MoveTo %d, '
+                        'shown %r)' % (nm, mv(ro), written(ro, obj(6) + 0x8c, 4)),
+                        returned(r) and mv(r) == 0 and written(r, obj(6) + 0x8c, 4) == P(0) and mv(ro) == 1))
+    finally:
+        _ueq_intr(False)
+    return out
+
+
+acase2('CPageUboat::UpdateEquip', 'sh3exe', 0x00457840, UEQ_SYM, 'void', 'A3-G1-42', _ueq_normal, _ueq_trigger,
+       'trigger: the equipment picture has no Pos key',
+       pops={obj(7) + 0x800 + 16 * 14: 20, obj(9) + 0x800 + 16 * 8: 12, obj(9) + 0x800 + 16 * 7: 20},
+       own_reads=[(obj(5), obj(5) + 1)],      # (ours tests the Pos value's first character)
+       partial='the B part (FixSnorkelPicture: the plain "Pos" key after the numbered one is missing) needs one '
+               'answer per key from CIniFile\'s virtual GetPrivateProfileStringPtr; a fake vtable slot answers one '
+               'value for every key, so the numbered key cannot be missing while "Pos" is present')
