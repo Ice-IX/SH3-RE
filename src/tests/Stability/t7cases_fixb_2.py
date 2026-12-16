@@ -4197,3 +4197,65 @@ def _lps_trigger(pair, f):
 
 acase2('LoadPlayerSubmarine', 'sh3exe', 0x00444e80, LPS_SYM, 'void', 'SH3A-20', _lps_normal, _lps_trigger,
        'trigger: the boat has no [SUBMARINE_AMMO] entry')
+
+
+# --------------------------------------------------------------------------- sh3.exe: SetCampaignDate (SH3A-20 site 2)
+SCD_SYM = '?SetCampaignDate@@YAXH@Z'
+SCD_UPG = 0x1d9e90         # CGameInfo::m_upgrades
+SCD_OWN = []      # (ours reads each entry's NbYears)
+
+
+def _scd(entry, year0=1939, year=1941):
+    """campaign mode 1, version 0, game mode 0 (no flotilla patrol area), start year `year`; g_subAmmoCfg: entry
+    `entry` (or none) is the boat (type 1, Year0 year0, 5 years, every upgrade 2, every mount gun 3), the others
+    type 0; the career (_game): upgrades 7, tower and guns 5 (kept when there is no row)."""
+    tab = bytearray(12 * 0xa5c)
+    if entry is not None:
+        o = entry * 0xa5c
+        tab[o:o + 4] = P(1)
+        tab[o + 0x24:o + 0x28] = P(5)
+        tab[o + 0x84:o + 0x88] = P(year0)
+        tab[o + 0x8cc:o + 0x8cc + 400] = P(2) * 100
+        tab[o + 0x7b4:o + 0x7b4 + 280] = P(3) * 70
+    from t7cases_fixb import _game
+    ov, data = _game({0x1cc000: bytes(0x10000), 0x1d9e00: bytes(0x200), 0x1d9e64: P(5) * 8,
+                      0x1fe000: bytes(0x4000), 0x236300: bytes(0x100)})
+    gi = obj(0x30)
+    ov[gi + SCD_UPG] = P(7) * 10
+    return (regs(), [0] + [0] * 11, ov, {},
+            data + [(0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', bytes(tab)),
+                    (0x005f603c, '?g_CampaignMode@@3HA', P(1)), (0x005f6040, '?g_subVersion@@3HA', P(0)),
+                    (0x005f5fb4, '?g_startYear@@3HA', P(year)), (0x005fd914, '?g_gameMode@@3HA', P(0))])
+
+
+def _scd_normal(pair):
+    for va, sym in ((0x0043df60, LPS_FIND), (0x0043e050, '?CheckEquipmentCrewSlot@@YAXH@Z'), (0x00444e80, LPS_SYM),
+                    (0x0053d2d8, '?g_BoatNames@@3PAY14BAA@DA'), (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A'),
+                    (0x005f603c, '?g_CampaignMode@@3HA'), (0x005f6040, '?g_subVersion@@3HA'),
+                    (0x005f5fb4, '?g_startYear@@3HA'), (0x005fd914, '?g_gameMode@@3HA')):
+        name_func(pair, va, sym)
+    _lps_intr(True)
+    t = pair.new.by_name['?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A']
+    SCD_OWN[:] = [(t + 0xa5c * k + 0x24, t + 0xa5c * k + 0x28) for k in range(12)]
+    return [_scd(0), _scd(4, 1940, 1944)]
+
+
+def _scd_trigger(pair, f):
+    out = []
+    gi = obj(0x30)
+    guns = lambda x: [struct.unpack('<i', written(x, gi + o, 4) or P(0x7fffffff))[0]
+                      for o in [0x1d9e64] + [0x1d9e68 + 4 * k for k in range(1, 7)]]
+    try:
+        for text, inp in (('no [SUBMARINE_AMMO] entry for the boat', _scd(None)),
+                          ('the start year before the entry\'s Year0', _scd(0, 1942, 1941)),
+                          ('the start year past its NbYears', _scd(0, 1930, 1941))):
+            ro, r = run2(pair, f, inp)
+            out.append(('%s: tower and mounts kept (5) (1.4b: %s)' % (text, guns(ro)),
+                        returned(r) and guns(r) == [5] * 7 and guns(ro) != [5] * 7))
+    finally:
+        _lps_intr(False)
+    return out
+
+
+acase2('SetCampaignDate', 'sh3exe', 0x00445b60, SCD_SYM, 'void', 'SH3A-20', _scd_normal, _scd_trigger,
+       'trigger: no ammunition table entry / row for the year', own_reads=SCD_OWN)
