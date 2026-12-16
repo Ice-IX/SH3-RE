@@ -219,11 +219,19 @@ def gen_chain(pair, c):
             regs['ecx'] = obj(0)
             pat = pats[k % len(pats)]
             ov[obj(0)] = pat * (size // len(pat))
+        if c.get('arg_sets'):                   # the leading argument dwords: one set per input (a caller's)
+            row = c['arg_sets'][k % len(c['arg_sets'])]
+            args[:len(row)] = [v & 0xffffffff for v in row]
+        for ai, vals in c.get('arg_values', {}).items():   # a value argument: one of the values, per input
+            v = vals[k % len(vals)]                         # (int; a float as 'f:X')
+            args[ai] = struct.unpack('<I', fbytes(float(v[2:])))[0] if isinstance(v, str) else v & 0xffffffff
         for ai, texts in c.get('strings', {}).items():     # a text argument: one of the strings, per input
             args[ai] = obj(20 + ai)
             ov[obj(20 + ai)] = texts[k % len(texts)]
         for a, b in c.get('fixed', ()):         # fixed bytes anywhere (an object's member)
             ov[a] = b
+        for a, bs in c.get('fixed_k', ()):      # bytes anywhere, one of the list per input
+            ov[a] = bs[k % len(bs)]
         for root, slot_pops in c.get('vobjects', ()):      # objects with a vtable of fake code (VPOPS)
             o = obj(root)
             ov[o] = P(o + 0x400)
@@ -266,6 +274,30 @@ HOISTED_GAME = {'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only
 ITEM_PARAM = 'the fifth parameter `item\' of TrainItem / TryTrainItem (SH3A-59, -1 with the fix off)'
 
 
+# texts of the shipped menu strings (data/Menu/en_menu.txt 1, 9, 13, 14, 26, 10; an empty one; one with a line
+# break): what the font functions measure and lay out (a generated pointer's bytes never end)
+MENU_TEXTS = [b'GO TO GAME\0', b'Torpedo waiting in queue for loading\0',
+              b'Who wants to be victorious on the sea, must always attack!\0', b"PLAYER'S RANK;BASE LOCATION\0",
+              b'\0', b'Moving in %s\0', b'Yes\0', b'CREW AWARDS\nU-BOAT ACES\0']
+
+
+def counted_yes(counter, pop=4):
+    """x86 code of a callee that answers yes (al 1) while the dword at `counter' (an overlay, per input) is above
+    0, counting it down: mov eax, [counter]; dec dword [counter]; test eax, eax; setg al; ret pop.  A loop over
+    `while (ini.SectionExists(...))' then sees as many sections as the input's file has."""
+    return ('a1' + P(counter).hex() + 'ff0d' + P(counter).hex() + '85c0' + '0f9fc0' + 'c2' +
+            struct.pack('<H', pop).hex())
+
+
+def crew_slots(n, comps=11, slots=15):
+    """CGameInfo's compartment crew slots (comps x slots ints): crew 0 .. n-1 spread over the compartments, each
+    once, the other slots -1 (empty)."""
+    t = [-1] * (comps * slots)
+    for i in range(n):
+        t[(i % comps) * slots + (i // comps) * 3 % slots + (i // comps) // 5] = i
+    return struct.pack('<%di' % len(t), *t)
+
+
 def int_array(arg, n, lo, hi, mul=3):
     """gen_chain chains: stack argument `arg' points at n ints in lo..hi, different per element and input."""
     return [(arg, (4 * e,), [lo + (e * mul + k * 5) % (hi - lo + 1) for k in range(8)]) for e in range(n)]
@@ -290,7 +322,10 @@ CASES = [
     {'id': 'sh3!AngleDifference', 'sym': '?AngleDifference@@YAMMM@Z'},
     {'id': 'sh3!AngleToVolume', 'sym': '?AngleToVolume@@YAHM@Z'},
     {'id': 'sh3!BearingTo', 'sym': '?BearingTo@@YAMPAVCEarthCoords@@M0@Z'},
-    {'id': 'sh3!BezierPatch', 'sym': '?BezierPatch@@YAXPAM0H@Z'},
+    {'id': 'sh3!BezierPatch', 'sym': '?BezierPatch@@YAXPAM0H@Z', 'gen': 'gen_chain',
+     # n = the upsample factor - 1: 4 (UpsampleHeights' only caller 0x507d85 pushes k = 5; 0x507851 passes k - 1),
+     # and the edges 0 .. 5 (n 0: the t = 0 / 0 samples)
+     'arg_values': {2: [4, 0, 1, 4, 2, 3, 5, 4]}},
     {'id': 'sh3!BmpLineTo', 'sym': '?BmpLineTo@@YAXMMI@Z', 'known': [r'imp:msvcr71\.dll!sprintf'],
      'note': 'the debug message of a slanted line passes its distances as double (cleanup C8 step 6, 6400319b, the '
              'user\'s decision 2026-12-14: 1.4b passed ints to %.1f)'},
@@ -316,14 +351,22 @@ CASES = [
     {'id': 'sh3!CEarthCoords::DistanceTo', 'sym': '?DistanceTo@CEarthCoords@@QAENAAV1@@Z'},
     {'id': 'sh3!CEarthCoords::FastDistanceTo', 'sym': '?FastDistanceTo@CEarthCoords@@QAEMAAV1@@Z'},
     {'id': 'sh3!CEarthCoords::NormalizeCoords', 'sym': '?NormalizeCoords@CEarthCoords@@QAEXXZ'},
-    {'id': 'sh3!CFontBase::ComputeLines', 'sym': '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z'},
+    {'id': 'sh3!CFontBase::ComputeLines', 'sym': '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z', 'gen': 'gen_chain',
+     # the text (argument 4) one of the menu texts (a generated pointer's bytes are a text of megabytes), the
+     # cursor's Next / Prev run for real (stubs never move it: the loop at 0x50e320 runs until the NUL)
+     'strings': {4: MENU_TEXTS},
+     'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ'), (0x50dd30, '?Prev@CTextCursor@@QAEAAV1@XZ')]},
     {'id': 'sh3!CFontBase::DrawString', 'sym': '?DrawString@CFontBase@@UAEXPAUsCamera@@MMPADIMM_N@Z',
      'gen': 'gen_chain', 'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ')], 'strings': {3: [b'Kaleun\0', b'U-47 \x01\x02x\0', b'\tTab,\nzwei\0', b'\0']}},
     {'id': 'sh3!CFontBase::GetLineHeight', 'sym': '?GetLineHeight@CFontBase@@UAEHM@Z'},
     {'id': 'sh3!CFontBase::GetLinesFit', 'sym': '?GetLinesFit@CFontBase@@QAEHMM@Z', 'gen': 'gen_chain', 'vtable': 1,
      'vpops': {4: 4}},     # GetLineHeight(scale)
-    {'id': 'sh3!CFontBase::GetTextWidth', 'sym': '?GetTextWidth@CFontBase@@QAEHPADM@Z'},
-    {'id': 'sh3!CFontBase::GetWordWidth', 'sym': '?GetWordWidth@CFontBase@@QAEHPADM@Z'},
+    {'id': 'sh3!CFontBase::GetTextWidth', 'sym': '?GetTextWidth@CFontBase@@QAEHPADM@Z', 'gen': 'gen_chain',
+     # (as ComputeLines: a menu text, the cursor's Next for real: the loop 0x50ec55 runs until the NUL)
+     'strings': {0: MENU_TEXTS}, 'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ')]},
+    {'id': 'sh3!CFontBase::GetWordWidth', 'sym': '?GetWordWidth@CFontBase@@QAEHPADM@Z', 'gen': 'gen_chain',
+     # (as GetTextWidth: the loop 0x50e224 runs until the NUL or the word's end)
+     'strings': {0: MENU_TEXTS}, 'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ')]},
     {'id': 'sh3!CFontBase::Render', 'sym': '?Render@CFontBase@@UAEHPAUsCamera@@MMMMPADGIMM_NPAH3H@Z',
      # (the text, argument 5, one of a few short texts: a random pointer's bytes made texts of megabytes)
      'gen': 'gen_chain', 'args': 'p,f:0:800,f:0:600,f:10:400,f:10:200,p,i:0:8,x,f:0.5:2,f:0.5:2,i:0:1,p,p,i:0:3',
@@ -339,12 +382,23 @@ CASES = [
     {'id': 'sh3!CGameInfo::CheckHullReports', 'sym': '?CheckHullReports@CGameInfo@@QAEXHPAVCGameSim@@_N@Z',
      'gen': 'gen_chain',
      'chain': [(1, (0x948,), [0x2fff1000])]},     # sim->m_getString: a fake function (a stub)
-    {'id': 'sh3!CGameInfo::ComputeCrewQualification', 'sym': '?ComputeCrewQualification@CGameInfo@@QAEXXZ'},
+    {'id': 'sh3!CGameInfo::ComputeCrewQualification', 'sym': '?ComputeCrewQualification@CGameInfo@@QAEXXZ',
+     # the compartments' crew slots (+0x1da0c8: 11 compartments 0x4f0074 of 3 x 5 slots 0x4effd1, a crew index or
+     # negative = empty 0x4effd9) hold 0 .. 44 crew (the crew loop's 44, 0x4f00c6), each once; generated slots
+     # filled with pointer values ran the 44 x 11 x count search past the limit
+     'gen': 'gen_chain', 'ecx': 'k:%d' % obj(0), 'fixed_k': [(obj(0) + 0x1da0c8, [crew_slots(n) for n in (0, 5, 12, 20, 30, 44, 44, 8)])]},
     {'id': 'sh3!CGameInfo::EvolveCrewExperience', 'sym': '?EvolveCrewExperience@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ',
      # the configuration's counts (careers, patrols, flotillas ...) small: GetPrivateProfileInt returns 2
      'gen': 'gen_chain', 'rets': {'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 2},
      'max_insns': 400000,
+     # m_nCareerSlots (+0x1d9ce4) and m_nPatrols (+0x1d9b04) as the only caller, the constructor, sets them before
+     # Init: the .cfg [INIT] Size or 75 (0x4fe071 / 0x4fdf9a); the edge 0 takes a grow path (0x4f118a / 0x4f3a90:
+     # the configured count 2 >= the slots), one at a time.  Not 1 or more slots in a grow path: its copies of 111
+     # careers' records (0x4f11ee / 0x4f128e rep movsd, 2 x 0x5d0 x 111 bytes) pass emucheck's write limit; not both
+     # 0: the two paths' 2 x 2775 record resets pass its call limit.  (Generated counts, negative or ~1e9, copied
+     # gigabytes.)
+     'chain': [('this', (0x1d9ce4,), [75, 75, 0, 75, 0, 75, 75, 75]), ('this', (0x1d9b04,), [75, 75, 75, 0, 75, 75, 0, 75])],
      # (1.4b's g_5f5fc8 is our g_daysAtBase + g_awardedMedals[9] since cleanup C6: one name for each part)
      'names': [(0x5f5fc8, '?g_daysAtBase@@3HA'), (0x5f5fcc, '?g_awardedMedals@@3PAUSAwardedMedal@@A')]},
     {'id': 'sh3!CGameInfo::IsPeriscopeDepth', 'sym': '?IsPeriscopeDepth@CGameInfo@@QAE_NPAVCGameSim@@@Z'},
@@ -358,7 +412,11 @@ CASES = [
     {'id': 'sh3!CGameInfo::UpdateRenownForTest', 'sym': '?UpdateRenownForTest@CGameInfo@@QAEXPAVCGameSim@@@Z', 'gen': 'gen_chain', 'this_fill': (0x281840, CAREER_FILL),
      # (m_patrols[career], +0x1d9944: pointers to the patrol records, obj(0x30): four records of 0x6dd8, every dword 1)
      'fixed': [(obj(0) + 0x1d9944, P(obj(0x30)) * 4), (obj(0x30), b'\x01\0\0\0' * (0x6dd8 * 4 // 4))]},
-    {'id': 'sh3!CGameInfo::UpdateRenownInPatrol', 'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z'},
+    {'id': 'sh3!CGameInfo::UpdateRenownInPatrol', 'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z',
+     # sim->m_units (+0x7ec): the destroyed-unit list's count (+0x27fc, the loop 0x4e2728 .. 0x4e2938) 0 .. 30; the
+     # patrol record keeps 159 sunk units (0x40 each from +0x4600 of a 0x6dd8 record, 0x4e2787); generated counts
+     # walked ~1e9 generated nodes
+     'gen': 'gen_chain', 'chain': [(0, (0x7ec, 0x27fc), [0, 1, 3, 5, 12, 2, 30, 0])], 'node_base': 0x40},
     {'id': 'sh3!CGameInfo::UpdateReports', 'sym': '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z',
      # (the time compression manager a fake object: SetTimeCompr slot 7, DoCommand slot 6; a random one's methods
      #  were garbage addresses read from each side's own stack left-overs)
@@ -412,7 +470,10 @@ CASES = [
     {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z', 'site_pops': True,
      # (m_count, +0: 0 .. 6 items; random counts ran the alpha loop over megabytes)
      'gen': 'gen_chain', 'chain': [('this', (0,), [0, 2, 6, 3])]},
-    {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z', 'site_pops': True},
+    {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z', 'site_pops': True,
+     # m_count (+0): 4, as the constructor sets it with its 4-pointer item array (0x4aeece / 0x4aeed4), and the
+     # edges 0, 1, 3, 5; generated counts created ~1e9 menu items (the loop 0x4aed80)
+     'gen': 'gen_chain', 'chain': [('this', (0,), [4, 0, 4, 1, 4, 5, 4, 3])]},
     {'id': 'sh3!CLoadingPage::AddSegment', 'sym': '?AddSegment@CLoadingPage@@QAEXMMMM@Z'},
     {'id': 'sh3!CLoadingPage::Draw', 'sym': '?Draw@CLoadingPage@@UAEXPAX@Z'},
     {'id': 'sh3!CLoadingPage::LoadPath', 'sym': '?LoadPath@CLoadingPage@@QAEXPAD@Z',
@@ -443,7 +504,15 @@ CASES = [
      'code_pops': {**vpops(4, {14: 20}), **vpops(5, {14: 20}), **vpops(6, {17: 0}), **vpops(7, {0: 36}),
                    **vpops(8, {3: 12}), **vpops(9, {10: 12})}},
     {'id': 'sh3!CLoadingPage::UpdateProgress', 'sym': '?UpdateProgress@CLoadingPage@@QAE_NXZ'},
-    {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
+    {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z', 'gen': 'gen_chain',
+     # Data/Terrain/Locations.cfg (its only caller 0x50d7be): the shipped file has 209 [Location %d] sections;
+     # SectionExists (0x50d49b / 0x50d6ef) says yes for 209, 0, 1, 2, 5, 50 of them (a counter at obj(30)), the
+     # names (GetPrivateProfileStringPtr) the file's first, "Kiel".  A generated answer is always yes: ~1e9
+     # locations.  209 locations take 74058 instructions: the limit 200000
+     'max_insns': 200000,
+     'intrinsics': {'imp:filemanager.dll!?SectionExists@CIniFile@@UAE_NPBD@Z': counted_yes(obj(30))},
+     'fixed_k': [(obj(30), [P(n) for n in (209, 0, 1, 2, 209, 5, 50, 209)])], 'fixed': [(obj(31), b'Kiel\0')],
+     'rets': {'imp:filemanager.dll!?GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z': obj(31)}},
     {'id': 'sh3!CManGunsTask::Update', 'sym': '?Update@CManGunsTask@@UAEXM@Z'},
     {'id': 'sh3!CMapAngle::Draw', 'sym': '?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z',
      # no pending point (+0x40), shown (+0x30 0); three points (+0x24, next +4) whose objects (+0xc) lie at
@@ -509,16 +578,67 @@ CASES = [
     {'id': 'sh3!CMapGrid::DrawSquareCN', 'sym': '?DrawSquareCN@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSquareCO', 'sym': '?DrawSquareCO@CMapGrid@@QAEXXZ', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSquareLabels', 'sym': '?DrawSquareLabels@CMapGrid@@QAEXHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:0:10,i:0:13'},
-    {'id': 'sh3!CMapGrid::DrawSubGrid', 'sym': '?DrawSubGrid@CMapGrid@@QAEXHHHHHHMMMMHHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubGrid', 'sym': '?DrawSubGrid@CMapGrid@@QAEXHHHHHHMMMMHHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # the arguments of eight of its 40 callers (every one passes constants: the counts 0 .. 9, the square's
+     # corners in degrees, the edge flags): 0x49d312, 0x49d534, 0x49ded7, 0x49df35, 0x49e553, 0x49ea88, 0x49ee0a,
+     # 0x49f5b6 (generated counts drew ~1e9 lines, the loops 0x49b8f0 / 0x49b940)
+     'arg_sets': [[8, 3, 2, 9, 3, 3, 0xc1c47ae1, 0x422b999a, 0xc171999a, 0x420b3333, 0, 0, 0, 0],
+                  [6, 3, 3, 9, 3, 3, 0xc089999a, 0x422b999a, 0x40400000, 0x420b3333, 0, 1, 0, 0],
+                  [6, 3, 3, 3, 3, 3, 0xc1380000, 0x424c0000, 0xc0200000, 0x42413333, 0, 1, 0, 1],
+                  [4, 2, 2, 3, 3, 3, 0xc0e00000, 0x42413333, 0xbf800000, 0x42366666, 0, 1, 0, 1],
+                  [6, 2, 2, 5, 5, 5, 0xc214cccd, 0x4273999a, 0xc1d40000, 0x4261999a, 0, 0, 0, 1],
+                  [9, 3, 3, 2, 2, 0, 0xc1800000, 0x425e0000, 0xc0200000, 0x4256cccd, 0, 0, 1, 0],
+                  [5, 0, 0, 2, 2, 2, 0xbfaf5c29, 0x4273999a, 0x40f66666, 0x426c6666, 0, 0, 0, 1],
+                  [4, 0, 0, 2, 0, 0, 0xc2320000, 0x4273999a, 0xc214cccd, 0x426c6666, 0, 0, 1, 0]]},
     {'id': 'sh3!CMapGrid::DrawSubLabels6x5', 'sym': '?DrawSubLabels6x5@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSubLabels9', 'sym': '?DrawSubLabels9@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSubLabels9x3', 'sym': '?DrawSubLabels9x3@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSubLabels9x6', 'sym': '?DrawSubLabels9x6@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::DrawSubLabels9x7', 'sym': '?DrawSubLabels9x7@CMapGrid@@QAEXMMM@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock2', 'sym': '?DrawSubLabelsBlock2@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock3', 'sym': '?DrawSubLabelsBlock3@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock4', 'sym': '?DrawSubLabelsBlock4@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
-    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock5', 'sym': '?DrawSubLabelsBlock5@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock2', 'sym': '?DrawSubLabelsBlock2@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # (x, y, step, label, columns, rows) of its callers 0x49c548, 0x49c628 (constants), and one column / row
+     # more, no column, one of each (generated counts drew ~1e9 labels)
+     'arg_sets': [[0xc0a00000, 0x4273999a, 0x3fe66666, 1, 2, 5],
+                  [0x40d00000, 0x4261999a, 0x3fc00000, 9, 2, 5],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 3, 5],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 2, 6],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 0, 5],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 1, 1],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 0, 5],
+                  [0xc0a00000, 0x4273999a, 0x3fe66666, 1, 1, 1]]},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock3', 'sym': '?DrawSubLabelsBlock3@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # (x, y, step, label, columns, rows) of its callers 0x49c3fe, 0x49c41a, 0x49c436, 0x49c46e, 0x49c6d8 (constants), and one column / row
+     # more, no column, one of each (generated counts drew ~1e9 labels)
+     'arg_sets': [[0xc1800000, 0x4261999a, 0x3fc00000, 4, 3, 3],
+                  [0xc1380000, 0x4261999a, 0x3fc00000, 5, 3, 3],
+                  [0xc1800000, 0x4256cccd, 0x3fc00000, 7, 3, 3],
+                  [0xc0e00000, 0x4256cccd, 0x3fc00000, 9, 3, 3],
+                  [0x41a26666, 0x426c6666, 0x3fe66666, 6, 2, 3],
+                  [0xc1800000, 0x4261999a, 0x3fc00000, 4, 4, 3],
+                  [0xc1800000, 0x4261999a, 0x3fc00000, 4, 3, 4],
+                  [0xc1800000, 0x4261999a, 0x3fc00000, 4, 0, 3]]},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock4', 'sym': '?DrawSubLabelsBlock4@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # (x, y, step, label, columns, rows) of its callers 0x49c3b6, 0x49c668 (constants), and one column / row
+     # more, no column, one of each (generated counts drew ~1e9 labels)
+     'arg_sets': [[0xc231999a, 0x4273999a, 0x3fe66666, 9, 4, 2],
+                  [0x40f66666, 0x4273999a, 0x3fe66666, 1, 4, 2],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 5, 2],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 4, 3],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 0, 2],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 1, 1],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 0, 2],
+                  [0xc231999a, 0x4273999a, 0x3fe66666, 9, 1, 1]]},
+    {'id': 'sh3!CMapGrid::DrawSubLabelsBlock5', 'sym': '?DrawSubLabelsBlock5@CMapGrid@@QAEXMMMHHH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS,
+     # (x, y, step, label, columns, rows) of its callers 0x49c564, 0x49c684 (constants), and one column / row
+     # more, no column, one of each (generated counts drew ~1e9 labels)
+     'arg_sets': [[0xbfb33333, 0x4273999a, 0x3fe66666, 2, 5, 2],
+                  [0x416e6666, 0x4273999a, 0x3fe66666, 2, 5, 2],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 6, 2],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 5, 3],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 0, 2],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 1, 1],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 0, 2],
+                  [0xbfb33333, 0x4273999a, 0x3fe66666, 2, 1, 1]]},
     {'id': 'sh3!CMapGrid::DrawSubLabelsBlockRight2', 'sym': '?DrawSubLabelsBlockRight2@CMapGrid@@QAEXMMMH@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapGrid::GetName', 'sym': '?GetName@CMapGrid@@QAEPADNN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
     {'id': 'sh3!CMapMark::Draw', 'sym': '?Draw@CMapMark@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
