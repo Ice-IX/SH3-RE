@@ -507,7 +507,19 @@ def norm_callee(n):
     return n
 
 
+_KINDS_MEMO = {}
+
+
 def callee_kinds(names):
+    """callee_kinds_of(names), memoized by the names (a pure function of them: every stub of a run asks for it)."""
+    k = tuple(names)
+    r = _KINDS_MEMO.get(k)
+    if r is None:
+        r = _KINDS_MEMO[k] = callee_kinds_of(names)
+    return r
+
+
+def callee_kinds_of(names):
     """(convention, return kind) of a callee from its call-trace names.  Decorated names first (the part
     after 'imp:DLL!' for an import: p4, 2026-11-21, before that every import counted as an undecorated cdecl
     name, so a float-returning import's stub pushed no st0 and a thiscall import's ecx was not compared);
@@ -1210,8 +1222,8 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
                 on_unmapped)
     # (outside the stack only: on_write ignores the stack's writes, and every push no longer calls into Python)
-    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write, None, 0, STACK_LO - 1)
-    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write, None, STACK_HI, 0xffffffff)
+    fast_hook(uc, U.UC_HOOK_MEM_WRITE, on_write, 0, STACK_LO - 1)
+    fast_hook(uc, U.UC_HOOK_MEM_WRITE, on_write, STACK_HI, 0xffffffff)
     if READS:
         install_read_hooks(uc, state)
     if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
@@ -1220,7 +1232,7 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     # only code outside the function is intercepted (no Python callback per instruction inside it), nor in the
     # fixed regions (stubs, intrinsics, the return page) and the followed callees, where on_code returns at once
     for lo_, hi_ in code_hook_ranges(side, fn_va, fn_end):
-        uc.hook_add(U.UC_HOOK_CODE, on_code, None, lo_, hi_)
+        fast_hook(uc, U.UC_HOOK_CODE, on_code, lo_, hi_)
     esp = STACK_TOP
     frame = struct.pack('<I', RET_ADDR) + b''.join(struct.pack('<I', a) for a in args)
     uc.mem_write(esp, frame)
@@ -1268,6 +1280,40 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     out['fpu_top'] = top
     out['st0'] = _x87_value(uc.reg_read(X.UC_X86_REG_FP0 + top))
     return out
+
+
+def fast_hook(uc, htype, callback, begin, end):
+    """uc.hook_add(htype, callback, None, begin, end) for UC_HOOK_MEM_READ / UC_HOOK_MEM_WRITE / UC_HOOK_CODE with one
+    Python call layer less per event (the binding's per-hook closure and its exception guard, here in one wrapper that
+    does what the guard does: an exception is kept for emu_start to raise and stops the emulation).  The callback gets
+    the same arguments (user data None).  Falls back to hook_add when the binding's internals are not there."""
+    import ctypes
+    import unicorn as U
+    try:
+        from unicorn.unicorn_py3 import unicorn as ub
+        add = uc._Uc__do_hook_add
+        mem_t, code_t = ub.HOOK_MEM_ACCESS_CFUNC, ub.HOOK_CODE_CFUNC
+    except (ImportError, AttributeError):
+        return uc.hook_add(htype, callback, None, begin, end)
+    if htype in (U.UC_HOOK_MEM_READ, U.UC_HOOK_MEM_WRITE):
+        def mem_cb(handle, access, address, size, value, key):
+            try:
+                callback(uc, access, address, size, value, None)
+            except BaseException as e:
+                if uc._hook_exception is None:
+                    uc._hook_exception = e
+                uc.emu_stop()
+        return add(htype, ctypes.cast(mem_t(mem_cb), mem_t), begin, end)
+    if htype == U.UC_HOOK_CODE:
+        def code_cb(handle, address, size, key):
+            try:
+                callback(uc, address, size, None)
+            except BaseException as e:
+                if uc._hook_exception is None:
+                    uc._hook_exception = e
+                uc.emu_stop()
+        return add(htype, ctypes.cast(code_t(code_cb), code_t), begin, end)
+    return uc.hook_add(htype, callback, None, begin, end)
 
 
 def code_hook_ranges(side, fn_va, fn_end):
@@ -1571,7 +1617,19 @@ def crt_argdwords():
     return _CRT_ARGS
 
 
+_ARGDW_MEMO = {}
+
+
 def name_argdwords(names):
+    """name_argdwords_of(names), memoized by the names (a pure function of them)."""
+    k = tuple(names)
+    if k in _ARGDW_MEMO:
+        return _ARGDW_MEMO[k]
+    r = _ARGDW_MEMO[k] = name_argdwords_of(names)
+    return r
+
+
+def name_argdwords_of(names):
     """(dwords, exact) of the first sizable callee name of a call trace identity, or None: decorated names
     (also behind imp:DLL! and __imp_), then undecorated C names by the CRT headers (with or without the
     leading '_'); signature-guessed names ('~NAME') last."""
@@ -2234,8 +2292,8 @@ def install_read_hooks(uc, state, skip=None, stack=(STACK_LO, STACK_HI)):
     import unicorn as U
     state.setdefault('reads', {})
     cb = read_hook(state, skip, stack)
-    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, 0, stack[0] - 1)
-    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, stack[1], 0xffffffff)
+    fast_hook(uc, U.UC_HOOK_MEM_READ, cb, 0, stack[0] - 1)
+    fast_hook(uc, U.UC_HOOK_MEM_READ, cb, stack[1], 0xffffffff)
 
 
 def read_value_key(t, side, size, v):
