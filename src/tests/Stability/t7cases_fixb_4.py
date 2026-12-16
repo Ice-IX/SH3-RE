@@ -528,3 +528,57 @@ bcase('CSimCannonNet::OnNetMessage', 'sh3sim', 0x10029f00, CNM_SYM, 'int', 'FixN
       _cnm_off, _cleanup(_cnm_on, [CNM_SHOOT]),
       'a multiplayer slave fires each barrel of a salvo with that barrel\'s own direction (the sender\'s sparse slots)',
       pops={obj(3) + 0x800 + 16: 0, obj(5) + 0x800 + 16 * 7: 0})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageGameplaySettings::Action (FixRealismEscape, A3-G1-08)
+GPS_SYM = '?Action@CPageGameplaySettings@@UAEXM@Z'
+GPS_MPA = '?Action@MenuPage@@UAEXM@Z'
+GPS_LOAD = 'LoadCurrentSettings@GameplaySettings'
+GPS_MI = '?g_MenuInput@@3VCMenuInput@@A'
+GPS_FOCUS = (0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A')
+
+
+def _gps(pair, esc, esc_page=True, focus=0):
+    """Action(dt) on the open page obj(0) (m_state +0x8c 1, m_escPage +0xf0 obj(6) or 0; vtable obj(1): FindByID
+    slot 21 answers the tip obj(2), its MenuText part +0x3c -> vtable obj(3)); g_MenuFocus_p3 = focus; ours only:
+    g_MenuInput.m_released[VK_ESCAPE] (1.4b's page does not read it) = esc; GetGameplaySettings answers obj(4)."""
+    ov = {obj(0): P(obj(1)), obj(0) + 0x8c: P(1), obj(0) + 0xf0: P(obj(6) if esc_page else 0),
+          obj(2) + 0x3c: P(obj(3)), obj(7) + 0xc: P(0x6e020005)}
+    ov.update(fake_vtable(obj(1), 32))
+    ov.update(fake_vtable(obj(3), 4))
+    mi = pair.new.by_name[GPS_MI] + 0x11b
+    return regs(ecx=obj(0)), [f32_(0.05)] + [0] * 11, ov, {slot(obj(1), 21): obj(2)}, [
+        GPS_FOCUS + (P(focus),), (None, mi, bytes([esc]))]
+
+
+def _gps_off(pair):
+    name_globals(pair, [GPS_FOCUS])
+    return [_gps(pair, e, p, fo) for e in (0, 1) for p in (True, False) for fo in (0, obj(7))]
+
+
+def _gps_on(pair, f):
+    """MenuPage::Action an intrinsic in our run that takes the Escape way (clears the released flag, as it does
+    when it opens m_escPage)."""
+    import emucheck
+    name_globals(pair, [GPS_FOCUS])
+    mi = pair.new.by_name[GPS_MI] + 0x11b
+    out = []
+    for esc, taken, want, what in ((1, True, True, 'Escape taken by MenuPage::Action: the unconfirmed settings '
+                                    'discarded (LoadCurrentSettings)'),
+                                   (1, False, False, 'Escape held but not taken: nothing discarded'),
+                                   (0, False, False, 'no Escape: nothing discarded')):
+        if taken:
+            emucheck.INTRINSICS[GPS_MPA] = b'\xc6\x05' + P(mi) + b'\x00\xc2\x04\x00'
+        else:
+            emucheck.INTRINSICS.pop(GPS_MPA, None)
+        ro, r = run2(pair, f, _gps(pair, esc), ('FixRealismEscape',))
+        got = any(GPS_LOAD in n for c in r['calls'] for n in c['callee'])
+        out.append(('%s (LoadCurrentSettings %s; 1.4b %s)' % (what, got, any(GPS_LOAD in n for c in ro['calls'] for n in c['callee'])),
+                    returned(r) and got == want))
+    return out
+
+
+bcase('CPageGameplaySettings::Action', 'sh3exe', 0x00452190, GPS_SYM, 'void', 'FixRealismEscape', 'A3-G1-08',
+      _gps_off, _cleanup(_gps_on, [GPS_MPA]),
+      'leaving the realism settings with Escape discards the unconfirmed changes, as "Back" does',
+      pops={obj(1) + 0x800 + 16 * 21: 12, obj(3) + 0x800 + 16 * 2: 4})
