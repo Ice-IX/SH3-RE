@@ -399,6 +399,7 @@ Kernel!Reflect	differential	Kernel/run_tests.py SPECS (K7)
 Kernel!Reflect	differential	diff/img_cases.py	
 Kernel!Reflect	invariant	Kernel/run_math_inv.py Reflect	norm, mirror; teeth: the 2 forgotten
 Kernel!RelativeTransform	differential	invariants/run_fn_dll.py Kernel!RelativeTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sBiCubicEvaluator::ComputeMeshNormals	differential	invariants/run_fn_dll.py Kernel!sBiCubicEvaluator::ComputeMeshNormals	emulated against the original 1.4b on realistic patch meshes: equal apart from the known finding (x/z of the normals within 6e-8, see the open row)
 Kernel!sBiCubicEvaluator::ComputeMeshNormals	open	invariants/run_fn_dll.py Kernel!sBiCubicEvaluator::ComputeMeshNormals	USER: ComputeMeshNormals ULP: restore 1.4b's float rounding? On realistic patch meshes (round 3 bounds) our normals differ from 1.4b 0x1000c050 from the second smoothing iteration on, by up to 85 ULP (values near 0) and 6e-8 (all 8 inputs): 1.4b keeps a per-vertex sum of the face loop 0x1000c2f2-0x1000c492 in st (faddp st(2) at 0x1000c47e), ours rounds it to a float local each face (emucheck differential, VC7.1 build; the case passes on exactly that difference: the normals' x / z within 128 ULP and 1e-7)
 Kernel!sBiCubicEvaluator::EvalY	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::EvalY	differential	diff/img_cases.py	
