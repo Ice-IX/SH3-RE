@@ -2624,3 +2624,46 @@ bcase('UpdateCareerAfterDays', 'sh3exe', 0x00442760, '?UpdateCareerAfterDays@@YA
       'A3-G1-09', lambda pair: (name_globals(pair, CAREER_DATE[:3]), [_ucad(), _ucad(30), _ucad(1, 8), _ucad(31, 5)])[1],
       _ucad_on, 'a flotilla is available to the last day (31) of its last month',
       partial='UpdateCareerAfterDays; UpdateAvailableFlotillas (the same test) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMsgList::Save (FixSavedCrewReports, SIM-208)
+MS_GA = '?GetActive@CMsgList@@QAEPAUCMsgRecord@@PAVCGameSim@@H@Z'
+MS_INT = 'imp:filemanager.dll!?SetPrivateProfileInt@CIniFile@@UAE_NPBD0H0@Z'
+# GetActive(sim, idx) (thiscall): the record obj(10) + 0x40 idx (MsgId 100 + idx)
+MS_GA_CODE = bytes.fromhex('8B442408' 'C1E006' '05') + P(obj(10)) + b'\xc2\x08\x00'
+
+
+def _msave(n=3):
+    """CMsgList::Save("x", 0) on obj(0x20)'s list: g_pGame obj(0x20) -> m_sim obj(0x21) -> m_gameInfo obj(0x30),
+    m_msgLists[0] (+0xa4) with n reports (m_count +4), all still active (GetActive: record idx)."""
+    gi = obj(0x30)
+    recs = bytearray(0x40 * 4)
+    for i in range(4):
+        recs[0x40 * i + 0xc:0x40 * i + 0x1c] = P(100 + i) + P(f32_(1.0)) + P(f32_(60.0)) + P(0)
+    return regs(ecx=gi + 0xa4), [obj(5), 0] + [0] * 10, {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi),
+                                                       gi + 0xa4: P(0) + P(n) + P(0), obj(10): bytes(recs),
+                                                       obj(5): b'x\0'}, {}, [G_PGAME + (P(obj(0x20)),)]
+
+
+def _ms_setup(pair):
+    import emucheck
+    name_func(pair, 0x004dba50, MS_GA)
+    emucheck.INTRINSICS[MS_GA] = MS_GA_CODE
+
+
+def _ms_ids(r):
+    return [c['args'][2] for c in r['calls'] if MS_INT in c['callee'] and len(c['args']) > 2 and
+            100 <= c['args'][2] < 104]      # (the MsgId keys)
+
+
+def _ms_on(pair, f):
+    _ms_setup(pair)
+    ro, r = run2(pair, f, _msave(), ('FixSavedCrewReports',))
+    return [('three queued crew reports: all three saved (MsgId %s; 1.4b %s: the first one three times)'
+             % (_ms_ids(r), _ms_ids(ro)), returned(r) and _ms_ids(r) == [100, 101, 102])]
+
+
+bcase('CMsgList::Save', 'sh3exe', 0x004dbae0, '?Save@CMsgList@@UAEXPBDH@Z', 'void', 'FixSavedCrewReports', 'SIM-208',
+      lambda pair: (_ms_setup(pair), [_msave(), _msave(1), _msave(0)])[1], _cleanup(_ms_on, [MS_GA]),
+      'every queued crew report is saved (in order, sections numbered 0, 1, 2...)',
+      partial='Save with every report active; a report that times out during the save not run')
