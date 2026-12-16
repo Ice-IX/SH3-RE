@@ -148,6 +148,9 @@ INTR_BASE = 0x00500000
 IMP_BASE, IMP_SIZE = 0x00600000, 0x00100000    # fake import targets: the IAT slots point here
 NARGS = 12
 MAX_WRITES = 1 << 18        # bytes written outside the stack before a case counts as a timeout
+MAX_PAGES = None            # pages of generated memory mapped before a case counts as a timeout (None: no limit)
+MAX_ACCESSES = None         # memory reads + writes outside the stack before a case counts as a timeout (None: no
+                            # limit; a `rep movs` / `stos` with a generated count is one instruction for max_insns)
 FIXED = [(STACK_LO, STACK_HI), (RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE),
          (INTR_BASE, INTR_BASE + 0x10000)]
 MAPPED = FIXED + [(IMP_BASE, IMP_BASE + IMP_SIZE)]
@@ -852,6 +855,12 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
             if any(lo <= page < hi for lo, hi in MAPPED) or side.lo <= page < side.hi:
                 continue
+            if MAX_PAGES is not None:
+                state['pages'] = state.get('pages', 0) + 1
+                if state['pages'] > MAX_PAGES:
+                    state['error'] = 'limit: more than %d pages of generated memory' % MAX_PAGES
+                    uc_.emu_stop()
+                    return False
             if NULL_FAULT and page < 0x10000 and access != U.UC_MEM_FETCH_UNMAPPED:
                 return False                # (a call to a small generated pointer is still stubbed)
             try:
@@ -864,6 +873,11 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     def on_write(uc_, access, addr, size, value, data):
         if STACK_LO <= addr < STACK_HI:
             return
+        if MAX_ACCESSES is not None:
+            state['accesses'] = state.get('accesses', 0) + 1
+            if state['accesses'] > MAX_ACCESSES:
+                state['error'] = 'limit: more than %d memory accesses' % MAX_ACCESSES
+                uc_.emu_stop()
         v = value & ((1 << (8 * size)) - 1) if size <= 8 else value
         for i in range(min(size, 8)):
             state['writes'][addr + i] = (v >> (8 * i)) & 0xff
@@ -992,7 +1006,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         elif uc.reg_read(X.UC_X86_REG_EIP) != RET_ADDR:
             outcome = 'timeout'
     except U.UcError as e:
-        outcome = 'fault: %s' % e
+        outcome = 'timeout' if (state['error'] or '').startswith('limit') else 'fault: %s' % e
     out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls'], 'reads': state['reads'],
            'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args),
            'read_pcs': state.get('read_pcs'), 'fpx': state.get('fpx')}
@@ -1684,7 +1698,15 @@ def read_hook(state, skip=None, stack=(STACK_LO, STACK_HI)):
     slo, shi = stack
 
     def on_read(uc_, access, addr, size, value, data):
-        if slo <= addr < shi or (addr, size) in reads:
+        if slo <= addr < shi:
+            return
+        if MAX_ACCESSES is not None:
+            state['accesses'] = state.get('accesses', 0) + 1
+            if state['accesses'] > MAX_ACCESSES:
+                state['error'] = 'limit: more than %d memory accesses' % MAX_ACCESSES
+                uc_.emu_stop()
+                return
+        if (addr, size) in reads:
             return
         for lo, hi in skip:
             if lo <= addr < hi:
