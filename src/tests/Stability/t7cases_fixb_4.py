@@ -2070,3 +2070,77 @@ bcase('CPageBarracks::MoveToCareer', 'sh3exe', 0x00426010, MC_SYM, 'void', 'FixD
       _cleanup(_mc_on, [P1.GCU]),
       'a man dismissed to the pool who ranks below everybody goes to the end of his list (no overwrite of another '
       'list\'s entry)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::HireFromPoolAsk (FixHireOfficerPost A3-G1-23, FixFreeHiring SH3A-55)
+HP_SYM = '?HireFromPoolAsk@CPageBarracks@@QAEXH_N@Z'
+HP_CALLS = [(0x004180c0, '?ShowPoolPage@CPageBarracks@@QAEXH@Z'), (0x00428480, '?UpdateRankSkill@CPageBarracks@@QAEXH@Z'),
+            (0x00427420, '?HitOfficer@CPageBarracks@@QAEH_N@Z'), (0x004268d0, '?HireOfficer@CPageBarracks@@QAEXH@Z'),
+            (0x0043dd20, BM_SHOWOK), (0x0043dd70, BM_ASK)]
+HP_GLOBALS = RO_POOLS + [BP_GLOBALS[1], BP_GLOBALS[3], SLOTPOS, CMODE, RENOWN]
+
+
+def _hpool(taken=(0, 8, 9), shown=(5,), renown=100.0, cost=50.0, officer=1):
+    """HireFromPoolAsk(0, officer) on obj(0) (zeroed): the officer post icons +0x1358 obj(20 + i) (m_state +0x8c 1
+    for the posts in `taken`); g_crewSlotPos[0][MapRankIndex(i)].x set for the posts in shown and 0, 8, 9; 3
+    officers of at most 10; the player's renown, the candidate e[0]'s renown cost; Ask answers 0 (yes)."""
+    b = bytearray(0x2700)
+    for i in range(13):
+        b[0x1358 + 4 * i:0x135c + 4 * i] = P(obj(20 + i))
+    ov = {obj(0): bytes(b)}
+    for i in range(13):
+        ov[obj(20 + i) + 0x8c] = P(1 if i in taken else 0)
+    sp = bytearray(0x60)
+    for i in tuple(shown) + (0, 8, 9):
+        r = (0, 1, 2, 2, 2, 3, 4, 5, 6, 7, 8, 11, 11)[i]
+        sp[8 * r:8 * r + 4] = P(1)
+    cfg = bytearray(0x40)
+    cfg[4:8] = P(10)
+    pool = bytearray(0xc + 0xe4)
+    pool[0:4] = P(4)
+    pool[0xc + 0x3c:0xc + 0x40] = P(f32_(cost))
+    return regs(ecx=obj(0)), [0, officer] + [0] * 10, ov, {BM_ASK: 0, '?HitOfficer@CPageBarracks@@QAEH_N@Z': 5}, [
+        RO_POOLS[0] + (bytes(pool),), RO_POOLS[1] + (P(0),), BP_GLOBALS[1] + (P(3),), BP_GLOBALS[3] + (bytes(cfg),),
+        SLOTPOS + (bytes(sp),), CMODE + (P(0),), RENOWN + (P(f32_(renown)),), BM_GLOBALS[0] + (P(obj(9)),)]
+
+
+def _hp_setup(pair):
+    g = ours(pair, RO_POOLS[1][1])[0]      # (ours reads g_CrewPoolSel ahead of the switch test, a hoisted load)
+    next(c for c in CASES if c['name'] == 'CPageBarracks::HireFromPoolAsk')['own_reads'] = [(g, g + 4), (0x005fd918, 0x005fd91c)]
+    name_globals(pair, HP_GLOBALS)
+    for va, sym in HP_CALLS:
+        name_func(pair, va, sym)
+
+
+def _hp_hired(r):
+    c = [c for c in r['calls'] if '?HireOfficer@CPageBarracks@@QAEXH@Z' in c['callee']]
+    return c[0]['args'][0] if c else None
+
+
+def _hp_on(pair, f):
+    _hp_setup(pair)
+    sw = ('FixHireOfficerPost', 'FixFreeHiring')
+    out = []
+    for kw, want, what in (({}, 5, 'A3-G1-23: "hire" with posts 0, 8 and 9 taken and post 5 free (shown by the boat '
+                             'class): he is hired into post 5 (1.4b: nothing)'),
+                            ({'taken': (8,)}, 9, 'A3-G1-23: post 8 taken, 9 free: post 9, as 1.4b'),
+                            ({'shown': ()}, None, 'A3-G1-23: posts 0, 8, 9 taken and no other post shown by the boat '
+                             'class: nothing'),
+                            ({'taken': (), 'renown': 0.0}, None, 'SH3A-55: renown 0, a candidate costing 50: refused '
+                             '("not enough renown"; 1.4b hired him for free)'),
+                            ({'taken': (), 'renown': -20.0, 'cost': 0.0}, 8, 'SH3A-55: renown -20, a candidate costing '
+                             'nothing: hired (A2-B-02)'),
+                            ({'taken': (), 'renown': 100.0}, 8, 'SH3A-55: renown 100, cost 50: hired, as 1.4b')):
+        ro, r = run2(pair, f, _hpool(**kw), sw)
+        out.append(('%s (HireOfficer(%s); 1.4b %s)' % (what, _hp_hired(r), _hp_hired(ro)), returned(r) and _hp_hired(r) == want))
+    return out
+
+
+bcase('CPageBarracks::HireFromPoolAsk', 'sh3exe', 0x0042c770, HP_SYM, 'void', ['FixHireOfficerPost', 'FixFreeHiring'],
+      'A3-G1-23', lambda pair: (_hp_setup(pair), [_hpool(), _hpool(taken=(8,)), _hpool(shown=()), _hpool(taken=(), renown=0.0),
+                                                  _hpool(taken=(), renown=-20.0, cost=0.0), _hpool(officer=0)])[1],
+      _hp_on, 'A3-G1-23: "hire" takes any free officer post the boat class shows; SH3A-55: renown 0 or below no longer '
+      'hires for free (a recruit that costs nothing stays free)', sw_entry={'FixFreeHiring': 'SH3A-55'},
+      follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")],
+      partial='HireFromPoolAsk; FixFreeHiring\'s two HireCrewAsk sites (the same test on the petty officer / seaman '
+              'lists) not run')
