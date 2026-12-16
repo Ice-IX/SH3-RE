@@ -240,3 +240,55 @@ def _rmk_on(pair, f):
 bcase('CPageBarracks::UpdateRestMark', 'sh3exe', 0x0041bea0, '?UpdateRestMark@CPageBarracks@@QAEXHM@Z', 'void',
       'FixRestMarkMorale', 'A3-G1-16', _rmk_off, _rmk_on,
       'the "needs rest" mark appears when morale falls below the grade\'s floor plus a tenth (not the range width)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::RefreshCrewIfDue (FixWoundedCounter, A3-G1-15)
+WOUNDED = (0x005fd30c, '?g_crewWoundedCount@@3HA')
+
+
+def _rcd(status, hp, present=True):
+    """RefreshCrewIfDue(20) on obj(0) (m_nWounded +0x130 = 3): record 20 with m_healthStatus +0x58 and hit points
+    +0xa0; RefreshCrew a compared stub."""
+    c = bytearray(140 * 0xe4)
+    for i in range(140):
+        c[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    r = 20 * 0xe4
+    if present:
+        c[r + 0x38:r + 0x3c] = P(7)
+    c[r + 0x58:r + 0x5c] = P(status)
+    c[r + 0xa0:r + 0xa4] = struct.pack('<f', hp)
+    return regs(ecx=obj(0)), [20] + [0] * 11, {obj(0) + 0x130: P(3)}, {}, [P1.GCREW + (bytes(c),), WOUNDED + (P(3),)]
+
+
+RCD_SETS = [(s, h) for s in (0, 1, 2) for h in (-2.0, -0.5, 0.0, 0.5, 30.0)] + [(1, 5.0, False)]
+
+
+def _rcd_names(pair):
+    name_globals(pair, [WOUNDED])
+    P3.name_callees3(pair, 0x0041da30, '?RefreshCrewIfDue@CPageBarracks@@QAEXH@Z')
+
+
+def _rcd_off(pair):
+    _rcd_names(pair)
+    return [_rcd(*s) for s in RCD_SETS]
+
+
+def _rcd_on(pair, f):
+    _rcd_names(pair)
+    out = []
+    for status, hp, want_w, want_lost, what in (
+            (1, 12.0, 2, True, 'a wounded man (kind 1) healing at 12 hit points: lost and the wounded count 3 -> 2'),
+            (0, 0.0, 3, True, 'a fit man at 0 hit points: lost, the wounded count unchanged'),
+            (2, 5.0, 3, False, 'already lost (kind 2): nothing')):
+        ro, r = run2(pair, f, _rcd(status, hp), ('FixWoundedCounter',))
+        w = wint(r, obj(0) + 0x130)
+        lost = any('RefreshCrew@' in n for c in r['calls'] for n in c['callee'])
+        out.append(('%s (count %s, RefreshCrew %s)' % (what, w, lost),
+                    returned(r) and (3 if w is None else w) == want_w and lost == want_lost))
+    return out
+
+
+bcase('CPageBarracks::RefreshCrewIfDue', 'sh3exe', 0x0041da30, '?RefreshCrewIfDue@CPageBarracks@@QAEXH@Z', 'void',
+      'FixWoundedCounter', 'A3-G1-15', _rcd_off, _rcd_on,
+      'a wounded man who is lost leaves the wounded counter whatever his health (the test is his kind, not 0 hit points)',
+      partial='RefreshCrewIfDue; the same test in RefreshAll / UpdateCompartment not run')
