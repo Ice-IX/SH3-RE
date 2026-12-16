@@ -3355,3 +3355,65 @@ bcase('CPageTorpedo::Message (PortTorpedoSwapRecord)', 'sh3exe', 0x0040e610, TM_
       'a swap of two rack torpedoes in port is recorded in their own slot types',
       partial='the aft-rack swap (HomeHitTube); the other GA02_IDX sites the same expression',
       pops={obj(2) + 0x800 + 16 * 2: 4}, follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::Message (AftReloadDragSlot GA-03, FixPortDropSelection A3-G1-40)
+TM_SHOW = '?ShowInfo@CPageTorpedo@@QAEXPAVMenuItem@@PAVMenuStatBmpArray@@H@Z'
+TM_HRA = '?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z'
+TM_RELOAD = slot(obj(6), 30)        # wpn_SubTorpedoSys::ReloadTube (+0x78)
+
+
+def _taft(drag=3, hit=0, cur=13):
+    """CPageTorpedo::Message(drop 0xaaaa001d, aft item 0x40050011 + drag, 0) at sea (g_pGame obj(1) +0xf0 -> the
+    game page obj(9), active): _tswap's page with an aft reserve torpedo m_dragIdx = drag (group 2, not a tube:
+    m_bDragTube +0x700 0) dragged; m_nAftInternal 2, m_nAftTubes (+0x1e8) 1, m_nForeTubes (+0x1ec) 4; the aft items
+    m_pAftTorp[i] (+0x350) obj(0x50 + i) (tube 0's frame m_current = cur); HitReserveAt answers hit; the room
+    m_pTorpSys (+0x848) obj(5), vtable obj(6)."""
+    regs_, args, ov, rets, data = _tswap(group=2, drag=drag)
+    b = bytearray(ov[obj(0)])
+    b[0x1e8:0x1f0] = P(1) + P(4)
+    b[0x350:0x360] = b''.join(P(obj(0x50 + i)) for i in range(4))
+    b[0x700] = 0
+    b[0x848:0x84c] = P(obj(5))
+    ov[obj(0)] = bytes(b)
+    for i in range(4):
+        ov[obj(0x50 + i)] = P(obj(2)) + bytes(0x88) + P(1) + bytes(0x70) + P(cur if i == 0 else 3)
+    ov[obj(5)] = P(obj(6))
+    ov[obj(1) + 0xf0] = P(obj(9))
+    ov[obj(9) + 0x8c] = P(1)
+    ov.update(fake_vtable(obj(6), 40))
+    rets[TM_HRA] = hit
+    return regs_, [0xaaaa001d, 0x40050011 + drag] + args[2:], ov, rets, data
+
+
+def _taft_setup(pair):
+    _tsw_setup(pair)
+    name_func(pair, 0x0040d1e0, TM_HRA)
+    name_func(pair, 0x0040e490, TM_SHOW)
+
+
+def _taft_on(pair, f):
+    _taft_setup(pair)
+    hra = lambda x: [c['args'][3] for c in P1.calls_to(x, TM_HRA)]
+    rl = lambda x: [c['args'][:2] for c in P1.calls_to(x, TM_RELOAD)]
+    ro, r = run2(pair, f, _taft(), ('AftReloadDragSlot',))
+    out = [('at sea, the aft reserve torpedo 1 (m_pAftTorp[3]) dragged onto the empty aft tube 0: the tube test runs over '
+            'the aft tubes (last %s; 1.4b %s: the aft room\'s size) and tube 0 is loaded with that torpedo (ReloadTube %s; '
+            '1.4b %s: the aft slot numbered like the tube)' % (hra(r), hra(ro), rl(r), rl(ro)),
+            returned(r) and hra(r) == [1] and rl(r) == [[4, 1]] and rl(ro) == [[4, 0]])]
+    sh = lambda x: [c['args'][1] for c in P1.calls_to(x, TM_SHOW)]
+    ro, r = run2(pair, f, _tswap(), ('FixPortDropSelection',))
+    out.append(('in port, a rack torpedo dropped: its slot framed and shown (ShowInfo %s; 1.4b %s) and made the '
+                'selection (m_infoSlot %s, m_infoGroup %s)' % ([hex(x) for x in sh(r)], sh(ro), wint(r, obj(0) + 0x704),
+                                                                  wint(r, obj(0) + 0x708)),
+                returned(r) and obj(0x41) in sh(r) and obj(0x41) not in sh(ro) and wint(r, obj(0) + 0x704) == 1 and
+                wint(r, obj(0) + 0x708) == 0))
+    return out
+
+
+bcase('CPageTorpedo::Message (AftReloadDragSlot, FixPortDropSelection)', 'sh3exe', 0x0040e610, TM_SYM, 'int',
+      ('AftReloadDragSlot', 'FixPortDropSelection'), 'GA-03',
+      lambda pair: (_taft_setup(pair), [_taft(), _taft(2), _taft(cur=3), _tswap(), _tswap(1, 3)])[1], _taft_on,
+      'an aft reserve torpedo dragged onto an aft tube at sea loads that torpedo; a drop in port selects the dropped slot',
+      sw_entry={'FixPortDropSelection': 'A3-G1-40'}, partial='the aft reserve drag at sea and a rack drop in port',
+      pops={obj(2) + 0x800 + 16 * 2: 4, obj(6) + 0x800 + 16 * 30: 8}, follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
