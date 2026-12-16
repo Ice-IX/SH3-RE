@@ -1867,3 +1867,43 @@ bcase('CPageBarracks::Message (promotion)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int',
       lambda pair: (_bm_setup(pair), name_globals(pair, BP_GLOBALS), [_bprom(), _bprom(50.0), _bprom(slot_x=0)])[2],
       _bp_on, 'a petty officer promoted to officer gets the post\'s compartment tag and loses the promotion mark',
       follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::Message, officer drop (FixOfficerDropCompartment, SH3A-53)
+BM_SHOWOK = '?ShowOK@CPageMessage@@QAEXPAD0@Z'
+
+
+def _bodrop(dst=5, dmg=(), dst_id=7):
+    """t7cases_fixb_1._bswap (officer 3 dropped on post dst) with the compartment damage m_fCompDamage (page
+    +0x140) 1.0 at the categories in dmg; g_pExitPrompt_r3 obj(9)."""
+    r, a, ov, rets, data = P1._bswap(dst, dst_id)
+    b = bytearray(ov[obj(0)])
+    for c in dmg:
+        b[0x140 + 4 * c:0x144 + 4 * c] = P(f32_(1.0))
+    ov[obj(0)] = bytes(b)
+    return r, a, ov, rets, data + [BM_GLOBALS[0] + (P(obj(9)),)]
+
+
+def _bod_refused(r):
+    return any(BM_SHOWOK in c['callee'] for c in r['calls'])
+
+
+def _bod_on(pair, f):
+    name_func(pair, 0x0043dd20, BM_SHOWOK)
+    out = []
+    for kw, want, what in (({'dmg': (3,)}, True, 'officer dropped on post 5, whose compartment (MapRankIndex(5) = 3) is '
+                             'destroyed: refused ("compartment destroyed")'),
+                            ({'dmg': (5,)}, False, 'post 5 with category 5 (not its compartment) destroyed: the swap '
+                             'goes ahead'),
+                            ({}, False, 'nothing destroyed: the swap, as 1.4b')):
+        ro, r = run2(pair, f, _bodrop(**kw), ('FixOfficerDropCompartment',))
+        out.append(('%s (refused %s; 1.4b %s)' % (what, _bod_refused(r), _bod_refused(ro)),
+                    returned(r) and _bod_refused(r) == want))
+    return out
+
+
+bcase('CPageBarracks::Message (officer drop)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int', 'FixOfficerDropCompartment', 'SH3A-53',
+      lambda pair: (name_func(pair, 0x0043dd20, BM_SHOWOK), [_bodrop(dmg=d) for d in ((), (3,), (5,), (2,))])[1],
+      _bod_on, 'an officer dropped on a post is refused when that post\'s compartment (not the category of the same '
+      'number) is destroyed', follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z"), (0x00418600, '?GetOfficerSlot@CPageBarracks@@QAEHH@Z')],
+      pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
