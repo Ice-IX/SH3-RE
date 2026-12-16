@@ -1148,11 +1148,11 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                 if p_ is not None:
                     pop, known = p_, True
         nargs, counted, src = arg_count(side, uc, callee_va, names, conv, pop, known, ret_addr, opts)
-        a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
+        a = list(struct.unpack('<%dI' % nargs, uc.mem_read(esp + 4, 4 * nargs))) if nargs > 0 else []
         rec = {'callee': ident, 'args': a, 'counted': counted, 'argsrc': src}
         ARGSTATS[src] = ARGSTATS.get(src, 0) + 1
         if not counted and ARGC:        # args unknown: the dwords above the return address (compare())
-            rec['stack'] = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(NARGS)]
+            rec['stack'] = list(struct.unpack('<%dI' % NARGS, uc.mem_read(esp + 4, 4 * NARGS)))
             un = ARGSTATS.setdefault('unknown_names', {})
             un[names[0]] = un.get(names[0], 0) + 1
         if conv in ('thiscall', 'fastcall'):
@@ -1217,9 +1217,10 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
         install_fpx_hooks(uc, side, [(fn_va, fn_end)] + list(FOLLOW_RANGES.get(side.label, ())), state,
                           map_page=lambda uc_, a, n: on_unmapped(uc_, U.UC_MEM_READ_UNMAPPED, a, n, 0, None))
-    # only code outside the function is intercepted (no Python callback per instruction inside it)
-    uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
-    uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
+    # only code outside the function is intercepted (no Python callback per instruction inside it), nor in the
+    # fixed regions (stubs, intrinsics, the return page) and the followed callees, where on_code returns at once
+    for lo_, hi_ in code_hook_ranges(side, fn_va, fn_end):
+        uc.hook_add(U.UC_HOOK_CODE, on_code, None, lo_, hi_)
     esp = STACK_TOP
     frame = struct.pack('<I', RET_ADDR) + b''.join(struct.pack('<I', a) for a in args)
     uc.mem_write(esp, frame)
@@ -1266,6 +1267,27 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     top = (sw >> 11) & 7
     out['fpu_top'] = top
     out['st0'] = _x87_value(uc.reg_read(X.UC_X86_REG_FP0 + top))
+    return out
+
+
+def code_hook_ranges(side, fn_va, fn_end):
+    """[(first, last)] address ranges of emulate()'s code hook: 1 .. 0xffffffff without the function under test, the
+    FIXED regions outside the image and the side's FOLLOW_RANGES (on_code returns at once there: the same calls into
+    Python less every instruction of a stub, an intrinsic or a followed callee)."""
+    skip = [(fn_va, fn_end)]
+    for lo, hi in FIXED:            # (the part outside the image: on_code tests `not in the image and in FIXED')
+        skip += [(lo, min(hi, side.lo)), (max(lo, side.hi), hi)]
+    if FOLLOW_RANGES:
+        skip += list(FOLLOW_RANGES.get(side.label, ()))
+    out = []
+    cuts = sorted((lo, hi) for lo, hi in skip if lo < hi)
+    a = 1
+    for lo, hi in cuts:
+        if lo > a:
+            out.append((a, lo - 1))
+        a = max(a, hi)
+    if a <= 0xffffffff:
+        out.append((a, 0xffffffff))
     return out
 
 
