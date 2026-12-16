@@ -2144,3 +2144,62 @@ bcase('CPageBarracks::HireFromPoolAsk', 'sh3exe', 0x0042c770, HP_SYM, 'void', ['
       follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")],
       partial='HireFromPoolAsk; FixFreeHiring\'s two HireCrewAsk sites (the same test on the petty officer / seaman '
               'lists) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::BalanceTake (FixWatchPlanFlakCheck, SH3A-41)
+BT_SYM = '?BalanceTake@CPageBarracks@@QAEXPAH00_N0PA_N@Z'
+BT_CALLS = [(0x00419420, '?SwapCrew@CPageBarracks@@QAE_NHHH@Z'), (0x00418e30, '?GetSpecialType@CPageBarracks@@QAEHH@Z')]
+
+
+def _btake(cats, reported=1):
+    """BalanceTake(cats obj(1), counts obj(2), targets obj(3), low 1, t obj(4), changed obj(5)) on obj(0) (zeroed: no
+    compartment damage): the target category 4 (g_CrewRanges 20..23) with a wounded man at 20; the source
+    categories cats (5: 23..26 empty, 10: the flak crew 30..33 with a fit seaman at 30); the career (g_pGame ->
+    m_gameInfo obj(0x60)): m_reported[3] (+0x1da481, the flak gun's "reported") = reported; GetSpecialType answers
+    0; SwapCrew answers 1."""
+    rg = bytearray(96)
+    for c, (lo, hi) in {4: (20, 23), 5: (23, 26), 10: (30, 33)}.items():
+        rg[8 * c:8 * c + 8] = P(lo) + P(hi)
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    crew[20 * 0xe4 + 0x38:20 * 0xe4 + 0x3c] = P(4)
+    crew[20 * 0xe4 + 0x58:20 * 0xe4 + 0x5c] = P(1)
+    crew[30 * 0xe4 + 0x38:30 * 0xe4 + 0x3c] = P(10)
+    crew[30 * 0xe4 + 0x48:30 * 0xe4 + 0x4c] = P(1)
+    cl = list(cats) + [-1] * (12 - len(cats))
+    ov = {obj(0): bytes(0x2700), obj(1): b''.join(P(c & M) for c in cl), obj(2): bytes(48),
+          obj(3): P(4) + P(M) * 11, obj(4): bytes(48), obj(5): b'\x00', obj(6): bytes(0xd8) + P(obj(7)),
+          obj(7) + 0x83c: P(BM_GI), BM_GI + 0x1da47e: bytes(6)}
+    ov[BM_GI + 0x1da481] = bytes([reported])
+    return regs(ecx=obj(0)), [obj(1), obj(2), obj(3), 1, obj(4), obj(5)] + [0] * 6, ov, {
+        '?SwapCrew@CPageBarracks@@QAE_NHHH@Z': 1, '?GetSpecialType@CPageBarracks@@QAEHH@Z': 0}, [
+        P1.GCREW + (bytes(crew),), P1.GCREWRANGES + (bytes(rg),), G_PGAME + (P(obj(6)),)]
+
+
+def _bt_setup(pair):
+    for va, sym in BT_CALLS:
+        name_func(pair, va, sym)
+
+
+def _bt_swapped(r):
+    return [c['args'][:2] for c in r['calls'] if '?SwapCrew@CPageBarracks@@QAE_NHHH@Z' in c['callee']]
+
+
+def _bt_on(pair, f):
+    _bt_setup(pair)
+    out = []
+    for cats, rep, want, what in (((5, 10), 1, [], 'the flak crew (source category 10) asked for after an empty '
+                                   'category 5, the flak gun\'s men already reported: none taken (1.4b tested cats[k] = '
+                                   '5 and took him)'),
+                                  ((5, 10), 0, [[20, 30]], 'not reported: the flak seaman relieves the wounded man, as '
+                                   '1.4b'),
+                                  ((10,), 1, [], 'category 10 first, reported: none taken, as 1.4b')):
+        ro, r = run2(pair, f, _btake(cats, rep), ('FixWatchPlanFlakCheck',))
+        out.append(('%s (swaps %s; 1.4b %s)' % (what, _bt_swapped(r), _bt_swapped(ro)), returned(r) and _bt_swapped(r) == want))
+    return out
+
+
+bcase('CPageBarracks::BalanceTake', 'sh3exe', 0x00428eb0, BT_SYM, 'void', 'FixWatchPlanFlakCheck', 'SH3A-41',
+      lambda pair: (_bt_setup(pair), [_btake((5, 10)), _btake((5, 10), 0), _btake((10,)), _btake((10, 5)), _btake((5,))])[1],
+      _bt_on, 'the watch plans test the "reported" flag of the flak crew they take men from (the source category)')
