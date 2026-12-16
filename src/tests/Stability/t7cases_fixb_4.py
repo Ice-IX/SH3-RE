@@ -368,3 +368,50 @@ bcase('SelfColor::BeforeRender', 'sh3controllers', 0x1000ec60, SC_BR, 'bool', 'F
       lambda pair: [_scb(*s) for s in SCB_SETS], _scb_on,
       'an indicator lamp value without a colour entry takes the nearest entry (no read past the list)',
       partial='BeforeRender; ReleaseVariables (the table kept until the last lamp goes) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPeriscopeView::UpdateDisplay (PeriscopeNameLength, UI-34)
+PV_UD = '?UpdateDisplay@CPeriscopeView@@QAEXM_N@Z'
+GDN = 'imp:SimData.dll!?GetDisplayName@@YAPADPADW4EUnitType@@@Z'
+PV_GLOBALS = [(0x005547ec, '?g_pSourceContact@@3PAUsUnitContact@@A'), (0x005546c8, '?g_bRealismRecognition@@3_NA')]
+
+
+def _pvu(name, contact=True, editing=0):
+    """UpdateDisplay(dt, active 1) on obj(0) (m_texts[0] +0xdc, m_editing +0x1c4); g_pSubWeapon obj(1) -> m_pTDC
+    obj(2) (every observed value unset 0xd01502f9); g_pGame obj(3) without a camera manager (+0xe4 0); the source
+    contact obj(4) (m_pDisplayInfo +0x118 -> obj(5) -> the platform obj(6)); GetDisplayName answers obj(9) = name;
+    sprintf / SetObsBearing / GetString stubs."""
+    ov = {obj(0) + 0x1c4: P(editing), obj(1): P(obj(2)), obj(2): P(0xd01502f9) * 0x60, obj(3): bytes(0x100),
+          obj(4) + 0x114: P(obj(7)) + P(obj(5)), obj(5): P(obj(6)), obj(6): bytes(0x20), obj(9): name + b'\0'}
+    return regs(ecx=obj(0)), [f32_(0.1), 1] + [0] * 10, ov, {GDN: obj(9), P1.GETSTR: obj(8)}, [
+        SUBWEAPON + (P(obj(1)),), G_PGAME + (P(obj(3)),), (PV_GLOBALS[0] + (P(obj(4) if contact else 0),)),
+        PV_GLOBALS[1] + (b'\0',)]
+
+
+def _pvu_off(pair):
+    name_globals(pair, PV_GLOBALS)
+    # (1.4b's CSubTargeting::SetObsBearing / SetObservedBearing are `mov ecx, [ecx]; jmp CTDC::...` tail calls
+    # without a `ret n` of their own: the stub pops the float argument as the CTDC method does)
+    pair.orig.callee_pop(0x004b4510)
+    pair.orig._pop[0x004b4510] = pair.orig._pop[0x004b4520] = 4
+    P3.name_callees3(pair, 0x004b1000, PV_UD)
+    return [_pvu(b'Hog Islander'), _pvu(b'Q' * 40), _pvu(b'x', False), _pvu(b'C3 Cargo', True, 2)]
+
+
+def _pvu_names(r):
+    return [c['args'][:4] for c in r['calls'] if 'sprintf' in ''.join(c['callee']) and c['args'][0] == obj(0) + 0xdc]
+
+
+def _pvu_on(pair, f):
+    _pvu_off(pair)
+    ro, r = run2(pair, f, _pvu(b'Q' * 40), ('PeriscopeNameLength',))
+    got = _pvu_names(r)
+    return [('a 40-character class name: printed into m_texts[0] with the precision 31 (sizeof - 1), not unbounded '
+             '(sprintf %s; 1.4b %s)' % ([[hex(x) for x in a] for a in got], [[hex(x) for x in a] for a in _pvu_names(ro)]),
+             returned(r) and len(got) == 1 and got[0][2] == 31 and got[0][3] == obj(9) and len(_pvu_names(ro)[0]) and
+             _pvu_names(ro)[0][2] == obj(9))]
+
+
+bcase('CPeriscopeView::UpdateDisplay', 'sh3exe', 0x004b1000, PV_UD, 'void', 'PeriscopeNameLength', 'UI-34',
+      _pvu_off, _pvu_on,
+      'the contact name in the periscope data box is cut at 31 characters (no spill into the next texts)')
