@@ -1300,7 +1300,8 @@ CASES += [
      'sym': '?Reset@sFloatArrayController@@UAEXXZ', 'ret': 'void', 'switches': [], 'fixes': ['K-Controllers'],
      'entry': 'K-Controllers', 'pops': {obj(4) + 0x800 + 16 * 14: 8},
      'off': a_normal([_fareset([1, 2, 3]), _fareset([-4, 0.5, 9, 2]), _fareset([1, 1, 1, 1], mask=0b1011)]),
-     # (a masked frame with a range: FA-krn-1, its last short 1 LSB off 1.4b also with the fixes off: not in the inputs)
+     # (a masked frame with a range: FA-krn-1, its last short 1 LSB off 1.4b also with the fixes off: not in the inputs;
+     # USER accepted 2026-12-16, TEST_DECISIONS.md item 17)
      'trigger': lambda pair, f: a_trigger([
          ('a flat frame (all 5.0: scale 0): inv 0, the shorts 0, written exactly as 1.4b\'s (+inf, NaN through _ftol2: '
           '0): nothing visible changes', *_fareset([5, 5, 5]),

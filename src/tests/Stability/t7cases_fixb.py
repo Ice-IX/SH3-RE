@@ -824,7 +824,8 @@ CASES += [
 # Round 1's finding T7-F1 (AppendSubAD): with FixGridSquareNumbers off, an index outside a LOCAL table reads the
 # neighbouring words of the stack frame, laid out differently in our build.  Every AppendSubXX of MapGrid.cpp is a
 # case here, parsed from the source: in-range indices must equal 1.4b (off); out-of-range indices are the finding
-# (reported, not failing); the teeth check (the switch on differs from 1.4b there) runs on them.
+# (reported, not failing; USER accepted 2026-12-16, TEST_DECISIONS.md item 18); the teeth check (the switch on differs
+# from 1.4b there) runs on them.
 def _mapgrid_cases():
     import os
     import re
