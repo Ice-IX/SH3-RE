@@ -340,7 +340,9 @@ CASES = [
     {'id': 'sh3!CGameInfo::Init', 'sym': '?Init@CGameInfo@@QAEXXZ',
      # the configuration's counts (careers, patrols, flotillas ...) small: GetPrivateProfileInt returns 2
      'gen': 'gen_chain', 'rets': {'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': 2},
-     'max_insns': 400000},
+     'max_insns': 400000,
+     # (1.4b's g_5f5fc8 is our g_daysAtBase + g_awardedMedals[9] since cleanup C6: one name for each part)
+     'names': [(0x5f5fc8, '?g_daysAtBase@@3HA'), (0x5f5fcc, '?g_awardedMedals@@3PAUSAwardedMedal@@A')]},
     {'id': 'sh3!CGameInfo::IsPeriscopeDepth', 'sym': '?IsPeriscopeDepth@CGameInfo@@QAE_NPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::IsPlayerSubmerged', 'sym': '?IsPlayerSubmerged@CGameInfo@@QAEHPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::PlayerAwardMedals', 'sym': '?PlayerAwardMedals@CGameInfo@@QAEXXZ', 'gen': 'gen_chain', 'this_fill': (0x281840, CAREER_FILL)},
@@ -353,7 +355,11 @@ CASES = [
      # (m_patrols[career], +0x1d9944: pointers to the patrol records, obj(0x30): four records of 0x6dd8, every dword 1)
      'fixed': [(obj(0) + 0x1d9944, P(obj(0x30)) * 4), (obj(0x30), b'\x01\0\0\0' * (0x6dd8 * 4 // 4))]},
     {'id': 'sh3!CGameInfo::UpdateRenownInPatrol', 'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z'},
-    {'id': 'sh3!CGameInfo::UpdateReports', 'sym': '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z'},
+    {'id': 'sh3!CGameInfo::UpdateReports', 'sym': '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z',
+     # (the time compression manager a fake object: SetTimeCompr slot 7, DoCommand slot 6; a random one's methods
+     #  were garbage addresses read from each side's own stack left-overs)
+     'gen': 'gen_chain', 'site_pops': True, 'vobjects': [(5, {6: 8, 7: 8})], 'code_pops': vpops(5, {6: 8, 7: 8}),
+     'rets': {'imp:utils.dll!?GetTimeComprManager@@YAPAVITimeComprManager@@XZ': obj(5)}},
     {'id': 'sh3!CGameInfoTorpedo::Action', 'sym': '?Action@CGameInfoTorpedo@@UAEXM@Z'},
     {'id': 'sh3!CGameInput::Update', 'sym': '?Update@CGameInput@@QAEXM@Z'},
     {'id': 'sh3!CGameSim::Action', 'sym': '?Action@CGameSim@@UAEXM@Z', 'site_pops': True,
@@ -391,9 +397,13 @@ CASES = [
     {'id': 'sh3!CGroupComStatus::Action', 'sym': '?Action@CGroupComStatus@@UAEXM@Z'},
     {'id': 'sh3!CGuiDials::Action', 'sym': '?Action@CGuiDials@@QAEXM@Z'},
     {'id': 'sh3!CGunCrewTask::AAGunAim', 'sym': '?AAGunAim@CGunCrewTask@@QAEXXZ'},
-    {'id': 'sh3!CGunCrewTask::AAGunFire', 'sym': '?AAGunFire@CGunCrewTask@@QAEXXZ'},
+    {'id': 'sh3!CGunCrewTask::AAGunFire', 'sym': '?AAGunFire@CGunCrewTask@@QAEXXZ',
+     # (the crew's skill level, +0x28: 0 .. 2, the index of a three-float table; random levels read past it)
+     'gen': 'gen_chain', 'chain': [('this', (0x28,), [0, 1, 2])]},
     {'id': 'sh3!CGunCrewTask::DeckGunAim', 'sym': '?DeckGunAim@CGunCrewTask@@QAEXXZ'},
-    {'id': 'sh3!CGunCrewTask::DeckGunFire', 'sym': '?DeckGunFire@CGunCrewTask@@QAEXXZ'},
+    {'id': 'sh3!CGunCrewTask::DeckGunFire', 'sym': '?DeckGunFire@CGunCrewTask@@QAEXXZ',
+     # (the crew's skill level, +0x14: 0 .. 2, the index of a three-float table; random levels read past it)
+     'gen': 'gen_chain', 'chain': [('this', (0x14,), [0, 1, 2])]},
     {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z',
      # (m_count, +0: 0 .. 6 items; random counts ran the alpha loop over megabytes)
      'gen': 'gen_chain', 'chain': [('this', (0,), [0, 2, 6, 3])]},
@@ -430,7 +440,18 @@ CASES = [
     {'id': 'sh3!CLoadingPage::UpdateProgress', 'sym': '?UpdateProgress@CLoadingPage@@QAE_NXZ'},
     {'id': 'sh3!CLocations::Load', 'sym': '?Load@CLocations@@QAEXPAD@Z'},
     {'id': 'sh3!CManGunsTask::Update', 'sym': '?Update@CManGunsTask@@UAEXM@Z'},
-    {'id': 'sh3!CMapAngle::Draw', 'sym': '?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
+    {'id': 'sh3!CMapAngle::Draw', 'sym': '?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z',
+     # no pending point (+0x40), shown (+0x30 0); three points (+0x24, next +4) whose objects (+0xc) lie at
+     # x / z (doubles +8 / +0x10, their high dwords set) near the origin; offset (0, 0) / (10, 20), scale 1 / 0.5
+     # (random lists and objects walked garbage)
+     'gen': 'gen_chain', 'args': 'p,f:-200:200,f:-200:200,p,p,f:1:10,i:0:1',
+     'chain': [('this', (0x40,), [0]), ('this', (0x30,), [0]),
+               ('this', (0x24, 0xc, 0xc), [0x40590000, 0xc0590000]), ('this', (0x24, 0xc, 0x14), [0x40490000]),
+               ('this', (0x24, 4, 0xc, 0xc), [0x40690000]), ('this', (0x24, 4, 0xc, 0x14), [0xc0490000, 0x40590000]),
+               ('this', (0x24, 4, 4, 0xc, 0xc), [0xc0690000, 0x40440000]),
+               ('this', (0x24, 4, 4, 0xc, 0x14), [0x40690000]), ('this', (0x24, 4, 4, 4), [0])],
+     'strings': {3: [struct.pack('<ff', 0, 0), struct.pack('<ff', 10, 20)],
+                 4: [struct.pack('<ff', 1, 1), struct.pack('<ff', 0.5, 0.5)]}},
     {'id': 'sh3!CMapGrid::AppendIrregularSquareA', 'sym': '?AppendIrregularSquareA@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:99:116,d:-40:105'},
     {'id': 'sh3!CMapGrid::AppendIrregularSquareBC', 'sym': '?AppendIrregularSquareBC@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS, 'args': 'i:75:98,d:-40:105'},
     {'id': 'sh3!CMapGrid::AppendSubAD', 'sym': '?AppendSubAD@CMapGrid@@QAEXHN@Z', 'gen': 'gen_chain', 'data': GRID_PTRS},
