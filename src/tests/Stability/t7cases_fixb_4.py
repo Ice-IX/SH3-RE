@@ -682,3 +682,51 @@ bcase('CPageLayout::UpdateClock', 'sh3exe', 0x0047d160, UC_SYM, 'void', 'FixHudC
       lambda pair: (_uc_setup(pair), [_uc(*s) for s in UC_SETS])[1], _cleanup(_uc_on, [CEIL]),
       'the HUD clock\'s date follows the local hour across midnight (month and year ends, leap years)',
       follow=[(None, '?StabDaysInMonth@@YAHHH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::InitBoat (KeepPrePatrolPurchases, A3-G1-38)
+IB_SYM = '?InitBoat@CPageUboat@@QAEXXZ'
+IB_GI = obj(0x200)
+IB_LOADED = 0x0056ecc0     # ours: PageUboat.cpp's static s_stabBoatLoaded (set by InitBoatLoaded, the LoadCareer path)
+IB_GLOBALS = [(0x005f6040, '?g_subVersion@@3HA'), CMODE]
+IB_RESETS = ('ResetCrewSlots@CPageUboat', 'ResetEquipDefaults@CPageUboat', 'ResetGuns@CPageUboat')
+
+
+def _ib(patrol, loaded):
+    """InitBoat on obj(0) (the slot / equipment / picture pointers +0x660.. -> obj(5)); g_pGame obj(1) -> m_sim
+    +0xd8 obj(2) -> m_gameInfo +0x83c IB_GI (m_curPatrol +0x1d9b00); type VIIB (g_CampaignMode 0, g_subVersion
+    1); ours: s_stabBoatLoaded = loaded; every member called a stub."""
+    ov = {obj(0) + 0x660: P(obj(5)) * 0x40, obj(5): bytes(0x200), obj(1) + 0xd8: P(obj(2)), obj(2) + 0x83c: P(IB_GI),
+          IB_GI + 0x1d9b00: P(patrol), IB_GI + 0x1d9e64: P(2), IB_GI + 0x236328: bytes(0x40)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(1)),), IB_GLOBALS[0] + (P(1),), IB_GLOBALS[1] + (P(0),),
+                                                (None, IB_LOADED, bytes([loaded]))]
+
+
+def _ib_setup(pair):
+    name_globals(pair, IB_GLOBALS)
+    P3.name_callees3(pair, 0x0045f1f0, IB_SYM)
+
+
+def _ib_resets(r):
+    return [k.split('@')[0] for k in IB_RESETS if any(k in n for c in r['calls'] for n in c['callee'])]
+
+
+def _ib_on(pair, f):
+    _ib_setup(pair)
+    out = []
+    for patrol, loaded, want, what in ((0, 1, [], 'before patrol 1, the page set up after a LoadCareer: the bought '
+                                                   'equipment, guns and crew stations kept'),
+                                       (0, 0, ['ResetCrewSlots', 'ResetEquipDefaults', 'ResetGuns'],
+                                        'before patrol 1, a new career (not a reload): reset to the year\'s defaults, '
+                                        'as 1.4b'),
+                                       (2, 1, [], 'after patrol 1: nothing reset, as 1.4b')):
+        ro, r = run2(pair, f, _ib(patrol, loaded), ('KeepPrePatrolPurchases',))
+        out.append(('%s (resets %s; 1.4b %s)' % (what, _ib_resets(r), _ib_resets(ro)), returned(r) and _ib_resets(r) == want))
+    return out
+
+
+bcase('CPageUboat::InitBoat', 'sh3exe', 0x0045f1f0, IB_SYM, 'void', 'KeepPrePatrolPurchases', 'A3-G1-38',
+      lambda pair: (_ib_setup(pair), [_ib(p, l) for p in (0, 1, -1) for l in (0, 1)])[1], _ib_on,
+      'purchases made before the first patrol survive reloading the career (no reset to the year\'s defaults)',
+      own_reads=[(IB_LOADED, IB_LOADED + 1)],
+      partial='InitBoat with s_stabBoatLoaded as InitBoatLoaded sets it; the LoadCareer callers not run')
