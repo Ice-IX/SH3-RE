@@ -3023,3 +3023,47 @@ bcase('CPageReplay::Message (CareerReplayPlayback)', 'sh3exe', 0x00470e10, '?Mes
       _cleanup(_rpc_on, RPC_KEYS), 'a replay saved during a career plays as a career replay',
       partial='CPageReplay::Message; PageSaveInGame\'s .dte path (m_replayDir) not run', follow=[(None, P1.GMM)],
       pops={**P1.MP_POPS, obj(0x2b) + 0x800 + 16 * 2: 8})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::ResetGuns (TowerDefaultGuns, SH3B-28)
+def _rguns(tower=7, z01=5):
+    """CPageUboat::ResetGuns on obj(0): FindRoomCfg answers entry 2 of g_subAmmoCfg (Year0 1940, the year's default
+    tower Z01 = z01, guns 90..95), GetStartInfo 1940; the career (g_pGame -> obj(0x30)) has tower `tower'
+    (m_coningTower +0x1d9e64); the tower table m_coningTypes (+0x1fec2c, 0xdc each) gives tower k the guns
+    10k..10k+5 (+0xb4)."""
+    gi = obj(0x30)
+    cfg = bytearray(3 * 0xa5c)
+    cfg[2 * 0xa5c + 0x84:2 * 0xa5c + 0x88] = P(1940)
+    cfg[2 * 0xa5c + 0x7b4:2 * 0xa5c + 0x7b4 + 28] = b''.join(P(v) for v in [z01] + list(range(90, 96)))
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9e64: P(tower)}
+    for k in range(13):
+        ov[gi + 0x1fec2c + 0xdc * k + 0xb4] = b''.join(P(10 * k + j) for j in range(6))
+    return regs(ecx=obj(0)), [0] * 12, ov, {P1.FINDROOMCFG: 2}, [G_PGAME + (P(obj(0x20)),), P1.AMMOCFG + (bytes(cfg),)]
+
+
+def _rg_setup(pair):
+    import emucheck
+    name_func(pair, 0x00458280, P1.FINDROOMCFG)
+    name_func(pair, 0x00458ec0, '?UpdateGun@CPageUboat@@QAEXH@Z')
+    name_func(pair, 0x00457f90, P2.RCS_START)
+    emucheck.INTRINSICS[P2.RCS_START] = P2.RCS_START_CODE
+
+
+def _rg_on(pair, f):
+    _rg_setup(pair)
+    gi = obj(0x30)
+    out = []
+    for kw, want, what in (({}, [70, 71, 72, 73, 74, 75], 'a boat with tower 7, not the year\'s default: tower 7\'s '
+                             'guns (1.4b: the guns of tower 2, the g_subAmmoCfg entry number)'),
+                            ({'tower': 5}, list(range(90, 96)), 'the year\'s default tower: the year\'s guns, as 1.4b')):
+        ro, r = run2(pair, f, _rguns(**kw), ('TowerDefaultGuns',))
+        got = [wint(r, gi + 0x1d9e68 + 4 * i) for i in range(1, 7)]
+        out.append(('%s (%s; 1.4b %s)' % (what, got, [wint(ro, gi + 0x1d9e68 + 4 * i) for i in range(1, 7)]),
+                    returned(r) and got == want))
+    return out
+
+
+bcase('CPageUboat::ResetGuns', 'sh3exe', 0x0045d7c0, '?ResetGuns@CPageUboat@@QAEXXZ', 'void', 'TowerDefaultGuns',
+      'SH3B-28', lambda pair: (_rg_setup(pair), [_rguns(), _rguns(5), _rguns(0)])[1], _cleanup(_rg_on, [P2.RCS_START]),
+      'the default guns of a boat whose tower is not the year\'s default come from its own tower',
+      partial='ResetGuns; the second site (0x45e6a0) not run')
