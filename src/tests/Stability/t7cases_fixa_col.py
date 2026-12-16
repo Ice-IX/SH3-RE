@@ -658,6 +658,11 @@ def _prfx(cat, objs=(3, 4)):
     return regs(ecx=this), args(cat, 1), ov, rets
 
 
+def _nsym(pair, name, off=0):
+    """Our address of a symbol of our build (+ off): never a fixed address, our images move with the build path."""
+    return pair.new.by_name[name] + off
+
+
 def _map_range(pair, o_lo, n_lo, n):
     """Enter original -> our addresses of n bytes of unnamed original data (a static) in the translator."""
     t = pair.t
@@ -1361,10 +1366,11 @@ def _zpdata():
 
 
 def _zp_map(pair):
-    _map_range(pair, 0x10020150, 0x100211c0, 0x60)      # (s_CargoTypes[4], a file static)
-    _map_range(pair, 0x10020084, 0x100210d4, 8)         # (sAmmoDamageInfo::s_fVariation, s_fArmorFactor)
-    for o, n in ((0x1001b45c, 0x1001c7a0), (0x1001b454, 0x1001c798), (0x1001b41c, 0x1001c56c), (0x1001b63c, 0x1001c398)):
-        _map_range(pair, o, n, 4)                       # (the vtables: CZonesPropsData, its IZonesSweep, CZonesProps, CZoneType)
+    _map_range(pair, 0x10020150, _nsym(pair, '?s_bEnabled@CZonesCtrl@@2_NA', 8), 0x60)      # (s_CargoTypes[4], a file static)
+    _map_range(pair, 0x10020084, _nsym(pair, '?s_fVariation@sAmmoDamageInfo@@2MA'), 8)         # (sAmmoDamageInfo::s_fVariation, s_fArmorFactor)
+    for o, n in ((0x1001b45c, '??_7CZonesPropsData@@6BsRuntimeInstance@@@'), (0x1001b454, '??_7CZonesPropsData@@6BIZonesSweep@@@'),
+                 (0x1001b41c, '??_7CZonesProps@@6B@'), (0x1001b63c, '??_7CZoneType@@6B@')):
+        _map_range(pair, o, _nsym(pair, n), 4)                       # (the vtables: CZonesPropsData, its IZonesSweep, CZonesProps, CZoneType)
 
 
 def _zp_type(r, gva):
@@ -1550,7 +1556,7 @@ CASES += [
      'fixes': ['COL-07'], 'entry': 'COL-07',     # (SZoneNet::Apply: a stub, its arguments compared)
      'pops': SAVEDMG_POPS,
      'own_reads': [(obj(7) + 0x2c, obj(7) + 0x30), (obj(9) + 0x20, obj(9) + 0x24), (obj(7) + 0x78, obj(7) + 0x79),
-                   (0x1001a048, 0x1001a04c), (0x10021708, 0x1002170c)],              # (the COL-07 test: ours only)
+                   ('__imp_?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z', 4), ('?g_pZonesProps@@3PAVCZonesProps@@A', 4)],   # (the COL-07 test: ours only)
      'off': lambda: _savedmg_on() or [_dmrecv(), _dmrecv(0, 0), _dmrecv(0, 1, n=5), _dmrecv(1, 0)],
      'trigger': lambda pair, f: _savedmg_on() or trig([
          _it('not started, not running and the target NULL (no zones controller): returns true without Action(0) '
@@ -1579,7 +1585,7 @@ CASES += [
      'sym': '?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'ret': 'bool', 'switches': [],
      'fixes': ['COL-07'], 'entry': 'COL-07', 'pops': {**SAVEDMG_POPS, obj(21) + 0x800 + 16: 0},
      'own_reads': [(obj(7) + 0x2c, obj(7) + 0x30), (obj(9) + 0x20, obj(9) + 0x24), (obj(7) + 0x78, obj(7) + 0x79),
-                   (0x1001a048, 0x1001a04c), (0x10021708, 0x1002170c)],              # (the COL-07 test: ours only)
+                   ('__imp_?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z', 4), ('?g_pZonesProps@@3PAVCZonesProps@@A', 4)],   # (the COL-07 test: ours only)
      'off': lambda: _savedmg_on() or [_dehandle(), _dehandle(0, 0), _dehandle(0, 1), _dehandle(1, 0), _dehandle(typ=0x60)],
      'trigger': lambda pair, f: _savedmg_on() or trig([
          _it('not started, not running and the target NULL (no zones controller): running set, false without Action(0) '
@@ -2187,7 +2193,7 @@ def _anim(rain=True, clouds=True, idx=(1, 1, 1, 1, 1, 1)):
 CASES += [
     {'name': 'SEnvMgr::Animate', 'image': 'envsim', 'ova': 0x1000d8c0, 'sym': '?Animate@SEnvMgr@@QAEXM@Z', 'ret': 'void',
      'switches': [], 'fixes': ['COL-27'], 'entry': 'COL-27',
-     'own_reads': [(0x10022524, 0x10022540)],      # (g_cpEnvSim: the community patch gates, ours only, all off)
+     'own_reads': [('?g_cpEnvSim@@3UCPEnvSimGate@@A', 0x1c)],      # (g_cpEnvSim: the community patch gates, ours only, all off)
      'off': a_normal([_anim(), _anim(idx=(0, 2, 0, 2, 0, 3)), _anim(idx=(2, 0, 2, 0, 3, 0))]),
      'trigger': trig([
          ('a client without the Rain / Clouds objects: the received values are not written through NULL (1.4b '
@@ -2330,7 +2336,7 @@ def _pgdtor_trig(pair, f):
 CASES += [
     {'name': 'ParticleGenerator::~ParticleGenerator', 'image': 'particles', 'ova': 0x10006680,
      'sym': '??1ParticleGenerator@@UAE@XZ', 'ret': 'void', 'switches': [], 'fixes': ['COL-66'], 'entry': 'COL-66',
-     'off': lambda pair: _map_range(pair, 0x1000c390, 0x1000d3c0, 4) or [_pgdtor(1, 1), _pgdtor(2, 0), _pgdtor(1, 2, 1, 0)],
+     'off': lambda pair: _map_range(pair, 0x1000c390, _nsym(pair, '??_7ParticleGenerator@@6B@'), 4) or [_pgdtor(1, 1), _pgdtor(2, 0), _pgdtor(1, 2, 1, 0)],
      'trigger': _pgdtor_trig,     # (the vtable ParticleGenerator's destructor stores: mapped)
      'fix_spec': 'trigger: the report\'s format and description (sprintf\'s arguments)'},
 ]
@@ -2439,7 +2445,7 @@ def _caust_off(pair=None):
     from t7cases_fixa_gcd import ENGALLOC
     emucheck.INTRINSICS[ENGALLOC] = _bump_min(0x80)
     if pair:
-        _map_range(pair, 0x10015f58, 0x10017f3c, 4)      # (CausticsClass's vtable)
+        _map_range(pair, 0x10015f58, _nsym(pair, '??_7CausticsClass@@6B@'), 4)      # (CausticsClass's vtable)
     x = _caust()
     return [x, x[:3] + ({**x[3], 'imp:msvcr71.dll!fopen': 0},)]
 
@@ -2857,7 +2863,7 @@ CASES += [
      'ret': 'void', 'switches': ['FixSensorStationCount'], 'entry': 'COL-60',
      'follow': [(None, '??0CSensorData@@QAE@AAV0@@Z')],
      'own_reads': [(obj(0) + 0xb0, obj(0) + 0xb4)],      # (m_nCounted: ours only, read with the switch on)
-     'off': lambda pair: _map_range(pair, 0x1001a088, 0x1001c2a0, 4) or _map_range(pair, 0x1001f670, 0x100217d0, 24) or [_sdtor(1), _sdtor(4, 2), _sdtor(32, 5), _sdtor(3)],
+     'off': lambda pair: _map_range(pair, 0x1001a088, _nsym(pair, '??_7CSensorData@@6B@'), 4) or _map_range(pair, 0x1001f670, _nsym(pair, '?g_nSensors@@3PAHA'), 24) or [_sdtor(1), _sdtor(4, 2), _sdtor(32, 5), _sdtor(3)],
      'on': _sdata_on,
      'fix_spec': 'on: the destructor and the copy constructor with FixSensorStationCount'},
 ]

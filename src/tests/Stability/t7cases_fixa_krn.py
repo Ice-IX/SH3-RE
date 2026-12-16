@@ -1346,6 +1346,7 @@ def _sdmdtor(loaded, handle=0):
 
 WFSO = 'imp:kernel32.dll!WaitForSingleObject'
 _COMPARE = []
+_SDM_SLOTS = [0, 0]     # our WaitForSingleObject and Sleep IAT slots (by name: our images move with the build path)
 
 
 def _iat_slot_unlocated(on):
@@ -1357,17 +1358,29 @@ def _iat_slot_unlocated(on):
         _COMPARE.append(emucheck.compare)
 
         def compare(t, ra, rb, *a, **k):
-            for r in (ra, rb):
-                r['reads'].pop((0x1000b020, 4), None)
+            ra['reads'].pop((0x1000b020, 4), None)          # (1.4b's Sleep slot)
+            rb['reads'].pop((_SDM_SLOTS[0], 4), None)       # (our WaitForSingleObject slot)
             return _COMPARE[0](t, ra, rb, *a, **k)
         emucheck.compare = compare
     elif not on and _COMPARE:
         emucheck.compare = _COMPARE.pop()
+
+
+def _sdm_off(pair):
+    from t7cases_fixa_col import _map_range, _nsym
+    _map_range(pair, 0x1000bb30, _nsym(pair, '??_7SdMusic@@6B@'), 4)     # (the vtable the destructor stores: by name)
+    _SDM_SLOTS[:] = [pair.new.by_name['__imp__WaitForSingleObject@8'], pair.new.by_name['__imp__Sleep@4']]
+    c = [x for x in CASES if x['name'] == 'SdMusic::~SdMusic'][0]
+    c['own_reads'] = [(obj(0) + 0x1c4, obj(0) + 0x1c8), (_SDM_SLOTS[1], _SDM_SLOTS[1] + 4)]
+    _iat_slot_unlocated(True)
+    return [_sdmdtor(1)]
+
+
 CASES += [
     {'name': 'SdMusic::~SdMusic', 'image': 'sh3sound', 'ova': 0x10003e30, 'sym': '??1SdMusic@@UAE@XZ', 'ret': 'void',
      'switches': [], 'fixes': ['KRN-44'], 'entry': 'KRN-44',
-     'own_reads': [(obj(0) + 0x1c4, obj(0) + 0x1c8), (0x1000b024, 0x1000b028)],     # (m_StabLoad.h; our Sleep slot)
-     'off': lambda: _iat_slot_unlocated(True) or [_sdmdtor(1)],
+     'own_reads': [(obj(0) + 0x1c4, obj(0) + 0x1c8)],     # (m_StabLoad.h; our Sleep slot: added by _sdm_off)
+     'off': lambda pair: _sdm_off(pair),
      'trigger': lambda pair, f: _iat_slot_unlocated(False) or _rows_with_rets([
          ('a load in progress (m_bLoaded 0), the loader thread running (its handle not signalled): waits up to 2000 '
           'x 15 ms (1.4b: 200, then frees the object under the thread)', *_sdmdtor(0, 0x77), {WFSO: 0x102},

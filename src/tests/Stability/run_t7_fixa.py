@@ -18,6 +18,23 @@ import t7cases_fixa  # noqa: E402
 
 run_t7.OUT = os.path.join(HERE, 'build', 't7fixa')
 
+def _by_name(pair, c):
+    """The case with its own_reads entries given by our symbol, (name, size) or (name, offset, size), turned into
+    our address ranges: our images' layout follows the build path, so our-only addresses are never written as
+    numbers."""
+    rs = c.get('own_reads')
+    if not rs or not any(isinstance(r[0], str) for r in rs):
+        return c
+    out = []
+    for r in rs:
+        if isinstance(r[0], str):
+            name, off, size = (r[0], 0, r[1]) if len(r) == 2 else r
+            a = pair.new.by_name[name] + off
+            r = (a, a + size)
+        out.append(r)
+    return {**c, 'own_reads': out}
+
+
 def _isolated(run_case):
     """run_case with emucheck's module tables (INTRINSICS, RET_OF, ALIASES, SILENT, ...) and scalar settings
     restored after every case, so that a case's stand-ins never reach the next one (the dicts / lists / sets are
@@ -58,7 +75,7 @@ def _isolated(run_case):
     def wrapped(pair, c):
         s = snap()
         try:
-            return run_case(pair, c)
+            return run_case(pair, _by_name(pair, c))
         finally:
             restore(s)
     return wrapped
