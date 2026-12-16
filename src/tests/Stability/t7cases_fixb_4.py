@@ -2709,3 +2709,38 @@ bcase('CPageCareerNew::Message', 'sh3exe', 0x00450920, '?Message@CPageCareerNew@
       'A3-G1-03', lambda pair: (_cn_setup(pair), [_cnew(), _cnew(answer=0), _cnew(0)])[1], _cn_on,
       'a "New career" cancelled at the confirmation leaves the career\'s experience, rank and emblem as they were',
       partial='CPageCareerNew::Message; LoadCareer\'s mode-1 experience restore (part b) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::LoadCareerList (FixProfileScanKeepsRank, A3-G2-18)
+LCL_GLOBALS = [(0x005f5fa4, '?g_PlayerRank@@3HA'), (0x005f6014, '?g_PlayerMedals@@3PAHA'), (0x005f5f60, '?g_PlayerName@@3PADA')]
+LCL_RETS = {'imp:%s!%s' % (d, n): v for d in ('msvcr71.dll', 'MSVCR71.dll')
+            for n, v in (('_findfirst', 1), ('_findnext', M), ('strcmp', 0), ('_chdir', 0), ('_getcwd', 0))}
+
+
+def _lcl():
+    """LoadCareerList on the career obj(0x30) (zeroed): the careers folder holds only "." / ".." (_findfirst a
+    handle, strcmp 0, _findnext -1): no profile to scan; the player's rank 4 (g_PlayerRank), medals 7."""
+    return regs(ecx=obj(0x30)), [0] * 12, {obj(0x30) + 0x1d9900: bytes(0x700)}, dict(LCL_RETS), [
+        LCL_GLOBALS[0] + (P(4),), LCL_GLOBALS[1] + (P(7) * 10,), LCL_GLOBALS[2] + (b'Kaleun\0',)]
+
+
+def _lcl_setup(pair):
+    g = ours(pair, LCL_GLOBALS[0][1])[0]      # (ours saves the rank before the scan, also with the switch off)
+    next(c for c in CASES if c['name'] == 'CGameInfo::LoadCareerList')['own_reads'] = [(g, g + 4)]
+    name_globals(pair, LCL_GLOBALS)
+
+
+def _lcl_on(pair, f):
+    name_globals(pair, LCL_GLOBALS)
+    rk, md = ours(pair, LCL_GLOBALS[0][1])[0], ours(pair, LCL_GLOBALS[1][1])[0]
+    ro, r = run2(pair, f, _lcl(), ('FixProfileScanKeepsRank',))
+    medals = [wint(r, md + 4 * i) for i in range(10)]
+    return [('after the profile scan the player\'s own rank is put back (4) and the medals start as none (-1) before '
+             'his own files are read (rank %s, medals %s; 1.4b wrote neither: the last scanned profile\'s stayed)'
+             % (wint(r, rk), medals[:3]), returned(r) and wint(r, rk) == 4 and medals == [-1] * 10)]
+
+
+bcase('CGameInfo::LoadCareerList', 'sh3exe', 0x004f0920, '?LoadCareerList@CGameInfo@@QAEXXZ', 'void',
+      'FixProfileScanKeepsRank', 'A3-G2-18', lambda pair: (_lcl_setup(pair), [_lcl()])[1], _lcl_on,
+      'the career list scan keeps the player\'s rank and does not carry other profiles\' medals over',
+      partial='an empty careers folder; the other profiles\' ReInitCareerFile (which changes the rank) a stub')
