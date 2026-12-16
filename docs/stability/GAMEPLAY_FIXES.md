@@ -2483,10 +2483,10 @@ The second audit changed what some switches do. The entries above describe the c
 - **Verdict:** confirmed (a nit in our own switch code, found by the second audit; fixed)
 - **Where it shows:** `communitypatches.ini`, every key of `[Stability]` including `Enabled`, for anyone who edits the file by hand.
 - **Today (bugged):** Before the second audit's fix round only the exact value `0` turned a switch off. `FixSomething=0 ; my note`, `off`, `false` and `no` all counted as on, so a fix could run although the player believed he had turned it off.
-- **With the fix:** A switch is off for `0` (alone, or followed by a blank, a tab or a `;` comment) and for the words `off`, `false` and `no` in capitals or small letters. A missing key or an empty value gives the switch its default. Every other value means on (also `00`).
+- **With the fix:** A switch is on for `1`, `on`, `true` and `yes` and off for `0`, `off`, `false` and `no`, in capitals or small letters, with blanks around the word and a `;` comment after it ignored. A missing key, an empty value and every other value (`zzz`, `2`, `00`) give the switch its default, as communitypatches.ini.md section 1 says for a malformed value. (From the second audit until 2026-12-16 every other value meant on; the user's decision of 2026-12-16, docs/modernization/TEST_DECISIONS.md item 1, made it keep the default. The `[Debug]` switches and SimData's reading of `MessageLog` follow the same rules, item 2.)
 - **Side effects / risks:** None known. Saves: no effect. Multiplayer: no effect by itself; it only decides which fixes run on your machine.
 - **Switch:** none (this is how every switch is read).
-- **Developer notes:** Stability/Stability.h StabSwitchValue (the first word of the value is compared; GetPrivateProfileString keeps an inline comment, hence the `;` case), Stability/Stability.cpp:50 for `Enabled`. Test: src/tests/Stability/test_stab_switch.cpp. Finding: docs/stability/audit2/cp_kernel_rest.md; fix: audit2/fixes_cp_kernel.md.
+- **Developer notes:** Stability/IniValue.h StabSwitchValue (the one word of the value is compared; GetPrivateProfileString keeps an inline comment, hence the `;` case), Stability/Stability.cpp ReadSwitch for `Enabled` and every switch. Tests: src/tests/Stability/test_stab_switch.cpp, src/tests/CommunityPatches/run_ini_fallback.py (every key: garbage, `2`, `00`, `on`, `YES` ...). Finding: docs/stability/audit2/cp_kernel_rest.md; fix: audit2/fixes_cp_kernel.md.
 
 ## Third audit switches (2026-11-27)
 

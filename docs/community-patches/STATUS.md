@@ -226,7 +226,11 @@ Stiebler
       mission's final page is normal.
 - [ ] Null grid: after a flotilla / base transfer the next patrol has a real grid, not "NULL".
 - [ ] Smoke on horizon: by day in clear weather, near a convoy: "Smoke on horizon, sir!" (with GWX's speech),
-      TC 1; not again within 12 hours.
+      TC 1; not again within 12 hours. With OneAlex Extended the line is never spoken (the TC change and the
+      12-hour gap still happen): OneAlex ships `data\Sound\Speech\WaO_K_Smoke_Horizon.ogg`, but the patch, like
+      OneAlex's own SH3Sound.act with 1.4b, asks for `WaO_K_SmokeHorizon.ogg`. A OneAlex data bug that the original
+      game has too: out of scope, left as it is (the user's decision of 2026-12-16, TEST_DECISIONS.md item 6, FA-3;
+      `src/tests/CommunityPatches/run_cp_data.py` reports it as a known finding).
 - [ ] Reduce ship sighted: after one contact warning drops TC, further ship warnings within 6 h do not;
       aircraft always do.
 - [ ] Weather meter: the HUD meter shows the fog level (GWX labels); deeper than 20 m the first mark.

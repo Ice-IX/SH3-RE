@@ -372,22 +372,26 @@ own `FullScreen` key). File present: a missing key takes the GWX value. User gui
 | EventCameraLayoutSize | W,H or Auto | 1024,768 | Auto |
 | UIFilter | Linear, Point (only when the UI is scaled) | Linear | Linear |
 | FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
-| AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged) | 4 | 0 |
-| SunHaloBrightness | int 0..16: multiplies the visible-pixel count of the sun halo (game/SunHalo.cpp) | 4 | 1 |
+| AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged); any other value (1, negative, above 16) keeps the default, it is not clamped | 4 | 0 |
+| SunHaloBrightness | int 0..16: multiplies the visible-pixel count of the sun halo (game/SunHalo.cpp); a negative value keeps the default, above 16 gives 16 | 4 | 1 |
 
 ### [Debug]  (stage 3a: diagnostics for comparing two builds; STAGE3A_WORKPLAN.md section 6)
 
 Nothing in this section changes how the game plays. Independent of `[General] Enabled` and `[Stability] Enabled`;
-the community-patch loader ignores the section. Each key is read by the module that uses it.
+the community-patch loader ignores the section. Each key is read by the module that uses it, every one with the rules
+of section 1 (`Stability/IniValue.h`: StabSwitchValue for the 1/0 keys, StabUIntValue for the numbers): a malformed
+value (`zzz`, `2` or `00` for a 1/0 key; `1.5`, `10abc` or a sign for a number) keeps the default (TEST_DECISIONS.md
+items 1-4, 2026-12-16).
 
 | key | type | GWX | vanilla | read by |
 |---|---|---|---|---|
-| MessageLog | bool | 0 | 0 | MessageNet.dll (`MessageNet/MsgLog.h`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, once, at the first messenger Update; StabSwitchValue's value rules). 1 = every message sent, received and delivered goes to `MessageNet.log` in the game folder (format: MsgLog.h; comparison: `re\tools\msglog_compare.py`, [../modernization/WP8_MESSAGELOG.md](../modernization/WP8_MESSAGELOG.md)). SimData.dll reads the same key (`SimData/SimIdLog.h`, at the first mission object): 1 = every network ID that `CMissObjID` registers or releases goes to `SimDataIDs.log` (the ID, the object's offset and vtable, the caller as module+offset) |
-| RandomLog | int | 0 | 0 | Kernel.dll (`Kernel/RandLog.cpp`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, at the first RandomSeed / Random32 call). N > 0 = every RandomSeed and Random32 call and its caller (module+offset) goes to `RandomLog.log` in the game folder, at most N lines (comparison: `re\tools\randlog_compare.py`) |
+| MessageLog | bool | 0 | 0 | MessageNet.dll (`MessageNet/MsgLog.h`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, once, at the first messenger Update; StabSwitchValue's value rules). 1 = every message sent, received and delivered goes to `MessageNet.log` in the game folder (format: MsgLog.h; comparison: `re\tools\msglog_compare.py`, [../modernization/WP8_MESSAGELOG.md](../modernization/WP8_MESSAGELOG.md)). SimData.dll reads the same key with the same rules (`SimData/SimIdLog.h`, at the first mission object; until 2026-12-16 with atoi, so `on` left it off): 1 = every network ID that `CMissObjID` registers or releases goes to `SimDataIDs.log` (the ID, the object's offset and vtable, the caller as module+offset) |
+| RandomLog | int 0..4294967295 (unsigned on both toolchains) | 0 | 0 | Kernel.dll (`Kernel/RandLog.cpp`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, at the first RandomSeed / Random32 call). N > 0 = every RandomSeed and Random32 call and its caller (module+offset) goes to `RandomLog.log` in the game folder, at most N lines (comparison: `re\tools\randlog_compare.py`) |
 | FtolLog | bool | 0 | 0 | every image of the VS2022 build (`vs\shared\ftol_compat.cpp`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, at the first out-of-range conversion; StabSwitchValue's value rules; the VC7.1 build has no such code). 1 = every call site of an `(int)` or `(short)` cast whose value is outside the int range, NaN or infinite goes to `FtolLog.log` in the game folder: once per site with the value and the result, and the hits per site when the image unloads (a function that ends in the cast is logged at its caller). In the `/arch:SSE2` build (STAGE3_PLAN 3b) only the casts still done by the x87 helper are seen: a value on the x87 stack, such as `(int)floor(x)`, and libvorbis's; they keep VC7.1's results, which x64 will not give. The x87 build of commit b51d5a39 sees every such cast (the evidence run before the switch). Report by function: `vs\ftollog_report.py FtolLog.log` |
 | StateDump | bool | 0 | 0 | sh3.exe (`Stability/StateDump.cpp`, its own `GetPrivateProfileStringA` at start, after the community-patch options; StabSwitchValue's value rules). 1 = `statedump_ini.txt` at start (the effective value of every key of this file, and the file's raw contents); and when a single-player game enters the 3D world (a save loaded, a new mission or patrol), StateDumpSeconds of game time on the fixed 0.01 s frame clock with the keys and mouse buttons ignored and the random generators re-seeded, then `statedump_<n>.txt` (units, environment, the player's boat, crew) in the game folder (comparison: `re\tools\statedump_compare.py`, [../modernization/WP8_STATEDUMP.md](../modernization/WP8_STATEDUMP.md)) |
-| StateDumpSeconds | int, seconds 1..3600 | 60 | 60 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): the length of the dump run in game seconds |
+| StateDumpSeconds | int, seconds 1..3600 | 60 | 60 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): the length of the dump run in game seconds; 0 keeps the default, above 3600 gives 3600 |
 | StateDumpPause | bool | 1 | 1 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): 1 = the game is paused after the dump is written (`StopTime`, as the pause key), so that a save made then holds the dumped state (save comparison, `re\tools\savecmp.py`) |
+| CommandLog | int, lines 0..2147483647 | 0 | 0 | sh3.exe (`Stability/StateDump.cpp`, with the other `[Debug]` keys at start; independent of StateDump). N > 0 = the commands the game is given, what the menu and camera handlers do with them, the messages to the pages and, for 90 frames after some view commands, the pages shown and what was drawn, to `CommandLog.log` in the game folder, at most N lines; above 2147483647: 2147483647 |
 
 ## 4. Default file (GWX settings)
 

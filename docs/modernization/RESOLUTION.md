@@ -48,11 +48,12 @@ main.cfg is not changed by this build. Its own `FullScreen` key still decides th
 | `EventCameraLayoutSize` | `W,H` or `Auto` | `1024,768` | `Auto` | The size the event camera window (the small picture-in-picture view) is laid out for: the game divides the view's position in the menu file by it. GWX made its window while the game ran at 1024 x 768 under its wrapper, so it needs `1024,768`. `Auto` uses the size the loaded menu file is named for (`menu_1920_1080.ini`: 1920 x 1080; the stock `menu_1024_768.ini`: 1024 x 768). A mod whose menus are reworked for its layout size sets that size here (or `Auto` with a menu file named for it). |
 | `UIFilter` | `Linear`, `Point` | `Linear` | `Linear` | How the scaled interface is sampled: `Linear` smooth (bilinear), `Point` sharp, blocky pixels. Only used when the interface is scaled. |
 | `FOVMode` | `Vanilla`, `HorPlus` | `Vanilla` | `Vanilla` | `HorPlus` widens the horizontal field of view of the **free, full-screen** cameras on screens wider than `UILayoutSize`, so the vertical view stays. It never changes the periscopes, UZO, binoculars or any other view with a reticle (see 6). |
-| `AntiAliasing` | `0`, or `2` .. `16` | `4` | `0` | Multisample antialiasing (MSAA): smooth polygon edges. `0` = off. Otherwise this is the number of samples per pixel (2, 4 and 8 are usual). The game uses the highest count your graphics card offers up to this value. **Needs the Kernel.dll built by this project** (see 7a). With the original or GWX's Kernel.dll, the game runs without antialiasing and says so in the log. |
-| `SunHaloBrightness` | `0` .. `16` | `4` | `1` | Brightness of the glow around the sun. `1` = what the game's data asks for; `4` = the original game's look on an AMD card with its own Direct3D driver. |
+| `AntiAliasing` | `0`, or `2` .. `16` | `4` | `0` | Multisample antialiasing (MSAA): smooth polygon edges. `0` = off. Otherwise this is the number of samples per pixel (2, 4 and 8 are usual); any other value (`1`, negative, above `16`) keeps the shipped `4`. The game uses the highest count your graphics card offers up to this value. **Needs the Kernel.dll built by this project** (see 7a). With the original or GWX's Kernel.dll, the game runs without antialiasing and says so in the log. |
+| `SunHaloBrightness` | `0` .. `16` | `4` | `1` | Brightness of the glow around the sun (a negative value keeps the shipped `4`, above `16` gives `16`). `1` = what the game's data asks for; `4` = the original game's look on an AMD card with its own Direct3D driver. |
 
-Invalid values keep the shipped (GWX) value; out-of-range numbers are clamped; both are written into the
-log.
+Invalid values keep the shipped (GWX) value; out-of-range numbers are clamped, except `AntiAliasing` and a
+negative `SunHaloBrightness`, which keep the shipped value (an `AntiAliasing` of `1`, below `0` or above `16`; a
+`SunHaloBrightness` above `16` gives `16`); both are written into the log.
 
 ## 4. Examples
 

@@ -35,6 +35,7 @@
 
 #include <windows.h>     // [Debug] FtolLog (below)
 #include <stdlib.h>
+#include "../../src/silenthunter_root/silenthunter3/src/Stability/IniValue.h"   // StabSwitchValue
 
 extern "C" {
 
@@ -178,13 +179,9 @@ static void FtolLogOpen()
     FtolPut(path + dir, "communitypatches.ini")[0] = 0;
     v[0] = 0;
     GetPrivateProfileStringA("Debug", "FtolLog", "0", v, sizeof(v), path);
-    // StabSwitchValue's rules (Stability.h): 0 / off / false / no (any case) and an empty value are off
-    char w[8];
-    unsigned int i = 0;
-    for (; i + 1 < sizeof(w) && v[i] && v[i] != ' ' && v[i] != '\t' && v[i] != ';'; i++)
-        w[i] = (char)(v[i] >= 'A' && v[i] <= 'Z' ? v[i] + 32 : v[i]);
-    w[i] = 0;
-    if (!w[0] || !lstrcmpA(w, "0") || !lstrcmpA(w, "off") || !lstrcmpA(w, "false") || !lstrcmpA(w, "no"))
+    // StabSwitchValue's rules (Stability/IniValue.h): 1/0, on/off, true/false, yes/no; anything else keeps the
+    // default, off (TEST_DECISIONS.md item 1)
+    if (!StabSwitchValue(v, 0))
         return;
     // one file for the process: the first image to get here truncates it (a named mutex marks "already started")
     char name[48];

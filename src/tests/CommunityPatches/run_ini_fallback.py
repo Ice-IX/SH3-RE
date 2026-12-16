@@ -14,9 +14,12 @@ Cases, one file each with every key (General.Enabled in files of its own, since 
   garbage   "Key=zzz": the default (a text key takes the text)
   wrongtype a value of another type ("1.5" for an int, "2" for a 1/0 switch, "red" for a colour, one element for a
             list, "640" for a W,H size): the default
-  low, high one step outside the documented range: clamped to the range (communitypatches.ini.md section 1, ModCalc.h)
+  trailing  a [Debug] number followed by text ("60abc"): the default
+  low, high one step outside the documented range: clamped to the range (communitypatches.ini.md section 1, ModCalc.h);
+            the default where the doc says so (KEEP_DEFAULT: AntiAliasing, a negative SunHaloBrightness)
   valid     a value in range that is not the default: that value (the key is really read)
   comment   that value followed by " ; comment": that value (not for text keys)
+  valid-on, valid-yes, double-zero   a 1/0 switch as "on" / "off", "YES" / "False" (that value) and "00" (the default)
 Results that differ are failures, except the recorded findings (FINDINGS below: behaviour the user decides on; they
 print as FINDING and do not fail the run, TEST_PLAN T7 / the overnight rules).  The teeth check runs the comparison
 on the same output with a mutated specification (one key's default changed per reader) and with a key that has no
@@ -53,26 +56,19 @@ DEBUG_READERS = {
 CLAMP_DOCUMENTED = {'cp', 'display'}
 
 # Recorded findings: (key id regex, reader, cases) -> text.  They are reported, not failed (the user decides).
-FINDINGS = [
-    (r'Stability\..*|Debug\.(MessageLog|StateDump|StateDumpPause|FtolLog)', ('stab', 'messagenet', 'statedump', 'simdata',
-                                                                          'ftol'), ('garbage', 'wrongtype'),
-     'F1: an invalid value ("zzz", "2") turns a 1/0 switch ON (Stability.h StabSwitchValue, A2-CPK-13: "any other '
-     'value = on"), where communitypatches.ini.md section 1 says a malformed value keeps the default; the [Stability] '
-     'comments ("1/0, default 0") do not say so'),
-    (r'Debug\.MessageLog', ('simdata',), ('valid-on',),
-     'F2: SimData (SimIdLog.h) reads MessageLog with atoi: "on" / "true" / "yes" leave SimDataIDs.log off while '
-     'MessageNet (StabSwitchValue) turns MessageNet.log on; the doc says bool (1/0, with the 1/0-on/off rules) for both'),
-    (r'Debug\.(RandomLog|StateDumpSeconds|CommandLog)', ('kernel', 'statedump'), ('wrongtype',),
-     'F3: [Debug] numbers are read with atoi / atol: a malformed value ("1.5", "10abc") takes its leading digits '
-     'instead of the default'),
-    (r'Debug\.RandomLog', ('kernel',), ('valid', 'comment', 'high'),
-     'F4: RandomLog is documented as 0..4294967295, but RandLog.cpp reads it with atol: above 2147483647 the VC7.1 '
-     'build (msvcr71 atol wraps to <= 0) turns the log OFF, the VS2022 build (UCRT atol saturates) limits it to '
-     '2147483647 lines'),
-    (r'Display\.(AntiAliasing|SunHaloBrightness)', ('display',), ('low', 'high'),
-     'F5: RESOLUTION.md: "out-of-range numbers are clamped"; ModCalc keeps the default instead for AntiAliasing '
-     '(1, 17 -> 4) and for a negative SunHaloBrightness (-1 -> 4)'),
-]
+# F1-F5 were decided on 2026-12-16 (docs/modernization/TEST_DECISIONS.md items 1-5) and are now checked as failures:
+#   F1  an invalid value of a 1/0 switch ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h)
+#   F2  SimData reads Debug.MessageLog with StabSwitchValue too ("on" turns SimDataIDs.log on)
+#   F3  a [Debug] number that is not an unsigned integer ("1.5", "10abc") keeps the default (StabUIntValue)
+#   F4  RandomLog is read as unsigned: 0..4294967295 on both toolchains
+#   F5  Display.AntiAliasing out of range and a negative Display.SunHaloBrightness keep the default, as the docs now
+#       say (KEEP_DEFAULT below)
+FINDINGS = []
+
+# out-of-range values whose documented result is the default, not the clamped value: (key id, case)
+# (RESOLUTION.md section 3 and communitypatches.ini.md [Display]; TEST_DECISIONS.md item 5)
+KEEP_DEFAULT = {('Display.AntiAliasing', 'low'), ('Display.AntiAliasing', 'high'),
+                ('Display.SunHaloBrightness', 'low')}
 
 
 def finding(kid, rd, case):
@@ -287,15 +283,24 @@ def cases(spec):
             v, clamped = out_of_range(k, side)
             if v is None:
                 return None
+            if (k.id, side) in KEEP_DEFAULT:
+                return v, k.default
             accept = [clamped] if set(readers(k)) & CLAMP_DOCUMENTED else [clamped, k.default]
             return v, accept
         add(side, f)
     add('valid', lambda k: (valid_value(k), valid_value(k)))
+    # a [Debug] number with trailing text: the default (TEST_DECISIONS.md item 3; atoi took the leading digits)
+    add('trailing', lambda k: (valid_value(k) + 'abc', k.default) if k.section == 'Debug' and k.kind == 'int'
+        else None)
     add('comment', lambda k: (valid_value(k) + ' ; comment', valid_value(k)) if k.kind != 'text' else None)
     add('badfolder', lambda k: ('a\\b', 'SH3') if k.id == 'Misc.UserFolderName' else None)
     # a switch's documented spellings (1/0, true/false, on/off, yes/no: communitypatches.ini.md section 1)
     add('valid-on', lambda k: ('on' if k.default == '0' else 'off', '1' if k.default == '0' else '0')
         if k.kind == 'bool' else None)
+    add('valid-yes', lambda k: ('YES' if k.default == '0' else 'False', '1' if k.default == '0' else '0')
+        if k.kind == 'bool' else None)
+    # not a 1/0 spelling: the default (TEST_DECISIONS.md item 1; until 2026-12-16 any of these turned a switch on)
+    add('double-zero', lambda k: ('00', k.default) if k.kind == 'bool' else None)
     return out
 
 
@@ -471,12 +476,11 @@ def main(argv=()):
         report('fail', f)
 
     # FtolLog: black-box, VS2022 only (the VC7.1 build has no such code: communitypatches.ini.md [Debug])
-    fk = byid['Debug.FtolLog']
     if use_vs:
         d = os.path.dirname(exe)
         log = os.path.join(d, 'FtolLog.log')
-        for text, want in ((None, 0), ('', 0), ('zzz', None), ('2', None), ('0', 0), ('1', 1), ('on', 1),
-                           ('off', 0), ('1 ; comment', 1), ('true', 1), ('no', 0)):
+        for text, want in ((None, 0), ('', 0), ('zzz', 0), ('2', 0), ('00', 0), ('0', 0), ('1', 1), ('on', 1),
+                           ('off', 0), ('1 ; comment', 1), ('true', 1), ('YES', 1), ('no', 0)):
             if os.path.exists(log):
                 os.remove(log)
             ini = os.path.join(d, 'communitypatches.ini')
@@ -487,12 +491,6 @@ def main(argv=()):
                     f.write('[Debug]\nFtolLog=%s\n' % text)
             subprocess.run([exe, 'ftol'], capture_output=True, text=True, cwd=d)
             got = 1 if os.path.exists(log) else 0
-            if want is None:
-                want_doc = int(fk.default)
-                if got != want_doc:
-                    report('finding', 'Debug.FtolLog@ftol %r -> %d, documented default %d -- %s' % (
-                        text, got, want_doc, finding('Debug.FtolLog', 'ftol', 'garbage')))
-                continue
             if got != want:
                 report('fail', 'Debug.FtolLog@ftol %r -> %d, documented %d' % (text, got, want))
         if os.path.exists(log):

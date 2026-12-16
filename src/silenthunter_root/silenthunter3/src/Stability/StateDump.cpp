@@ -202,13 +202,15 @@ void ReadSettings()
     char buf[64];
     GetPrivateProfileStringA("Debug", "StateDump", "", buf, sizeof(buf), s_ini);
     s_on = ParseOnOff(buf, false);
+    // the numbers: a value that is not an unsigned integer ("1.5", "10abc", "-5") keeps the default (StabUIntValue,
+    // TEST_DECISIONS.md item 3); above the range: the top of the range
+    unsigned int n;
     GetPrivateProfileStringA("Debug", "StateDumpSeconds", "", buf, sizeof(buf), s_ini);
-    int n = atoi(buf);
-    s_seconds = buf[0] && n > 0 ? (n > 3600 ? 3600 : n) : 60;
+    s_seconds = StabUIntValue(buf, &n) && n > 0 ? (n > 3600 ? 3600 : (int)n) : 60;
     GetPrivateProfileStringA("Debug", "StateDumpPause", "", buf, sizeof(buf), s_ini);
     s_pause = ParseOnOff(buf, true);
     GetPrivateProfileStringA("Debug", "CommandLog", "", buf, sizeof(buf), s_ini);
-    s_cmdMax = atoi(buf) > 0 ? atoi(buf) : 0;
+    s_cmdMax = StabUIntValue(buf, &n) ? (n > 2147483647u ? 2147483647 : (int)n) : 0;
 }
 
 #if defined(STAB_ENABLED) && defined(STAB_EXE)

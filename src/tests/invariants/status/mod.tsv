@@ -1,5 +1,5 @@
 id	status	where	note
-Display.parse	test	src/tests/Modernization/test_mod_calc.cpp	TestParse / TestShippedIni; fallbacks: src/tests/CommunityPatches/run_ini_fallback.py (finding F5)
+Display.parse	test	src/tests/Modernization/test_mod_calc.cpp	TestParse / TestShippedIni; fallbacks: src/tests/CommunityPatches/run_ini_fallback.py (F5 decided, checked)
 Display.Width/Height	test	src/tests/Modernization/test_mod_calc.cpp	ResolveSize, limits 640x480..7680x4320
 Display.WindowMode.Borderless	test	src/tests/Stability/test_fixa_mod_display.cpp	Mod_ReadVideoConfig natively with a communitypatches.ini next to the test exe: Borderless at the desktop size: no mode switch, not fullscreen, the desktop size; at another size: bdMode and that size when the display lists it, else the desktop size (the switch itself, ChangeDisplaySettings in Mod_CreateWindow, is not run)
 Display.WindowMode.Fullscreen	test	src/tests/Stability/test_fixa_mod_display.cpp	Mod_ReadVideoConfig: Fullscreen at the desktop size gives fullscreen = true and that size; Auto follows the game's FullScreen flag (the exclusive-mode device itself is not created)
@@ -17,8 +17,8 @@ EventCameraLayoutSize	test	src/tests/Modernization/test_mod_calc.cpp	TestParse (
 UIFilter	test	src/tests/Stability/test_fixa_mod_display.cpp	Mod_UiTexFlags after Mod_ReadVideoConfig: MatFlag 8 only with UIFilter=Linear, a scaled layout, started and a menu / loading page active; Point, not started, no page or a resizing d3d9.dll (legacyWrapper) leave the flags (the bilinear sampling it selects in Kernel is the device's)
 FOVMode HorPlus / calibrated views	test	src/tests/Modernization/test_mod_calc.cpp	TestFullScreenViews (ComputeView, LayoutViewportRect, ViewAspect)
 menu_<W>_<H>.ini selection	test	src/tests/Stability/test_fixa_mod_display.cpp	Mod_MenuIniFallback natively: a missing menu_1280_720.ini with a scaled layout becomes data/menu/menu_1024_768.ini and Mod_MenuIniW / H answer 1024 x 768; an existing menu_800_600.ini, the vanilla size, a NULL path or no layout keep the path
-MSAA (AntiAliasing)	test	src/tests/Kernel/run_ms_tests.py	test_ms_query / test_ms_select (our Kernel.dll); finding F5 for 1 and 17
-Sun halo (SunHaloBrightness)	test	src/tests/Modernization/test_mod_calc.cpp	parse and clamp; the multiplier MOD_SUN_HALO is one line in SunHalo.cpp; finding F5 for -1
+MSAA (AntiAliasing)	test	src/tests/Kernel/run_ms_tests.py	test_ms_query / test_ms_select (our Kernel.dll); F5: 1 and 17 keep the default (documented, checked by run_ini_fallback.py)
+Sun halo (SunHaloBrightness)	test	src/tests/Modernization/test_mod_calc.cpp	parse and clamp; the multiplier MOD_SUN_HALO is one line in SunHalo.cpp; F5: -1 keeps the default (documented, checked)
 Float state (MXCSR, x87 PC)	test	re/tests/test_float_state.py	DoFrame resets MXCSR; test_float_restore.py
 Ftol compatibility (VS2022)	test	re/tests/test_ftol_log.py	FtolLog; fallback: src/tests/CommunityPatches/run_ini_fallback.py
 VS2022 build (stage 3a)	test	re/tests/test_vs_projects.py	the projects; run_all --toolchain both
