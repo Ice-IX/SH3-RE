@@ -3256,3 +3256,50 @@ UR_STATE = 0x8c     # MenuItem::m_state
 
 bcase('CPageTorpedo::UpdateRoom', 'sh3exe', 0x0040ac20, UR_SYM, 'void', 'ExtraReservesCaption', 'SH3B-37',
       lambda pair: [_uroom(), _uroom(0)], _ur_on, 'the "extra reserves" caption is shown for a boat that has them')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::Action (DamagedRoomTubeIcons, GA-04)
+def _tpdmg(fore=4, rc1=10, dmg=0.9):
+    """CPageTorpedo::Action(0.03) on obj(0) (open: m_state +0x8c 1), in game (g_pGame obj(1) +0xf0 -> the game page
+    obj(2), active), surfaced (m_bSurfaced +0x1da484 of the career obj(0x30)); the room m_pTorpSys (+0x848) obj(5):
+    master (+0x50), no tubes / slots / places, both rooms' damage (+0xc8 / +0xe8 -> obj(6)) = dmg; the page:
+    m_roomCounts[1] (+0x1d0) rc1, m_nAftTubes (+0x1e8) 1, m_nForeTubes (+0x1ec) fore, m_slotType (+0x130) [22] 0 /
+    [35] 5, the fore slots m_pForeTorp (+0x2f4) obj(7), the aft m_pAftTorp (+0x350) obj(8); UpdateTubes a stub,
+    IsTimeStopped yes."""
+    b = bytearray(0x900)
+    b[0x8c:0x90] = P(1)
+    b[0x1d0:0x1d4] = P(rc1)
+    b[0x1e8:0x1f0] = P(1) + P(fore)
+    b[0x130 + 4 * 35:0x134 + 4 * 35] = P(5)
+    b[0x2f4:0x2f4 + 4 * 23] = P(obj(7)) * 23
+    b[0x350:0x360] = P(obj(8)) * 4
+    b[0x848:0x84c] = P(obj(5))
+    b[0x204:0x208] = P(obj(9))
+    ts = bytearray(0x14c)
+    ts[0x50] = 1
+    ts[0xc8:0xcc] = P(obj(6))
+    ts[0xe8:0xec] = P(obj(6))
+    ov = {obj(0): bytes(b), obj(5): bytes(ts), obj(6): P(f32_(dmg)), obj(1) + 0xd8: P(obj(3)), obj(1) + 0xf0: P(obj(2)),
+          obj(2) + 0x8c: P(1), obj(3) + 0x83c: P(obj(0x30)), obj(0x30) + 0x1da484: b'\x01', obj(9) + 0x8c: P(0)}
+    return (regs(ecx=obj(0)), [f32_(0.03)] + [0] * 11, ov, {'?IsTimeStopped@@YA_NXZ': 1},
+            [G_PGAME + (P(obj(1)),), (0x005fd914, '?g_gameMode@@3HA', P(1))])
+
+
+def _td_setup(pair):
+    for a, n in P3.TP_NAMES + ((0x0040c400, '?UpdateTubes@CPageTorpedo@@QAEXM@Z'), (0x00402f50, '?IsTimeStopped@@YA_NXZ')):
+        name_func(pair, a, n)
+
+
+def _td_on(pair, f):
+    _td_setup(pair)
+    ro, r = run2(pair, f, _tpdmg(), ('DamagedRoomTubeIcons',))
+    fw, aw = wint(r, obj(7) + 0x100), wint(r, obj(8) + 0x100)
+    return [('a VII (4 fore tubes, m_roomCounts[1] 10) with both rooms damaged: the fore tube icons marked (%s; 1.4b %s: '
+             'the loop bounded by 10 never ran) and the aft tube\'s icon from its own slot type (%s; 1.4b %s)'
+             % (fw, wint(ro, obj(7) + 0x100), aw, wint(ro, obj(8) + 0x100)),
+             returned(r) and fw is not None and wint(ro, obj(7) + 0x100) is None and aw == 12 and wint(ro, obj(8) + 0x100) == 11)]
+
+
+bcase('CPageTorpedo::Action (DamagedRoomTubeIcons)', 'sh3exe', 0x0040de40, '?Action@CPageTorpedo@@UAEXM@Z', 'void',
+      'DamagedRoomTubeIcons', 'GA-04', lambda pair: (_td_setup(pair), [_tpdmg(), _tpdmg(dmg=0.2), _tpdmg(6, 23)])[1],
+      _td_on, 'a damaged torpedo room marks its own tubes\' icons', follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
