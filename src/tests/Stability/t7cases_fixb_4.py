@@ -2582,3 +2582,45 @@ bcase('LoadPlayerSubmarine', 'sh3exe', 0x00444e80, '?LoadPlayerSubmarine@@YAX_N@
       _cleanup(_lps_on, [LPS_FCS]), 'SH3A-21: no radar model for a boat type its entry does not list; SH3A-19: a home '
       'base missing from the flotilla\'s list keeps the stored departure point', sw_entry={'FixDepartureBaseLookup': 'SH3A-19'},
       partial='LoadPlayerSubmarine; FixDepartureBaseLookup\'s UpdateCareerRank site not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: UpdateCareerAfterDays (FixFlotillaLastDay, A3-G1-09)
+def _ucad(day=31, month=7):
+    """UpdateCareerAfterDays at the career date 1941-month-day (g_startYear..): the career (g_pGame -> m_gameInfo
+    obj(0x30)) with flotilla 0x386 selected (m_flotillaIdx +0x1d9e3c 0, m_flotList +0x1fe9dc [0x386, 0x387]); two
+    flotillas (m_nbFlotilla +0x236350, m_flotillas +0x236358, 0x7800 bytes each, one period each): 0x386 from
+    1939-01 to 1941-07, 0x387 from 1941-01 to 1945-05."""
+    gi = obj(0x30)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9e3c: P(0),
+          gi + 0x1fe9dc: P(0x386) + P(0x387) + P(M) * 8, gi + 0x236350: P(2)}
+    for f, (fid, d0, m0, d1, m1) in enumerate(((0x386, 1939, 1, 1941, 7), (0x387, 1941, 1, 1945, 5))):
+        b = gi + 0x236358 + 0x7800 * f
+        ov[b] = P(fid)
+        ov[b + 0x1520] = P(1)
+        ov[b + 0x149c] = P(d0)
+        ov[b + 0x14d0] = P(m0)
+        ov[b + 0x159c] = P(d1)
+        ov[b + 0x15c4] = P(m1)
+    return regs(), [0] * 12, ov, {}, [G_PGAME + (P(obj(0x20)),), CAREER_DATE[0] + (P(1941),),
+                                     CAREER_DATE[1] + (P(month),), CAREER_DATE[2] + (P(day),)]
+
+
+def _ucad_on(pair, f):
+    name_globals(pair, CAREER_DATE[:3])
+    gi = obj(0x30)
+    out = []
+    for kw, want, what in (({}, (0x386, 0x387, 0), 'on 31 July 1941, the last day of flotilla 0x386: it is still listed '
+                             'and stays selected (1.4b dropped it a day early: list [0x387], the boat moved without the '
+                             'transfer message)'),
+                            ({'day': 30}, (0x386, 0x387, 0), 'on 30 July: both, as 1.4b')):
+        ro, r = run2(pair, f, _ucad(**kw), ('FixFlotillaLastDay',))
+        got = (wint(r, gi + 0x1fe9dc), wint(r, gi + 0x1fe9e0), wint(r, gi + 0x1d9e3c))
+        old = (wint(ro, gi + 0x1fe9dc), wint(ro, gi + 0x1fe9e0), wint(ro, gi + 0x1d9e3c))
+        out.append(('%s (list %s; 1.4b %s)' % (what, got, old), returned(r) and got == want))
+    return out
+
+
+bcase('UpdateCareerAfterDays', 'sh3exe', 0x00442760, '?UpdateCareerAfterDays@@YAXXZ', 'void', 'FixFlotillaLastDay',
+      'A3-G1-09', lambda pair: (name_globals(pair, CAREER_DATE[:3]), [_ucad(), _ucad(30), _ucad(1, 8), _ucad(31, 5)])[1],
+      _ucad_on, 'a flotilla is available to the last day (31) of its last month',
+      partial='UpdateCareerAfterDays; UpdateAvailableFlotillas (the same test) not run')
