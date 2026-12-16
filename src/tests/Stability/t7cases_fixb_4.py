@@ -3602,3 +3602,45 @@ def _uca_on(pair, f):
 bcase('CPageBarracks::UpdateCompartment (FixAftRoomCasualties)', 'sh3exe', 0x0042a770, P2.UCM_SYM, 'void',
       'FixAftRoomCasualties', 'A3-G1-21', lambda pair: (P2._ucm_normal(pair), [_ucat(), _ucat(3)])[1], _uca_on,
       'damage in the aft torpedo room causes casualties like the other enclosed compartments')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGameInfo::SaveCareerSection (FixPortTorpedoLoadout, A3-G1-39)
+SCS_SYM = '?SaveCareerSection@CGameInfo@@QAEXHHPAVCIniFile@@@Z'
+SCS_STR = slot(obj(8), 9)      # CIniFile::SetPrivateProfileString (virtual, +0x24; the ini is a pointer here)
+
+
+def _scs(idx=1, flag=0):
+    """CGameInfo::SaveCareerSection(idx, flag, ini obj(9)) on the career obj(0x30): current patrol 1 (m_curPatrol
+    +0x1d9b00), career 0 (m_curCareer +0x1d9ce8), its records obj(0x40) (m_careers[0] +0x1d9b28) zero."""
+    gi = obj(0x30)
+    ov = {gi + 0x1d9b00: P(1), gi + 0x1d9ce8: P(0), gi + 0x1d9b28: P(obj(0x40)), obj(0x40): bytes(0x5d0 * 3),
+          obj(9): P(obj(8))}
+    ov.update(fake_vtable(obj(8), 24))
+    return regs(ecx=gi), [idx, flag, obj(9)] + [0] * 9, ov, {}
+
+
+def _scs_setup(pair):
+    name_func(pair, 0x004dfdf0, '?CheckIndex@CGameInfo@@QAEXHHPBD@Z')
+    # (ours reads a few of its key-name constants once more (an inlined copy); its read-only data, by our side only)
+    c = next(c for c in CASES if c['name'] == 'CGameInfo::SaveCareerSection')
+    iat = max(a for n, a in pair.new.by_name.items() if n.startswith('__imp_')) + 4     # (the IAT: compared as such)
+    c['own_reads'] = [(max(va, iat), va + vs) for n, va, vs, ch, rp, rn in pair.new.pe.sections
+                      if not ch & 0x80000000 and not ch & 0x20000000 and va + vs > iat]
+
+
+def _scs_on(pair, f):
+    n = lambda x: len(P1.calls_to(x, SCS_STR))
+    out = []
+    for kw, d, what in (({}, 1, 'the working file\'s record of the current patrol: the port arrangement key '
+                         '"PortTorpedoLoadout" is written ("0": none made)'),
+                        ({'flag': 1}, 0, 'another file (flag 1): not written'), ({'idx': 0}, 0, 'another patrol: not written')):
+        ro, r = run2(pair, f, _scs(**kw), ('FixPortTorpedoLoadout',))
+        out.append(('%s (SetPrivateProfileString %d; 1.4b %d)' % (what, n(r), n(ro)), returned(r) and n(r) == n(ro) + d))
+    return out
+
+
+bcase('CGameInfo::SaveCareerSection', 'sh3exe', 0x004e4940, SCS_SYM, 'void', 'FixPortTorpedoLoadout', 'A3-G1-39',
+      lambda pair: (_scs_setup(pair), [_scs(), _scs(0), _scs(1, 1)])[1],
+      _scs_on, 'the torpedo arrangement made in port is saved with the current patrol\'s record',
+      partial='SaveCareerSection with no arrangement (StabPortLoadoutGet false); LoadCareer\'s read and the torpedo '
+              'page\'s restore not run', pops={obj(8) + 0x800 + 16 * i: 16 for i in (9, 11, 13, 15, 19)})
