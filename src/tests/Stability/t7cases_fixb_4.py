@@ -1696,3 +1696,39 @@ bcase('CSensorsCtl::Detect', 'sh3exe', 0x00518700, DET_SYM, 'void', ['FixSensorD
       own_reads=[(0x0051d5e4, 0x0051d5e8)], pops={obj(30) + 0x800 + 16 * 2: 4}, sw_entry={'FixSensorArcWrap': 'MP-26'},
       partial='the fog term and the sector tests; MP-25\'s zero-width clamp (an infinity in 1.4b that ends in the '
               'same "not seen") not run')
+
+
+# --------------------------------------------------------------------------- envsim: SEnvMgr::Animate (FixEnvDateAfterLoad, GC-16)
+def _eda(date=19430517, mode3=1, netdt=1):
+    """SEnvMgr::Animate(0.1) the first frame after an in-mission load (t7cases_fixa_col._anim's set-up: the received
+    weather applied, m_bNetWeather +0x4D8 1, m_bMaster +0x4DB 0) with m_bMPMode3 +0x4DC = mode3, the save's date
+    message m_nNetDate +0x4D0 = date, m_bNetDateTime +0x4DA = netdt; the mission's date (m_date +0xC) 1939-09-01,
+    m_fTime +8 3600, m_fUpdateTime +0x78 60."""
+    n = obj(0) + 0x410
+    ov = {obj(0) + 0x60: bytes(4), obj(0) + 0x388: P(obj(2)), obj(0) + 0x390: P(obj(3)), obj(0) + 0x394: P(obj(1)),
+          obj(0) + 0x4d0: P(date) + P(0) + bytes([1, 0, netdt, 0, mode3, 0, 0, 0]),
+          obj(0) + 8: P(f32_(3600.0)) + P(1939) + P(9) + P(1), obj(0) + 0x78: P(f32_(60.0)),
+          n + 0x74: P(1), n + 0x80: P(1), n + 0x90: P(1) + P(1), n + 0xa0: P(1) + P(1)}
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov
+
+
+def _eda_on(pair, f):
+    out = []
+    for kw, want, what in (({}, (1943, 5, 17), 'loaded in mission (session mode 3) from a save of 17 May 1943: the '
+                             'date is the save\'s'),
+                            ({'date': 19431345}, (1939, 9, 1), 'a saved date that is no calendar date (month 13): '
+                             'ignored, the mission\'s date stays'),
+                            ({'mode3': 0}, (1939, 9, 1), 'a multiplayer client (not mode 3): not touched')):
+        ro, r = run2(pair, f, _eda(**kw), ('FixEnvDateAfterLoad',))
+        got = tuple(wint(r, obj(0) + 0xc + 4 * i) or (1939, 9, 1)[i] for i in range(3))
+        old = tuple(wint(ro, obj(0) + 0xc + 4 * i) or (1939, 9, 1)[i] for i in range(3))
+        out.append(('%s (%d-%02d-%02d; 1.4b %d-%02d-%02d)' % ((what,) + got + old), returned(r) and got == want))
+    return out
+
+
+bcase('SEnvMgr::Animate (FixEnvDateAfterLoad)', 'envsim', 0x1000d8c0, '?Animate@SEnvMgr@@QAEXM@Z', 'void',
+      'FixEnvDateAfterLoad', 'GC-16',
+      lambda pair: [_eda(), _eda(19431345), _eda(mode3=0), _eda(netdt=0)], _eda_on,
+      'after an in-mission load the environment takes the saved year, month and day (not only the time of day)',
+      own_reads=[(0x10022524, 0x10022540)],
+      partial='the date taken over; the sky update put back by one period is not run on to the next frame')
