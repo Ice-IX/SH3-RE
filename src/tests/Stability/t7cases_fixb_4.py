@@ -848,3 +848,53 @@ bcase('CPageUboat::InstallEquip', 'sh3exe', 0x0045afb0, IE_SYM, 'void', 'EmblemR
       _cleanup(_ie_on, [IE_GETAT]),
       'an emblem the player cannot pay for is not set (1.4b set and showed it, then refused the purchase)',
       own_reads=[(obj(0) + 0xbe4, obj(0) + 0xc04)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::InstallGun (FlakPairRenownCheck, SH3B-29)
+IG_SYM = '?InstallGun@CPageUboat@@QAEXXZ'
+IG_FSS = '?FindSelectedSlot@CPageUboat@@QAEHXZ'
+
+
+def _ig(slot, renown, guns3=-1, cost=60.0, cls=2):
+    """InstallGun on obj(0): m_list +0x62c obj(1) (m_sel +0x110 = gun class cls), m_list2 +0x630 obj(2) (m_sel 0);
+    the class's offers (this +0x678 + 8 cls: count 2); GetAt answers the gun obj(6) (type +0x54 = 5);
+    FindSelectedSlot answers slot; the career (CGameInfo obj(0x30)): m_guns[0..6] +0x1d9e68 (all -1, [3] = guns3),
+    gun 5's price m_ammoTypes[5] +0x1ff92c + 5 * 0x20 = cost; g_PlayerRenown = renown; Ask answers 0 (yes)."""
+    guns = [M] * 7
+    guns[3] = guns3 & M
+    ov, data = _game({0x1d9e68: b''.join(P(g) for g in guns), 0x1ff92c + 5 * 0x20: struct.pack('<f', cost),
+                      0x1ffaf4: bytes(0x2000)})
+    ov.update({obj(0) + 0x62c: P(obj(1)) + P(obj(2)), obj(0) + 0x65c: P(obj(5)) * 7, obj(0) + 0x678: (P(2) + P(0)) * 3,
+               obj(0) + 0x690: P(obj(5)) * 8, obj(0) + 0xa80: P(obj(5)) * 8, obj(1) + 0x110: P(cls), obj(2) + 0x110: P(0),
+               obj(6) + 0x54: P(5), obj(5): bytes(0x200)})
+    return regs(ecx=obj(0)), [0] * 12, ov, {IE_GETAT: obj(6), IG_FSS: slot & M, IE_CALLS[2][1]: 0}, data + [
+        RENOWN + (struct.pack('<f', renown),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7))),
+        CMODE + (P(0),)]
+
+
+def _ig_setup(pair):
+    name_globals(pair, [RENOWN, CMODE])
+    for va, n in IE_CALLS + [(0x00457420, IG_FSS), (0x0045a960, '?MatchClassName@CPageUboat@@QAEXPAH@Z')]:
+        name_func(pair, va, n)
+    P3.name_callees3(pair, 0x0045ac10, IG_SYM)
+
+
+def _ig_bought(r):
+    return wint(r, obj(0x30) + 0x1d9e68 + 8) == 5
+
+
+def _ig_on(pair, f):
+    _ig_setup(pair)
+    out = []
+    for renown, g3, want, what in ((100.0, -1, False, 'a 60-renown flak gun for slot 2 (paired with slot 3) with 100 renown: '
+                                    'refused (two guns cost 120)'),
+                                   (130.0, -1, True, '130 renown: bought for both slots, as 1.4b'),
+                                   (100.0, -100, True, 'no slot 3 on this tower (-100): one gun, 100 renown is enough, as 1.4b')):
+        ro, r = run2(pair, f, _ig(2, renown, g3), ('FlakPairRenownCheck',))
+        out.append(('%s (bought %s; 1.4b %s)' % (what, _ig_bought(r), _ig_bought(ro)), returned(r) and _ig_bought(r) == want))
+    return out
+
+
+bcase('CPageUboat::InstallGun', 'sh3exe', 0x0045ac10, IG_SYM, 'void', 'FlakPairRenownCheck', 'SH3B-29',
+      lambda pair: (_ig_setup(pair), [_ig(s, r, g3) for s in (2, 4) for r in (50.0, 100.0, 130.0) for g3 in (-1, -100)])[1],
+      _ig_on, 'a flak gun paired onto slots 2 and 3 is refused unless the player can pay for both')
