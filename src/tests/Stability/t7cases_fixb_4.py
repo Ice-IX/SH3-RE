@@ -1732,3 +1732,84 @@ bcase('SEnvMgr::Animate (FixEnvDateAfterLoad)', 'envsim', 0x1000d8c0, '?Animate@
       'after an in-mission load the environment takes the saved year, month and day (not only the time of day)',
       own_reads=[(0x10022524, 0x10022540)],
       partial='the date taken over; the sky update put back by one period is not run on to the next frame')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::Message, medals (FixWoundedBadge A3-G1-28, FixMedalHighlight SH3A-57)
+BM_SYM = '?Message@CPageBarracks@@UAEHHII@Z'
+BM_GI = obj(0x60)           # g_pGame->m_sim->m_gameInfo (m_medalsInPatrol +0x1feadc)
+BM_GLOBALS = [(0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A')]
+BM_ASK = '?Ask@CPageMessage@@QAEHPAD0H@Z'
+
+
+def _bmedal(k, owned=(), wounded=1, patrols=1):
+    """CPageBarracks::Message(0xaaaa001d, medal slot 0x67000612 + k, 0) (t7cases_fixb_1._bswap's page: the medal k
+    dropped at (600, 200) on the selected officer post 2 (m_nSelOfficer +0x133c 2, petty / seaman -1)); his record
+    g_crew[2]: patrols, WasWounded, MedalsInx (+0x7c) -1 but the indices in owned, Medal%d (+0xd1) all set;
+    m_medalsInPatrol[k] 2; the prompt (g_pExitPrompt_r3 obj(9)) Ask answers 0 (yes)."""
+    r, a, ov, rets, data = P1._bswap()
+    b = bytearray(ov[obj(0)])
+    b[0x133c:0x1348] = P(2) + P(M) + P(M)
+    for base, n in ((0x1120, 9), (0x122c, 7), (0x1248, 7)):
+        for i in range(n):
+            b[base + 4 * i:base + 4 + 4 * i] = P(obj(2))
+    ov[obj(0)] = bytes(b)
+    ov[obj(6)] = bytes(0xd8) + P(obj(7))
+    ov[obj(7) + 0x83c] = P(BM_GI)
+    ov[BM_GI + 0x1feadc] = P(2) * 7
+    ov[BM_GI + 0x1d9930] = P(f32_(10.0))
+    crew = bytearray(data[2][2])
+    rec = 2 * 0xe4
+    crew[rec + 0x40:rec + 0x44] = P(patrols)
+    crew[rec + 0x5c] = wounded
+    for i in range(9):
+        crew[rec + 0x7c + 4 * i:rec + 0x80 + 4 * i] = P(i if i in owned else M)
+        crew[rec + 0xd1 + i] = 1
+    data[2] = P1.GCREW + (bytes(crew),)
+    data = [d for d in data if d[0] != P1.MENUINPUT[0]] + [P1.MENUINPUT + (bytes(0xac4) + P(600) + P(200),),
+                                                            BM_GLOBALS[0] + (P(obj(9)),)]
+    rets.update({BM_ASK: 0, '?GetCurrentCareer@CGameInfo@@QAEHXZ': 0})
+    return r, [0xaaaa001d, 0x67000612 + k, 0] + [0] * 9, ov, rets, data
+
+
+BM_SETS = [(6, (6,)), (6, ()), (6, (8,)), (6, (6, 8)), (3, (2,)), (3, (2, 3)), (4, ()), (0, ())]
+
+
+def _bm_setup(pair):
+    GCREW_OURS4[0] = pair.new.by_name[P1.GCREW[1]]
+    name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ')
+    name_func(pair, 0x0043dd70, BM_ASK)
+
+
+GCREW_OURS4 = [0]
+
+
+def _bm_on(pair, f):
+    _bm_setup(pair)
+    g = GCREW_OURS4[0] + 2 * 0xe4
+    go = P1.GCREW[0] + 2 * 0xe4
+    out = []
+    ro, r = run2(pair, f, _bmedal(6, (6,)), ('FixWoundedBadge', 'FixMedalHighlight'))
+    out.append(('A3-G1-28: the wounded badge (slot 6) dropped on a wounded man who holds medal 4 (MedalsInx[6]): '
+                'awarded, MedalsInx[8] = 8 (%s; 1.4b %s: "already awarded")' % (wint(r, g + 0x7c + 32), wint(ro, go + 0x7c + 32)),
+                returned(r) and wint(r, g + 0x7c + 32) == 8))
+    ro, r = run2(pair, f, _bmedal(6, (8,)), ('FixWoundedBadge', 'FixMedalHighlight'))
+    out.append(('A3-G1-28: the badge he holds already: refused, as 1.4b (%s)' % wint(r, g + 0x7c + 32),
+                returned(r) and wint(r, g + 0x7c + 32) is None))
+    ro, r = run2(pair, f, _bmedal(3, (2,)), ('FixWoundedBadge', 'FixMedalHighlight'))
+    wr = [r['writes'].get(g + 0xd1 + i) for i in range(9)]
+    out.append(('SH3A-57: medal 3 awarded: its own Medal3 flag cleared (no longer open), Medal5 left (1.4b cleared '
+                'Medal5 and left Medal3 open) (Medal3 %s, Medal5 %s)' % (wr[3], wr[5]),
+                returned(r) and wr[3] == 0 and wr[5] is None))
+    ro, r = run2(pair, f, _bmedal(1, (0,)), ('FixWoundedBadge', 'FixMedalHighlight'))
+    wr = [r['writes'].get(g + 0xd1 + i) for i in range(9)]
+    out.append(('SH3A-57: medal 1 awarded: Medal1 cleared, Medal2 opened (as 1.4b) (Medal1 %s, Medal2 %s)' % (wr[1], wr[2]),
+                returned(r) and wr[1] == 0 and wr[2] == 1))
+    return out
+
+
+bcase('CPageBarracks::Message (medals)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int', ['FixWoundedBadge', 'FixMedalHighlight'],
+      'A3-G1-28', lambda pair: (_bm_setup(pair), [_bmedal(*s) for s in BM_SETS])[1], _bm_on,
+      'A3-G1-28: a medal or badge is refused only when its own slot holds it; SH3A-57: the medal awarded is no '
+      'longer marked open', sw_entry={'FixMedalHighlight': 'SH3A-57'},
+      follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20},
+      partial='the medal drop; FixWoundedBadge\'s ResetCrewState site not run')
