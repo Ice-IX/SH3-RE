@@ -760,9 +760,21 @@ CASES = [
     dict({'id': 'sh3!CPageBarracks::ResetCrewState', 'sym': '?ResetCrewState@CPageBarracks@@QAEXXZ'}, **HOISTED_GAME),
     {'id': 'sh3!CPageBarracks::ResetCrewStats', 'sym': '?ResetCrewStats@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:120'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
-    {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ'},
+    {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ',
+     # its FindByID (slot 21 of this's fake vtable) returns one fake control, every dword of which points to the
+     # control's vtable (as for the constructor); the pops from the call sites
+     'gen': 'gen_chain', 'vtable': 1, 'site_pops': True, 'vobjects': [(4, {})],
+     'fixed': [(obj(4) + 4, P(obj(4) + 0x400) * 255)],
+     'rets': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 21): obj(4)}, 'max_insns': 300000},
     {'id': 'sh3!CPageBarracks::SetCampaignMode', 'sym': '?SetCampaignMode@CPageBarracks@@QAEXH@Z',
-     'args': 'i:0:3'},     # (campaign mode 0..3: g_crewSlotPos[4])
+     'args': 'i:0:3',     # (campaign mode 0..3: g_crewSlotPos[4])
+     # (every dword of `this' points to one fake control, whose dwords point to its vtable: the page's controls;
+     #  random ones called garbage; the pops from the call sites)
+     'gen': 'gen_chain', 'this_fill': (0x2c50, [P(obj(4))]), 'site_pops': True, 'vobjects': [(4, {})],
+     'fixed': [(obj(4) + 4, P(obj(4) + 0x400) * 255)], 'node_base': 0x40,
+     # (GetLanguage 0, English: another value leaves the label widths unset, stack left-overs of each image, the
+     #  A3-G1-32 case with the fix off)
+     'rets': {'imp:utils.dll!?GetLanguage@@YAHH@Z': 0}},
     {'id': 'sh3!CPageBarracks::SetPoolOrigin', 'sym': '?SetPoolOrigin@CPageBarracks@@QAEXMM@Z'},
     {'id': 'sh3!CPageBarracks::ShowCategoryInfo', 'sym': '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'},
     {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z', 'args': 'p,i:0:12,i:0:1,i:0:1', 'gen': 'gen_chain',
@@ -783,7 +795,7 @@ CASES = [
      'args': 'i:0:120'},     # (crew record 0..120)
     {'id': 'sh3!CPageBarracks::Train', 'sym': '?Train@CPageBarracks@@QAEXPAUSCrewRec@@HH@Z',
      'run': '?TrainCrew@CPageBarracks@@QAEXH_NHH@Z', 'follow': [(None, '?Train@CPageBarracks@@QAEXPAUSCrewRec@@HH@Z')],
-     'args': 'i:0:300'},
+     'args': 'i:0:120'},     # (crew record 0 .. 120 of g_crew[121]; past it 1.4b's and our globals differ)
     {'id': 'sh3!CPageBarracks::TrainItem', 'sym': '?TrainItem@CPageBarracks@@QAEXPAMHH0H@Z',
      'args': 'p,i:0:10,i:0:11,p,i:0:20',
      'args': 'p,i:0:10,i:0:11,p,k:-1', 'known': [r'esp after return: original \+20, new \+24'], 'note': ITEM_PARAM},     # (category 0..11, item slots)
@@ -854,8 +866,20 @@ CASES = [
     {'id': 'sh3!CPageGameplaySettings::Message', 'sym': '?Message@CPageGameplaySettings@@UAEHHII@Z'},
     {'id': 'sh3!CPageLayout::Action', 'sym': '?Action@CPageLayout@@UAEXM@Z'},
     {'id': 'sh3!CPageLayout::Draw', 'sym': '?Draw@CPageLayout@@UAEXPAX@Z'},
-    {'id': 'sh3!CPageLayout::HitButton', 'sym': '?HitButton@CPageLayout@@QAEIMM@Z'},
-    {'id': 'sh3!CPageLayout::ShowHint', 'sym': '?ShowHint@CPageLayout@@QAEXH@Z'},
+    {'id': 'sh3!CPageLayout::HitButton', 'sym': '?HitButton@CPageLayout@@QAEIMM@Z',
+     # (FindByID, slot 21 of this's fake vtable, returns a fake button whose GetAbsPos is slot 15; random vtables
+     #  faulted on both sides)
+     'gen': 'gen_chain', 'args': 'f:0:1024,f:0:768', 'vtable': 1, 'vpops': {21: 12},
+     'vobjects': [(4, {15: 8})], 'code_pops': vpops(4, {15: 8}),
+     'rets': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 21): obj(4)}},
+    {'id': 'sh3!CPageLayout::ShowHint', 'sym': '?ShowHint@CPageLayout@@QAEXH@Z',
+     # (the empty text "" it sets: 1.4b's copy at 0x51da7c, too short to be paired by its bytes)
+     'names': [(0x51da7c, '??_C@_00CNPNBAHC@?$AA@')],
+     # (FindByID, slot 21 of this's fake vtable, returns a fake control whose dwords point to its vtable: the
+     #  text sub-object at +0x3c, SetText slot 3; a random one's unknown pops shifted the stack)
+     'gen': 'gen_chain', 'args': 'i:-1:40', 'vtable': 1, 'vpops': {21: 12},
+     'vobjects': [(4, {3: 4})], 'code_pops': vpops(4, {3: 4}), 'fixed': [(obj(4) + 4, P(obj(4) + 0x400) * 255)],
+     'rets': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 21): obj(4)}},
     {'id': 'sh3!CPageLayout::UpdateClock', 'sym': '?UpdateClock@CPageLayout@@QAEX_N@Z'},
     {'id': 'sh3!CPageLayout::UpdateCrewGroups', 'sym': '?UpdateCrewGroups@CPageLayout@@QAEXM@Z'},
     {'id': 'sh3!CPageLayout::UpdateCursor', 'sym': '?UpdateCursor@CPageLayout@@QAEXXZ'},
@@ -878,7 +902,9 @@ CASES = [
      'vtable': 1, 'vpops': {13: 12}},     # (this: Show(bool, int, bool), slot 13)
     {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z',
      # (SH3B-41: m_stabLabels, +0x130, a member only ours has, set to 0)
-     'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)]},
+     'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)],
+     # (1.4b's CPageMessage vtables after the IBaseObject one are unnamed: MenuText +0x3c, MenuMaterials +0x28)
+     'names': [(0x520728, '??_7CPageMessage@@6BMenuText@@@'), (0x520744, '??_7CPageMessage@@6BMenuMaterials@@@')]},
     dict({'id': 'sh3!CPageMissionOrder::DrawObjectiveStates', 'sym': '?DrawObjectiveStates@CPageMissionOrder@@QAEHHPAX@Z'},
          **MO_OBJECTIVES),
     dict({'id': 'sh3!CPageMissionOrder::DrawObjectives', 'sym': '?DrawObjectives@CPageMissionOrder@@QAEHHPAX@Z'},

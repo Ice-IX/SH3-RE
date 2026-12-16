@@ -314,7 +314,8 @@ def unify_names(pair):
             pair.orig.pe.add_name(ova, nm)
             pair.orig.by_name[nm] = ova
             n += 1
-    # string literals: our ??_C@ constant's bytes found once in the original image (at a string start) and nowhere
+    # string literals: our ??_C@ constant's bytes found in the original image (at a string start, or 4-aligned for
+    # eight bytes and more) and nowhere
     # named there: the same literal (`data/NavalAcademy/%s/...' at 0x5237c4)
     ob = pair.orig.image_bytes
     for nm, va in list(pair.new.by_name.items()):
@@ -329,7 +330,7 @@ def unify_names(pair):
         k = ob.find(lit)
         while k >= 0:      # (every copy that starts a string: the same text, compared by name)
             ova = pair.orig.lo + k
-            if (not k or ob[k - 1] == 0 or ova % 4 == 0) and not pair.orig.pe.names.get(ova) and not pair.orig.pe.is_code(ova):
+            if (not k or ob[k - 1] == 0 or (ova % 4 == 0 and len(lit) >= 8)) and not pair.orig.pe.names.get(ova) and not pair.orig.pe.is_code(ova):
                 pair.orig.pe.add_name(ova, nm)
                 pair.orig.by_name.setdefault(nm, ova)
                 n += 1
