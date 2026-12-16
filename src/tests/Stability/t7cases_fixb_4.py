@@ -1541,3 +1541,57 @@ bcase('SoundCmd::ExecuteCmd', 'sh3exe', 0x005147f0, SC_SYM, 'int', 'FixCrashDive
       lambda pair: [_scmd(d) for d in (20.0, 90.0)] + [_scmd(90.0, 70.0, 174)], _scmd_on,
       'no dive alarm for a crash dive order that SubCmd ignores (the boat already below the crash depth)',
       follow=[(None, '?StabCrashDiveRefused@@YA_NXZ')], pops={obj(3) + 0x800 + 16 * 3: 12})
+
+
+# --------------------------------------------------------------------------- sh3sound: SdShipCtl::Action (FixSinkingShipHydrophone, GE-07)
+SSC_SYM = '?Action@SdShipCtl@@UAEXM@Z'
+SSC_CREATE = '?CreateController@@YAPAUsRuntimeInstance@@PADPAPAU1@PAX_NII@Z'
+
+
+def _ssc(prop_sound=True, hydro_sound=True, y=-1.0):
+    """Action(0.1) on the SdShipCtl obj(0) the frame its ship sinks (target +0x2c obj(1), world y +0x94 = y; m_bFlag
+    +0x44 set, m_bSinking +0x88 0, no other sounds, no engine): m_pHydro +0x70 obj(2) (its loop +0x88 obj(4)),
+    m_pHydroProp +0x74 obj(3) (its "hyd_propeller" loop +0x88 obj(5)); every object its own vtable (obj(2) obj(10),
+    obj(3) obj(11), obj(4) obj(8), obj(5) obj(9): slot 0 the deleting destructor, slot 3 Message); the new
+    "SonarTarget" CreateController answers is obj(12) (no sound yet)."""
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x44: b'\x01', obj(0) + 0x58: bytes(0x14), obj(0) + 0x6c: P(0) +
+          P(obj(2)) + P(obj(3)), obj(0) + 0x88: b'\x00', obj(1) + 0x94: P(f32_(y)),
+          obj(2): P(obj(10)), obj(2) + 0x88: P(obj(4) if hydro_sound else 0), obj(3): P(obj(11)),
+          obj(3) + 0x88: P(obj(5) if prop_sound else 0), obj(4): P(obj(8)), obj(5): P(obj(9)), obj(12) + 0x88: P(0)}
+    for v in (8, 9, 10, 11):
+        ov.update(fake_vtable(obj(v), 8))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {SSC_CREATE: obj(12)}
+
+
+SSC_POPS = {}
+for _v in (8, 9, 10, 11):
+    SSC_POPS[obj(_v) + 0x800] = 4
+    SSC_POPS[obj(_v) + 0x800 + 16 * 3] = 12
+
+
+def _ssc_setup(pair):
+    name_func(pair, 0x10003d10, SSC_CREATE)
+
+
+def _ssc_prop(r):
+    callees = [n for c in r['calls'] for n in c['callee']]
+    return slot(obj(9), 3) in callees, slot(obj(9), 0) in callees
+
+
+def _ssc_on(pair, f):
+    _ssc_setup(pair)
+    out = []
+    ro, r = run2(pair, f, _ssc(), ('FixSinkingShipHydrophone',))
+    out.append(('the ship sinks while its propeller is on the hydrophone: the "hyd_propeller" loop is stopped and '
+                'deleted (stopped, deleted %s; 1.4b %s: left looping)' % (_ssc_prop(r), _ssc_prop(ro)),
+                returned(r) and _ssc_prop(r) == (True, True)))
+    hc = [n for c in r['calls'] for n in c['callee']]
+    out.append(('the hydrophone loop is stopped before it is deleted (%s)' % (slot(obj(8), 3) in hc),
+                slot(obj(8), 3) in hc and slot(obj(8), 0) in hc))
+    return out
+
+
+bcase('SdShipCtl::Action', 'sh3sound', 0x10005c90, SSC_SYM, 'void', 'FixSinkingShipHydrophone', 'GE-07',
+      lambda pair: (_ssc_setup(pair), [_ssc(), _ssc(False), _ssc(True, False)])[1], _ssc_on,
+      'a sinking ship\'s hydrophone loops are stopped and deleted (the propeller loop no longer plays on)',
+      pops=SSC_POPS)
