@@ -80,7 +80,10 @@ const unsigned kSimSeconds = 0x824, kSimHours = 0x828, kSimTime = 0x82c, kSim848
 const unsigned kMisWeather = 0x275c, kMisGroups = 0x279c, kMisUnits = 0x27ac;
 // CMisUnitsConfig (Mission/MisUnitsConfig.h)
 const unsigned kMucDate = 0x14, kMucTime = 0x18, kMucLogicTimer = 0x1c, kMuc20 = 0x20, kMuc24 = 0x24;
-const unsigned kMucCampaignDay = 0x6c, kMucPlayer = 0x88, kMucServer = 0x2c2c;
+// kMucCrewFit: three longs, the crew counts by health 0 fit / 1 wounded / 2 lost that CountCrewGrades (sh3 0x440180,
+// called at 0x4bad8e / 0x4d8227) stores at +0x6c / +0x70 / +0x74 (MisUnitsConfig.h still names them m_nCampaignDay /
+// Month / Year; labelled so here until 2026-12-16, TEST_DECISIONS.md item 8)
+const unsigned kMucCrewFit = 0x6c, kMucPlayer = 0x88, kMucServer = 0x2c2c;
 // CUnit (SimData/SimData.h, ENG_ASSERT_* there)
 const unsigned kUnitX = 0x08, kUnitZ = 0x10, kUnitY = 0x18, kUnitWaypoints = 0x24, kUnitCurWp = 0x34;
 const unsigned kUnitSpawned = 0x48, kUnitType = 0x4c, kUnitCountry = 0x50, kUnitClass = 0x54, kUnitName = 0x58;
@@ -539,9 +542,9 @@ void DumpEnv(void *sim)
         PutF("mission.logicTimer", At<float>(muc, kMucLogicTimer));
         PutI("mission.radioSteps", At<int>(muc, kMuc20));
         PutI("mission.airSteps", At<int>(muc, kMuc24));
-        PutI("mission.campaignDay", At<long>(muc, kMucCampaignDay));
-        PutI("mission.campaignMonth", At<long>(muc, kMucCampaignDay + 4));
-        PutI("mission.campaignYear", At<long>(muc, kMucCampaignDay + 8));
+        PutI("mission.crewFit", At<long>(muc, kMucCrewFit));             // CountCrewGrades: health 0
+        PutI("mission.crewWounded", At<long>(muc, kMucCrewFit + 4));     // health 1
+        PutI("mission.crewLost", At<long>(muc, kMucCrewFit + 8));        // health 2
         PutB("mission.server", At<bool>(muc, kMucServer));
     }
     // EnvSim.act's manager (the weather it simulates; the exe's copies above are what it has passed on)
