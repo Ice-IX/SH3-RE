@@ -244,16 +244,12 @@ run_t7.own_writes = _own_writes_and_members
 
 
 def apply_names(pair, c):
-    """c['names']: [(name, original address, our address, our symbol or (our function, k): its k-th absolute operand)]:
-    unnamed statics (or misnamed functions) named on both sides, so they compare by name (emucheck --name)."""
+    """c['names']: [(name, original address, ours (see ours()))]: unnamed statics (or misnamed functions) named on both
+    sides, so they compare by name (emucheck --name)."""
     if not c.get('names'):
         return
     for n, ova, nv in c['names']:
-        if isinstance(nv, tuple) and len(nv) == 3:     # (our function, k, 'abs'): its k-th image address operand
-            f = pair.new.by_name[nv[0]]
-            nva = _abs_operands(pair.new, f, f + 0x200)[nv[1]]
-        else:
-            nva = pair.mem_operands(nv[0])[nv[1]] if isinstance(nv, tuple) else pair.new.by_name[nv] if isinstance(nv, str) else nv
+        nva = ours(pair, nv)
         if pair.orig.pe.is_code(ova):       # a function: this name only on both sides (the reports' name is wrong,
             pair.orig.pe.names[ova] = set()     # or ours folds it with others by ICF)
             if pair.new.pe.is_code(nva):
@@ -263,6 +259,43 @@ def apply_names(pair, c):
             s.by_name.setdefault(n, va)
             s._ident.clear()
     pair.t = emucheck.Translator(pair.orig, pair.new)
+
+
+def ours(pair, nv):
+    """Our side's address of a static, independent of our build's layout (the path strings of the checkout shift it):
+    our symbol; (our function, k, 'abs'): the k-th image data operand of our function (_abs_operands); (our function,
+    k, 'code'): its k-th code address immediate that is no call or jump target (an atexit destructor pushed); (our
+    function, k): its k-th [imm32] operand (Pair.mem_operands); ('ptr', ours, offset): the pointer stored there in our
+    image; ('+', ours, offset). (A bare int is our address as such: only for what the layout cannot move.)"""
+    if isinstance(nv, int):
+        return nv
+    if isinstance(nv, str):
+        return pair.new.by_name[nv]
+    if nv[0] == 'ptr':
+        va = ours(pair, nv[1]) + nv[2]
+        return struct.unpack_from('<I', pair.new.image_bytes, va - pair.new.lo)[0]
+    if nv[0] == '+':
+        return ours(pair, nv[1]) + nv[2]
+    if len(nv) == 3:
+        f = pair.new.by_name[nv[0]]
+        end = max(f + 0x200, pair.new.extent(f))
+        return (_abs_operands(pair.new, f, end) if nv[2] == 'abs' else _code_operands(pair.new, f, end))[nv[1]]
+    return pair.mem_operands(nv[0])[nv[1]]
+
+
+def _code_operands(side, va, end):
+    """The code addresses among the immediates of the code va..end that are no call or jump targets, in order."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(side.image_bytes[va - side.lo:end - side.lo], va):
+        if i.mnemonic == 'call' or i.mnemonic.startswith('j'):
+            continue
+        for op in i.operands:
+            if op.type == capstone.x86.X86_OP_IMM and side.pe.is_code(op.imm & 0xffffffff):
+                out.append(op.imm & 0xffffffff)
+    return out
 
 
 def _abs_operands(side, va, end):
@@ -384,6 +417,9 @@ def main(argv=None):
                 if c.get('pair_ops', True):
                     pair_operands(pair, pair.func(c['ova'], c['sym']))
                 apply_names(pair, c)
+                if any(not isinstance(lo, int) for lo, _ in c.get('own_reads', ())):     # (ours (see ours()), size)
+                    c = dict(c, own_reads=[(lo, hi) if isinstance(lo, int) else (ours(pair, lo), ours(pair, lo) + hi)
+                                           for lo, hi in c['own_reads']])
                 if c.get('layout'):
                     _relayout(pair, c['layout'])
                 if c.get('ftol'):       # (a float tolerance, relative: only with a finding that explains it)

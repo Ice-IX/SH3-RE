@@ -1541,15 +1541,17 @@ def sphere_mesh_off(pair):
 
 
 TRACE = '?Trace@@YAXPBDZZ'
+ISM = '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z'
 
 CASES += [
     # (Trace: ours folds the empty Trace with IInit::OnRelease and WriteLog by ICF; s_z / s_y / s_x: Geometry.cpp's
-    # unnamed static arrays; 0x10010d78 / 0x10010d7c: the stability switch statics our side reads, zero: off)
+    # unnamed static arrays; ours: by IntersectSphereMesh's operands, not by address: the build's layout moves them;
+    # its operands 0 / 8: the stability switch statics our side reads, zero: off)
     D('Utils!utl::IntersectSphereMesh', 'utils', 0x100051a0,
       '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', off=sphere_mesh_off,
-      names=[(TRACE, 0x10006c40, TRACE), ('s_z', 0x1000dd50, 0x1000dd70), ('s_y', 0x1000ed50, 0x1000ed70),
-             ('s_x', 0x1000fd50, 0x1000fd70)],
-      own_reads=[(0x10010d78, 0x10010d80)],
+      names=[(TRACE, 0x10006c40, TRACE), ('s_z', 0x1000dd50, ('+', (ISM, 4, 'abs'), -4)),
+             ('s_y', 0x1000ed50, ('+', (ISM, 3, 'abs'), -4)), ('s_x', 0x1000fd50, ('+', (ISM, 2, 'abs'), -4))],
+      own_reads=[((ISM, 0, 'abs'), 4), ((ISM, 8, 'abs'), 4)],
       follow=[(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z'),
               (0x10004290, '?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z'),
               (0x10004150, '?GetDistance@utl@@YAMAAY02M000PAY02M@Z'), (0x10003ff0, '?VectorMAdd@@YAXPAM00M@Z')],
@@ -1585,15 +1587,17 @@ def fastgen_action_off(pair):
 
 
 FPGEOM_VT = '??_7FastParticleGeometry@@6B@'
+FA, GA = '?Action@FastParticleGenerator@@UAEXM@Z', '?Action@ParticleGenerator@@UAEXM@Z'     # (ours: by the functions' operands, see run_fn_dll.ours)
+GB = '?BeforeRender@ParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z'
 
 CASES += [
     # (Action's static local materials, their guard and their atexit destructors, InvDt: unnamed on both
     # sides; the geometry's vtable: unnamed in 1.4b)
     D('Particles!FastParticleGenerator::Action', 'particles', 0x10003eb0, '?Action@FastParticleGenerator@@UAEXM@Z',
       off=fastgen_action_off,
-      names=[('s_Mat', 0x1000e180, 0x1000f1c0), ('s_MatOpaque', 0x1000e0d8, 0x1000f118),
-             ('s_MatGuard', 0x1000e228, 0x1000f268), ('s_MatDtor', 0x10009ee0, 0x1000a200),
-             ('s_MatOpaqueDtor', 0x10009ed0, 0x1000a1f0), ('InvDt', 0x1000e078, 0x1000f0b8),
+      names=[('s_Mat', 0x1000e180, (FA, 2, 'abs')), ('s_MatOpaque', 0x1000e0d8, (FA, 7, 'abs')),
+             ('s_MatGuard', 0x1000e228, (FA, 0, 'abs')), ('s_MatDtor', 0x10009ee0, (FA, 0, 'code')),
+             ('s_MatOpaqueDtor', 0x10009ed0, (FA, 1, 'code')), ('InvDt', 0x1000e078, (FA, 11, 'abs')),
              (FPGEOM_VT, 0x1000b9e0, FPGEOM_VT)]),
 ]
 
@@ -1628,9 +1632,9 @@ CASES += [
     # (Action's static local materials, their guard and atexit destructors, s_fInvDt: unnamed on both sides)
     D('Particles!ParticleGenerator::Action', 'particles', 0x10008960, '?Action@ParticleGenerator@@UAEXM@Z',
       off=gen_action_off,
-      names=[('TransparentMaterial', 0x1000e2f8, 0x1000f338), ('OpaqueMaterial', 0x1000e250, 0x1000f290),
-             ('s_MaterialGuard', 0x1000e3a0, 0x1000f3e0), ('TransparentMaterialDtor', 0x10009f10, 0x1000a230),
-             ('OpaqueMaterialDtor', 0x10009f00, 0x1000a220), ('s_fInvDt', 0x1000e22c, 0x1000f26c)]),
+      names=[('TransparentMaterial', 0x1000e2f8, (GA, 2, 'abs')), ('OpaqueMaterial', 0x1000e250, (GA, 7, 'abs')),
+             ('s_MaterialGuard', 0x1000e3a0, (GA, 0, 'abs')), ('TransparentMaterialDtor', 0x10009f10, (GA, 0, 'code')),
+             ('OpaqueMaterialDtor', 0x10009f00, (GA, 1, 'code')), ('s_fInvDt', 0x1000e22c, (GA, 11, 'abs'))]),
 ]
 
 
@@ -1710,8 +1714,8 @@ CASES += [
     # (the function's statics: unnamed on both sides)
     D('Particles!ParticleGenerator::BeforeRender', 'particles', 0x10008f40,
       '?BeforeRender@ParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', off=gen_before_off,
-      names=[('One', 0x1000e05c, 0x1000f06c), ('Points', 0x1000e3a8, 0x1000f3e8), ('PointList', 0x1000e498, 0x1000f4d8),
-             ('DefaultMaterialGuard', 0x1000e540, 0x1000f580)]),
+      names=[('One', 0x1000e05c, (GB, 5, 'abs')), ('Points', 0x1000e3a8, (GB, 16, 'abs')),
+             ('PointList', 0x1000e498, (GB, 2, 'abs')), ('DefaultMaterialGuard', 0x1000e540, (GB, 0, 'abs'))]),
 ]
 
 
@@ -1849,8 +1853,8 @@ CASES += [
     # (the lookup tables and their flag: unnamed statics, at the same addresses on both sides; the
     # import address 1.4b keeps in a register is another than ours)
     D('movietex!movietex::Action', 'movietex', 0x10001c30, '?Action@movietex@@UAEXM@Z',
-      names=[('s_bInitTables', 0x10005020, 0x10005020), ('s_Alpha', 0x10005038, 0x10005038),
-             ('s_Expand', 0x10005138, 0x10005138)], free_iat_reads=True),
+      names=[('s_bInitTables', 0x10005020, ('?Action@movietex@@UAEXM@Z', 0, 'abs')), ('s_Alpha', 0x10005038, ('?Action@movietex@@UAEXM@Z', 23, 'abs')),
+             ('s_Expand', 0x10005138, ('?Action@movietex@@UAEXM@Z', 3, 'abs'))], free_iat_reads=True),
 ]
 
 
@@ -2236,7 +2240,7 @@ def updateflock_off(pair):
 
 CASES += [
     D('SH3Controllers!BirdCtrl::UpdateFlock', 'sh3controllers', 0x10001680, '?UpdateFlock@BirdCtrl@@QAEXM@Z',
-      off=updateflock_off, own_reads=[(0x1002120c, 0x10021210)],     # (a stability gate of ours)
+      off=updateflock_off, own_reads=[(('?UpdateFlock@BirdCtrl@@QAEXM@Z', 21, 'abs'), 4)],     # (a stability gate of ours)
       intrinsics={'imp:kernel.dll!?Normalize@@YAMAAY02M0@Z': VECTOR_MODELS['imp:kernel.dll!?Normalize@@YAMAAY02M0@Z'],
                   VECTORIAL: VECTORIAL_MODEL}),
 ]
@@ -2338,12 +2342,12 @@ PROJECT = 'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z'
 
 CASES += [
     D('EnvSim!Rain::BeforeRender', 'envsim', 0x10005510, '?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z',
-      off=rain_before_off, own_reads=[(0x1002222c, 0x10022230)],      # (a stability gate of ours)
+      off=rain_before_off, own_reads=[(('?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 0, 'abs'), 4)],      # (a stability gate of ours)
       intrinsics={'imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z':
                   VECTOR_MODELS['imp:kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z']},
       # (BeforeRender's static locals s_pos / s_dir / s_view and the guard: unnamed on both sides)
-      names=[('s_pos', 0x10020188, 0x1002224c), ('s_dir', 0x10020194, 0x10022258), ('s_view', 0x100201a0, 0x10022264),
-             ('s_guard', 0x100201d4, 0x10022298)]),
+      names=[('s_pos', 0x10020188, ('?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 8, 'abs')), ('s_dir', 0x10020194, ('?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 4, 'abs')),
+             ('s_view', 0x100201a0, ('?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 6, 'abs')), ('s_guard', 0x100201d4, ('?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 1, 'abs'))]),
 ]
 
 
@@ -2442,10 +2446,12 @@ CASES += [
 
 # III_i_stereo's tables (static, filled by init_layer3; unnamed on both sides): pow1_1, pow2_1, pow1_2, pow2_2
 # (2 x 16 floats each), tan1_1, tan2_1, tan1_2, tan2_2 (16 floats each), and the constant bandInfo
-ISTEREO_TABLES = [('pow1_1', 0x100383a8, 0x100392c8, 0x100), ('pow2_1', 0x100384a8, 0x100393c8, 0x100),
-                  ('pow1_2', 0x100385a8, 0x100394c8, 0x100), ('pow2_2', 0x100386a8, 0x100395c8, 0x100),
-                  ('tan1_1', 0x100387a8, 0x100396c8, 0x80), ('tan2_1', 0x10038828, 0x10039748, 0x80),
-                  ('tan1_2', 0x100388a8, 0x100397c8, 0x80), ('tan2_2', 0x10038928, 0x10039848, 0x80)]
+# (ours: III_i_stereo's operands (see run_fn_dll.ours): the checkout's path strings move our build's layout)
+IS = '?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z'
+ISTEREO_TABLES = [('pow1_1', 0x100383a8, (IS, 2, 'abs'), 0x100), ('pow2_1', 0x100384a8, (IS, 1, 'abs'), 0x100),
+                  ('pow1_2', 0x100385a8, (IS, 4, 'abs'), 0x100), ('pow2_2', 0x100386a8, (IS, 3, 'abs'), 0x100),
+                  ('tan1_1', 0x100387a8, (IS, 6, 'abs'), 0x80), ('tan2_1', 0x10038828, (IS, 5, 'abs'), 0x80),
+                  ('tan1_2', 0x100388a8, (IS, 8, 'abs'), 0x80), ('tan2_2', 0x10038928, (IS, 7, 'abs'), 0x80)]
 
 
 def istereo_off(pair):
@@ -2463,31 +2469,32 @@ def istereo_off(pair):
               obj(2): b''.join(P(rng.choice((rng.randrange(16), 7, -1 & 0xffffffff, 40))) for _ in range(40)),
               obj(3) + 0xc: P(rng.randrange(512)) + P(0) + P(2 if k & 1 else rng.randrange(2)) + P(rng.randrange(2)),
               obj(3) + 0x28: b''.join(P(rng.randrange(3, 13)) for _ in range(3)) + P(rng.randrange(22))}
-        data = [(ova, nva, b''.join(F(rng.uniform(0, 1.5)) for _ in range(n // 4))) for _, ova, nva, n in ISTEREO_TABLES]
+        data = [(ova, nm, b''.join(F(rng.uniform(0, 1.5)) for _ in range(n // 4))) for nm, ova, _, n in ISTEREO_TABLES]
         out.append((r, a, ov, {}, data))
     return out
 
 
 CASES += [
     D('Sound!III_i_stereo', 'sound', 0x1000cbd0, '?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z', off=istereo_off,
-      names=[(n, ova, nva) for n, ova, nva, _ in ISTEREO_TABLES] + [('bandInfo', 0x10021b90, 0x10024c38)]),
+      names=[(n, ova, nva) for n, ova, nva, _ in ISTEREO_TABLES] + [('bandInfo', 0x10021b90, (IS, 0, 'abs'))]),
 ]
 
 
 # III_dequantize_sample's tables (static; unnamed on both sides): filled by init_layer3 (map, mapend, ispow,
 # gainpow2, shortLimit, longLimit: set per case) or constant (ht, htc, pretab1 / pretab2)
-DEQ_TABLES = [('map', 0x10039618, 0x1003a538, 0x6c), ('mapend', 0x100395a8, 0x1003a4c8, 0x6c),
-              ('ispow', 0x1003d960, 0x1003e880, 8207 * 4), ('gainpow2', 0x1003cd98, 0x1003dcb8, 378 * 4),
-              ('shortLimit', 0x1003c808, 0x1003d728, 9 * 14 * 4), ('longLimit', 0x1003ca00, 0x1003d920, 9 * 23 * 4)]
-DEQ_CONST = [('ht', 0x1002b5d0, 0x1002c4e0), ('htc', 0x10023764, 0x10024c2c), ('pretab1', 0x100220a0, 0x10025148),
-             ('pretab2', 0x100220f8, 0x100251a0)]
-# (the Huffman tables ht / htc point to: tab0..tab24, tab_c0 / tab_c1, by the pointers in both images)
-DEQ_CONST += [('htab_%x' % o, o, n) for o, n in (
-    (0x10022150, 0x10023618), (0x10022154, 0x1002361c), (0x10022164, 0x1002362c), (0x10022188, 0x10023650),
-    (0x100221ac, 0x10023674), (0x100221ec, 0x100236b4), (0x10022230, 0x100236f8), (0x100222c0, 0x10023788),
-    (0x10022350, 0x10023818), (0x100223e0, 0x100238a8), (0x100224e0, 0x100239a8), (0x100225e0, 0x10023aa8),
-    (0x100226e0, 0x10023ba8), (0x10022ae0, 0x10023fa8), (0x10022ee0, 0x100243a8), (0x100232e0, 0x100247a8),
-    (0x100236e0, 0x10024ba8), (0x10023720, 0x10024be8))]
+DQ = '?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z'     # (ours: its operands (see run_fn_dll.ours), the tables' own symbols or the pointers in ht / htc)
+DEQ_TABLES = [('map', 0x10039618, (DQ, 0, 'abs'), 0x6c), ('mapend', 0x100395a8, (DQ, 1, 'abs'), 0x6c),
+              ('ispow', 0x1003d960, (DQ, 6, 'abs'), 8207 * 4), ('gainpow2', 0x1003cd98, (DQ, 19, 'abs'), 378 * 4),
+              ('shortLimit', 0x1003c808, '?shortLimit@@3PAY0O@HA', 9 * 14 * 4),
+              ('longLimit', 0x1003ca00, '?longLimit@@3PAY0BH@HA', 9 * 23 * 4)]
+DEQ_CONST = [('ht', 0x1002b5d0, (DQ, 4, 'abs')), ('htc', 0x10023764, (DQ, 18, 'abs')),
+             ('pretab1', 0x100220a0, (DQ, 27, 'abs')), ('pretab2', 0x100220f8, (DQ, 28, 'abs'))]
+# (the Huffman tables: the pointers of ht[i] (ht's operand: the table) and htc[i] (htc's operand: its first pointer))
+DEQ_CONST += [('htab_%x' % o, o, ('ptr', (DQ, 4, 'abs'), 8 * i + 4)) for o, i in (
+    (0x10022150, 0), (0x10022154, 1), (0x10022164, 2), (0x10022188, 3), (0x100221ac, 5), (0x100221ec, 6),
+    (0x10022230, 7), (0x100222c0, 8), (0x10022350, 9), (0x100223e0, 10), (0x100224e0, 11), (0x100225e0, 12),
+    (0x100226e0, 13), (0x10022ae0, 15), (0x10022ee0, 16), (0x100232e0, 24))]
+DEQ_CONST += [('htab_%x' % o, o, ('ptr', (DQ, 18, 'abs'), 8 * i)) for o, i in ((0x100236e0, 0), (0x10023720, 1))]
 
 
 def dequantize_off(pair):
@@ -2529,7 +2536,7 @@ def dequantize_off(pair):
                 'gainpow2': b''.join(F(rng.uniform(0, 2)) for _ in range(378)),
                 'shortLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 14)),
                 'longLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 23))}
-        data = [(ova, nva, vals[n]) for n, ova, nva, _ in DEQ_TABLES]
+        data = [(ova, n, vals[n]) for n, ova, _, _ in DEQ_TABLES]
         out.append((r, a, ov, {}, data))
     return out
 
@@ -2544,9 +2551,13 @@ CASES += [
 
 # II_step_two's tables (unnamed on both sides): muls and the grp tables (filled by init_layer2: set per case), the
 # two static local arrays of grp table pointers (constant)
-STEP2_TABLES = [('muls', 0x10033020, 0x10033f40, 27 * 64 * 4), ('grp_3tab', 0x10034b20, 0x10035a40, 32 * 3 * 4),
-                ('grp_5tab', 0x10034ca0, 0x10035bc0, 128 * 3 * 4), ('grp_9tab', 0x100352a0, 0x100361c0, 1024 * 3 * 4)]
-STEP2_CONST = [('table_1', 0x1002b594, 0x1002c4a4), ('table_2', 0x1002b56c, 0x1002c47c)]
+# (ours: muls's symbol, II_step_two's operands and the pointers in table_1, see run_fn_dll.ours)
+S2 = '?II_step_two@mpstr@@QAEHPAIQAY13CA@MPAHPAUframe@@H@Z'
+STEP2_TABLES = [('muls', 0x10033020, '?muls@@3PAY0EA@MA', 27 * 64 * 4),
+                ('grp_3tab', 0x10034b20, ('ptr', (S2, 1, 'abs'), 3 * 4), 32 * 3 * 4),
+                ('grp_5tab', 0x10034ca0, ('ptr', (S2, 1, 'abs'), 5 * 4), 128 * 3 * 4),
+                ('grp_9tab', 0x100352a0, ('ptr', (S2, 1, 'abs'), 9 * 4), 1024 * 3 * 4)]
+STEP2_CONST = [('table_1', 0x1002b594, (S2, 1, 'abs')), ('table_2', 0x1002b56c, (S2, 7, 'abs'))]
 
 
 def step_two_off(pair):
@@ -2586,7 +2597,7 @@ def step_two_off(pair):
                 'grp_3tab': b''.join(P(rng.randrange(27)) for _ in range(96)),
                 'grp_5tab': b''.join(P(rng.randrange(27)) for _ in range(384)),
                 'grp_9tab': b''.join(P(rng.randrange(27)) for _ in range(3072))}
-        data = [(ova, nva, vals[n]) for n, ova, nva, _ in STEP2_TABLES]
+        data = [(ova, n, vals[n]) for n, ova, _, _ in STEP2_TABLES]
         out.append((r, a, ov, {}, data))
     return out
 
