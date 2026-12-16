@@ -19,6 +19,7 @@ _run_case = run_t7.run_case
 def run_case(pair, c):
     """run_t7.run_case, and the on-only cases of our community-patch options ('ova': None: code of ours with no 1.4b
     counterpart, e.g. a [Stiebler] option of the CP plugins): only their 'on' checks, run on our build."""
+    pair.opts['fix_args'] = tuple(c.get('fix_args', ()))    # (t7emu.off_check: a known fix parameter)
     if c.get('ova') is not None:
         return _run_case(pair, c)
     pair.follow(c.get('follow', []))

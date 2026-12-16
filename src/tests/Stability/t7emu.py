@@ -287,6 +287,12 @@ class Pair:
             # (our own statics, own_writes: bookkeeping that only the fixes read)
             for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_writes)]:
                 del rb['writes'][a]
+            # (a fix parameter, opts['fix_args'] [(callee name part, index, value)]: our callee takes one argument
+            # more than 1.4b's; where it holds the given value (the fix-off one) it is left out of the comparison)
+            for pat, idx, val in self.opts.get('fix_args', ()):
+                for cl in rb['calls']:
+                    if any(pat in n for n in cl['callee']) and len(cl['args']) > idx and cl['args'][idx] == val:
+                        cl['args'] = cl['args'][:idx] + cl['args'][idx + 1:]
             diffs, _ = emucheck.compare(self.t, ra, rb, ret_kind, ftol)
             if diffs:
                 out['different'] += 1

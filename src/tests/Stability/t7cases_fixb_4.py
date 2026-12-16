@@ -3690,3 +3690,96 @@ bcase('CGameInfo::SaveCareerSection', 'sh3exe', 0x004e4940, SCS_SYM, 'void', 'Fi
       _scs_on, 'the torpedo arrangement made in port is saved with the current patrol\'s record',
       partial='SaveCareerSection with no arrangement (StabPortLoadoutGet false); LoadCareer\'s read and the torpedo '
               'page\'s restore not run', pops={obj(8) + 0x800 + 16 * i: 16 for i in (9, 11, 13, 15, 19)})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateCrew (FixDuplicateItemRepair, SH3A-59)
+# Our TrainItem / TryTrainItem take a fifth parameter `item' (SH3A-59; -1: the vanilla path, the one passed with the
+# switch off): t7emu.off_check leaves it out of the comparison where it is -1 (fix_args), all else is compared.
+DIR_TRY = '?TryTrainItem@CPageBarracks@@QAEXPAMHH0H@Z'
+DIR_TRAIN = '?TrainItem@CPageBarracks@@QAEXPAMHH0H@Z'
+DIR_ZONE, DIR_LINK = 5, 7       # the damage zone's type (compartment 0) and its links' type (equipment 2)
+
+
+def _dir(levels=(0.0, 0.0), link_type=DIR_LINK):
+    """the barracks page obj(0) (0x3800 bytes of pointers to the blank menu item obj(6), vtable obj(7): every
+    "logged" flag set; m_pPlayerShip +0x288c obj(10), no weapons); g_FullSelNodes -> the node obj(11) (m_pPoint
+    +0x14 obj(14): m_pLinks +8 obj(16), m_nLinks +0xc, zone +0x10 obj(15) of type DIR_ZONE, all levels 0); the
+    links obj(17 + i) (zone +0x10 obj(20) of link_type, m_fLevel +0x14 levels[i]); g_zoneGaugeIdx[DIR_ZONE] 0 and
+    g_itemEquipIdx[link_type] 2 (else -1): the second link of equipment 2 is the remapped unit 0x12."""
+    pg = bytearray(P(obj(6)) * (0x3800 // 4))
+    pg[0x288c:0x2890] = P(obj(10))
+    ov = {obj(0): bytes(pg), obj(6): P(obj(7)) + bytes(0x3fc), obj(10): bytes(0x300), obj(11): bytes(0x18),
+          obj(11) + 0x14: P(obj(14)), obj(14): bytes(0x68), obj(14) + 8: P(obj(16)) + P(len(levels)) + P(obj(15)),
+          obj(15): bytes(8) + P(DIR_ZONE), obj(20): bytes(8) + P(link_type),
+          obj(16): b''.join(P(obj(17 + i)) for i in range(len(levels)))}
+    for i, lv in enumerate(levels):
+        ov[obj(17 + i)] = bytes(0x10) + P(obj(20)) + struct.pack('<f', lv) + bytes(0x50)
+    ov.update(fake_vtable(obj(7), 40))
+    g, data = _game({0: bytes(0x100), 0x1da43c: bytes(0x100)})
+    ov.update(g)
+    zg = bytearray(b'\xff' * 200)
+    zg[DIR_ZONE] = 0
+    eq = bytearray(b'\xff' * 200)
+    eq[link_type] = 2
+    return (regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {},
+            data + [(0x005547d4, '?g_FullSelNodes@@3PAUsAutoList@@A', P(obj(11))),
+                    (P2.UCR_GAUGE, '?g_zoneGaugeIdx@@3PADA', bytes(zg)), (0x00566960, '?g_itemEquipIdx@@3PADA', bytes(eq))]
+            + [(va, sym, d) for va, sym, d in DIR_DATA])
+
+
+DIR_DATA = ((0x005f603c, '?g_CampaignMode@@3HA', P(1)), (0x00541c6c, '?g_dcCategory@@3HA', P(2)),
+            (0x005470e8, '?g_itemTrainTime@@3PAMA', bytes(52 * 4)),
+            (0x0054708c, '?g_officerTrainTime@@3PAMA', bytes(11 * 4)),
+            (0x005fd860, '?g_gaugeRecord2@@3PAMA', bytes(0x2c * 4)))
+
+
+def _dir_off(pair):
+    P2._ucr_normal(pair)
+    for va, sym in ((0x0042a2d0, DIR_TRY), (0x00429d70, '?SetGauge2@CPageBarracks@@QAEXMH@Z'),
+                    (0x00429cc0, '?SetGauge@CPageBarracks@@QAEXHM@Z'), (0x0041e480, '?SetItemColor@CPageBarracks@@QAEXH_NM@Z'),
+                    (0x0041dfe0, '?GetItemLogInfo@CPageBarracks@@QAEXHPAH0@Z'),
+                    (0x0042a020, '?TryTrainOfficer@CPageBarracks@@QAEXPAMH00@Z'),
+                    (0x004d66f4, '?GetDateTimeFromSystemTime@@YAXPAU_SYSTEMTIME@@PAJ1@Z')):
+        name_func(pair, va, sym)
+    for va, sym, d in DIR_DATA:
+        name_func(pair, va, sym)
+    return [_dir(), _dir((0.5, 0.5)), _dir((0.0,)), _dir((0.0, 0.25), 9)]
+
+
+def _dir_items(r):
+    return [c['args'][4] if len(c['args']) > 4 else None for c in P1.calls_to(r, 'TryTrainItem')]
+
+
+def _dir_on(pair, f):
+    out = []
+    for lv in ((0.0, 0.0), (0.5, 0.5)):
+        ro, r = run2(pair, f, _dir(lv), ('FixDuplicateItemRepair',))
+        out.append(('two units of equipment 2 (levels %s): the second (remapped 0x12) repairs its own slot: '
+                    'TryTrainItem(..., item) %s (switch off: -1, -1)' % (lv, _dir_items(r)),
+                    returned(r) and _dir_items(r) == [M, 0x12]))
+    ro, r = run2(pair, f, _dir((0.0,)), ('FixDuplicateItemRepair',))
+    out.append(('one unit: the vanilla path (item -1: %s)' % _dir_items(r), returned(r) and _dir_items(r) == [M]))
+    # TrainItem with the remapped unit (k = link type 7, equipment 2; item 0x12): its own g_gaugeRecord2 slot, and at
+    # 0 its own name (MenuStr(0x12 + 0x1c3)) in the "repaired" entry
+    ti = pair.func(0x0042a130, DIR_TRAIN)
+    gr2 = pair.new.by_name['?g_gaugeRecord2@@3PAMA']
+    for lv in (0.5, 0.0):
+        rg, args, ov, rets, data = _dir()
+        ov.update({obj(30): struct.pack('<f', lv), obj(31): struct.pack('<f', 1.0)})
+        ro, r = run2(pair, ti, (rg, [obj(30), DIR_LINK, 0, obj(31), 0x12] + [0] * 7, ov, rets, data),
+                     ('FixDuplicateItemRepair',))
+        names = [c['args'][0] for c in P1.calls_to(r, 'GetString')]
+        ok = returned(r) and written(r, gr2 + 0x12 * 4) == struct.pack('<f', lv) and written(r, gr2 + 8) is None
+        if lv == 0.0:
+            ok = ok and 0x12 + 0x1c3 in names and 2 + 0x1c3 not in names
+        out.append(('TrainItem of the second unit (item 0x12), damage %g: g_gaugeRecord2[0x12] set, [2] (the first '
+                    'unit\'s) untouched%s' % (lv, ', the "repaired" entry names unit 0x12 (strings %s)' % [hex(x) for x in names]
+                                              if lv == 0.0 else ''), ok))
+    return out
+
+
+bcase('CPageBarracks::UpdateCrew (FixDuplicateItemRepair)', 'sh3exe', 0x00435b30, P2.UCR_SYM, 'void',
+      'FixDuplicateItemRepair', 'SH3A-59', _dir_off, _dir_on,
+      'the second of two identical units (0x12 / 0x14) is repaired in its own slot and logged under its own name',
+      fix_args=[('TryTrainItem', 4, M)], pops={obj(7) + 0x800 + 16 * i: 0 for i in range(40)})
+
