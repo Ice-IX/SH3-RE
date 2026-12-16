@@ -3215,3 +3215,44 @@ bcase('CPageUboat::Message (FixCoatingDisplay)', 'sh3exe', 0x004602e0, TS_SYM, '
       'the coating list selects the installed coating',
       follow=[(0x00471420, '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z')],     # (TNodeList::GetAt, folded with it)
       pops={obj(2) + 0x800 + 16 * 39: 4, obj(2) + 0x800 + 16 * 41: 0, obj(2) + 0x800 + 16 * 43: 4})   # AddItem, Clear, SetSelection
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::UpdateRoom (ExtraReservesCaption, SH3B-37)
+UR_SYM = '?UpdateRoom@CPageTorpedo@@QAEXXZ'
+
+
+def _uroom(extra=1):
+    """CPageTorpedo::UpdateRoom on obj(0) (every member -> obj(4), vtable obj(2); the counts zero; m_builtCfgIdx
+    +0x8c8 5: the room is rebuilt for entry 0): g_subAmmoCfg[0] the boat (type / version 0 = g_CampaignMode /
+    g_subVersion), every count 0 but ForeResExtra (+0x18) = extra; the group captions [5] (+0x224) obj(5) and the
+    one after them (+0x228, m_pExtFrame[0]) obj(6); the career obj(0x30) zero."""
+    b = bytearray(P(obj(2)) + P(obj(4)) * 0x3ff)
+    b[0xc4:0xf0] = bytes(0x2c)          # (m_roomCounts .. the tube counts)
+    b[0x224:0x22c] = P(obj(5)) + P(obj(6))
+    b[0x8c0:0x8d0] = P(0) + P(0) + P(5) + P(0)
+    cfg = bytearray(12 * 0xa5c)
+    for i in range(1, 12):
+        cfg[i * 0xa5c:i * 0xa5c + 8] = P(9) + P(9)
+    cfg[0x18:0x1c] = P(extra)
+    ov = {obj(0): bytes(b), obj(4): P(obj(2)) + bytes(0x200), obj(5): P(obj(2)) + bytes(0x200),
+          obj(6): P(obj(2)) + bytes(0x200), obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30)),
+          obj(0x30) + 0x1cc000: bytes(0x6b000)}
+    ov.update(fake_vtable(obj(2), 80))
+    return regs(ecx=obj(0)), [0] * 12, ov, {}, \
+        [G_PGAME + (P(obj(0x20)),), P1.AMMOCFG + (bytes(cfg),), (0x005f603c, '?g_CampaignMode@@3HA', P(0)),
+         (0x005f6040, '?g_subVersion@@3HA', P(0)), (0x005f5fb4, '?g_startYear@@3HA', P(1940)),
+         (0x005fd914, '?g_gameMode@@3HA', P(0))]
+
+
+def _ur_on(pair, f):
+    ro, r = run2(pair, f, _uroom(), ('ExtraReservesCaption',))
+    st = lambda x, o: x['writes'].get(obj(o) + UR_STATE)
+    return [('a boat with extra reserves: their caption is shown (caption [5] state %s; 1.4b %s: the write went to '
+             'm_pExtFrame[0] instead)' % (st(r, 5), st(ro, 5)), returned(r) and st(r, 5) == 1 and st(ro, 5) is None)]
+
+
+UR_STATE = 0x8c     # MenuItem::m_state
+
+
+bcase('CPageTorpedo::UpdateRoom', 'sh3exe', 0x0040ac20, UR_SYM, 'void', 'ExtraReservesCaption', 'SH3B-37',
+      lambda pair: [_uroom(), _uroom(0)], _ur_on, 'the "extra reserves" caption is shown for a boat that has them')
