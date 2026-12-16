@@ -4450,3 +4450,80 @@ def _dct_trigger(pair, f):
 
 acase2('CMapView::DrawContacts', 'sh3exe', 0x004a6c20, DCT_SYM, 'void', 'UI-42', _dct_normal, _dct_trigger,
        'trigger: an icon index past the table', pops={slot(obj(5), 0x10): 8, slot(obj(5), 0x11): 8})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CRadioReports::SendContactReport (UI-29)
+SCR_SYM = '?SendContactReport@CRadioReports@@QAEXPAVCGameSim@@@Z'
+SCR_FMT = '?StabFmt@@YAPADPADIPBD1IZZ'
+SCR_LEN = 0x1f0     # every formatted line: 0x1f0 'A's (the report format GetString gives)
+# sprintf: copies its format (the header's "%s %s", the lines' 0x1f0 'A's) to the destination
+SCR_SPRINTF = b'\x8b\x44\x24\x04\x8b\x4c\x24\x08\x8a\x11\x88\x10\x40\x41\x84\xd2\x75\xf6\xc3'
+
+
+def _scr_line_edi(n):
+    """ours' StabFmt (whole-program register convention: the destination in edi): the same n 'A's."""
+    return b'\x89\xf9' + b'\xba' + P(n) + b'\xc6\x01\x41\x41\x4a\x75\xf9' + b'\xc6\x01\x00\x89\xf8\xc3'
+
+
+def _scr_intr(on):
+    """the line formatters (1.4b sprintf, ours StabFmt / StabSLen: UI-12) and the allocators: silent code."""
+    import emucheck
+    _line_alloc(on)
+    for k, code in ((SPRINTF_IMP, SCR_SPRINTF), (SCR_FMT, _scr_line_edi(SCR_LEN)),
+                    ('?StabSLen@@YAIPBD000@Z', b'\x33\xc0\xc3'),
+                    ('?WolfpackKeepAllContacts@hooks@cp@@YA_NXZ', b'\x33\xc0\xc3'),
+                    ('?WolfpackStep@hooks@cp@@YAXPAX@Z', b'\xc3')):
+        if on:
+            emucheck.INTRINSICS[k] = code
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _scr(n):
+    """SendContactReport(sim obj(0x20)): the units config obj(0x21) (+0x88 the player's unit obj(0x22), no report
+    yet); g_pContactsMgr obj(0x23); the own contact obj(0x24) (side 1); n fresh enemy (side 2) warship contacts
+    obj(0x50 + i) (kind 0, type 5, flag 1, seen at 50: now 100, size class 2)."""
+    ov = {obj(0x20): bytes(0x900), obj(0x20) + 0x7ec: P(obj(0x21)), obj(0x21): bytes(0x100),
+          obj(0x21) + 0x88: P(obj(0x22)), obj(0x22): bytes(0x100), obj(0x24): bytes(0x130), obj(0x24) + 0x108: P(1),
+          obj(0x23): bytes(0x20), obj(0x25): b'A' * SCR_LEN + b'\0', obj(0x26): b'01.06.42 12:00\0'}
+    for i in range(n):
+        c = obj(0x50 + i)
+        ov[c] = P(0) + P(obj(0x51 + i) if i + 1 < n else 0) + bytes(0x128)
+        ov.update({c + 0x34: P(50), c + 0xfc: P(5), c + 0x100: P(1), c + 0x108: P(2), c + 0x10c: P(2)})
+    rets = {'?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z': 100, GETSTR_KEY: obj(0x25),
+            'imp:simdata.dll!?FormatDateTimeDDMMYY@@YAPADJJ@Z': obj(0x26), 'imp:simdata.dll!?FormatTime@@YAPADJ@Z': obj(0x26),
+            '?FormatPosition@@YAPADNN_N@Z': obj(0x26)}
+    data = [(0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(0x50) if n else 0)),
+            (0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(obj(0x24))),
+            (0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A', P(obj(0x23))),
+            (0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(0x20)))]
+    return regs(ecx=obj(0)), [obj(0x20)] + [0] * 11, ov, rets, data
+
+
+def _scr_normal(pair):
+    name_func(pair, 0x004bede0, '?OnContactReported@CMisUnitsConfig@@QAEXXZ')     # (1.4b: folded names)
+    name_func(pair, 0x004bedb0, '?OnRadioMessageSent@CMisUnitsConfig@@QAEXXZ')
+    _scr_intr(True)
+    return [_scr(1), _scr(3), _scr(8)]
+
+
+def _scr_trigger(pair, f):
+    lim = pair.opts['max_insns']
+    pair.opts['max_insns'] = 4000000      # (the strcat scans of an 8 KB text)
+    try:
+        ro, r = run2(pair, f, _scr(20))
+    finally:
+        pair.opts['max_insns'] = lim
+        _scr_intr(False)
+    return [('21 lines of 0x1f0 characters: the report keeps those that fit in text[0x2000] (1.4b: strcat runs %d bytes '
+             'past it, over the saved registers and return address: %s)' % (21 * (SCR_LEN + 1) + 15 - 0x2000, ro['outcome']),
+             returned(r) and len(calls_to(r, '?AddEntry@CLogbook')) == 1 and len(calls_to(r, '??0CLogText@')) == 1
+             and not returned(ro))]
+
+
+acase2('CRadioReports::SendContactReport', 'sh3exe', 0x00492a30, SCR_SYM, 'void', 'UI-29', _scr_normal, _scr_trigger,
+       'trigger: 20 contacts of 0x1f0-character lines (0x2000 text)', own_reads=[(obj(0x25), obj(0x25) + 0x200)],
+       follow=[(0x00490820, '??0?$TVector@PAUsUnitContact@@@@QAE@XZ'),
+               (0x00492a00, '?push_back@?$TVector@PAUsUnitContact@@@@QAEXABQAUsUnitContact@@@Z')])
