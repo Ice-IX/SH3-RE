@@ -3167,3 +3167,51 @@ bcase('CPageUboat::Message (BoatInfoVariant)', 'sh3exe', 0x004602e0, TS_SYM, 'in
       lambda pair: (_bv_setup(pair), [_bvar(), _bvar(b'VIIC'), _bvar(b'VIIB')])[1],
       P1.then(_cleanup(_bv_on, list(BV_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(BV_KEYS)),
       'the boat info of the VIIC/41 and VIIC/42 lines shows their own data')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::Message (FixCoatingDisplay, A3-G1-41)
+def _bcoat(installed=7, emblem=0):
+    """CPageUboat::Message(0xaaaa000e, the list 0x700000a, 0) in tab 5 (m_curTab +0x638): _tstab's page, the class
+    list m_list (+0x62c) obj(6) with line 0 selected (m_sel +0x110); coating group 0 offers obj(7) (type 3) and
+    obj(8) (type 7): the list {2, obj(7)} at +0xbe4 and +0xbec (1.4b's m_coatingOffers[0] / ours: SH3B-35), the
+    other bytes as _tstab has them; the career's installed coating m_1d9eb8[0] (+0x1d9eb8) = installed, the emblem
+    index m_1d9eb8[2] = emblem."""
+    regs_, args, ov, rets, data = _tstab()
+    gi = obj(0x30)
+    b = bytearray(ov[obj(0)])
+    b[0x638:0x63c] = P(5)
+    b[0x62c:0x630] = P(obj(6))
+    b[0xbe4:0xbf4] = (P(2) + P(obj(7))) * 2
+    ov[obj(0)] = bytes(b)
+    ov[obj(6)] = P(obj(2)) + bytes(0x10c) + P(0)
+    ov[obj(7)] = P(obj(2)) + P(obj(8)) + bytes(0x4c) + P(3)
+    ov[obj(8)] = P(obj(2)) + P(0) + bytes(0x4c) + P(installed)
+    ov[gi + 0x1d9eb8] = P(installed) + P(0) + P(emblem) + P(0)
+    return regs_, [0xaaaa000e, 0x700000a, 0] + [0] * 9, ov, rets, data
+
+
+CO_SEL = slot(obj(2), 43)    # (MenuListBox::SetSelection, virtual: m_list2 is obj(4), vtable obj(2))
+
+
+def _co_setup(pair):
+    P3.name_callees3(pair, 0x004602e0, TS_SYM, (P2.RCS_START, '?StabDoubleClickConsumed@@YAXXZ', None))
+    c = next(c for c in CASES if c['name'] == 'CPageUboat::Message (FixCoatingDisplay)')
+    c['own_reads'] = [(obj(0) + 0xbac, obj(0) + 0xc50 + 8), (obj(4) + 0xbac, obj(4) + 0xc50 + 8)]
+
+
+def _co_sel(r):
+    return [c['args'][0] for c in P1.calls_to(r, CO_SEL)]
+
+
+def _co_on(pair, f):
+    _co_setup(pair)
+    ro, r = run2(pair, f, _bcoat(), ('FixCoatingDisplay',))
+    return [('the installed coating (type 7, the second row) is the row selected (SetSelection %s; 1.4b %s: the row of '
+             'the emblem index)' % (_co_sel(r), _co_sel(ro)), returned(r) and _co_sel(r)[-1:] == [1])]
+
+
+bcase('CPageUboat::Message (FixCoatingDisplay)', 'sh3exe', 0x004602e0, TS_SYM, 'int', 'FixCoatingDisplay', 'A3-G1-41',
+      lambda pair: (_co_setup(pair), [_bcoat(), _bcoat(3)])[1], _co_on,
+      'the coating list selects the installed coating',
+      follow=[(0x00471420, '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z')],     # (TNodeList::GetAt, folded with it)
+      pops={obj(2) + 0x800 + 16 * 39: 4, obj(2) + 0x800 + 16 * 41: 0, obj(2) + 0x800 + 16 * 43: 4})   # AddItem, Clear, SetSelection
