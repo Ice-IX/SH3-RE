@@ -2512,3 +2512,73 @@ bcase('ReloadCareerState', 'sh3exe', 0x0043eca0, '?ReloadCareerState@@YAXXZ', 'v
       lambda pair: (_rcs_setup(pair), [_rcs((905, 905, 0)), _rcs((905, 906, 905)), _rcs((0,)), _rcs((905, 0, 0, 906))])[1],
       _cleanup(_rcs_on, ['imp:msvcr71.dll!strcpy', 'imp:MSVCR71.dll!strcpy']),
       'the career\'s flotilla list scans only the entries found so far')
+
+
+# --------------------------------------------------------------------------- sh3.exe: LoadPlayerSubmarine (FixRadarModelLookup SH3A-21, FixDepartureBaseLookup SH3A-19)
+LPS_FCS = '?FindCrewSlotForQual@@YAXPAH0H@Z'
+# FindCrewSlotForQual(comp, slot, qual) (cdecl): the radar operator's station (qual 6) found (0, 0), any other -1
+LPS_FCS_CODE = bytes.fromhex('8B44240C' '83F806' '7515' '8B442404' 'C70000000000' '8B442408' 'C70000000000' 'C3'
+                             '8B442404' 'C700FFFFFFFF' '8B442408' 'C700FFFFFFFF' 'C3')
+LPS_GLOBALS = [CMODE, (0x005f6040, '?g_subVersion@@3HA'), (0x005fd914, '?g_gameMode@@3HA')]
+
+
+def _lps(radar_sub=(7, 8), mode=1, base_listed=False, dep=(10.5, 52.25)):
+    """LoadPlayerSubmarine(0) with the career (g_pGame -> m_gameInfo obj(0x30), zeroed) of boat type 2: the radar
+    upgrade 0x4fb (m_upgrades[4] +0x1d9ea0) whose entry m_equip[4].m_sub[0] (+0x2029b0 + 4 * 0x3708 + 0x148) lists
+    the types radar_sub; the radar station present (FindCrewSlotForQual); g_gameMode mode; the career's flotilla
+    m_flotList[0] (+0x1fe9dc) 0x386 -> m_flotillas[0] (+0x236358: one base, Base 753 or, base_listed, 755), the home
+    base m_startLocation (+0x1d9e48) 5, CrtPort 0, the stored departure point (+0x1d9e50) dep."""
+    gi = obj(0x30)
+    eq4 = gi + 0x2029b0 + 4 * 0x3708
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9900: bytes(0x41500),
+          gi + 0x236358: bytes(0x7800)}
+    ov[gi + 0x1d9e3c] = P(0) + bytes(8) + P(5) + P(0) + struct.pack('<2d', *dep) + P(f32_(90.0))
+    ov[gi + 0x1d9ea0] = P(0x4fb)
+    ov[gi + 0x1fe9dc] = P(0x386)
+    ov[eq4 + 0x148] = P(radar_sub[0]) + P(radar_sub[1])
+    ov[gi + 0x236358 + 0x1520] = P(1) + P(755 if base_listed else 753)
+    return regs(), [0] * 12, ov, {LPS_FCS: 0}, [G_PGAME + (P(obj(0x20)),), CMODE + (P(2),), LPS_GLOBALS[1] + (P(0),),
+                                                 LPS_GLOBALS[2] + (P(mode),)]
+
+
+def _lps_setup(pair):
+    import emucheck
+    name_globals(pair, LPS_GLOBALS)
+    name_func(pair, 0x0043df60, LPS_FCS)
+    emucheck.INTRINSICS[LPS_FCS] = LPS_FCS_CODE
+    emucheck.SILENT.add(LPS_FCS)
+
+
+def _lps_n(r, what):
+    return sum(1 for c in r['calls'] for n in c['callee'] if what in n)
+
+
+def _lps_on(pair, f):
+    _lps_setup(pair)
+    sw = ('FixRadarModelLookup', 'FixDepartureBaseLookup')
+    out = []
+    ro, r = run2(pair, f, _lps((7, 8), 0), sw)
+    ro2, r2 = run2(pair, f, _lps((2, 8), 0), sw)
+    out.append(('SH3A-21: a radar whose entry does not list the boat type: no R01 model written (%d strings; listed: %d; '
+                '1.4b %d: the entry\'s third name)' % (_lps_n(r, 'SetPrivateProfileString'), _lps_n(r2, 'SetPrivateProfileString'),
+                                                       _lps_n(ro, 'SetPrivateProfileString')),
+                returned(r) and _lps_n(r, 'SetPrivateProfileString') == _lps_n(r2, 'SetPrivateProfileString') - 1 ==
+                _lps_n(ro, 'SetPrivateProfileString') - 1))
+    ro, r = run2(pair, f, _lps(), sw)
+    out.append(('SH3A-19: the home base not in the flotilla\'s base list: the stored departure point written back, no '
+                'mission lookup (points %d, missions %d; 1.4b points %d from an unset slot, missions %d)'
+                % (_lps_n(r, 'SetPrivateProfileDouble'), _lps_n(r, 'Deserialize'), _lps_n(ro, 'SetPrivateProfileDouble'),
+                   _lps_n(ro, 'Deserialize')),
+                returned(r) and _lps_n(r, 'SetPrivateProfileDouble') == 2 and _lps_n(r, 'Deserialize') == 0))
+    ro, r = run2(pair, f, _lps(dep=(0.0, 0.0)), sw)
+    out.append(('A2-B-03: the same with no departure point ever set (0 / 0): nothing written, the file keeps its last '
+                '(points %d)' % _lps_n(r, 'SetPrivateProfileDouble'), returned(r) and _lps_n(r, 'SetPrivateProfileDouble') == 0))
+    return out
+
+
+bcase('LoadPlayerSubmarine', 'sh3exe', 0x00444e80, '?LoadPlayerSubmarine@@YAX_N@Z', 'void',
+      ['FixRadarModelLookup', 'FixDepartureBaseLookup'], 'SH3A-21',
+      lambda pair: (_lps_setup(pair), [_lps(), _lps((2, 8)), _lps(mode=0), _lps(base_listed=True), _lps(dep=(0.0, 0.0))])[1],
+      _cleanup(_lps_on, [LPS_FCS]), 'SH3A-21: no radar model for a boat type its entry does not list; SH3A-19: a home '
+      'base missing from the flotilla\'s list keeps the stored departure point', sw_entry={'FixDepartureBaseLookup': 'SH3A-19'},
+      partial='LoadPlayerSubmarine; FixDepartureBaseLookup\'s UpdateCareerRank site not run')
