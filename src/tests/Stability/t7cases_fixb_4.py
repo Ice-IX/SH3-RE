@@ -2921,3 +2921,37 @@ bcase('CPageCareerMain::Message (start)', 'sh3exe', 0x0044fe50, '?Message@CPageC
       'FixCareerStartEntry', 'SH3A-22', lambda pair: (_cs_setup(pair), [_cstart(3), _cstart(2), _cstart(0)])[1], _cs_on,
       'a new career starts from the flotilla\'s entry for the chosen year (date and starting renown)',
       partial='the page\'s "Start"; the career set-up calls stubs')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageFinal::ResetAlpha (FixSaveExitFlag, A3-G1-01)
+PFQ_FNB = '?FindNearbyBase@@YAPAUCBaseUnitD@@HPAUCMissionObjectives@@HHM@Z'     # (1.4b's map name)
+
+
+def _pfq(state, quit=1):
+    """t7cases_fixb_3._pfa (career end page, g_gameMode 1) with the "Save and exit" flag m_quitAfterSave
+    (+0x1da37c) = quit and the end state `state' (0x4d: the state QuitGame sets; 0x52: the boat was lost)."""
+    regs_, args, ov, rets, data = P3._pfa(state)
+    ov[P3.PF_GI + 0x1da37c] = bytes([quit, 0, 0, 0])
+    return regs_, args, ov, rets, data
+
+
+def _pfq_on(pair, f):
+    try:
+        out = []
+        for st, want, what in ((0x52, False, 'the boat lost after an earlier "Save and exit" click: the page does not '
+                                'offer "exit" (string 0xaf)'), (0x4d, True, 'state 0x4d (QuitGame\'s): "exit", as 1.4b')):
+            ro, r = run2(pair, f, _pfq(st), ('FixSaveExitFlag',))
+            out.append(('%s (0xaf asked: %s; 1.4b %s)' % (what, 0xaf in P3._pfa_ids(r), 0xaf in P3._pfa_ids(ro)),
+                        returned(r) and (0xaf in P3._pfa_ids(r)) == want))
+        return out
+    finally:
+        P3._pfa_hooks(False)
+
+
+bcase('CPageFinal::ResetAlpha (FixSaveExitFlag)', 'sh3exe', 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', 'void',
+      'FixSaveExitFlag', 'A3-G1-01',
+      lambda pair: (P3.name_callees3(pair, 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', P3.PF_SKIP), P3._pfa_hooks(True),
+                    name_func(pair, pair.orig.by_name[PFQ_FNB], '?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z'),
+                    [_pfq(0x52), _pfq(0x4d), _pfq(0x52, 0)])[3], _pfq_on,
+      'a stale "Save and exit" flag does not turn a lost boat\'s end page into the exit',
+      partial='ResetAlpha; CPageFinal::Message\'s patrol / career end (SAVE_AND_QUIT) and PageSaveInGame\'s resets not run')
