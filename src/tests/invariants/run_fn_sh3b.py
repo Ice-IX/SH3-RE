@@ -189,6 +189,44 @@ CAMPAIGN_COMPS = {'sets': [GAME_SET], 'insns': 400000,
                                    [(0x3e600000 + 0x1cca84 + 0x370 * (m * 15 + c), _pk(c)) for m in range(4) for c in range(15)] +
                                    [(0x3e600000 + 0x1cca84 + 0x370 * (m * 15 + c) + 0x330, _pk(3)) for m in range(4) for c in range(15)])}
 
+# Bounded generated inputs (a loop over a generated count or list never ends: the case ran to the instruction
+# limit on both sides).  _per_case: a spec's overlays as f(case, rng), the union of fixed dicts and functions
+# f(case) -> dict; _list: a linked list per case of counts[case % len] nodes at base + stride i, `head' pointing at
+# the first (0 for none), node i's +nxt at the next (the last 0), their other members generated; _k: per case
+# values[case % len] at addr.
+def _per_case(*parts):
+    def ov(c, rng):
+        out = {}
+        for p in parts:
+            out.update(p(c) if callable(p) else p)
+        return out
+    return ov
+
+
+def _list(head, counts, base, stride=0x100, nxt=4):
+    def f(c):
+        n = counts[c % len(counts)]
+        out = {head: _pk(base if n else 0)}
+        for i in range(n):
+            out[base + stride * i + nxt] = _pk(base + stride * (i + 1) if i + 1 < n else 0)
+        return out
+    return f
+
+
+def _k(addr, values, pack=None):
+    return lambda c: {addr: (pack or (lambda v: _pk(v & 0xffffffff)))(values[c % len(values)])}
+
+
+def _ret_from(addr, pop):
+    """an intrinsic returning the dword at addr (a per-case overlay): mov eax, [addr]; ret pop."""
+    return 'A1' + _pk(addr).hex() + 'C2' + struct.pack('<H', pop).hex()
+
+
+# GetDateTimeFromSystemTime(st, &date, &time) as code: *date = 19410615, *time = 1230 (cdecl)
+DATE_TIME_OUT = '8B442408C700B72E2801' '8B44240CC700CE040000' 'C3'
+INI_INT = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+
+
 EMU_SPECS = {
     'sh3!CPageNetSync::IsOutOfRangeA': ('?IsOutOfRangeA@CPageNetSync@@QAE_NXZ', '', '', {}),
     'sh3!CPageNetSync::IsOutOfRangeB': ('?IsOutOfRangeB@CPageNetSync@@QAE_NXZ', '', '', {}),
@@ -196,7 +234,11 @@ EMU_SPECS = {
     'sh3!CPagePersFiles::Message': ('?Message@CPagePersFiles@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRadioMessages::Message': ('?Message@CPageRadioMessages@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRecognitionManual::DrawScale': ('?DrawScale@CPageRecognitionManual@@QAEXPAUsCamera@@MMMMHH@Z', 'p,f:0:800,f:0:600,f:50:400,f:10:40,i:2:10,i:1:100', '', {}),
-    'sh3!CPageRecognitionManual::LayoutCompartments': ('?LayoutCompartments@CPageRecognitionManual@@QAEXPAVCIniFile@@@Z', '', '', {}),
+    # the compartments item (this +0x13c) with 0 .. 20 children (+0x50, next +4: the loops 0x4796d3 and 0x479750),
+    # about the 14 compartments it names (Name1 .. Name14, 0x4797ff); a generated list never ended
+    'sh3!CPageRecognitionManual::LayoutCompartments': ('?LayoutCompartments@CPageRecognitionManual@@QAEXPAVCIniFile@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e50013c: _pk(0x3e510000)}, _list(0x3e510050, [3, 0, 1, 14, 15, 5, 20, 14], 0x3e520000))}),
     'sh3!CPageRecognitionManual::Message': ('?Message@CPageRecognitionManual@@UAEHHII@Z', '', '', {}),
     'sh3!CPageRecognitionManual::ShowClass': ('?ShowClass@CPageRecognitionManual@@QAE_NPAVCPlatform@@@Z', '', '', {'ova': 0x00479eb0}),
     'sh3!CPageReplay::Message': ('?Message@CPageReplay@@UAEHHII@Z', '', '', {}),
@@ -205,7 +247,10 @@ EMU_SPECS = {
     'sh3!CPageSetPlayerName::Message': ('?Message@CPageSetPlayerName@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSetPlayerName::ResetAlpha': ('?ResetAlpha@CPageSetPlayerName@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24)),
     'sh3!CPageSettings::Message': ('?Message@CPageSettings@@UAEHHII@Z', '', '', {}),
-    'sh3!CPageSettings::ResetAlpha': ('?ResetAlpha@CPageSettings@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24)),
+    # the languages of data/cfg/Localization.cfg ([NbLang] Nb, 0x453aaf: the loop 0x453ac0 runs that often): 2 in
+    # the shipped file, 0, 1, 3 at the edges; a generated count never ended
+    'sh3!CPageSettings::ResetAlpha': ('?ResetAlpha@CPageSettings@@UAEXXZ', '', '', dict(NULL_SAFE, cases=24, intrinsics={INI_INT: _ret_from(0x3e7f0000, 0xc)},
+                                                                                     overlays=_per_case(_k(0x3e7f0000, [2, 2, 0, 1, 2, 3])))),
     'sh3!CPageSettingsMenu::Message': ('?Message@CPageSettingsMenu@@UAEHHII@Z', '', '', {}),
     'sh3!CPageSettingsMenu::ResetAlpha': ('?ResetAlpha@CPageSettingsMenu@@UAEXXZ', '', '', {}),
     'sh3!CPageShell::Action': ('?Action@CPageShell@@UAEXM@Z', '', '', {}),
@@ -214,9 +259,13 @@ EMU_SPECS = {
     'sh3!CPageSingleMission::Message': ('?Message@CPageSingleMission@@UAEHHII@Z', '', '', {}),
     'sh3!CPageTorpedo::FormatReloadTime': ('?FormatReloadTime@CPageTorpedo@@QAEXMMHH@Z', '', '', {}),
     'sh3!CPageTorpedo::HitReserve': ('?HitReserve@CPageTorpedo@@QAE_NMM@Z', '', '', {}),
-    'sh3!CPageTorpedo::HitReserveAt': ('?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
+    # the aft torpedo pictures (+0x350, 4 of them: the next member at +0x360), from 0 to the aft positions (the
+    # only caller 0x40eb4d passes 0 and +0x1dc): 0 .. 4, 5 just past; generated bounds ran ~1e9 slots
+    'sh3!CPageTorpedo::HitReserveAt': ('?HitReserveAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {'arg_values': {2: [0], 3: [2, 0, 1, 4, 2, 5, 3, 1]}}),
     'sh3!CPageTorpedo::HitSlot': ('?HitSlot@CPageTorpedo@@QAEHMMHH_N@Z', '', '', {}),
-    'sh3!CPageTorpedo::HitSlotAt': ('?HitSlotAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
+    # the fore torpedo pictures (+0x2f4, 23 of them up to +0x350), the tubes from 17 to 17 + the fore tubes (the
+    # only caller 0x40f8ce): 17 .. 23, 24 just past; generated bounds ran ~1e9 slots
+    'sh3!CPageTorpedo::HitSlotAt': ('?HitSlotAt@CPageTorpedo@@QAEHMMHH@Z', '', '', {'arg_values': {2: [17], 3: [21, 17, 23, 18, 22, 19, 24, 20]}}),
     'sh3!CPageTorpedo::HitTube': ('?HitTube@CPageTorpedo@@QAE_NMM@Z', '', '', {}),
     'sh3!CPageTorpedo::HomeHitReserve': ('?HomeHitReserve@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
     'sh3!CPageTorpedo::HomeHitSlot': ('?HomeHitSlot@CPageTorpedo@@QAEHMMHH@Z', '', '', {}),
@@ -237,9 +286,22 @@ EMU_SPECS = {
     'sh3!CPageUboat::FillTorpedoStock': ('?FillTorpedoStock@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, regs={'ecx': 0x3e500000}, overlays={0x3e50064c: b'\0\0\0\0', 0x3e7f0000: b'%d\0'}, ret_of=MENU_STR['ret_of'], new_data=[(1, 12)])),
     'sh3!CPageUboat::InstallEquip': ('?InstallEquip@CPageUboat@@QAEXXZ', '', '', dict(UBOAT, intrinsics={'?MatchTypeName@CPageUboat@@QAEXPAH@Z': MATCH_TYPE_1})),
     'sh3!CPageUboat::InstallGun': ('?InstallGun@CPageUboat@@QAEXXZ', '', '', {}),
-    'sh3!CPageUboat::LoadTorpedo': ('?LoadTorpedo@CPageUboat@@QAEXXZ', '', '', {}),
+    # the page's loadout list (+0x648 count, +0x64c the first node, next +4; walked by Get 0x471420 for each entry
+    # in the loop 0x45b560): 0 .. 14 entries, one per torpedo type (types -1 .. 13: GA-07's clamp of the slot
+    # types), 15 past; a generated count never ended.  The list box (+0x62c) selects an entry (+0x110: -1 none),
+    # the torpedo page (+0x634) a slot (+0x704: 1) of group 0 .. 2 (+0x708: external, fore, aft; 0x45b31d)
+    'sh3!CPageUboat::LoadTorpedo': ('?LoadTorpedo@CPageUboat@@QAEXXZ', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e50062c: _pk(0x3e530000), 0x3e500634: _pk(0x3e540000), 0x3e540704: _pk(1)},
+                              _k(0x3e530110, [1, -1, 0, 13, 4, 14, 1, 7]), _k(0x3e540708, [0, 1, 2, 1, 2, 0, 1, 2]),
+                              _k(0x3e500648, [3, 0, 1, 14, 5, 15, 2, 8]), _list(0x3e50064c, [3, 0, 1, 14, 5, 15, 2, 8], 0x3e520000))}),
     'sh3!CPageUboat::Message': ('?Message@CPageUboat@@UAEHHII@Z', '', '', {}),
-    'sh3!CPageUboat::PickBoatName': ('?PickBoatName@CPageUboat@@QAEXXZ', '', '', {}),
+    # the class roster FindClassRosterByName gives (a stub: given as 0x3e580000) with its boats (+0x2c / +0x30, the
+    # loop 0x45c8a6): the shipped data/Roster/German/Submarine/*.cfg have 7 (IIA) .. 570 (VIIC) [Unit n]; 0, 1, 571
+    # at the edges; a generated count never ended
+    'sh3!CPageUboat::PickBoatName': ('?PickBoatName@CPageUboat@@QAEXXZ', '', '', {
+        'ret_of': {'imp:simdata.dll!?FindClassRosterByName@CCountry@@QAEPAVCClassRoster@@PAD@Z': 0x3e580000},
+        'overlays': _per_case(_k(0x3e580030, [7, 0, 1, 570, 119, 571, 25, 88]))}),
     'sh3!CPageUboat::ShowBoatType': ('?ShowBoatType@CPageUboat@@QAEXHHH@Z', '', '', dict(UBOAT, **MENU_STR)),
     'sh3!CPageUboat::ShowGun': ('?ShowGun@CPageUboat@@QAEXH@Z', '', '', UBOAT),
     'sh3!CPageUboat::ShowTorpedo': ('?ShowTorpedo@CPageUboat@@QAEXH@Z', '', '', UBOAT),
@@ -264,15 +326,34 @@ EMU_SPECS = {
     'sh3!CPeriscopeView::UpdateTicks': ('?UpdateTicks@CPeriscopeView@@QAEXPAXM@Z', '', '', {}),
     'sh3!CPeriscopeView::UpdateViewport': ('?UpdateViewport@CPeriscopeView@@QAEXPAX@Z', '', '', {}),
     'sh3!CRadarStation::DetectContact': ('?DetectContact@CRadarStation@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z', '', '', {'ova': 0x004c07a0}),
-    'sh3!CRadioMessageList::Update': ('?Update@CRadioMessageList@@QAEXHHJJ@Z', '', '', {}),
-    'sh3!CRadioReports::AddContact': ('?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z', '', '', {}),
+    # the scheduled messages (+0x1c / +0x20, the loop 0x4c8e43 .. 0x4c8f93): the shipped campaign's messages_en.txt
+    # has 59; 0, 1, 60 at the edges; a generated count never ended
+    'sh3!CRadioMessageList::Update': ('?Update@CRadioMessageList@@QAEXHHJJ@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e500020, [5, 0, 1, 59, 60, 10, 30, 2]))}),
+    # g_pGame -> m_sim (+0xd8) whose string function (+0x948, a cdecl pointer: each call cleaned up by the caller's
+    # later add esp, which the call-site rule took for the callee's pop, so the stack went astray in 2 cases) is a
+    # fixed stub popping nothing, giving the text "Contact"; GetDateTimeFromSystemTime fills its out parameters
+    # (date 19410615, time 1230: a stub leaves them as the stack's leftovers, which differ by frame)
+    'sh3!CRadioReports::AddContact': ('?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z', '', '', {
+        'sets': [GAME_SET], 'pops': {0x3e7d0200: 0}, 'ret_of': {'indirect:0x3e7d0200': 0x3e7f0000},
+        'intrinsics': {'imp:simdata.dll!?GetDateTimeFromSystemTime@@YAXPAU_SYSTEMTIME@@PAJ1@Z': DATE_TIME_OUT},
+        'overlays': {0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d0948: _pk(0x3e7d0200), 0x3e7f0000: b'Contact\0'}}),
     'sh3!CRadioReports::FormatContactReport': ('?FormatContactReport@CRadioReports@@QAEPADPAD0PAH11_N2@Z', '', '', {'new_reads': ['?g_pOwnContact@@3PAUsUnitContact@@A', '?g_pSubWeapon@@3PAUCSubTargeting@@A']}),
     'sh3!CSceneLoader::Answer': ('?Answer@CSceneLoader@@UAEHHHH@Z', '', '', {}),
-    'sh3!CSeaFoam::Update': ('?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z', '', '', {'ova': 0x00505240}),
+    # the foam grid is a fixed 64 x 64 (0x5052c9 / 0x505315, 0x30c a row): a full update runs ~440 k instructions,
+    # past the default limit (3 of 8 cases timed out): the limit 600 k
+    'sh3!CSeaFoam::Update': ('?Update@CSeaFoam@@QAEXPAUsGeometry@@M_NM@Z', '', '', {'ova': 0x00505240, 'insns': 600000}),
     'sh3!CSeaWaves::Gauss': ('?Gauss@CSeaWaves@@QAEMXZ', '', '', {}),
     'sh3!CSeaWaves::Init': ('?Init@CSeaWaves@@UAEXXZ', '', '', {'insns': 3000000, 'cases': 3, 'statics': SEA_STATICS}),
     'sh3!CSeaWaves::Update': ('?Update@CSeaWaves@@QAEXM@Z', 'f:0:1', '', {'insns': 3000000, 'cases': 3, 'statics': SEA_STATICS, 'regs': {'ecx': 0x3e500000}, 'overlays': {0x3e500004: struct.pack('<ff', 3.0, 20.0), 0x3e500098: struct.pack('<f', 1.0)}}),
-    'sh3!CSensorsCtl::UpdateOmniscient': ('?UpdateOmniscient@CSensorsCtl@@QAEXXZ', '', '', {'seed': 2}),
+    # the units the scene's object (+0x254) gives (its virtual +0x50, a fake slot returning the first of a list,
+    # next +4, walked by the loop 0x519880 .. 0x5199f9): 0 .. 300, about a mission's units (UpdateAirStrikes'
+    # lists start at 256, 0x4bf57c); a generated list never ended
+    'sh3!CSensorsCtl::UpdateOmniscient': ('?UpdateOmniscient@CSensorsCtl@@QAEXXZ', '', '', {
+        'seed': 2, 'regs': {'ecx': 0x3e500000},
+        'intrinsics': {'indirect:0x3e7d0140': _ret_from(0x3e7f0000, 0)},
+        'overlays': _per_case({0x3e500254: _pk(0x3e510000), 0x3e510000: _pk(0x3e7e0000), 0x3e7e0050: _pk(0x3e7d0140)},
+                              _list(0x3e7f0000, [5, 0, 1, 60, 150, 300, 20, 2], 0x3e540000))}),
     'sh3!CSonarStation::FindSensors': ('?FindSensors@CSonarStation@@QAEXXZ', '', '', {'ova': 0x4bc090, 'follow': [(0x4bbd90, None)]}),
     'sh3!CSonarStation::SetActive': ('?SetActive@CSonarStation@@QAEX_N@Z', '', '', {'ova': 0x004bbd90}),
     'sh3!CSpeedTask::Execute': ('?Execute@CSpeedTask@@QAEXM_N@Z', '', '', {}),
@@ -286,21 +367,57 @@ EMU_SPECS = {
     'sh3!CTDC::Solve': ('?Solve@CTDC@@QAE_N_N@Z', '', '', {}),
     'sh3!CTerrain::IsFlat': ('?IsFlat@CTerrain@@QAE_NHHHM@Z', '', '', {}),
     'sh3!CTerrain::Update': ('?Update@CTerrain@@QAEXM@Z', 'f:0:7200', '', {'regs': {'ecx': 0x3e500000}, 'overlays': {0x3e500004: _pk(49), 0x3e500068: _pk(8640) + _pk(4320)}, 'insns': 1000000}),
-    'sh3!CTerrainMap::ReadRaw': ('?ReadRaw@CTerrainMap@@QAE_NPADHHHHHHHPAH1@Z', '', '', {}),
+    # the maps of Data/Terrain/TerMaps.cfg (Map1 4320 x 2160 at 10000 m a pixel, Map2 21600 x 10800 at 2000: +4,
+    # +8, +0x1c) read into the only buffer, 1024 x 1024 (CTerrainMaps 0x509002), at their zoom levels (40000 ..
+    # 500); the region (left, top, right, bottom: 1 / 120000 degree, 0x5060d4 / 0x50611a) at most 64 pixels
+    # across, at the map's west and north edges, and empty.  A real view (CTerrainMaps::Update 0x506700: the view
+    # size SetViewSize 0x4aff4f gives, hundreds of pixels square, up to the buffer's 1 MB) passes the emulator's
+    # 256 KB write limit: that class is left out (the status row says so).  Generated sizes ran ~1e9 samples
+    'sh3!CTerrainMap::ReadRaw': ('?ReadRaw@CTerrainMap@@QAE_NPADHHHHHHHPAH1@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'insns': 400000,
+        'arg_values': {1: [1024], 2: [1024],
+                       3: [-320000, -320000, -64000, -21700000, 100000, -20000, -320000, -320000],
+                       4: [320000, 320000, 64000, 320000, 320000, 20000, 10900000, 320000],
+                       5: [320000, 320000, 64000, -21300000, 100000, 20000, 320000, 320000],
+                       6: [-320000, -320000, -64000, -320000, -320000, -20000, 10500000, -320000],
+                       7: [40000, 10000, 4000, 40000, 40000, 500, 20000, 20000]},
+        'overlays': _per_case(_k(0x3e500004, [4320, 4320, 21600, 4320, 4320, 21600, 4320, 4320]),
+                              _k(0x3e500008, [2160, 2160, 10800, 2160, 2160, 10800, 2160, 2160]),
+                              _k(0x3e50001c, [10000, 10000, 2000, 10000, 10000, 2000, 10000, 10000]))}),
     'sh3!CTerrainPal::Update': ('?Update@CTerrainPal@@QAEXMMMMMM@Z', '', '', {}),
     'sh3!CTerrainSector::AddForestObjects': ('?AddForestObjects@CTerrainSector@@QAEXXZ', '', '', {}),
     'sh3!CTerrainSector::CTerrainSector': ('??0CTerrainSector@@QAE@PAVCTerrain@@@Z', '', '', {'insns': 1500000, 'cases': 3}),
     'sh3!CTerrainSector::PlaceLocations': ('?PlaceLocations@CTerrainSector@@QAEXXZ', '', '', {}),
     'sh3!CTerrainSector::Render': ('?Render@CTerrainSector@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {}),
-    'sh3!CTerrainSector::UpdateHeights': ('?UpdateHeights@CTerrainSector@@QAEXH@Z', '', '', {}),
-    'sh3!CTerrainSector::UpdateNormals': ('?UpdateNormals@CTerrainSector@@QAEXH@Z', '', '', {}),
-    'sh3!CTerrainTiles::AddPolarIce': ('?AddPolarIce@CTerrainTiles@@QAEXPAUCTerrainTile@@@Z', '', '', {}),
+    # the grid size: the only caller (0x50a95c / 0x50a965) passes 25 (26 x 26 vertices); 0, 1, 3 (the short
+    # path below 4 a row), 24 and 26 at the edges; a generated size ran ~1e18 vertices
+    'sh3!CTerrainSector::UpdateHeights': ('?UpdateHeights@CTerrainSector@@QAEXH@Z', '', '', {'arg_values': {0: [25, 0, 3, 25, 24, 26, 1, 25]}}),
+    # the grid size: the only caller (0x50a95c / 0x50a965) passes 25 (26 x 26 vertices); 0, 1, 3 (the short
+    # path below 4 a row), 24 and 26 at the edges; a generated size ran ~1e18 vertices
+    # (26 x 26 normals run ~120 k instructions: the limit 300 k)
+    'sh3!CTerrainSector::UpdateNormals': ('?UpdateNormals@CTerrainSector@@QAEXH@Z', '', '', {'arg_values': {0: [25, 0, 3, 25, 24, 26, 1, 25]}, 'insns': 300000}),
+    # tiles of 601 x 601 samples (+0x10 / +0x14: the constructor's 0x259, 0x50743c) at 85 N (a band 3 .. 50 deep
+    # in each column, 0x5075de) and south of it (nothing done): the tile's latitude (+0x10) 85, 84, 0, -90.  North
+    # of 85 the whole tile is rewritten (601 x 601 bytes, ~9 M instructions: past the emulator's 256 KB write
+    # limit), so that class is left out (the status row says so).  Generated sizes and latitudes ran ~1e9 samples.
+    # A band runs up to ~500 k instructions: the limit 800 k
+    'sh3!CTerrainTiles::AddPolarIce': ('?AddPolarIce@CTerrainTiles@@QAEXPAUCTerrainTile@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'insns': 800000,
+        'arg_values': {0: [0x3e510000]},
+        'overlays': _per_case({0x3e500010: _pk(601) + _pk(601)}, _k(0x3e510010, [85, 84, 0, 85, -90, 85, 84, 85]))}),
     'sh3!CTerrainTiles::GetHeight': ('?GetHeight@CTerrainTiles@@UAEMNN@Z', '', '', {}),
     'sh3!CTerrainTypes::GetType': ('?GetType@CTerrainTypes@@QAEEHH@Z', '', '', {}),
     'sh3!CTextCursor::ParseTag': ('?ParseTag@CTextCursor@@QAEHXZ', '', '', {}),
     'sh3!CThickLine::Continue': ('?Continue@CThickLine@@QAEPAPAUsPoint@@MMM@Z', '', '', {}),
-    'sh3!CThickLine::DrawArc': ('?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z', '', '', {}),
-    'sh3!CThickLine::DrawCircle': ('?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z', '', '', {}),
+    # the angle step: the only callers (DrawArc 0x4a7c84, DrawCircle 0x4a8049) pass 0.0872665 (5 degrees); 10
+    # and 2.5 degrees about it, the arc's ends -pi .. pi (atan2's, 0x4a7c99) and one reversed.  A step of 0 loops
+    # for ever in 1.4b (not a caller's), left out; generated steps (~1e-20) never ended
+    'sh3!CThickLine::DrawArc': ('?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z', '', '', {'arg_values': {
+        4: ['f:-1.5', 'f:0', 'f:-3.14159', 'f:2', 'f:0.5', 'f:-0.3', 'f:-3.14159', 'f:1'],
+        5: ['f:1.5', 'f:3.14159', 'f:3.14159', 'f:-2', 'f:0.5', 'f:0.4', 'f:0', 'f:2.5'],
+        6: ['f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665']}}),
+    'sh3!CThickLine::DrawCircle': ('?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z', '', '', {'arg_values': {
+        4: ['f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665', 'f:1', 'f:0.0872665', 'f:3']}}),
     'sh3!CThickLine::Init': ('?Init@CThickLine@@QAEXMMMMMM@Z', '', '', {}),
     'sh3!CThickLine::Segment': ('?Segment@CThickLine@@QAEPAPAUsPoint@@MMMMMM@Z', '', '', {}),
     'sh3!CTimer::CTimer': ('??0CTimer@@QAE@XZ', '', '', {}),
@@ -332,7 +449,13 @@ EMU_SPECS = {
     'sh3!DialExp': ('?DialExp@@YAMMM@Z', '', '', {}),
     'sh3!DialLog': ('?DialLog@@YAMMM@Z', '', '', {}),
     'sh3!DoFrame': ('?DoFrame@@YA_NXZ', '', '', {'ret_of': {'imp:user32.dll!PeekMessageA': 0}, 'follow': [(None, '?StabInputFrameStart@@YAXXZ')], 'new_writes': [r'\?s_frame@\?A0x[0-9a-f]+@@3IA$']}),
-    'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {}),
+    # the angle step: the only caller (0x4ac223) passes 0.0872665 (5 degrees) with a radius of 10 and the arc's
+    # ends about -pi .. pi; 10 and 2.5 degrees about it, one arc reversed.  A step of 0 loops for ever in 1.4b
+    # (not a caller's), left out; generated steps never ended
+    'sh3!DrawArcLine': ('?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z', '', '', {'arg_values': {
+        3: ['f:10'], 4: ['f:-1.5', 'f:0', 'f:-3.14159', 'f:2', 'f:0.5', 'f:-0.3', 'f:-3.14159', 'f:1'],
+        5: ['f:1.5', 'f:3.14159', 'f:3.14159', 'f:-2', 'f:0.5', 'f:0.4', 'f:0', 'f:2.5'],
+        7: ['f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665']}}),
     'sh3!DrawArrow': ('?DrawArrow@@YAXPAUsCamera@@MMMMIM@Z', '', '', {}),
     'sh3!DrawBitmapCentered': ('?DrawBitmapCentered@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapNineSlice': ('?DrawBitmapNineSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
@@ -340,8 +463,14 @@ EMU_SPECS = {
     'sh3!DrawBitmapRotated': ('?DrawBitmapRotated@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapStretched': ('?DrawBitmapStretched@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
     'sh3!DrawBitmapThreeSlice': ('?DrawBitmapThreeSlice@@YAXPAUsCamera@@PAUsMaterial@@MMMMMMMMPAM@Z', '', '', {}),
-    'sh3!DrawCircle': ('?DrawCircle@@YAXPAUsCamera@@MMMIM@Z', '', '', {}),
-    'sh3!DrawClock': ('?DrawClock@@YAXPAUsCamera@@HMMII@Z', '', '', {}),
+    # the angle step: the only caller (0x4abde3) passes 0.0872665 (5 degrees); 10 and 2.5 degrees, 1 and 3
+    # radians about it.  A step of 0 loops for ever in 1.4b (not a caller's), left out; generated steps never ended
+    'sh3!DrawCircle': ('?DrawCircle@@YAXPAUsCamera@@MMMIM@Z', '', '', {'arg_values': {
+        5: ['f:0.0872665', 'f:0.0872665', 'f:0.174533', 'f:0.0436332', 'f:0.0872665', 'f:1', 'f:0.0872665', 'f:3']}}),
+    # menu string 0x7fe, copied into a 32-byte stack buffer (0x4489a7), is "N/A" in data/Menu/en_menu.txt (2046=):
+    # a generated text overran the buffer and the return address (2 cases ran into generated code)
+    'sh3!DrawClock': ('?DrawClock@@YAXPAUsCamera@@HMMII@Z', '', '', {'ret_of': {'?GetString@CMenuStrings@@UAEPADH@Z': 0x3e7f0000},
+                                                                     'overlays': {0x3e7f0000: b'N/A\0'}}),
     'sh3!DrawCross': ('?DrawCross@@YAXPAUsCamera@@MMMMI@Z', '', '', {}),
     'sh3!DrawCrossMark': ('?DrawCrossMark@@YAXPAUsCamera@@MMMI_N@Z', '', '', {}),
     'sh3!DrawDial': ('?DrawDial@@YAXPAUsCamera@@PAVMenuItem@@MMM@Z', '', '', {}),
@@ -356,7 +485,13 @@ EMU_SPECS = {
     'sh3!DrawMenuBitmap': ('?DrawMenuBitmap@@YAXPAUsCamera@@PAUsMaterial@@IMMMMMMMMMMPAMM@Z', '', '', {}),
     'sh3!DrawPlayerName': ('?DrawPlayerName@@YAXPAUsCamera@@PAUsController@@PAVCUnit@@IM@Z', '', '', {'ova': 0x44c860, 'intrinsics': {'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z': PROJECT_200_150}}),
     'sh3!DrawRotatedSprite': ('?DrawRotatedSprite@@YAXPAUsCamera@@PAUsMaterial@@MMMMPAUQuat@@@Z', '', '', {}),
-    'sh3!DrawSquareLabel': ('?DrawSquareLabel@@YAXPADMM@Z', '', '', {'cp': [0x333333aa]}),
+    # the label: the grid's callers format "%d%d" (0x528b70, DrawSubLabels9 0x49bb99) into it, two digits; the
+    # function copies it behind a 2-character prefix into a 32-byte stack buffer (0x4976c0 .. 0x49773a), so 29
+    # characters is the edge; longer texts overrun 1.4b's stack (a generated text did: the return address was
+    # overwritten), left out
+    'sh3!DrawSquareLabel': ('?DrawSquareLabel@@YAXPADMM@Z', '', '', {'cp': [0x333333aa], 'arg_values': {0: [0x3e7f0000]},
+        'overlays': _per_case(_k(0x3e7f0000, [b'11\0', b'99\0', b'5\0', b'\0', b'1' * 29 + b'\0', b'36\0', b'1234567\0', b'47\0'],
+                                 pack=lambda b: b))}),
     'sh3!DrawValue': ('?DrawValue@@YAXPAUsCamera@@MMMIIPADH@Z', '', '', {}),
     'sh3!Ease': ('?Ease@@YAMM@Z', 'f:0:1', '', {}),
     'sh3!EditLocations': ('?EditLocations@@YA_NPAUsCamera@@PAVCTerrainSector@@@Z', '', '', {}),
@@ -1160,6 +1295,12 @@ def differential(pair, fid, spec, ncases, seed):
     # between the two images)
     seed = opts.get('seed', seed)
     cases = t7emu.random_cases(opts.get('cases', ncases), seed, args, ecx, opts.get('overlays'), opts.get('regs'))
+    # 'arg_values': {argument index: [one value per case, cycled]} a value argument from the original's callers or
+    # clamps (an int; a float as 'f:X'), so that a loop it bounds ends as in the game
+    for ai, vals in opts.get('arg_values', {}).items():
+        for i, (_, a, _) in enumerate(cases):
+            v = vals[i % len(vals)]
+            a[ai] = struct.unpack('<I', struct.pack('<f', float(v[2:])))[0] if isinstance(v, str) else v & 0xffffffff
     ret = opts.get('ret', emucheck.name_info(sym)[0])
     emucheck.STAB_OFF = True
     emucheck.NEW_ONLY_RANGES[:] = pair.new_only
