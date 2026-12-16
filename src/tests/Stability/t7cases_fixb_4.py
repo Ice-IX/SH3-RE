@@ -2667,3 +2667,45 @@ bcase('CMsgList::Save', 'sh3exe', 0x004dbae0, '?Save@CMsgList@@UAEXPBDH@Z', 'voi
       lambda pair: (_ms_setup(pair), [_msave(), _msave(1), _msave(0)])[1], _cleanup(_ms_on, [MS_GA]),
       'every queued crew report is saved (in order, sections numbered 0, 1, 2...)',
       partial='Save with every report active; a report that times out during the save not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerNew::Message (FixNewCareerCancel, A3-G1-03)
+CN_GLOBALS = [(0x005f5fa8, '?g_playerExperience@@3MA'), (0x005f5fa4, '?g_PlayerRank@@3HA'), CAREER_DATE[5],
+              BM_GLOBALS[0]]
+
+
+def _cnew(patrols=2, answer=1):
+    """CPageCareerNew::Message(0xaaaa0004, "New career" 0x3000001, 0) on obj(0): the current career (g_pGame ->
+    m_gameInfo obj(0x30)) with `patrols` patrols (m_curPatrol +0x1d9b00), 7 days in base; the player's experience
+    55, rank 3, g_daysAtBase 2; the confirmation (g_pExitPrompt_r3 obj(9)) answers `answer` (1: No)."""
+    gi = obj(0x30)
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9b00: P(patrols), gi + 0x1d9904: P(7)}
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x3000001, 0] + [0] * 9, ov, {BM_ASK: answer}, [
+        G_PGAME + (P(obj(0x20)),), CN_GLOBALS[0] + (P(f32_(55.0)),), CN_GLOBALS[1] + (P(3),), CN_GLOBALS[2] + (P(2),),
+        CN_GLOBALS[3] + (P(obj(9)),)]
+
+
+def _cn_setup(pair):
+    name_globals(pair, CN_GLOBALS)
+    name_func(pair, 0x0043dd70, BM_ASK)
+
+
+def _cn_on(pair, f):
+    _cn_setup(pair)
+    xp, rank = ours(pair, CN_GLOBALS[0][1])[0], ours(pair, CN_GLOBALS[1][1])[0]
+    out = []
+    for kw, want, what in (({}, (None, None), '"New career", then "No": experience and rank untouched (1.4b zeroed the '
+                             'experience and set rank 10 before asking)'),
+                            ({'answer': 0}, (0, 10), '"Yes": experience 0, rank 10, as 1.4b'),
+                            ({'patrols': 0}, (0, 10), 'no patrol yet (no question): reset, as 1.4b')):
+        ro, r = run2(pair, f, _cnew(**kw), ('FixNewCareerCancel',))
+        got = (wint(r, xp), wint(r, rank))
+        out.append(('%s (experience, rank %s; 1.4b %s)' % (what, got, (wint(ro, CN_GLOBALS[0][0]), wint(ro, CN_GLOBALS[1][0]))),
+                    returned(r) and got == want))
+    return out
+
+
+bcase('CPageCareerNew::Message', 'sh3exe', 0x00450920, '?Message@CPageCareerNew@@UAEHHII@Z', 'int', 'FixNewCareerCancel',
+      'A3-G1-03', lambda pair: (_cn_setup(pair), [_cnew(), _cnew(answer=0), _cnew(0)])[1], _cn_on,
+      'a "New career" cancelled at the confirmation leaves the career\'s experience, rank and emblem as they were',
+      partial='CPageCareerNew::Message; LoadCareer\'s mode-1 experience restore (part b) not run')
