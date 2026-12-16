@@ -2828,3 +2828,96 @@ bcase('CPagePatrolHist::ShowPatrol (FixPatrolReportRank)', 'sh3exe', 0x00462500,
       'void', 'FixPatrolReportRank', 'A3-G1-05',
       lambda pair: (_ph_setup(pair), [_phrank(), _phrank(3), _phrank(12, 0)])[1], _cleanup(_ph_on, CH_KEYS),
       'a patrol report shows the rank that patrol\'s promotion gave, not the rank the player has now')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerMain::Message (FixStartYearBoatType, A3-G1-04)
+CM_CALLS = [(0x0044ed30, '?UpdateSubType@CPageCareerMain@@QAEXXZ'), (0x0044ee70, '?HideDuplicateFlotillas@CPageCareerMain@@QAEXXZ'),
+            (0x0044f700, '?UpdateFlotillas@CPageCareerMain@@QAEX_N@Z'), (0x0044fce0, '?UpdateBase@CPageCareerMain@@QAEXXZ')]
+
+
+def _cmyear(year=3):
+    """CPageCareerMain::Message(0xaaaa000e, year list 0x64000009, year) on obj(0): the flotilla list m_list234
+    (+0x234) obj(1) with a fake vtable (Clear); the career via g_pGame obj(0x20) -> obj(0x21) -> obj(0x30)."""
+    ov = {obj(0) + 0x234: P(obj(1)), obj(1): P(obj(5)), obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30))}
+    ov.update(fake_vtable(obj(5), 0x40))
+    return regs(ecx=obj(0)), [0xaaaa000e, 0x64000009, year] + [0] * 9, ov, {}, [G_PGAME + (P(obj(0x20)),)]
+
+
+def _cm_setup(pair):
+    for va, sym in CM_CALLS:
+        name_func(pair, va, sym)
+
+
+def _cm_calls(r):
+    return [n.split('@')[0][1:] for c in r['calls'] for n in c['callee'] if n in [s for _, s in CM_CALLS]]
+
+
+def _cm_on(pair, f):
+    _cm_setup(pair)
+    ro, r = run2(pair, f, _cmyear(), ('FixStartYearBoatType',))
+    want = ['UpdateFlotillas', 'UpdateBase', 'UpdateSubType', 'HideDuplicateFlotillas']
+    return [('another start year: the boat type is taken after the new year\'s flotilla list is built (%s; 1.4b %s: '
+             'from the previous year\'s list)' % (_cm_calls(r), _cm_calls(ro)), returned(r) and _cm_calls(r) == want)]
+
+
+bcase('CPageCareerMain::Message (start year)', 'sh3exe', 0x0044fe50, '?Message@CPageCareerMain@@UAEHHII@Z', 'int',
+      'FixStartYearBoatType', 'A3-G1-04', lambda pair: (_cm_setup(pair), [_cmyear(), _cmyear(0)])[1], _cm_on,
+      'the boat type of a new career follows the chosen year\'s flotilla list',
+      partial='the page\'s calls; UpdateSubType / UpdateFlotillas / UpdateBase stubs')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageCareerMain::Message (FixCareerStartEntry, SH3A-22)
+CS_CALLS = CM_CALLS + [(0x004e2350, '?DeleteCareerFiles@CGameInfo@@QAEX_N@Z'), (0x004e24a0, '?DeleteCareersCfg@CGameInfo@@QAEXXZ'),
+                       (0x004e24e0, '?RemovePlayerFolder@CGameInfo@@QAEXXZ'), (0x00445b60, '?SetCampaignDate@@YAXH@Z'),
+                       (0x004028a0, '?GetGameObject@@YAPAUsRuntimeInstance@@I@Z'), (0x0040ac20, '?UpdateRoom@CPageTorpedo@@QAEXXZ'),
+                       (0x0045f1f0, '?InitBoat@CPageUboat@@QAEXXZ'), (0x0045c7f0, '?PickBoatName@CPageUboat@@QAEXXZ'),
+                       (0x00440b20, '?GetYearPeriod@@YAHXZ'), (0x004f8af0, '?SetCrewConfig@CGameInfo@@QAEXH@Z'),
+                       (0x00440900, '?PrepareCareerStart@@YAXXZ'), (0x004f8d70, '?NewCareerSlot@CGameInfo@@QAEXPAH@Z'),
+                       (0x004e2590, '?ApplyAcademyBonus@CGameInfo@@QAEXXZ'), (0x00451650, '?SyncDate@CPageCareerMenu@@QAEXXZ'),
+                       (0x004ceb80, '?Open@MenuPage@@QAEXIM@Z')]
+CS_GLOBALS = CAREER_DATE[:3] + [RENOWN, (0x005f5f60, '?g_PlayerName@@3PADA'), (0x005fd920, '?g_nbCareer@@3HA'),
+                                (0x005f5fa8, '?g_playerExperience@@3MA')]
+
+
+def _cstart(year_idx=3):
+    """CPageCareerMain::Message(0xaaaa0004, "Start" 0x64000005, 0) on obj(0): player "K", one career (g_nbCareer,
+    m_curCareer +0x1d9ce8 0), experience 55; the chosen year 1939 + year_idx (m_yearIdx +0x1d9e44); flotilla 0x386
+    (m_flotList +0x1fe9dc, m_flotillaIdx 0) with the starting entries 1939-9, 1941-3, 1942-6 (no 1940; m_date
+    +0x149c, m_month +0x14d0, PlayerStartRenown +0x14f8 100/200/300); GetGameObject answers obj(0x50)."""
+    gi, fl = obj(0x30), obj(0x30) + 0x236358
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9ce8: P(0), gi + 0x1d9e44: P(year_idx),
+          gi + 0x1d9e3c: P(0), gi + 0x1fe9dc: P(0x386), fl: bytes(0x1600), obj(0x50): bytes(0x900)}
+    ov[fl + 0xc] = P(3)
+    ov[fl + 0x149c] = P(1939) + P(1941) + P(1942)
+    ov[fl + 0x14d0] = P(9) + P(3) + P(6)
+    ov[fl + 0x14f8] = P(f32_(100.0)) + P(f32_(200.0)) + P(f32_(300.0))
+    return regs(ecx=obj(0)), [0xaaaa0004, 0x64000005, 0] + [0] * 9, ov, {CS_CALLS[8][1]: obj(0x50), CS_CALLS[12][1]: 1}, [
+        G_PGAME + (P(obj(0x20)),), CS_GLOBALS[4] + (b'K\0',), CS_GLOBALS[5] + (P(1),), CS_GLOBALS[6] + (P(f32_(55.0)),)]
+
+
+def _cs_setup(pair):
+    for va, sym in CS_CALLS:
+        name_func(pair, va, sym)
+    name_globals(pair, CS_GLOBALS)
+
+
+def _cs_on(pair, f):
+    _cs_setup(pair)
+    y, m = ours(pair, CS_GLOBALS[0][1])[0], ours(pair, CS_GLOBALS[1][1])[0]
+    rn = ours(pair, RENOWN[1])[0]
+    out = []
+    for yi, want, what in ((3, (1942, 6, 300.0), 'start in 1942 with a flotilla whose entries skip 1940: the 1942 entry '
+                            '(June 1942, renown 300)'),
+                           (2, (1941, 3, 200.0), 'start in 1941: the 1941 entry'),
+                           (0, (1939, 9, 100.0), 'start in 1939: the first entry, as 1.4b')):
+        ro, r = run2(pair, f, _cstart(yi), ('FixCareerStartEntry',))
+        got = (wint(r, y), wint(r, m), wfloat(r, rn))
+        old = (wint(ro, CS_GLOBALS[0][0]), wint(ro, CS_GLOBALS[1][0]), wfloat(ro, RENOWN[0]))
+        out.append(('%s (date, renown %s; 1.4b %s)' % (what, got, old), returned(r) and got == want))
+    return out
+
+
+bcase('CPageCareerMain::Message (start)', 'sh3exe', 0x0044fe50, '?Message@CPageCareerMain@@UAEHHII@Z', 'int',
+      'FixCareerStartEntry', 'SH3A-22', lambda pair: (_cs_setup(pair), [_cstart(3), _cstart(2), _cstart(0)])[1], _cs_on,
+      'a new career starts from the flotilla\'s entry for the chosen year (date and starting renown)',
+      partial='the page\'s "Start"; the career set-up calls stubs')
