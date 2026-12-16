@@ -49,15 +49,17 @@ OUT = os.path.join(HERE, 'build', 'fn_sh3b')
 VANILLA_EXE = os.path.join(toolpaths.VANILLA, 'sh3.exe.vanilla')
 
 
-GUARD_US = 3000000
-WALL_HITS = [0]          # runs stopped by the guard (not by --max-insns): such a case is not compared
+GUARD_US = 120000000
+WALL_HITS = [0]          # runs stopped by the guard (not by --max-insns): such a case fails
 
 
 def _guard_emu_start():
     """A wall-clock guard on each emulation (GUARD_US): a `rep stos` / `rep movs` with a generated count of ~1e9 is one
     instruction for emucheck's --max-insns, and maps and writes gigabytes; a loop over generated memory maps a page
-    per step.  Where the guard stops a run, the time decided the outcome, not the code: the case is not compared
-    (counted as `stopped`); the deterministic limit is --max-insns."""
+    per step.  Outcomes are decided by deterministic limits only: instructions (--max-insns), memory accesses
+    (emucheck.MAX_ACCESSES: a long `rep` string instruction) and pages of generated memory (MAX_PAGES).  The guard is
+    a safety net (120 s, more for a spec with a larger budget), far above them.  A case it stops is run once more
+    (a paused machine); stopped again, it counts as a failure ('guard fired')."""
     import unicorn
     orig = unicorn.Uc.emu_start
     if getattr(orig, '_fn_sh3b', False):
@@ -1143,7 +1145,10 @@ def differential(pair, fid, spec, ncases, seed):
     pair.opts['max_insns'] = opts.get('insns', 50000)
     global GUARD_US
     guard = GUARD_US
-    GUARD_US = max(guard, opts.get('insns', 0) * 40)      # (about 25 k instructions a second under the hooks)
+    GUARD_US = max(guard, opts.get('insns', 0) * 400)     # (about 25 k instructions a second under the hooks: 10 x)
+    emucheck.MAX_ACCESSES = max(1 << 21, opts.get('insns', 0) * 8)
+    emucheck.MAX_PAGES = 1 << 11                            # (8 MB of generated memory: a loop walking generated
+                                                            # pointers maps a page per step, ~5 ms each)
     pair.opts['pops'] = dict(opts.get('pops', {}))
     pair.follow([(o, s) for o, s in opts.get('follow', ()) if s is not None])
     for o, s in opts.get('follow', ()):
@@ -1159,7 +1164,7 @@ def differential(pair, fid, spec, ncases, seed):
     emucheck.STAB_OFF = True
     emucheck.NEW_ONLY_RANGES[:] = pair.new_only
     sv = set(pair.enabled_vars).union(*pair.switch_vars.values()) if pair.switch_vars else set(pair.enabled_vars)
-    res = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'stopped': 0}
+    res = {'equal': 0, 'different': 0, 'fault': 0, 'timeout': 0, 'guard': 0}
     examples = []
     # 'reach': our functions (followed, the code under test inside a caller's differential) that must run in at
     # least one case (a read by their code), so that the comparison covers them
@@ -1231,8 +1236,12 @@ def differential(pair, fid, spec, ncases, seed):
             finally:
                 pair.opts['max_insns'] = lim
                 GUARD_US = g0
+        if WALL_HITS[0]:                # (once more: the machine paused, or a real runaway)
+            WALL_HITS[0] = 0
+            ra = pair.run_orig(f, regs, a, ov, seed=seed, case=i)
+            rb = pair.run_new(f, regs, a, ovn, seed=seed, case=i)
         if WALL_HITS[0]:
-            res['stopped'] += 1
+            res['guard'] += 1
             continue
         if reach_rng and any(lo <= pc < hi for pc in (rb.get('read_pcs') or {}).values() for lo, hi in reach_rng):
             reached += 1
@@ -1289,6 +1298,7 @@ def differential(pair, fid, spec, ncases, seed):
         else:
             res['equal'] += 1
     GUARD_US = guard
+    emucheck.MAX_ACCESSES = emucheck.MAX_PAGES = None
     pair.base_new = base_new
     pair.orig.image_bytes = base_orig
     emucheck.IMP_DATA.clear()
@@ -1297,11 +1307,13 @@ def differential(pair, fid, spec, ncases, seed):
     emucheck.RET_OF.clear()
     emucheck.RET_OF.update(saved_ret)
     emucheck.NULL_FAULT = saved_null
-    ok = res['different'] == 0 and res['equal'] > 0 and (not reach_rng or reached > 0)
-    text = '%d cases: %d equal, %d both faulted, %d both timed out, %d different' % (
-        len(cases), res['equal'], res['fault'], res['timeout'], res['different'])
-    if res['stopped']:
-        text += ', %d stopped by the guard' % res['stopped']
+    # compared: the cases whose results were compared (equal or different); both faulted / both at the instruction
+    # limit agree in outcome but compare no results.  A spec with no equal case, or a guard stop, fails.
+    ok = res['different'] == 0 and res['guard'] == 0 and res['equal'] > 0 and (not reach_rng or reached > 0)
+    text = '%d cases, %d compared: %d equal, %d different; %d both faulted, %d both timed out' % (
+        len(cases), res['equal'] + res['different'], res['equal'], res['different'], res['fault'], res['timeout'])
+    if res['guard']:
+        text += '; guard fired in %d (a failure)' % res['guard']
     if reach_rng:
         text += ', %s reached in %d' % ('/'.join(opts['reach']), reached)
     if examples:
