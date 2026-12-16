@@ -3782,3 +3782,65 @@ def _sha_trigger(pair, f):
 acase2('CPageShell::Action', 'sh3exe', 0x004119a0, SHA_SYM, 'void', 'SH3B-39', _sha_normal, _sha_trigger,
        'trigger: no gun on mounts 3..5, a gun model not in the gun list',
        pops={obj(7) + 0x800 + 16 * 15: 8, obj(0xb0) + 0x800 + 16 * 2: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::ResetCrewSlots (SH3B-25)
+RCS_SYM = '?ResetCrewSlots@CPageUboat@@QAEXXZ'
+RCS_FIND = '?FindCrewValue@CPageUboat@@QAEXPAH0H@Z'
+RCS_START = '?GetStartInfo@CPageUboat@@QAEXPAH000@Z'
+RCS_CREW = 0x1da0c8         # CGameInfo::m_compCrew[11][15]; [-1][-1] is +0x1da088
+# FindCrewValue(&a, &b, station): the station at the dword obj(31) missing (-1, -1), any other at (1, station & 15)
+RCS_FIND_CODE = (bytes.fromhex('8B44240C') + b'\x3b\x05' + P(obj(31)) + bytes.fromhex(
+    '7416' '8B4C2404' 'C70101000000' '83E00F' '8B4C2408' '8901' 'C20C00'
+    '8B4C2404' 'C701FFFFFFFF' '8B4C2408' 'C701FFFFFFFF' 'C20C00'))
+# GetStartInfo(&campaign, &version, &year, &month): 0, 0, 1940, 1
+RCS_START_CODE = bytes.fromhex('8B442404' 'C70000000000' '8B442408' 'C70000000000' '8B44240C' 'C700') + P(1940) + \
+    bytes.fromhex('8B442410' 'C700') + P(1) + b'\xc2\x10\x00'
+
+
+def _rcs_intr(on):
+    import emucheck
+    for k, code in ((RCS_FIND, RCS_FIND_CODE), (RCS_START, RCS_START_CODE)):
+        if on:
+            emucheck.INTRINSICS[k] = code
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+
+
+def _rcs(missing, upg=1):
+    """the boat page obj(0); room configuration 0 (FindRoomCfg) of g_subAmmoCfg: Year0 1940, every upgrade of the
+    year upg; the career (_game) zero (no compartment slots); FindCrewValue finds every station but `missing`."""
+    cfg = bytearray(0xa5c)
+    cfg[0x84:0x88] = P(1940)
+    cfg[0x8cc:0x8cc + 40] = P(upg) * 10
+    from t7cases_fixb import _game
+    ov, data = _game({0x1cc000: bytes(0x10000)})
+    ov.update({obj(0): bytes(0x100), obj(31): P(missing)})
+    return (regs(ecx=obj(0)), [0] * 12, ov, {'?FindRoomCfg@CPageUboat@@QAEHXZ': 0},
+            data + [(0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', bytes(cfg))])
+
+
+def _rcs_normal(pair):
+    for va, sym in ((0x00458280, '?FindRoomCfg@CPageUboat@@QAEHXZ'), (0x00457f90, RCS_START),
+                    (0x00458570, RCS_FIND), (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A')):
+        name_func(pair, va, sym)
+    _rcs_intr(True)
+    return [_rcs(0x100), _rcs(4), _rcs(0x29, -1), _rcs(6)]
+
+
+def _rcs_trigger(pair, f):
+    out = []
+    try:
+        for st in (0x2b, 3):
+            ro, r = run2(pair, f, _rcs(st))
+            at = obj(0x30) + RCS_CREW - 15 * 4 - 4
+            out.append(('station 0x%x missing (its pair found): nothing written at m_compCrew[-1][-1] (1.4b: %r)'
+                        % (st, written(ro, at, 4)), returned(r) and written(r, at, 4) is None and
+                        written(ro, at, 4) == P(st)))
+    finally:
+        _rcs_intr(False)
+    return out
+
+
+acase2('CPageUboat::ResetCrewSlots', 'sh3exe', 0x004587a0, RCS_SYM, 'void', 'SH3B-25', _rcs_normal, _rcs_trigger,
+       'trigger: the paired station 0x2b / 3 missing')
