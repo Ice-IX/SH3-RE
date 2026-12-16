@@ -1092,3 +1092,94 @@ bcase('WaterReflection::AfterRender', 'sh3controllers', 0x10013380, WR_SYM, 'voi
       lambda pair: (name_globals(pair, [WR_STATE]), [_wr(s, n) for s in (0, 1, 2, 3) for n in (0, 3)])[1], _wr_on,
       'a material whose reflection stage held a ClipPlane texture gets it back after the reflection pass',
       partial='AfterRender with BeforeRender\'s saved stage-2 list given; BeforeRender (which saves it) not run')
+
+
+# --------------------------------------------------------------------------- kernel: PresentFrame (FixDeviceResetRetry, KRN-70)
+def name_by_lockstep(pair, ova, sym, nbytes):
+    """1.4b's statics of ova get our names: the two functions' first nbytes, instruction by instruction (the same
+    code up to its addresses), each absolute address operand (memory or immediate) in our image's data paired with
+    1.4b's (by our symbol containing it, 1.4b's base = its address - the same offset)."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+
+    def ops(side, va):
+        b = side.image_bytes[va - side.lo:va - side.lo + nbytes]
+        out = []
+        for i in md.disasm(b, va):
+            vals = []
+            for op in i.operands:
+                if op.type == capstone.x86.X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0:
+                    vals.append(op.mem.disp & 0xffffffff)
+                elif op.type == capstone.x86.X86_OP_IMM:
+                    vals.append(op.imm & 0xffffffff)
+            out.append((i.mnemonic, vals))
+        return out
+    for (mo, vo), (mn, vn) in zip(ops(pair.orig, ova), ops(pair.new, pair.new.by_name[sym])):
+        if mo != mn or len(vo) != len(vn):
+            break
+        for a, b in zip(vo, vn):
+            if a != b and pair.new.in_image(b) and pair.orig.in_image(a):
+                names, d = pair.new.pe.containing(b)
+                if names and not any(n.startswith('?') and n.endswith('Z') for n in names):     # (data, not code)
+                    name_func(pair, a - d, sorted(names)[0])
+
+
+PF_SYM = '?PresentFrame@@YAIXZ'
+PF_DEV = (0x100775a4, '?pD3DDevice@@3PAUIDirect3DDevice9@@A')
+PF_TCL = obj(20)        # TestCooperativeLevel's answers: count, then the values
+PF_TICK = obj(21)
+GETTICK = 'imp:KERNEL32.dll!GetTickCount'
+DEVLOST, NOTRESET, INTERNAL = 0x88760868, 0x88760869, 0x88760827
+
+
+def _pf(tcl, reset=0, in_scene=0):
+    """PresentFrame: pD3DDevice obj(1), its vtable obj(2) (TestCooperativeLevel slot 3: code at obj(3) answering
+    tcl[0], tcl[1], ... then the last again; Present slot 17 and EndScene slot 42 stubs); ResetDevice answers
+    reset; GetMessageA 1, PeekMessageA 0 (no message); GetTickCount +4 s per call (ours, the fix's retries)."""
+    seq = list(tcl) + [tcl[-1]] * 40
+    code = b'\x8b\x0d' + P(PF_TCL) + b'\x8b\x04\x8d' + P(PF_TCL + 4) + b'\x41\x89\x0d' + P(PF_TCL) + b'\xc2\x04\x00'
+    vt = bytearray(fake_vtable(obj(2), 64)[obj(2)])
+    vt[12:16] = P(obj(3))
+    ov = {obj(1): P(obj(2)), obj(2): bytes(vt), obj(3): code, PF_TCL: P(0) + b''.join(P(v) for v in seq),
+          PF_TICK: P(1000000)}
+    return regs(), [0] * 12, ov, {'?ResetDevice@@YAHXZ': reset, 'imp:USER32.dll!GetMessageA': 1,
+                                  'imp:USER32.dll!PeekMessageA': 0}, [PF_DEV + (P(obj(1)),)]
+
+
+def _pf_setup(pair):
+    import emucheck
+    name_by_lockstep(pair, 0x100115c0, PF_SYM, 0xd0)
+    name_globals(pair, [PF_DEV])
+    name_func(pair, 0x10011350, '?ResetDevice@@YAHXZ')
+    pair.follow_code([(obj(3), obj(3) + 0x40)])
+    emucheck.INTRINSICS[GETTICK] = b'\xa1' + P(PF_TICK) + b'\x05' + P(4000) + b'\xa3' + P(PF_TICK) + b'\xc3'
+    emucheck.SILENT.add(GETTICK)
+
+
+PF_SETS = [([0], 0), ([DEVLOST, DEVLOST, 0], 0), ([NOTRESET], 0), ([NOTRESET], 2), ([INTERNAL], 0),
+           ([DEVLOST, NOTRESET], 2), ([0], 0, 1)]
+
+
+def _pf_on(pair, f):
+    _pf_setup(pair)
+    out = []
+    for inp, want, what in ((([NOTRESET], 0), 3, 'the device cannot be reset (every Reset fails): retried for 10 s, then 3 '
+                              '(the game closes normally; 1.4b returned 0 and ran on with a broken device)'),
+                             (([NOTRESET, NOTRESET, 0], 0), 1, 'the device recovers by itself during the retries: 1'),
+                             (([INTERNAL], 0), 3, 'D3DERR_DRIVERINTERNALERROR: 3 at once'),
+                             (([NOTRESET], 2), 2, 'a successful reset: 2, the refresh, as 1.4b'),
+                             (([DEVLOST, DEVLOST, 0], 0), 1, 'lost, then back: 1, as 1.4b')):
+        ro, r = run2(pair, f, _pf(*inp), ('FixDeviceResetRetry',))
+        out.append(('%s (returns %s; 1.4b %s)' % (what, r.get('ret', r['regs']['eax']) if r.get('outcome') == 'return' else r['outcome'],
+                                                  ro['regs']['eax'] if ro.get('outcome') == 'return' else ro['outcome']),
+                    returned(r) and r['regs']['eax'] == want))
+    return out
+
+
+bcase('PresentFrame', 'kernel', 0x100115c0, PF_SYM, 'int', 'FixDeviceResetRetry', 'KRN-70',
+      lambda pair: (_pf_setup(pair), [_pf(*s) for s in PF_SETS])[1], _cleanup(_pf_on, [GETTICK]),
+      'a Direct3D device that cannot be reset is retried for 10 s, then the frame returns 3 (the game closes); a '
+      'WM_QUIT while lost ends the wait',
+      follow=[(None, '?RecoverDevice@@YAIXZ')],
+      pops={obj(2) + 0x800 + 16 * 17: 20, obj(2) + 0x800 + 16 * 42: 4}, partial='PresentFrame / RecoverDevice; WinMain\'s handling of 3 not run')
