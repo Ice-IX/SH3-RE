@@ -1960,3 +1960,45 @@ bcase('CPageBarracks::Message (bridge double click)', 'sh3exe', 0x0042f3e0, BM_S
       'a crew member double-clicked to the bridge is judged by his own category and the gun crews\' counts (not by '
       'his slot number)', follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")],
       pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::ReturnOfficer (FixReturnOfficerFull, SH3A-44)
+RO_SYM = '?ReturnOfficer@CPageBarracks@@QAEXXZ'
+RO_POOLS = [(0x0056f320, '?g_CrewPools@@3PAUCCrewPool@@A'), (0x005fd918, '?g_CrewPoolSel@@3HA')]
+
+
+def _retoff(npool):
+    """ReturnOfficer on obj(0) (zeroed 0x2700 bytes): officer post 3 selected (m_nSelOfficer +0x133c), npool
+    officer candidates in the pool (m_nPoolOfficers +0x134c; pool 0's list empty), the post frames +0x1d38 and the
+    pool icons +0x614 obj(2); g_crew[3] an officer (NrComp 2, grade 6); g_pExitPrompt_r3 obj(9)."""
+    b = bytearray(0x2700)
+    b[0x133c:0x1340] = P(3)
+    b[0x134c:0x1350] = P(npool)
+    for base, n in ((0x1d38, 13), (0x614, 32)):
+        for i in range(n):
+            b[base + 4 * i:base + 4 + 4 * i] = P(obj(2))
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    crew[3 * 0xe4 + 0x38:3 * 0xe4 + 0x3c] = P(2)
+    crew[3 * 0xe4 + 0x48:3 * 0xe4 + 0x4c] = P(6)
+    return regs(ecx=obj(0)), [0] * 12, {obj(0): bytes(b), obj(2): bytes(0x100)}, {}, [
+        P1.GCREW + (bytes(crew),), RO_POOLS[0] + (bytes(0x10),), RO_POOLS[1] + (P(0),), BM_GLOBALS[0] + (P(obj(9)),)]
+
+
+def _ro_on(pair, f):
+    _bm_setup(pair)
+    name_func(pair, 0x0043dd20, BM_SHOWOK)
+    g = GCREW_OURS4[0] + 3 * 0xe4 + 0x38
+    out = []
+    for n, want, what in ((32, None, 'the pool holds 32 officer candidates already: refused, the officer stays at his '
+                           'post (NrComp kept)'), (31, M, 'room for one more: he leaves his post (NrComp -1), as 1.4b')):
+        ro, r = run2(pair, f, _retoff(n), ('FixReturnOfficerFull',))
+        out.append(('%s (NrComp written %s; 1.4b %s)' % (what, wint(r, g), wint(ro, P1.GCREW[0] + 3 * 0xe4 + 0x38)),
+                    returned(r) and (wint(r, g) & M if wint(r, g) is not None else None) == want))
+    return out
+
+
+bcase('CPageBarracks::ReturnOfficer', 'sh3exe', 0x00426300, RO_SYM, 'void', 'FixReturnOfficerFull', 'SH3A-44',
+      lambda pair: (name_globals(pair, RO_POOLS), name_func(pair, 0x0043dd20, BM_SHOWOK), [_retoff(32), _retoff(40)])[2],
+      _ro_on, 'an officer is not taken off his post when the pool cannot take him (32 candidates)')
