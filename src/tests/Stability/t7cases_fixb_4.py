@@ -3946,3 +3946,116 @@ bcase('CGame::LoadMenus (FixMenuBarDir)', 'sh3exe', 0x004047b0, LM_SYM, 'int', '
       pops=dict([(LM_INI_VT + 0x800 + 16 * i, p) for i, p in ((0, 4), (7, 0x14), (9, 0x10), (12, 0xc))] +
                 [(LM_ITEM_VT + 0x800 + 16 * i, p) for i, p in ((0, 4), (14, 0x14), (21, 0xc))] +
                 [(LM_GAME_VT + 0x800 + 16 * i, p) for i, p in ((2, 4), (21, 0xc), (35, 4))]))
+
+
+# --------------------------------------------------------------------------- SH3Sim: cmdr_AIShip::ReportContact (FixAswWaitAndListen, SIM-08)
+# The escort obj(0) (cmdr_AIShip, with orders: no waypoint leg) gets a confirmed submarine contact p obj(1) (kind 1,
+# m_nC 2); its formation (ship obj(2) -> unit obj(3) -> group obj(4)) has two free escorts A obj(10) and B obj(11)
+# (units obj(12) / obj(13), kind 2, no group); no group of its own leads.  SimAIShipNearest answers A, B, A, B, ...
+# (code: 1.4b's copy takes the list in eax, pos in ecx, &d in edi and pops its maxD; ours is cdecl); Random32 (in
+# the inlined SimRandomI) answers one value, so every role draws its weight's share of it and the last one wins: the hunt (1) with the switch off, the hunt with a
+# waiting leader (2) with it on.  Kernel's sAutoList code runs for real (run_fn_sim.CASE_IMPORTS); operator new is
+# a bump allocator over obj(30).., the escorts' NewPoint (slot 28) answers the point obj(20).
+RC_SYM = '?ReportContact@cmdr_AIShip@@UAE_NH@Z'
+RC_CNT, RC_TBL, RC_HP, RC_HEAP = obj(5), obj(5) + 0x10, obj(6), obj(30)
+RC_VT = obj(7)          # the escorts' vtable (fake)
+RC_RET14 = (0x1001ade5, 0x1001af54, 0x1001aff6, 0x1001b080)     # 1.4b's SimAIShipNearest call sites
+RC_NEAREST = (b'\x8b\x15' + P(RC_CNT) + b'\x8b\x04\x95' + P(RC_TBL) + b'\xff\x05' + P(RC_CNT) + b'\x8b\x14\x24' +
+              b''.join(b'\x81\xfa' + P(a) + b'\x74' + bytes([8 * (len(RC_RET14) - 1 - i) + 1]) for i, a in enumerate(RC_RET14)) +
+              b'\xc3' + b'\xc2\x04\x00')
+RC_RAND = 'imp:kernel.dll!?Random32@@YAIXZ'     # (SimRandomI, inlined: lo + (hi - lo) * Random32() / ...)
+RC_BUMP = bytes.fromhex('a1' + P(RC_HP).hex() + '8b4c2404' '83c10f' '83e1f0' '010d' + P(RC_HP).hex() + 'c3')
+RC_NAMES = ((0x10001230, '?ToScene@CSimController@@QAEXPAMPAVCEarthCoords@@@Z'), (0x100192e0, '??0CAIShipGo@@QAE@XZ'),
+            (0x1001bc20, '?SimAIShipAppend@@YAXPAVcmdr_AIShip@@PAUsAutoList@@@Z'),
+            (0x1001aa60, '?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z'),
+            (0x100190d0, '?Unfollow@cmdr_AIShip@@QAEXXZ'), (0x1001bd40, '?SimAIShipCenter@@YAXPAVcmdr_AIShip@@PAM@Z'),
+            (0x1001bc50, '?SimAIShipBox@@YAXPAVcmdr_AIShip@@PAM@Z'), (0x10019130, '?Merge@CAIShipGroup@@QAEXPAVCAIPoint@@@Z'),
+            (0x10016950, '??0CAIPoint@@QAE@PAPAUsAutoList@@@Z'), (0x10016a50, '?CopyFrom@CAIPoint@@QAEAAV1@PAV1@@Z'))
+RC_KEYS = {}
+_RC_KEY_NAMES = ['imp:kernel.dll!?Link@sAutoList@@QAEXPAPAU1@@Z', 'imp:kernel.dll!?Remove@sAutoList@@QAEXXZ',
+                 'imp:kernel.dll!??1sAutoList@@UAE@XZ', 'imp:kernel.dll!??0sAutoList@@QAE@PAPAU0@@Z',
+                 '?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z'] + \
+    ['imp:%s!??2@YAPAXI@Z' % d for d in ('msvcr71.dll', 'MSVCR71.dll')] + \
+    ['imp:%s!?EngAlloc@@YAPAXIPBDH@Z' % d for d in ('kernel.dll', 'Kernel.dll')]
+
+
+def _rc_keys():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'invariants'))
+    import run_fn_sim
+    keys = dict(run_fn_sim.CASE_IMPORTS)
+    keys['?SimAIShipNearest@@YAPAVcmdr_AIShip@@PAUSSimAutoList@@PAM1M@Z'] = RC_NEAREST
+    for d in ('msvcr71.dll', 'MSVCR71.dll'):
+        keys['imp:%s!??2@YAPAXI@Z' % d] = RC_BUMP
+    for d in ('kernel.dll', 'Kernel.dll'):
+        keys['imp:%s!?EngAlloc@@YAPAXIPBDH@Z' % d] = RC_BUMP
+    return keys
+
+
+def _rc(confirmed=2, n=2):
+    """the escort obj(0) and the contact obj(1) (m_nC confirmed); n free escorts of the formation (A, B)."""
+    me = bytearray(0x200)
+    me[0xa4:0xa8] = P(obj(8))                    # m_pRecord: no group
+    me[0xa8:0xac] = P(2)
+    me[0xbc:0xc0] = struct.pack('<f', 0.5)       # m_fSkill
+    me[0xf8:0xfc] = P(obj(2))                    # m_nShip
+    me[0x14c:0x150] = P(obj(9))                  # m_pOrders: some
+    me[0x15c:0x160] = P(obj(0))
+    ov = {obj(0): bytes(me), obj(8): bytes(0x100), obj(9): bytes(0x40),
+          obj(1): bytes(0x1c) + P(1) + bytes(0x80), obj(1) + 0xc: P(confirmed),
+          obj(1) + 0x74: struct.pack('<3f', 100.0, -50.0, 2000.0),
+          obj(2): bytes(0x140), obj(2) + 0x130: P(obj(3)), obj(3): bytes(0x80), obj(3) + 0x74: P(obj(4)),
+          obj(4): bytes(0x40), obj(4) + 0x28: P(obj(14)) + P(n), obj(14): b''.join(P(obj(12 + i)) for i in range(n)),
+          RC_CNT: P(0), RC_TBL: (P(obj(10)) + P(obj(11))) * 8, RC_HP: P(RC_HEAP), RC_HEAP: bytes(0x4000),
+          obj(20): bytes(0xa8), obj(20) + 0xc: P(5), obj(21): bytes(0x1000), obj(21) + 0xdac: struct.pack('<f', 1.0)}
+    for i in range(n):
+        c = bytearray(0x200)
+        c[0:4] = P(RC_VT)
+        c[0xa8:0xac] = P(2)
+        c[0xbc:0xc0] = struct.pack('<f', 0.5)
+        c[0x15c:0x160] = P(obj(10 + i))
+        ov[obj(10 + i)] = bytes(c)
+        ov[obj(12 + i)] = bytes(4) + P(obj(10 + i)) + bytes(0x80)
+    ov.update(fake_vtable(RC_VT, 40))
+    return (regs(ecx=obj(0)), [obj(1)] + [0] * 11, ov, {slot(RC_VT, 28): obj(20), RC_RAND: 0x40000000},
+            [(0x1004497c, '?s_pSimMan@CSimController@@2PAV_SimMan@@A', P(obj(21)))])
+
+
+def _rc_setup(pair):
+    # (and the vtables the inlined constructors store; 1.4b's 0x10036c5c is a copy of its CSimLink vftable that
+    # ours folded, as in run_fn_sim.DATA_ALIASES)
+    for va, sym in RC_NAMES + ((0x1004497c, '?s_pSimMan@CSimController@@2PAV_SimMan@@A'),
+                               (0x10036c48, '??_7CAIShipTurn@@6B@'), (0x10036c5c, '??_7CSimLink@@6B@'),
+                               (0x10036c0c, '??_7CAIShipZig@@6B@')):
+        name_func(pair, va, sym)
+    RC_KEYS.clear()
+    RC_KEYS.update(_rc_keys())
+    _set_kept(RC_KEYS)
+    return [_rc(), _rc(1), _rc(2, 1)]
+
+
+def _rc_type(r):
+    """the new group's m_nType (+0xc) as our run left it: the group our escorts now follow (+0x164)."""
+    g = written(r, obj(10) + 0x164, 4)
+    return g and struct.unpack('<i', written(r, struct.unpack('<I', g)[0] + 0xc, 4) or P(M))[0]
+
+
+def _rc_on(pair, f):
+    ro, r = run2(pair, f, _rc(), ('FixAswWaitAndListen',))
+    out = [('two free escorts, a confirmed contact, hunt and wait-and-listen both possible (Random32 answering one '
+            'value: the last role drawn wins): the wait-and-listen group (type %s; 1.4b %s: its weight zeroed, the hunt)' % (
+                _rc_type(r), _rc_type(ro)), returned(r) and _rc_type(r) == 2 and _rc_type(ro) == 1)]
+    ro, r = run2(pair, f, _rc(2, 1), ('FixAswWaitAndListen',))
+    out.append(('one free escort: no wait-and-listen group (type %s, as 1.4b %s)' % (_rc_type(r), _rc_type(ro)),
+                returned(r) and _rc_type(r) == _rc_type(ro) != 2))
+    return out
+
+
+bcase('cmdr_AIShip::ReportContact (FixAswWaitAndListen)', 'sh3sim', 0x1001aae0, RC_SYM, 'bool', 'FixAswWaitAndListen',
+      'SIM-08', _rc_setup, _restore_kept(_rc_on, _RC_KEY_NAMES),
+      'with two or more escorts on a firm contact the wait-and-listen group (one ship holds station, the others '
+      'run in) can be chosen; it was never chosen',
+      follow=[(0x10019320, '??_GSSimAutoList@@UAEPAXI@Z'), (None, '?SimAIShipJoin@@YAXPAVcmdr_AIShip@@PAVCAIShipGroup@@@Z'),
+              (None, '?SimAIShipTurnAway@@YAXPAVcmdr_AIShip@@0@Z')],
+      pops={RC_VT + 0x800 + 16 * 28: 0})
+
