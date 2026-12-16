@@ -3859,3 +3859,90 @@ bcase('CPageFinal::Message (FixFlotillaBaseDocking)', 'sh3exe', 0x00455480, PFM_
       'SH3A-35', _pfm_setup, _restore_kept(_pfm_on, list(PFM_KEYS)),
       'docking at any base of the flotilla\'s list counts as returning home (CrtPort the home base); other bases stay '
       'foreign ports', pops={obj(13) + 0x800 + 16: 4})     # (the patrol log's Save(path), m_log0 +0x27b8)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CGame::LoadMenus (FixMenuBarDir, SH3A-33)
+# menu.ini (CGame::m_menuIni +0x670) and the page's own File= ini share the fake CIniFile vtable LM_INI_VT, its
+# getters as code: "Type" answers 0x403 (a page with File=), 0x40f (a progress bar, read from the page's ini), -1
+# in turn; "GroupsNo" 1; "File" the page file; "Saved" yes; "Dir" true in the page's ini, false in menu.ini; any
+# other key its default.  EngAlloc is a silent bump allocator over LM_HEAP (each object's first dword the fake
+# menu item vtable LM_ITEM_VT: IsKindOf(0x40f) true); the constructors answer their object.
+# (The page's ini gets sh3's own copy of CIniFile's vtable, ??_SCIniFile@@6B@, after the imported constructor: its
+# getters then go through the imports, the same code under the import names.)
+LM_SYM = '?LoadMenus@CGame@@QAE_NXZ'
+LM_GAME, LM_GAME_VT, LM_INI_VT, LM_ITEM_VT = obj(0), obj(1), obj(2), obj(3)
+LM_MENU_INI = LM_GAME + 0x670
+LM_CNT, LM_TYPES, LM_FILE, LM_HP, LM_HEAP = obj(4), obj(4) + 0x10, obj(5), obj(6), obj(7)
+LM_BAR = obj(4) + 0x40     # (the bar constructor's this)
+LM_ALLOC = ('imp:Kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', 'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z')
+LM_BUMP = bytes.fromhex('a1' + P(LM_HP).hex() + '8b4c2404' '83c10f' '83e1f0' '010d' + P(LM_HP).hex() + 'c3')
+LM_INT = (bytes.fromhex('8B542408' '66813A5479' '7516') + b'\x8b\x15' + P(LM_CNT) + b'\x8b\x04\x95' + P(LM_TYPES) +
+          b'\xff\x05' + P(LM_CNT) + bytes.fromhex('C20C00' '66813A4772' '7508' 'B801000000' 'C20C00' '8B44240C' 'C20C00'))
+LM_STRPTR = bytes.fromhex('8B542408' '66813A4669' '7508') + b'\xb8' + P(LM_FILE) + bytes.fromhex('C20C00' '8B44240C' 'C20C00')
+LM_YESNO = bytes.fromhex('8B542408' '66813A5361' '7508' 'B801000000' 'C20C00' '33C0' 'C20C00')
+LM_BOOL = bytes.fromhex('8B542408' '66813A4469' '750E' '33C0') + b'\x81\xf9' + P(LM_MENU_INI) + \
+    bytes.fromhex('0F95C0' 'C20C00' '33C0' 'C20C00')
+LM_ISKIND = bytes.fromhex('8B442404' '3D0F040000' '0F94C0' 'C20400')
+LM_CTORS = ('??0MenuPage@@QAE@PAVMenuItem@@PBDI@Z', '??0CMenuProgressBar@@QAE@PAVMenuItem@@PBDIMMMMMMM_N21MMMH@Z')
+LM_INI_CTOR = 'imp:filemanager.dll!??0CIniFile@@QAE@PBD_N@Z'
+LM_IMP = 'imp:filemanager.dll!?%s'     # (the ini getters called directly, through the import)
+LM_KEYS = {}
+LM_KEY_NAMES = [slot(LM_INI_VT, i) for i in (8, 10, 16, 18)] + [slot(LM_ITEM_VT, 2), LM_INI_CTOR, '?Mod_MenuIniFallback@@YAHPADIIH@Z'] + \
+    [LM_IMP % n for n in ('GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z', 'GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z', 'GetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N@Z', 'GetPrivateProfileBool@CIniFile@@UAE_NPBD0_N@Z')] + \
+    list(LM_ALLOC) + list(LM_CTORS)
+
+
+def _lm(types=(0x403, 0x40f)):
+    """CGame obj(0) (vtable LM_GAME_VT: FindByID +0x54 none, Reset, Get/SetScrollSpeed; m_menuIni +0x670 with
+    LM_INI_VT); "Type" answers types, then -1; g_pMenuFonts none."""
+    ov = {LM_GAME: P(LM_GAME_VT) + bytes(0x6fc), LM_MENU_INI: P(LM_INI_VT), LM_CNT: P(0),
+          LM_TYPES: b''.join(P(t) for t in types) + P(M), LM_BAR: P(0), LM_FILE: b'data/menu/page_x.ini\0', LM_HP: P(LM_HEAP),
+          LM_HEAP: P(LM_ITEM_VT) * 0x1000}
+    for vt, n in ((LM_GAME_VT, 40), (LM_INI_VT, 24), (LM_ITEM_VT, 40)):
+        ov.update(fake_vtable(vt, n))
+    return (regs(ecx=LM_GAME), [0] * 12, ov, {slot(LM_GAME_VT, 21): 0, '?Find@CMenuRuntimeClass@@SAPAV1@I@Z': 0},
+            [(0x00544998, '?g_pMenuFonts@@3PAVCMenuFontList@@A', P(0))])
+
+
+def _lm_setup(pair):
+    P3.name_callees3(pair, 0x004047b0, LM_SYM, ('?Mod_MenuIniFallback@@YAHPADIIH@Z',))
+    for va, sym in ((0x00544998, '?g_pMenuFonts@@3PAVCMenuFontList@@A'), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A'),
+                    (0x005449ac, '?g_cmdStateColors@@3PAXA'), (0x005449b4, '?g_bMenusFromIni@@3_NA'),
+                    (0x0051da7c, '??_C@_00CNPNBAHC@?$AA@'), (0x0051e578, '??_SCIniFile@@6B@')):
+        name_func(pair, va, sym)
+    keys = {slot(LM_INI_VT, 10): LM_INT, slot(LM_INI_VT, 8): LM_STRPTR, slot(LM_INI_VT, 16): LM_YESNO,
+            slot(LM_INI_VT, 18): LM_BOOL, slot(LM_ITEM_VT, 2): LM_ISKIND,
+            LM_IMP % 'GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z': LM_INT,
+            LM_IMP % 'GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z': LM_STRPTR,
+            LM_IMP % 'GetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N@Z': LM_YESNO,
+            LM_IMP % 'GetPrivateProfileBool@CIniFile@@UAE_NPBD0_N@Z': LM_BOOL,
+            LM_INI_CTOR: b'\xc7\x01' + P(LM_INI_VT) + bytes.fromhex('8BC1C20800'),
+            '?Mod_MenuIniFallback@@YAHPADIIH@Z': bytes.fromhex('8B442410C3')}     # (ours only: the menu file's size)
+    for k in LM_ALLOC:
+        keys[k] = LM_BUMP
+    for c in LM_CTORS:
+        pop = pair.new.callee_pop(pair.new.by_name[c])
+        assert pop == pair.orig.callee_pop(pair.orig.by_name[c]), c
+        keys[c] = (b'\x89\x0d' + P(LM_BAR) if 'Progress' in c else b'') + b'\x8b\xc1\xc2' + struct.pack('<H', pop)
+    LM_KEYS.clear()
+    LM_KEYS.update(keys)
+    _set_kept(keys)
+    return [_lm(), _lm((0x40f,)), _lm((0x403, 0x40f, 0x40f)), _lm(())]
+
+
+def _lm_on(pair, f):
+    out = []
+    for types, want, what in (((0x403, 0x40f), 1, 'a bar in a page\'s own file (its Dir=true)'),
+                              ((0x40f,), 0, 'a bar in menu.ini (its Dir=false), as 1.4b')):
+        ro, r = run2(pair, f, _lm(types), ('FixMenuBarDir',))
+        d = lambda x: (lambda b: b and written(x, struct.unpack('<I', b)[0] + 0xf1, 1))(written(x, LM_BAR, 4))
+        out.append(('%s: the bar\'s m_dir %r (1.4b %r)' % (what, d(r), d(ro)), returned(r) and d(r) == bytes([want])))
+    return out
+
+
+bcase('CGame::LoadMenus (FixMenuBarDir)', 'sh3exe', 0x004047b0, LM_SYM, 'int', 'FixMenuBarDir', 'SH3A-33', _lm_setup,
+      _restore_kept(_lm_on, LM_KEY_NAMES),
+      'a progress bar in a page\'s own file takes Dir from that file (1.4b: from menu.ini)',
+      pops=dict([(LM_INI_VT + 0x800 + 16 * i, p) for i, p in ((0, 4), (7, 0x14), (9, 0x10), (12, 0xc))] +
+                [(LM_ITEM_VT + 0x800 + 16 * i, p) for i, p in ((0, 4), (14, 0x14), (21, 0xc))] +
+                [(LM_GAME_VT + 0x800 + 16 * i, p) for i, p in ((2, 4), (21, 0xc), (35, 4))]))
