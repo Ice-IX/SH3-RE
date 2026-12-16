@@ -1076,7 +1076,7 @@ def main(argv=None):
     ap.add_argument('--img', help='build_all_dlls.py OUT of our VC7.1 images')
     ap.add_argument('--only', help='comma list of case names (prefixes)')
     ap.add_argument('--cases', type=int, default=12)
-    ap.add_argument('--jobs', type=int, default=2)
+    ap.add_argument('--jobs', type=int, default=4)     # (one process per function: no state shared)
     ap.add_argument('--status', action='store_true')
     ap.add_argument('--time-limit', type=int, default=TIME_LIMIT, help='seconds per function')
     ap.add_argument('--vs2022', action='store_true')
