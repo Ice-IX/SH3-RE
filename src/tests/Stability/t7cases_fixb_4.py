@@ -3580,3 +3580,25 @@ bcase('CPageLoadCareer::Message (FixWarOverCareerInfo, DeleteWarningText)', 'sh3
       'a "war over" career line shows its medals; the strong delete warning only when later lines go too',
       sw_entry={'DeleteWarningText': 'SH3B-10'},
       partial='Message\'s list selection and delete question; ShowInfo\'s LC_FINISHED site not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateCompartment (FixAftRoomCasualties, A3-G1-21)
+def _ucat(cat=8):
+    """t7cases_fixb_2._ucm (damage rising 0 -> 0.5 in zone type 1) in crew category `cat' (8: the aft torpedo room)."""
+    regs_, args, ov, rets, data = P2._ucm()
+    return regs_, args[:2] + [cat] + args[3:], ov, rets, data
+
+
+def _uca_on(pair, f):
+    n = lambda x: len(P1.calls_to(x, 'RecoverCrew'))
+    try:
+        ro, r = run2(pair, f, _ucat(), ('FixAftRoomCasualties',))
+        return [('a hit in the aft torpedo room (category 8): casualties as in the other enclosed rooms (RecoverCrew %d; '
+                 '1.4b %d: no arm matched)' % (n(r), n(ro)), returned(r) and n(r) == 1 and n(ro) == 0)]
+    finally:
+        P2._ucm_intr(False)
+
+
+bcase('CPageBarracks::UpdateCompartment (FixAftRoomCasualties)', 'sh3exe', 0x0042a770, P2.UCM_SYM, 'void',
+      'FixAftRoomCasualties', 'A3-G1-21', lambda pair: (P2._ucm_normal(pair), [_ucat(), _ucat(3)])[1], _uca_on,
+      'damage in the aft torpedo room causes casualties like the other enclosed compartments')
