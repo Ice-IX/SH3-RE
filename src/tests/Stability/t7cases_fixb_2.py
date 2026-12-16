@@ -3755,7 +3755,8 @@ def _sha(types, known=True, stale=9):
 
 
 def _sha_normal(pair):
-    for va, sym in ((0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'), (0x004028d0, '?Action@MenuPage@@UAEXM@Z'),
+    for va, sym in ((0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'), (0x004028d0, '?IsTimeStopped@@YA_NXZ'),
+                    (0x004d6460, '?Action@MenuPage@@UAEXM@Z'),
                     (0x004107c0, '?FindShellValue@@YAHPAUsObject@@@Z'), (0x00566a3c, '?g_shellSlots@@3PAHA')):
         name_func(pair, va, sym)
     return [_sha([0, 1, 2, 3, 4, 5]), _sha([5, 4, 3, 2, 1, 0], stale=-1)]
@@ -3905,3 +3906,52 @@ def _plc_trigger(pair, f):
 
 acase2('CPageLoadCareer::Message', 'sh3exe', 0x0046a400, PLC_SYM, 'int', 'SH3B-08', _plc_normal, _plc_trigger,
        'trigger: load a save whose files are missing', own_reads=PLC_OWN)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::Message (A3-SIDE-17)
+PBM_SYM = '?Message@CPageBarracks@@UAEHHII@Z'
+PBM_NAMES = ((0x004028d0, '?IsTimeStopped@@YA_NXZ'), (0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'),
+             (0x0041de80, '?SetTitle@CPageBarracks@@QAEXH@Z'), (0x00419fe0, '?ClearHighlights@CPageBarracks@@QAEXXZ'),
+             (0x00419d20, '?ResetGauges@CPageBarracks@@QAEXHPAPAVMenuStatBmpArray@@@Z'),
+             (0x0042e800, SCI_SYM), (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+             (0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A'), (0x00541c6c, '?g_dcCategory@@3HA'),
+             (0x005fd918, '?g_CrewPoolSel@@3HA'), (0x0056f320, '?g_CrewPools@@3PAUCCrewPool@@A'),
+             (0x005f603c, '?g_CampaignMode@@3HA'))
+
+
+def _pbm(k, dc=-1):
+    """CPageBarracks::Message(0xaaaa0004, 0x27a60001 + k: the icon of compartment k) on obj(0) with the focus obj(7)
+    (IsKindOf 0x407: vtable obj(8)), the game page shown; compartment k undamaged (+0x140) with no items
+    (+0x3314), its icon / gauge items, the 3 scroll items -> obj(6); g_dcCategory dc; surfaced."""
+    pg = bytearray(0x3800)
+    for o in [0x2c38, 0x2c3c, 0x2c40] + [0x2760 + 4 * i for i in range(12)] + [0x2714 + 4 * i for i in range(12)]:
+        pg[o:o + 4] = P(obj(6))
+    from t7cases_fixb import _game
+    ov, data = _game({0x1da400: bytes(0x100), 0x1da484: b'\x01'})
+    ov.update({obj(0): bytes(pg), obj(6): bytes(0x200), obj(7): P(obj(8)), obj(0x20) + 0xf0: P(obj(0x22))})
+    ov.update(fake_vtable(obj(8), 4))
+    return (regs(ecx=obj(0)), [0xaaaa0004, 0x27a60001 + k, 0] + [0] * 9, ov,
+            {'?IsTimeStopped@@YA_NXZ': 0, '?IsActive@MenuPage@@QAE_NXZ': 1, slot(obj(8), 2): 1},
+            data + [(0x00565554, '?g_MenuFocus_p3@@3PAVMenuItem@@A', P(obj(7))),
+                    (0x00541c6c, '?g_dcCategory@@3HA', P(dc)), (0x005fd918, '?g_CrewPoolSel@@3HA', P(0)),
+                    (0x005f603c, '?g_CampaignMode@@3HA', P(1))])
+
+
+def _pbm_normal(pair):
+    for va, sym in PBM_NAMES:
+        name_func(pair, va, sym)
+    return [_pbm(1), _pbm(4), _pbm(2, dc=2)]
+
+
+def _pbm_trigger(pair, f):
+    ro, r = run2(pair, f, _pbm(3))
+    fmt = lambda x: calls_to(x, 'sprintf') + calls_to(x, 'StabFmtCut')
+    return [('an undamaged compartment without damaged items: its title by SetTitle only, no formatted title '
+             'after it (as 1.4b: SetTitle %d, format calls %d)' % (len(calls_to(ro, 'SetTitle')), len(fmt(ro))),
+             returned(r) and len(calls_to(r, 'SetTitle')) == 1 and not fmt(r) and
+             len(calls_to(ro, 'SetTitle')) == 1 and not fmt(ro))]
+
+
+acase2('CPageBarracks::Message', 'sh3exe', 0x0042f3e0, PBM_SYM, 'int', 'A3-SIDE-17', _pbm_normal, _pbm_trigger,
+       'trigger: select an undamaged compartment (the SetTitle branch; Enabled=0 is the off = 1.4b check)',
+       pops={obj(8) + 0x800 + 16 * 2: 4})
