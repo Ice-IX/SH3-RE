@@ -35,7 +35,8 @@ import run_t7  # noqa: E402
 import emucheck  # noqa: E402
 import dll_recipes  # noqa: E402
 import fn_dll_cases  # noqa: E402
-import fn_bounds  # noqa: E402
+import fn_bounds
+import known_findings  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
@@ -455,9 +456,17 @@ def main(argv=None):
                 own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
                 emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
                 emucheck.SILENT.update(own)
+                base_cmp = emucheck.compare
+                known_findings.HITS[:] = []
+                if c.get('known_finding'):      # (a recorded finding: runs, prints, matched narrowly)
+                    emucheck.compare = known_findings.wrap(base_cmp, c['known_finding'])
                 try:
                     res = run_t7.run_case(pair, c)
+                    if known_findings.HITS:
+                        res.append(('known finding %s: %d inputs differ in exactly that way, e.g. %s' % (
+                            c['known_finding']['id'], len(known_findings.HITS), known_findings.HITS[0]), True, ''))
                 finally:
+                    emucheck.compare = base_cmp
                     for k in own:
                         emucheck.INTRINSICS.pop(k, None)
                         emucheck.SILENT.discard(k)

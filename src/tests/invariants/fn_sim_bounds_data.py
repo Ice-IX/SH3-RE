@@ -5,6 +5,7 @@ import random as _random
 import struct
 
 from fn_bounds import I, F, chain, array, const, node   # noqa: F401
+import known_findings
 
 
 def P(v):
@@ -76,7 +77,11 @@ BOUNDS = {
     # every unit, 0x1000a4fd-0x1000a53d): none or a short name (a generated one has no terminating 0 for pages)
     'CMission::AddUnitsToGroupFromRandomEntry': {'bounds': [(('arg1', 0x2c), I(2, 8, edges=(0, 1))),
                                                             (('arg4',), I(0, 1, edges=(0, 1))),
-                                                            (('arg1', 0x28), _short_name(3200))]},
+                                                            (('arg1', 0x28), _short_name(3200))],
+        # known_finding: the inlined StrDup passes __LINE__ 0x70 (112) to EngAlloc in 1.4b (push 0x70 at 0x1000a519,
+        # file 0x1001a298), 69 in ours (SimExternalData.h); exactly that argument of EngAlloc, anything else fails
+        'known_finding': {'id': 'StrDup __LINE__ 112 / 69 (open: move StrDup\'s EngAlloc to line 112?)',
+                          'fix': known_findings.call_arg('EngAlloc', 2, 0x70, 69)}},
     # the mission's units (+0x27b0 / +0x27b4: 0x10008430-0x100084a9), groups (+0x27a0 / +0x27a4, each with its units
     # +0x28 / +0x2c: 0x100084c0-0x10008568) and random groups (+0x27c0 / +0x27c4, each with its entries +0x58 / +0x5c:
     # 0x10008582-0x1000861a): none, one, then a few of each (each step runs Random32 and

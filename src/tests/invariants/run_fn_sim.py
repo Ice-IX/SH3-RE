@@ -967,6 +967,10 @@ def prepare(img_dir, name, ncases, other=None):
     if c.get('bounds'):     # realistic values at places of the generated inputs (fn_bounds; each with its evidence)
         import fn_bounds
         cases = fn_bounds.apply(cases, c['bounds'])
+    if c.get('known_finding'):  # (a recorded finding: runs and prints, matched narrowly; known_findings.py)
+        import known_findings
+        known_findings.HITS[:] = []
+        emucheck.compare = known_findings.wrap(emucheck.compare, c['known_finding'])
     return c, p, f, cases
 
 
@@ -985,9 +989,10 @@ def worker(img_dir, name, ncases, other=None):
         res['reached'] = reached(p, f, c, cases) if c.get('reach') else None
     finally:
         p.close()
+    import known_findings
     print('RESULT ' + json.dumps({'name': name, 'equal': res['equal'], 'different': res['different'],
                                   'fault': res['fault'], 'timeout': res['timeout'], 'examples': res['examples'],
-                                  'reached': res['reached']}))
+                                  'reached': res['reached'], 'known': list(known_findings.HITS)}))
 
 
 def reached(p, f, c, cases):
@@ -1125,7 +1130,11 @@ def main(argv=None):
                     desc += ' (timeouts accepted: %s)' % c['timeout_ok']
                 if d.get('reached') is not None:
                     desc += ', the inline helper run in %d' % d['reached']
+            if d.get('known'):
+                desc += ' (%d of the equal: the known finding)' % len(d['known'])
             log('%s %-60s %s (%.0f s)' % ('ok  ' if ok else 'FAIL', c['name'], desc, d['secs']))
+            if d.get('known'):
+                log('       known finding %s: e.g. %s' % (c['known_finding']['id'], d['known'][0][:400]))
             if not ok:
                 failed += 1
                 for e in d.get('examples', [])[:2]:
@@ -1133,6 +1142,10 @@ def main(argv=None):
             elif a.status and 'checks' in d:
                 rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\tours only (no 1.4b counterpart): %d checks of its '
                             'specification on our VC7.1 build' % (c['id'], c['name'], len(d['checks'])))
+            elif a.status and c.get('known_finding'):
+                rows.append('%s\topen\tinvariants/run_fn_sim.py %s\tUSER: %s (emulator differential against the '
+                            'original 1.4b 0x%08x, VC7.1 build, fixes off; the case passes on exactly that difference)'
+                            % (c['id'], c['name'], c['known_finding']['id'], c['ova']))
             elif a.status:
                 reach = ' (the helper ran in %d of them)' % d['reached'] if d.get('reached') else ''
                 rows.append('%s\ttest\tinvariants/run_fn_sim.py %s\t%semulated against the original 1.4b (0x%08x): '
