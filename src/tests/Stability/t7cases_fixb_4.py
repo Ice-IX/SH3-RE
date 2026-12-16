@@ -195,3 +195,48 @@ bcase('CPageBarracks::SwapCrew', 'sh3exe', 0x00419420, '?SwapCrew@CPageBarracks@
       'FixSwapCrewCategory', 'SH3A-42', _swp_off, _cleanup(_swp_on, [GCU]),
       'the "no wounded in damage control" test applies to the damage control posts (the slot, not the record index)',
       partial='SwapCrew; BalanceTake\'s use of its result not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::UpdateRestMark (FixRestMarkMorale, A3-G1-16)
+CREW_TABLES = [(0x0056f148, '?g_crewMoraleMin@@3PAMA', [0.1 + 0.05 * k for k in range(9)]),
+               (0x0056f16c, '?g_crewMoraleMax@@3PAMA', [0.6 + 0.05 * k for k in range(9)]),
+               (0x0056f1b4, '?g_crewFatigueMax@@3PAMA', [10.0 + k for k in range(9)])]
+
+
+def _rmk(i, grade, morale, fatigue):
+    """UpdateRestMark(i) on obj(0): record i (grade +0x48, morale +0x50, fatigue +0x54, no medals); the rest mark of
+    an officer (i < 13: this +0x138c + 4 i) or a slot (this +0x13c0 + 4 (i - 13)) -> obj(1)."""
+    c = bytearray(140 * 0xe4)
+    r = i * 0xe4
+    c[r + 0x48:r + 0x4c] = P(grade)
+    c[r + 0x50:r + 0x58] = struct.pack('<2f', morale, fatigue)
+    ov = {obj(0) + 0x138c + 4 * i: P(obj(1)), obj(0) + 0x13c0 + 4 * (i - 13) if i >= 13 else obj(0) + 0x1500: P(obj(1)),
+          obj(1): bytes(0x100)}
+    return regs(ecx=obj(0)), [i, 0] + [0] * 10, ov, {}, [P1.GCREW + (bytes(c),), G_PGAME + (P(obj(2)),)] + [
+        (va, s, struct.pack('<9f', *v)) for va, s, v in CREW_TABLES]
+
+
+RMK_SETS = [(5, 4, m, f) for m in (0.2, 0.33, 0.45, 0.6, 0.9) for f in (1.0, 12.9)] + [(20, 0, 0.12, 0.0), (20, 8, 0.6, 0.0)]
+
+
+def _rmk_off(pair):
+    name_globals(pair, [(va, s) for va, s, v in CREW_TABLES])
+    return [_rmk(*s) for s in RMK_SETS]
+
+
+def _rmk_on(pair, f):
+    name_globals(pair, [(va, s) for va, s, v in CREW_TABLES])
+    crew = ours(pair, P1.GCREW[1])[0]
+    out = []
+    for morale, want in ((0.45, 0), (0.32, 1), (0.2, 1)):
+        ro, r = run2(pair, f, _rmk(5, 4, morale, 1.0), ('FixRestMarkMorale',))
+        got = written(r, crew + 5 * 0xe4 + 0xac, 1)
+        out.append(('grade 4 (morale floor 0.3, so the mark below 0.33), morale %g: needs rest = %s (1.4b %s)' % (
+            morale, got and got[0], (written(ro, crew + 5 * 0xe4 + 0xac, 1) or b'?')[0]),
+            returned(r) and got == bytes([want])))
+    return out
+
+
+bcase('CPageBarracks::UpdateRestMark', 'sh3exe', 0x0041bea0, '?UpdateRestMark@CPageBarracks@@QAEXHM@Z', 'void',
+      'FixRestMarkMorale', 'A3-G1-16', _rmk_off, _rmk_on,
+      'the "needs rest" mark appears when morale falls below the grade\'s floor plus a tenth (not the range width)')
