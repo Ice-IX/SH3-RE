@@ -35,6 +35,7 @@ import run_t7  # noqa: E402
 import emucheck  # noqa: E402
 import dll_recipes  # noqa: E402
 import fn_dll_cases  # noqa: E402
+import fn_bounds  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
@@ -84,13 +85,19 @@ FREE_IAT_READS = [False]     # a case's free_iat_reads: no IAT slot read compare
                              # across calls: which one is codegen; the calls themselves are compared)
 
 
+DEAD_READS = [()]           # a case's dead_reads: the original's instructions whose reads nothing uses (a compare whose
+                             # flags are overwritten before any test: the disassembly in the case's comment shows it)
+
+
 def _drop_inline_iat_reads(res, side):
     """the reads of the import slots of KERNEL_INLINES (the original's calls; our build inlines the body)"""
     slots = {a for a, n in side.pe.iat.items() if n.partition('!')[2] in KERNEL_INLINES + MESSAGENET_INLINES + INLINE_CALLEES
              or FREE_IAT_READS[0]}
-    if not slots:
+    pcs = res.get('read_pcs') or {}
+    dead = DEAD_READS[0] if side.label == 'original' else ()
+    if not slots and not dead:
         return res
-    return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots})
+    return dict(res, reads={k: v for k, v in res['reads'].items() if k[0] not in slots and pcs.get(k) not in dead})
 
 
 def compare_file_literals(t, ra, rb, ret_kind, ftol):
@@ -355,6 +362,13 @@ def prepare_pair(pair, image):
     pair.t = emucheck.Translator(pair.orig, pair.new)
 
 
+def bounded(off, bounds):
+    """the case's inputs (its `off`) with fn_bounds' realistic values at the places of `bounds`"""
+    def f(pair):
+        return fn_bounds.apply(off(pair) if off.__code__.co_argcount else off(), bounds)
+    return f
+
+
 def build(images, img_dir):
     if img_dir:
         return img_dir
@@ -410,6 +424,8 @@ def main(argv=None):
         log('%s (%s)' % (c['name'], c['sym']))
         try:
             res = []
+            if c.get('bounds'):     # realistic values at the places a generated one makes the function loop (fn_bounds)
+                c = dict(c, off=bounded(c['off'], c['bounds']))
             if c.get('gates'):      # [(our static, size)]: a community-patch gate (zero, off) read by our side only
                 c = dict(c, own_reads=list(c.get('own_reads', ())) + [
                     (pair.new.by_name[g], pair.new.by_name[g] + n) for g, n in c['gates']])
@@ -435,6 +451,7 @@ def main(argv=None):
                                 (ova, pair.orig.extent(ova)))
                     pair.follow = follow
                 FREE_IAT_READS[0] = bool(c.get('free_iat_reads'))
+                DEAD_READS[0] = tuple(c.get('dead_reads', ()))
                 own = {k: v for k, v in c.get('intrinsics', {}).items() if k not in emucheck.INTRINSICS}
                 emucheck.INTRINSICS.update(own)     # (a case's model callees: code run for real on both sides)
                 emucheck.SILENT.update(own)

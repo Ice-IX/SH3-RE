@@ -70,7 +70,8 @@ other side's count); LTCG custom
 register conventions of static callees are not recorded (only stack args, ecx/edx by name); stores to
 the stack are not compared (frame layout), nor are pointers into the stack (compared as "stack");
 aliasing between argument buffers is not generated; loops bounded by generated values may time out
-(--max-insns, default 200000; both sides timing out counts as "timeout", not as a difference); x87 is
+(--max-insns, default 200000; both sides timing out counts as "timeout", not as a difference, but fails the
+check unless --timeout-ok REASON records why: bound such inputs to realistic ranges instead); x87 is
 QEMU softfloat (80-bit, fsin/fcos via the host), identical for both sides.
 
 Any image (s1a, 2026-11-21): --image names the re/progress image (kernel, simdata, sh3sim, ...), the
@@ -139,6 +140,23 @@ PAGE = 0x1000
 # EMUCHECK_NULL_FAULT=1 (P7, opt-in): accesses below 0x10000 fault instead of mapping generated memory, as
 # on Windows (the first 64 KB are never mapped), so a NULL dereference on both sides counts as a fault.
 NULL_FAULT = os.environ.get('EMUCHECK_NULL_FAULT', '0') == '1'
+# "Both timed out" (round 3, 2026-12-16): an input on which both sides ran into the instruction budget compared only
+# the prefix of the two runs, so it FAILS the check by default.  A case bounds its generated inputs to realistic
+# ranges (loop counts, list lengths, indices: evidence from the original) so that every input runs to its ret.  The
+# only opt-out is per case, with a recorded reason (TIMEOUT_OK / --timeout-ok REASON; the runners' `timeout_ok` key).
+# The runners that compute their own verdict (run_fn_sh3a.py, run_fn_sh3b.py) keep theirs until they call
+# timeouts_fail() too.
+TIMEOUT_OK = None
+# A run stopped by a hlt outside the images (a harness's hlt page 0: a call or return through a null pointer) is a fault
+# ('fault: hlt outside the code'), not a timeout: on for the runners that set it (run_fn_sim.py); off, the runners whose
+# own verdicts count such runs as timeouts (run_fn_sh3a.py / run_fn_sh3b.py, the T7 hlt cases) keep their counts.
+HLT_FAULT = False
+
+
+def timeouts_fail(n, reason=None):
+    """True when n inputs that timed out on both sides make a check fail: n > 0 and no recorded reason (the case's
+    reason, else the module's TIMEOUT_OK)."""
+    return bool(n) and not (reason or TIMEOUT_OK)
 STACK_LO, STACK_HI = 0x00100000, 0x00200000
 STACK_TOP = 0x001f0000
 RET_ADDR = 0x00300000
@@ -1070,6 +1088,14 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             outcome = 'timeout' if state['error'].startswith('limit') else 'fault: ' + state['error']
         elif uc.reg_read(X.UC_X86_REG_EIP) != RET_ADDR:
             outcome = 'timeout'
+            eip_ = uc.reg_read(X.UC_X86_REG_EIP)
+            try:
+                if HLT_FAULT and not side.in_image(eip_ - 1) and bytes(uc.mem_read(eip_ - 1, 1)) == b'\xf4':
+                    # (a hlt outside the image ended the run: control left the code, e.g. a return or call into a
+                    # harness's hlt page 0 (run_fn_sim.py); the game would crash there: a fault, not the budget)
+                    outcome = 'fault: hlt outside the code'
+            except U.UcError:
+                pass
     except U.UcError as e:
         outcome = 'timeout' if (state['error'] or '').startswith('limit') else 'fault: %s' % e
     # the stack check: a return must leave esp where the function's own `ret N' puts it.  Anything else means the
@@ -2688,7 +2714,7 @@ def _run1(func, new_dll, orig_dll, image, new_map, cases, seed, args_spec, ecx_s
                 res['close'] += 1
             else:
                 res['equal'] += 1
-        res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0
+        res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0 and not timeouts_fail(res['timeout'])
         res['reads'] = dict(READSTATS) if READS else None
         res['call_args'] = dict(ARGSTATS, unknown_names=dict(ARGSTATS.get('unknown_names', {})),
                                 argc=ARGC)
@@ -2796,6 +2822,9 @@ def main(argv):
                     help='the stage-2 switches off on our side, their check artefacts not compared '
                          '(EMUCHECK_STAB_OFF=1; docs/stability/FLOAT_RESTORE.md)')
     ap.add_argument('--max-insns', type=int, default=200000)
+    ap.add_argument('--timeout-ok', metavar='REASON',
+                    help='inputs that time out on both sides do not fail the check (the recorded reason why '
+                         'they cannot be bounded to complete); without it any such input is a failure')
     ap.add_argument('--pop', action='append', default=[], help='ADDR=N: callee-pop bytes of an indirect target')
     ap.add_argument('--show', type=int, default=3)
     ap.add_argument('--record', action='store_true')
@@ -2831,7 +2860,8 @@ def main(argv):
     ap.add_argument('--deref', type=int, default=0, metavar='N',
                     help='compare the first N bytes of every stack object passed to a callee by pointer')
     a = ap.parse_args(argv)
-    global STAB_OFF
+    global STAB_OFF, TIMEOUT_OK
+    TIMEOUT_OK = a.timeout_ok
     if a.stab_off:
         STAB_OFF = True
     NEW_ONLY_DATA.update(n for n in a.new_only_data.split(',') if n)

@@ -516,7 +516,10 @@ def _strprop(size, data, n):
 
 
 def _strprop_cases():
-    return [_strprop(16, b'hello\0', 6), _strprop(4, b'hello\0', 6), _strprop(16, b'x\0', 2), _strprop(16, b'', 0)]
+    # (the last: the smallest realistic value, its terminator alone (size 1: a 0-byte copy at 0x10002173).  Size 0 is
+    # left out here: 1.4b copies size - 1 = 0xFFFFFFFF bytes (0x10002163 lea edx, [esi - 1]), a run that never ends
+    # in the emulator and faults in the game; the trigger tests it with the fix on)
+    return [_strprop(16, b'hello\0', 6), _strprop(4, b'hello\0', 6), _strprop(16, b'x\0', 2), _strprop(16, b'\0', 1)]
 
 
 def _strprop_trigger(pair, f):

@@ -11,6 +11,8 @@ Optional: `checks(pair, f)` -> [(description, ok)]: properties of our build on f
 import struct
 
 import emucheck
+import fn_bounds
+from fn_bounds import I, F as FB, chain, array, const
 from t7emu import obj, random_cases, wfloat
 
 P = lambda v: struct.pack('<I', v & 0xffffffff)     # noqa: E731
@@ -656,8 +658,253 @@ def _simple():
 
 # options of some SIMPLE entries: Kernel's vector helpers that write the caller's locals modelled (a stub leaves
 # them as stack garbage, different on the two sides once a wild call returns through the nop page)
+def _fx_category(k, j, rng):
+    """InteriorEffectsManager's category {effects, count, to play}: up to 12 effects (as PlayRandomEffects' case)"""
+    return P(obj(2 + j)) + P(rng.randrange(13)) + P(rng.randrange(13))
+
+
+def _wake_ring(k, rng, put):
+    n = (1, 16, 4, 1)[k] if k < 4 else rng.randint(1, 16)
+    c = (0, 2 * n + 2, 2 * n + 2, 1)[k] if k < 4 else rng.randint(0, 2 * n + 2)
+    return {0x170: P(n), 0x40: P(c), 0x17c: P(min(c, rng.randint(0, 2 * n + 2)))}
+
+
+_WAKE_VT = fn_bounds.node(2220)
+
+
+def _wake_geometry(k, rng, put):
+    for at, b in fake_vtable(_WAKE_VT, 20).items():
+        put(at, b)
+    return {0: P(_WAKE_VT)}
+
+
+def _bitmap_particles(e):
+    """FastBitmapParticle e (0x190 bytes each, 0x10003e82) of FastParticleGenerator::Update: the ring of particles
+    +0x14 (its size: 1.4b wraps the index to it, 0x10003b19 / 0x10003c7b), the time to the next particle +0x18 and the
+    period +0x1c (the emission loop 0x10003b93-0x10003e78 runs while the time exceeds the period; a period <= 0
+    loops for ever: not realistic), the particles alive +0xd0 (the loop 0x10003b10-0x10003b55 counts them down)
+    and +0xd4 / +0xd8 / +0xe0 / +0xe4 within the ring"""
+    def gen(k, rng, put):
+        n = rng.randint(1, 32)
+        alive = rng.randint(0, n)
+        return {0x14: P(n), 0x18: F(rng.uniform(0, 0.5)), 0x1c: F(rng.uniform(0.05, 0.5)), 0x2c: F(rng.uniform(0, 1)),
+                0xd0: P(alive), 0xd4: P(rng.randint(0, alive)), 0xd8: P(rng.randint(0, alive)),
+                0xe0: P(rng.randint(0, n)), 0xe4: P(rng.randint(0, n)), 0xe8: P(rng.randint(0, 64))}
+    return gen
+
+
+def _mesh_shape(k):
+    """(vertices, faces) of input k: a triangle, a quad, a box, then small random meshes"""
+    import random
+    return ((3, 1), (4, 2), (8, 12), (3, 1))[k] if k < 4 else (lambda r: (r.randint(3, 24), r.randint(1, 24)))(
+        random.Random(7100 + k))
+
+
+def _mesh_faces(k, rng, put):
+    """a pointer to the faces (3 word vertex indices each, below the vertex count) of _mesh_shape(k)"""
+    nv, nf = _mesh_shape(k)
+    a = fn_bounds.node(2000 + k)
+    put(a, b''.join(struct.pack('<HHH', *(rng.randrange(nv) for _ in range(3))) for _ in range(nf)))
+    return P(a)
+
+
+def _grid(k):
+    """a bicubic patch's tessellation (what ComputeMeshNormals smooths): a W x H grid of quads (two faces each) over a
+    gentle height field, unit spacing in x / z: (vertex bytes, face bytes, faces)"""
+    import random
+    rng = random.Random(7200 + k)
+    w, h = ((1, 1), (2, 2), (3, 2), (2, 1))[k] if k < 4 else (rng.randint(1, 4), rng.randint(1, 3))
+    vb = b''.join(struct.pack('<3f', x, rng.uniform(-0.3, 0.3), z) for z in range(h + 1) for x in range(w + 1))
+    fb = b''
+    for z in range(h):
+        for x in range(w):
+            a, b, c, d = z * (w + 1) + x, z * (w + 1) + x + 1, (z + 1) * (w + 1) + x, (z + 1) * (w + 1) + x + 1
+            fb += struct.pack('<6H', a, c, b, b, c, d)
+    return vb, fb, 2 * w * h
+
+
+def _grid_arg(i):
+    def gen(k, rng, put):
+        vb, fb, nf = _grid(k)
+        if i == 3:
+            return P(nf)
+        a = fn_bounds.node((2500 if i == 0 else 2000) + k)
+        put(a, vb if i == 0 else fb)
+        return P(a)
+    return gen
+
+
+def _strip_list(k, rng, put):
+    """an sGeometry's strip list (+0x9c; RenderStripList's reading 0x10013a7e-0x10013c13): a byte of groups; per group
+    a byte material (an index into the materials +0x5c), a word of strips; per strip a byte n (1: one face) and n
+    entries of a word vertex and a byte"""
+    groups = (1, 2, 1, 3)[k] if k < 4 else rng.randint(1, 3)
+    b = bytes([groups])
+    for g in range(groups):
+        strips = rng.randint(1, 3)
+        b += bytes([rng.randrange(4)]) + struct.pack('<H', strips)
+        for _ in range(strips):
+            n = (1, 3, 6)[rng.randrange(3)]
+            b += bytes([n]) + b''.join(struct.pack('<HB', rng.randrange(24), rng.randrange(256)) for _ in range(n))
+    a = fn_bounds.node(2100 + k)
+    put(a, b)
+    return P(a)
+
+
+def _movie(k, rng, put):
+    """movietex: the catch-up loop 0x10002500-0x1000272f plays frames while the time +0x6c (less dt) is below 0, each
+    adding 1 / fps (+0x4c, an int: 1.4b's fild 0x100026df); a Bink video's 1 .. 60 fps (the edges 1 and 60), the time
+    -0.05 .. 0.05 s, the frames +0x50 (1 .. 200) and the frame +0x60 within them, the play mode +0x54 0 .. 3 (the jump
+    table 0x1000250c), the direction +0x74 +-1, the texture +0x64 x +0x68 (1 .. 64 texels a side: the copy loops
+    0x10002767-0x100027a5)"""
+    fps = (1, 60, 25)[k] if k < 3 else rng.randint(1, 60)
+    frames = rng.randint(1, 200)
+    return {0x44: FB(0.0, 1.0)(k + 8, rng, put), 0x48: FB(0.0, 1.0)(k + 8, rng, put), 0x4c: P(fps), 0x50: P(frames),
+            0x54: P(rng.randrange(4)), 0x60: P(rng.randrange(frames)), 0x64: P(rng.randint(1, 64)),
+            0x68: P(rng.randint(1, 64)), 0x6c: FB(-0.05, 0.05)(k + 8, rng, put), 0x74: P(rng.choice((1, -1)))}
+
+
+_CHOICES_VT = fn_bounds.node(2200)
+
+
+def _choices(k, rng, put):
+    """EffectChoices::Action: the member +0x40's first virtual (thiscall, 2 arguments: its vtable here _CHOICES_VT)
+    picks the choice; the target itself (input 0) ends the action (0x100063a4).  Then 1.4b updates this controller and
+    the ones after it (next +4, 0x100063b0-0x100063bc) and the target's controllers (+0xa0, 0x100063be-0x100063d4),
+    both walks ending at a null next: 1 .. 4 and 0 .. 4 of them"""
+    target = fn_bounds.node(2300 + k)
+    put(target + 0xa0, chain(4, (0, 1, 2, 4, 3, 1, 0, 2), first=2900)(k, rng, put))
+    put(('ret', vslot(_CHOICES_VT, 0)), target if k == 0 else fn_bounds.node(2310 + k))
+    for at, b in fake_vtable(_CHOICES_VT, 1).items():
+        put(at, b)
+    return {4: chain(4, (0, 1, 3, 2, 0, 1, 2, 3), first=2400)(k, rng, put), 0x2c: P(target), 0x40: P(_CHOICES_VT)}
+
+
+_PLAYFX_VT = fn_bounds.node(2210)
+
+
+def _playfx_vt(k, rng, put):
+    """this's vtable: PlayEffect [14] is thiscall with 2 arguments (pops 8; 0x1000185b-0x10001860); a generated vtable's
+    stub pops 0 and the stack moved under 1.4b's loop (as sBezier::Draw)"""
+    for at, b in fake_vtable(_PLAYFX_VT, 20).items():
+        put(at, b)
+    return P(_PLAYFX_VT)
+
+
+# an sGeometry's materials: the count +0x34, the array +0x5c (RenderStripList indexes it by a byte, 0x10013a97):
+# none, one, then 2 .. 8 materials
+_MATERIALS = I(2, 8, edges=(0, 1))
+_EARC = ((0.0, 1.0, 1.0), (0.0, 1.0, 0.999), (1.0, 0.0, 1.0), (1.0, 0.0, 0.999), (-3.0, 3.0, 0.25))
+# EnvWeatherType {entries, count}: entries of 0x48 bytes (SunAltitudeAngle and 17 colours / factors); the shipped
+# data/Env/EnvColors_{Atl,Arct,Med}.dat hold 21 entries (SunAltitudeAngle 21 times) in all.  The scans 0x10002e69 /
+# 0x10002d99 run to count - 1: 0 and 1 (no scan, 0x10002e41), 2, 21, then 3 .. 20
+_ENVCOUNT = [(('arg0', 4), I(3, 20, edges=(0, 1, 2, 21)))]
+# CRadarView's profile: +0x1cc points (Init: the texture width +0x48 less twice the margin +0x4c, 0x1000d22b; the
+# array +0x1d0 holds count + 1, 0x1000d23e): 0 (Init's floor, 0x1000d258), 1, 256 (a 256-texel radar texture), then
+# 2 .. 255
+_RADAR = [(('ecx', 0x1cc), I(2, 255, edges=(0, 1, 256)))]
 SIMPLE_KW = {
-    'EnvSim!ShipWake::Action': {'seed': 2, 'intrinsics': {'imp:kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z': bytes.fromhex(
+    # the damaged object's geometry (target +0xa0, its geometry +0x28): its materials (the loop 0x10013ba0-0x10013c03)
+    'EnvSim!VisualDamage::Action': {'bounds': [(('ecx', 0xa0, 0x28, 0x34), _MATERIALS)]},
+    # the target's geometry (+0x2c, +0x28): its materials (the loop 0x10013720-0x10013773)
+    'SH3Controllers!WaterReflection::BeforeRender': {'bounds': [(('ecx', 0x2c, 0x28, 0x34), _MATERIALS)]},
+    # a bicubic patch's tessellation (_grid): the vertices (arg0), the faces (arg2: word vertex indices; 1.4b scans
+    # them for the largest, 0x1000c070-0x1000c09d) and their number (arg3), the tolerance (arg4) 0.001 .. 0.1 of the
+    # smoothing iterations (they run until the largest change is below it: random vertices and faces diverge)
+    'Kernel!sBiCubicEvaluator::ComputeMeshNormals': {'bounds': [
+        (('arg0',), _grid_arg(0)), (('arg2',), _grid_arg(2)), (('arg3',), _grid_arg(3)),
+        (('arg4',), FB(0.001, 0.1))]},
+    # numVertices +0x28 (the loop 0x1000d187-0x1000d206; 1.4b reads vertex 0 before it): 1, 2, a box's 8, then to 64
+    'Kernel!sGeometry::ComputeBoundingBox': {'bounds': [(('ecx', 0x28), I(3, 64, edges=(1, 2, 8)))]},
+    # the object's strip list (_strip_list) and its geometry's materials; dev: the render states go to the D3D device
+    # (SetRenderState pops 12, 0x10013a72 / 0x10013adb; a generated device's stub pops 0)
+    # (the object's geometry +0x28: 1.4b reads its strip list with no null test, 0x100139d8-0x100139db; a generated
+    # small int there is no geometry: a node's)
+    'Kernel!sCamera::RenderStripList': {'dev': True, 'bounds': [
+        (('arg0', 0x28), lambda k, rng, put: P(fn_bounds.node(2600 + k))), (('arg0', 0x28, 0x9c), _strip_list),
+                                                   (('arg0', 0x28, 0x34), I(4, 8))]},
+    # the geometry's numVertices +0x28 (1.4b clears 3 floats a vertex, 0x1000b300 rep stosd) and numFaces +0x2c
+    'SH3Controllers!MeshAnimation::ComputeNormals': {'bounds': [
+        (('arg0', 0), lambda k, rng, put: {0x28: P(_mesh_shape(k)[0]), 0x2c: P(_mesh_shape(k)[1])})]},
+    # gr_info (eax: LTCG, 0x1000d030): block_type +0x14 (2: short blocks), mixed_block_flag +0x18, maxb +0x38 (the subbands with
+    # data, at most SBLIMIT 32: the loop 0x1000d060-0x1000d217 runs maxb - 1 times): 0, 1, 32, then 2 .. 31
+    'Sound!III_antialias': {'bounds': [(('eax', 0), lambda k, rng, put: {
+        0x14: P(rng.randrange(4)), 0x18: P(rng.randrange(2)), 0x38: I(2, 31, edges=(0, 1, 32))(k, rng, put)})]},
+    'SH3Controllers!EffectChoices::Action': {'bounds': [(('ecx', 0), _choices)], 'pops': {_CHOICES_VT + 0x800: 8}},
+    # the strip list's render states go to the D3D device (SetRenderState pops 12: a generated device's stub pops 0)
+    # the target's controllers (+0x2c, +0xa0: next +4, 1.4b's walk 0x10012f73-0x10012fa8 ends at a null next)
+    'SH3Controllers!WaterInteraction::Action': {'bounds': [(('ecx', 0x2c, 0xa0), chain(4, (0, 1, 2, 4, 3, 1, 0, 2)))]},
+    # StartLoad waits for the loader thread to set +0x1a8 (the Sleep(15) loop 0x10004558-0x10004564): one thread
+    # here, so Sleep is the loader finishing (it sets the flag of THIS); 0 (one wait) or already loaded
+    'SH3Sound!SdMusic::StartLoad': {'ecx': 'k:%d' % obj(12), 'bounds': [(('ecx', 0x1a8), I(0, 1, edges=(0, 1), size=1))],
+                                    'intrinsics': {'imp:kernel32.dll!Sleep': b'\xc6\x05' + P(obj(12) + 0x1a8) + b'\x01\xc2\x04\x00'}},
+    'SH3Controllers!CRadarView::DrawProfile': {'bounds': _RADAR},     # (the loop 0x1000c874-0x1000c8a7)
+    'SH3Controllers!CRadarView::Update': {'bounds': _RADAR},          # (the loop 0x1000cdb0-0x1000ce62, count + 1)
+    # m_nRangeSteps +0x50 (the loop 0x1000d1f0-0x1000d223 runs to it): 0 .. 5 as DrawScale's case
+    'SH3Controllers!CRadarView::Init': {'bounds': [(('ecx', 0x50), I(0, 5, edges=(0, 1, 5)))]},
+    # count (arg1): the bitmap particles, 0 .. 2 (Action's m_nBitmapParticles +0x9c, as its case), each a
+    # realistic FastBitmapParticle (_bitmap_particles); dt (arg2) a frame, 0 .. 0.1 s (as Action's case)
+    'Particles!FastParticleGenerator::Update': {'bounds': [
+        (('arg1',), I(0, 2, edges=(0, 1, 2))), (('arg2',), FB(0.0, 0.1)),
+        (('arg0', 0), _bitmap_particles(0)), (('arg0', 0x190), _bitmap_particles(1))],
+        # (dead_reads: 1.4b compares 4 bytes of the particle at +4 with a constant, 0x10003aef-0x10003af9 repe cmpsb,
+        # and overwrites the flags before any test, 0x10003aff / 0x10003b05: ours has no such compare)
+        'dead_reads': [0x10003af9]},
+    # m_nDrops +0x58 (the drop loop 0x10005eb0-0x10005fba runs to it): the drops are an array of 0x20-byte RainDrop at
+    # +0x84 up to +0xfa84 (the next members, 0xfa90...), 2000 at most: 0 (no loop, 0x10005e9d), 1, 2000 (full; a
+    # realistic input that needs about 300 000 instructions: max_insns raised for it), then 2 .. 40 (as BeforeRender's
+    # case).  The target's ancestors (sObject parent +0x2c: 1.4b's walk up 0x10005a50-0x10005a77 ends at the root, a
+    # null parent): none to 4
+    # (free_iat_reads: 1.4b keeps Random32's import address in ebp for the drop loop, 0x10005ea3; ours calls through
+    # the slot each time: codegen, the calls themselves are compared)
+    'EnvSim!Rain::Action': {'max_insns': 600000, 'free_iat_reads': True, 'bounds': [
+        (('ecx', 0x58), I(2, 40, edges=(0, 1, 2000))), (('ecx', 0x2c, 0x2c), chain(0x2c, (0, 1, 2, 4, 3, 1, 0, 2)))]},
+    'EnvSim!EnvColors::GetColorAt': {'bounds': _ENVCOUNT},
+    'EnvSim!EnvColors::GetFloatAt': {'bounds': _ENVCOUNT},
+    # count (arg0): the effects to play, drawn from the 30-entry index table (0x100017f4 mov edx, 0x1e; the loop
+    # 0x10001874 runs count times): 0 (none, 0x100017ee), 1, 30, 31 (just past: 1.4b clamps the category's count to 30,
+    # 0x10001806), then 2 .. 29.  The categories +0xd8 / +0xdc: 0, 1 or 3 (as PlayRandomEffects' case) of up to 12
+    # effects each (their count indexes the same 30-entry table, 0x1000173e)
+    'EffectManagers!InteriorEffectsManager::PlayRandom': {'bounds': [
+        (('arg0',), I(2, 29, edges=(0, 1, 30, 31))),
+        (('ecx', 0xd8), array([3], _fx_category)), (('ecx', 0xdc), I(0, 3, edges=(0, 1, 3))), (('ecx', 0), _playfx_vt)],
+        'pops': {_PLAYFX_VT + 0x800 + 16 * 14: 8}},
+    # this is an sBezier (its vtable: GetPoint [1], thiscall, pops 8: 0x100010ce); a generated vtable's stub pops 0 and
+    # the stack slot of 1.4b's loop variable t (0.05 .. 1 in steps of 0.05, 0x100010ee) moved under it
+    'BezierWaypoint!sBezier::Draw': {'off': lambda pair: vt_cases('sBezier')(pair)},
+    # the step in degrees (x pi / 180, 0x10002208; the loop runs to 2 pi, 0x10002333; no caller in the shipped
+    # binaries): 360 (one segment), 359 (just under: two), 1 (360 segments), then 2 .. 45; a step <= 0 loops for
+    # ever in 1.4b (not realistic).  The lines so far (this +0x30, next +4: the walk 0x10002300 ends at a null next)
+    'DrawLib!CDrawingLines::Ellipse': {'bounds': [(('arg4',), FB(2.0, 45.0, edges=(360.0, 359.0, 1.0))),
+                                                  (('ecx', 0x30), chain(4, (0, 1, 3, 0, 2, 5, 1, 0)))]},
+    # from angle a0 (arg4) to a1 (arg5) in steps (arg6), radians (no caller in the shipped binaries): |a1 - a0| =
+    # step (no step, 0x10002445) and just over it, both directions, then a0, a1 in [-2 pi, 2 pi], the step 0.1 ..
+    # 1; a step <= 0 loops for ever in 1.4b (not realistic).  The lines so far: this +0x30, next +4 (0x10002616)
+    'DrawLib!CDrawingLines::EllipseArc': {'bounds': [
+        (('arg4',), FB(-6.28, 6.28, edges=[e[0] for e in _EARC])),
+        (('arg5',), FB(-6.28, 6.28, edges=[e[1] for e in _EARC])),
+        (('arg6',), FB(0.1, 1.0, edges=[e[2] for e in _EARC])),
+        (('ecx', 0x30), chain(4, (0, 1, 3, 0, 2, 5, 1, 0)))]},
+    # the lines (this +0x30, next +4: 1.4b's walk 0x10001fe4 ends at a null next), none to 6
+    'DrawLib!CDrawingLines::RenderLines': {'bounds': [(('ecx', 0x30), chain(4, (0, 1, 2, 6, 3, 1, 4, 2)))]},
+    # the vertices (this +0x30 the count, +0x34 the array of 0x3c-byte vertices, the loops 0x100028a6 / 0x10002a29 /
+    # 0x10002ab9): 0 (no loop, 0x1000287a), 1, 3 (a triangle), 4, then up to 32
+    'DrawLib!CDrawingPrimitive::Render': {'bounds': [(('ecx', 0x30), I(0, 32, edges=(0, 1, 3, 4)))]},
+    # the number of floats +0x64 (the loops 0x10005946 / 0x100059f2 / 0x10005a46 / 0x10005a9d run to it; a mask byte
+    # +0x60 per 8 floats, 0x1000593c): 0 (no loop, 0x100058f6), 1, 8, 9 (one mask byte and just past it), then to 24
+    'Kernel!sFloatArrayController::ComputeValue': {'bounds': [(('ecx', 0x64), I(0, 24, edges=(0, 1, 8, 9)))]},
+    # the wake points: a ring of 2 n + 2 (n = +0x170; 1.4b clamps the count +0x40 to it, 0x100104e4, and its loop
+    # 0x100105a0-0x100105cf runs to the count): n 1 .. 16, the count 0, full (2 n + 2) or in between.  The wake
+    # object's geometry (+0x50, +0xa0: 1.4b writes its vertices with no null test, 0x10010614-0x1001061d and
+    # 0x10010ca3...; a generated small int there is no geometry): a node's
+    # The wake object's geometry (+0x50, +0x28; 1.4b calls it with no null test, 0x10010244 / 0x10010a9b) is an
+    # sGeometry: its virtual [12] (0x10010aa3-0x10010b03, 3 arguments) pops 12; a generated vtable's stub pops 0 and the
+    # stack moved under 1.4b's locals (as sBezier::Draw)
+    'EnvSim!ShipWake::Action': {'bounds': [(('ecx', 0), _wake_ring),
+                                           (('ecx', 0x50, 0xa0), lambda k, rng, put: P(fn_bounds.node(2700 + k))),
+                                           (('ecx', 0x50, 0x28), lambda k, rng, put: P(fn_bounds.node(2730 + k))),
+                                           (('ecx', 0x50, 0x28, 0), _wake_geometry)],
+                                'pops': {_WAKE_VT + 0x800 + 16 * 12: 12}, 'seed': 2, 'intrinsics': {'imp:kernel.dll!?VectorInverseRotate@@YAXAAY02MAAY122M0@Z': bytes.fromhex(
         '8b4424048b4c240c8b118910 8b5104895004 8b5108895008c3'.replace(' ', ''))}},
 }
 
@@ -687,7 +934,10 @@ CASES += [
       args='p,i:0:7'),
     # (our ActionComposeOriginal, ActionOrder.cpp, runs for real: the two ComposeTransform inlines of 1.4b's Action)
     D('Kernel!sTransform3DController::Action', 'kernel', 0x10005310, '?Action@sTransform3DController@@UAEXM@Z', n=10,
-      follow=[(None, '_ActionComposeOriginal')]),
+      follow=[(None, '_ActionComposeOriginal')],
+      # sub-controllers this+0x24: a null-terminated list, next +4 (1.4b's three walks end at a null next: 0x1000534a,
+      # 0x10005389, 0x100053b5), 0 (the empty list, tested at 0x10005322) to 5 controllers
+      bounds=[(('ecx', 0x24), chain(4, (0, 1, 2, 3, 5, 1, 2, 4, 3, 0)))]),
 ]
 
 
@@ -810,7 +1060,11 @@ def _keys(k, this):
 
 CASES += [
     D('Kernel!sFloatArrayController::Reset', 'kernel', 0x10005ab0, '?Reset@sFloatArrayController@@UAEXXZ',
-      off=vt_cases('sFloatArrayController')),
+      off=vt_cases('sFloatArrayController'),
+      # the number of floats +0x64 (1.4b's loops 0x10005b5d / 0x10005bf5 / 0x10005c9b run to it; the mask bytes +0x60
+      # cover 8 floats each, 0x10005b5a): 0 (the loops skip, 0x10005b08 / 0x10005c7d), 1, 8, 9 (one mask byte and just
+      # past it), then up to 24
+      bounds=[(('ecx', 0x64), I(0, 24, edges=(0, 1, 8, 9)))]),
     D('Kernel!sKeyController::Action', 'kernel', 0x10004690, '?Action@sKeyController@@UAEXM@Z', n=10,
       off=vt_cases('sFloatController', n=10, args='f:-2:6', extra=_keys)),   # (a concrete class: ComputeValue pops 8)
 ]
@@ -962,7 +1216,16 @@ CASES += [
       follow=[(None, '?FloatGetHeight@@YAMPAVCWaterObject@@MM@Z')]),
 ]
 CASES += [
-    D('EnvSim!VisualDamage::OnHit', 'envsim', 0x10012a20, '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z', args='p,f'),
+    D('EnvSim!VisualDamage::OnHit', 'envsim', 0x10012a20, '?OnHit@VisualDamage@@QAE_NPAUSRayHit@@M@Z', args='p,f',
+      # the hit mesh (this +0x2c, its geometry +0x28): numVertices +0x28 and numFaces +0x2c (the loops 0x10012b60 /
+      # 0x10012be0 / 0x10012f42 run to them; a triangle, a quad, a box, small meshes); the damaged object's geometry
+      # (+0xa0, +0x28): its materials (1.4b copies count x 4 bytes and appends one, 0x10012f76-0x10012fb5) and its
+      # numVertices +0x28, numFaces +0x2c, its texture vertices +0x30 (1.4b copies each array to a grown one,
+      # 0x100130cb-0x100133a4)
+      bounds=[(('ecx', 0x2c, 0x28, 0), lambda k, rng, put: {0x28: P(_mesh_shape(k)[0]), 0x2c: P(_mesh_shape(k)[1])}),
+              (('ecx', 0xa0, 0x28, 0), lambda k, rng, put: {0x28: P(_mesh_shape(k + 8)[0]), 0x2c: P(_mesh_shape(k + 8)[1]),
+                                                          0x30: P(_mesh_shape(k + 8)[0]),
+                                                          0x34: _MATERIALS(k, rng, put)})]),
 ]
 CASES += [
     # (InitStarBrightness runs for real: our ctor's call; 1.4b inlines it)
@@ -1598,7 +1861,10 @@ CASES += [
       names=[('s_Mat', 0x1000e180, (FA, 2, 'abs')), ('s_MatOpaque', 0x1000e0d8, (FA, 7, 'abs')),
              ('s_MatGuard', 0x1000e228, (FA, 0, 'abs')), ('s_MatDtor', 0x10009ee0, (FA, 0, 'code')),
              ('s_MatOpaqueDtor', 0x10009ed0, (FA, 1, 'code')), ('InvDt', 0x1000e078, (FA, 11, 'abs')),
-             (FPGEOM_VT, 0x1000b9e0, FPGEOM_VT)]),
+             (FPGEOM_VT, 0x1000b9e0, FPGEOM_VT)],
+      # the target's children (sObject +0x30 first child, +0x34 next sibling): a null-terminated list (1.4b's walk
+      # 0x10004480-0x1000448f ends at a null next), none to 4
+      bounds=[(('ecx', 0x2c, 0x30), chain(0x34, (0, 1, 2, 4, 1, 3, 0, 2)))]),
 ]
 
 
@@ -1634,7 +1900,10 @@ CASES += [
       off=gen_action_off,
       names=[('TransparentMaterial', 0x1000e2f8, (GA, 2, 'abs')), ('OpaqueMaterial', 0x1000e250, (GA, 7, 'abs')),
              ('s_MaterialGuard', 0x1000e3a0, (GA, 0, 'abs')), ('TransparentMaterialDtor', 0x10009f10, (GA, 0, 'code')),
-             ('OpaqueMaterialDtor', 0x10009f00, (GA, 1, 'code')), ('s_fInvDt', 0x1000e22c, (GA, 11, 'abs'))]),
+             ('OpaqueMaterialDtor', 0x10009f00, (GA, 1, 'code')), ('s_fInvDt', 0x1000e22c, (GA, 11, 'abs'))],
+      # the target's children (sObject +0x30 first child, +0x34 next sibling): a null-terminated list (1.4b's walk
+      # 0x10008ef0-0x10008eff ends at a null next), none to 4
+      bounds=[(('ecx', 0x2c, 0x30), chain(0x34, (0, 1, 2, 4, 1, 3, 0, 2)))]),
 ]
 
 
@@ -1854,7 +2123,8 @@ CASES += [
     # import address 1.4b keeps in a register is another than ours)
     D('movietex!movietex::Action', 'movietex', 0x10001c30, '?Action@movietex@@UAEXM@Z',
       names=[('s_bInitTables', 0x10005020, ('?Action@movietex@@UAEXM@Z', 0, 'abs')), ('s_Alpha', 0x10005038, ('?Action@movietex@@UAEXM@Z', 23, 'abs')),
-             ('s_Expand', 0x10005138, ('?Action@movietex@@UAEXM@Z', 3, 'abs'))], free_iat_reads=True),
+             ('s_Expand', 0x10005138, ('?Action@movietex@@UAEXM@Z', 3, 'abs'))], free_iat_reads=True,
+      bounds=[(('ecx', 0), _movie), (('arg0',), FB(0.0, 0.1))]),      # (dt: a frame, 0 .. 0.1 s)
 ]
 
 
