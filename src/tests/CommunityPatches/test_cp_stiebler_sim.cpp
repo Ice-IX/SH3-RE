@@ -110,6 +110,13 @@ static void TestRadarTurms()
     CHECK(RadarTurmsOf("RA1_T", radar2, 1, &saved) == radar2 && saved == 0);   // '2' at [4] stays
     CHECK(RadarTurmsOf("RA1_T", radar, 0, &saved) == radar && saved == 0);  // Type II
     CHECK(RadarTurmsOf("RA1_T", radar, 3, &saved) == radar);                // Type XXI
+    // A2-CPK-09: bounded false (Enabled=0) is the v1.3 test: the same on full-length keys and names
+    saved = 0;
+    CHECK(RadarTurmsOf("RA1_T", radar, 1, &saved, false) == 0 && saved == radar);
+    CHECK(RadarTurmsOf("RA2_T", 0, 1, &saved, false) == radar && saved == 0);
+    CHECK(RadarTurmsOf("RA1_T", radar2, 1, &saved, false) == radar2 && saved == 0);
+    CHECK(RadarTurmsOf("XA1_T", radar, 1, &saved, false) == radar && RadarTurmsOf("RA1_X", radar, 1, &saved, false) == radar);
+    CHECK(RadarTurmsOf("RA1", radar, 1, &saved, true) == radar);          // bounded: a short key is no node key
     CHECK(RadarTurmsOf("RA1_X", radar, 2, &saved) == radar);                // not a turm key
     CHECK(RadarTurmsOf("HA1_T", radar, 2, &saved) == radar);
     // KRN-62: keys and radar names shorter than 5 characters are not read past their end
