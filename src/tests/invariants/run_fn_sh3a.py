@@ -637,9 +637,18 @@ def site_pops(side, va):
             if x.mnemonic == 'push':
                 # (a register saved for later, not an argument: it is overwritten before the call)
                 r = x.op_str
+                # (a register pushed again after being reloaded is an argument each time: push edi; mov edi, ..;
+                #  push edi)
+                # (a callee-saved register pushed before anything wrote it is the prologue's save, scheduled
+                #  among the first call's arguments: push edi; push ebx (0); push ebx; push 0x67000011; call)
+                if r in ('ebx', 'esi', 'edi', 'ebp') and not any(
+                        y.op_str.split(',')[0].strip() == r and y.mnemonic not in ('cmp', 'test', 'push')
+                        for y in ins[:j]):
+                    continue
                 saved = r in ('ebx', 'esi', 'edi', 'ebp') and any(
                     y.op_str.split(',')[0].strip() == r and y.mnemonic not in ('cmp', 'test', 'push')
-                    for y in ins[j + 1:k])
+                    for y in ins[j + 1:k]) and not any(
+                    y.mnemonic == 'push' and y.op_str == r for y in ins[j + 1:k])
                 n += 0 if saved else 4
             elif x.mnemonic == 'pop':
                 n -= 4

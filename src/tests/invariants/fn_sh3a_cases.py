@@ -763,14 +763,16 @@ CASES = [
     {'id': 'sh3!CPageBarracks::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageBarracks@@UAEXXZ',
      # its FindByID (slot 21 of this's fake vtable) returns one fake control, every dword of which points to the
      # control's vtable (as for the constructor); the pops from the call sites
+     # (and every other dword of `this' points to that control too: the page's control members)
      'gen': 'gen_chain', 'vtable': 1, 'site_pops': True, 'vobjects': [(4, {})],
-     'fixed': [(obj(4) + 4, P(obj(4) + 0x400) * 255)],
-     'rets': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 21): obj(4)}, 'max_insns': 300000},
+     'this_fill': (0x2c50, [P(obj(4))]), 'node_base': 0x40,
+     'fixed': [(obj(0), P(obj(1))), (obj(4) + 4, P(obj(4) + 0x400) * 255)],
+     'rets': {'indirect:0x%08x' % (obj(1) + 0x800 + 16 * 21): obj(4)}, 'max_insns': 100000},
     {'id': 'sh3!CPageBarracks::SetCampaignMode', 'sym': '?SetCampaignMode@CPageBarracks@@QAEXH@Z',
      'args': 'i:0:3',     # (campaign mode 0..3: g_crewSlotPos[4])
      # (every dword of `this' points to one fake control, whose dwords point to its vtable: the page's controls;
      #  random ones called garbage; the pops from the call sites)
-     'gen': 'gen_chain', 'this_fill': (0x2c50, [P(obj(4))]), 'site_pops': True, 'vobjects': [(4, {})],
+     'gen': 'gen_chain', 'this_fill': (0x2c50, [P(obj(4))]), 'site_pops': True, 'vobjects': [(4, {})], 'n': 8,
      'fixed': [(obj(4) + 4, P(obj(4) + 0x400) * 255)], 'node_base': 0x40,
      # (GetLanguage 0, English: another value leaves the label widths unset, stack left-overs of each image, the
      #  A3-G1-32 case with the fix off)
