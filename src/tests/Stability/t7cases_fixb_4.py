@@ -148,3 +148,50 @@ bcase('CPageBarracks::RecoverCrew (FixDamageControlCasualties)', 'sh3exe', 0x004
       '?RecoverCrew@CPageBarracks@@QAEXMH@Z', 'void', 'FixDamageControlCasualties', 'SH3A-39', _dcc_off, _dcc_on,
       'the first two damage control men can be hurt in their compartment: the casualty list takes the whole team',
       partial='RecoverCrew; UpdateCompartment\'s team loop (the same records) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::SwapCrew (FixSwapCrewCategory, SH3A-42)
+GCU = '?GetCategoryUsed@CPageBarracks@@QAEHHPAH0@Z'
+GCU_CODE = bytes.fromhex('8b442404' '8b54240c' '83f85e' '7c08' 'c7020b000000' 'eb06' 'c70203000000' 'c20c00')
+
+
+def _swp(a, b, wounded_a, b_present=True):
+    """SwapCrew(a, b, 9) on obj(0); GetCategoryUsed(slot) answers category 11 (damage control) for slots 94 and up,
+    else 3 (an intrinsic); record a wounded (m_healthStatus +0x58 1) or fit, b present or empty."""
+    import emucheck
+    emucheck.INTRINSICS[GCU] = GCU_CODE
+    c = bytearray(140 * 0xe4)
+    for i in range(140):
+        c[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    c[a * 0xe4 + 0x38:a * 0xe4 + 0x3c] = P(40)
+    c[a * 0xe4 + 0x58:a * 0xe4 + 0x5c] = P(1 if wounded_a else 0)
+    if b_present:
+        c[b * 0xe4 + 0x38:b * 0xe4 + 0x3c] = P(41)
+    return regs(ecx=obj(0)), [a, b, 9] + [0] * 9, {}, {}, [P1.GCREW + (bytes(c),)]
+
+
+SWP_SETS = [(20, 100, 1), (20, 100, 0), (20, 107, 1), (20, 50, 1), (20, 100, 1, False), (30, 95, 0)]
+
+
+def _swp_off(pair):
+    name_func(pair, 0x417f60, GCU)
+    return [_swp(*s) for s in SWP_SETS]
+
+
+def _swp_on(pair, f):
+    name_func(pair, 0x417f60, GCU)
+    out = []
+    crew = ours(pair, P1.GCREW[1])[0]
+    for a, b, want, what in ((20, 100, True, 'record 100 (slot 87, not damage control): the wounded man is swapped'),
+                             (20, 107, False, 'record 107 (slot 94, damage control): a wounded man is refused')):
+        ro, r = run2(pair, f, _swp(a, b, 1), ('FixSwapCrewCategory',))
+        moved = wint(r, crew + b * 0xe4 + 0x38) is not None
+        out.append(('%s (swapped: %s, 1.4b: %s)' % (what, moved, wint(ro, crew + b * 0xe4 + 0x38) is not None),
+                    returned(r) and moved == want and (r['regs']['eax'] & 0xff) == int(want)))
+    return out
+
+
+bcase('CPageBarracks::SwapCrew', 'sh3exe', 0x00419420, '?SwapCrew@CPageBarracks@@QAE_NHHH@Z', 'void',     # (1.4b returned nothing: its al is garbage)
+      'FixSwapCrewCategory', 'SH3A-42', _swp_off, _cleanup(_swp_on, [GCU]),
+      'the "no wounded in damage control" test applies to the damage control posts (the slot, not the record index)',
+      partial='SwapCrew; BalanceTake\'s use of its result not run')
