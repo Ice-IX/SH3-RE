@@ -352,24 +352,68 @@ def sdk_import_pops():
     from arlib import import_name, members
     dirs = [os.path.join(toolpaths.PSDK, 'Lib'), os.path.join(toolpaths.VC71, 'lib'),
             os.path.join(toolpaths.TOOLS, 'dxsdk_2003', 'Lib')]
-    for d in dirs:
-        for lib in sorted(glob.glob(os.path.join(d, '*.lib')) + glob.glob(os.path.join(d, '*.Lib'))):
-            try:
-                ms = members(lib)
-            except (OSError, ValueError):
+    libs = [lib for d in dirs for lib in sorted(glob.glob(os.path.join(d, '*.lib')) + glob.glob(os.path.join(d, '*.Lib')))]
+    # (the table from the disk cache when no library changed: every runner process needed ~0.5 s for it)
+    sig = []
+    for lib in libs:
+        try:
+            st = os.stat(lib)
+            sig.append((lib, st.st_size, st.st_mtime_ns))
+        except OSError:
+            sig.append((lib, None, None))
+    cached = _cache_load('sdk_import_pops', sig)
+    if cached is not None:
+        _SDK_POPS.update(cached)
+        return _SDK_POPS
+    for lib in libs:
+        try:
+            ms = members(lib)
+        except (OSError, ValueError):
+            continue
+        for mb in ms:
+            if not mb.is_short_import:
                 continue
-            for mb in ms:
-                if not mb.is_short_import:
-                    continue
-                try:
-                    dllname, sym, typ, nt, _ = mb.short_import()
-                except Exception:
-                    continue
-                mm = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', sym)
-                if mm and typ == 0:
-                    _SDK_POPS.setdefault((dllname.lower(), import_name(sym, nt)), int(mm.group(1)))
+            try:
+                dllname, sym, typ, nt, _ = mb.short_import()
+            except Exception:
+                continue
+            mm = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', sym)
+            if mm and typ == 0:
+                _SDK_POPS.setdefault((dllname.lower(), import_name(sym, nt)), int(mm.group(1)))
     _SDK_POPS.setdefault(('', ''), 0)      # (cached even when no library was found)
+    _cache_save('sdk_import_pops', sig, dict(_SDK_POPS))
     return _SDK_POPS
+
+
+CACHE_DIR = os.environ.get('EMUCHECK_CACHE') or os.path.join(toolpaths.BUILD, 'emucheck_cache')
+
+
+def _cache_load(name, sig):
+    """A value _cache_save stored under `name` with the same signature `sig` (the inputs' paths, sizes and times),
+    else None.  EMUCHECK_CACHE=0 turns the disk cache off."""
+    if CACHE_DIR == '0':
+        return None
+    import pickle
+    try:
+        with open(os.path.join(CACHE_DIR, name + '.pickle'), 'rb') as f:
+            s_, v = pickle.load(f)
+    except Exception:
+        return None
+    return v if s_ == sig else None
+
+
+def _cache_save(name, sig, value):
+    if CACHE_DIR == '0':
+        return
+    import pickle
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = os.path.join(CACHE_DIR, '%s.%d.tmp' % (name, os.getpid()))
+        with open(tmp, 'wb') as f:
+            pickle.dump((sig, value), f)
+        os.replace(tmp, os.path.join(CACHE_DIR, name + '.pickle'))
+    except OSError:
+        pass
 
 
 def _extent_of(side, va):
@@ -519,10 +563,37 @@ TOOLCHAIN_LIBS = {'libcmt', 'libc', 'libcmtd', 'msvcrt', 'libcpmt', 'libcp', 'ms
 
 
 # --------------------------------------------------------------------------- one side (an image)
+_PE_FIELDS = ('path', 'base', 'sections', 'exports', 'imports', 'iat', 'relocs', 'names', '_sorted')
+
+
+def load_pe(path):
+    """check_dll.PE(path), its parsed tables from the disk cache when the same file (by content) was parsed before
+    (pefile took ~0.15 s an image in every runner process).  The cached object has no pefile object (.pe None):
+    emucheck uses the tables only."""
+    import hashlib
+    import inspect
+    raw = open(path, 'rb').read()
+    key = hashlib.sha1(raw).hexdigest()
+    sig = (os.path.basename(path).lower(), hashlib.sha1(inspect.getsource(check_dll.PE.__init__).encode()).hexdigest())
+    v = _cache_load('pe_' + key, sig)
+    if v is not None:
+        pe = check_dll.PE.__new__(check_dll.PE)
+        for k, x in zip(_PE_FIELDS, v):
+            setattr(pe, k, x)
+        pe.path = path
+        pe.raw = raw
+        pe.pe = None
+        return pe
+    pe = check_dll.PE(path)
+    if pe.raw == raw:
+        _cache_save('pe_' + key, sig, tuple(getattr(pe, k) for k in _PE_FIELDS))
+    return pe
+
+
 class Side:
     def __init__(self, label, path, map_path=None, image=None, mapnames=None):
         self.label = label
-        self.pe = check_dll.PE(path)
+        self.pe = load_pe(path)
         if map_path:
             for va, n in check_dll.read_map(map_path):
                 self.pe.add_name(va, n)
@@ -813,23 +884,49 @@ def gen_value(rng, spec):
     raise ValueError('bad value class %r' % spec)
 
 
-def page_content(seed, case, page, fill):
+_PVAL_HI = tuple(h << 24 for h in (0x3e, 0x3f, 0x40, 0xbe, 0xbf, 0xc0))
+_PAGE_CACHE = {}        # (seed, case, page, fill) -> the generated bytes before the overlays
+_PAGE_CACHE_MAX = 8192  # (32 MB)
+
+
+def _page_bytes(seed, case, page, fill):
+    """The generated bytes of a page (without OVERLAYS): per dword rng.random() < 0.85 (or fill 'floats') a p-value
+    (pval: rng.choice of the high byte, rng.getrandbits(24) & ~3), < 0.95 rng.randint(0, 15), else 0.  The same random
+    calls as before, made through the Random's own methods (choice(seq) is seq[_randbelow(len(seq))], randint(0, 15)
+    is _randbelow(16)): about twice as fast, the bytes identical (speed-up 2026-12-16)."""
+    key = (seed, case, page, fill)
+    b = _PAGE_CACHE.get(key)
+    if b is not None:
+        return b
     rng = random.Random((seed * 1000003 + case) * 0x100000 + (page >> 12))
-    out = bytearray(PAGE)
-    for i in range(0, PAGE, 4):
-        r = rng.random()
-        if fill == 'floats' or r < 0.85:
-            v = pval(rng)
+    rnd, below, bits = rng.random, rng._randbelow, rng.getrandbits
+    hi = _PVAL_HI
+    vals = [0] * (PAGE // 4)
+    floats = fill == 'floats'
+    for i in range(PAGE // 4):
+        r = rnd()
+        if floats or r < 0.85:
+            vals[i] = hi[below(6)] | (bits(24) & 0xfffffc)
         elif r < 0.95:
-            v = rng.randint(0, 15)
-        else:
-            v = 0
-        struct.pack_into('<I', out, i, v)
-    for a, b in OVERLAYS.items():          # --mem / --com: fixed bytes in generated memory
-        if a < page + PAGE and a + len(b) > page:
-            for i, byte in enumerate(b):
-                if page <= a + i < page + PAGE:
-                    out[a + i - page] = byte
+            vals[i] = below(16)
+    b = struct.pack('<%dI' % (PAGE // 4), *vals)
+    if len(_PAGE_CACHE) >= _PAGE_CACHE_MAX:
+        _PAGE_CACHE.clear()
+    _PAGE_CACHE[key] = b
+    return b
+
+
+def page_content(seed, case, page, fill):
+    """The deterministic content of a page of generated memory (both sides map the same bytes; cached, as the two
+    sides, the retries and a case's other runs map the same pages), with the OVERLAYS (--mem, --com) on top."""
+    b = _page_bytes(seed, case, page, fill)
+    hits = [(a, v) for a, v in OVERLAYS.items() if a < page + PAGE and a + len(v) > page]
+    if not hits:
+        return b
+    out = bytearray(b)
+    for a, v in hits:                       # (in OVERLAYS' order: a later overlay over an earlier one)
+        lo, hi = max(a, page), min(a + len(v), page + PAGE)
+        out[lo - page:hi - page] = v[lo - a:hi - a]
     return bytes(out)
 
 
@@ -901,6 +998,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                'fpcw': opts.get('fpcw'), 'max': opts.get('max_insns'), 'in': _digest((regs, args)),
                'out': res['outcome'], 'nw': len(res['writes']), 'nc': len(res['calls']), 'nr': len(res['reads']),
                'd': _digest({k: v for k, v in res.items()})})
+        if os.environ.get('EMUCHECK_TRACE_FULL') == '1':      # (the whole result as text: for a digest that differs)
+            trace({'k': 'full', 'side': side.label, 'fn': fn_va, 'case': case, 'res': _canon(res)})
     return res
 
 
@@ -1110,7 +1209,9 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
 
     uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
                 on_unmapped)
-    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
+    # (outside the stack only: on_write ignores the stack's writes, and every push no longer calls into Python)
+    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write, None, 0, STACK_LO - 1)
+    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write, None, STACK_HI, 0xffffffff)
     if READS:
         install_read_hooks(uc, state)
     if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
