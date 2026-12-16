@@ -3783,3 +3783,79 @@ bcase('CPageBarracks::UpdateCrew (FixDuplicateItemRepair)', 'sh3exe', 0x00435b30
       'the second of two identical units (0x12 / 0x14) is repaired in its own slot and logged under its own name',
       fix_args=[('TryTrainItem', 4, M)], pops={obj(7) + 0x800 + 16 * i: 0 for i in range(40)})
 
+
+# --------------------------------------------------------------------------- sh3.exe: CPageFinal::Message (FixFlotillaBaseDocking, SH3A-35)
+PFM_SYM = '?Message@CPageFinal@@UAEHHII@Z'
+PFM_GI = obj(0x200)
+PFM_STR = obj(0x50)     # GetString(id): PFM_STR + (id & 0xff) * 0x20
+PFM_GETSTR = bytes.fromhex('8B442404' '25FF000000' 'C1E005') + b'\x05' + P(PFM_STR) + b'\xc2\x04\x00'
+PFM_KEYS = dict([(P1.GETSTR, PFM_GETSTR)] + [('imp:%s!_strcmpi' % d, SF_STRCMP) for d in ('msvcr71.dll', 'MSVCR71.dll')])
+PFM_NAMES = []
+PFM_BASES = {0x2f1: b'Kiel', 0x2f2: b'Wilhelmshaven', 0x2f3: b'Lorient'}
+
+
+def _pfm(name=b'Wilhelmshaven', nb=2):
+    """"End patrol" (BUTTON_RELEASED 0x20000004) in a career (g_gameMode 1) on the page obj(0): g_pGame obj(1) ->
+    m_sim +0xd8 obj(2) (m_units +0x7ec obj(3), m_mission +0x7e4) -> m_gameInfo +0x83c PFM_GI (m_curPatrol 1,
+    career 0 (GetCurrentCareer), its patrol records m_careers[0] -> obj(8), m_patrols[0] -> obj(9); the home base
+    m_startLocation 3 (string 0x2f1 "Kiel"); the flotilla m_flotList[m_flotillaIdx 0] 0x386 -> m_flotillas[0] with nb
+    bases 0x2f1, 0x2f2 "Wilhelmshaven"); FindNearbyBase answers the base obj(5) named name (m_pszName +0x58; X +8,
+    Z +0x10, heading +0x78) or none; GetGameObject the patrol history page obj(6) (m_patrols +0x1518 obj(7));
+    GetString / _strcmpi as code; every other callee a stub."""
+    gi = PFM_GI
+    ov = {obj(0): bytes(0x400), obj(1): P(obj(12)) + bytes(0xfc), obj(1) + 0xd8: P(obj(2)), obj(2): bytes(0x900),
+          obj(2) + 0x83c: P(gi), obj(2) + 0x7ec: P(obj(3)), obj(3): P(obj(13)) * 0xa00,
+          gi + 0x1d9900: bytes(0x800), gi + 0x1d9b00: P(1), gi + 0x1d9944: P(obj(9)), gi + 0x1d9b28: P(obj(8)),
+          gi + 0x1d9d18: bytes(4), gi + 0x1d9e3c: P(0) + bytes(8) + P(3) + bytes(0x40), gi + 0x1fe9dc: P(0x386) + P(M),
+          gi + 0x1fea58: P(0), gi + 0x237878: P(nb) + P(0x2f1) + P(0x2f2) + bytes(0x20), gi + 0x1da37c: bytes(4),
+          gi + 0x281838: bytes(4),
+          obj(8): bytes(0x5d0 * 2), obj(9): bytes(0x6dd8 * 2), obj(6): P(obj(7)) * 0x600, obj(7): bytes(0x200),
+          obj(5): bytes(0x80), obj(5) + 8: struct.pack('<dd', 10.5, 54.25), obj(5) + 0x58: P(obj(4)),
+          obj(5) + 0x78: struct.pack('<f', 270.0), obj(4): (name or b'') + b'\0',
+          PFM_STR: bytes(0x2000)}
+    for i, t in PFM_BASES.items():
+        ov[PFM_STR + (i & 0xff) * 0x20] = t + b'\0'
+    ov.update(fake_vtable(obj(12), 64))
+    ov.update(fake_vtable(obj(13), 64))
+    return (regs(ecx=obj(0)), [0xaaaa0004, 0x20000004, 0] + [0] * 9, ov,
+            {'?GetGameObject@@YAPAUsRuntimeInstance@@I@Z': obj(6), P3.GCC: 0,
+             **{n: obj(5) if name is not None else 0 for n in ['?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z'] + PFM_NAMES}},
+            [G_PGAME + (P(obj(1)),), (0x005fd914, '?g_gameMode@@3HA', P(1)), (0x005f5fb4, '?g_startYear@@3HA', P(1942)),
+             (0x005f5fb8, '?g_startMonth@@3HA', P(6)), (0x005f5fbc, '?g_startDay@@3HA', P(1))])
+
+
+def _pfm_setup(pair):
+    P3.name_callees3(pair, 0x00455480, PFM_SYM, ('?UTankerContinueMission@hooks@cp@@YAXXZ',))
+    for va, sym in ((0x005fd914, '?g_gameMode@@3HA'), (0x00566058, '?g_MenuStrings@@3VCMenuStrings@@A')):
+        name_func(pair, va, sym)
+    _set_kept(PFM_KEYS)
+    # (FindNearbyBase answered under 1.4b's own name for it as well)
+    PFM_NAMES[:] = sorted(n for n in pair.orig.identity(0x00444ca0) if '(' not in n and 'FindNearbyBase' in n)
+    return [_pfm(), _pfm(b'Kiel'), _pfm(b'Lorient'), _pfm(None), _pfm(b'Wilhelmshaven', 1)]
+
+
+def _pfm_port(r):
+    """(CrtPort of the patrol record, of the career) as our run left them (None: not written)."""
+    a, b = written(r, obj(8) + 0x5d0 + 0x16c), written(r, PFM_GI + 0x1d9e4c)
+    return tuple(None if x is None else struct.unpack('<i', x)[0] for x in (a, b))
+
+
+def _pfm_on(pair, f):
+    out = []
+    for name, nb, home, what in ((b'Wilhelmshaven', 2, True, 'another base of the flotilla\'s list: home'),
+                                 (b'Kiel', 2, True, 'the home base: home, as 1.4b'),
+                                 (b'Lorient', 2, False, 'a base outside the flotilla: a foreign port, as 1.4b'),
+                                 (b'Wilhelmshaven', 1, False, 'a base past the flotilla\'s NbBases: a foreign port')):
+        ro, r = run2(pair, f, _pfm(name, nb), ('FixFlotillaBaseDocking',))
+        want = (3, 3) if home else (-1, -1)
+        out.append(('docked at %s (%s): CrtPort %s (1.4b %s)%s' % (
+            name.decode(), what, _pfm_port(r), _pfm_port(ro),
+            '' if home else ', the port name written'), returned(r) and _pfm_port(r) == want and
+            (home or written(r, obj(8) + 0x5d0 + 0x184, len(name) + 1) == name + b'\0')))
+    return out
+
+
+bcase('CPageFinal::Message (FixFlotillaBaseDocking)', 'sh3exe', 0x00455480, PFM_SYM, 'int', 'FixFlotillaBaseDocking',
+      'SH3A-35', _pfm_setup, _restore_kept(_pfm_on, list(PFM_KEYS)),
+      'docking at any base of the flotilla\'s list counts as returning home (CrtPort the home base); other bases stay '
+      'foreign ports', pops={obj(13) + 0x800 + 16: 4})     # (the patrol log's Save(path), m_log0 +0x27b8)
