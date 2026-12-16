@@ -1183,3 +1183,71 @@ bcase('PresentFrame', 'kernel', 0x100115c0, PF_SYM, 'int', 'FixDeviceResetRetry'
       'WM_QUIT while lost ends the wait',
       follow=[(None, '?RecoverDevice@@YAIXZ')],
       pops={obj(2) + 0x800 + 16 * 17: 20, obj(2) + 0x800 + 16 * 42: 4}, partial='PresentFrame / RecoverDevice; WinMain\'s handling of 3 not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::IsAreaVisible (FixShallowWaterLookAhead, MIS-73)
+IAV_SYM = '?IsAreaVisible@CSubTargeting@@QAE_NPAUsUnitContact@@M@Z'
+FASTSIN, FASTCOS = 'imp:Kernel.dll!?fastsin@@YAMM@Z', 'imp:Kernel.dll!?fastcos@@YAMM@Z'
+IAV_LOG = obj(30)
+
+
+def _iav_corners():
+    """GetCorners(x, z, &h0..&h3) (thiscall, 32 bytes of arguments): (x, z) appended to IAV_LOG (count at +0, the
+    doubles from +8, 16 bytes each), every height -1000 m (deep water: the scan goes on to its end)."""
+    L = IAV_LOG
+    code = (b'\x8b\x0d' + P(L) + b'\x8b\xd1\xc1\xe2\x04' + b'\xdd\x44\x24\x04' + b'\xdd\x9a' + P(L + 8) +
+            b'\xdd\x44\x24\x0c' + b'\xdd\x9a' + P(L + 16) + b'\x41\x89\x0d' + P(L))
+    for off in (0x14, 0x18, 0x1c, 0x20):
+        code += b'\x8b\x44\x24' + bytes([off]) + b'\xc7\x00' + P(f32_(-1000.0))
+    return code + b'\xc2\x20\x00'
+
+
+def _iav(heading, vel, rng=100.0, y=-30.0):
+    """IsAreaVisible(contact obj(5), rng) on obj(0): m_pScene +0xc obj(1) -> tiles +8 obj(2) (vtable obj(3): GetCorners
+    slot 2 the logger at obj(4)); the contact at x 1000, z 2000, depth y, heading +0x64, velocity m_dir +0x58."""
+    vt = bytearray(fake_vtable(obj(3), 8)[obj(3)])
+    vt[8:12] = P(obj(4))
+    ov = {obj(0) + 0xc: P(obj(1)), obj(1) + 8: P(obj(2)), obj(2): P(obj(3)), obj(3): bytes(vt), obj(4): _iav_corners(),
+          obj(5) + 0x40: struct.pack('<ddf', 1000.0, 2000.0, y), obj(5) + 0x58: struct.pack('<4f', *vel, heading),
+          IAV_LOG: bytes(0x400)}
+    return regs(ecx=obj(0)), [obj(5), f32_(rng)] + [0] * 10, ov
+
+
+def _iav_setup(pair):
+    import emucheck
+    pair.follow_code([(obj(4), obj(4) + 0x80)])
+    emucheck.INTRINSICS[FASTSIN] = bytes.fromhex('d9442404d9fec3')
+    emucheck.INTRINSICS[FASTCOS] = bytes.fromhex('d9442404d9ffc3')
+    emucheck.SILENT.update((FASTSIN, FASTCOS))
+
+
+def _iav_pts(r):
+    n = wint(r, IAV_LOG) or 0
+    pts = []
+    for k in range(n):
+        x = written(r, IAV_LOG + 8 + 16 * k, 8)
+        z = written(r, IAV_LOG + 16 + 16 * k, 8)
+        pts.append((round(struct.unpack('<d', x)[0]), round(struct.unpack('<d', z)[0])) if x and z else None)
+    return pts
+
+
+IAV_SETS = [(90.0, (5.0, 0.0, 0.0)), (0.0, (0.0, 0.0, 5.0)), (180.0, (0.0, 0.0, -5.0)), (45.0, (3.0, 0.0, 3.0)),
+            (270.0, (-8.0, 0.0, 0.0), 50.0)]
+
+
+def _iav_on(pair, f):
+    _iav_setup(pair)
+    out = []
+    for inp, want, what in (((90.0, (5.0, 0.0, 0.0)), [(1000 + 200 * k, 2000) for k in range(4)],
+                             'heading east at 5 m/s, 100 s: the bottom sampled east, 0 .. 600 m (1.4b: west, 0 .. 200 m, '
+                             'from the northward speed 0)'),
+                            ((180.0, (0.0, 0.0, -5.0)), [(1000, 2000 - 200 * k) for k in range(4)],
+                             'heading south at 5 m/s: sampled south, 0 .. 600 m')):
+        ro, r = run2(pair, f, _iav(*inp), ('FixShallowWaterLookAhead',))
+        out.append(('%s (%s; 1.4b %s)' % (what, _iav_pts(r), _iav_pts(ro)), returned(r) and _iav_pts(r) == want))
+    return out
+
+
+bcase('CSubTargeting::IsAreaVisible', 'sh3exe', 0x004b49e0, IAV_SYM, 'bool', 'FixShallowWaterLookAhead', 'MIS-73',
+      lambda pair: (_iav_setup(pair), [_iav(*s) for s in IAV_SETS])[1], _cleanup(_iav_on, [FASTSIN, FASTCOS]),
+      'the shallow-water test looks ahead along the contact\'s heading, as far as its speed reaches in the given time')
