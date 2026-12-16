@@ -2780,3 +2780,51 @@ bcase('CMapWaypoint::Save', 'sh3exe', 0x004ace40, '?Save@CMapWaypoint@@UAEXPAVCI
       'a saved course is attached to the player\'s unit before the save (no lost course, no dropped first waypoint)',
       own_reads=[(obj(0) + 0x24, obj(0) + 0x28)],     # (ours tests m_points under the master switch's guard first)
       partial='Save\'s calls; Attach and DropReached stubs')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPagePatrolHist::ShowPatrol (FixPatrolReportRank, A3-G1-05)
+PH_RANK = 0x148     # SCareer::m_rank
+
+
+def _phrank(rec_rank=11, promoted=1):
+    """CPagePatrolHist::ShowPatrol(0) on obj(0) (t7cases_fixb_1._phist's set-up without its CRT intrinsics: career 0,
+    one patrol, the patrol record obj(0x40) (promoted +0x6dd0), the career record obj(0x41) (Rank +0x148 = rec_rank,
+    emblem "NULL": _strcmpi 0)); the player's rank now (g_PlayerRank) 5."""
+    gi = obj(0x30)
+    rec = bytearray(0x5d0)
+    rec[PH_RANK:PH_RANK + 4] = P(rec_rank)
+    pat = bytearray(0x6dd8)
+    pat[0x6dd0] = promoted
+    ov = {obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9b00: P(1), gi + 0x1d9944: P(obj(0x40)),
+          gi + 0x1d9b28: P(obj(0x41)), obj(0x40): bytes(pat), obj(0x41): bytes(rec)}
+    return regs(ecx=obj(0)), [0] * 12, ov, {'?GetCurrentCareer@CGameInfo@@QAEHXZ': 0, 'imp:msvcr71.dll!_strcmpi': 0,
+                                           P1.GETSTR: obj(5)}, [G_PGAME + (P(obj(0x20)),), RCS_GLOBALS[1] + (P(5),)]
+
+
+def _ph_setup(pair):
+    import emucheck
+    for k in CH_KEYS:       # (sprintf a silent no-op: the formats are .rdata literals the images place apart)
+        emucheck.INTRINSICS[k] = b'\xc3'
+        emucheck.SILENT.add(k)
+    name_func(pair, 0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ')
+    name_globals(pair, [RCS_GLOBALS[1]])
+
+
+def _ph_ranks(r):
+    return [c['args'][0] - 0xa0 for c in r['calls'] if P1.GETSTR in c['callee'] and 0xa0 <= c['args'][0] <= 0xb0]
+
+
+def _ph_on(pair, f):
+    _ph_setup(pair)
+    out = []
+    for kw, want, what in (({}, [11], 'a patrol whose promotion gave rank 11, the player now rank 5: the report shows '
+                             'rank 11'), ({'rec_rank': 3}, [5], 'a record rank outside 10..13: the rank now, as 1.4b')):
+        ro, r = run2(pair, f, _phrank(**kw), ('FixPatrolReportRank',))
+        out.append(('%s (rank strings %s; 1.4b %s)' % (what, _ph_ranks(r), _ph_ranks(ro)), returned(r) and _ph_ranks(r) == want))
+    return out
+
+
+bcase('CPagePatrolHist::ShowPatrol (FixPatrolReportRank)', 'sh3exe', 0x00462500, '?ShowPatrol@CPagePatrolHist@@QAEXH@Z',
+      'void', 'FixPatrolReportRank', 'A3-G1-05',
+      lambda pair: (_ph_setup(pair), [_phrank(), _phrank(3), _phrank(12, 0)])[1], _cleanup(_ph_on, CH_KEYS),
+      'a patrol report shows the rank that patrol\'s promotion gave, not the rank the player has now')
