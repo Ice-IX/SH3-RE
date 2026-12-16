@@ -4016,11 +4016,14 @@ def _line_alloc(on):
     source layout (ours differ); an intrinsic another case left for EngAlloc is put aside and restored."""
     import emucheck
     low = {k.lower() for k in ALLOC_KEYS}
+    code = b'\xb8' + P(obj(0x40)) + b'\xc3'
     if on:
         for k in [k for k in emucheck.INTRINSICS if k.lower() in low]:
-            _ALLOC_SAVED[k] = emucheck.INTRINSICS.pop(k)
+            v = emucheck.INTRINSICS.pop(k)
+            if v != code:       # (not ours again: normal runs twice)
+                _ALLOC_SAVED[k] = v
         for k in ALLOC_KEYS:
-            emucheck.INTRINSICS[k] = b'\xb8' + P(obj(0x40)) + b'\xc3'
+            emucheck.INTRINSICS[k] = code
             emucheck.SILENT.add(k)
     else:
         for k in ALLOC_KEYS:
