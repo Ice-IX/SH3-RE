@@ -837,7 +837,10 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     'site_pops' True); astray again, it is reported as astray."""
     global INDIRECT_POP
     res = _emulate(side, fn_va, fn_end, dict(regs), list(args), seed, case, opts)
-    if 'stack astray' not in str(res['outcome']) or not SITE_POPS_RETRY or INDIRECT_POP is site_indirect_pop:
+    if 'stack astray' not in str(res['outcome']):
+        return res
+    _note_astray(side, fn_va)
+    if not SITE_POPS_RETRY or INDIRECT_POP is site_indirect_pop:
         return res
     old = INDIRECT_POP
 
@@ -850,7 +853,28 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     finally:
         INDIRECT_POP = old
     res['site_pops'] = True
+    if 'stack astray' not in str(res['outcome']):
+        ASTRAY['fixed'] += 1
     return res
+
+
+ASTRAY = {'inputs': 0, 'fixed': 0, 'functions': set()}
+
+
+def _note_astray(side, fn_va):
+    if not ASTRAY['inputs']:
+        import atexit
+        atexit.register(_report_astray)
+    ASTRAY['inputs'] += 1
+    ASTRAY['functions'].add((side.label, fn_va))
+
+
+def _report_astray():
+    sys.stdout.write('emucheck stack check: %d emulated runs went astray (%d functions); %d of them compared after '
+                     'a second run with the call-site pops, %d stay astray (reported as differences)\n' % (
+                         ASTRAY['inputs'], len(ASTRAY['functions']), ASTRAY['fixed'],
+                         ASTRAY['inputs'] - ASTRAY['fixed']))
+    sys.stdout.flush()
 
 
 def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
