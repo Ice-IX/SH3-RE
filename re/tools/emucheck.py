@@ -586,19 +586,29 @@ class Side:
         return bytes(b)
 
     def callee_pop(self, va):
-        """Bytes a callee pops (its first `ret n`), or None if not found."""
+        """Bytes a callee pops (its first `ret n`), or None if not found: the scan stops at int3 padding and at the
+        function's end, an unconditional jmp that no earlier branch jumps past (a tail jump whose next function
+        follows without padding: that function's ret is not this one's)."""
         if va in self._pop:
             return self._pop[va]
         import capstone
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         code = self.pe.read(va, 0x4000) or b''
         pop = None
+        reach = va                      # the furthest branch target seen so far
         for ins in md.disasm(code, va):
             if ins.mnemonic == 'ret':
                 pop = int(ins.op_str, 0) if ins.op_str else 0
                 break
             if ins.mnemonic == 'int3':
                 break
+            if ins.mnemonic.startswith('j') or ins.mnemonic.startswith('loop'):
+                try:
+                    reach = max(reach, int(ins.op_str, 0))
+                except ValueError:
+                    pass
+                if ins.mnemonic == 'jmp' and ins.address + ins.size > reach:
+                    break
         self._pop[va] = pop
         return pop
 
@@ -874,6 +884,7 @@ def _report_astray():
                      'a second run with the call-site pops, %d stay astray (reported as differences)\n' % (
                          ASTRAY['inputs'], len(ASTRAY['functions']), ASTRAY['fixed'],
                          ASTRAY['inputs'] - ASTRAY['fixed']))
+    sys.stdout.write('  at: %s\n' % ', '.join('%s 0x%08x' % f for f in sorted(ASTRAY['functions'])))
     sys.stdout.flush()
 
 
