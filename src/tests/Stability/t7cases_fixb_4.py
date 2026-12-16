@@ -3117,3 +3117,53 @@ bcase('CPageUboat::Message (FixTorpedoStockReroll)', 'sh3exe', 0x004602e0, TS_SY
       P1.then(_cleanup(_ts_on, [P2.RCS_START]), lambda: __import__('emucheck').SILENT.discard(P2.RCS_START)),
       'the torpedo stock of the boat page is drawn once per stay in port, not at every opening of the tab',
       partial='the tab-3 opening; FillTorpedoStock a stub')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::Message (BoatInfoVariant, SH3B-33)
+BV_SETC = '?SetCampaign@CPageUboat@@QAEXHH@Z'
+
+
+def _bvar(name=b'VIIC/41'):
+    """CPageUboat::Message(0xaaaa000e, the class list 0x700000a, line obj(4)) in tab 0 (m_curTab +0x638): _tstab's
+    page (every member -> obj(4)); the line index is obj(4) too, so m_classListSel (+0xc08 in 1.4b, +0xc10 in
+    ours: SH3B-35) is set to the value it already has on both sides; GetItem answers `name'."""
+    regs_, args, ov, rets, data = _tstab()
+    ov[obj(0) + 0x638] = P(0)
+    ov[obj(10)] = name + b'\0'
+    return regs_, [0xaaaa000e, 0x700000a, obj(4)] + [0] * 9, ov, {'?GetItem@MenuListBox@@QAEPADH@Z': obj(10)}, data
+
+
+BV_STRNCMP = bytes.fromhex('5657' '8B74240C' '8B7C2410' '8B4C2414' '85C9' '740F' '8A06' '3A07' '750E' '84C0' '7405'
+                           '464749' 'EBED' '33C0' '5F5E' 'C3' '1BC0' '83C801' '5F5E' 'C3')     # (strncmp, cdecl)
+BV_KEYS = {'imp:%s!%s' % (d, n): code for d in ('msvcr71.dll', 'MSVCR71.dll')
+           for n, code in (('strstr', P1.SC_STRSTR), ('strncmp', BV_STRNCMP))}
+
+
+def _bv_setup(pair):
+    import emucheck
+    for k, code in BV_KEYS.items():
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+    P3.name_callees3(pair, 0x004602e0, TS_SYM, (P2.RCS_START, '?StabDoubleClickConsumed@@YAXXZ', None))
+    c = next(c for c in CASES if c['name'] == 'CPageUboat::Message (BoatInfoVariant)')
+    c['own_reads'] = [(obj(0) + 0xbac, obj(0) + 0xc50 + 8), (obj(4) + 0xbac, obj(4) + 0xc50 + 8)]
+
+
+def _bv_ver(r):
+    return [c['args'][1] for c in P1.calls_to(r, BV_SETC)]
+
+
+def _bv_on(pair, f):
+    _bv_setup(pair)
+    out = []
+    for nm, want, what in ((b'VIIC/41', [2], 'the VIIC/41 line: the VIIC/41\'s data (version 2)'),
+                           (b'VIIC/42', [3], 'the VIIC/42 line: version 3'), (b'VIIC', [1], 'the VIIC line: version 1, as 1.4b')):
+        ro, r = run2(pair, f, _bvar(nm), ('BoatInfoVariant',))
+        out.append(('%s (SetCampaign version %s; 1.4b %s)' % (what, _bv_ver(r), _bv_ver(ro)), returned(r) and _bv_ver(r)[-1:] == want))
+    return out
+
+
+bcase('CPageUboat::Message (BoatInfoVariant)', 'sh3exe', 0x004602e0, TS_SYM, 'int', 'BoatInfoVariant', 'SH3B-33',
+      lambda pair: (_bv_setup(pair), [_bvar(), _bvar(b'VIIC'), _bvar(b'VIIB')])[1],
+      P1.then(_cleanup(_bv_on, list(BV_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(BV_KEYS)),
+      'the boat info of the VIIC/41 and VIIC/42 lines shows their own data')

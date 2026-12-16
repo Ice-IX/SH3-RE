@@ -278,10 +278,12 @@ class Pair:
             for x, y in ((rb, ra), (ra, rb)):   # (a test operand read by one side only: either way)
                 for k in [k for k in x['reads'] if k not in y['reads'] and any(lo <= k[0] < hi for lo, hi in own_reads)]:
                     del x['reads'][k]
-            # (and writes there by our side only that leave the input byte as it was: our member set to its value)
-            for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_reads)
-                      and rb['writes'][a] == _overlay_byte(ov, a)]:
-                del rb['writes'][a]
+            # (and writes there by one side only that leave the input byte as it was: a member set to its value,
+            # e.g. a member that sits at another offset in our class (SH3B-35))
+            for x, y in ((rb, ra), (ra, rb)):
+                for a in [a for a in x['writes'] if a not in y['writes'] and any(lo <= a < hi for lo, hi in own_reads)
+                          and x['writes'][a] == _overlay_byte(ov, a)]:
+                    del x['writes'][a]
             # (our own statics, own_writes: bookkeeping that only the fixes read)
             for a in [a for a in rb['writes'] if a not in ra['writes'] and any(lo <= a < hi for lo, hi in own_writes)]:
                 del rb['writes'][a]
