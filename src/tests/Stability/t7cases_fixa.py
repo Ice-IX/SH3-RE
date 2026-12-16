@@ -572,7 +572,8 @@ CASES += [
      'fix_spec': 'trigger: an empty angle range gives the value minimum'},
     {'name': 'CmdMatch', 'image': 'sh3controllers', 'ova': 0x10008340, 'sym': '?CmdMatch@@YA_NPAD0@Z', 'ret': 'bool',
      'switches': [], 'fixes': ['COL-82'], 'entry': 'COL-82', 'off': _cmd_off, 'trigger': _cmd_trigger,
-     'note': 'finding FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length)',
+     'note': 'FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length); kept, USER '
+             'decided 2026-12-16 (TEST_DECISIONS item 7), recorded in GAMEPLAY_FIXES.md COL-82',
      'fix_spec': 'trigger: different letters do not match; blank / underscore do'},
     {'name': 'CStrProp::LoadValue', 'image': 'property', 'ova': 0x10002140,
      'sym': '?LoadValue@CStrProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z', 'ret': 'void', 'switches': [],

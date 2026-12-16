@@ -143,7 +143,7 @@ COL-80	test	src/tests/Stability/t7cases_fixa_col.py HasFloodIn::Execute	trigger:
 COL-81	differential	src/tests/Stability/t7cases_fixa_col.py Label::FindLabel	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
 COL-81	test	src/tests/Stability/t7cases_fixa_col.py Label::FindLabel	trigger: the new entry is named after m_szLabel, so the next FindByName finds it (1.4b leaves it unnamed: every Action reads the section again and adds an entry)
 COL-82	differential	src/tests/Stability/t7cases_fixa.py CmdMatch	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
-COL-82	test	src/tests/Stability/t7cases_fixa.py CmdMatch	trigger: different letters do not match; blank / underscore do; finding FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length)
+COL-82	test	src/tests/Stability/t7cases_fixa.py CmdMatch	trigger: different letters do not match; blank / underscore do; FA-2: a behaviour change (1.4b matches any two names of equal length), kept: USER decided 2026-12-16 (TEST_DECISIONS item 7), recorded in GAMEPLAY_FIXES.md COL-82
 COL-84	differential	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	Enabled=0 = the emulated 1.4b
 COL-84	test	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	trigger: animName NULL sets the speed of every running animation (the controller has a name)
 COL-86	reason		FIX_STATUS: "moved to category B": no fix in the code to test

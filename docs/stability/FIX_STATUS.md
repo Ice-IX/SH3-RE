@@ -62,7 +62,7 @@ The first table (444 rows; the three tables below have 56, 84 and 102 more): mov
 | COL-79 | fixed | P7 | (SH3Controllers part) AimCannon.cpp:41 (no parent / barrel controller), GenControl.cpp:91 (GenHeightControl: no parent->parent), CityLights.cpp:42,46 (no owner / owner parent; Night == Day gives a step via FLT_MAX instea |
 | COL-80 | fixed | P7 | EffectManagers/InteriorSMProxy.cpp:88 CompName: bounded copy (StabCopy, 63 chars), NULL args -> "" (never reached: every caller tests args first) |
 | COL-81 | fixed | P7 | SH3Controllers/Label.cpp:86 the new LabelEntry is named after m_szLabel (EngAlloc'd copy, freed by ~sRuntimeInstance), so the cache is found (the only caller passes m_szLabel) |
-| COL-82 | fixed | P7 | SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_' |
+| COL-82 | fixed | P7 | SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_'; a behaviour change (1.4b matched any two names of equal length with the separators at the same places), kept by the user's decision of 2026-12-16 (TEST_DECISIONS item 7): GAMEPLAY_FIXES.md#col-82 |
 | COL-84 | fixed | P7 | anim/Anim.cpp:292 SetSpeed's "all" form tests animName |
 | COL-86 | moved to category B | P7 | testing m_fTarget != -1 changes behaviour in stock: RotateToRest sets m_fTarget = m_fRest, and m_fRest is exactly 0 for a lookout whose rest heading is straight ahead (ToRadAngles of an unrotated chain); the original the |
 | COL-87 | fixed | R1 | SH3Controllers/GenControl.h (m_bRangeSet/m_fRange/m_pSavedGen[6], ResetStab in both ctors), GenControl.cpp GenSpeedControl::Action (StabOn branch): Max keeps its property value (range in m_fRange, reduced the same way as |
