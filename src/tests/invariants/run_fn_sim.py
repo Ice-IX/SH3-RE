@@ -964,6 +964,9 @@ def prepare(img_dir, name, ncases, other=None):
                                ecx_spec=c.get('ecx', ''), overlays=overlays)
     if c.get('data'):       # image data both sides start with: [(original address, our symbol, bytes)]
         cases = [(r_, a_, o_, {}, c['data']) for r_, a_, o_ in cases]
+    if c.get('bounds'):     # realistic values at places of the generated inputs (fn_bounds; each with its evidence)
+        import fn_bounds
+        cases = fn_bounds.apply(cases, c['bounds'])
     return c, p, f, cases
 
 
@@ -972,6 +975,7 @@ def worker(img_dir, name, ncases, other=None):
     import t7emu
     import emucheck
     import dll_recipes
+    emucheck.HLT_FAULT = True       # (a run into the hlt page 0 is a crash: a fault, not a timeout)
     if name in fn_sim_cases.OWN:
         return worker_own(img_dir, name)
     c, p, f, cases = prepare(img_dir, name, ncases, other)
@@ -1076,6 +1080,7 @@ def main(argv=None):
     ap.add_argument('--worker', help=argparse.SUPPRESS)
     ap.add_argument('--other', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    import emucheck
     if a.worker:
         worker(a.img, a.worker, a.cases, a.other)
         return 0
@@ -1110,9 +1115,14 @@ def main(argv=None):
                     len(d['checks']), sum(1 for x in d['checks'] if not x[1]))
                 d['examples'] = [x[0] for x in d['checks'] if not x[1]]
             else:
-                ok = d['different'] == 0 and d['equal'] > 0 and d.get('reached') != 0
+                # (an input that times out on both sides compared only a prefix: a failure unless the case
+                # records why some realistic input cannot complete, c['timeout_ok'] (emucheck.timeouts_fail))
+                ok = d['different'] == 0 and d['equal'] > 0 and d.get('reached') != 0 and \
+                    not emucheck.timeouts_fail(d['timeout'], c.get('timeout_ok'))
                 desc = '%d equal, %d both faulted, %d both timed out, %d different' % (
                     d['equal'], d['fault'], d['timeout'], d['different'])
+                if d['timeout'] and c.get('timeout_ok'):
+                    desc += ' (timeouts accepted: %s)' % c['timeout_ok']
                 if d.get('reached') is not None:
                     desc += ', the inline helper run in %d' % d['reached']
             log('%s %-60s %s (%.0f s)' % ('ok  ' if ok else 'FAIL', c['name'], desc, d['secs']))
