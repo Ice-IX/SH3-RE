@@ -788,3 +788,63 @@ bcase('CPageUboat::FillTypeList', 'sh3exe', 0x00458370, FTL_SYM, 'void', 'TowerL
       lambda pair: (_ftl_setup(pair), [_ftl(*s) for s in FTL_SETS])[1], _cleanup(_ftl_on, [P1.GETSTARTINFO]),
       'at the start of a career the conning tower list highlights the fitted tower',
       pops={FTL_VT + 0x800 + 16 * 38: 4, FTL_VT + 0x800 + 16 * 43: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::InstallEquip (EmblemRenownCheck, SH3B-30)
+IE_SYM = '?InstallEquip@CPageUboat@@QAEXXZ'
+IE_GETAT = '?GetAt@?$TNodeList@UCUboatEquip@@@@QAEPAUCUboatEquip@@H@Z'
+RENOWN = (0x005f5fac, '?g_PlayerRenown@@3MA')
+IE_CALLS = [(0x0045ab60, '?MatchTypeName@CPageUboat@@QAEXPAH@Z'), (0x00471420, IE_GETAT),
+            (0x0043dd70, '?Ask@CPageMessage@@QAEHPAD0H@Z'), (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
+            (0x004ca800, P1.GETSTR), (0x00459740, '?ShowEmblem@CPageUboat@@QAEXH@Z'),
+            (0x00445a60, '?AdvanceCareerDays@@YAXH@Z')]
+
+
+def _ie(g, renown, cost=100.0, typ=1, have=0):
+    """InstallEquip on obj(0): m_list +0x62c obj(1) (m_sel +0x110 = g), m_list2 +0x630 obj(2) (m_sel 0); the
+    offers of group g (this +0xbe4 + 8 g: count 3); GetAt answers the item obj(6) (m_type +0x54 = typ, name +0xc
+    "Wolf"); the career (CGameInfo obj(0x30)): the installed item m_1d9eb8[g] = have, the emblem price
+    +0x22c598 and the coating prices m_special[g] = cost; g_PlayerRenown = renown; Ask answers 0 (yes); the
+    page's item pointers +0x640.. -> obj(5)."""
+    sp = struct.pack('<f', cost)
+    ov, data = _game({0x1d9eb8: P(have) * 4, 0x22c598: sp, 0x1d9ec8: bytes(0x40)})
+    ov.update({obj(0) + 0x62c: P(obj(1)) + P(obj(2)), obj(0) + 0x640: P(obj(5)) * 0x168,
+               obj(0) + 0xbe4: b''.join(P(3) + P(0) for _ in range(4)), obj(1) + 0x110: P(g), obj(2) + 0x110: P(0),
+               obj(6) + 0xc: b'Wolf\0', obj(6) + 0x54: P(typ), obj(5): bytes(0x200)})
+    return regs(ecx=obj(0)), [0] * 12, ov, {IE_GETAT: obj(6), IE_CALLS[2][1]: 0}, data + [
+        RENOWN + (struct.pack('<f', renown),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))]
+
+
+def _ie_setup(pair):
+    """(SH3B-35 moved our m_coatingOffers 8 bytes on, +0xbec: GetAt is a silent intrinsic answering obj(6), its
+    `this` not compared, and the offer counts read on either side are own_reads)"""
+    import emucheck
+    name_globals(pair, [RENOWN])
+    for va, n in IE_CALLS:
+        name_func(pair, va, n)
+    emucheck.INTRINSICS[IE_GETAT] = b'\xb8' + P(obj(6)) + b'\xc2\x04\x00'
+    emucheck.SILENT.add(IE_GETAT)
+
+
+def _ie_shown(r):
+    return any('ShowEmblem' in n for c in r['calls'] for n in c['callee'])
+
+
+def _ie_on(pair, f):
+    _ie_setup(pair)
+    out = []
+    for renown, want, what in ((50.0, False, 'renown 50 for a 100 emblem: refused before the emblem is set and shown '
+                                'and the career\'s emblem path untouched'),
+                               (150.0, True, 'renown 150: the emblem set, shown and paid, as 1.4b')):
+        ro, r = run2(pair, f, _ie(2, renown), ('EmblemRenownCheck',))
+        path = any(c['args'][:1] == [obj(0x30) + 0x1d9ec8] for c in r['calls'] if 'sprintf' in ''.join(c['callee']))
+        out.append(('%s (ShowEmblem %s, path printed %s; 1.4b %s)' % (what, _ie_shown(r), path, _ie_shown(ro)),
+                    returned(r) and _ie_shown(r) == want and path == want))
+    return out
+
+
+bcase('CPageUboat::InstallEquip', 'sh3exe', 0x0045afb0, IE_SYM, 'void', 'EmblemRenownCheck', 'SH3B-30',
+      lambda pair: (_ie_setup(pair), [_ie(g, r) for g in (0, 2) for r in (50.0, 150.0)] + [_ie(2, 150.0, 100.0, 1, 1)])[1],
+      _cleanup(_ie_on, [IE_GETAT]),
+      'an emblem the player cannot pay for is not set (1.4b set and showed it, then refused the purchase)',
+      own_reads=[(obj(0) + 0xbe4, obj(0) + 0xc04)])
