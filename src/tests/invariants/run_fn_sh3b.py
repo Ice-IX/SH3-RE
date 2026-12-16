@@ -224,7 +224,29 @@ def _ret_from(addr, pop):
 
 # GetDateTimeFromSystemTime(st, &date, &time) as code: *date = 19410615, *time = 1230 (cdecl)
 DATE_TIME_OUT = '8B442408C700B72E2801' '8B44240CC700CE040000' 'C3'
+# Random32() as code: an LCG whose state is the dword at 0x3e7f0000 (a per-case overlay)
+RANDOM32_LCG = 'A100007F3E' '69C0FD430300' '05C39E2600' 'A300007F3E' 'C3'
 INI_INT = 'imp:filemanager.dll!?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z'
+
+
+def _mission_units(c):
+    n = [129, 0, 1, 2071, 75, 12, 300, 3][c % 8]
+    out = {0x3e5027b0: _pk(0x3e540000), 0x3e5027b4: _pk(n), 0x3e540000: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(n))}
+    for i in range(n):
+        out[0x3e60004c + 0x100 * i] = _pk(0x197 if i % 3 == 0 else 0x196)
+        out[0x3e60005c + 0x100 * i] = _pk(1 + (i // 3) % 2)
+    # the groups (+0x27a4 count, +0x27a0 array; each +0x2c units, +0x28 array): 10 (Campaign_SCR.mis [Group n])
+    # of up to 32 units (Campaign_RND.mis's largest random group), 0, 1 and 33 about them
+    g = [3, 0, 1, 10, 2, 1, 4, 2][c % 8]
+    sizes = [[2, 32, 0], [], [33], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [0, 1], [32], [5, 5, 5, 5], [3, 33]][c % 8]
+    out[0x3e5027a0] = _pk(0x3e548000)
+    out[0x3e5027a4] = _pk(g)
+    out[0x3e548000] = b''.join(_pk(0x3e550000 + 0x100 * j) for j in range(g))
+    for j in range(g):
+        out[0x3e550028 + 0x100 * j] = struct.pack('<II', 0x3e560000 + 0x100 * j, sizes[j])
+        out[0x3e560000 + 0x100 * j] = b''.join(_pk(0x3e600000 + 0x100 * ((7 * j + k) % max(n, 1)) if n else 0x3e580000)
+                                               for k in range(sizes[j]))
+    return out
 
 
 EMU_SPECS = {
@@ -426,12 +448,30 @@ EMU_SPECS = {
     'sh3!CUboatStateAction::IsBaseFar': ('?IsBaseFar@CUboatStateAction@@QAE_NN@Z', '', '', {}),
     'sh3!CUnitPicker::DrawName': ('?DrawName@CUnitPicker@@QAEXPAXMMMM@Z', '', '', {}),
     'sh3!CUnitPicker::Update': ('?Update@CUnitPicker@@QAEXM@Z', '', '', {}),
-    'sh3!CWaterObject::Action': ('?Action@CWaterObject@@UAEXM@Z', '', '', {}),
+    # the sea (+0xb4) with CSeaWaves::SetDefaults' values (0x504720: tile factors 4 / 4, bump tiling 27 / 33,
+    # scroll speed 5, wind 10 m/s along (0.7, 0, 0.7); wind 0 and 20 in two) and the bump offsets (+0x344 / +0x348)
+    # inside the -1 .. 1 the wrap loops 0x501f88 .. 0x501fd3 keep them in, at and just past the edges; frame times
+    # 0 .. 1 s.  A generated offset (1e9) never wraps: x + 1 == x past 2^24, so 1.4b loops for ever, left out
+    'sh3!CWaterObject::Action': ('?Action@CWaterObject@@UAEXM@Z', '', '', {
+        'regs': {'ecx': 0x3e500000},
+        'arg_values': {0: ['f:0.033', 'f:0.016', 'f:0.1', 'f:1', 'f:0.033', 'f:0', 'f:0.5', 'f:0.033']},
+        'overlays': _per_case({0x3e5000c4: struct.pack('<ff', 4.0, 0.0) + struct.pack('<f', 4.0),
+                               0x3e5000d4: struct.pack('<ff', 27.0, 33.0), 0x3e500120: struct.pack('<f', 5.0),
+                               0x3e500140: struct.pack('<fff', 0.7, 0.0, 0.7)},
+                              _k(0x3e500128, [10.0, 10.0, 0.0, 20.0, 10.0, 10.0, 10.0, 10.0], pack=lambda v: struct.pack('<f', v)),
+                              _k(0x3e500344, [(0.2, -0.3), (1.0, -1.0), (-0.99, 0.99), (0.0, 0.0), (1.5, -1.5),
+                                              (0.5, 0.5), (-1.0, 1.0), (0.9, -0.9)], pack=lambda v: struct.pack('<ff', *v)))}),
     'sh3!CWaterObject::CWaterObject': ('??0CWaterObject@@QAE@PAUsObject@@PAPAUsRuntimeInstance@@@Z', '', '', {'insns': 1500000, 'cases': 3}),
     'sh3!CWaterObject::ComputeHorizon': ('?ComputeHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
     'sh3!CWaterObject::GetHeight': ('?GetHeight@CWaterObject@@UAEMMM@Z', '', '', {}),
-    'sh3!CWaterObject::Render': ('?Render@CWaterObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {}),
-    'sh3!CWaterObject::RenderHorizon': ('?RenderHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
+    # the tiles drawn each way around the camera (+0x334, the loops 0x5035c0 / 0x5035e0 over -n .. n): Reset's 4
+    # (0x50183e), 0 .. 8 about it; a generated count never ended
+    'sh3!CWaterObject::Render': ('?Render@CWaterObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e500334, [4, 0, 1, 4, 8, 2, 6, 4]))}),
+    # the clipped horizon polygon's points (+0x4ec, the loop 0x503283): 0 .. 32, the size of its array (+0x36c, 32
+    # x 12 bytes up to the count), 33 just past; a generated count never ended
+    'sh3!CWaterObject::RenderHorizon': ('?RenderHorizon@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {
+        'regs': {'ecx': 0x3e500000}, 'overlays': _per_case(_k(0x3e5004ec, [5, 0, 1, 32, 33, 4, 12, 3]))}),
     'sh3!CWaterObject::RenderReflection': ('?RenderReflection@CWaterObject@@QAEXPAUsTexture@@PAUsCamera@@@Z', '', '', {}),
     'sh3!CWaterObject::RenderTile': ('?RenderTile@CWaterObject@@QAEXPAUsCamera@@HHM@Z', '', '', {}),
     'sh3!CWaterObject::SetupShaders': ('?SetupShaders@CWaterObject@@QAEXPAUsCamera@@@Z', '', '', {}),
@@ -439,13 +479,23 @@ EMU_SPECS = {
     'sh3!CameraCmd::SendZoomed': ('?SendZoomed@CameraCmd@@QAEHIII@Z', '', '', {}),
     'sh3!CanAAGunsAim': ('?CanAAGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c3190}),
     'sh3!CanDeckGunsAim': ('?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z', '', '', {'ova': 0x004c2f20}),
-    'sh3!CheckGunTarget': ('?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z', '', '', {}),
+    # the unit's guns (arg 0 +0x2bc, next +4, the loop 0x4c2374 .. 0x4c239d): 0 .. 43, the most equipment slots
+    # of a shipped ship (data/Sea/NBB_Nelson/NBB_Nelson.eqp), 44 just past; a generated list never ended
+    'sh3!CheckGunTarget': ('?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z', '', '', {
+        'arg_values': {0: [0x3e500000]}, 'overlays': _per_case(_list(0x3e5002bc, [3, 0, 1, 43, 44, 12, 6, 2], 0x3e520000))}),
     'sh3!ContactSample::GetRenderPos': ('?GetRenderPos@ContactSample@@QAEXPAM@Z', '', '', {}),
-    'sh3!CreateButtonColumn': ('?CreateButtonColumn@@YAXPAVMenuItem@@HPAPAV1@IHMMMMM@Z', '', '', {}),
-    'sh3!CreateMenuButtonColumn': ('?CreateMenuButtonColumn@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
-    'sh3!CreateMenuButtonRow': ('?CreateMenuButtonRow@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {}),
+    # the button count (arg 1, the loop 0x4807a5 .. 0x480811): the only caller (0x4808b9) passes 3; 0, 1, 2, 4 about
+    # it; a generated count never ended
+    'sh3!CreateButtonColumn': ('?CreateButtonColumn@@YAXPAVMenuItem@@HPAPAV1@IHMMMMM@Z', '', '', {'arg_values': {1: [3, 0, 1, 3, 4, 2, 3, 3]}}),
+    # the button count (arg 1): the two callers pass 10 (0x44b215) and 5 (0x44f492); 0, 1, 2, 11 about them; a
+    # generated count never ended
+    'sh3!CreateMenuButtonColumn': ('?CreateMenuButtonColumn@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {'arg_values': {1: [10, 5, 0, 1, 11, 10, 5, 2]}}),
+    # the button count (arg 1): the only caller (0x45518a) passes 2; 0, 1, 3 about it; a generated count never ended
+    'sh3!CreateMenuButtonRow': ('?CreateMenuButtonRow@@YAMPAVMenuItem@@HPAPAV1@IHMMMMMM@Z', '', '', {'arg_values': {1: [2, 0, 1, 3, 2, 2, 1, 2]}}),
     'sh3!CreateMenuRadioRow': ('?CreateMenuRadioRow@@YAPAVMenuRadio@@PAVMenuItem@@IHHPADH@Z', '', '', {}),
-    'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {}),
+    # the key count (arg 1): every caller (0x496e98, 0x496ecc, 0x497014, ..) passes 4 with a table of 4 keys
+    # (0x53cca8 / 0x53cce8, 16 bytes each); 0, 1, 2, 3, 5 about it; a generated count wrote ~1e9 keys
+    'sh3!CreateMoveController': ('?CreateMoveController@@YAPAUsVectorController@@PAY03MHMMMH@Z', '', '', {'arg_values': {1: [4, 0, 1, 4, 5, 2, 3, 4]}}),
     'sh3!DialExp': ('?DialExp@@YAMMM@Z', '', '', {}),
     'sh3!DialLog': ('?DialLog@@YAMMM@Z', '', '', {}),
     'sh3!DoFrame': ('?DoFrame@@YA_NXZ', '', '', {'ret_of': {'imp:user32.dll!PeekMessageA': 0}, 'follow': [(None, '?StabInputFrameStart@@YAXXZ')], 'new_writes': [r'\?s_frame@\?A0x[0-9a-f]+@@3IA$']}),
@@ -499,7 +549,11 @@ EMU_SPECS = {
     'sh3!EncodeField': ('?EncodeField@@YAXPAD0@Z', '', '', {}),
     'sh3!FastDistance': ('?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z', '', '', {'ova': 0x4e2070, 'follow': [(None, '?FastDistance@@YAMPBM0@Z')], 'reach': ['?FastDistance@@YAMPBM0@Z'], 'sets': [(0x5547ec, '?g_pSourceContact@@3PAUsUnitContact@@A', 0x3e400000)]}),
     'sh3!FindContactInSector': ('?FindContactInSector@@YA_NPAUsRefTarget@@MMM@Z', '', '', {}),
-    'sh3!FindNearbyBase': ('?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z', '', '', {'ova': 0x00444ca0}),
+    # the mission's units (+0x27b4 count, +0x27b0 array, the loop 0x444cd3 .. 0x444d64): 0 .. 2071, the units of
+    # the shipped campaign (data/Campaigns/Campaign: Campaign_LND.mis 129 + Campaign_SCR.mis 1942), every third a
+    # naval base (Type=407, 0x197: 75 in Campaign_LND.mis), half on the unit's side (+0x5c); a generated count never ended
+    'sh3!FindNearbyBase': ('?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z', '', '', {'ova': 0x00444ca0,
+        'arg_values': {0: [0x3e580000], 1: [0x3e500000]}, 'overlays': _per_case({0x3e58005c: _pk(1)}, _mission_units)}),
     'sh3!FindStep': ('?FindStep@@YAHMPAVCSubmarine@@@Z', '', '', {'ova': 0x004b8400}),
     'sh3!FormatPosition': ('?FormatPosition@@YAPADNN_N@Z', '', '', {}),
     'sh3!GetCompassName': ('?GetCompassName@@YAPADM@Z', '', '', {}),
@@ -520,7 +574,10 @@ EMU_SPECS = {
     'sh3!IsInRange': ('?IsInRange@@YA_NPAUsController@@PAUsUnitContact@@M@Z', '', '', {'ova': 0x4c23e0}),
     'sh3!IsPlayerHullAboveWater': ('?IsPlayerHullAboveWater@@YA_NXZ', '', '', {'ova': 0x0043deb0}),
     'sh3!IsSternAspect': ('?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z', '', '', {}),
-    'sh3!KeyCmd::Update': ('?Update@KeyCmd@@UAEXXZ', '', '', {}),
+    # the bound keys (+0x48, 12-byte entries at +0x44, the loop 0x516592 .. 0x516657): at most MaxKeyCommandsNb, 170
+    # in data/Cfg/Commands_en.cfg [Commands]; 0, 1, 169, 171 about it; a generated count never ended
+    'sh3!KeyCmd::Update': ('?Update@KeyCmd@@UAEXXZ', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e500044: _pk(0x3e540000)}, _k(0x3e500048, [40, 0, 1, 170, 169, 171, 12, 88]))}),
     'sh3!LerpVector': ('?LerpVector@@YAXPAM00M@Z', '', '', {}),
     'sh3!MenuButton::Draw': ('?Draw@MenuButton@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuCheckBox::Draw': ('?Draw@MenuCheckBox@@UAEXPAX@Z', '', '', {}),
@@ -533,10 +590,16 @@ EMU_SPECS = {
     'sh3!MenuHorizListBox::Draw': ('?Draw@MenuHorizListBox@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuItem::Action': ('?Action@MenuItem@@UAEXM@Z', '', '', {}),
     'sh3!MenuItem::DrawFrame': ('?DrawFrame@MenuItem@@UAEXPAXIHH@Z', '', '', {}),
-    'sh3!MenuItem::GetAbsPos': ('?GetAbsPos@MenuItem@@UAEXPAM0@Z', '', '', {}),
+    # the parent chain (+0x54, the loop 0x4cb820 .. 0x4cb833) ends at the menu tree's root (a null parent): 0 .. 8
+    # levels; a generated chain ran into a cycle (a parent its own ancestor), which no tree has
+    'sh3!MenuItem::GetAbsPos': ('?GetAbsPos@MenuItem@@UAEXPAM0@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case(_list(0x3e500054, [2, 0, 1, 3, 8, 2, 4, 1], 0x3e510000, nxt=0x54))}),
     'sh3!MenuItem::HitTest': ('?HitTest@MenuItem@@UAE_NPAMMMM_N@Z', '', '', {}),
     'sh3!MenuItem::MoveTo': ('?MoveTo@MenuItem@@UAEXMMMMM@Z', '', '', {}),
-    'sh3!MenuItem::SetAnimation': ('?SetAnimation@MenuItem@@QAEXHPAUsKeyController@@M@Z', '', '', {}),
+    # the callers pass slot 0 or 1 and a controller CreateMoveController made with 4 keys (+0x4c, the loop
+    # 0x4cc863 offsets each); 0, 1, 2, 5 keys about it; a generated count wrote ~1e9 keys
+    'sh3!MenuItem::SetAnimation': ('?SetAnimation@MenuItem@@QAEXHPAUsKeyController@@M@Z', '', '', {
+        'arg_values': {0: [0, 1, 0, 1, 0, 1, 1, 0], 1: [0x3e540000]}, 'overlays': _per_case(_k(0x3e54004c, [4, 0, 1, 4, 5, 2, 4, 4]))}),
     'sh3!MenuItem::SetFocus': ('?SetFocus@MenuItem@@SAXPAV1@_N@Z', '', '', {'imp_data': {'Kernel.dll!?Input@sInput@@2PAU1@A': 0x3e5a0000}}),
     'sh3!MenuItem::SetParent': ('?SetParent@MenuItem@@UAE_NPAV1@_N@Z', '', '', {}),
     'sh3!MenuItem::Show': ('?Show@MenuItem@@UAEX_NM0@Z', '', '', {}),
@@ -551,7 +614,18 @@ EMU_SPECS = {
     'sh3!MenuScrollText::Draw': ('?Draw@MenuScrollText@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuSlider::Action': ('?Action@MenuSlider@@UAEXM@Z', '', '', {}),
     'sh3!MenuSlider::Draw': ('?Draw@MenuSlider@@UAEXPAX@Z', '', '', {}),
-    'sh3!MenuStatBmpArray::Action': ('?Action@MenuStatBmpArray@@UAEXM@Z', '', '', {}),
+    # the parent's children (+0x54 -> +0x50, next +4), walked by FindByID (class 0x407) at 0x4cf114 / 0x4cf152: a
+    # finite list of 0 .. 11 items (CreateMenuButtonColumn's callers make groups of up to 10, 0x44b215), every one
+    # taken as a match (FindByID as code: the instance itself, ret 0xc); the stub's generated returns never ended.
+    # The hot key (+0x108) indexes g_MenuInput's 256-entry pressed / released arrays (0x565560 / 0x565660, a DIK
+    # scan code): 0 (none) .. 0xff; a generated key indexed generated memory at different addresses on the two
+    # sides.  Every key pressed, the odd ones released too
+    'sh3!MenuStatBmpArray::Action': ('?Action@MenuStatBmpArray@@UAEXM@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'intrinsics': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': '89C8C20C00'},
+        'sets': [(0x565560, '?g_MenuInput@@3VCMenuInput@@A', b'\1' * 0x100),
+                 (0x565560, '?g_MenuInput@@3VCMenuInput@@A', bytes(i & 1 for i in range(0x100)), 0x100)],
+        'overlays': _per_case({0x3e500054: _pk(0x3e510000)}, _list(0x3e510050, [3, 0, 1, 10, 11, 2, 5, 4], 0x3e520000),
+                              _k(0x3e500108, [0x1c, 0x39, 0x1c, 0, 0xff, 0x01, 0x1c, 0x02]))}),
     'sh3!MenuStatBmpArray::Draw': ('?Draw@MenuStatBmpArray@@UAEXPAX@Z', '', '', {}),
     'sh3!MenuStaticBmp::Action': ('?Action@MenuStaticBmp@@UAEXM@Z', '', '', {}),
     'sh3!MenuStaticBmp::Draw': ('?Draw@MenuStaticBmp@@UAEXPAX@Z', '', '', {}),
@@ -563,8 +637,26 @@ EMU_SPECS = {
     'sh3!MisCmd::ReportContact': ('?ReportContact@MisCmd@@QAEXPAUsUnitContact@@HHH_N1@Z', '', '', {}),
     'sh3!OrdersQueue::PeekOrder': ('?PeekOrder@OrdersQueue@@SA_NPADPAXPAH22@Z', '', '', {}),
     'sh3!OrdersQueue::PopOrder': ('?PopOrder@OrdersQueue@@SAHHPAH@Z', '', '', {}),
-    'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40}),
-    'sh3!PickFigureName': ('?PickFigureName@@YAXPAUSBarracksFigure@@PAH1HH@Z', '', '', {}),
+    # the head set goes by value (0x7fb4 bytes, arguments 1 .. 0x1fed), so the pool and the out-pointers are
+    # arguments 0x1fee .. 0x1ff6: the generated 12 did not reach them, and the pool pointer was the stack's leftovers.
+    # The set: 3 / 4 nations (data/Crew/Head/OFF, POS: Head01..03 / Head01..04) of 1 .. 2 heads; the pool's count
+    # (+0x3c8, the loops 0x41eb60 ..): 1 .. 121, the size of its arrays (SHeadPool: 121 nations, 121 heads).  An
+    # empty pool (0, or every entry -1) refills it through 0x412ae0, which the re/progress report names
+    # FillNamePool and our source FillHeadPool: the call comparison fails on the name alone, so that edge is left out
+    'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40,
+        'arg_values': {1: [3, 4], 2: [1, 2, 2], 3: [2, 1], 4: [1], 5: [2], 0x1fee: [0x3e540000],
+                       **{0x1fef + k: [0x3e7f0000 + 0x10 * k] for k in range(8)}},
+        'overlays': _per_case(_k(0x3e5403c8, [10, 2, 1, 121, 60, 5, 120, 3]))}),
+    # Random32 as code (an LCG in generated memory, the same on both sides): the stub's one value never changed the
+    # surname, so a figure using it looped for ever (0x41ea10 .. restarts at figure 0).  The figures (0x5c bytes,
+    # surname +0): n 0 .. 31, the callers' figures so far (ShowCrewPage's f[32], f[n] written); surnames of 17 of
+    # the 19 (the 19.0 at 0x41ea32) about the picked one; unique 0 / 2 as the callers (0x41f1ee, 0x41fccd).  If the
+    # first n figures use all 19 surnames, 1.4b loops for ever: left out
+    'sh3!PickFigureName': ('?PickFigureName@@YAXPAUSBarracksFigure@@PAH1HH@Z', '', '', {
+        'intrinsics': {'imp:kernel.dll!?Random32@@YAIXZ': RANDOM32_LCG},
+        'arg_values': {0: [0x3e500000], 1: [0x3e7f0010], 2: [0x3e7f0020], 3: [5, 0, 1, 31, 18, 3, 10, 2], 4: [0, 2, 0, 2, 2, 0, 2, 1]},
+        'overlays': _per_case(lambda c: {0x3e500000 + 0x5c * i: _pk(i * 7 % 17) for i in range(32)},
+                              _k(0x3e7f0010, [0, 7, 3, 14, 18, 16, 5, 12]), _k(0x3e7f0000, [1, 2, 3, 4, 5, 6, 7, 8]))}),
     'sh3!RandomFigureFrame': ('?RandomFigureFrame@@YAXPAUSBarracksFigure@@PAHH1@Z', '', '', {}),
     'sh3!RandomFloat': ('?RandomFloat@@YAMMM@Z', '', '', {}),
     'sh3!RandomInt': ('?RandomInt@@YAHH@Z', '', '', {}),
@@ -1300,6 +1392,7 @@ def differential(pair, fid, spec, ncases, seed):
     for ai, vals in opts.get('arg_values', {}).items():
         for i, (_, a, _) in enumerate(cases):
             v = vals[i % len(vals)]
+            a.extend([0] * (ai + 1 - len(a)))     # an argument past the generated 12 (a by-value struct before it: 0s)
             a[ai] = struct.unpack('<I', struct.pack('<f', float(v[2:])))[0] if isinstance(v, str) else v & 0xffffffff
     ret = opts.get('ret', emucheck.name_info(sym)[0])
     emucheck.STAB_OFF = True
