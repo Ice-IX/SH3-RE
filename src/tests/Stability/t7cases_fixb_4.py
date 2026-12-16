@@ -10,6 +10,15 @@ from t7cases_fixb import (_cleanup, _game, acase, trig, run2, no_obj_writes, nam
 MOD = 't7cases_fixb_4'
 
 
+def name_func(pair, ova, sym):
+    """t7cases_fixb.name_func, and the callee's cached names dropped (emucheck fixes a callee's names at its first
+    call: a name added by a later case would not count)."""
+    pair.orig.pe.add_name(ova, sym)
+    pair.orig.by_name.setdefault(sym, ova)
+    pair.orig._ident.pop(ova, None)
+
+
+
 def bcase(name, image, ova, sym, ret, switch, entry, off, on, spec, **kw):
     """a category B switch case: off (Enabled=0 and the switch off) = 1.4b on the inputs, teeth with the switch on,
     the switch reached, and the on checks (the GAMEPLAY_FIXES.md text)."""
@@ -794,6 +803,14 @@ bcase('CPageUboat::FillTypeList', 'sh3exe', 0x00458370, FTL_SYM, 'void', 'TowerL
 IE_SYM = '?InstallEquip@CPageUboat@@QAEXXZ'
 IE_GETAT = '?GetAt@?$TNodeList@UCUboatEquip@@@@QAEPAUCUboatEquip@@H@Z'
 RENOWN = (0x005f5fac, '?g_PlayerRenown@@3MA')
+def _ie_getat_only(pair):
+    """1.4b's 0x471420 (TNodeList::GetAt, shared by every node list) named IE_GETAT only: other cases give it their
+    list's GetAt name (t7cases_fixb_1 LoadTorpedo: UB_GETAT) and the first call fixes the names."""
+    pair.orig.pe.names[0x00471420] = {IE_GETAT}
+    pair.orig.pe._sorted = None
+    pair.orig._ident.pop(0x00471420, None)      # (emucheck caches a callee's names at its first call)
+
+
 IE_CALLS = [(0x0045ab60, '?MatchTypeName@CPageUboat@@QAEXPAH@Z'), (0x00471420, IE_GETAT),
             (0x0043dd70, '?Ask@CPageMessage@@QAEHPAD0H@Z'), (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'),
             (0x004ca800, P1.GETSTR), (0x00459740, '?ShowEmblem@CPageUboat@@QAEXH@Z'),
@@ -820,6 +837,7 @@ def _ie_setup(pair):
     `this` not compared, and the offer counts read on either side are own_reads)"""
     import emucheck
     name_globals(pair, [RENOWN])
+    _ie_getat_only(pair)
     for va, n in IE_CALLS:
         name_func(pair, va, n)
     emucheck.INTRINSICS[IE_GETAT] = b'\xb8' + P(obj(6)) + b'\xc2\x04\x00'
@@ -874,6 +892,7 @@ def _ig(slot, renown, guns3=-1, cost=60.0, cls=2):
 
 def _ig_setup(pair):
     name_globals(pair, [RENOWN, CMODE])
+    _ie_getat_only(pair)
     for va, n in IE_CALLS + [(0x00457420, IG_FSS), (0x0045a960, '?MatchClassName@CPageUboat@@QAEXPAH@Z')]:
         name_func(pair, va, n)
     P3.name_callees3(pair, 0x0045ac10, IG_SYM)
@@ -941,6 +960,7 @@ BE_NAMES = [b'Radar', b'Schnorchel', b'Other']
 def _be_setup(pair):
     import emucheck
     name_globals(pair, [RENOWN])
+    _ie_getat_only(pair)
     for va, n in IE_CALLS + [(0x0045aab0, '?MatchUboatName@CPageUboat@@QAEXPAH@Z'),
                              (0x00457e50, '?SetEquip@CPageUboat@@QAEXHPAUCUboatEquip@@@Z'),
                              (0x0045df60, '?FillEquipGroup@CPageUboat@@QAEXH@Z')]:
@@ -2952,7 +2972,7 @@ bcase('CPageFinal::ResetAlpha (FixSaveExitFlag)', 'sh3exe', 0x00455f60, '?ResetA
       'FixSaveExitFlag', 'A3-G1-01',
       lambda pair: (P3.name_callees3(pair, 0x00455f60, '?ResetAlpha@CPageFinal@@UAEXXZ', P3.PF_SKIP), P3._pfa_hooks(True),
                     name_func(pair, pair.orig.by_name[PFQ_FNB], '?FindNearbyBase@@YAPAVCUnit@@PAV1@PAVCMission@@HHM@Z'),
-                    [_pfq(0x52), _pfq(0x4d), _pfq(0x52, 0)])[3], _pfq_on,
+                    [_pfq(0x52), _pfq(0x52, 0)])[3], _pfq_on,     # (0x4d: FindNearbyBase, named differently by other cases)
       'a stale "Save and exit" flag does not turn a lost boat\'s end page into the exit',
       partial='ResetAlpha; CPageFinal::Message\'s patrol / career end (SAVE_AND_QUIT) and PageSaveInGame\'s resets not run')
 
@@ -3119,6 +3139,37 @@ bcase('CPageUboat::Message (FixTorpedoStockReroll)', 'sh3exe', 0x004602e0, TS_SY
       partial='the tab-3 opening; FillTorpedoStock a stub')
 
 
+# --------------------------------------------------------------------------- CRT intrinsics that other cases also set
+_SAVED = {}
+
+
+def _set_kept(codes):
+    """INTRINSICS / SILENT for codes {key: code}, silent; the state before is kept for _restore_kept (other cases set
+    some of these CRT keys for good, e.g. crt_real's strlen)."""
+    import emucheck
+    for k, code in codes.items():
+        _SAVED.setdefault(k, (emucheck.INTRINSICS.get(k), k in emucheck.SILENT))
+        emucheck.INTRINSICS[k] = code
+        emucheck.SILENT.add(k)
+
+
+def _restore_kept(fn, keys):
+    def run(pair, f):
+        import emucheck
+        try:
+            return fn(pair, f)
+        finally:
+            for k in keys:
+                if k in _SAVED:
+                    code, sil = _SAVED.pop(k)
+                    if code is None:
+                        emucheck.INTRINSICS.pop(k, None)
+                    else:
+                        emucheck.INTRINSICS[k] = code
+                    (emucheck.SILENT.add if sil else emucheck.SILENT.discard)(k)
+    return run
+
+
 # --------------------------------------------------------------------------- sh3.exe: CPageUboat::Message (BoatInfoVariant, SH3B-33)
 BV_SETC = '?SetCampaign@CPageUboat@@QAEXHH@Z'
 
@@ -3140,10 +3191,7 @@ BV_KEYS = {'imp:%s!%s' % (d, n): code for d in ('msvcr71.dll', 'MSVCR71.dll')
 
 
 def _bv_setup(pair):
-    import emucheck
-    for k, code in BV_KEYS.items():
-        emucheck.INTRINSICS[k] = code
-        emucheck.SILENT.add(k)
+    _set_kept(BV_KEYS)
     P3.name_callees3(pair, 0x004602e0, TS_SYM, (P2.RCS_START, '?StabDoubleClickConsumed@@YAXXZ', None))
     c = next(c for c in CASES if c['name'] == 'CPageUboat::Message (BoatInfoVariant)')
     c['own_reads'] = [(obj(0) + 0xbac, obj(0) + 0xc50 + 8), (obj(4) + 0xbac, obj(4) + 0xc50 + 8)]
@@ -3165,7 +3213,7 @@ def _bv_on(pair, f):
 
 bcase('CPageUboat::Message (BoatInfoVariant)', 'sh3exe', 0x004602e0, TS_SYM, 'int', 'BoatInfoVariant', 'SH3B-33',
       lambda pair: (_bv_setup(pair), [_bvar(), _bvar(b'VIIC'), _bvar(b'VIIB')])[1],
-      P1.then(_cleanup(_bv_on, list(BV_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(BV_KEYS)),
+      _restore_kept(_bv_on, list(BV_KEYS)),
       'the boat info of the VIIC/41 and VIIC/42 lines shows their own data')
 
 
@@ -3500,9 +3548,7 @@ def _sf_setup(pair):
     name_func(pair, 0x004d6724, '?FindPlayerUnit@CMission@@QAEPAVCUnit@@XZ')
     name_func(pair, 0x004b7950, '?GetListTail@@YAPAPAUsAutoList@@PAPAU1@@Z')
     name_func(pair, 0x00529408, '??_7CSubTypeItem@@6B@')     # (the new items' vtable)
-    for k, code in SF_KEYS.items():
-        emucheck.INTRINSICS[k] = code
-        emucheck.SILENT.add(k)
+    _set_kept(SF_KEYS)
 
 
 def _sf_sel(r):
@@ -3521,7 +3567,7 @@ def _sf_on(pair, f):
 
 bcase('CSubTypeList::Fill', 'sh3exe', 0x004a9d50, SF_SYM, 'void', 'MissionBoatPreselect', 'UI-39',
       lambda pair: (_sf_setup(pair), [_sfill(), _sfill(b'SSTypeIXD2'), _sfill(b'SSTypeXXI')])[1],
-      P1.then(_cleanup(_sf_on, list(SF_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(SF_KEYS)),
+      _restore_kept(_sf_on, list(SF_KEYS)),
       'the mission\'s boat type is the line selected in the boat list',
       pops={obj(2) + 0x800 + 16 * 39: 4, obj(2) + 0x800 + 16 * 41: 0, obj(2) + 0x800 + 16 * 43: 4})
 
