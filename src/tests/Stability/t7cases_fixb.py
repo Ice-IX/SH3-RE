@@ -3883,3 +3883,54 @@ acase('CStateMachineClass::Process', 'statemachine', 0x10002d40,
       'MIS-46 (Process): when the firing condition reallocated the state\'s transition vector, the transition read '
       'before the condition ran supplies the actions (1.4b re-reads the freed slot); otherwise 1.4b\'s',
       pops={obj(9) + 0x800 + 16 * 6: 0, obj(17) + 0x800 + 16 * 4: 8})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::CycleTarget (FixCameraCycleSensorOnly, MIS-63)
+# As part 2's MIS-63 case (t7cases_fixb_2.py CSubTargeting::CycleTarget): the own contact obj(2) shows the
+# current object 0x5000; GetContact (a compared call) answers the contact obj(3) (object 0x6000) every time.
+CT_GETC = '?GetContact@CSubTargeting@@QAEPAUsUnitContact@@HPAU2@@Z'
+
+
+def _cyc(current, flags, kind=1, back=0):
+    ov = {obj(2) + 0xf8: P(obj(4)), obj(4) + 0x2c: P(obj(6)), obj(6) + 0x28: P(0x5000),
+          obj(3) + 4: P(0), obj(3) + 0xf8: P(obj(5)), obj(3) + 0x100: P(flags), obj(3) + 0x110: b'\0',
+          obj(3) + 0x11c: P(kind), obj(5) + 0x2c: P(obj(7)), obj(7) + 0x28: P(0x6000)}
+    return (regs(ecx=obj(0)), [current, back] + [0] * 10, ov, {CT_GETC: obj(3)},
+            [(0x00554698, '?g_pOwnContact@@3PAUsUnitContact@@A', P(obj(2))),
+             (0x00554694, '?g_pContactList@@3PAUsUnitContact@@A', P(obj(3)))])
+
+
+CYC_SETS = [(0x5000, f, k, b) for f in (0, 1, 4, 0x10) for k in (1, 2) for b in (0, 1)] + [(0, 0, 1, 0)]
+
+
+def _cyc_off(pair):
+    name_func(pair, 0x4b4120, CT_GETC)
+    return [_cyc(*s) for s in CYC_SETS]
+
+
+def _cyc_on(pair, f):
+    import emucheck
+    name_func(pair, 0x4b4120, CT_GETC)
+    out = []
+    for flags, want, what in ((0, 0x5000, 'no sensor reports it (flags 0): the camera stays on the current object'),
+                              (0x10, 0x5000, 'flags 0x10 only (no sensor bit): stays'),
+                              (4, 0x6000, 'a sensor reports it (flags 4): the camera goes to it')):
+        rg, args, ov, rets, data = _cyc(0x5000, flags)
+        emucheck.RET_OF.update(rets)
+        pair.data = data
+        try:
+            r = pair.run_new(f, rg, args, ov, ['FixCameraCycleSensorOnly'], True)
+        finally:
+            pair.data = ()
+            emucheck.RET_OF.pop(CT_GETC, None)
+        got = r['regs'].get('eax') if returned(r) else None
+        out.append(('%s (0x%x)' % (what, got or 0), got == want))
+    return out
+
+
+CASES.append({'name': 'CSubTargeting::CycleTarget (FixCameraCycleSensorOnly)', 'image': 'sh3exe', 'ova': 0x004b4430,
+              'sym': '?CycleTarget@CSubTargeting@@QAEPAXPAX_N@Z', 'ret': 'ptr',
+              'switches': ['FixCameraCycleSensorOnly'], 'entry': 'MIS-63', 'off': _cyc_off, 'on': _cyc_on,
+              'partial': 'the category A part of MIS-63: t7cases_fixb_2.py CSubTargeting::CycleTarget',
+              'spec': 'the camera cycle visits only contacts the boat\'s own sensors report (flags 0xf) and stays on '
+                      'the current object when none does'})
