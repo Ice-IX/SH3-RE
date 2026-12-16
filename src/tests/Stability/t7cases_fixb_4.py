@@ -3524,3 +3524,59 @@ bcase('CSubTypeList::Fill', 'sh3exe', 0x004a9d50, SF_SYM, 'void', 'MissionBoatPr
       P1.then(_cleanup(_sf_on, list(SF_KEYS)), lambda: __import__('emucheck').SILENT.difference_update(SF_KEYS)),
       'the mission\'s boat type is the line selected in the boat list',
       pops={obj(2) + 0x800 + 16 * 39: 4, obj(2) + 0x800 + 16 * 41: 0, obj(2) + 0x800 + 16 * 43: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLoadCareer::Message (FixWarOverCareerInfo A3-G1-02, DeleteWarningText SH3B-10)
+LCM_SYM = '?Message@CPageLoadCareer@@UAEHHII@Z'
+LCM_NAMES = ((0x00468c40, '?UpdateInfo@CPageLoadCareer@@QAEXXZ'), (0x00471420, P1.RP_GET),
+             (0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ'), (0x0043dd70, BM_ASK),
+             (0x004ce840, '?Message@MenuGroup@@UAEHHII@Z'), (0x004ca800, P1.GETSTR))
+LCM_MEDALS = (0x005f6014, '?g_PlayerMedals@@3PAHA')
+
+
+def _lcm(msg=0xaaaa000e, id_=0x1700000a, etype=6, patrol=1, sel=1, nitems=3):
+    """CPageLoadCareer::Message(msg, id_, 0) on obj(0): the list m_list (+0x114) obj(1) (m_sel +0x110 sel, m_numItems
+    +0x124 nitems); the selected entry (m_entries.Get) obj(5): patrol (+0xc), type etype (+0x10: 6 war over); career 0
+    (GetCurrentCareer), its record of that patrol obj(0x40) (m_careers[0] +0x1d9b28) with the medals 1..10 (+0x420);
+    the confirmation (g_pExitPrompt_r3 obj(9)) answers 1 (No)."""
+    gi = obj(0x30)
+    rec = bytearray(0x5d0 * 3)
+    for m in range(10):
+        rec[0x5d0 * patrol + 0x420 + 4 * m:0x5d0 * patrol + 0x424 + 4 * m] = P(m + 1)
+    ov = {obj(0) + 0x114: P(obj(1)), obj(1) + 0x110: P(sel), obj(1) + 0x124: P(nitems), obj(5) + 0xc: P(patrol) + P(etype),
+          obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(gi), gi + 0x1d9b28: P(obj(0x40)), obj(0x40): bytes(rec)}
+    return regs(ecx=obj(0)), [msg, id_, 0] + [0] * 9, ov, {P1.RP_GET: obj(5), '?GetCurrentCareer@CGameInfo@@QAEHXZ': 0,
+                                                            BM_ASK: 1, P1.GETSTR: obj(6)}, \
+        [G_PGAME + (P(obj(0x20)),), LCM_MEDALS + (P(M) * 10,), BM_GLOBALS[0] + (P(obj(9)),)]
+
+
+def _lcm_setup(pair):
+    for a, n in LCM_NAMES:
+        name_func(pair, a, n)
+    name_globals(pair, [LCM_MEDALS, BM_GLOBALS[0]])
+
+
+def _lcm_on(pair, f):
+    _lcm_setup(pair)
+    md = ours(pair, LCM_MEDALS[1])[0]
+    ro, r = run2(pair, f, _lcm(), ('FixWarOverCareerInfo',))
+    got = [wint(r, md + 4 * m) for m in range(10)]
+    out = [('a "war over" line selected: its medals are shown (g_PlayerMedals %s; 1.4b %s: as an unfinished line, not '
+            'set)' % (got[:3], wint(ro, LCM_MEDALS[0])), returned(r) and got == list(range(1, 11)) and wint(ro, LCM_MEDALS[0]) is None)]
+    ws = lambda x: [c['args'][0] for c in P1.calls_to(x, P1.GETSTR)]
+    for kw, want, what in (({'patrol': 0, 'sel': 2}, 0x7a7, 'deleting the last line (patrol 0, line 2 of 3): the plain '
+                            'warning (0x7a7)'), ({'patrol': 5, 'sel': 0}, 0x6f2, 'deleting line 0 of 3 (patrol 5): the '
+                                                                                  'strong warning (0x6f2)')):
+        ro, r = run2(pair, f, _lcm(0xaaaa0004, 0x17000002, 1, **kw), ('DeleteWarningText',))
+        out.append(('%s (%s; 1.4b %s)' % (what, [hex(x) for x in ws(r)], [hex(x) for x in ws(ro)]),
+                    returned(r) and ws(r) == [want]))
+    return out
+
+
+bcase('CPageLoadCareer::Message (FixWarOverCareerInfo, DeleteWarningText)', 'sh3exe', 0x0046a400, LCM_SYM, 'int',
+      ('FixWarOverCareerInfo', 'DeleteWarningText'), 'A3-G1-02',
+      lambda pair: (_lcm_setup(pair), [_lcm(), _lcm(etype=1), _lcm(0xaaaa0004, 0x17000002, 1, 0, 2),
+                                       _lcm(0xaaaa0004, 0x17000002, 1, 5, 0)])[1], _lcm_on,
+      'a "war over" career line shows its medals; the strong delete warning only when later lines go too',
+      sw_entry={'DeleteWarningText': 'SH3B-10'},
+      partial='Message\'s list selection and delete question; ShowInfo\'s LC_FINISHED site not run')
