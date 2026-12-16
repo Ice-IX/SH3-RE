@@ -1693,6 +1693,6 @@ bcase('CSensorsCtl::Detect', 'sh3exe', 0x00518700, DET_SYM, 'void', ['FixSensorD
       'written from > to are read round the dial',
       follow=[(0x00490860, '?IsAngleOutside@@YA_NMMM@Z'), (0x00490890, '?IsAngleBetween@@YA_NMMM@Z'),
               (0x004c0700, '?Clamp@@YAMMMM@Z')],
-      own_reads=[(0x0051d5e4, 0x0051d5e8)], pops={obj(30) + 0x800 + 16 * 2: 4},
+      own_reads=[(0x0051d5e4, 0x0051d5e8)], pops={obj(30) + 0x800 + 16 * 2: 4}, sw_entry={'FixSensorArcWrap': 'MP-26'},
       partial='the fog term and the sector tests; MP-25\'s zero-width clamp (an infinity in 1.4b that ends in the '
               'same "not seen") not run')
