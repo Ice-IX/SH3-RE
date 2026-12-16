@@ -3359,10 +3359,10 @@ def _scr_render_text(r):
 acase('DrawScrambledText', 'sh3exe', 0x004ce060, '?DrawScrambledText@@YAXPAUsCamera@@PADPAVCFont@@MMMMHIPAI@Z',
       'void', 'UI-10', _scr_normal,
       _cleanup(trig([('a 52-character text (one past the 52-byte buffer with its 0): returns, rendered once, the state advanced',
-             _scr(b'y' * 52, 0x010103),
+             lambda: _scr(b'y' * 52, 0x010103),
              lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103),
             ('a 200-character text: returns (1.4b writes 201 bytes into its 52-byte stack buffer), the state advanced',
-             _scr(b'Z' * 200, 0x010103),
+             lambda: _scr(b'Z' * 200, 0x010103),
              lambda r, o: returned(r) and len(_scr_render_text(r)) == 1 and wint(r, obj(3)) == 0x020103)]),
                ['imp:msvcr71.dll!tolower', 'imp:MSVCR71.dll!tolower']),
       'UI-10a: DrawScrambledText (MenuHorizListBox::Draw while a selection scrambles) cuts the text to the 51 '
@@ -3401,11 +3401,11 @@ GROW_NORMAL = [(1,), (3,), (1, 2, 1), (4, 0, 1, 16), (2, 5, 0)]
 
 acase('MenuListBox::Grow', 'sh3exe', 0x004d2900, '?Grow@MenuListBox@@UAEXH@Z', 'void', 'UI-11',
       lambda: [_grow(*s) for s in GROW_NORMAL],
-      _cleanup(trig([('Grow(0): no block allocated, the list unchanged', _grow(0),
+      _cleanup(trig([('Grow(0): no block allocated, the list unchanged', lambda: _grow(0),
              lambda r, o: returned(r) and wint(r, obj(20)) is None and no_obj_writes(r, obj(0), obj(0) + 0x160)
              and not r['calls']),
             ('Grow(-2) of a 2-item list: no block allocated (1.4b: EngAlloc(0), leaked), the list unchanged',
-             _grow(-2, 2, 1),
+             lambda: _grow(-2, 2, 1),
              lambda r, o: returned(r) and wint(r, obj(20)) is None and no_obj_writes(r, obj(0), obj(0) + 0x160)
              and not r['calls'] and wint(o, obj(20)) is not None)]), [GROW_ALLOC]),
       'UI-11 (Grow part): Grow(n <= 0) allocates nothing (1.4b allocates (count + n) * 4 bytes and leaks them); '
