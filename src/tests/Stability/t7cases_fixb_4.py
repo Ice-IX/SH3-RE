@@ -2256,3 +2256,52 @@ bcase('CPageBarracks::UpdateWatch', 'sh3exe', 0x00436f40, UW_SYM, 'void', 'FixWo
       'the wounded are moved to the bunks with the categories\' real crew counts (1.4b passed an unfilled array)',
       partial='UpdateWatch\'s tail (the time compression above the watch tick); RebalanceRecovering a stub (on: a '
               'copy of the counts it is given)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::DistributeSailors (FixDiveOfficerPost, A3-G1-22)
+DS_SYM = '?DistributeSailors@CPageBarracks@@QAEXXZ'
+DS_CALLS = [(0x00428710, '?FillOfficer@CPageBarracks@@QAE_NHH@Z'), (0x00428140, '?MoveToCategory@CPageBarracks@@QAE_NHH_N@Z'),
+            (0x00429940, '?RefreshCategory@CPageBarracks@@QAEXH@Z'), (0x0042cd40, '?ApplySkill@CPageBarracks@@QAEXH_N@Z')]
+
+
+def _dsail(dmg=(6,), free=(8, 9)):
+    """DistributeSailors on obj(0) (zeroed, no drag; post frames +0x1d38 obj(2)): the bridge officer g_crew[0]
+    present, the posts in `free` empty (the others taken, the crew 13.. empty); the compartments in dmg destroyed
+    (m_fCompDamage, page +0x140, 1.0)."""
+    b = bytearray(0x2700)
+    for i in range(13):
+        b[0x1d38 + 4 * i:0x1d3c + 4 * i] = P(obj(2))
+    for c in dmg:
+        b[0x140 + 4 * c:0x144 + 4 * c] = P(f32_(1.0))
+    crew = bytearray(121 * 0xe4)
+    for i in range(121):
+        crew[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M if i >= 13 or i in free else i)
+    return regs(ecx=obj(0)), [0] * 12, {obj(0): bytes(b), obj(2): bytes(0x100)}, {}, [P1.GCREW + (bytes(crew),)]
+
+
+def _ds_setup(pair):
+    for va, sym in DS_CALLS:
+        name_func(pair, va, sym)
+
+
+def _ds_post(r):
+    c = [c['args'][:2] for c in r['calls'] if DS_CALLS[0][1] in c['callee']]
+    return c[0][1] if c else None
+
+
+def _ds_on(pair, f):
+    _ds_setup(pair)
+    out = []
+    for kw, want, what in (({}, 9, 'diving with posts 8 and 9 free and post 8\'s compartment (6) destroyed: the bridge '
+                             'officer goes to post 9 (1.4b: post 8, which AssignOfficer refuses at every dive)'),
+                            ({'dmg': ()}, 8, 'nothing destroyed: post 8, as 1.4b'),
+                            ({'free': (8,)}, None, 'only post 8 free, destroyed: he stays')):
+        ro, r = run2(pair, f, _dsail(**kw), ('FixDiveOfficerPost',))
+        out.append(('%s (FillOfficer post %s; 1.4b %s)' % (what, _ds_post(r), _ds_post(ro)), returned(r) and _ds_post(r) == want))
+    return out
+
+
+bcase('CPageBarracks::DistributeSailors', 'sh3exe', 0x0042d350, DS_SYM, 'void', 'FixDiveOfficerPost', 'A3-G1-22',
+      lambda pair: (_ds_setup(pair), [_dsail(), _dsail(()), _dsail(free=(8,)), _dsail((7,))])[1], _ds_on,
+      'diving, the bridge officer skips free posts whose compartment is destroyed',
+      follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")])
