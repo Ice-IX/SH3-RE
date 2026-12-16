@@ -298,11 +298,11 @@ CASES = [
     {'id': 'sh3!CAirStrikeSettings::Load', 'sym': '?Load@CAirStrikeSettings@@QAEXXZ'},
     {'id': 'sh3!CAttackMapView::CAttackMapView', 'sym': '??0CAttackMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CAttackMapView::DrawAttackView', 'sym': '?DrawAttackView@CAttackMapView@@QAEXPAUsCamera@@@Z'},
-    {'id': 'sh3!CAttackMapView::Project', 'sym': '?Project@CAttackMapView@@QAEXPAMMM@Z'},
-    {'id': 'sh3!CAttackTask::Attack', 'sym': '?Attack@CAttackTask@@QAEXM@Z'},
+    {'id': 'sh3!CAttackMapView::Project', 'sym': '?Project@CAttackMapView@@QAEXPAMMM@Z', 'site_pops': True},
+    {'id': 'sh3!CAttackTask::Attack', 'sym': '?Attack@CAttackTask@@QAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CAttackTask::CanAttack', 'sym': '?CanAttack@CAttackTask@@QAE_NXZ', 'gen': 'gen_chain',
      'chain': [('this', (4, 0x118, 0x84, 0x324), [0, 1, 2, 3, 4, 5, 6, 9])]},     # the sub's m_nRecs
-    {'id': 'sh3!CAttackTask::Turn', 'sym': '?Turn@CAttackTask@@QAEXH@Z'},
+    {'id': 'sh3!CAttackTask::Turn', 'sym': '?Turn@CAttackTask@@QAEXH@Z', 'site_pops': True},
     {'id': 'sh3!CContactsManager::Action', 'sym': '?Action@CContactsManager@@UAEXM@Z'},
     {'id': 'sh3!CContactsManager::FindNearest', 'sym': '?FindNearest@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMP6A_NH@Z@Z'},
     {'id': 'sh3!CContactsManager::FindNearestEx', 'sym': '?FindNearestEx@CContactsManager@@QAEPAUsUnitContact@@PAVCEarthCoords@@HIMPAXP6A_NH@ZP6A_NPAU2@1@Z@Z'},
@@ -330,7 +330,7 @@ CASES = [
      'strings': {5: [b'Hello\0', b'Two words\nand a line\0', b'\0', b'A\0']},
      'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ'), (0x50e280, '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z')]},
     {'id': 'sh3!CGame::CreateControl', 'sym': '?CreateControl@CGame@@UAEPAVMenuItem@@HPAV2@PBDI@Z'},
-    {'id': 'sh3!CGame::Update', 'sym': '?Update@CGame@@QAEXM_N@Z'},
+    {'id': 'sh3!CGame::Update', 'sym': '?Update@CGame@@QAEXM_N@Z', 'site_pops': True},
     {'id': 'sh3!CGameInfo::ApplyAcademyBonus', 'sym': '?ApplyAcademyBonus@CGameInfo@@QAEXXZ'},
     {'id': 'sh3!CGameInfo::CheckContactDistance', 'sym': '?CheckContactDistance@CGameInfo@@QAE_NPAVCGameSim@@HPAH11@Z'},
     {'id': 'sh3!CGameInfo::CheckDamageReports', 'sym': '?CheckDamageReports@CGameInfo@@QAEXHHPAVCGameSim@@_N@Z', 'gen': 'gen_chain',
@@ -368,18 +368,19 @@ CASES = [
     {'id': 'sh3!CGameInput::Update', 'sym': '?Update@CGameInput@@QAEXM@Z'},
     {'id': 'sh3!CGameSim::Action', 'sym': '?Action@CGameSim@@UAEXM@Z', 'site_pops': True,
      'gen': 'gen_chain', 'vtable': 1, 'vpops': {16: 12},
-     # (UNCERTAIN, harness: on both sides one callee-saved register comes back as the constant 1 pushed for
-     #  this->vtbl[16](this, 1, 1); the two builds save ebx / esi in different orders, so the register that
-     #  shows it differs. Calls, arguments and memory are compared and equal.)
-     'known': [r'^(ebx|esi) after return: original 0x[0-9a-f]+, new 0x[0-9a-f]+$']},
-    {'id': 'sh3!CGameSim::CGameSim', 'sym': '??0CGameSim@@QAE@P6APADH@Z@Z',
+     # (callee-saved registers compared raw, no known difference: with the call-site pops ('site_pops') both
+     #  sides come back with ebx / esi / edi / ebp intact. Without them the fake vtable's random callees are given
+     #  pop 0, the stack shifts and the saved registers come back as garbage on both sides, differently: that was
+     #  the harness, not either build)
+     },
+    {'id': 'sh3!CGameSim::CGameSim', 'sym': '??0CGameSim@@QAE@P6APADH@Z@Z', 'site_pops': True,
+     # (site_pops: the members' virtual calls (+8, +0x20, +0x30 of random vtables) pop their pushed arguments;
+     #  without it the stack ended 12 bytes short, the ctor's `ret 4' went to address 0 and random code ran there,
+     #  whose writes then depended on where each image was built)
      # (our build inlines the CCrewAI constructor here; 1.4b calls it: run for real)
-     'follow': [(0x4c3eb0, '??0CCrewAI@@QAE@PAVCGameSim@@@Z')],
-     # (input 5: after the identical tail (LoadTimeCompression, GetPrivateProfileYesNo) the fake objects' random
-     #  vtable slots (indirect:0x8) write through random heap pointers that differ by the sides' stub sequences)
-     'skip_inputs': [5]},
-    {'id': 'sh3!CGameSim::CreateUnitObject', 'sym': '?CreateUnitObject@CGameSim@@UAEPAUsObject@@PAVCUnit@@PAD@Z'},
-    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ', 'names': [(0x51760c, '_atexit'), (0x51ccd0, 'DrawMuseum dtor 1', 0x53e050), (0x51ccc0, 'DrawMuseum dtor 2', 0x53e040)],
+     'follow': [(0x4c3eb0, '??0CCrewAI@@QAE@PAVCGameSim@@@Z')]},
+    {'id': 'sh3!CGameSim::CreateUnitObject', 'sym': '?CreateUnitObject@CGameSim@@UAEPAUsObject@@PAVCUnit@@PAD@Z', 'site_pops': True},
+    {'id': 'sh3!CGameSim::DrawMuseum', 'sym': '?DrawMuseum@CGameSim@@QAEXXZ', 'names': [(0x51760c, '_atexit'), (0x51ccd0, 'DrawMuseum dtor 1', 'scene.obj!_$E2'), (0x51ccc0, 'DrawMuseum dtor 2', 'scene.obj!_$E3')],
      # (m_loader's world (this+0xc4, +0x2240): its slots 11 (one argument) and 12 (three) pop their arguments)
      'gen': 'gen_chain', 'this_bytes': [(0xc4, P(obj(2)).hex())], 'fixed': [(obj(2) + 0x2240, P(obj(3)))],
      'vobjects': [(3, {11: 4, 12: 12})], 'code_pops': vpops(3, {11: 4, 12: 12}),
@@ -399,7 +400,7 @@ CASES = [
     {'id': 'sh3!CGameSim::RenderPostEffect', 'sym': '?RenderPostEffect@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGameSim::SetupSky', 'sym': '?SetupSky@CGameSim@@QAEXXZ'},
     {'id': 'sh3!CGroupComStatus::Action', 'sym': '?Action@CGroupComStatus@@UAEXM@Z'},
-    {'id': 'sh3!CGuiDials::Action', 'sym': '?Action@CGuiDials@@QAEXM@Z'},
+    {'id': 'sh3!CGuiDials::Action', 'sym': '?Action@CGuiDials@@QAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CGunCrewTask::AAGunAim', 'sym': '?AAGunAim@CGunCrewTask@@QAEXXZ'},
     {'id': 'sh3!CGunCrewTask::AAGunFire', 'sym': '?AAGunFire@CGunCrewTask@@QAEXXZ',
      # (the crew's skill level, +0x28: 0 .. 2, the index of a three-float table; random levels read past it)
@@ -408,10 +409,10 @@ CASES = [
     {'id': 'sh3!CGunCrewTask::DeckGunFire', 'sym': '?DeckGunFire@CGunCrewTask@@QAEXXZ',
      # (the crew's skill level, +0x14: 0 .. 2, the index of a three-float table; random levels read past it)
      'gen': 'gen_chain', 'chain': [('this', (0x14,), [0, 1, 2])]},
-    {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z',
+    {'id': 'sh3!CGunSight::Draw', 'sym': '?Draw@CGunSight@@QAEXPAX0@Z', 'site_pops': True,
      # (m_count, +0: 0 .. 6 items; random counts ran the alpha loop over megabytes)
      'gen': 'gen_chain', 'chain': [('this', (0,), [0, 2, 6, 3])]},
-    {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z'},
+    {'id': 'sh3!CGunSight::Init', 'sym': '?Init@CGunSight@@QAEXI@Z', 'site_pops': True},
     {'id': 'sh3!CLoadingPage::AddSegment', 'sym': '?AddSegment@CLoadingPage@@QAEXMMMM@Z'},
     {'id': 'sh3!CLoadingPage::Draw', 'sym': '?Draw@CLoadingPage@@UAEXPAX@Z'},
     {'id': 'sh3!CLoadingPage::LoadPath', 'sym': '?LoadPath@CLoadingPage@@QAEXPAD@Z',
@@ -535,7 +536,7 @@ CASES = [
                ('this', (0x24, 4, 4, 4, 4), [0])],
      'strings': {3: [struct.pack('<ff', 0, 0), struct.pack('<ff', 10, 20)],
                  4: [struct.pack('<ff', 1, 1), struct.pack('<ff', 0.5, 0.5)]}},
-    {'id': 'sh3!CMapView::Action', 'sym': '?Action@CMapView@@UAEXM@Z'},
+    {'id': 'sh3!CMapView::Action', 'sym': '?Action@CMapView@@UAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CMapView::AddBitmap', 'sym': '?AddBitmap@CMapView@@QAEXPADMMMMMMMMHHHM@Z'},
     {'id': 'sh3!CMapView::AddMask', 'sym': '?AddMask@CMapView@@QAEXPAUsMaterial@@MMMMI@Z'},
     {'id': 'sh3!CMapView::CMapView', 'sym': '??0CMapView@@QAE@HPAVCIniFile@@H@Z'},
@@ -586,7 +587,7 @@ CASES = [
     {'id': 'sh3!CMapView::OnCommand', 'sym': '?OnCommand@CMapView@@UAEHII@Z'},
     {'id': 'sh3!CMapView::ScreenToMapX', 'sym': '?ScreenToMapX@CMapView@@UAEMM@Z'},
     {'id': 'sh3!CMapView::ScreenToMapY', 'sym': '?ScreenToMapY@CMapView@@UAEMM@Z'},
-    {'id': 'sh3!CMapView::SetCursor', 'sym': '?SetCursor@CMapView@@UAEXPAM@Z'},
+    {'id': 'sh3!CMapView::SetCursor', 'sym': '?SetCursor@CMapView@@UAEXPAM@Z', 'site_pops': True},
     {'id': 'sh3!CMapView::SetZoom', 'sym': '?SetZoom@CMapView@@UAEX_N@Z',
      # (its virtual ScreenToMap 12, Zoom 23 and Center 10 on a fake vtable; a random one faulted on both sides)
      'gen': 'gen_chain', 'vtable': 1, 'vpops': {12: 8, 23: 12, 10: 24}},
@@ -594,12 +595,12 @@ CASES = [
     {'id': 'sh3!CMapWaypoint::AddPattern', 'sym': '?AddPattern@CMapWaypoint@@QAEXHMM@Z'},
     {'id': 'sh3!CMapWaypoint::Draw', 'sym': '?Draw@CMapWaypoint@@UAEXPAUsCamera@@MMPAM1M_N@Z'},
     {'id': 'sh3!CMenu::Update', 'sym': '?Update@CMenu@@QAEXXZ'},
-    {'id': 'sh3!CMenuAnimScroll::Action', 'sym': '?Action@CMenuAnimScroll@@UAEXM@Z'},
+    {'id': 'sh3!CMenuAnimScroll::Action', 'sym': '?Action@CMenuAnimScroll@@UAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CMenuAnimScroll::Draw', 'sym': '?Draw@CMenuAnimScroll@@UAEXPAX@Z'},
     {'id': 'sh3!CMenuInput::IsMouseOver', 'sym': '?IsMouseOver@CMenuInput@@QAE_NPAVMenuItem@@@Z'},
     {'id': 'sh3!CMenuInput::Update', 'sym': '?Update@CMenuInput@@QAEXM@Z'},
-    {'id': 'sh3!CMenuMovie::Draw', 'sym': '?Draw@CMenuMovie@@UAEXPAX@Z'},
-    {'id': 'sh3!CMenuProgressBar::Draw', 'sym': '?Draw@CMenuProgressBar@@UAEXPAX@Z'},
+    {'id': 'sh3!CMenuMovie::Draw', 'sym': '?Draw@CMenuMovie@@UAEXPAX@Z', 'site_pops': True},
+    {'id': 'sh3!CMenuProgressBar::Draw', 'sym': '?Draw@CMenuProgressBar@@UAEXPAX@Z', 'site_pops': True},
     {'id': 'sh3!CMenuTextImg::DrawPage', 'sym': '?DrawPage@CMenuTextImg@@QAEXPAXH@Z',
      # three messages (m_list +0xd4: next +4, m_nC +0xc 0..2; IsKindOf, slot 2, pops one argument), five pages,
      # this->GetAbsPos (slot 15) two, the font (+0x40) Render (slot 2) fourteen and GetLineHeight (slot 4) one
@@ -635,7 +636,7 @@ CASES = [
     {'id': 'sh3!CMisUnitsConfig::UpdateAirStrikes', 'sym': '?UpdateAirStrikes@CMisUnitsConfig@@QAEXXZ'},
     {'id': 'sh3!CMisUnitsConfig::UpdateLogic', 'sym': '?UpdateLogic@CMisUnitsConfig@@QAEXM@Z'},
     {'id': 'sh3!CMisUnitsConfig::UpdatePatrolOrders', 'sym': '?UpdatePatrolOrders@CMisUnitsConfig@@QAEXXZ'},
-    {'id': 'sh3!CMisUnitsConfig::UpdateRadioReports', 'sym': '?UpdateRadioReports@CMisUnitsConfig@@QAEXM@Z'},
+    {'id': 'sh3!CMisUnitsConfig::UpdateRadioReports', 'sym': '?UpdateRadioReports@CMisUnitsConfig@@QAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CMissionGenerator::AddEscorts', 'sym': '?AddEscorts@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
     {'id': 'sh3!CMissionGenerator::AddPlayerSubs', 'sym': '?AddPlayerSubs@CMissionGenerator@@QAEXPAVCMission@@PAVCUnitGroup@@J@Z'},
     {'id': 'sh3!CMissionGenerator::Generate', 'sym': '?Generate@CMissionGenerator@@QAE_NPBD@Z'},
@@ -659,7 +660,7 @@ CASES = [
     {'id': 'sh3!CMissionGenerator::PlaceNear', 'sym': '?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z'},
     {'id': 'sh3!CNavMapView::CNavMapView', 'sym': '??0CNavMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CNavMapView::DrawUnits', 'sym': '?DrawUnits@CNavMapView@@QAEXPAUsCamera@@_N@Z'},
-    {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z'},
+    {'id': 'sh3!CNetChat::Action', 'sym': '?Action@CNetChat@@UAEXM@Z', 'site_pops': True},
     {'id': 'sh3!CNetClassModel::Fill', 'sym': '?Fill@CNetClassModel@@QAEXXZ',
      # the session state through fake objects (GetRuntimeClass -> obj(13), slot 5 -> obj(14), slot 3 -> obj(15),
      # slot 15 -> obj(16), FindPlayer slot 13 -> 1: every player present) and the mission state as for
@@ -692,7 +693,10 @@ CASES = [
                  (obj(11) + 0x58, P(obj(11) + 0x100)), (obj(11) + 0x100, b'U-47\0'),
                  (obj(7) + 0x238 + 0x12c, P(obj(12) + 0x400))],
      'vobjects': [(12, {7: 20})], 'code_pops': vpops(12, {7: 20})},
-    {'id': 'sh3!CNetResultsModel::FormatRow', 'sym': '?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
+    {'id': 'sh3!CNetResultsModel::FormatRow', 'sym': '?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z', 'site_pops': True,
+     # (the results' vtbl[13] takes two arguments (our build calls it once more, alone, with two); in 1.4b a
+     #  sprintf argument is pushed between its calls)
+     'slot_pops': {0x34: 8},
      'names': [(0x51dab8, '??_C@_0BD@JDHJCLK@Multiplayer?4Master?$AA@')]},
     {'id': 'sh3!CNets::Load', 'sym': '?Load@CNets@@QAEXPAVCMission@@@Z',
      # a mission (argument 0) with one ordnance unit (+0x2820 / count +0x2824): a net (type +0x38 501) or not,
@@ -762,7 +766,7 @@ CASES = [
      'args': 'i:0:11,p'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::HireFromPool', 'sym': '?HireFromPool@CPageBarracks@@QAEXHHH_N@Z',
      'args': 'i:0:29,i:13:120,i:0:200,i:0:1'},     # (pool entry 0..29, crew record 13..120)
-    {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z',
+    {'id': 'sh3!CPageBarracks::HireOfficer', 'sym': '?HireOfficer@CPageBarracks@@QAEXH@Z', 'site_pops': True,
      'args': 'i:0:9',
      # the pool: m_nSelPoolOfficer (+0x744) below m_nPoolOfficers (+0x134c, at most 32), scroll m_nPoolScroll[0]
      # (+0x1330), the faces m_nPoolFace[32] (+0x89c) 0..51
@@ -776,7 +780,7 @@ CASES = [
     {'id': 'sh3!CPageBarracks::Message', 'sym': '?Message@CPageBarracks@@UAEHHII@Z'},
     {'id': 'sh3!CPageBarracks::PlaceCourse', 'sym': '?PlaceCourse@CPageBarracks@@QAEXXZ'},
     {'id': 'sh3!CPageBarracks::PlaceCrewSlots', 'sym': '?PlaceCrewSlots@CPageBarracks@@QAEXHHHMMHH_N@Z'},
-    {'id': 'sh3!CPageBarracks::PlaceQualSlot', 'sym': '?PlaceQualSlot@CPageBarracks@@QAEXH@Z'},
+    {'id': 'sh3!CPageBarracks::PlaceQualSlot', 'sym': '?PlaceQualSlot@CPageBarracks@@QAEXH@Z', 'site_pops': True},
     {'id': 'sh3!CPageBarracks::RadioSkill', 'sym': '?RadioSkill@CPageBarracks@@QAEMH@Z'},
     {'id': 'sh3!CPageBarracks::RecoverCrew', 'sym': '?RecoverCrew@CPageBarracks@@QAEXMH@Z',
      'args': 'f:0:5,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
@@ -801,7 +805,7 @@ CASES = [
      # (GetLanguage 0, English: another value leaves the label widths unset, stack left-overs of each image, the
      #  A3-G1-32 case with the fix off)
      'rets': {'imp:utils.dll!?GetLanguage@@YAHH@Z': 0}},
-    {'id': 'sh3!CPageBarracks::SetPoolOrigin', 'sym': '?SetPoolOrigin@CPageBarracks@@QAEXMM@Z'},
+    {'id': 'sh3!CPageBarracks::SetPoolOrigin', 'sym': '?SetPoolOrigin@CPageBarracks@@QAEXMM@Z', 'site_pops': True},
     {'id': 'sh3!CPageBarracks::ShowCategoryInfo', 'sym': '?ShowCategoryInfo@CPageBarracks@@QAEXH_N@Z'},
     {'id': 'sh3!CPageBarracks::ShowCrewDetails', 'sym': '?ShowCrewDetails@CPageBarracks@@QAEXPAUSCrewRec@@H_N1@Z', 'args': 'p,i:0:12,i:0:1,i:0:1', 'gen': 'gen_chain',
      # (the crew record: every dword 1, 5 or 8 (a grade within g_crewExperience, texts of one character);
@@ -809,7 +813,7 @@ CASES = [
      'strings': {0: [b'\x01\0\0\0' * 512, b'\x05\0\0\0' * 512, b'\x08\0\0\0' * 512]}, 'site_pops': True},
     {'id': 'sh3!CPageBarracks::ShowCrewPage', 'sym': '?ShowCrewPage@CPageBarracks@@SAXXZ', 'max_insns': 300000, 'n': 3},
     {'id': 'sh3!CPageBarracks::ShowItemGauge', 'sym': '?ShowItemGauge@CPageBarracks@@QAEXMHMMM@Z'},
-    {'id': 'sh3!CPageBarracks::ShowPoolEntry', 'sym': '?ShowPoolEntry@CPageBarracks@@QAEXH_N@Z',
+    {'id': 'sh3!CPageBarracks::ShowPoolEntry', 'sym': '?ShowPoolEntry@CPageBarracks@@QAEXH_N@Z', 'site_pops': True,
      'args': 'i:0:29,i:0:1',
      # the pool tab m_nPoolTab (+0x1350) and its scroll position m_nPoolScroll[tab] (+0x1330)
      'gen': 'gen_chain', 'chain': [('this', (0x1350,), [0, 1, 1, 0]), ('this', (0x1330,), [0, 3, 7, 12]),
@@ -841,7 +845,7 @@ CASES = [
      'known': [r'call \d+ \?TryTrainItem@CPageBarracks@@[A-Z0-9_@]*: 4 vs 5 arguments'], 'note': ITEM_PARAM},     # (item slot, category 0..11)
     {'id': 'sh3!CPageBarracks::UpdateRestMark', 'sym': '?UpdateRestMark@CPageBarracks@@QAEXHM@Z',
      'args': 'i:0:120,f'},     # (crew record 0..120)
-    {'id': 'sh3!CPageBarracks::UpdateWatch', 'sym': '?UpdateWatch@CPageBarracks@@QAEXH_N@Z',
+    {'id': 'sh3!CPageBarracks::UpdateWatch', 'sym': '?UpdateWatch@CPageBarracks@@QAEXH_N@Z', 'site_pops': True,
      'args': 'i:0:3,i:0:1',
      # CP_BARRACKS_O2_TICK's arguments (CPHooks.h): &m_gameInfo->m_oxygenUsed and m_units->m_nCampaignDay are
      # evaluated before the hook returns `off': two reads, no effect
@@ -850,7 +854,7 @@ CASES = [
      # input 3: the same two reads, but the generated m_sim (0xd8) makes the emulator name them by another path
      'skip_inputs': [3]},     # (watch mode 0..3)
     {'id': 'sh3!CPageBinocular::Draw', 'sym': '?Draw@CPageBinocular@@UAEXPAX@Z'},
-    {'id': 'sh3!CPageBinocular::DrawBearing', 'sym': '?DrawBearing@CPageBinocular@@QAEXPAX@Z'},
+    {'id': 'sh3!CPageBinocular::DrawBearing', 'sym': '?DrawBearing@CPageBinocular@@QAEXPAX@Z', 'site_pops': True},
     {'id': 'sh3!CPageBinocular::DrawTargetMark', 'sym': '?DrawTargetMark@CPageBinocular@@QAEXPAUsCamera@@PAUsUnitContact@@MIHPAVMenuItem@@@Z', 'ova': 0x00475bb0,
      'args': 'p,p,f:1:50,i,i:1:4,k:0',   # (no label: its Draw would be a fake object's random method)
      # (g_pGame->m_cameraManager->Query pops three arguments)
@@ -874,7 +878,7 @@ CASES = [
     {'id': 'sh3!CPageDeckgun::Draw', 'sym': '?Draw@CPageDeckgun@@UAEXPAX@Z'},
     {'id': 'sh3!CPageDeckgun::DrawRangeScale', 'sym': '?DrawRangeScale@CPageDeckgun@@QAEXPAUsCamera@@MHMMMMHHHMMMM@Z'},
     {'id': 'sh3!CPageEffects::Action', 'sym': '?Action@CPageEffects@@UAEXM@Z'},
-    {'id': 'sh3!CPageEffects::OnHit', 'sym': '?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z'},
+    {'id': 'sh3!CPageEffects::OnHit', 'sym': '?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z', 'site_pops': True},
     {'id': 'sh3!CPageEffects::OnOpen', 'sym': '?OnOpen@CPageEffects@@UAEXXZ'},
     {'id': 'sh3!CPageEventCamera::Action', 'sym': '?Action@CPageEventCamera@@UAEXM@Z'},
     {'id': 'sh3!CPageEventCamera::SaveScrollOrigin', 'sym': '?SaveScrollOrigin@CPageEventCamera@@UAEXXZ',
@@ -934,7 +938,7 @@ CASES = [
      'rets': {'imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z': obj(2)},
      'fixed': [(obj(2) + 0x108, P(obj(3)))], 'vobjects': [(3, {14: 20})], 'code_pops': vpops(3, {14: 20}),
      'vtable': 1, 'vpops': {13: 12}},     # (this: Show(bool, int, bool), slot 13)
-    {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z',
+    {'id': 'sh3!CPageMessage::CPageMessage', 'sym': '??0CPageMessage@@QAE@PAVMenuItem@@PBD@Z', 'site_pops': True,
      # (SH3B-41: m_stabLabels, +0x130, a member only ours has, set to 0)
      'gen': 'gen_chain', 'this_bytes': [(0x130, '00000000')], 'own_reads': [(obj(0) + 0x130, obj(0) + 0x134)],
      # (1.4b's CPageMessage vtables after the IBaseObject one are unnamed: MenuText +0x3c, MenuMaterials +0x28)

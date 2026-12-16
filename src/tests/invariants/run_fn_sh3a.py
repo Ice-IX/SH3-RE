@@ -597,7 +597,7 @@ def _has_loop(side, va, end):
     return False
 
 
-def site_pops(side, va):
+def site_pops(side, va, slot_pops=None):
     """{return address: callee pop}: the virtual calls of the function at va whose callee pops its arguments (no `add esp, N` after the call): the bytes pushed for them, counted back from
     the call (push 4, sub esp N, pop -4) to the previous call, jump, return, jump target or `add esp, N' (an earlier
     cdecl call's clean-up)."""
@@ -613,18 +613,19 @@ def site_pops(side, va):
     while pro < len(ins) and (ins[pro].mnemonic == 'push' and ins[pro].op_str in ('ebp', 'ebx', 'esi', 'edi') or
                               ins[pro].op_str in ('ebp, esp',) or ins[pro].op_str.startswith('esp, ')):
         pro += 1
-    out = {}
+    out, keys = {}, {}
     for k, i in enumerate(ins):
         if i.mnemonic != 'call' or k <= pro:
             continue
         # only a virtual call (call [reg + slot]: thiscall, the callee pops); a function pointer in a global
         # (call [abs]) or a register is cdecl here (MapGrid's g_pGridLabel: its caller cleans up later)
-        if not re.match(r'dword ptr \[e[a-z]{2}( \+ 0x[0-9a-f]+)?\]$', i.op_str):
+        if not re.match(r'dword ptr \[e[a-z]{2}( \+ (0x[0-9a-f]+|\d))?\]$', i.op_str):   # (capstone: +8 as decimal)
             continue
         nxt = ins[k + 1] if k + 1 < len(ins) else None
         if nxt is not None and nxt.mnemonic == 'add' and nxt.op_str.startswith('esp, '):
             continue                # (cdecl: the caller cleans up; emucheck counts that itself)
-        n = 0
+        n = best = 0          # (best: the most pushed since any point back; a pop of an older push (pop esi
+                              #  after an inline strcpy) lowers the start, not the arguments)
         for j in range(k - 1, pro - 1, -1):
             x = ins[j]
             if x.mnemonic == 'call' and x.op_str.startswith('0x') and side.in_image(int(x.op_str, 16)) and \
@@ -632,7 +633,8 @@ def site_pops(side, va):
                     ins[j + 1].mnemonic == 'add' and ins[j + 1].op_str.startswith('esp, ')):
                 continue            # (a cdecl helper whose argument slot stays as one of this call's arguments:
                                     #  Mod_LayoutW(x), its result stored over x with fstp [esp])
-            if x.mnemonic in ('call', 'ret', 'jmp') or x.mnemonic.startswith('j'):
+            # (a conditional jump is passed: the stack depth is the same on both of its paths)
+            if x.mnemonic in ('call', 'ret', 'jmp'):
                 break
             if x.mnemonic == 'push':
                 # (a register saved for later, not an argument: it is overwritten before the call)
@@ -660,11 +662,146 @@ def site_pops(side, va):
                 n += v if x.mnemonic == 'sub' else -v
             elif x.op_str.split(',')[0].strip() == 'esp' and x.mnemonic not in ('mov', 'lea'):
                 break               # (esp itself changed some other way; a memory operand [esp + n] is no change)
-            if x.address in targets:
+            best = max(best, n)
+            # (a jump target is passed when the code also falls into it: the depth is the same on every path into
+            #  it; after a jmp / ret the arguments were pushed on the other paths)
+            if x.address in targets and (j == 0 or ins[j - 1].mnemonic in ('jmp', 'ret')):
                 break
+        n = max(best, n)
         if n > 0:
             out[i.address + i.size] = n
+            src = next((y.op_str.split(', ', 1)[1] for y in reversed(ins[max(0, k - 12):k])
+                        if y.mnemonic == 'mov' and y.op_str.startswith('ecx, ')), None)
+            keys[i.address + i.size] = (re.sub(r'\[e[a-z]{2}', '[', i.op_str), src)
+    # (the same slot called on the same object again is the same method: its pop is the smallest count (a count
+    #  back to the previous call can take in an argument pushed early for a later cdecl call: sprintf(.., f(),
+    #  o->vtbl[13](a, 1, b), o->vtbl[13](a, 1, b + 16)))
+    low = {}
+    for r, kk in keys.items():
+        if kk[1] is not None:
+            low[kk] = min(low.get(kk, out[r]), out[r])
+    for r, kk in keys.items():
+        if kk in low:
+            out[r] = low[kk]
+    # (where the stack depth is known both before a virtual call (from the entry, along the code's paths) and after
+    #  it (from the straight path on to a `ret'), the difference is its pop: it counts arguments pushed before a
+    #  branch (push 0; jne ..; push eax; push 0; call [edx + 0xc]) that the backward count above stops at)
+    out.update(_depth_pops(side, ins, pro, dict(out)))
+    # (a case's 'slot_pops' {vtable offset: pop}: the method's own pop, where the counts cannot tell an argument
+    #  of a later cdecl call from one of the method's (1.4b's sprintf(.., GetDisplayName(..), o->Get(a, 1), ..)))
+    for x in ins:
+        m_ = re.match(r'dword ptr \[e[a-z]{2}(?: \+ (0x[0-9a-f]+|\d+))?\]$', x.op_str) if x.mnemonic == 'call' else None
+        if m_ and slot_pops and int(m_.group(1) or '0', 0) in slot_pops:
+            out[x.address + x.size] = slot_pops[int(m_.group(1) or '0', 0)]
     return out
+
+
+def _depth_pops(side, ins, pro, back):
+    """{return address: pop} of the virtual calls (call [reg + n]) whose pop follows from the stack depths."""
+    at = {x.address: k for k, x in enumerate(ins)}
+
+    def delta(x):
+        """esp change of one instruction that is no virtual call, or None (unknown)"""
+        m, o = x.mnemonic, x.op_str
+        if m == 'push':
+            return 4
+        if m == 'pop':
+            return -4
+        if m in ('sub', 'add') and o.startswith('esp, '):
+            v = re.match(r'esp, (0x[0-9a-f]+|\d+)$', o)
+            if not v:
+                return None
+            return int(v.group(1), 0) * (1 if m == 'sub' else -1)
+        if m == 'call':
+            if o.startswith('0x'):
+                t = int(o, 16)
+                p = side.callee_pop(t) if side.in_image(t) else None
+                return None if p is None else -p
+            v = re.fullmatch(r'dword ptr \[(0x[0-9a-f]+)\]', o)
+            if v and int(v.group(1), 16) in side.pe.iat:
+                p = emucheck.IMPORT_POP.get(side.pe.iat[int(v.group(1), 16)])
+                if p is None:
+                    p = emucheck.import_pop(side.pe.iat[int(v.group(1), 16)])
+                return None if p is None else -p
+            return None
+        if o.split(',')[0].strip() == 'esp':
+            return 0 if (m == 'lea' and o in ('esp, [esp]',)) else None
+        return 0
+
+    def after_depth(k):
+        """the depth after instruction k from the straight path on to a ret (None: unknown)"""
+        d, seen = 0, set()
+        while k < len(ins) and k not in seen:
+            seen.add(k)
+            x = ins[k]
+            if x.mnemonic == 'ret':
+                return -d
+            if x.mnemonic == 'jmp':
+                if not x.op_str.startswith('0x') or int(x.op_str, 16) not in at:
+                    return None
+                k = at[int(x.op_str, 16)]
+                continue
+            if re.match(r'dword ptr \[e[a-z]{2}( \+ (0x[0-9a-f]+|\d+))?\]$', x.op_str) and x.mnemonic == 'call':
+                return None
+            e = delta(x)
+            if e is None:
+                return None
+            d += e
+            k += 1
+        return None
+
+    # the depth of the function's own frame (saved registers, locals): what its epilogue releases before the first
+    # `ret' (counted back from it to the previous call or jump; None: unknown, no fallback)
+    base = None
+    for kr, x in enumerate(ins):
+        if x.mnemonic == 'ret':
+            base = 0
+            for y in reversed(ins[:kr]):
+                if y.mnemonic == 'call' or y.mnemonic.startswith('j'):
+                    break
+                e = delta(y)
+                if e is None:
+                    base = None
+                    break
+                base -= e
+            break
+    out, depth, work = {}, {0: 0}, [0]
+    while work:
+        k = work.pop()
+        d = depth[k]
+        while k < len(ins):
+            x = ins[k]
+            if x.mnemonic == 'ret' or x.mnemonic == 'int3':
+                break
+            if x.mnemonic == 'call' and re.match(r'dword ptr \[e[a-z]{2}( \+ (0x[0-9a-f]+|\d+))?\]$', x.op_str):
+                a_ = after_depth(k + 1)
+                if a_ is None and base is not None and x.address + x.size not in back and d > base:
+                    # (no ret on the straight path without another such call, and no push counted back to the
+                    #  previous call: the bytes above the prologue's are this call's (TransformPoint(p, m, p) then
+                    #  add esp, 4: its other 8 bytes are the double argument of the virtual call that follows))
+                    a_ = base
+                if a_ is None or d - a_ < 0:
+                    break
+                out[x.address + x.size] = d - a_
+                d = a_
+            elif x.mnemonic.startswith('j'):
+                if x.op_str.startswith('0x') and int(x.op_str, 16) in at:
+                    t = at[int(x.op_str, 16)]
+                    if t not in depth:
+                        depth[t] = d
+                        work.append(t)
+                if x.mnemonic == 'jmp':
+                    break
+            else:
+                e = delta(x)
+                if e is None:
+                    break
+                d += e
+            k += 1
+            if k in depth:
+                break
+            depth[k] = d
+    return {r: p for r, p in out.items() if p > 0}
 
 
 class SitePops(dict):
@@ -698,11 +835,12 @@ def run_case(pair, c):
         return False, 'no original address for %s' % sym, []
     f = pair.func(ova, c['run'] if c.get('run') else sym)
     # an original function ICF folded under another name ('names'), and the globals a case sets ('data'): ours
-    for t in c.get('names', ()):        # (original, name, our address): a name for an address pair (no unique name)
-        if len(t) == 3:
-            pair.new.pe.add_name(t[2], t[1])
-            pair.new.by_name[t[1]] = t[2]
-            pair.new._ident[t[2]] = frozenset([t[1]])
+    for t in c.get('names', ()):        # (original, name, 'object!symbol' of our map): a name for an address pair
+        if len(t) == 3:                 # (no unique name: e.g. a static's destructor _$E3 of one object file)
+            va = map_symbol(pair.new, t[2])
+            pair.new.pe.add_name(va, t[1])
+            pair.new.by_name[t[1]] = va
+            pair.new._ident[va] = frozenset([t[1]])
     for va, nm in [t[:2] for t in c.get('names', ())] + [(o, n) for o, n, _ in c.get('data', ()) if o and isinstance(n, str)]:
         pair.orig.pe.add_name(va, nm)
         pair.orig.by_name[nm] = va
@@ -722,7 +860,7 @@ def run_case(pair, c):
     for side, vas in ((pair.orig, [f[0]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.orig.label, ())]),
                       (pair.new, [f[2]] + [lo for lo, _ in emucheck.FOLLOW_RANGES.get(pair.new.label, ())])):
         for va in vas if c.get('site_pops') else ():     # (opt-in: a call [reg + n] may be a cdecl pointer member)
-            pops.sites.update({(side.label, a): n for a, n in site_pops(side, va).items()})
+            pops.sites.update({(side.label, a): n for a, n in site_pops(side, va, c.get('slot_pops')).items()})
     pair.opts['pops'] = pops
     pops.update(c.get('code_pops', {}))                # fake code addresses of a case's generator: their pops
     for slot, pop in c.get('vpops', {}).items():        # gen_chain's vtable (fn_sh3a_cases)
@@ -741,6 +879,8 @@ def run_case(pair, c):
     accepted = [0]
     compare = emucheck.compare
 
+    side_obj = {'original': pair.orig, 'new': pair.new}
+
     def compare_known(t, ra, rb, ret_kind, ftol):
         # a difference the user decided (the case's 'known': regexes of emucheck's difference texts, with the
         # decision in the case's 'note') is counted, not failed
@@ -750,6 +890,15 @@ def run_case(pair, c):
                                    and not any(nm_.startswith('<trivial: ret ') for nm_ in x['callee'])]}
                   for r_ in (ra, rb))
         diffs, n = compare(t, ra, rb, ret_kind, ftol)
+        # (a return with esp not where the function's own `ret N' leaves it: the emulated stack went astray (unknown
+        #  callee pops of a fake; e.g. a `ret' to address 0 and random bytes run there until they reach the return
+        #  address); nothing after that compares the two builds: a failure of the case's set-up, never equal)
+        for side_, r_, fva in (('original', ra, f[0]), ('new', rb, f[2])):
+            pop_ = side_obj[side_].callee_pop(fva)      # (None: no own ret before int3, e.g. a tail jump)
+            want = emucheck.STACK_TOP + 4 + (pop_ or 0)
+            if pop_ is not None and r_.get('outcome') == 'return' and r_['regs']['esp'] != want:
+                diffs = list(diffs) + ['%s side returned with esp %+d from its ret: set-up astray' % (
+                    side_, r_['regs']['esp'] - want)]
         rest, hit = [], False
         for d in diffs:
             m = re.match(r'(reads|memory) \(\d+\): (.*)$', d)
@@ -778,11 +927,38 @@ def run_case(pair, c):
             emucheck.SILENT.discard(n)
     need = c.get('min_equal', 1)
     ok = r['different'] == 0 and r['equal'] >= need
-    line = '%d inputs: %d equal, %d both faulted, %d both timed out, %d different' % (
-        len(cases), r['equal'], r['fault'], r['timeout'], r['different'])
+    # (every input is compared: a timeout is the instruction limit max_insns (or emucheck's write / call limits),
+    #  never a wall clock; both sides stopped there have their calls, writes and reads up to it compared)
+    compared = r['equal'] + r['fault'] + r['timeout'] + r['different']
+    assert compared == len(cases), (compared, len(cases))
+    line = '%d inputs, %d compared: %d equal, %d both faulted, %d both timed out (at %d instructions), %d different' % (
+        len(cases), compared, r['equal'], r['fault'], r['timeout'], pair.opts['max_insns'], r['different'])
+    if c.get('skip_inputs'):
+        line += ' (inputs %s skipped)' % ','.join(str(k) for k in c['skip_inputs'])
     if accepted[0]:
         line += ' (%d with a known difference: %s)' % (accepted[0], c.get('note', 'KNOWN'))
     return ok, line, r['examples']
+
+
+_MAP_CACHE = {}
+NEW_EXE = [None]          # our sh3.exe (main)
+
+
+def map_symbol(side, ref):
+    """Our address of 'object!symbol' from our .map (a symbol not unique in the image, located by its object
+    file; looked up by name so that the specs do not depend on where our image was built)."""
+    obj, sym = ref.split('!', 1)
+    path = os.path.splitext(NEW_EXE[0])[0] + '.map'
+    if path not in _MAP_CACHE:
+        _MAP_CACHE[path] = open(path, encoding='latin-1').read().split('\n')
+    hits = []
+    for line in _MAP_CACHE[path]:
+        f = line.split()
+        if len(f) >= 4 and f[1] == sym and f[-1].lower() == obj.lower():
+            hits.append(int(f[2], 16))
+    if len(hits) != 1:
+        raise SystemExit('map_symbol: %s found %d times in %s' % (ref, len(hits), path))
+    return hits[0]
 
 
 def main(argv=None):
@@ -816,7 +992,12 @@ def main(argv=None):
     t0 = time.time()
     exe = a.exe or build_exe()
     log('our sh3.exe: %s (%.0f s)' % (exe, time.time() - t0))
+    NEW_EXE[0] = exe
     pair = t7emu.Pair('sh3exe', VANILLA_EXE, exe)
+    # (the callee pops of the game DLLs' imports: our builds next to our sh3.exe (build_exe's layout) when they are
+    #  there, else the original 1.4b DLLs (an export's own `ret n`), so that any build of sh3.exe can be checked,
+    #  e.g. one built in another folder without its DLLs; an import found in neither faults the input visibly)
+    emucheck.DLL_DIRS.append(os.path.join(toolpaths.VANILLA, 'steam'))
     # the community-patch options as without communitypatches.ini (1.4b), not 0; their reads by our side only
     # are not compared (own_reads of every case)
     gcp, cpb = cp_vanilla(pair)
