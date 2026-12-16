@@ -1907,3 +1907,56 @@ bcase('CPageBarracks::Message (officer drop)', 'sh3exe', 0x0042f3e0, BM_SYM, 'in
       _bod_on, 'an officer dropped on a post is refused when that post\'s compartment (not the category of the same '
       'number) is destroyed', follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z"), (0x00418600, '?GetOfficerSlot@CPageBarracks@@QAEHH@Z')],
       pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::Message, bridge double click (FixBridgeDoubleClick, A3-G1-29)
+BB_CALLS = [(0x004028d0, '?IsTimeStopped@@YA_NXZ'), (0x004183c0, '?CountCategory@CPageBarracks@@QAEHH@Z'),
+            (0x00419320, '?FindFreeSlot@CPageBarracks@@QAEHH@Z'), (0x00417f60, P1.GCU), (0x0043dd20, BM_SHOWOK)]
+
+
+def _bbridge(k=9, count=1, cat=0):
+    """CPageBarracks::Message(0xaaaa001f, crew slot 0x27700001 + k, 0) (a double click on crew slot k; _bswap's
+    page and focus) with the bridge (category 0) checked (m_nCheckedCat +0x261c = cat); the man's category 4
+    (GetCategoryUsed: t7cases_fixb_1.GCU_CODE); CountCategory answers count for every category; the crew figures
+    obj(2) (m_current 0); IsTimeStopped 0; the career (_bmedal's) not surfaced."""
+    r, a, ov, rets, data = _bmedal(0)
+    b = bytearray(ov[obj(0)])
+    for i in range(108):
+        b[0x2108 + 4 * i:0x210c + 4 * i] = P(obj(2))
+    b[0x261c:0x2620] = P(cat & M)
+    ov[obj(0)] = bytes(b)
+    rets.update({'?IsTimeStopped@@YA_NXZ': 0, '?CountCategory@CPageBarracks@@QAEHH@Z': count,
+                 '?FindFreeSlot@CPageBarracks@@QAEHH@Z': M})
+    return r, [0xaaaa001f, 0x27700001 + k, 0] + [0] * 9, ov, rets, data
+
+
+def _bb_setup(pair):
+    import emucheck
+    for va, sym in BB_CALLS:
+        name_func(pair, va, sym)
+    emucheck.INTRINSICS[P1.GCU] = P1.GCU_CODE
+
+
+def _bb_went_on(r):
+    return any(BM_SHOWOK in c['callee'] or '?FindFreeSlot@CPageBarracks@@QAEHH@Z' in c['callee'] for c in r['calls'])
+
+
+def _bb_on(pair, f):
+    _bb_setup(pair)
+    out = []
+    for kw, want, what in (({'k': 9}, False, 'crew slot 9 (a man of category 4, not the AA gun crew) double-clicked '
+                             'to the bridge while one AA gunner and one deck gunner are out: refused (1.4b took the '
+                             'slot number 9 for the category and let him go)'),
+                            ({'k': 9, 'count': 0}, True, 'no gunner out: he goes, as 1.4b'),
+                            ({'k': 20}, False, 'slot 20 with gunners out: refused, as 1.4b')):
+        ro, r = run2(pair, f, _bbridge(**kw), ('FixBridgeDoubleClick',))
+        out.append(('%s (goes on %s; 1.4b %s)' % (what, _bb_went_on(r), _bb_went_on(ro)), returned(r) and _bb_went_on(r) == want))
+    return out
+
+
+bcase('CPageBarracks::Message (bridge double click)', 'sh3exe', 0x0042f3e0, BM_SYM, 'int', 'FixBridgeDoubleClick',
+      'A3-G1-29', lambda pair: (_bb_setup(pair), [_bbridge(9), _bbridge(10), _bbridge(9, 0), _bbridge(20), _bbridge(9, 2)])[1],
+      _cleanup(_bb_on, [P1.GCU]),
+      'a crew member double-clicked to the bridge is judged by his own category and the gun crews\' counts (not by '
+      'his slot number)', follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")],
+      pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
