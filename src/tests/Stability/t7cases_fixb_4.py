@@ -3303,3 +3303,55 @@ def _td_on(pair, f):
 bcase('CPageTorpedo::Action (DamagedRoomTubeIcons)', 'sh3exe', 0x0040de40, '?Action@CPageTorpedo@@UAEXM@Z', 'void',
       'DamagedRoomTubeIcons', 'GA-04', lambda pair: (_td_setup(pair), [_tpdmg(), _tpdmg(dmg=0.2), _tpdmg(6, 23)])[1],
       _td_on, 'a damaged torpedo room marks its own tubes\' icons', follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageTorpedo::Message (PortTorpedoSwapRecord, GA-02)
+TM_SYM = '?Message@CPageTorpedo@@UAEHHII@Z'
+TM_NAMES = ((0x0040d0a0, '?HomeHitReserve@CPageTorpedo@@QAEHMMHH@Z'), (0x0040d140, '?HomeHitTube@CPageTorpedo@@QAEHMMHH@Z'),
+            (0x0040d350, '?ReturnTube@CPageTorpedo@@QAEXXZ'), (0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ'))
+
+
+def _tswap(src=0, dst=2, group=0, drag=1, tube=None, reserve=M):
+    """CPageTorpedo::Message(drop 0xaaaa001d, the rack item 0x40030011 + src, 0) on obj(0) in port (g_pGame obj(1)
+    +0xf0 no game page): a drag in progress (m_bDragging +0x6f4) of m_dragIdx (+0x6f8) drag in group m_dragGroup
+    (+0x6fc); the focus g_MenuFocus_p3 obj(3) a bitmap array (IsKindOf, slot 2 of vtable obj(2): yes); HomeHitReserve
+    answers `reserve', HomeHitTube `tube' (default: dst); the rack items m_pExtTorp[i] (+0x2c4) obj(0x40 + i) shown
+    (m_state +0x8c), frame m_current (+0x100) 3 + i; the info items obj(4)."""
+    b = bytearray(0x900)
+    b[0x204:0x210] = P(obj(4)) * 3
+    b[0x2c4:0x2c4 + 48] = b''.join(P(obj(0x40 + i)) for i in range(12))
+    b[0x360:0x368] = P(obj(4)) * 2
+    b[0x1dc:0x1e8] = P(2) + P(0) + P(4)       # (m_nAftInternal, -, m_nAftExternal)
+    b[0x6f4:0x700] = P(1) + P(drag) + P(group)
+    ov = {obj(0): bytes(b), obj(4): bytes(0x200), obj(3): P(obj(2)), obj(1) + 0xf0: P(0)}
+    for i in range(12):
+        ov[obj(0x40 + i)] = P(obj(2)) + bytes(0x88) + P(1) + bytes(0x70) + P(3 + i)
+    ov.update(fake_vtable(obj(2), 8))
+    return (regs(ecx=obj(0)), [0xaaaa001d, 0x40030011 + src, 0] + [0] * 9, ov,
+            {TM_NAMES[0][1]: reserve, TM_NAMES[1][1]: dst if tube is None else tube, slot(obj(2), 2): 1},
+            [G_PGAME + (P(obj(1)),), P1.MENUFOCUS + (P(obj(3)),), P1.MENUINPUT + (bytes(0x40),)])
+
+
+def _tsw_setup(pair):
+    for a, n in TM_NAMES:
+        name_func(pair, a, n)
+    name_globals(pair, [P1.MENUFOCUS, P1.MENUINPUT])
+
+
+def _st(r, i):
+    return wint(r, obj(0) + 0x130 + 4 * i)
+
+
+def _tsw_on(pair, f):
+    _tsw_setup(pair)
+    ro, r = run2(pair, f, _tswap(), ('PortTorpedoSwapRecord',))
+    return [('in port, aft rack torpedo 0 dropped on aft rack place 2: the swap is recorded in their own slot types '
+             '(m_slotType[0] %s, [2] %s; 1.4b wrote [12] %s, [14] %s: fore-room records)' % (_st(r, 0), _st(r, 2), _st(ro, 12), _st(ro, 14)),
+             returned(r) and (_st(r, 0), _st(r, 2)) == (5, 3) and _st(r, 12) is None and _st(ro, 12) == 5)]
+
+
+bcase('CPageTorpedo::Message (PortTorpedoSwapRecord)', 'sh3exe', 0x0040e610, TM_SYM, 'int', 'PortTorpedoSwapRecord',
+      'GA-02', lambda pair: (_tsw_setup(pair), [_tswap(), _tswap(1, 3)])[1], _tsw_on,
+      'a swap of two rack torpedoes in port is recorded in their own slot types',
+      partial='the aft-rack swap (HomeHitTube); the other GA02_IDX sites the same expression',
+      pops={obj(2) + 0x800 + 16 * 2: 4}, follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
