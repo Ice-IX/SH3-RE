@@ -4,7 +4,7 @@ over the save files").  Run with run_t7_fixb.py (FIXB_PART=4 for this part alone
 t7cases_fixb.py's and the other parts'."""
 import struct
 from t7cases_fixb import *  # noqa: F401,F403
-from t7cases_fixb import (acase, trig, run2, no_obj_writes, name_func, name_static, ours, own_global_reads, crt_real,
+from t7cases_fixb import (_cleanup, acase, trig, run2, no_obj_writes, name_func, name_static, ours, own_global_reads, crt_real,
                           M, P, regs, obj, fake_vtable, slot, returned, wint, written, f32_, SUBWEAPON, G_PGAME, CASES)
 
 MOD = 't7cases_fixb_4'
@@ -42,3 +42,109 @@ bcase('CPageCampaign::Message (FixLateWarQuit)', 'sh3exe', 0x0046cd10, P3.PC_MSG
       'a career in port past the war\'s end is closed on "Start patrol": the last patrol saved as finished with the '
       'war over, then the career summary (1.4b shows only the message box)',
       partial='CPageCampaign::Message only; the WAR_OVER() test of CPageFinal is the same switch, not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: AdvanceCareerDays (FixRefusedPortDays, SH3A-34)
+import t7cases_fixb_2 as P2  # noqa: E402
+ADDMIN = 'imp:SimData.dll!?AddMinutesToDateAndTime@@YAXJJJPAJ0@Z'
+CAREER_DATE = [(0x005f5fb4, '?g_startYear@@3HA'), (0x005f5fb8, '?g_startMonth@@3HA'), (0x005f5fbc, '?g_startDay@@3HA'),
+               (0x005f5fc0, '?g_startHour@@3HA'), (0x005f5fc4, '?g_startMinute@@3HA'),
+               (0x005f5fc8, '?g_daysAtBase@@3HA')]
+
+
+def _addmin_code():
+    """AddMinutesToDateAndTime answering the date / time stored at obj(9) / obj(9) + 4."""
+    return bytes.fromhex('8b442410' '8b0d' + P(obj(9)).hex() + '8908' '8b442414' '8b0d' + P(obj(9) + 4).hex() + '8908'
+                         'c3')
+
+
+def _acd(days, new_date, base=10):
+    import emucheck
+    emucheck.INTRINSICS[ADDMIN] = _addmin_code()
+    ov = {obj(9): P(new_date) + P(1230), obj(7): bytes(0x40)}
+    data = [(va, nm, P(v)) for (va, nm), v in zip(CAREER_DATE, (1945, 4, 20, 8, 0, base))] + [
+        (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))]
+    return regs(), [days] + [0] * 11, ov, {}, data
+
+
+def name_globals(pair, pairs):
+    for va, nm in pairs:
+        name_func(pair, va, nm)
+
+
+def _acd_off(pair):
+    name_globals(pair, CAREER_DATE)
+    P3.name_callees3(pair, 0x00445a60, '?AdvanceCareerDays@@YAXH@Z')
+    return [_acd(5, 19450425), _acd(30, 19450520), _acd(19, 19450510, 3), _acd(0, 19450420)]
+
+
+def _acd_on(pair, f):
+    out = []
+    a = ours(pair, '?g_daysAtBase@@3HA')[0]
+    for days, date, want, what in ((30, 19450520, 10, 'refused (past 9 May 1945): g_daysAtBase stays 10'),
+                                   (5, 19450425, 15, 'accepted: g_daysAtBase 10 + 5')):
+        ro, r = run2(pair, f, _acd(days, date), ('FixRefusedPortDays',))
+        got = wint(r, a)
+        out.append(('%d days, %s (got %s; 1.4b %s)' % (days, what, 10 if got is None else got, wint(ro, a)),
+                    returned(r) and (10 if got is None else got) == want))
+    return out
+
+
+bcase('AdvanceCareerDays', 'sh3exe', 0x00445a60, '?AdvanceCareerDays@@YAXH@Z', 'void', 'FixRefusedPortDays', 'SH3A-34',
+      _acd_off, _cleanup(_acd_on, [ADDMIN]),
+      'refit days refused because the war has ended are not counted as days spent in port')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageBarracks::RecoverCrew (FixDamageControlCasualties, SH3A-39)
+import t7cases_fixb_1 as P1  # noqa: E402
+SLOTPOS = (0x005fd6b0, '?g_crewSlotPos@@3PAY0M@USSlotPos@@A')
+CMODE = (0x005f603c, '?g_CampaignMode@@3HA')
+RCV_TICK = '?TickRecovery@CPageBarracks@@QAEXH@Z'
+
+
+def _dcc(team, n=4.0, dc_here=True, quota=4):
+    """RecoverCrew(n, 4) on obj(0): category 4 empty, damage control there (g_dcCategory 4) or not; its team
+    g_CrewRanges[11] = 107 .. 107 + quota (g_crewSlotPos[0][11].y = quota), the records in team present and fit;
+    TickRecovery a compared stub (its record argument shows who is in the casualty list)."""
+    b = bytearray(140 * 0xe4)
+    for i in range(140):
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(M)
+    for i in team:
+        b[i * 0xe4 + 0x38:i * 0xe4 + 0x3c] = P(5)
+        b[i * 0xe4 + 0xa0:i * 0xe4 + 0xa4] = P(f32_(1.0))
+    rg = bytearray(96)
+    rg[4 * 8:4 * 8 + 8] = P(13) + P(13)
+    rg[11 * 8:11 * 8 + 8] = P(107) + P(107 + quota)
+    sp = bytearray(0x60)
+    sp[0x5c:0x60] = P(quota)
+    return regs(ecx=obj(0)), [f32_(n), 4] + [0] * 10, {}, {}, [
+        P1.GCREW + (bytes(b),), P1.GCREWRANGES + (bytes(rg),), P1.DCCAT + (P(4 if dc_here else M),),
+        SLOTPOS + (bytes(sp),), CMODE + (P(0),)]
+
+
+DCC_SETS = [((107, 108, 109, 110), 4.0), ((109, 110), 4.0), ((107, 108, 109, 110), 4.0, False), ((107,), 2.0),
+            ((107, 108, 109, 110, 111, 112), 6.0, True, 6)]
+
+
+def _dcc_off(pair):
+    name_globals(pair, [SLOTPOS, CMODE])
+    name_func(pair, 0x0042a750, RCV_TICK)
+    return [_dcc(*s) for s in DCC_SETS]
+
+
+def _ticked(r):
+    return sorted({c['args'][0] for c in r['calls'] if RCV_TICK in c['callee'] and c['args']})
+
+
+def _dcc_on(pair, f):
+    name_globals(pair, [SLOTPOS, CMODE])
+    name_func(pair, 0x0042a750, RCV_TICK)
+    ro, r = run2(pair, f, _dcc((107, 108, 109, 110)), ('FixDamageControlCasualties',))
+    return [('damage control (records 107..110) in the category: all four can be hurt (ticked %s; 1.4b %s, from 0x6d)'
+             % (_ticked(r), _ticked(ro)), returned(r) and _ticked(r) == [107, 108, 109, 110])]
+
+
+bcase('CPageBarracks::RecoverCrew (FixDamageControlCasualties)', 'sh3exe', 0x00427bc0,
+      '?RecoverCrew@CPageBarracks@@QAEXMH@Z', 'void', 'FixDamageControlCasualties', 'SH3A-39', _dcc_off, _dcc_on,
+      'the first two damage control men can be hurt in their compartment: the casualty list takes the whole team',
+      partial='RecoverCrew; UpdateCompartment\'s team loop (the same records) not run')
