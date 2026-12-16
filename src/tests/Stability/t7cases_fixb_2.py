@@ -4083,3 +4083,67 @@ acase2('CPageUboat::UpdateEquip', 'sh3exe', 0x00457840, UEQ_SYM, 'void', 'A3-G1-
        partial='the B part (FixSnorkelPicture: the plain "Pos" key after the numbered one is missing) needs one '
                'answer per key from CIniFile\'s virtual GetPrivateProfileStringPtr; a fake vtable slot answers one '
                'value for every key, so the numbered key cannot be missing while "Pos" is present')
+
+
+# --------------------------------------------------------------------------- Kernel: sGeometry::Load (A2-CPK-04)
+GLD_SYM = '?Load@sGeometry@@UAEHPADH@Z'
+GLD_HEAP = obj(30)       # (malloc: a bump allocator from obj(31); _msize answers 0x10)
+GLD_MALLOC = (b'\xa1' + P(GLD_HEAP) + b'\x8b\x4c\x24\x04\x83\xc1\x0f\x83\xe1\xf0\x01\x0d' + P(GLD_HEAP) + b'\xc3')
+
+
+def _gld_crt(on):
+    import emucheck
+    for dll in ('msvcr71.dll', 'MSVCR71.dll'):
+        for n, v in (('malloc', GLD_MALLOC), ('_msize', b'\xb8\x10\x00\x00\x00\xc3')):
+            k = 'imp:%s!%s' % (dll, n)
+            if on:
+                emucheck.INTRINSICS[k] = v
+                emucheck.SILENT.add(k)
+            else:
+                emucheck.INTRINSICS.pop(k, None)
+                emucheck.SILENT.discard(k)
+
+
+def _gld_chunk(ntc, tail=b''):
+    """a geometry chunk: ids, flags, 1 vertex, 1 face (corners 0, material 0), ntc texture coordinates (their data
+    present only when ntc is small), then tail."""
+    return (P(1) + P(2) + b'\x02' + P(1) + struct.pack('<3f', 1.0, 2.0, 3.0) + P(1) + bytes(13) + P(ntc) +
+            (bytes(8 * ntc) if ntc <= 4 else b'') + tail)
+
+
+def _gld(chunk):
+    """sGeometry::Load(chunk, its size) on obj(0) (zero); the chunk obj(3)."""
+    ov = {obj(0): bytes(0x100), obj(3): chunk, GLD_HEAP: P(obj(31)), obj(31): bytes(0x1000)}
+    return regs(ecx=obj(0)), [obj(3), len(chunk)] + [0] * 10, ov
+
+
+def _gld_normal(pair):
+    for va, sym in ((0x1000d2d0, '?ComputeNormals@sGeometry@@QAEX_N00@Z'),
+                    (0x1000d110, '?ComputeBoundingBox@sGeometry@@QAEXXZ')):
+        name_func(pair, va, sym)
+    _gld_crt(True)
+    return [_gld(_gld_chunk(1)), _gld(_gld_chunk(0)), _gld(_gld_chunk(2, b'NORM' + bytes(12))),
+            _gld(_gld_chunk(0, b'TMAP\x01\x01' + bytes(6)))]
+
+
+def _gld_trigger(pair, f):
+    out = []
+    try:
+        for text, ch in (('a texture-coordinate count (0x1000) past the chunk: no coordinates, the extra blocks '
+                          'skipped', _gld_chunk(0x1000)),
+                         ('2 bytes after the coordinates: no block tag read past the chunk', _gld_chunk(0, b'AB')),
+                         ('a TMAP tag as the chunk\'s last 4 bytes: its set count not read past the chunk',
+                          _gld_chunk(0, b'TMAP'))):
+            ro, r = run2(pair, f, _gld(ch))
+            end = obj(3) + len(ch)
+            past = lambda x: _reads_in(x, end - 3, end + 0x10000)      # (a read starting within 3 bytes of the end runs past it)
+            out.append(('%s (1.4b reads past it: %s)' % (text, bool(past(ro)) or ro['outcome']),
+                        returned(r) and not past(r) and (bool(past(ro)) or not ro['outcome'].startswith('return'))))
+    finally:
+        _gld_crt(False)
+    return out
+
+
+acase2('sGeometry::Load', 'kernel', 0x10009d60, GLD_SYM, 'int', 'A2-CPK-04', _gld_normal, _gld_trigger,
+       'trigger: texture-coordinate count, block tag and TMAP set count past the chunk',
+       follow=[(None, '?EngAlloc@@YAPAXIPBDH@Z')])
