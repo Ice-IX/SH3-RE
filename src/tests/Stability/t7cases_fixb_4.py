@@ -331,3 +331,40 @@ bcase('CPageUboat::FillItemList', 'sh3exe', 0x0045c9b0, '?FillItemList@CPageUboa
       'FixTorpedoStockLines', 'A3-G1-37', lambda pair: [_fil(t) for t in FIL_SETS], _fil_on,
       'each torpedo stock row is printed in its torpedo type\'s line buffer (the one LoadTorpedo / FillTorpedoStock '
       'update), not the row\'s', pops={FIL_VT + 0x800 + 16 * 39: 4})
+
+
+# --------------------------------------------------------------------------- sh3controllers: SelfColor::BeforeRender (FixIndicatorLamps, COL-93)
+SC_BR = '?BeforeRender@SelfColor@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z'
+
+
+def _scb(v, n=3, init=1, draw=1):
+    """BeforeRender(cam, tr, draw) on the lamp obj(0): m_bInit +0x40, m_pVariable +0x48 -> obj(6) = v, m_nColors
+    +0x4c = n, m_pColors +0x50 -> obj(7) (0x18 each: strength +0x10 = 10 + k, packed +0x14 = 0x100 + k, the
+    entries past n read 0x7700 + k / 77 + k); target +0x2c obj(1) -> geometry +0x28 obj(2) -> materials +0x5c
+    obj(3) -> [0] obj(4) (selfColor +0x40, strength +0x4c)."""
+    cols = b''.join(bytes(0x10) + P(f32_(10.0 + k if k < n else 77.0 + k)) + P(0x100 + k if k < n else 0x7700 + k)
+                    for k in range(8))
+    ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x40: bytes([init]) + bytes(7) + P(obj(6)) + P(n) + P(obj(7)),
+          obj(1) + 0x28: P(obj(2)), obj(2) + 0x5c: P(obj(3)), obj(3): P(obj(4)), obj(4): bytes(0x60),
+          obj(6): struct.pack('<i', v), obj(7) - 0x30: bytes(0x30) + cols}
+    return regs(ecx=obj(0)), [0, 0, draw] + [0] * 9, ov
+
+
+SCB_SETS = [(0,), (2,), (1, 3, 0), (1, 3, 1, 0), (3,), (5,), (-1,), (4, 2)]
+
+
+def _scb_on(pair, f):
+    out = []
+    for v, want, what in ((1, 0x101, 'value 1 of 3 entries: entry 1, as 1.4b'),
+                          (5, 0x102, 'value 5 past the 3 entries: the last entry (1.4b read past the list)'),
+                          (-1, 0x100, 'value -1: the first entry')):
+        ro, r = run2(pair, f, _scb(v), ('FixIndicatorLamps',))
+        out.append(('%s (colour %s; 1.4b %s)' % (what, hex(wint(r, obj(4) + 0x40) or 0), hex(wint(ro, obj(4) + 0x40) or 0)),
+                    returned(r) and wint(r, obj(4) + 0x40) == want and wint(r, obj(4) + 0x4c) == f32_(10.0 + want - 0x100)))
+    return out
+
+
+bcase('SelfColor::BeforeRender', 'sh3controllers', 0x1000ec60, SC_BR, 'bool', 'FixIndicatorLamps', 'COL-93',
+      lambda pair: [_scb(*s) for s in SCB_SETS], _scb_on,
+      'an indicator lamp value without a colour entry takes the nearest entry (no read past the list)',
+      partial='BeforeRender; ReleaseVariables (the table kept until the last lamp goes) not run')
