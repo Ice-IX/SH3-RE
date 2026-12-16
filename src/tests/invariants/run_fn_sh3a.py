@@ -78,7 +78,7 @@ KNOWN = [
      'bookkeeping; our source paths differ)'),
     (r'read of iat kernel\.dll!(\?\?0Transform3D@@QAE@_N@Z|\?\?[01]sStdNameFinder@@|\?Get@sAutoPointer@@|\?\?0sVirtual@@QAE@XZ)',
      'the original reads the import slot of a Kernel function ours has inline (kernel_inlines)'),
-    (r'read of iat messagenet\.dll!(\?IsNil@SIDNet@|\?SetNil@SIDNet@|\?\?4SIDNet@)',
+    (r'read of iat messagenet\.dll!(\?\?0SIDNet@|\?IsNil@SIDNet@|\?SetNil@SIDNet@|\?\?4SIDNet@)',
      'the original reads the import slot of a MessageNet SIDNet member ours has inline (kernel_inlines)'),
     (r'call \d+ imp:kernel\.dll!\?EngAlloc@@YAPAXIPBDH@Z arg 2: ',
      'EngAlloc(size, file, line): the third argument is the allocation\'s source line (Kernel\'s allocation '
@@ -237,7 +237,7 @@ def kernel_inlines():
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     m = check_dll.PE(dll_recipes.RECIPES['messagenet']['original'])
     mex = {n: va for n, (_, va) in m.exports.items()}
-    for name in ('?IsNil@SIDNet@MsgNet@@QAE_NXZ', '?SetNil@SIDNet@MsgNet@@QAEXXZ',
+    for name in ('?IsNil@SIDNet@MsgNet@@QAE_NXZ', '?SetNil@SIDNet@MsgNet@@QAEXXZ', '??0SIDNet@MsgNet@@QAE@XZ',
                  '??4SIDNet@MsgNet@@QAEAAU01@ABU01@@Z'):
         raw = m.read(mex[name], 0x40)
         n = 0

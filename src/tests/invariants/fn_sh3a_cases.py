@@ -183,7 +183,7 @@ def gen_chain(pair, c):
                                                            ecx_spec=c.get('ecx', ''))):
         ov = dict(ov)
         made = {}
-        nxt = [10]
+        nxt = [c.get('node_base', 10)]         # (past a large `this': c['node_base'])
 
         def node(key):
             if key not in made:
@@ -214,6 +214,11 @@ def gen_chain(pair, c):
                 base = node(key)
             v = values[k % len(values)]
             ov[base + path[-1]] = fbytes(float(v[2:])) if isinstance(v, str) else P(v)
+        if c.get('this_fill'):                  # `this' filled with one dword pattern (per input) over its size
+            size, pats = c['this_fill']
+            regs['ecx'] = obj(0)
+            pat = pats[k % len(pats)]
+            ov[obj(0)] = pat * (size // len(pat))
         for ai, texts in c.get('strings', {}).items():     # a text argument: one of the strings, per input
             args[ai] = obj(20 + ai)
             ov[obj(20 + ai)] = texts[k % len(texts)]
@@ -248,6 +253,10 @@ MO_OBJECTIVES = dict(MO_TEXTS, **{
               (obj(7) + 0x27f0, P(obj(8))), (obj(8), P(obj(9)) + P(obj(10)) + P(obj(11))), (obj(7) + 0x300, b'Orders\0')]
              + [(obj(9 + k) + 0x1c, P(k % 2) + P(k)) for k in range(3)] + MO_TEXT_FONTS,
     'rets': {'?GetString@CMenuStrings@@UAEPADH@Z': obj(7) + 0x300}})
+
+# CGameInfo (0x281840 bytes) with every dword 1 or 2: the current career / patrol, every count and index small, the
+# texts one character (random bytes indexed outside its arrays and counted for megabytes)
+CAREER_FILL = [b'\x01\0\0\0', b'\x02\0\0\0']
 
 HOISTED_GAME = {'known': [r'read of \?g_pGame@@3PAVCGame@@A\+0x0 by the new only'],
                 'note': 'g_pGame loaded before the crew loop for MedalHpBonus (FixMedalHitPoints, SH3A-54 only): '
@@ -334,9 +343,15 @@ CASES = [
      'max_insns': 400000},
     {'id': 'sh3!CGameInfo::IsPeriscopeDepth', 'sym': '?IsPeriscopeDepth@CGameInfo@@QAE_NPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::IsPlayerSubmerged', 'sym': '?IsPlayerSubmerged@CGameInfo@@QAEHPAVCGameSim@@@Z'},
-    {'id': 'sh3!CGameInfo::PlayerAwardMedals', 'sym': '?PlayerAwardMedals@CGameInfo@@QAEXXZ'},
-    {'id': 'sh3!CGameInfo::UpdateExamScore', 'sym': '?UpdateExamScore@CGameInfo@@QAEXPAVCGameSim@@_N@Z'},
-    {'id': 'sh3!CGameInfo::UpdateRenownForTest', 'sym': '?UpdateRenownForTest@CGameInfo@@QAEXPAVCGameSim@@@Z'},
+    {'id': 'sh3!CGameInfo::PlayerAwardMedals', 'sym': '?PlayerAwardMedals@CGameInfo@@QAEXXZ', 'gen': 'gen_chain', 'this_fill': (0x281840, CAREER_FILL)},
+    {'id': 'sh3!CGameInfo::UpdateExamScore', 'sym': '?UpdateExamScore@CGameInfo@@QAEXPAVCGameSim@@_N@Z', 'gen': 'gen_chain', 'this_fill': (0x281840, CAREER_FILL),
+     # (sim->m_units, +0x7ec: the destroyed-unit list's count, +0x27fc, 0 .. 5; random counts walked garbage nodes)
+     # (sim->m_mission, +0x7e4: its objectives, +0x27f0 / count +0x27f4, at most one, state 1 or 0 at +0x20)
+     'chain': [(0, (0x7ec, 0x27fc), [0, 1, 3, 5]), (0, (0x7e4, 0x27f4), [0, 1, 1]),
+               (0, (0x7e4, 0x27f0, 0, 0x20), [1, 1, 0, 1])], 'node_base': 0x40},
+    {'id': 'sh3!CGameInfo::UpdateRenownForTest', 'sym': '?UpdateRenownForTest@CGameInfo@@QAEXPAVCGameSim@@@Z', 'gen': 'gen_chain', 'this_fill': (0x281840, CAREER_FILL),
+     # (m_patrols[career], +0x1d9944: pointers to the patrol records, obj(0x30): four records of 0x6dd8, every dword 1)
+     'fixed': [(obj(0) + 0x1d9944, P(obj(0x30)) * 4), (obj(0x30), b'\x01\0\0\0' * (0x6dd8 * 4 // 4))]},
     {'id': 'sh3!CGameInfo::UpdateRenownInPatrol', 'sym': '?UpdateRenownInPatrol@CGameInfo@@QAEXPAVCGameSim@@@Z'},
     {'id': 'sh3!CGameInfo::UpdateReports', 'sym': '?UpdateReports@CGameInfo@@QAEXPAHPAVCGameSim@@M@Z'},
     {'id': 'sh3!CGameInfoTorpedo::Action', 'sym': '?Action@CGameInfoTorpedo@@UAEXM@Z'},
@@ -505,7 +520,18 @@ CASES = [
     {'id': 'sh3!CMapView::DrawMarker', 'sym': '?DrawMarker@CMapView@@QAE_NPAUsCamera@@MMPAM_N@Z'},
     {'id': 'sh3!CMapView::DrawRuler', 'sym': '?DrawRuler@CMapView@@QAEXPAUsCamera@@JH@Z'},
     {'id': 'sh3!CMapView::DrawScale', 'sym': '?DrawScale@CMapView@@QAEXPAUsCamera@@J@Z'},
-    {'id': 'sh3!CMapView::DrawSensorArcs', 'sym': '?DrawSensorArcs@CMapView@@QAEXPAUsCamera@@PAUsUnitContact@@MM@Z'},
+    {'id': 'sh3!CMapView::DrawSensorArcs', 'sym': '?DrawSensorArcs@CMapView@@QAEXPAUsCamera@@PAUsUnitContact@@MM@Z',
+     # contact (obj(10)): sensors shown, kind 1 / 2, display info == info or not; its unit's controller (obj(12),
+     # IsKindOf slot 2 -> 1) with sensor 0 (obj(14)) switched on, range 5000 / 20000 and bearing cosines that
+     # take each branch (circle, one arc from 0, one arc to pi, two arcs); zoom 0 of 4 / 2 / 8
+     'gen': 'gen_chain', 'args': 'p,p,f:-500:500,f:-500:500',
+     'chain': [(1, (0x128,), [1]), (1, (0x11c,), [1, 2, 1]), (1, (0x118,), [0, 0, 1]),
+               (1, (0xf4, 4, 0xd8, 0xc, 0xd8), [1]), (1, (0xf4, 4, 0xd8, 0xc, 0xb4), ['f:5000', 'f:20000']),
+               (1, (0xf4, 4, 0xd8, 0xc, 0xc4), ['f:1.0', 'f:0.5', 'f:0.0', 'f:-0.5']),
+               (1, (0xf4, 4, 0xd8, 0xc, 0xc0), ['f:-1.0', 'f:-0.5', 'f:0.9', 'f:1.0']),
+               ('this', (0x68,), [0]), ('this', (0x70, 0), [4, 2, 8])],
+     'vobjects': [(12, {2: 4})], 'code_pops': vpops(12, {2: 4}),
+     'rets': {'indirect:0x%08x' % (obj(12) + 0x800 + 16 * 2): 1}},
     {'id': 'sh3!CMapView::DrawShape', 'sym': '?DrawShape@CMapView@@QAE_NPAUsCamera@@MMPADPAUsMaterial@@PAM3_N4@Z'},
     {'id': 'sh3!CMapView::DrawSymbol', 'sym': '?DrawSymbol@CMapView@@QAE_NPAUsCamera@@MMPAY0CA@DPAUsMaterial@@PAM3_N4@Z'},
     {'id': 'sh3!CMapView::DrawTerrain', 'sym': '?DrawTerrain@CMapView@@QAEXPAUsCamera@@@Z', 'site_pops': True},
@@ -568,7 +594,20 @@ CASES = [
     {'id': 'sh3!CMissionGenerator::GetStartTime', 'sym': '?GetStartTime@CMissionGenerator@@QAEXPAH0@Z'},
     {'id': 'sh3!CMissionGenerator::IsInsideZone', 'sym': '?IsInsideZone@CMissionGenerator@@QAE_NVCEarthCoords@@V?$TVector@PAVCEarthCoords@@@@V?$TVector@PAVCAirGroup@@@@@Z'},
     {'id': 'sh3!CMissionGenerator::IsNearShallows', 'sym': '?IsNearShallows@CMissionGenerator@@QAE_NVCEarthCoords@@@Z'},
-    {'id': 'sh3!CMissionGenerator::PickTargetGroup', 'sym': '?PickTargetGroup@CMissionGenerator@@QAEPAVCUnitGroup@@PAVCMission@@JJ@Z'},
+    {'id': 'sh3!CMissionGenerator::PickTargetGroup', 'sym': '?PickTargetGroup@CMissionGenerator@@QAEPAVCUnitGroup@@PAVCMission@@JJ@Z',
+     # a mission (argument 0) with at most one unit (+0x27b0 / count +0x27b4; side +0x5c, type +0x4c: 406 an air
+     # base), one group (+0x27a0 / +0x27a4: leader +0x34, three units +0x28 / count +0x2c) and no random groups
+     # (+0x27c4); our side +0x34 of `this' 1 / 2 / 0 (the enemy 2 / 1 / -1); random counts walked garbage lists
+     'gen': 'gen_chain', 'args': 'p,i:0:3,i:0:86400',
+     'chain': [('this', (0x34,), [1, 2, 0, 1]),
+               (0, (0x27b4,), [1, 0, 1, 1]), (0, (0x27b0, 0, 0x5c), [2, 1, 1, 2]), (0, (0x27b0, 0, 0x4c), [0x196, 0x196, 3, 2]),
+               (0, (0x27a4,), [1, 1, 0, 1]), (0, (0x27a0, 0, 0x34, 0x5c), [2, 2, 1, 1]),
+               (0, (0x27a0, 0, 0x34, 0x4c), [2, 100, 5, 0x196]), (0, (0x27a0, 0, 0x2c), [3, 3, 2, 3]),
+               (0, (0x27a0, 0, 0x28, 0, 0x4c), [0x196, 3, 2, 0x196]), (0, (0x27a0, 0, 0x28, 4, 0x4c), [2]),
+               (0, (0x27a0, 0, 0x28, 8, 0x4c), [101, 2]), (0, (0x27c4,), [0])],
+     # (IsNearShallows takes a CEarthCoords by value, 32 bytes of which the copy writes 28: its last dword is the
+     #  padding after m_fY, stack left-overs of each image, a return address)
+     'known': [r'^call \d+ \?IsNearShallows@CMissionGenerator@@QAE_NVCEarthCoords@@@Z arg 7: original 0x004[0-9a-f]+, new 0x004[0-9a-f]+$']},
     {'id': 'sh3!CMissionGenerator::PlaceNear', 'sym': '?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z'},
     {'id': 'sh3!CNavMapView::CNavMapView', 'sym': '??0CNavMapView@@QAE@HPAVCIniFile@@H@Z'},
     {'id': 'sh3!CNavMapView::DrawUnits', 'sym': '?DrawUnits@CNavMapView@@QAEXPAUsCamera@@_N@Z'},
@@ -611,7 +650,11 @@ CASES = [
     {'id': 'sh3!CPageBarracks::BalanceSkills', 'sym': '?BalanceSkills@CPageBarracks@@QAEXPAH00PA_N@Z',
      # cats[12] / targets[12]: category numbers or -1, counts[12] small counts
      'gen': 'gen_chain', 'chain': int_array(0, 12, -1, 11) + int_array(1, 12, 0, 5, 7) + int_array(2, 12, -1, 11, 5)},
-    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 1500000, 'site_pops': True},
+    {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 300000,
+     # every control it makes is one fake object (EngAlloc and the control constructors return obj(4)); the pops
+     # of its methods from the call sites
+     'gen': 'gen_chain', 'site_pops': True, 'vobjects': [(4, {})],
+     'rets': {'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(4)}},
     {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
      'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::Decay', 'sym': '?Decay@CPageBarracks@@QAEXMPAM@Z'},
