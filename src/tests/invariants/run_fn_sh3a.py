@@ -598,7 +598,8 @@ def _has_loop(side, va, end):
 
 def site_pops(side, va):
     """{return address: callee pop}: the virtual calls of the function at va whose callee pops its arguments (no `add esp, N` after the call): the bytes pushed for them, counted back from
-    the call (push 4, sub esp N, pop -4, add esp -N) to the previous call, jump, return or jump target."""
+    the call (push 4, sub esp N, pop -4) to the previous call, jump, return, jump target or `add esp, N' (an earlier
+    cdecl call's clean-up)."""
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     end = side.extent(va)
@@ -625,6 +626,11 @@ def site_pops(side, va):
         n = 0
         for j in range(k - 1, pro - 1, -1):
             x = ins[j]
+            if x.mnemonic == 'call' and x.op_str.startswith('0x') and side.in_image(int(x.op_str, 16)) and \
+                    side.callee_pop(int(x.op_str, 16)) == 0 and not (
+                    ins[j + 1].mnemonic == 'add' and ins[j + 1].op_str.startswith('esp, ')):
+                continue            # (a cdecl helper whose argument slot stays as one of this call's arguments:
+                                    #  Mod_LayoutW(x), its result stored over x with fstp [esp])
             if x.mnemonic in ('call', 'ret', 'jmp') or x.mnemonic.startswith('j'):
                 break
             if x.mnemonic == 'push':
@@ -636,12 +642,14 @@ def site_pops(side, va):
                 n += 0 if saved else 4
             elif x.mnemonic == 'pop':
                 n -= 4
+            elif x.mnemonic == 'add' and x.op_str.startswith('esp, '):
+                break               # (the clean-up of an earlier cdecl call: this call's arguments come after it)
             elif x.mnemonic in ('sub', 'add') and x.op_str.startswith('esp, ') and \
                     re.match(r'esp, (0x[0-9a-f]+|\d+)$', x.op_str):
                 v = int(x.op_str[5:], 0)
                 n += v if x.mnemonic == 'sub' else -v
-            elif 'esp' in x.op_str.split(',')[0] and x.mnemonic not in ('mov', 'fstp', 'fst', 'lea', 'fistp', 'fld'):
-                break
+            elif x.op_str.split(',')[0].strip() == 'esp' and x.mnemonic not in ('mov', 'lea'):
+                break               # (esp itself changed some other way; a memory operand [esp + n] is no change)
             if x.address in targets:
                 break
         if n > 0:

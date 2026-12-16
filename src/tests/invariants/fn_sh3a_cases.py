@@ -653,8 +653,29 @@ CASES = [
     {'id': 'sh3!CPageBarracks::CPageBarracks', 'sym': '??0CPageBarracks@@QAE@PAVMenuItem@@PBD@Z', 'max_insns': 300000,
      # every control it makes is one fake object (EngAlloc and the control constructors return obj(4)); the pops
      # of its methods from the call sites
-     'gen': 'gen_chain', 'site_pops': True, 'vobjects': [(4, {})],
-     'rets': {'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z': obj(4)}},
+     # (the parent, argument 0, obj(5) with a vtable; the page name a fixed text; GetString's texts "A")
+     'gen': 'gen_chain', 'site_pops': True, 'vobjects': [(4, {}), (5, {})],
+     'args': 'k:%d,p' % obj(5), 'strings': {1: [b'Barracks\0']},
+     'this_bytes': [(0, '00000000')],
+     # (1.4b's CPageBarracks vtables after the IBaseObject one are unnamed: the MenuText and MenuMaterials ones the
+     #  constructor stores at +0x3c / +0x28)
+     'names': [(0x51fc38, '??_7CPageBarracks@@6BMenuText@@@'), (0x51fc54, '??_7CPageBarracks@@6BMenuMaterials@@@')],
+     # (every dword of the fake control a pointer to its vtable: sub-object vtables (+0x28 the bitmap array) and
+     #  member objects all reach fake code)
+     'fixed': [(obj(6), b'A\0'), (obj(4) + 4, P(obj(4) + 0x400) * 255), (obj(5) + 4, P(obj(5) + 0x400) * 255)],
+     'rets': {**{n: obj(4) for n in (
+         'imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z', '??0MenuStatBmpArray@@QAE@PAVMenuItem@@PBDIH_NHH22HMH22@Z',
+         '??0MenuStaticBmp@@QAE@PAVMenuItem@@PBDI@Z', '?CreateMenuText@@YAPAVMenuItem@@PAV1@IPAD@Z',
+         '?CreateMenuTextA13@@YAPAVMenuItem@@PAV1@IH@Z', '?CreateMenuTextA4@@YAPAVMenuItem@@PAV1@IH@Z',
+         '?CreateMenuTextA@@YAPAVMenuItem@@PAV1@IH@Z', '?CreateMenuTextB@@YAPAVMenuItem@@PAV1@IH@Z',
+         '?CreateMenuTextC@@YAPAVMenuItem@@PAV1@IPAD@Z', '?CreateMenuTextID@@YAPAVMenuItem@@PAV1@IH@Z',
+         '?CreateMenuTextLarge@@YAPAVMenuItem@@PAV1@IH@Z', '?CreateMenuTextOrange@@YAPAVMenuItem@@PAV1@IH@Z',
+         '??0CMenuProgressBar@@QAE@PAVMenuItem@@PBDIMMMMMMM_N21MMMH@Z',
+         '?CreateMenuScrollTextB@@YAPAVMenuItem@@PAV1@IPAD@Z',
+         '?CreateMenuCheckBox@@YAPAVMenuCheckBox@@PAVMenuItem@@IHH@Z', '??0MenuSlider@@QAE@PAVMenuItem@@PBDIHHH_N@Z',
+         '?CreateMenuBitmapButton@@YAPAVMenuButton@@PAVMenuItem@@IPAD@Z', '?CreateMenuButtonB@@YAPAVMenuItem@@PAV1@IH@Z',
+         '?CreateMenuRadioRow@@YAPAVMenuRadio@@PAVMenuItem@@IHHPADH@Z')},
+              '?GetString@CMenuStrings@@UAEPADH@Z': obj(6)}},
     {'id': 'sh3!CPageBarracks::CrewSkill', 'sym': '?CrewSkill@CPageBarracks@@QAEMHH@Z',
      'args': 'i:0:120,i:0:11'},     # (crew record 0..120 of g_crew[121], category 0..11 of g_CrewRanges[12])
     {'id': 'sh3!CPageBarracks::Decay', 'sym': '?Decay@CPageBarracks@@QAEXMPAM@Z'},
