@@ -463,3 +463,68 @@ bcase('CMapView::DrawGrid (FixMapGridDarkLines)', 'sh3exe', 0x004a4620, '?DrawGr
       'void', 'FixMapGridDarkLines', 'A3-G2-15', _mdg_off, _mdg_on,
       'the dark vertical lines of the navigation map grid stay on the map\'s multiples of the cell (no sliding while '
       'scrolling)')
+
+
+# --------------------------------------------------------------------------- sh3sim: CSimCannonNet::OnNetMessage (FixNetMultiBarrelShots, SIM-101)
+CNM_SYM = '?OnNetMessage@CSimCannonNet@@UAEHPAVCSimMsg@@@Z'
+CNM_SHOOT = '?Shoot@wpn_Cannon@@QAEPAVCSimAmmo@@HHPAMM_N@Z'
+CNM_LOG = obj(20)
+GETMSGR_SIM = 'imp:MessageNet.dll!?GetDefaultMessenger@MsgNet@@YAPAVIMessenger@1@XZ'
+
+
+def _cnm_shoot():
+    """Shoot as a logger: (barrel eax, the direction pointer d) appended to CNM_LOG (count at +0), answers NULL.
+    1.4b's Shoot takes the barrel in eax and the cannon elsewhere (type, d, speed, first on the stack, ret 16);
+    ours pushes the cannon first (ret 20): told apart by the first stack argument (the cannon obj(1) or not)."""
+    L = P(CNM_LOG)
+    def body(darg, pop):
+        return (b'\x8b\x0d' + L + b'\x8b\x54\x24' + bytes([darg]) + b'\x89\x04\xcd' + P(CNM_LOG + 4) +
+                b'\x89\x14\xcd' + P(CNM_LOG + 8) + b'\x41\x89\x0d' + L + b'\x33\xc0\xc2' + struct.pack('<H', pop))
+    ours = body(12, 20)
+    return b'\x81\x7c\x24\x04' + P(obj(1)) + b'\x75' + bytes([len(ours)]) + ours + body(8, 16)
+
+
+def _cnm(mask, typ=0x973):
+    """OnNetMessage(msg obj(2)) on obj(0): msg's vtable obj(3) (slot 1 GetObjectType answers typ); m_pCtl +0x80
+    the cannon obj(1) (tracer wait +0x1b8 0); m_Fire: ammo type +0x10c 2, barrel mask +0x10d, speed +0x110,
+    the directions +0x114 (12 bytes per barrel); the messenger obj(4) (GetTime a stub)."""
+    ov = {obj(0) + 0x80: P(obj(1)), obj(0) + 0x10c: bytes([2, mask, 0, 0]) + P(f32_(400.0)) +
+          b''.join(struct.pack('<3f', i, 10.0 + i, 20.0 + i) for i in range(8)),
+          obj(1): bytes(0x200), obj(2): P(obj(3)), obj(4): P(obj(5)), CNM_LOG: bytes(0x80)}
+    ov.update(fake_vtable(obj(3), 4))
+    ov.update(fake_vtable(obj(5), 12))
+    return regs(ecx=obj(0)), [obj(2)] + [0] * 11, ov, {slot(obj(3), 1): typ, GETMSGR_SIM: obj(4)}
+
+
+def _cnm_setup(pair):
+    import emucheck
+    name_func(pair, 0x1000dd10, CNM_SHOOT)
+    emucheck.INTRINSICS[CNM_SHOOT] = _cnm_shoot()
+    emucheck.SILENT.add(CNM_SHOOT)
+
+
+def _cnm_off(pair):
+    _cnm_setup(pair)
+    return [_cnm(m) for m in (0x01, 0x03, 0x04, 0x05, 0xff, 0x80, 0x00)] + [_cnm(0x05, 0x972)]
+
+
+def _cnm_log(r):
+    n = wint(r, CNM_LOG) or 0
+    return [(wint(r, CNM_LOG + 4 + 8 * k), (wint(r, CNM_LOG + 8 + 8 * k) - obj(0) - 0x114) // 12) for k in range(n)]
+
+
+def _cnm_on(pair, f):
+    _cnm_setup(pair)
+    out = []
+    for mask, want, what in ((0x04, [(2, 2)], 'barrel 2 alone: its own direction slot 2 (1.4b read slot 0)'),
+                             (0x05, [(0, 0), (2, 2)], 'barrels 0 and 2: slots 0 and 2'),
+                             (0x03, [(0, 0), (1, 1)], 'barrels 0 and 1: slots 0 and 1, as 1.4b')):
+        ro, r = run2(pair, f, _cnm(mask), ('FixNetMultiBarrelShots',))
+        out.append(('%s ((barrel, slot) %s; 1.4b %s)' % (what, _cnm_log(r), _cnm_log(ro)), returned(r) and _cnm_log(r) == want))
+    return out
+
+
+bcase('CSimCannonNet::OnNetMessage', 'sh3sim', 0x10029f00, CNM_SYM, 'int', 'FixNetMultiBarrelShots', 'SIM-101',
+      _cnm_off, _cleanup(_cnm_on, [CNM_SHOOT]),
+      'a multiplayer slave fires each barrel of a salvo with that barrel\'s own direction (the sender\'s sparse slots)',
+      pops={obj(3) + 0x800 + 16: 0, obj(5) + 0x800 + 16 * 7: 0})
