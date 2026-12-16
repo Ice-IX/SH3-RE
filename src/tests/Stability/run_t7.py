@@ -87,9 +87,13 @@ def run_case(pair, c):
     off = c['off']
     cases = off(pair) if off.__code__.co_argcount else off()
     r = pair.off_check(f, c['ret'], cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c))
-    ok = r['different'] == 0 and r['equal'] > 0
-    res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different' % (
-        len(cases), r['equal'], r['fault'], r['timeout'], r['different']), ok, '\n'.join(r['examples'])))
+    # (an input that times out on both sides compared only a prefix: a failure unless the case records why some
+    # realistic input cannot complete, c['timeout_ok'] (emucheck.timeouts_fail))
+    ok = r['different'] == 0 and r['equal'] > 0 and not emucheck.timeouts_fail(r['timeout'], c.get('timeout_ok'))
+    res.append(('off = 1.4b: %d cases, %d equal, %d both faulted, %d both timed out, %d different%s' % (
+        len(cases), r['equal'], r['fault'], r['timeout'], r['different'],
+        ' (timeouts accepted: %s)' % c['timeout_ok'] if r['timeout'] and c.get('timeout_ok') else ''), ok,
+        '\n'.join(r['examples'])))
     if c['switches']:
         tc = c.get('teeth_cases')       # (inputs where the switch matters, when the off inputs avoid them)
         t = pair.off_check(f, c['ret'], (tc(pair) if tc.__code__.co_argcount else tc()) if tc else cases, c['switches'], own_zero_reads=bool(c.get('own_zero_reads')), own_reads=c.get('own_reads', ()), own_writes=own_writes(pair, c),

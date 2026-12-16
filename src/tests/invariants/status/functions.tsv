@@ -8,7 +8,7 @@ BezierWaypoint!BezierWP::DrawPath	differential	invariants/run_fn_dll.py BezierWa
 BezierWaypoint!BezierWP::SetLink	differential	invariants/run_fn_dll.py BezierWaypoint!BezierWP::SetLink	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 BezierWaypoint!BezierWP::UpdateBezier	differential	invariants/run_fn_dll.py BezierWaypoint!BezierWP::UpdateBezier	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 BezierWaypoint!Rotate	differential	invariants/run_fn_dll.py BezierWaypoint!Rotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-BezierWaypoint!sBezier::Draw	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::Draw	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+BezierWaypoint!sBezier::Draw	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::Draw	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 BezierWaypoint!sBezier::GetLength	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetLength	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 BezierWaypoint!sBezier::GetPoint	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 BezierWaypoint!sBezier::GetTangent	differential	invariants/run_fn_dll.py BezierWaypoint!sBezier::GetTangent	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -53,17 +53,17 @@ CameraBehavior!RotatePoint	differential	invariants/run_fn_dll.py CameraBehavior!
 CameraBehavior!ScaleVector	differential	invariants/run_fn_dll.py CameraBehavior!ScaleVector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 CameraBehavior!TransformPoint	differential	invariants/run_fn_dll.py CameraBehavior!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 DrawLib!CDrawingBitmap::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingBitmap::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-DrawLib!CDrawingLines::Ellipse	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::Ellipse	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
-DrawLib!CDrawingLines::EllipseArc	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::EllipseArc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
-DrawLib!CDrawingLines::RenderLines	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::RenderLines	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
-DrawLib!CDrawingPrimitive::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingPrimitive::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+DrawLib!CDrawingLines::Ellipse	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::Ellipse	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!CDrawingLines::EllipseArc	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::EllipseArc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!CDrawingLines::RenderLines	differential	invariants/run_fn_dll.py DrawLib!CDrawingLines::RenderLines	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+DrawLib!CDrawingPrimitive::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingPrimitive::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 DrawLib!CDrawingText::Render	differential	invariants/run_fn_dll.py DrawLib!CDrawingText::Render	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 DrawLib!TransformPoint	differential	invariants/run_fn_dll.py DrawLib!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!CLightEffect::Action	differential	invariants/run_fn_dll.py EffectManagers!CLightEffect::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!CTimers::Update	differential	invariants/run_fn_dll.py EffectManagers!CTimers::Update	emucheck differential against 1.4b: off = 1.4b: 6 cases, 6 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!EffectLauncher::Action	differential	invariants/run_fn_dll.py EffectManagers!EffectLauncher::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!HullIntegrity::Execute	differential	invariants/run_fn_dll.py EffectManagers!HullIntegrity::Execute	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-EffectManagers!InteriorEffectsManager::PlayRandom	differential	invariants/run_fn_dll.py EffectManagers!InteriorEffectsManager::PlayRandom	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+EffectManagers!InteriorEffectsManager::PlayRandom	differential	invariants/run_fn_dll.py EffectManagers!InteriorEffectsManager::PlayRandom	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!InteriorEffectsManager::PlayRandomEffects	differential	invariants/run_fn_dll.py EffectManagers!InteriorEffectsManager::PlayRandomEffects	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!RandomInt	differential	invariants/run_fn_dll.py EffectManagers!RandomInt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EffectManagers!TransformPoint	differential	invariants/run_fn_dll.py EffectManagers!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -83,9 +83,9 @@ EnvSim!DayFraction	differential	diff/img_cases.py
 EnvSim!DeltaT	differential	diff/img_cases.py	
 EnvSim!DrawStars	differential	invariants/run_fn_dll.py EnvSim!DrawStars	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!EnvColors::FindWeather	differential	invariants/run_fn_dll.py EnvSim!EnvColors::FindWeather	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-EnvSim!EnvColors::GetColorAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetColorAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+EnvSim!EnvColors::GetColorAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetColorAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!EnvColors::GetFloat	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetFloat	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-EnvSim!EnvColors::GetFloatAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetFloatAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+EnvSim!EnvColors::GetFloatAt	differential	invariants/run_fn_dll.py EnvSim!EnvColors::GetFloatAt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!EnvDate::GetTime	differential	diff/img_cases.py	
 EnvSim!EnvDate::JulianDay	differential	diff/img_cases.py	
 EnvSim!EnvDate::MoveToLongitude	differential	diff/img_cases.py	
@@ -118,7 +118,7 @@ EnvSim!MoonHorizontal	differential	diff/img_cases.py
 EnvSim!MoonLatitudeTerms	differential	invariants/run_fn_dll.py EnvSim!MoonLatitudeTerms	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!MoonLongitudeTerms	differential	invariants/run_fn_dll.py EnvSim!MoonLongitudeTerms	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!Nutation	differential	diff/img_cases.py	
-EnvSim!Rain::Action	differential	invariants/run_fn_dll.py EnvSim!Rain::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+EnvSim!Rain::Action	differential	invariants/run_fn_dll.py EnvSim!Rain::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!Rain::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!Rain::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!Rain::InitDrops	differential	invariants/run_fn_dll.py EnvSim!Rain::InitDrops	emucheck differential against 1.4b: off = 1.4b: 3 cases, 3 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!Rain::Wrap	differential	invariants/run_fn_dll.py EnvSim!Rain::Wrap	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -135,7 +135,7 @@ EnvSim!SEnvMgr::UpdateSun	differential	invariants/run_fn_dll.py EnvSim!SEnvMgr::
 EnvSim!SEnvMgr::UpdateTime	differential	diff/img_cases.py	
 EnvSim!SEnvMgr::UpdateTime	differential	diff/x_weather.py	
 EnvSim!SEnvMgr::UpdateWaves	differential	diff/x_weather.py	
-EnvSim!ShipWake::Action	differential	invariants/run_fn_dll.py EnvSim!ShipWake::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different (generic generated inputs (seed 2): 4 cases equal, 4 time out on both sides)
+EnvSim!ShipWake::Action	differential	invariants/run_fn_dll.py EnvSim!ShipWake::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!ShipWake::Message	differential	invariants/run_fn_dll.py EnvSim!ShipWake::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!ShipWakeRender::Action	differential	invariants/run_fn_dll.py EnvSim!ShipWakeRender::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!ShipWakeRender::BeforeRender	differential	invariants/run_fn_dll.py EnvSim!ShipWakeRender::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 1 both faulted, 0 both timed out, 0 different
@@ -150,9 +150,9 @@ EnvSim!SunEquatorial	differential	invariants/run_fn_dll.py EnvSim!SunEquatorial	
 EnvSim!SunHorizontal	differential	diff/img_cases.py	
 EnvSim!VectorLerp	differential	invariants/run_fn_dll.py EnvSim!VectorLerp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!VectorTransform	differential	invariants/run_fn_dll.py EnvSim!VectorTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-EnvSim!VisualDamage::Action	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+EnvSim!VisualDamage::Action	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EnvSim!VisualDamage::AfterRender	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::AfterRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-EnvSim!VisualDamage::OnHit	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::OnHit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+EnvSim!VisualDamage::OnHit	differential	invariants/run_fn_dll.py EnvSim!VisualDamage::OnHit	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 EventCamera!CEventCamera::Action	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 1 both faulted, 0 both timed out, 0 different
 EventCamera!CEventCamera::CEventCamera	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::CEventCamera	emucheck differential against 1.4b: off = 1.4b: 4 cases, 4 equal, 0 both faulted, 0 both timed out, 0 different
 EventCamera!CEventCamera::GetEventSetup	differential	invariants/run_fn_dll.py EventCamera!CEventCamera::GetEventSetup	emucheck differential against 1.4b: off = 1.4b: 10 cases, 10 equal, 0 both faulted, 0 both timed out, 0 different
@@ -399,7 +399,7 @@ Kernel!Reflect	differential	Kernel/run_tests.py SPECS (K7)
 Kernel!Reflect	differential	diff/img_cases.py	
 Kernel!Reflect	invariant	Kernel/run_math_inv.py Reflect	norm, mirror; teeth: the 2 forgotten
 Kernel!RelativeTransform	differential	invariants/run_fn_dll.py Kernel!RelativeTransform	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Kernel!sBiCubicEvaluator::ComputeMeshNormals	differential	invariants/run_fn_dll.py Kernel!sBiCubicEvaluator::ComputeMeshNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+Kernel!sBiCubicEvaluator::ComputeMeshNormals	open	invariants/run_fn_dll.py Kernel!sBiCubicEvaluator::ComputeMeshNormals	USER: ComputeMeshNormals ULP: restore 1.4b's float rounding? On realistic patch meshes (round 3 bounds) our normals differ from 1.4b 0x1000c050 from the second smoothing iteration on, by up to 85 ULP (values near 0) and 6e-8 (all 8 inputs): 1.4b keeps a per-vertex sum of the face loop 0x1000c2f2-0x1000c492 in st (faddp st(2) at 0x1000c47e), ours rounds it to a float local each face (emucheck differential, VC7.1 build; the case passes on exactly that difference: the normals' x / z within 128 ULP and 1e-7)
 Kernel!sBiCubicEvaluator::EvalY	differential	Kernel/run_tests.py SPECS (K7)	
 Kernel!sBiCubicEvaluator::EvalY	differential	diff/img_cases.py	
 Kernel!sBiCubicEvaluator::EvalY	invariant	Kernel/run_math_inv.py sBiCubicEvaluator::EvalY	corner height, normal y; teeth: s and t swapped
@@ -415,7 +415,7 @@ Kernel!sCamera::LowRender	differential	invariants/run_fn_dll.py Kernel!sCamera::
 Kernel!sCamera::Pick	differential	invariants/run_fn_dll.py Kernel!sCamera::Pick	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::Projection	differential	Kernel/run_cam_tests.py CAM_SPECS	
 Kernel!sCamera::ProjectToViewport	differential	Kernel/run_cam_tests.py CAM_SPECS	
-Kernel!sCamera::RenderStripList	differential	invariants/run_fn_dll.py Kernel!sCamera::RenderStripList	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
+Kernel!sCamera::RenderStripList	differential	invariants/run_fn_dll.py Kernel!sCamera::RenderStripList	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::SetAlphaFunc	differential	invariants/run_fn_dll.py Kernel!sCamera::SetAlphaFunc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::SetGlobalTransparencyFactor	differential	invariants/run_fn_dll.py Kernel!sCamera::SetGlobalTransparencyFactor	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sCamera::SetParameters	differential	Kernel/run_cam_tests.py CAM_SPECS	
@@ -424,10 +424,10 @@ Kernel!sCamera::ViewportTo3D	differential	Kernel/run_cam_tests.py CAM_SPECS
 Kernel!sCamera::WriteText	differential	invariants/run_fn_dll.py Kernel!sCamera::WriteText	emucheck differential against 1.4b: off = 1.4b: 6 cases, 6 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sConicLight::Affect	differential	invariants/run_fn_dll.py Kernel!sConicLight::Affect	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sConicLight::sConicLight	differential	invariants/run_fn_dll.py Kernel!sConicLight::sConicLight	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Kernel!sFloatArrayController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
-Kernel!sFloatArrayController::Reset	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::Reset	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+Kernel!sFloatArrayController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+Kernel!sFloatArrayController::Reset	differential	invariants/run_fn_dll.py Kernel!sFloatArrayController::Reset	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sFloatController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sFloatController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Kernel!sGeometry::ComputeBoundingBox	differential	invariants/run_fn_dll.py Kernel!sGeometry::ComputeBoundingBox	emucheck differential against 1.4b: off = 1.4b: 8 cases, 5 equal, 0 both faulted, 3 both timed out, 0 different
+Kernel!sGeometry::ComputeBoundingBox	differential	invariants/run_fn_dll.py Kernel!sGeometry::ComputeBoundingBox	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sGeometry::ComputeNormals	differential	invariants/run_fn_dll.py Kernel!sGeometry::ComputeNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sGeometry::RayIntersect	differential	invariants/run_fn_dll.py Kernel!sGeometry::RayIntersect	emucheck differential against 1.4b: off = 1.4b: 12 cases, 12 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sKeyController::Action	differential	invariants/run_fn_dll.py Kernel!sKeyController::Action	emucheck differential against 1.4b: off = 1.4b: 10 cases, 10 equal, 0 both faulted, 0 both timed out, 0 different
@@ -514,7 +514,7 @@ Kernel!sSectorAlignedBox::InSector	differential	invariants/run_fn_dll.py Kernel!
 Kernel!SSEFloat16Conversion8	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!sSphericalLight::Affect	differential	invariants/run_fn_dll.py Kernel!sSphericalLight::Affect	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!sTextureManager::MakeActive	differential	invariants/run_fn_dll.py Kernel!sTextureManager::MakeActive	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Kernel!sTransform3DController::Action	differential	invariants/run_fn_dll.py Kernel!sTransform3DController::Action	emucheck differential against 1.4b: off = 1.4b: 10 cases, 5 equal, 1 both faulted, 4 both timed out, 0 different
+Kernel!sTransform3DController::Action	differential	invariants/run_fn_dll.py Kernel!sTransform3DController::Action	emucheck differential against 1.4b: off = 1.4b: 10 cases, 8 equal, 2 both faulted, 0 both timed out, 0 different
 Kernel!sVectorController::ComputeValue	differential	invariants/run_fn_dll.py Kernel!sVectorController::ComputeValue	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Kernel!TableInvSqrt	reason		Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code
 Kernel!Transform3D::Inverse	differential	Kernel/run_tests.py SPECS (K7)	
@@ -563,14 +563,14 @@ MissionEngine!CEarthCoords::NormalizeCoords	test	invariants/run_fn_sim.py ME:CEa
 MissionEngine!CEarthCoords::OffsetWithMeters	test	invariants/run_fn_sim.py ME:CEarthCoords::OffsetWithMeters	emulated against the original 1.4b (0x10001190): 12 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!CMissionEngine::AdvanceTime	test	invariants/run_fn_sim.py CMissionEngine::AdvanceTime	emulated against the original 1.4b (0x10001240): 12 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!CMissionEngine::DoInitialEvolve	test	invariants/run_fn_sim.py CMissionEngine::DoInitialEvolve	a mission of 2 units, 1 group, 1 random group (generated elements): emulated against the original 1.4b (0x10001db0): 12 generated inputs equal (VC7.1 build, fixes off)
-MissionEngine!CMissionEngine::EvolveRandomGroup	test	invariants/run_fn_sim.py CMissionEngine::EvolveRandomGroup	emulated against the original 1.4b (0x10001a90): 4 generated inputs equal (VC7.1 build, fixes off)
+MissionEngine!CMissionEngine::EvolveRandomGroup	test	invariants/run_fn_sim.py CMissionEngine::EvolveRandomGroup	emulated against the original 1.4b (0x10001a90): 12 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!CMissionEngine::EvolveRandomGroupInstance	differential	diff/x_mission.py	
 MissionEngine!CMissionEngine::EvolveUnit	differential	diff/x_mission.py	
 MissionEngine!CMissionEngine::GetInGameTime	test	invariants/run_fn_sim.py CMissionEngine::GetInGameTime	emulated against the original 1.4b (0x10001320): 12 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!HeadingDiff	test	invariants/run_fn_sim.py HeadingDiff	emulated against the original 1.4b (0x100010e0): 12 generated inputs equal (VC7.1 build, fixes off)
 MissionEngine!RandomInt	test	invariants/run_fn_sim.py RandomInt	emulated against the original 1.4b (0x100010b0): 12 generated inputs equal (VC7.1 build, fixes off)
 movietex!CAnimatedTexture::Action	differential	invariants/run_fn_dll.py movietex!CAnimatedTexture::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-movietex!movietex::Action	differential	invariants/run_fn_dll.py movietex!movietex::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+movietex!movietex::Action	differential	invariants/run_fn_dll.py movietex!movietex::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Multiplayer!CClient::GetTime	test	invariants/run_fn_sim.py CClient::GetTime	emulated against the original 1.4b (0x10001400): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!CGSLinkHandler::GetName	test	invariants/run_fn_sim.py CGSLinkHandler::GetName	emulated against the original 1.4b (0x10043be0): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!CLobbyRemote::Action	test	invariants/run_fn_sim.py CLobbyRemote::Action	emulated against the original 1.4b (0x10005eb0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -581,21 +581,21 @@ Multiplayer!CReplayReader::GetTime	test	invariants/run_fn_sim.py CReplayReader::
 Multiplayer!CReplayWriter::Advance	test	invariants/run_fn_sim.py CReplayWriter::Advance	emulated against the original 1.4b (0x1000b840): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!Master::Action	test	invariants/run_fn_sim.py Master::Action	emulated against the original 1.4b (0x10007ee0): 8 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkMonitor::DrawBar	test	invariants/run_fn_sim.py NetworkMonitor::DrawBar	emulated against the original 1.4b (0x100090a0): 12 generated inputs equal (VC7.1 build, fixes off)
-Multiplayer!NetworkMonitor::DrawGraph	test	invariants/run_fn_sim.py NetworkMonitor::DrawGraph	emulated against the original 1.4b (0x10008d90): 2 generated inputs equal (VC7.1 build, fixes off)
+Multiplayer!NetworkMonitor::DrawGraph	test	invariants/run_fn_sim.py NetworkMonitor::DrawGraph	emulated against the original 1.4b (0x10008d90): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkTester::Action	test	invariants/run_fn_sim.py NetworkTester::Action	emulated against the original 1.4b (0x10009300): 11 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkTester::BeforeRender	test	invariants/run_fn_sim.py NetworkTester::BeforeRender	emulated against the original 1.4b (0x1000a010): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkTester::DrawBar	test	invariants/run_fn_sim.py NetworkTester::DrawBar	emulated against the original 1.4b (0x10009a50): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkTester::DrawLevel	test	invariants/run_fn_sim.py NetworkTester::DrawLevel	emulated against the original 1.4b (0x100097c0): 12 generated inputs equal (VC7.1 build, fixes off)
 Multiplayer!NetworkTester::LerpColor	test	invariants/run_fn_sim.py NetworkTester::LerpColor	emulated against the original 1.4b (0x10009af0): 12 generated inputs equal (VC7.1 build, fixes off)
 Particles!ColorOverLife	differential	invariants/run_fn_dll.py Particles!ColorOverLife	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Particles!FastParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+Particles!FastParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!FastParticleGenerator::BeforeRender	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!FastParticleGenerator::Message	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Particles!FastParticleGenerator::Update	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 2 equal, 0 both faulted, 6 both timed out, 0 different
+Particles!FastParticleGenerator::Update	differential	invariants/run_fn_dll.py Particles!FastParticleGenerator::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!InitParticle	differential	invariants/run_fn_dll.py Particles!InitParticle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!MatVec	differential	invariants/run_fn_dll.py Particles!MatVec	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!OverLife	differential	invariants/run_fn_dll.py Particles!OverLife	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Particles!ParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 5 equal, 2 both faulted, 1 both timed out, 0 different
+Particles!ParticleGenerator::Action	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
 Particles!ParticleGenerator::BeforeRender	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!ParticleGenerator::CreateParticles	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::CreateParticles	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Particles!ParticleGenerator::Message	differential	invariants/run_fn_dll.py Particles!ParticleGenerator::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1273,7 +1273,7 @@ SH3Collisions!CBoxZone::SetCenter	test	invariants/run_fn_sim.py CBoxZone::SetCen
 SH3Collisions!CBoxZone::SetExtents	test	invariants/run_fn_sim.py CBoxZone::SetExtents	emulated against the original 1.4b (0x1000e7b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CBoxZone::SetHalfSize	test	invariants/run_fn_sim.py CBoxZone::SetHalfSize	emulated against the original 1.4b (0x1000e820): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CBoxZone::Translate	test	invariants/run_fn_sim.py CBoxZone::Translate	emulated against the original 1.4b (0x1000e650): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!CCellGrid::CCellGrid	test	invariants/run_fn_sim.py CCellGrid::CCellGrid	emulated against the original 1.4b (0x100143a0): 5 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CCellGrid::CCellGrid	test	invariants/run_fn_sim.py CCellGrid::CCellGrid	emulated against the original 1.4b (0x100143a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CCellGrid::Locate	test	invariants/run_fn_sim.py CCellGrid::Locate	emulated against the original 1.4b (0x10013540): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CCollisionFx::Launch	test	invariants/run_fn_sim.py CCollisionFx::Launch	effect 0-4 (its callers pass 0-2; a negative one indexes s_pEffects backwards on both): emulated against the original 1.4b (0x10009950): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CCollisionFx::Update	test	invariants/run_fn_sim.py CCollisionFx::Update	emulated against the original 1.4b (0x100098f0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1283,17 +1283,17 @@ SH3Collisions!CMoveConstraint::Constrain	test	invariants/run_fn_sim.py CMoveCons
 SH3Collisions!ColisionableObject::Action	test	invariants/run_fn_sim.py ColisionableObject::Action	emulated against the original 1.4b (0x10003a40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::AddBreak	test	invariants/run_fn_sim.py ColisionableObject::AddBreak	emulated against the original 1.4b (0x10003230): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::ApplyDamage	test	invariants/run_fn_sim.py ColisionableObject::ApplyDamage	one hit listener (this+0x180: the vector at +4): emulated against the original 1.4b (0x10003d60): 3 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!ColisionableObject::Break	test	invariants/run_fn_sim.py ColisionableObject::Break	emulated against the original 1.4b (0x10001e70): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Break	test	invariants/run_fn_sim.py ColisionableObject::Break	emulated against the original 1.4b (0x10001e70): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::CanBreak	test	invariants/run_fn_sim.py ColisionableObject::CanBreak	emulated against the original 1.4b (0x10001c80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::CrashDamage	test	invariants/run_fn_sim.py ColisionableObject::CrashDamage	emulated against the original 1.4b (0x10002e70): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::GetArmor	test	invariants/run_fn_sim.py ColisionableObject::GetArmor	emulated against the original 1.4b (0x100018f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::HitDamage	test	invariants/run_fn_sim.py ColisionableObject::HitDamage	emulated against the original 1.4b (0x10003600): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::Message	test	invariants/run_fn_sim.py ColisionableObject::Message	emulated against the original 1.4b (0x10002a60): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::Sink	test	invariants/run_fn_sim.py ColisionableObject::Sink	emulated against the original 1.4b (0x10003100): 8 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!ColisionableObject::Start	test	invariants/run_fn_sim.py ColisionableObject::Start	emulated against the original 1.4b (0x10002730): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!ColisionableObject::Start	test	invariants/run_fn_sim.py ColisionableObject::Start	emulated against the original 1.4b (0x10002730): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::UpdateCenter	test	invariants/run_fn_sim.py caller:SH3ColManager::Action	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (g_ColisionableObjects: one object, its centre not valid, no body): emulated against the original 1.4b (0x1000d5a0): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
 SH3Collisions!ColisionableObject::ZoneDamage	test	invariants/run_fn_sim.py ColisionableObject::ZoneDamage	emulated against the original 1.4b (0x10002bd0): 10 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!CollidePair	test	invariants/run_fn_sim.py CollidePair	emulated against the original 1.4b (0x1000b630): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CollidePair	test	invariants/run_fn_sim.py CollidePair	emulated against the original 1.4b (0x1000b630): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CShipDamageState::Action	test	invariants/run_fn_sim.py CShipDamageState::Action	m_fCollCool (+0x74, COL-13, ours only) zero as constructed: emulated against the original 1.4b (0x10012130): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CShipDamageState::OnCollision	test	invariants/run_fn_sim.py CShipDamageState::OnCollision	emulated against the original 1.4b (0x10012d40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CShipDamageState::ReportCollision	test	invariants/run_fn_sim.py own:CShipDamageState::ReportCollision	ours only (no 1.4b counterpart): 7 checks of its specification on our VC7.1 build
@@ -1304,7 +1304,7 @@ SH3Collisions!CSphereZone::Distance2	test	invariants/run_fn_sim.py CSphereZone::
 SH3Collisions!CSphereZone::GetSize	test	invariants/run_fn_sim.py CSphereZone::GetSize	emulated against the original 1.4b (0x1000eb50): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Grow	test	invariants/run_fn_sim.py CSphereZone::Grow	emulated against the original 1.4b (0x1000ea70): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Translate	test	invariants/run_fn_sim.py CSphereZone::Translate	emulated against the original 1.4b (0x1000ea20): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!CStaticObject::BeforeRender	test	invariants/run_fn_sim.py CStaticObject::BeforeRender	emulated against the original 1.4b (0x10013f60): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CStaticObject::BeforeRender	test	invariants/run_fn_sim.py CStaticObject::BeforeRender	emulated against the original 1.4b (0x10013f60): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CStaticObject::BuildGrid	test	invariants/run_fn_sim.py CStaticObject::BuildGrid	emulated against the original 1.4b (0x10014830): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CStaticObject::Collide	test	invariants/run_fn_sim.py CStaticObject::Collide	emulated against the original 1.4b (0x10013b00): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CStaticObject::Collide2	test	invariants/run_fn_sim.py CStaticObject::Collide2	emulated against the original 1.4b (0x10013cd0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1312,7 +1312,7 @@ SH3Collisions!CTerrainCollider::Action	test	invariants/run_fn_sim.py CTerrainCol
 SH3Collisions!CTerrainCollider::Collide	test	invariants/run_fn_sim.py CTerrainCollider::Collide	emulated against the original 1.4b (0x10014bf0): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CTerrainCollider::Message	test	invariants/run_fn_sim.py CTerrainCollider::Message	emulated against the original 1.4b (0x10015560): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZonesCtrl::FindNearest	test	invariants/run_fn_sim.py CZonesCtrl::FindNearest	emulated against the original 1.4b (0x1000ff30): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!CZonesMesh::RayIntersect	test	invariants/run_fn_sim.py CZonesMesh::RayIntersect	emulated against the original 1.4b (0x1000efa0): 2 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZonesMesh::RayIntersect	test	invariants/run_fn_sim.py CZonesMesh::RayIntersect	emulated against the original 1.4b (0x1000efa0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZonesMesh::SplitBox	test	invariants/run_fn_sim.py CZonesMesh::SplitBox	emulated against the original 1.4b (0x1000edf0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZonesMesh::SplitSphere	test	invariants/run_fn_sim.py CZonesMesh::SplitSphere	emulated against the original 1.4b (0x1000e100): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZonesPropsData::CZonesPropsData	test	invariants/run_fn_sim.py CZonesPropsData::CZonesPropsData	emulated against the original 1.4b (0x100115c0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1324,7 +1324,7 @@ SH3Collisions!DamageEffects::Action	test	invariants/run_fn_sim.py DamageEffects:
 SH3Collisions!DamageEffects::Explode	test	invariants/run_fn_sim.py DamageEffects::Explode	emulated against the original 1.4b (0x100054b0): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!DamageEffects::Flood	test	invariants/run_fn_sim.py DamageEffects::Flood	emulated against the original 1.4b (0x10006870): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!DamageEffects::Sink	test	invariants/run_fn_sim.py DamageEffects::Sink	emulated against the original 1.4b (0x10005780): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!DamageEffects::StartEffect	test	invariants/run_fn_sim.py DamageEffects::StartEffect	emulated against the original 1.4b (0x10006480): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!DamageEffects::StartEffect	test	invariants/run_fn_sim.py DamageEffects::StartEffect	emulated against the original 1.4b (0x10006480): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!Debris::Action	test	invariants/run_fn_sim.py Debris::Action	emulated against the original 1.4b (0x10007d40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!Debris::Start	test	invariants/run_fn_sim.py Debris::Start	emulated against the original 1.4b (0x10007b40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!Extreme	test	invariants/run_fn_sim.py caller:CCellGrid::GetRange	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x100135c0): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
@@ -1335,7 +1335,7 @@ SH3Collisions!LinePlane	test	invariants/run_fn_sim.py LinePlane	emulated against
 SH3Collisions!RandomRange	test	invariants/run_fn_sim.py RandomRange	emulated against the original 1.4b (0x10001160): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!RayBoxExit	test	invariants/run_fn_sim.py RayBoxExit	emulated against the original 1.4b (0x10013360): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!RayHit	test	invariants/run_fn_sim.py RayHit	emulated against the original 1.4b (0x1000ab20): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!RestrictMovement::Action	test	invariants/run_fn_sim.py RestrictMovement::Action	emulated against the original 1.4b (0x10008d90): 1 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!RestrictMovement::Action	test	invariants/run_fn_sim.py RestrictMovement::Action	emulated against the original 1.4b (0x10008d90): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!RestrictMovement::Push	test	invariants/run_fn_sim.py RestrictMovement::Push	emulated against the original 1.4b (0x10008c40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!RotateVector	test	invariants/run_fn_sim.py RotateVector	emulated against the original 1.4b (0x10008aa0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!sAmmoDamageInfo::GetDamage	test	invariants/run_fn_sim.py sAmmoDamageInfo::GetDamage	emulated against the original 1.4b (0x10001460): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1351,7 +1351,7 @@ SH3Collisions!SH3ColManager::Action	test	invariants/run_fn_sim.py SH3ColManager:
 SH3Collisions!SH3ColManager::Explode	test	invariants/run_fn_sim.py SH3ColManager::Explode	emulated against the original 1.4b (0x1000d2a0): 6 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SH3ColManager::RayCollide	test	invariants/run_fn_sim.py SH3ColManager::RayCollide	emulated against the original 1.4b (0x1000c8b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SH3ColManager::TerrainCollide	test	invariants/run_fn_sim.py SH3ColManager::TerrainCollide	emulated against the original 1.4b (0x1000bf20): 11 generated inputs equal (VC7.1 build, fixes off)
-SH3Collisions!SphereHit	test	invariants/run_fn_sim.py SphereHit	emulated against the original 1.4b (0x1000a260): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SphereHit	test	invariants/run_fn_sim.py SphereHit	emulated against the original 1.4b (0x1000a260): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SphereObjectHit	test	invariants/run_fn_sim.py SphereObjectHit	emulated against the original 1.4b (0x1000ad80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SphereOverlap	test	invariants/run_fn_sim.py SphereOverlap	emulated against the original 1.4b (0x1000a550): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SweptSphere	test	invariants/run_fn_sim.py SweptSphere	emulated against the original 1.4b (0x100157b0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1379,11 +1379,11 @@ SH3Controllers!CDial::Init	differential	invariants/run_fn_dll.py SH3Controllers!
 SH3Controllers!CDial::SetAngle	differential	invariants/run_fn_dll.py SH3Controllers!CDial::SetAngle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CityLights::Action	differential	invariants/run_fn_dll.py SH3Controllers!CityLights::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!ClipPlane::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!ClipPlane::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Controllers!CRadarView::DrawProfile	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawProfile	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!CRadarView::DrawProfile	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawProfile	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CRadarView::DrawScale	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawScale	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CRadarView::DrawScales	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::DrawScales	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Controllers!CRadarView::Init	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
-SH3Controllers!CRadarView::Update	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!CRadarView::Init	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Init	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!CRadarView::Update	differential	invariants/run_fn_dll.py SH3Controllers!CRadarView::Update	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CSensorData::Action	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CSensorData::Rotate	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::Rotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!CSensorData::RotateToTarget	differential	invariants/run_fn_dll.py SH3Controllers!CSensorData::RotateToTarget	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1397,7 +1397,7 @@ SH3Controllers!Dial::Message	differential	invariants/run_fn_dll.py SH3Controller
 SH3Controllers!Dial::Setup	differential	invariants/run_fn_dll.py SH3Controllers!Dial::Setup	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!DialExp	differential	invariants/run_fn_dll.py SH3Controllers!DialExp	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!DialLog	differential	invariants/run_fn_dll.py SH3Controllers!DialLog	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Controllers!EffectChoices::Action	differential	invariants/run_fn_dll.py SH3Controllers!EffectChoices::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 0 both faulted, 5 both timed out, 0 different
+SH3Controllers!EffectChoices::Action	differential	invariants/run_fn_dll.py SH3Controllers!EffectChoices::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!Environment::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!Environment::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!FadeObject::Action	differential	invariants/run_fn_dll.py SH3Controllers!FadeObject::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!FadeObject::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!FadeObject::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1407,7 +1407,7 @@ SH3Controllers!FollowParent::Action	differential	invariants/run_fn_dll.py SH3Con
 SH3Controllers!GenSpeedControl::Action	differential	invariants/run_fn_dll.py SH3Controllers!GenSpeedControl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
 SH3Controllers!Inv	invariant	invariants/run_fn_dll.py SH3Controllers!Sqr	spec checks of ours in the emulator, in the Sqr case: Inv(0.19999999) = 0x40a00001 (the g_fBirdRepel initialiser), Inv(4), Inv(-0.5)
 SH3Controllers!Lod::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!Lod::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Controllers!MeshAnimation::ComputeNormals	differential	invariants/run_fn_dll.py SH3Controllers!MeshAnimation::ComputeNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 1 equal, 0 both faulted, 7 both timed out, 0 different
+SH3Controllers!MeshAnimation::ComputeNormals	differential	invariants/run_fn_dll.py SH3Controllers!MeshAnimation::ComputeNormals	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!MoveCannon::Action	differential	invariants/run_fn_dll.py SH3Controllers!MoveCannon::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!MoveCannon::Message	differential	invariants/run_fn_dll.py SH3Controllers!MoveCannon::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!RayPlane	differential	invariants/run_fn_dll.py SH3Controllers!RayPlane	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1428,9 +1428,9 @@ SH3Controllers!WatchMan::RotateToTarget	differential	invariants/run_fn_dll.py SH
 SH3Controllers!WatchMan::SetSector	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::SetSector	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!WatchMan::StartRotate	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::StartRotate	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!WatchMan::Turn	differential	invariants/run_fn_dll.py SH3Controllers!WatchMan::Turn	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Controllers!WaterInteraction::Action	differential	invariants/run_fn_dll.py SH3Controllers!WaterInteraction::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 0 both faulted, 2 both timed out, 0 different
+SH3Controllers!WaterInteraction::Action	differential	invariants/run_fn_dll.py SH3Controllers!WaterInteraction::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!WaterReflection::Action	differential	invariants/run_fn_dll.py SH3Controllers!WaterReflection::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different (with the fixes off (the original walk; COL-78 has its own tests))
-SH3Controllers!WaterReflection::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!WaterReflection::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 4 both faulted, 1 both timed out, 0 different
+SH3Controllers!WaterReflection::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!WaterReflection::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 3 equal, 5 both faulted, 0 both timed out, 0 different
 SH3Controllers!WrapAngle	differential	invariants/run_fn_dll.py SH3Controllers!WrapAngle	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sim!_SimMan::Update	test	invariants/run_fn_sim.py _SimMan::Update	m_nLights (+0x60) 3, m_pGame (+0x48) a pointer; dt 1/8, its reciprocal exact (finding FNSIM-4: 1.4b rounds 1/dt to float at 0x10001bf6, ours keeps it in st: 1 ulp in s_aWaves for other dt): emulated against the original 1.4b (0x10001a10): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!_SimMan::WaveHeight	differential	diff/x_motion.py	
@@ -1443,7 +1443,7 @@ SH3Sim!amun_DepthCharge::Hit	test	invariants/run_fn_sim.py amun_DepthCharge::Hit
 SH3Sim!amun_DepthCharge::Init	test	invariants/run_fn_sim.py amun_DepthCharge::Init	emulated against the original 1.4b (0x1001f7f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_DepthCharge::Update	test	invariants/run_fn_sim.py amun_DepthCharge::Update	emulated against the original 1.4b (0x1001f970): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_FaTorpedo::Set128	test	invariants/run_fn_sim.py amun_FaTorpedo::Set128	emulated against the original 1.4b (0x10020dc0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!amun_FaTorpedo::Set12C	test	invariants/run_fn_sim.py amun_FaTorpedo::Set12C	emulated against the original 1.4b (0x100234d0): 7 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!amun_FaTorpedo::Set12C	test	invariants/run_fn_sim.py amun_FaTorpedo::Set12C	emulated against the original 1.4b (0x100234d0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_LuTorpedo::Init	test	invariants/run_fn_sim.py amun_LuTorpedo::Init	emulated against the original 1.4b (0x10023040): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_LuTorpedo::Steer	test	invariants/run_fn_sim.py amun_LuTorpedo::Steer	emulated against the original 1.4b (0x100231a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_Shell::Init	test	invariants/run_fn_sim.py amun_Shell::Init	emulated against the original 1.4b (0x10020670): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1452,8 +1452,8 @@ SH3Sim!amun_Torpedo::Explode	test	invariants/run_fn_sim.py amun_Torpedo::Explode
 SH3Sim!amun_Torpedo::Hit	test	invariants/run_fn_sim.py amun_Torpedo::Hit	emulated against the original 1.4b (0x10022d80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_Torpedo::Init	test	invariants/run_fn_sim.py amun_Torpedo::Init	emulated against the original 1.4b (0x10021d80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!amun_Torpedo::Update	test	invariants/run_fn_sim.py amun_Torpedo::Update	emulated against the original 1.4b (0x10021fc0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CAIShipGroup::Merge	test	invariants/run_fn_sim.py CAIShipGroup::Merge	emulated against the original 1.4b (0x10019130): 7 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CAIShipGroup::Update	test	invariants/run_fn_sim.py CAIShipGroup::Update	emulated against the original 1.4b (0x10019210): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CAIShipGroup::Merge	test	invariants/run_fn_sim.py CAIShipGroup::Merge	emulated against the original 1.4b (0x10019130): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CAIShipGroup::Update	test	invariants/run_fn_sim.py CAIShipGroup::Update	emulated against the original 1.4b (0x10019210): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIAirplane::CheckDamage	test	invariants/run_fn_sim.py cmdr_AIAirplane::CheckDamage	emulated against the original 1.4b (0x10016170): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIAirplane::Navigate	test	invariants/run_fn_sim.py cmdr_AIAirplane::Navigate	emulated against the original 1.4b (0x10015a00): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIFight::CountDownTimer	test	invariants/run_fn_sim.py cmdr_AIFight::CountDownTimer	emulated against the original 1.4b (0x10018d00): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1461,7 +1461,7 @@ SH3Sim!cmdr_AIFight::Detect	differential	diff/x_sensors.py
 SH3Sim!cmdr_AIFight::Engage	test	invariants/run_fn_sim.py cmdr_AIFight::Engage	emulated against the original 1.4b (0x10018af0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIFight::FireControl	test	invariants/run_fn_sim.py cmdr_AIFight::FireControl	no units, one weapon, one aim point (generated lists run endless): emulated against the original 1.4b (0x10018170): 5 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIFight::Message	test	invariants/run_fn_sim.py cmdr_AIFight::Message	emulated against the original 1.4b (0x10016ca0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!cmdr_AIFight::Scan	test	invariants/run_fn_sim.py cmdr_AIFight::Scan	emulated against the original 1.4b (0x10017a30): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIFight::Scan	test	invariants/run_fn_sim.py cmdr_AIFight::Scan	emulated against the original 1.4b (0x10017a30): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIFight::ShareContact	test	invariants/run_fn_sim.py cmdr_AIFight::ShareContact	emulated against the original 1.4b (0x10017e80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIHumanSub::Init	test	invariants/run_fn_sim.py cmdr_AIHumanSub::Init	emulated against the original 1.4b (0x10018ea0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIShip::AvoidCollisions	open	invariants/run_fn_sim.py cmdr_AIShip::AvoidCollisions --known	USER: FNSIM-3: restore 1.4b's float rounding of the terrain probe point (px, pz spilled to float at 0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain height lookup differ in the low bits, or overflow to inf only in 1.4b)? (differs from the original 1.4b 0x1001d110 in the emulator differential, VC7.1 build, fixes off)
@@ -1473,10 +1473,10 @@ SH3Sim!cmdr_AIShip::Message	test	invariants/run_fn_sim.py cmdr_AIShip::Message	e
 SH3Sim!cmdr_AIShip::Navigate	test	invariants/run_fn_sim.py cmdr_AIShip::Navigate	emulated against the original 1.4b (0x1001cab0): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIShip::ReportContact	test	invariants/run_fn_sim.py cmdr_AIShip::ReportContact	emulated against the original 1.4b (0x1001aae0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIShip::ReshiftWaypoints	test	invariants/run_fn_sim.py own:cmdr_AIShip::ReshiftWaypoints	ours only (no 1.4b counterpart): 11 checks of its specification on our VC7.1 build
-SH3Sim!cmdr_AIShip::RunGroups	test	invariants/run_fn_sim.py cmdr_AIShip::RunGroups	emulated against the original 1.4b (0x1001a830): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIShip::RunGroups	test	invariants/run_fn_sim.py cmdr_AIShip::RunGroups	emulated against the original 1.4b (0x1001a830): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIShip::Scan	test	invariants/run_fn_sim.py cmdr_AIShip::Scan	emulated against the original 1.4b (0x1001a490): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIShip::Update	test	invariants/run_fn_sim.py cmdr_AIShip::Update	emulated against the original 1.4b (0x100199d0): 10 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!cmdr_AIUnit::NextWaypoint	test	invariants/run_fn_sim.py cmdr_AIUnit::NextWaypoint	emulated against the original 1.4b (0x1001e4a0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!cmdr_AIUnit::NextWaypoint	test	invariants/run_fn_sim.py cmdr_AIUnit::NextWaypoint	emulated against the original 1.4b (0x1001e4a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!cmdr_AIUnit::Update	test	invariants/run_fn_sim.py cmdr_AIUnit::Update	emulated against the original 1.4b (0x1001e5a0): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CPSimIntReloadPaused	test	invariants/run_fn_sim.py own:CPSimIntReloadPaused	ours only (no 1.4b counterpart): 9 checks of its specification on our VC7.1 build
 SH3Sim!CPSimShipSpeed	test	invariants/run_fn_sim.py own:CPSimShipSpeed	ours only (no 1.4b counterpart): 11 checks of its specification on our VC7.1 build
@@ -1494,7 +1494,7 @@ SH3Sim!CSimController::ToSceneScaled	test	invariants/run_fn_sim.py CSimControlle
 SH3Sim!CSimHydroNet::Action	test	invariants/run_fn_sim.py CSimHydroNet::Action	emulated against the original 1.4b (0x10027720): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimImpulse::Action	test	invariants/run_fn_sim.py CSimImpulse::Action	emulated against the original 1.4b (0x100301d0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimKGunNet::OnNetMessage	test	invariants/run_fn_sim.py CSimKGunNet::OnNetMessage	emulated against the original 1.4b (0x1002ae40): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CSimShipNet::Action	test	invariants/run_fn_sim.py CSimShipNet::Action	emulated against the original 1.4b (0x100278c0): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimShipNet::Action	test	invariants/run_fn_sim.py CSimShipNet::Action	emulated against the original 1.4b (0x100278c0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimSubNet::Action	test	invariants/run_fn_sim.py CSimSubNet::Action	emulated against the original 1.4b (0x100287e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimSubTorpedoNet::OnNetMessage	test	invariants/run_fn_sim.py CSimSubTorpedoNet::OnNetMessage	emulated against the original 1.4b (0x1002b8f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimTorpedoNet::Action	test	invariants/run_fn_sim.py CSimTorpedoNet::Action	emulated against the original 1.4b (0x10023d60): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1512,9 +1512,9 @@ SH3Sim!CSimUnitBase::GetPairImpulseFactor	test	invariants/run_fn_sim.py CSimUnit
 SH3Sim!CSimUnitBase::GetPointVelocity	test	invariants/run_fn_sim.py CSimUnitBase::GetPointVelocity	emulated against the original 1.4b (0x10030610): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimUnitBase::Init	test	invariants/run_fn_sim.py CSimUnitBase::Init	emulated against the original 1.4b (0x10030ae0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimUnitBase::Message	test	invariants/run_fn_sim.py CSimUnitBase::Message	emulated against the original 1.4b (0x10031170): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CSimUnitBase::MoveTo	test	invariants/run_fn_sim.py CSimUnitBase::MoveTo	emulated against the original 1.4b (0x10031060): 7 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CSimUnitBase::ToTarget	test	invariants/run_fn_sim.py CSimUnitBase::ToTarget	emulated against the original 1.4b (0x10030f50): 7 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!CSimUnitBase::Update	test	invariants/run_fn_sim.py CSimUnitBase::Update	emulated against the original 1.4b (0x10030b50): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::MoveTo	test	invariants/run_fn_sim.py CSimUnitBase::MoveTo	emulated against the original 1.4b (0x10031060): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::ToTarget	test	invariants/run_fn_sim.py CSimUnitBase::ToTarget	emulated against the original 1.4b (0x10030f50): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!CSimUnitBase::Update	test	invariants/run_fn_sim.py CSimUnitBase::Update	emulated against the original 1.4b (0x10030b50): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimUnitNet::Action	test	invariants/run_fn_sim.py CSimUnitNet::Action	emulated against the original 1.4b (0x100271e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!CSimUnitNet::OnNetMessage	test	invariants/run_fn_sim.py CSimUnitNet::OnNetMessage	emulated against the original 1.4b (0x10027400): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!KGunNetMul	test	invariants/run_fn_sim.py KGunNetMul	the same code as 1.4b's SimMulM3: emulated against the original 1.4b (0x10006520): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1541,14 +1541,14 @@ SH3Sim!obj_Turret::TurnYaw	test	invariants/run_fn_sim.py obj_Turret::TurnYaw	emu
 SH3Sim!obj_Turret::Update	test	invariants/run_fn_sim.py obj_Turret::Update	emulated against the original 1.4b (0x100152c0): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SAirWing::Act	test	invariants/run_fn_sim.py SAirWing::Act	emulated against the original 1.4b (0x10007a00): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SAirWing::Attach	test	invariants/run_fn_sim.py SAirWing::Attach	emulated against the original 1.4b (0x10006f40): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimAIShipAttack	test	invariants/run_fn_sim.py SimAIShipAttack	emulated against the original 1.4b (0x1001bfa0): 10 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimAIShipCenter	test	invariants/run_fn_sim.py SimAIShipCenter	emulated against the original 1.4b (0x1001bd40): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipAttack	test	invariants/run_fn_sim.py SimAIShipAttack	emulated against the original 1.4b (0x1001bfa0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipCenter	test	invariants/run_fn_sim.py SimAIShipCenter	emulated against the original 1.4b (0x1001bd40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimAIShipDir	test	invariants/run_fn_sim.py SimAIShipDir	emulated against the original 1.4b (0x1001be30): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimAIShipFollow	test	invariants/run_fn_sim.py SimAIShipFollow	emulated against the original 1.4b (0x1001c930): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimAIShipKeep	test	invariants/run_fn_sim.py SimAIShipKeep	emulated against the original 1.4b (0x1001c6b0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimAIShipNearest	test	invariants/run_fn_sim.py SimAIShipNearest	emulated against the original 1.4b (0x1001aa60): 6 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimAIShipNearest	test	invariants/run_fn_sim.py SimAIShipNearest	emulated against the original 1.4b (0x1001aa60): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimAIShipStation	test	invariants/run_fn_sim.py SimAIShipStation	emulated against the original 1.4b (0x1001bea0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimAIShipTurnAway	test	invariants/run_fn_sim.py caller:cmdr_AIShip::ReportContact	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (a lone escort gets a confirmed sub contact: the hunt role turns it away; sAutoList constructor, Link, Remove run): emulated against the original 1.4b (0x1001aae0): 8 generated inputs equal (the helper ran in 8 of them) (VC7.1 build, fixes off)
+SH3Sim!SimAIShipTurnAway	test	invariants/run_fn_sim.py caller:cmdr_AIShip::ReportContact	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (a lone escort gets a confirmed sub contact: the hunt role turns it away; sAutoList constructor, Link, Remove run): emulated against the original 1.4b (0x1001aae0): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
 SH3Sim!SimAngDist2	test	invariants/run_fn_sim.py SimAngDist2	emulated against the original 1.4b (0x1000e8f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimApproach	test	invariants/run_fn_sim.py SimApproach	emulated against the original 1.4b (0x100084c0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimClampAngle	test	invariants/run_fn_sim.py SimClampAngle	emulated against the original 1.4b (0x10015640): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1557,20 +1557,20 @@ SH3Sim!SimLightSweep	test	invariants/run_fn_sim.py SimLightSweep	emulated agains
 SH3Sim!SimMadV	test	invariants/run_fn_sim.py SimMadV	emulated against the original 1.4b (0x10004300): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimMulM3	test	invariants/run_fn_sim.py SimMulM3	emulated against the original 1.4b (0x10006520): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimNetDue	test	invariants/run_fn_sim.py SimNetDue	emulated against the original 1.4b (0x1002cda0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimPosIn	test	invariants/run_fn_sim.py SimPosIn	emulated against the original 1.4b (0x10002b60): 10 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SimPosIn	test	invariants/run_fn_sim.py SimPosIn	emulated against the original 1.4b (0x10002b60): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimRandExp	test	invariants/run_fn_sim.py caller:cmdr_AIAirplane::Navigate	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller (a dive bomber 200 behind its target point at 100 up, 10 forward: the release window): emulated against the original 1.4b (0x10015a00): 11 generated inputs equal (the helper ran in 4 of them) (VC7.1 build, fixes off)
 SH3Sim!SimRandom	test	invariants/run_fn_sim.py SimRandom	emulated against the original 1.4b (0x1000e8a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimRandomI	test	invariants/run_fn_sim.py SimRandomI	the same code as 1.4b's SimRandom (VC7.1 folded the two copies): emulated against the original 1.4b (0x1000e8a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimRound	test	invariants/run_fn_sim.py SimRound	emulated against the original 1.4b (0x10001f90): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimRsqrt	test	invariants/run_fn_sim.py SimRsqrt	emulated against the original 1.4b (0x10004330): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimSerPos	test	invariants/run_fn_sim.py SimSerPos	emulated against the original 1.4b (0x1002ce60): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SimSerPosD	test	invariants/run_fn_sim.py caller:CSimAIFightNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10024760): 7 generated inputs equal (the helper ran in 11 of them) (VC7.1 build, fixes off)
-SH3Sim!SimSerPosI	test	invariants/run_fn_sim.py caller:CSimAirplaneNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10027f30): 8 generated inputs equal (the helper ran in 8 of them) (VC7.1 build, fixes off)
+SH3Sim!SimSerPosD	test	invariants/run_fn_sim.py caller:CSimAIFightNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10024760): 12 generated inputs equal (the helper ran in 10 of them) (VC7.1 build, fixes off)
+SH3Sim!SimSerPosI	test	invariants/run_fn_sim.py caller:CSimAirplaneNet::SerializeState	inlined in 1.4b (no function of its own there): runs, followed on our side, inside this caller: emulated against the original 1.4b (0x10027f30): 12 generated inputs equal (the helper ran in 12 of them) (VC7.1 build, fixes off)
 SH3Sim!SimTdcIntercept	test	invariants/run_fn_sim.py SimTdcIntercept	emulated against the original 1.4b (0x10013050): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimTdcSolve	test	invariants/run_fn_sim.py SimTdcSolve	emulated against the original 1.4b (0x10013180): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimWrap	test	invariants/run_fn_sim.py SimWrap	emulated against the original 1.4b (0x10008420): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SimXformPt	test	invariants/run_fn_sim.py SimXformPt	emulated against the original 1.4b (0x10002c10): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!SShip300::Init	test	invariants/run_fn_sim.py SShip300::Init	emulated against the original 1.4b (0x100070b0): 8 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!SShip300::Init	test	invariants/run_fn_sim.py SShip300::Init	emulated against the original 1.4b (0x100070b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SSimCfgLoader::SSimCfgLoader	test	invariants/run_fn_sim.py SSimCfgLoader::SSimCfgLoader	emulated against the original 1.4b (0x10002210): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SSub41C::Blow	test	invariants/run_fn_sim.py SSub41C::Blow	emulated against the original 1.4b (0x1000a690): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!SSub41C::Flood	test	invariants/run_fn_sim.py SSub41C::Flood	emulated against the original 1.4b (0x1000a7d0): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1578,16 +1578,16 @@ SH3Sim!SSub41C::Pump	test	invariants/run_fn_sim.py SSub41C::Pump	emulated agains
 SH3Sim!STorpSteer::STorpSteer	test	invariants/run_fn_sim.py STorpSteer::STorpSteer	emulated against the original 1.4b (0x10021010): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Airplane::ComputeForces	test	invariants/run_fn_sim.py unit_Airplane::ComputeForces	emulated against the original 1.4b (0x10003990): 7 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Airplane::DrawDebugText	test	invariants/run_fn_sim.py unit_Airplane::DrawDebugText	emulated against the original 1.4b (0x100040a0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!unit_Airplane::Init	test	invariants/run_fn_sim.py unit_Airplane::Init	emulated against the original 1.4b (0x10003600): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Airplane::Init	test	invariants/run_fn_sim.py unit_Airplane::Init	emulated against the original 1.4b (0x10003600): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Airplane::Message	test	invariants/run_fn_sim.py unit_Airplane::Message	emulated against the original 1.4b (0x10003f80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::ComputeForces	test	invariants/run_fn_sim.py unit_Ship::ComputeForces	emulated against the original 1.4b (0x10008070): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::DrawDebugText	test	invariants/run_fn_sim.py unit_Ship::DrawDebugText	emulated against the original 1.4b (0x100081a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::GetLight	test	invariants/run_fn_sim.py unit_Ship::GetLight	emulated against the original 1.4b (0x100071b0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!unit_Ship::GetNoise	test	invariants/run_fn_sim.py unit_Ship::GetNoise	emulated against the original 1.4b (0x100072f0): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetNoise	test	invariants/run_fn_sim.py unit_Ship::GetNoise	emulated against the original 1.4b (0x100072f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::GetWetArea	test	invariants/run_fn_sim.py unit_Ship::GetWetArea	emulated against the original 1.4b (0x100071d0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::Init	test	invariants/run_fn_sim.py unit_Ship::Init	emulated against the original 1.4b (0x10007450): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::OrderPropeller	test	invariants/run_fn_sim.py unit_Ship::OrderPropeller	emulated against the original 1.4b (0x10007c10): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!unit_Ship::UpdateEngines	test	invariants/run_fn_sim.py unit_Ship::UpdateEngines	emulated against the original 1.4b (0x10007d80): 3 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::UpdateEngines	test	invariants/run_fn_sim.py unit_Ship::UpdateEngines	emulated against the original 1.4b (0x10007d80): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::ComputeForces	test	invariants/run_fn_sim.py unit_Submarine::ComputeForces	SAirWing::Act stubbed (its own case runs it): it indexes a local float[3] with the wings' axis numbers, generated memory here, and the two frames lie 4 bytes apart: emulated against the original 1.4b (0x1000ad20): 10 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::DepthCtl	test	invariants/run_fn_sim.py unit_Submarine::DepthCtl	emulated against the original 1.4b (0x1000a8d0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::DrawDebugText	test	invariants/run_fn_sim.py unit_Submarine::DrawDebugText	emulated against the original 1.4b (0x1000b450): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1595,13 +1595,13 @@ SH3Sim!unit_Submarine::GetNoise	test	invariants/run_fn_sim.py unit_Submarine::Ge
 SH3Sim!unit_Submarine::GetWetArea	test	invariants/run_fn_sim.py unit_Submarine::GetWetArea	emulated against the original 1.4b (0x10009b20): 5 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::Init	test	invariants/run_fn_sim.py unit_Submarine::Init	emulated against the original 1.4b (0x10009230): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::OrderDepth	test	invariants/run_fn_sim.py unit_Submarine::OrderDepth	emulated against the original 1.4b (0x1000abb0): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!unit_Submarine::UpdateEngines	test	invariants/run_fn_sim.py unit_Submarine::UpdateEngines	emulated against the original 1.4b (0x10009f20): 4 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::UpdateEngines	test	invariants/run_fn_sim.py unit_Submarine::UpdateEngines	emulated against the original 1.4b (0x10009f20): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::Vent	test	invariants/run_fn_sim.py unit_Submarine::Vent	emulated against the original 1.4b (0x1000a830): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_BoldsLauncher::Fire	test	invariants/run_fn_sim.py wpn_BoldsLauncher::Fire	emulated against the original 1.4b (0x1000bdc0): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_Cannon::ElevationFor	test	invariants/run_fn_sim.py wpn_Cannon::ElevationFor	emulated against the original 1.4b (0x1000d6c0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_Cannon::Init	test	invariants/run_fn_sim.py wpn_Cannon::Init	emulated against the original 1.4b (0x1000d100): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_Cannon::Message	test	invariants/run_fn_sim.py wpn_Cannon::Message	emulated against the original 1.4b (0x1000e750): 12 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!wpn_Cannon::RangeAt	test	invariants/run_fn_sim.py wpn_Cannon::RangeAt	emulated against the original 1.4b (0x1000d9b0): 9 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_Cannon::RangeAt	test	invariants/run_fn_sim.py wpn_Cannon::RangeAt	emulated against the original 1.4b (0x1000d9b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_Cannon::Shoot	test	invariants/run_fn_sim.py wpn_Cannon::Shoot	emulated against the original 1.4b (0x1000dd10): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_Cannon::Update	test	invariants/run_fn_sim.py wpn_Cannon::Update	emulated against the original 1.4b (0x1000df30): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_DCRack::Init	test	invariants/run_fn_sim.py wpn_DCRack::Init	emulated against the original 1.4b (0x1000ee20): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1616,7 +1616,7 @@ SH3Sim!wpn_SubTorpedoSys::FireTube	test	invariants/run_fn_sim.py wpn_SubTorpedoS
 SH3Sim!wpn_SubTorpedoSys::Init	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Init	emulated against the original 1.4b (0x100120e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_SubTorpedoSys::Launch	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Launch	this in ebx in 1.4b (LTCG), on the stack in ours; m_nTubes (+0xb0) 2: emulated against the original 1.4b (0x10013690): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_SubTorpedoSys::LoadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::LoadTube	emulated against the original 1.4b (0x10012830): 9 generated inputs equal (VC7.1 build, fixes off)
-SH3Sim!wpn_SubTorpedoSys::Reload	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Reload	emulated against the original 1.4b (0x10013360): 11 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!wpn_SubTorpedoSys::Reload	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Reload	emulated against the original 1.4b (0x10013360): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_SubTorpedoSys::ReloadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::ReloadTube	emulated against the original 1.4b (0x10012b10): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_SubTorpedoSys::UnloadTube	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::UnloadTube	emulated against the original 1.4b (0x10012c40): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!wpn_SubTorpedoSys::Update	test	invariants/run_fn_sim.py wpn_SubTorpedoSys::Update	emulated against the original 1.4b (0x10013a00): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1638,7 +1638,7 @@ SH3Sound!SdDetect::Action	differential	invariants/run_fn_dll.py SH3Sound!SdDetec
 SH3Sound!SdDetect::Ping	differential	invariants/run_fn_dll.py SH3Sound!SdDetect::Ping	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sound!SdDetect::Recalc	differential	invariants/run_fn_dll.py SH3Sound!SdDetect::Recalc	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sound!SdMusic::Action	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-SH3Sound!SdMusic::StartLoad	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::StartLoad	emucheck differential against 1.4b: off = 1.4b: 8 cases, 7 equal, 0 both faulted, 1 both timed out, 0 different
+SH3Sound!SdMusic::StartLoad	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::StartLoad	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sound!SdMusic::UpdateFades	differential	invariants/run_fn_dll.py SH3Sound!SdMusic::UpdateFades	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sound!SdProxyStop::Action	differential	invariants/run_fn_dll.py SH3Sound!SdProxyStop::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Sound!SdProxyStop::BeforeRender	differential	invariants/run_fn_dll.py SH3Sound!SdProxyStop::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1661,14 +1661,14 @@ SimData!CEarthCoords::OffsetWithKM	test	invariants/run_fn_sim.py CEarthCoords::O
 SimData!CEarthCoords::OffsetWithMeters	test	invariants/run_fn_sim.py CEarthCoords::OffsetWithMeters	emulated against the original 1.4b (0x10001920): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CEarthCoords::VertAngleTo	test	invariants/run_fn_sim.py CEarthCoords::VertAngleTo	emulated against the original 1.4b (0x10014ac0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CMapPos::RandomizeWithDistance	differential	diff/x_mission.py	
-SimData!CMission::AddUnitsToGroupFromRandomEntry	test	invariants/run_fn_sim.py CMission::AddUnitsToGroupFromRandomEntry	emulated against the original 1.4b (0x1000a1b0): 3 generated inputs equal (VC7.1 build, fixes off)
-SimData!CMission::CreateGroupFromRndGroupInst	test	invariants/run_fn_sim.py CMission::CreateGroupFromRndGroupInst	emulated against the original 1.4b (0x1000a8f0): 7 generated inputs equal (VC7.1 build, fixes off)
-SimData!CMission::UpdateUnitsConfiguration	test	invariants/run_fn_sim.py CMission::UpdateUnitsConfiguration	emulated against the original 1.4b (0x100083c0): 2 generated inputs equal (VC7.1 build, fixes off)
+SimData!CMission::AddUnitsToGroupFromRandomEntry	open	invariants/run_fn_sim.py CMission::AddUnitsToGroupFromRandomEntry	USER: StrDup __LINE__ 112 / 69 (open: move StrDup's EngAlloc to line 112?) (emulator differential against the original 1.4b 0x1000a1b0, VC7.1 build, fixes off; the case passes on exactly that difference)
+SimData!CMission::CreateGroupFromRndGroupInst	test	invariants/run_fn_sim.py CMission::CreateGroupFromRndGroupInst	emulated against the original 1.4b (0x1000a8f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CMission::UpdateUnitsConfiguration	test	invariants/run_fn_sim.py CMission::UpdateUnitsConfiguration	emulated against the original 1.4b (0x100083c0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CUnitGroup::ArrangeGroupUnits	test	invariants/run_fn_sim.py CUnitGroup::ArrangeGroupUnits	category 0, 3 units, 2 special and 3 convoy names, 1-3 columns: emulated against the original 1.4b (0x10018ed0): 12 generated inputs equal (VC7.1 build, fixes off)
-SimData!CUnitGroup::AutoArrangeGroupUnits	test	invariants/run_fn_sim.py CUnitGroup::AutoArrangeGroupUnits	emulated against the original 1.4b (0x100193a0): 11 generated inputs equal (VC7.1 build, fixes off)
-SimData!CUnitGroup::ComputeCenterPoint	test	invariants/run_fn_sim.py CUnitGroup::ComputeCenterPoint	emulated against the original 1.4b (0x100188e0): 8 generated inputs equal (VC7.1 build, fixes off)
-SimData!CUnitGroup::OffsetGroupUnitsPos	test	invariants/run_fn_sim.py CUnitGroup::OffsetGroupUnitsPos	emulated against the original 1.4b (0x10018780): 8 generated inputs equal (VC7.1 build, fixes off)
-SimData!CUnitGroup::PivotAroundLeader	test	invariants/run_fn_sim.py CUnitGroup::PivotAroundLeader	emulated against the original 1.4b (0x100186e0): 8 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::AutoArrangeGroupUnits	test	invariants/run_fn_sim.py CUnitGroup::AutoArrangeGroupUnits	emulated against the original 1.4b (0x100193a0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::ComputeCenterPoint	test	invariants/run_fn_sim.py CUnitGroup::ComputeCenterPoint	emulated against the original 1.4b (0x100188e0): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::OffsetGroupUnitsPos	test	invariants/run_fn_sim.py CUnitGroup::OffsetGroupUnitsPos	emulated against the original 1.4b (0x10018780): 12 generated inputs equal (VC7.1 build, fixes off)
+SimData!CUnitGroup::PivotAroundLeader	test	invariants/run_fn_sim.py CUnitGroup::PivotAroundLeader	emulated against the original 1.4b (0x100186e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CWaypointList::ComputeTravelTimeToLastWP	test	invariants/run_fn_sim.py CWaypointList::ComputeTravelTimeToLastWP	emulated against the original 1.4b (0x10002bf0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!PseudoRandom	test	invariants/run_fn_sim.py PseudoRandom	emulated against the original 1.4b (0x10013840): 12 generated inputs equal (VC7.1 build, fixes off)
 Sound!01class	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
@@ -1706,7 +1706,7 @@ Sound!floor0_map_lazy_init	reason		libvorbis 1.0 public release source (re/tools
 Sound!floor1_encode	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!floor1_inverse2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
 Sound!get_gain	differential	invariants/run_fn_dll.py Sound!get_gain	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!III_antialias	differential	invariants/run_fn_dll.py Sound!III_antialias	emucheck differential against 1.4b: off = 1.4b: 8 cases, 4 equal, 0 both faulted, 4 both timed out, 0 different
+Sound!III_antialias	differential	invariants/run_fn_dll.py Sound!III_antialias	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!III_i_stereo	differential	invariants/run_fn_dll.py Sound!III_i_stereo	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!init_layer2	differential	invariants/run_fn_dll.py Sound!init_layer2	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!init_layer3	differential	invariants/run_fn_dll.py Sound!init_layer3	emucheck differential against 1.4b: off = 1.4b: 2 cases, 2 equal, 0 both faulted, 0 both timed out, 0 different

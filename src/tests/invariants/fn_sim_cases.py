@@ -10,7 +10,8 @@ C(name, id, symbol, original address, how the address was found, **options):
        'manual'  the report's vfNN with NN = our vtable slot, or the renamed member at the same place
                  (cmdr_AIShip vf30-39, unit_Airplane vf35 / vf40, CArmorInfo::GetArmor, ComputeCenter); the run
                  itself confirms the pairing (an unrelated function would not compare equal).
-options: args / ecx (emucheck value classes), cases, seed, ret, ftol, follow, pops, max_insns, overlays.
+options: args / ecx (emucheck value classes), cases, seed, ret, ftol, follow, pops, max_insns, overlays, bounds
+(fn_bounds: set in fn_sim_bounds_*.py).
 """
 import struct
 
@@ -446,6 +447,15 @@ CASES = [
 ]
 BY_NAME = {c['name']: c for c in CASES}
 assert len(BY_NAME) == len(CASES)
+
+# realistic bounds on the generated inputs (round 3: fn_bounds; each with its evidence from the original), by image
+import fn_sim_bounds_sim       # noqa: E402  (SH3Sim)
+import fn_sim_bounds_sim2      # noqa: E402  (SH3Sim, the rest)
+import fn_sim_bounds_col       # noqa: E402  (SH3Collisions)
+import fn_sim_bounds_data      # noqa: E402  (SimData, MissionEngine, Multiplayer)
+for _m in (fn_sim_bounds_sim, fn_sim_bounds_sim2, fn_sim_bounds_col, fn_sim_bounds_data):
+    for _n, _kw in _m.BOUNDS.items():
+        BY_NAME[_n].update(_kw)
 
 
 # ------------------------------------------------------------------ functions of ours only (no 1.4b counterpart)
