@@ -1350,3 +1350,58 @@ bcase('CSubTargeting::PickContact', 'sh3exe', 0x004b4ce0, PC2_SYM, 'ptr', 'FixGu
       lambda pair: (_pc2_setup(pair), [_pc2(t, s, tr) for t, s in ((301, 1), (5, 2), (0x69, 0)) for tr in (0, 1)])[1],
       _pc2_on, 'a contact locked through the gun view keeps its type and side (an aircraft stays with the AA guns)',
       pops={obj(3) + 0x800 + 16 * 20: 0})
+
+
+# --------------------------------------------------------------------------- sh3sim: cmdr_AIFight::Engage (FixStarShellFlareCheck, SIM-07)
+EN_SYM = '?Engage@cmdr_AIFight@@QAE_NPAMMM@Z'
+EN_SIMMAN = (0x1004497c, '?s_pSimMan@CSimController@@2PAV_SimMan@@A')
+EN_VIT = 'imp:Kernel.dll!?VectorInverseTransform@@YAXAAY02MAAUTransform3D@@0@Z'
+
+
+def _en(aim, lights, timer=0.0):
+    """Engage(pos, 1 s, 300 m) on the commander obj(0) (both builds: pos in eax, `this` on the stack): the timer
+    +0xf4, the unit m_Link.m_pTarget +0x84 obj(5), m_pArmament +0xd8 obj(4) (no weapons); s_pSimMan obj(1): the
+    lights +0x60 (count), +0x90 + 0x44 i -> obj(10 + i) (vtable obj(3): GetClassID slot 1 answers 0xf, a flare;
+    world x +0x90, z +0x98 in tenths of the aim point's metres); pos obj(6) = aim (x, 0, z) metres."""
+    ov = {obj(0) + 0x84: P(obj(5)), obj(0) + 0xd8: P(obj(4)), obj(0) + 0xf4: struct.pack('<f', timer),
+          obj(4): bytes(0x10), obj(1) + 0x60: P(len(lights)), obj(6): struct.pack('<3f', aim[0], 0.0, aim[1])}
+    ov[obj(1) + 0x90] = b''.join(P(obj(10 + i)) + bytes(0x40) for i in range(len(lights)))
+    for i, (x, z) in enumerate(lights):
+        ov[obj(10 + i)] = P(obj(3))
+        ov[obj(10 + i) + 0x90] = struct.pack('<3f', x, 0.0, z)
+    ov.update(fake_vtable(obj(3), 4))
+    return regs(eax=obj(6)), [obj(0), f32_(1.0), f32_(300.0)] + [0] * 9, ov, {slot(obj(3), 1): 0xf}, [
+        EN_SIMMAN + (P(obj(1)),)]
+
+
+EN_SETS = [((10000.0, 50000.0), [(1000.0, 5000.0)]), ((10000.0, 50000.0), [(5000.0, 5000.0)]),
+           ((10000.0, 50000.0), []), ((10000.0, 50000.0), [(9000.0, 9000.0)]), ((0.0, 0.0), [(0.0, 0.0)]),
+           ((10000.0, 50000.0), [(1000.0, 5000.0)], 2.0)]
+
+
+def _en_setup(pair):
+    name_globals(pair, [EN_SIMMAN])
+    name_func(pair, 0x10008420, '?SimWrap@@YAXPAMMM@Z')
+
+
+def _en_aimed(r):
+    return any('VectorInverseTransform' in n for c in r['calls'] for n in c['callee'])
+
+
+def _en_on(pair, f):
+    _en_setup(pair)
+    out = []
+    for inp, want, what in ((((10000.0, 50000.0), [(1000.0, 5000.0)]), False, 'a flare burning right over the aim point '
+                              '(1 km east, 5 km north): no star shell (1.4b compared x with the flare\'s z and fired)'),
+                             (((10000.0, 50000.0), [(5000.0, 5000.0)]), True, 'a flare 4 km west of the aim point: '
+                              'the gun is looked for, as 1.4b'),
+                             (((10000.0, 50000.0), []), True, 'no flare: the gun is looked for, as 1.4b')):
+        ro, r = run2(pair, f, _en(*inp), ('FixStarShellFlareCheck',))
+        out.append(('%s (aimed %s; 1.4b %s)' % (what, _en_aimed(r), _en_aimed(ro)), returned(r) and _en_aimed(r) == want))
+    return out
+
+
+bcase('cmdr_AIFight::Engage', 'sh3sim', 0x10018af0, EN_SYM, 'bool', 'FixStarShellFlareCheck', 'SIM-07',
+      lambda pair: (_en_setup(pair), [_en(*s) for s in EN_SETS])[1], _en_on,
+      'an escort fires no star shell while a flare burns within about 1 km of the aim point',
+      pops={obj(3) + 0x800 + 16: 0})
