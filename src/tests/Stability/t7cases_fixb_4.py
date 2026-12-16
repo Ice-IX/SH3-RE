@@ -1298,3 +1298,55 @@ bcase('CMisUnitsConfig::SetupGroup', 'sh3exe', 0x004ba610, SG_SYM, 'void', 'FixA
       'after loading a save, the escort ships shift their copied waypoints again (they sailed in one line)',
       pops={obj(20) + 0x800 + 16 * 5: 12, obj(21) + 0x800 + 16 * 3: 12},
       partial='SetupGroup (the message sent); cmdr_AIShip::Init / Message (SH3Sim, the reshift itself) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CSubTargeting::PickContact (FixGunLockKeepsType, MIS-62)
+PC2_SYM = '?PickContact@CSubTargeting@@QAEPAVCUnit@@PAUsCamera@@_N1@Z'
+PC2_GLOBALS = [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A'), (0x00554a8c, '?g_StartDate@@3U_SYSTEMTIME@@A'),
+               (0x005547e8, '?g_pHighlighted@@3PAUsUnitContact@@A'), RU_GLOBALS[0]]
+PC2_CALLS = [(0x00467360, '?IsOrdnanceType@@YA_NH@Z'), (0x004b3fe0, '?RayBoxDistance@@YAMPAM00@Z'),
+             (0x004b83b0, '?SecondsBetween@@YAKPAU_SYSTEMTIME@@0@Z'), (0x004b3710, RU_UPD)]
+
+
+def _pc2(typ, side, track=1):
+    """PickContact(cam obj(10), track, normalize 1) on obj(0): m_pSelection +4 obj(1) -> m_pView +4 obj(2) (vtable
+    obj(3): Get45988 slot 20 answers the list element obj(4): its unit commander +0xc obj(5) (m_pRecord +0xa4 the
+    unit obj(6), motion +0x84 obj(7)), no next); the unit: type +0x4c, class / name / country +0x54 / +0x58 / +0x50
+    ("Typ" / "Nam" / "Ger"), side +0x5c, m_pObject +0xbc obj(8) (geometry +0x28 obj(9)); the camera 10 m up
+    (world.t +0x90); RayBoxDistance a stub (some distance), IsOrdnanceType 0; g_pSim obj(11), g_pContactsMgr
+    obj(12)."""
+    ov = {obj(0) + 4: P(obj(1)), obj(1) + 4: P(obj(2)), obj(2): P(obj(3)), obj(4) + 4: P(0) + bytes(4) + P(obj(5)),
+          obj(5) + 0x84: P(obj(7)), obj(5) + 0xa4: P(obj(6)), obj(6) + 0x4c: P(typ) + P(obj(13) + 2) + P(obj(13)) +
+          P(obj(13) + 1) + P(side), obj(6) + 0x78: P(f32_(90.0)) + P(f32_(12.0)), obj(6) + 0xbc: P(obj(8)),
+          obj(13): b'GTypNam\0', obj(8) + 0x28: P(obj(9)), obj(10) + 0x90: struct.pack('<3f', 5.0, 10.0, 7.0)}
+    ov.update(fake_vtable(obj(3), 32))
+    return regs(ecx=obj(0)), [obj(10), track, 1] + [0] * 9, ov, {slot(obj(3), 20): obj(4), PC2_CALLS[0][1]: 0}, [
+        PC2_GLOBALS[0] + (P(obj(11)),), PC2_GLOBALS[3] + (P(obj(12)),)]
+
+
+def _pc2_setup(pair):
+    name_globals(pair, PC2_GLOBALS)
+    for va, n in PC2_CALLS:
+        name_func(pair, va, n)
+
+
+def _pc2_ts(r):
+    c = [c['args'] for c in r['calls'] if RU_UPD in c['callee']]
+    return (c[0][7] & M, c[0][8] & M) if c else None
+
+
+def _pc2_on(pair, f):
+    _pc2_setup(pair)
+    out = []
+    for typ, side, what in ((301, 1, 'an aircraft (type 301, side 1) locked through the view: reported with its type '
+                             'and side (1.4b: -1 / -1 as identified, so the aircraft went to the deck gun)'),
+                            (5, 2, 'a ship (type 5, side 2): type 5, side 2')):
+        ro, r = run2(pair, f, _pc2(typ, side), ('FixGunLockKeepsType',))
+        out.append(('%s (%s; 1.4b %s)' % (what, _pc2_ts(r), _pc2_ts(ro)), returned(r) and _pc2_ts(r) == (typ, side)))
+    return out
+
+
+bcase('CSubTargeting::PickContact', 'sh3exe', 0x004b4ce0, PC2_SYM, 'ptr', 'FixGunLockKeepsType', 'MIS-62',
+      lambda pair: (_pc2_setup(pair), [_pc2(t, s, tr) for t, s in ((301, 1), (5, 2), (0x69, 0)) for tr in (0, 1)])[1],
+      _pc2_on, 'a contact locked through the gun view keeps its type and side (an aircraft stays with the AA guns)',
+      pops={obj(3) + 0x800 + 16 * 20: 0})
