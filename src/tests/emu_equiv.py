@@ -49,7 +49,9 @@ def run_one(name, runner, extra, tc, out, kernel):
     if tc == 'vs2022':
         args.append('--vs2022')
     script = os.path.join(HERE, runner)
-    env = dict(os.environ, EMUCHECK_TRACE=os.path.join(out, 'trace', tc, slug(name)))
+    # (PYTHONHASHSEED: a callee's name set (its aliases) is built in set order, which the hash seed changes from run
+    # to run; compare() takes any common name, the trace records the whole set)
+    env = dict(os.environ, EMUCHECK_TRACE=os.path.join(out, 'trace', tc, slug(name)), PYTHONHASHSEED='0')
     t0 = time.time()
     r = subprocess.run([sys.executable, script] + args, cwd=os.path.dirname(script), capture_output=True, text=True,
                        errors='replace', env=env)
@@ -111,6 +113,8 @@ TIMING = [(re.compile(r'\d+(\.\d+)?\s*(s|ms|sec|secs|seconds)\b'), 'N s'),
 def normalize(text):
     out = []
     for line in text.splitlines():
+        if re.match(r'\S+: \d+ sources -> ', line):
+            continue        # (a library build's message: only when it was out of date)
         for rx, rep in TIMING:
             line = rx.sub(rep, line)
         out.append(line)
