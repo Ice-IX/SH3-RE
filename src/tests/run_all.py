@@ -46,6 +46,9 @@ SUITES = [
     ('invariants/coverage', r'invariants\run_coverage.py', [], 'both'),
     ('invariants/fields', r'invariants\run_fields.py', [], 'both'),
     ('invariants/fn_sh3a', r'invariants\run_fn_sh3a.py', [], 'both'),     # sh3.exe float functions vs the emulated 1.4b
+    ('invariants/fn_sh3b', r'invariants\run_fn_sh3b.py', [], 'both'),   # sh3.exe functions vs the emulated 1.4b (T3 slice sh3b)
+    ('invariants/fn_sim', r'invariants\run_fn_sim.py', [], 'both'),
+    ('invariants/fn_dll', r'invariants\run_fn_dll.py', [], 'tc'),
     ('Kernel K7', r'Kernel\run_tests.py', ['@kernel', 'k7'], 'tc'),
     ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
@@ -65,6 +68,10 @@ SUITES = [
     ('SimData', r'SimData\run_tests.py', [], 'tc'),
     ('Stability', r'Stability\run_tests.py', [], 'tc'),
     ('Stability T7', r'Stability\run_t7.py', [], 'both'),     # VC7.1 build vs the emulated 1.4b (TEST_PLAN T7)
+    ('Stability T7 fix_a', r'Stability\run_t7_fixa.py', [], 'both'),     # round 2: category A fixes (COL, SIM, MP, KRN, G*)
+    ('Stability fix_a native', r'Stability\run_fixa_native.py', [], 'tc'),     # round 2: native tests of fix_a's slice
+    ('Stability T7 fixb', r'Stability\run_t7_fixb.py', [], 'both'),     # round 2 slice fix_b: as Stability T7
+    ('Stability fixb native', r'Stability\native_fixb\run_native_fixb.py', [], 'tc'),     # round 2 slice fix_b: the file-reading switches
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022'}
 

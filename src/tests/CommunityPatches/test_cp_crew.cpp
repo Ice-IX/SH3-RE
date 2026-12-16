@@ -123,6 +123,9 @@ static void TestUTanker()
     CHECK(!UTankerDockTextOf("Accoster: U-459"));
     CHECK(!UTankerDockTextOf("") && !UTankerDockTextOf("Dock") && !UTankerDockTextOf("Anlegen in: U"));   // KRN-62
     CHECK(UTankerDockTextOf("Dock at: U-"));
+    // A2-CPK-09: with [Stability] Enabled=0 (bounded false) the v1.3 memcmp test; the same answers on full-length texts
+    CHECK(UTankerDockTextOf("Dock at: U-459", false) && UTankerDockTextOf("Anlegen in: U-462", false));
+    CHECK(!UTankerDockTextOf("Dock at: Kiel", false) && !UTankerDockTextOf("Accoster: U-459", false) && !UTankerDockTextOf(0, false));
     CHECK(UTankerBaseNameOf("U-459") && !UTankerBaseNameOf("Kiel") && !UTankerBaseNameOf(0));
 }
 

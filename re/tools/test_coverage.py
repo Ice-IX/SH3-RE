@@ -346,6 +346,10 @@ DIFF_TARGETS = {
                           ('SimData', '?UpdateRandomWaypoints@CWaypointList@@'),
                           ('SimData', '?RandomizeWithDistance@CMapPos@@')],
     'diff/x_motion.py': [('SH3Sim', '?WaveHeight@_SimMan@@')],
+    # (run_t7's off = 1.4b checks are emucheck differentials of these against 1.4b)
+    'Stability/run_t7.py': [('CameraBehavior', '?Reset@CAxisRotation@@'), ('CameraBehavior', '?Action@CMechShocksPendulum@@')],
+    # (inlined by 1.4b into the function a run_fn_dll case compares; ours is run for real (follow) there)
+    'invariants/run_fn_dll.py (followed)': [('EnvSim', '?FloatGetHeight@@'), ('Kernel', '_ActionComposeOriginal')],
     'diff/x_sensors.py': [('sh3', '?Action@CSensorsCtl@@'), ('sh3', '?UpdateSensorStates@CSensorsCtl@@'),
                           ('sh3', '?UpdateSensors@CSensorsCtl@@'), ('sh3', '?Detect@CSensorsCtl@@'),
                           ('SH3Sim', '?Detect@cmdr_AIFight@@')],
@@ -383,6 +387,23 @@ def _spec_prefixes(path, var):
     return out
 
 
+def _emu_spec_targets(path):
+    node = _dict_literal(path, 'EMU_SPECS')
+    out = []
+    if isinstance(node, ast.Dict):
+        for v in node.values:
+            if not (isinstance(v, ast.Tuple) and v.elts and isinstance(v.elts[0], ast.Constant)):
+                continue
+            reach = []
+            opts = v.elts[3] if len(v.elts) > 3 else None
+            if isinstance(opts, ast.Dict):
+                for k, x in zip(opts.keys, opts.values):
+                    if isinstance(k, ast.Constant) and k.value == 'reach' and isinstance(x, (ast.List, ast.Tuple)):
+                        reach = [e.value for e in x.elts if isinstance(e, ast.Constant)]
+            out += reach or [v.elts[0].value]
+    return out
+
+
 def differential_sources():
     """[(where, image, decorated-name prefix)] of every differential that compares a function."""
     out = []
@@ -416,9 +437,15 @@ def differential_sources():
     for where, items in DIFF_TARGETS.items():
         for image, p in items:
             out.append((where, image, p))
+    # the emulator differentials of sh3.exe against the original 1.4b (src/tests/invariants/run_fn_*.py EMU_SPECS:
+    # dict values are tuples whose first element is our decorated name; a spec whose options name 'reach' compares
+    # a caller to test the functions of ours listed there, inline in 1.4b: those are the compared functions)
+    for path in sorted(glob.glob(os.path.join(TESTS, 'invariants', 'run_fn_*.py'))):
+        for p in _emu_spec_targets(path):
+            out.append(('invariants/' + os.path.basename(path), 'sh3', p))
     # the emulator differentials of sh3.exe functions against the original (src/tests/invariants/run_fn_*.py):
-    # fn_*_cases.py's CASES, a list of dict literals; each case's 'sym' (our decorated name) is compared
-    for path in sorted(glob.glob(os.path.join(INV, 'fn_*_cases.py'))):
+    # fn_sh3a_cases.py's CASES, a list of dict literals; each case's 'sym' (our decorated name) is compared
+    for path in [os.path.join(INV, 'fn_sh3a_cases.py')]:
         node = _dict_literal(path, 'CASES')
         where = 'invariants/run_' + os.path.basename(path)[:-len('_cases.py')] + '.py'
         for el in (node.elts if isinstance(node, ast.List) else []):
@@ -428,6 +455,29 @@ def differential_sources():
                  if isinstance(k, ast.Constant) and isinstance(v, ast.Constant)}
             if isinstance(d.get('sym'), str):
                 out.append((where, d.get('image', 'sh3'), d['sym']))
+    out += _fn_dll_sources()
+    return out
+
+
+def _fn_dll_sources():
+    """invariants/run_fn_dll.py: its emulator differentials against 1.4b (the D cases with an original address and
+    the SIMPLE list of fn_dll_cases.py; its A cases check functions of ours against a spec and are not listed)"""
+    path = os.path.join(TESTS, 'invariants', 'fn_dll_cases.py')
+    if not os.path.exists(path):
+        return []
+    text = open(path, encoding='utf-8').read()
+    out = []
+    consts = dict(re.findall(r"^([A-Z_0-9]+) = '([^']+)'", text, re.M))
+    for fid, image, sym in re.findall(r"^\s+[DM]\('([^'#]+)', '(\w+)', 0x[0-9a-fA-F]+,\s*('[^']+'|[A-Z_0-9]+)", text, re.M):
+        sym = sym.strip("'") if sym.startswith("'") else consts.get(sym)
+        if sym:
+            out.append(('invariants/run_fn_dll.py ' + fid, image, sym))
+    q = "'" * 3
+    if 'SIMPLE = ' + q in text:
+        for line in text.split('SIMPLE = ' + q, 1)[1].split(q, 1)[0].strip().splitlines():
+            f = line.split()
+            if len(f) == 4:
+                out.append(('invariants/run_fn_dll.py ' + f[0], f[1], f[3]))
     return out
 
 
