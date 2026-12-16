@@ -324,7 +324,7 @@ def unify_names(pair):
         nb = pair.new.image_bytes
         o = va - pair.new.lo
         e = nb.find(b'\0', o)
-        if e < 0 or e - o < 4 or e - o > 200:
+        if e < 0 or e - o < 2 or e - o > 200:
             continue
         lit = nb[o:e + 1]
         k = ob.find(lit)

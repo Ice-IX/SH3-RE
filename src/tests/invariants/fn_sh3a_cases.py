@@ -612,7 +612,17 @@ CASES = [
     {'id': 'sh3!CMineFields::AddLine', 'sym': '?AddLine@CMineFields@@QAEXNNNNNNPAVCOrdnanceUnit@@@Z'},
     {'id': 'sh3!CMineItem::Place', 'sym': '?Place@CMineItem@@QAEXPAUsObject@@0HH@Z'},
     {'id': 'sh3!CMisSelection::Update', 'sym': '?Update@CMisSelection@@QAEXMM@Z'},
-    {'id': 'sh3!CMisUnitsConfig::CreateAirStrike', 'sym': '?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z'},
+    {'id': 'sh3!CMisUnitsConfig::CreateAirStrike', 'sym': '?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z',
+     # the base's air group (GetAirGroup -> obj(5)): squadrons 0 .. 3 (+0x14) one squadron (obj(6)) whose aircraft
+     # (+0x10, obj(7)) has two loadouts (+0x48 / count +0x4c: types 2 and 5, valid at any date); one to three
+     # planes.  (Random loadout lists and plane counts ran for minutes.)
+     'gen': 'gen_chain', 'args': 'p,i:0:3,i:1:3,p,x',
+     'fixed': [(obj(5) + 0x14, P(obj(6)) * 4), (obj(6) + 0x10, P(obj(7))),
+               (obj(7) + 0x48, P(obj(8)) + P(2)), (obj(8), P(obj(9)) + P(obj(10))),
+               (obj(9) + 0xc, P(0) + P(0x7fffffff) + P(2)), (obj(10) + 0xc, P(0) + P(0x7fffffff) + P(5))],
+     'rets': {'imp:simdata.dll!?GetAirGroup@CSea@@QAEPAVCAirGroup@@J@Z': obj(5),
+              'imp:simdata.dll!?GetAirGroup@CLand@@QAEPAVCAirGroup@@J@Z': obj(5)},
+     'follow': [(None, '?StrDup@@YAPADPBD@Z')]},     # (1.4b's copy of the loadout name inline, ours a helper)
     {'id': 'sh3!CMisUnitsConfig::DistanceToPlayer', 'sym': '?DistanceToPlayer@CMisUnitsConfig@@QAENPAVCUnit@@@Z'},
     {'id': 'sh3!CMisUnitsConfig::IsInPlayerRange', 'sym': '?IsInPlayerRange@CMisUnitsConfig@@QAE_NPAVCMapZone@@@Z'},
     {'id': 'sh3!CMisUnitsConfig::OnContactReported', 'sym': '?OnContactReported@CMisUnitsConfig@@QAEXXZ'},
