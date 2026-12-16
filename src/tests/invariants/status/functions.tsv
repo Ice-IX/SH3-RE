@@ -1068,7 +1068,7 @@ sh3!CTDC::SetObsBearing	differential	diff/x_crewai.py
 sh3!CTDC::Solve	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrain::IsFlat	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrain::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe with 49 sectors on the 8640 x 4320 grid, dt 0..7200 s (the forest purge reached); the rest generated
-sh3!CTerrainMap::ReadRaw	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
+sh3!CTerrainMap::ReadRaw	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace); inputs bounded to small regions (at most 64 px) of the TerMaps.cfg maps: a full-view read writes past the emulator write limit, that input class is not compared
 sh3!CTerrainPal::Update	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainSector::AddForestObjects	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainSector::CTerrainSector	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe on 3 generated cases run to the end (the 26 x 26 vertex grid and face tables: up to 1.5 M instructions)
@@ -1076,7 +1076,7 @@ sh3!CTerrainSector::PlaceLocations	differential	invariants/run_fn_sh3b.py	equals
 sh3!CTerrainSector::Render	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory); Kernel's inline Transform3D(bool) / sMaterial::SetGlobalPixelShader of ours compared with the original DLL's bodies
 sh3!CTerrainSector::UpdateHeights	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainSector::UpdateNormals	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
-sh3!CTerrainTiles::AddPolarIce	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
+sh3!CTerrainTiles::AddPolarIce	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace); latitudes at and south of 85 N only: a tile wholly north of 85 N (601 x 601 samples) writes past the emulator write limit, that input class is not compared
 sh3!CTerrainTiles::GetHeight	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTerrainTypes::GetType	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!CTextCursor::ParseTag	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
@@ -1236,7 +1236,7 @@ sh3!SoundCmd::ExecuteCmd	differential	invariants/run_fn_sh3b.py	equals the emula
 sh3!SplitDegrees	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!StabCrashDiveRefused	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (A3-G2-21, the dive alarm): no boat (g_pSubWeapon NULL): false, as 1.4b; with a boat it is ExecuteCmd's crash-depth test (SubCmd::ExecuteCmd differential)
 sh3!StabPortRenown	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (port loadout key, gameinfo.cpp): rounds half away from zero; NaN, inf and beyond +-1e9: 0
-sh3!StartNewPatrol	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
+sh3!StartNewPatrol	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace); the table growth is compared only from 0 patrols: growing real tables (111 copies of n x 0x6dd8 bytes) writes past the emulator write limit, that input class is not compared
 sh3!StateDumpScene	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition ([Debug] StateDump per-frame entry): off (s_on 0, the default) returns without a write or call; the dump's fields are checked by run_fields.py's rules
 sh3!SubCmd::ExecuteCmd	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)
 sh3!SubCmd::FireTorpedo	differential	invariants/run_fn_sh3b.py	equals the emulated 1.4b sh3.exe (generated inputs and memory: return, writes, reads, call trace)

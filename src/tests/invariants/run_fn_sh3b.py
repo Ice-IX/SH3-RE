@@ -662,24 +662,53 @@ EMU_SPECS = {
     'sh3!RandomInt': ('?RandomInt@@YAHH@Z', '', '', {}),
     'sh3!RayBoxDistance': ('?RayBoxDistance@@YAMPAM00@Z', '', '', {}),
     'sh3!RelativeBearing': ('?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z', '', '', {}),
-    'sh3!ReloadCareerState': ('?ReloadCareerState@@YAXXZ', '', '', {}),
+    # g_pGame -> m_sim -> m_gameInfo with the patrols done (+0x1d9b00, the loops 0x43ed.. and 0x43f960 over them):
+    # 0 .. 50, inside the patrol tables (25 at the start, growing by 25: StartNewPatrol 0x4434e3), 15 where 1.4b's
+    # flotilla scan starts to run past its 10 entries (SH3A-09), 24 / 25 / 26 about the first growth; a generated
+    # count never ended
+    'sh3!ReloadCareerState': ('?ReloadCareerState@@YAXXZ', '', '', {'sets': [GAME_SET], 'insns': 400000,
+        'overlays': _per_case({0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d083c: _pk(0x3e600000)},
+                              _k(0x3e600000 + 0x1d9b00, [3, 0, 1, 25, 24, 15, 50, 26]))}),
     'sh3!ResetCampaignState': ('?ResetCampaignState@@YAXXZ', '', '', {}),
     'sh3!SH3Commands::Action': ('?Action@SH3Commands@@UAEXM@Z', '', '', {}),
-    'sh3!SWaypointPattern::Load': ('?Load@SWaypointPattern@@QAEXPBD@Z', '', '', {}),
+    # the waypoints the list's Load (+8, virtual +4, a stub) leaves (+0x14 count, +0x10 array, the loop 0x4ac4b0 ..
+    # 0x4ac4d7): data/Menu/Patterns/Pattern1..3.mis have 8, 5 and 10 ([Unit 1.Waypoint n]); 0, 1, 2, 11 about
+    # them; a generated count never ended
+    'sh3!SWaypointPattern::Load': ('?Load@SWaypointPattern@@QAEXPBD@Z', '', '', {'regs': {'ecx': 0x3e500000},
+        'overlays': _per_case({0x3e500010: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(11))},
+                              _k(0x3e500014, [8, 5, 10, 0, 1, 2, 11, 8]))}),
     'sh3!SeaFFT': ('?SeaFFT@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFTInv': ('?SeaFFTInv@@YAXHPAUSeaComplex@@@Z', 'i:2:16,p', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFTInv_SSE': ('?SeaFFTInv_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
     'sh3!SeaFFT_SSE': ('?SeaFFT_SSE@@YAXHPAUSeaComplex@@@Z', 'k:16,k:0x3e000000', '', {'statics': SEA_STATICS}),
-    'sh3!SelectAttack': ('?SelectAttackTarget@CTargetTask@@QAEXXZ', '', '', {'ova': 0x4c4490, 'follow': [(None, '?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z')], 'reach': ['?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z'], 'new_reads': ['?g_pSubWeapon@@3PAUCSubTargeting@@A'], **dict(CREW_ON_PLAYER, sets=CREW_ON_PLAYER['sets'] + [(0x554694, '?g_pContactList@@3PAUsUnitContact@@A', 0x3e580000)])}),
+    'sh3!SelectAttack': ('?SelectAttackTarget@CTargetTask@@QAEXXZ', '', '', {'ova': 0x4c4490, 'follow': [(None, '?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z')], 'reach': ['?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z'], 'new_reads': ['?g_pSubWeapon@@3PAUCSubTargeting@@A'], **dict(CREW_ON_PLAYER, sets=CREW_ON_PLAYER['sets'] + [(0x554694, '?g_pContactList@@3PAUsUnitContact@@A', 0x3e580000)],
+        # the contact list (g_pContactList, next +4, the loop 0x4c4570 .. 0x4c46a7): 1 .. 300 contacts, about a
+        # mission's units (UpdateAirStrikes' lists start at 256, 0x4bf57c); a generated list never ended
+        overlays=_per_case(CREW_ON_PLAYER['overlays'], _list(0x3e7ff000, [4, 1, 2, 300, 40, 12, 100, 7], 0x3e580000, stride=0x400)))}),
     'sh3!SelectInSights': ('?SelectTargetInSights@CGunCrewTask@@QAEXXZ', '', '', {'ova': 0x4c2ab0, 'follow': [(None, '?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z')], 'reach': ['?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z'], **CREW_ON_PLAYER}),
     'sh3!Selection_GetWorldPos': ('?Selection_GetWorldPos@@YA_NPAVCEarthCoords@@@Z', '', '', {}),
     'sh3!SetCampaignDate': ('?SetCampaignDate@@YAXH@Z', 'i:0:1', '', dict(CAMPAIGN_COMPS, new_reads=[('?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', 0x24)])),
     'sh3!SoundCmd::ExecuteCmd': ('?ExecuteCmd@SoundCmd@@QAEHHM@Z', '', '', {}),
     'sh3!SplitDegrees': ('?SplitDegrees@@YAXMPAH00@Z', '', '', {}),
-    'sh3!StartNewPatrol': ('?StartNewPatrol@@YAXXZ', '', '', {}),
+    # g_pGame -> m_sim -> m_gameInfo with the patrol (+0x1d9b00, incremented first) and the patrol tables' size
+    # (+0x1d9b04: 25 at the start, growing by 25, 0x4434e3 .. 0x443509): patrols 0 .. 49 inside 25 / 50, the
+    # last before a growth (23 of 25, 48 of 50).  Growing copies 111 tables of n x 0x6dd8 bytes (0x443563): with
+    # n >= 1 over 3 MB, past the write limit, so the grown class is left out but for n = 0 (no copy; 111 x 25
+    # ResetPatrol / ResetCareerRecord calls, limit raised for those)
+    'sh3!StartNewPatrol': ('?StartNewPatrol@@YAXXZ', '', '', {'sets': [GAME_SET], 'insns': 400000,
+        'overlays': _per_case({0x3e5c00d8: _pk(0x3e5d0000), 0x3e5d083c: _pk(0x3e600000)},
+                              _k(0x3e600000 + 0x1d9b00, [(0, 25), (5, 25), (-1, 0), (23, 25), (30, 50), (10, 25), (48, 50), (0, 50)],
+                                 pack=lambda v: struct.pack('<ii', *v)))}),
     'sh3!SubCmd::ExecuteCmd': ('?ExecuteCmd@SubCmd@@QAEHHHHH@Z', '', '', {}),
     'sh3!SubCmd::FireTorpedo': ('?FireTorpedo@SubCmd@@QAE_NXZ', '', '', {}),
-    'sh3!SubCmd::GetRouteInfo': ('?GetRouteInfo@SubCmd@@QAE_NPAUsUnitContact@@PAN1@Z', '', '', {'ova': 0x005115c0}),
+    # the contact's unit (+0xf8 -> +0x28) with its waypoints (+0x2c count, +0x28 array, the loop 0x511620 ..): the
+    # shipped campaign's longest route has 61 (Campaign_RND.mis RndGroup .Waypoint 0 .. 60; Campaign_SCR.mis 23);
+    # 0, 1, 62 about them; a generated count never ended
+    'sh3!SubCmd::GetRouteInfo': ('?GetRouteInfo@SubCmd@@QAE_NPAUsUnitContact@@PAN1@Z', '', '', {'ova': 0x005115c0,
+        'arg_values': {0: [0x3e500000]},
+        'overlays': _per_case({0x3e5000f8: _pk(0x3e510000), 0x3e510028: _pk(0x3e520000), 0x3e520028: _pk(0x3e540000),
+                               0x3e540000: b''.join(_pk(0x3e600000 + 0x100 * i) for i in range(62))},
+                              _k(0x3e52002c, [5, 0, 1, 61, 62, 23, 12, 2]))}),
     'sh3!SubCmd::ReportDepthUnderKeel': ('?ReportDepthUnderKeel@SubCmd@@QAEMXZ', '', '', {}),
     'sh3!SubCmd::ReportRangeToCourseEnd': ('?ReportRangeToCourseEnd@SubCmd@@QAEXXZ', '', '', {}),
     'sh3!SubCmd::ReportTargetRange': ('?ReportTargetRange@SubCmd@@QAEX_N0@Z', '', '', {}),
@@ -864,6 +893,12 @@ def align_statics(pair, f):
                 # a TU's _$E2, which the original's reports also infer, translated to another TU's)
                 names = [nm for nm in sorted(pair.new.pe.names.get(y) or ()) if pair.new.by_name.get(nm) == y]
                 name = names[0] if names else 'st_%08x' % x
+                # a name the reports give x that our map has too (not an ambiguous _$ / $ one) is kept: a
+                # misaligned pair of same-shape loads (our code has stability reads the original lacks) named the
+                # original's g_subVersion and g_CampaignMode g_pGame in ReloadCareerState / StartNewPatrol
+                if any(nm != name and nm in pair.new.by_name and not nm.startswith(('_$', '$'))
+                       for nm in pair.orig.pe.names.get(x) or ()):
+                    continue
                 if not names:
                     pair.new.pe.names[y] = {name}
                     pair.new.pe._sorted = None
@@ -1542,12 +1577,16 @@ def differential(pair, fid, spec, ncases, seed):
     emucheck.RET_OF.update(saved_ret)
     emucheck.NULL_FAULT = saved_null
     # compared: the cases whose results were compared (equal or different); both faulted / both at the instruction
-    # limit agree in outcome but compare no results.  A spec with no equal case, or a guard stop, fails.
-    ok = res['different'] == 0 and res['guard'] == 0 and res['equal'] > 0 and (not reach_rng or reached > 0)
+    # limit agree in outcome but compare no results.  A spec with no equal case, a guard stop, or an input both sides
+    # stopped at a limit (its generated inputs need bounding: every input must run to its ret) fails.
+    ok = (res['different'] == 0 and res['guard'] == 0 and res['equal'] > 0 and res['timeout'] == 0
+          and (not reach_rng or reached > 0))
     text = '%d cases, %d compared: %d equal, %d different; %d both faulted, %d both timed out' % (
         len(cases), res['equal'] + res['different'], res['equal'], res['different'], res['fault'], res['timeout'])
     if res['guard']:
         text += '; guard fired in %d (a failure)' % res['guard']
+    if res['timeout']:
+        text += ' (a failure: inputs that never return)'
     if reach_rng:
         text += ', %s reached in %d' % ('/'.join(opts['reach']), reached)
     if examples:
