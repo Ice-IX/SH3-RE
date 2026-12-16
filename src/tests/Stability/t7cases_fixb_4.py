@@ -582,3 +582,47 @@ bcase('CPageGameplaySettings::Action', 'sh3exe', 0x00452190, GPS_SYM, 'void', 'F
       _gps_off, _cleanup(_gps_on, [GPS_MPA]),
       'leaving the realism settings with Escape discards the unconfirmed changes, as "Back" does',
       pops={obj(1) + 0x800 + 16 * 21: 12, obj(3) + 0x800 + 16 * 2: 4})
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::ReportUnit (FixSunkShipsReturn, AI-02)
+RU_SYM = '?ReportUnit@CMisUnitsConfig@@QAEXPAVCUnit@@K@Z'
+RU_UPD = '?UpdateContact@CContactsManager@@QAEPAUsUnitContact@@PAVCTypeID@@KPAVCEarthCoords@@PAMMMIHHH@Z'
+RU_GLOBALS = [(0x005546a0, '?g_pContactsMgr@@3PAUCContactsManager@@A')]
+RU_CS = (0x00554aa0, '?g_ContactSettings@@3VCContactSettings@@A')
+
+
+def _ru(typ, flags):
+    """ReportUnit(unit obj(1), 1234) on obj(0): g_pContactsMgr obj(5); the display ranges 50 / 60 km (the stubbed
+    DistanceToPlayer answers -8 .. 8 m: in range); the unit's type +0x4c, flags +0xc0 (bit 0: booked as sunk)."""
+    ov = {obj(1) + 0x4c: P(typ) + bytes(12) + P(1), obj(1) + 0x78: P(f32_(90.0)) + P(f32_(7.0)), obj(1) + 0xc0: P(flags)}
+    return regs(ecx=obj(0)), [obj(1), 1234] + [0] * 10, ov, {}, [
+        RU_GLOBALS[0] + (P(obj(5)),), RU_CS + (struct.pack('<2f', 50.0, 60.0),)]
+
+
+def _ru_names(pair):
+    name_globals(pair, RU_GLOBALS)
+    name_func(pair, 0x004b9c20, '?DistanceToPlayer@CMisUnitsConfig@@QAENPAVCUnit@@@Z')
+    name_func(pair, 0x004b3710, RU_UPD)
+
+
+def _ru_off(pair):
+    _ru_names(pair)
+    return [_ru(t, fl) for t in (3, 20) for fl in (0, 1, 2, 3)]
+
+
+def _ru_on(pair, f):
+    _ru_names(pair)
+    out = []
+    for fl, want, what in ((1, False, 'a unit booked as sunk (flag 1): no radio contact report'),
+                           (0, True, 'a living unit: reported (0x40), as 1.4b'),
+                           (2, True, 'another flag: reported, as 1.4b')):
+        ro, r = run2(pair, f, _ru(3, fl), ('FixSunkShipsReturn',))
+        got = any(RU_UPD in c['callee'] for c in r['calls'])
+        out.append(('%s (reported %s; 1.4b %s)' % (what, got, any(RU_UPD in c['callee'] for c in ro['calls'])),
+                    returned(r) and got == want))
+    return out
+
+
+bcase('CMisUnitsConfig::ReportUnit', 'sh3exe', 0x004c9130, RU_SYM, 'void', 'FixSunkShipsReturn', 'AI-02', _ru_off,
+      _ru_on, 'a ship booked as sunk is no longer reported as a radio contact',
+      partial='ReportUnit; ReportGroup / OnWaypointReached / the clone checks of MisUnits.cpp (the same flag) not run')
