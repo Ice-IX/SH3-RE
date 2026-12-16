@@ -1,75 +1,180 @@
 id	status	where	note
-COL-01	open		SH3Collisions/ColisionableObject.cpp:924,1075,1085,1093 (+ SH3ZonesCtrl.cpp:729 FindNearest) case 0x50: no body -> message skipped (true); no zones -> the no-zo
-COL-02	open		(extra) SH3Collisions/SH3ColManager.cpp:1121 Explode's area loop tests obj->geometry before reading its radius
-COL-03	open		SH3Collisions/Explossive.cpp:196 deferred RemoveChild(obj, true, true); m_pOwner (existing TRuntime member, only used by Explode's FindCtl) cleared as the "spen
-COL-04	open		SH3Collisions/DamageMessages.cpp:222 read mode: records with a negative start or an index >= GetZoneCount() are read into a scratch int (stream stays in step; s
-COL-05	open		SH3Collisions/DamageEffects.cpp:856 for n >= 256 with (n & 0xFF) < 128 the state buffer gets 128 states (Flood's writes up to byte 383 stay inside); m_nStates (
-COL-06	open		SH3Collisions/DamageMessages.cpp:150 read mode: a received count larger than the allocated one keeps the local m_nStates and reads the surplus states into a scr
-COL-07	open		SH3Collisions/DamageEffects.cpp:539,705 + DamageMessages.cpp:197 the start-up test (zones controller present and g_pZonesProps) is done inline before Action(0);
-COL-08	open		SH3Collisions/SH3CollisionEffects.cpp OnCollision / CheckZone and UpdateZones' linking return early without g_pZonesProps; a zone type < 0 is "no type" at every
-COL-09	open		SH3Collisions/SH3ZonesCtrl.cpp:542,545,641-651 the collector counts always but stores 64 per kind; Load's text: name %.100s, loops clamped to 64, a number is ap
-COL-10	open		SH3Collisions/SH3ZonesCtrl.cpp:145 the bad box is reported as &m_pBoxes[i]
-COL-11	open		SH3Collisions/SH3ZonesProps.cpp:430,436 FloodingTime 0 / HitPoints 0 give FLT_MAX instead of inf. kind3a 2026-11-30: the Father < -1 clamp is removed (:476): 1.
-COL-12	open		SH3Collisions/ShipDamageState.cpp:278-286 (new ~CShipDamageState, m_pRegistry) + ColisionableObject.h/.cpp (live-registry set ColTrackHitListeners / ColHitListe
-COL-15	open		SH3Collisions/ShipDamageState.cpp:266,289 HasFloodIn/HasDamageOn return false (with the existing trace text) for an unknown compartment (id -1)
-COL-16	open		SH3Collisions/ColisionableObject.cpp:829 CHitListeners::OnHit iterates a copy of the vector
+COL-01	differential	src/tests/Stability/t7cases_fixa_col.py ColisionableObject::ApplyDamage	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the damage path with a hit (zones, listeners, the network message) is not run
+COL-01	test	src/tests/Stability/t7cases_fixa_col.py ColisionableObject::ApplyDamage	trigger: no ammo returns 0
+COL-01	differential	src/tests/Stability/t7cases_fixa_col.py CZonesCtrl::FindNearest	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-01	test	src/tests/Stability/t7cases_fixa_col.py CZonesCtrl::FindNearest	trigger: no owner returns NULL
+COL-01	differential	src/tests/Stability/t7cases_fixa_col.py ColisionableObject::HandleMessage	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the message types other than 0x50 (ammo damage) are not run
+COL-01	test	src/tests/Stability/t7cases_fixa_col.py ColisionableObject::HandleMessage	trigger: no zones / no body / no shooter
+COL-02	differential	src/tests/Stability/t7cases_fixa_col.py SH3ColManager::Explode	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the objects inside the radius (IntersectSphereWithBB, ApplyDamage per object) are not run
+COL-02	test	src/tests/Stability/t7cases_fixa_col.py SH3ColManager::Explode	trigger: an object without geometry is skipped
+COL-03	differential	src/tests/Stability/t7cases_fixa_col.py CExplossive::Explode	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-03	test	src/tests/Stability/t7cases_fixa_col.py CExplossive::Explode	trigger: no push without a parent, no RemoveObject without a grid, deferred removal
+COL-04	differential	src/tests/Stability/t7cases_fixa_col.py CSaveDamageMessage::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-04	test	src/tests/Stability/t7cases_fixa_col.py CSaveDamageMessage::Serialize	trigger: a start < 0 or a record past the zones is read into scratch; no Action(0) without zones
+COL-05	differential	src/tests/Stability/t7cases_fixa_col.py DamageEffects::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the first run only (zone count, the states buffer); Flood (internal) is a stub
+COL-05	test	src/tests/Stability/t7cases_fixa_col.py DamageEffects::Action	trigger: 256 zones get a 128-state buffer
+COL-06	differential	src/tests/Stability/t7cases_fixa_col.py CDamageMessage::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-06	test	src/tests/Stability/t7cases_fixa_col.py CDamageMessage::Serialize	trigger: a larger remote state count keeps the local count
+COL-07	differential	src/tests/Stability/t7cases_fixa_col.py CSaveDamageMessage::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-07	test	src/tests/Stability/t7cases_fixa_col.py CSaveDamageMessage::Serialize	trigger: a start < 0 or a record past the zones is read into scratch; no Action(0) without zones
+COL-07	differential	src/tests/Stability/t7cases_fixa_col.py CDamageMessage::OnReceive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-07	test	src/tests/Stability/t7cases_fixa_col.py CDamageMessage::OnReceive	trigger: no Action(0) when the start-up would fail
+COL-07	differential	src/tests/Stability/t7cases_fixa_col.py DamageEffects::HandleMessage	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-07	test	src/tests/Stability/t7cases_fixa_col.py DamageEffects::HandleMessage	trigger: no Action(0) when the start-up would fail
+COL-08	differential	src/tests/Stability/t7cases_fixa_col.py CZoneState::GetType	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-08	test	src/tests/Stability/t7cases_fixa_col.py CZoneState::GetType	trigger: type -1 gives the no-type record
+COL-08	differential	src/tests/Stability/t7cases_fixa_col.py CZoneState::GetFlood	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-08	test	src/tests/Stability/t7cases_fixa_col.py CZoneState::GetFlood	trigger: type -1 uses the no-type record
+COL-08	differential	src/tests/Stability/t7cases_fixa_col.py SH3CollisionEffects::OnCollision	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the collision path past the energy test (two colliding ships) is not run
+COL-08	test	src/tests/Stability/t7cases_fixa_col.py SH3CollisionEffects::OnCollision	trigger: no g_pZonesProps returns false
+COL-08	differential	src/tests/Stability/t7cases_fixa_col.py CZonesProps::CZonesProps	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-08	test	src/tests/Stability/t7cases_fixa_col.py CZonesProps::CZonesProps	trigger: a negative Default is 0
+COL-09	differential	src/tests/Stability/t7cases_fixa_col.py CZoneCollector::Report	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-09	test	src/tests/Stability/t7cases_fixa_col.py CZoneCollector::Report	trigger: past 64 zones of a kind the count still grows and nothing is stored past the array
+COL-10	differential	src/tests/Stability/t7cases_fixa_col.py CZonesMesh::Validate	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-10	test	src/tests/Stability/t7cases_fixa_col.py CZonesMesh::Validate	trigger: the bad box is reported
+COL-11	differential	src/tests/Stability/t7cases_fixa_col.py CZonesPropsData::CZonesPropsData	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-11	test	src/tests/Stability/t7cases_fixa_col.py CZonesPropsData::CZonesPropsData	trigger: FloodingTime 0 / HitPoints 0 give FLT_MAX
+COL-12	differential	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-12	test	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::Action	trigger: the registry is kept and the destructor unregisters while it lives
+COL-15	differential	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::HasFloodIn	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs: the early returns (no zones props / name / zones controller); a known name (FindCompartment of the std::map cache) is not compared
+COL-15	test	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::HasFloodIn	trigger: an unknown compartment name gives false without the compartment -1 lookup
+COL-15	differential	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::HasDamageOn	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs: the early returns (no zones props / name / zones controller); a known name (FindCompartment of the std::map cache) is not compared
+COL-15	test	src/tests/Stability/t7cases_fixa_col.py CShipDamageState::HasDamageOn	trigger: an unknown compartment name gives false without the compartment -1 lookup
+COL-16	test	src/tests/Stability/t7cases_fixa_col.py CHitListeners::OnHit	T7: off = 1.4b; trigger with the fixes on: a listener that unregisters in its OnHit does not hide the next one (ours walks a copy: 3 calls, 1.4b 2). No Enabled=1 equality check: the copy (EngAlloc / EngFree) is made on every call by design
 COL-17	reason		FIX_STATUS: "not a bug": no fix in the code to test
-COL-18	open		SH3Collisions/StaticObject.cpp:316,350 the overflow test (same log line, goto done) runs before each cell's writes; a cell size <= 0 leaves the grid empty (all
-COL-19	open		SH3Collisions/Explossive.cpp:148,195 push skipped without a parent; RemoveObject only when the static object's grid exists
-COL-20	open		partly fixed; SH3Collisions/RestrictMovement.cpp:121,124,165,173,181. kind3a 2026-11-30: the stepping loop is skipped only for !(step > 0) and stops when the stored float s +
-COL-21	open		SH3Collisions/SinkingEffects.cpp:160 no debris spawn when the walk ran off the list (d == NULL)
-COL-22	open		SH3Collisions/SH3ColManager.cpp:1038 the terrain branch clears s_RayHit.m_pHit
-COL-25	open		EnvSim/VisualDamage.cpp:123,146,182 OnHit returns false before the first Action (no decal) or without target geometry. kind3a 2026-11-30: the mesh arrays are te
-COL-26	open		partly fixed; EnvSim/VisualDamage.cpp:186 no new decal once the decal object has 256 materials or its vertices + texcoord offset would pass 65536 (limits and the three Random
-COL-27	open		EnvSim/SEnvMgr.cpp:2549-2550,2657-2679 client branch: m_pRain/m_pClouds tested (also the time-scale lines), received cloud indices clamped 0..2, fog indices 0..
-COL-28	open		EnvSim/SEnvMgr.cpp:1994-2081 the three message constructors set m_pMgr = 0 (with the fixes on), OnReceive returns true at once without a manager; GetMultiplayer
-COL-30	open		EnvSim/Rain.cpp:195,239,259 Action's drop loop runs i < m_nDrops && i < RAIN_MAXDROPS, BeforeRender draws at most RAIN_MAXDROPS. kind3a 2026-11-30: m_nDrops its
+COL-18	differential	src/tests/Stability/t7cases_fixa_col.py CCellGrid::CCellGrid	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-18	test	src/tests/Stability/t7cases_fixa_col.py CCellGrid::CCellGrid	trigger: a cell size <= 0 gives an empty grid; the entry overflow is caught before the writes
+COL-19	differential	src/tests/Stability/t7cases_fixa_col.py CExplossive::Explode	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-19	test	src/tests/Stability/t7cases_fixa_col.py CExplossive::Explode	trigger: no push without a parent, no RemoveObject without a grid, deferred removal
+COL-20	differential	src/tests/Stability/t7cases_fixa_col.py RestrictMovement::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the no-progress break (a step below half an ulp of s) needs some 2^24 steps; not run
+COL-20	test	src/tests/Stability/t7cases_fixa_col.py RestrictMovement::Action	trigger: no geometry / a step <= 0
+COL-20	differential	src/tests/Stability/t7cases_fixa_col.py RestrictMovement::Push	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-20	test	src/tests/Stability/t7cases_fixa_col.py RestrictMovement::Push	trigger: no geometry / no parent
+COL-21	differential	src/tests/Stability/t7cases_fixa_col.py CSinkingEffects::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-21	test	src/tests/Stability/t7cases_fixa_col.py CSinkingEffects::Action	trigger: a walk that runs off the debris list spawns nothing
+COL-22	differential	src/tests/Stability/t7cases_fixa_col.py SH3ColManager::RayCollide	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-22	test	src/tests/Stability/t7cases_fixa_col.py SH3ColManager::RayCollide	trigger: a terrain hit names no object
+COL-25	differential	src/tests/Stability/t7cases_fixa_col.py VisualDamage::OnHit	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); a decal actually built (the mesh walk, the decal geometry grown) is not run
+COL-25	test	src/tests/Stability/t7cases_fixa_col.py VisualDamage::OnHit	trigger: no decal object / no planes / 256 materials
+COL-26	differential	src/tests/Stability/t7cases_fixa_col.py VisualDamage::OnHit	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); a decal actually built (the mesh walk, the decal geometry grown) is not run
+COL-26	test	src/tests/Stability/t7cases_fixa_col.py VisualDamage::OnHit	trigger: no decal object / no planes / 256 materials
+COL-27	differential	src/tests/Stability/t7cases_fixa_col.py SEnvMgr::Animate	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the master branch (no COL-27 site) is run only as far as the client takes it
+COL-27	test	src/tests/Stability/t7cases_fixa_col.py SEnvMgr::Animate	trigger: no Rain / Clouds, indices out of range
+COL-28	differential	src/tests/Stability/t7cases_fixa_col.py CNSEnvMgrTimeMsg::OnReceive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-28	test	src/tests/Stability/t7cases_fixa_col.py CNSEnvMgrTimeMsg::OnReceive	trigger: no manager / no session
+COL-28	differential	src/tests/Stability/t7cases_fixa_col.py CNSEnvMgrDateTimeMsg::OnReceive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-28	test	src/tests/Stability/t7cases_fixa_col.py CNSEnvMgrDateTimeMsg::OnReceive	trigger: no manager / no session
+COL-30	differential	src/tests/Stability/t7cases_fixa_col.py Rain::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-30	test	src/tests/Stability/t7cases_fixa_col.py Rain::Action	trigger: at most 2000 drops (NULL_FAULT off: sCamera::camlist, an import, reads as NULL here)
+COL-30	differential	src/tests/Stability/t7cases_fixa_col.py Rain::BeforeRender	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-30	test	src/tests/Stability/t7cases_fixa_col.py Rain::BeforeRender	trigger: at most 2000 drops drawn
 COL-50	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
-COL-51	open		SH3Controllers/BirdCtrl.cpp:70,354 the origin shift skips NULL birds; the constructor zeroes m_pBirdObj[]
-COL-52	open		SH3Controllers/BirdCtrl.cpp:366 the copy ctor sets m_bInit = false, zeroes the bird/sound/unit pointers and the mode fields, and sets m_Tr's rotation as the mai
-COL-53	open		SH3Controllers/BirdCtrl.cpp:168,266,292,401 Action returns (flock inactive) without g_pBirdRoot or a player unit; FindBirdGroup returns not-found without the gr
+COL-51	differential	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Message (the copy constructor / SyncPositions zeroing of m_pBirdObj is COL-52)
+COL-51	test	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::Message	trigger: MSG_ORIGIN_SHIFT with NULL birds shifts m_Home / m_Goal only
+COL-52	differential	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation; m_Tr's rotation (Transform3D::SetRotation, a Kernel import) is a stub: not compared; m_Tr's flag +0x580 is not compared (1.4b calls Kernel's Transform3D(bool), a stub here; ours has the inline header constructor, which writes the flag)
+COL-52	test	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::Clone	trigger: m_bInit false, the bird / sound / unit pointers and the mode fields 0 (1.4b copies m_bInit and leaves the bird pointers of the allocation)
+COL-53	differential	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::FindBirdUnit	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); BirdCtrl::Action / FindBirdGroup (the same NULL tests of g_pBirdRoot / the player) are not run
+COL-53	test	src/tests/Stability/t7cases_fixa_col.py BirdCtrl::FindBirdUnit	trigger: no player unit or sim controller gives false
 COL-54	differential	src/tests/Stability/t7cases.py AnimationControl::FindAnim	Enabled=0 = the emulated 1.4b
 COL-54	test	src/tests/Stability/t7cases.py AnimationControl::FindAnim	trigger: an unknown name gives NULL and *playing false, no NULL read
-COL-55	open		anim/Anim.cpp:122,123 type 5/6 records on a node without geometry are skipped (continue), as unknown types
-COL-56	open		EffectManagers/InteriorEffectsManager.cpp:148,151 s_pPlaying is assigned only after the parent test
-COL-58	open		EffectManagers/InteriorEffectsManager.cpp:109,116 category < 1 rejected (same warning); NULL objects skipped; at most MAX_INTERIOR_EFFECTS collected
-COL-59	open		Particles/FastParticleGenerator.cpp:535 a description with MaxParticles <= 0 emits nothing (no expiry/spawn on index -1)
-COL-61	open		SH3Controllers/SensorData.cpp:442 the copy ctor copies m_nSensorType (note: if stock interiors clone stations, the keep/remove decision becomes deterministic in
-COL-62	open		SH3Controllers/SensorData.cpp:22,268,357 SweepPeriod <= 0 (or NaN) gives step 0 in Rotate and no RotateToTarget sweep; WrapAngle folds /r/ > 720 (and inf/NaN ->
-COL-63	open		SH3Controllers/RadarView.cpp:201 copy ctor: m_nRangeSteps copied, m_nProfile/m_pProfile zeroed
-COL-64	open		SH3Controllers/RadarView.cpp:220 + RadarView.h:60,74 Update returns (contacts cleared) without ranges/profile; NextRange does nothing without ranges; InRange re
+COL-55	differential	src/tests/Stability/t7cases_fixa_col.py AnimationControl::Play	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-55	test	src/tests/Stability/t7cases_fixa_col.py AnimationControl::Play	trigger: type 5 / 6 records on a node without geometry
+COL-56	differential	src/tests/Stability/t7cases_fixa_col.py InteriorEffectsManager::PlayEffect	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-56	test	src/tests/Stability/t7cases_fixa_col.py InteriorEffectsManager::PlayEffect	trigger: a parentless effect is refused without becoming the playing root
+COL-58	differential	src/tests/Stability/t7cases_fixa_col.py InteriorEffectsManager::PlayRandomEffects	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-58	test	src/tests/Stability/t7cases_fixa_col.py InteriorEffectsManager::PlayRandomEffects	trigger: category 0 is refused; NULL objects are skipped
+COL-59	differential	src/tests/Stability/t7cases_fixa_col.py FastParticleGenerator::Update	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); ~FastParticleGenerator (the other COL-59 site) is not run
+COL-59	test	src/tests/Stability/t7cases_fixa_col.py FastParticleGenerator::Update	trigger: MaxParticles 0 writes no vertex in front of the arrays
+COL-61	differential	src/tests/Stability/t7cases_fixa_col.py TRuntime<CSensorStation>::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+COL-61	test	src/tests/Stability/t7cases_fixa_col.py TRuntime<CSensorStation>::Clone	trigger: the clone's SensorType is the source's (1.4b leaves the allocation's garbage)
+COL-62	differential	src/tests/Stability/t7cases_fixa.py WrapAngle	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); WrapAngle only (the SweepPeriod <= 0 step in Rotate / RotateToTarget not run)
+COL-62	test	src/tests/Stability/t7cases_fixa.py WrapAngle	trigger: +-inf give 0, huge angles end inside [0, 360] (1.4b loops for ever)
+COL-63	differential	src/tests/Stability/t7cases_fixa_col.py TRuntime<CRadarView>::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+COL-63	test	src/tests/Stability/t7cases_fixa_col.py TRuntime<CRadarView>::Clone	trigger: m_nRangeSteps copied, m_nProfile / m_pProfile 0 (1.4b leaves the allocation's garbage, the profile pointer then freed twice)
+COL-64	differential	src/tests/Stability/t7cases_fixa_col.py CRadarView::Update	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Update (NextRange / InRange, header inlines without an original address of their own, not run)
+COL-64	test	src/tests/Stability/t7cases_fixa_col.py CRadarView::Update	trigger: no ranges, a range index outside them or no profile clear the contacts and return
 COL-65	differential	src/tests/Stability/t7cases.py CRadarView::AddContact	Enabled=0 = the emulated 1.4b
 COL-65	test	src/tests/Stability/t7cases.py CRadarView::AddContact	trigger: a contact added to a full list keeps the count at 10
-COL-66	open		Particles/ParticleGenerator.cpp:497,503 the report sprintfs use %.150s / %.16s; the object loop reports its own description (m_pObjectParticles[i]) (each statem
-COL-68	open		Particles/FastParticleGenerator.cpp:630,738,741,872 + ParticleGenerator.cpp:419,488,491 a NULL m_pOwner counts as "not hidden"; a parentless generator ends thro
-COL-69	open		Particles/ParticleGenerator.cpp:321,324 x clamped to [0, 2^22] before FtoB (count >= 5 then, or MaxParticles); a failed pool allocation gets a one-element pool
-COL-70	open		fixed (2026-11-28 COL-70b: CArrayProp also stops at an element size past the array, GWX/OneAlex particles.dat Oil_spot; COL-70c: the list count keeps that last element, as the original); property/property.cpp:157,269,274,307 CProperty::Load tests n > size - 4 (no wrap); CArrayProp passes min(record size, bytes left); CAllocListProp's count stops
-COL-71	open		property/property.cpp:394 CStrProp::LoadValue: an empty value stores "" (if m_nSize) and returns
-COL-72	open		partly fixed; property/property.cpp:666 an unterminated name in the copied reference block is cut at the block's last byte. Not done: the leak of never-resolved binds (CInsta
-COL-73	open		SH3Controllers/MeshAnimation.cpp:13,58 Action returns before the private copy when the source lacks faces/vertices/normals; ComputeNormals returns without norma
-COL-74	open		SH3Controllers/Caustics.cpp:44,45,47 the class ctor keeps m_pData NULL (caustics off) for a file < 18 bytes, a failed read, no image, or an image that is not 8-
-COL-75	open		(A part) SH3Controllers/Flag.cpp:119,120 the root flag geometry is registered whenever g_pFlagGeom is NULL (outside the draw-list block); the shared step needs
-COL-76	open		SH3Controllers/FadeObject.cpp:46 a parentless object is deleted through the deferred flags (_unk_0xae /= 0x18), not inside its own RCL loop
-COL-77	open		(A part) SH3Controllers/WaterInteraction.cpp:38,57,60 return without a parent; no clone work when Clone() returns NULL; without a kind-9 ancestor the clone goes
-COL-78	open		(A part) SH3Controllers/WaterReflection.cpp:69,71 the frustum walk stops at NULL and "no sector" counts as visible. The stage-2 texture part is B (not touched)
-COL-79	open		(SH3Controllers part) AimCannon.cpp:41 (no parent / barrel controller), GenControl.cpp:91 (GenHeightControl: no parent->parent), CityLights.cpp:42,46 (no owner
-COL-80	open		EffectManagers/InteriorSMProxy.cpp:88 CompName: bounded copy (StabCopy, 63 chars), NULL args -> "" (never reached: every caller tests args first)
-COL-81	open		SH3Controllers/Label.cpp:86 the new LabelEntry is named after m_szLabel (EngAlloc'd copy, freed by ~sRuntimeInstance), so the cache is found (the only caller pa
-COL-82	open		SH3Controllers/Focusable3DObj.cpp:83 a character mismatch is allowed only between ' ' and '_'
+COL-66	differential	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::~ParticleGenerator	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-66	test	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::~ParticleGenerator	trigger: the report's format and description (sprintf's arguments)
+COL-68	differential	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); FastParticleGenerator::Action / BeforeRender (the same guards) are not run
+COL-68	test	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::Action	trigger: no owner is "not hidden"; a parentless generator ends through the deferred flags
+COL-69	differential	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::CreateParticles	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-69	test	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::CreateParticles	trigger: a failed pool allocation gives a one-element pool and stops the generator
+COL-70	differential	src/tests/Stability/t7cases_fixa_col.py CProperty::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-70	test	src/tests/Stability/t7cases_fixa_col.py CProperty::Load	trigger: a wrapping record size
+COL-70	differential	src/tests/Stability/t7cases_fixa_col.py CArrayProp::LoadValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-70	test	src/tests/Stability/t7cases_fixa_col.py CArrayProp::LoadValue	trigger: an element size past the block
+COL-70	differential	src/tests/Stability/t7cases_fixa_col.py CAllocListProp::LoadValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-70	test	src/tests/Stability/t7cases_fixa_col.py CAllocListProp::LoadValue	trigger: a wrapping record size (COL-70c: a size past the end is counted, as in 1.4b)
+COL-71	differential	src/tests/Stability/t7cases_fixa.py CStrProp::LoadValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-71	test	src/tests/Stability/t7cases_fixa.py CStrProp::LoadValue	trigger: an empty value stores ""
+COL-72	differential	src/tests/Stability/t7cases_fixa_col.py CPropertyProp::LoadValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-72	test	src/tests/Stability/t7cases_fixa_col.py CPropertyProp::LoadValue	trigger: an unterminated name
+COL-73	differential	src/tests/Stability/t7cases_fixa_col.py MeshAnimation::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Action's guard (ComputeNormals' normals / faces / faceIndices test not run)
+COL-73	test	src/tests/Stability/t7cases_fixa_col.py MeshAnimation::Action	trigger: a clone whose source lacks faces / vertices / normals returns
+COL-74	differential	src/tests/Stability/t7cases_fixa_col.py CausticsClass::CausticsClass	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-74	test	src/tests/Stability/t7cases_fixa_col.py CausticsClass::CausticsClass	trigger: short / unread / not decodable / wrong format / too small / no pixels
+COL-75	differential	src/tests/Stability/t7cases_fixa_col.py Flag::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-75	test	src/tests/Stability/t7cases_fixa_col.py Flag::Action	trigger: g_pFlagGeom NULL
+COL-76	differential	src/tests/Stability/t7cases_fixa_col.py FadeObject::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-76	test	src/tests/Stability/t7cases_fixa_col.py FadeObject::Action	trigger: Time 0 ends the fade at once (COL-90); a parentless object gets the deferred delete flags instead of DeleteMe (COL-76)
+COL-77	differential	src/tests/Stability/t7cases_fixa_col.py WaterInteraction::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-77	test	src/tests/Stability/t7cases_fixa_col.py WaterInteraction::Action	trigger: a parentless object returns; a NULL clone is skipped; without a kind-9 ancestor the clone is parented to the object's parent
+COL-78	differential	src/tests/Stability/t7cases_fixa_col.py WaterReflection::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-78	test	src/tests/Stability/t7cases_fixa_col.py WaterReflection::Action	trigger: no kind-9 ancestor
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py ClipPlane::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py ClipPlane::Action	trigger: ClipPlane on an object without geometry (or none) returns
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py InteriorLight::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py InteriorLight::Action	trigger: InteriorLight without an environment returns
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py CityLights::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal input: a material whose flag +0xA6 is clear (the light path is not compared: 1.4b calls Kernel's sAutoPointer::Get, ours inlines it, so the call lists differ on every input reaching it)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py CityLights::Action	trigger: equal night / day intensities give the scale FLT_MAX; no owner / child returns
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py HullIntegrity::Execute	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py HullIntegrity::Execute	trigger: no hull gives false
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py PlayLightEffect::Execute	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py PlayLightEffect::Execute	trigger: PlayLightEffect without arguments plays a random set
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py EffectChoices::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py EffectChoices::Action	trigger: a parentless object gets the deferred delete flags and no alternative clone
+COL-79	differential	src/tests/Stability/t7cases_fixa_col.py WatchMan::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-79	test	src/tests/Stability/t7cases_fixa_col.py WatchMan::Action	trigger: with FixLookoutSweepSpeed the members set in radians are not converted again; a parent chain without a kind-9 ancestor ends the walk
+COL-80	differential	src/tests/Stability/t7cases_fixa_col.py HasFloodIn::Execute	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-80	test	src/tests/Stability/t7cases_fixa_col.py HasFloodIn::Execute	trigger: a long compartment name is cut at the 64-byte static
+COL-81	differential	src/tests/Stability/t7cases_fixa_col.py Label::FindLabel	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+COL-81	test	src/tests/Stability/t7cases_fixa_col.py Label::FindLabel	trigger: the new entry is named after m_szLabel, so the next FindByName finds it (1.4b leaves it unnamed: every Action reads the section again and adds an entry)
+COL-82	differential	src/tests/Stability/t7cases_fixa.py CmdMatch	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-82	test	src/tests/Stability/t7cases_fixa.py CmdMatch	trigger: different letters do not match; blank / underscore do; finding FA-2: a behaviour change, not a crash fix (1.4b matches any two names of equal length)
 COL-84	differential	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	Enabled=0 = the emulated 1.4b
 COL-84	test	src/tests/Stability/t7cases.py AnimationControl::SetSpeed	trigger: animName NULL sets the speed of every running animation (the controller has a name)
 COL-86	reason		FIX_STATUS: "moved to category B": no fix in the code to test
-COL-87	open		SH3Controllers/GenControl.h (m_bRangeSet/m_fRange/m_pSavedGen[6], ResetStab in both ctors), GenControl.cpp GenSpeedControl::Action (StabOn branch): Max keeps it
-COL-88	open		(FollowParent, UnitMark parts) SH3Controllers/FollowParent.h/.cpp (m_fRad[3]: radians go there, Default keeps degrees; STAB_SEL picks m_fDefault+3 with the fixe
-COL-90	open		partly fixed; SH3Controllers/FadeObject.cpp:40,60 the fade ends when the left time is not > 0 (Time <= 0, or exactly 0); no 0/0 factor. Not done: the +0xB1 bit-0 save/restore
-COL-92	open		SH3Controllers/ShellCounter.cpp:57 a shell that did not increment the counter clears m_nUnitId (an existing member read only by the destructor's decrement test)
-COL-94	open		BezierWaypoint/BezierWaypoint.cpp:147,177 SetLink/ClearLink clear m_pNext and m_bComputed (the next UpdateBezier resolves the new link). The sAutoPointer option
+COL-87	test	src/tests/Stability/t7cases_fixa_col.py GenSpeedControl::Action	T7: off = 1.4b (first and later runs, 1 to 3 generators); trigger with the fixes on: the first run keeps Max and puts the range in m_fRange, the generator recorded; a later run leaves a generator not recorded at the start, and gives the recorded ones the scales 1.4b gives them. No Enabled=1 equality check: the first run's Max is kept by design
+COL-88	differential	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::CreateParticles	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-88	test	src/tests/Stability/t7cases_fixa_col.py ParticleGenerator::CreateParticles	trigger: a failed pool allocation gives a one-element pool and stops the generator
+COL-88	test	src/tests/Stability/t7cases_fixa_col.py FollowParent::Action, CUnitMark::Action, ParticleGenerator::CreateParticles	T7: off = 1.4b for each; trigger with the fixes on: FollowParent's first run keeps Default in degrees (radians in m_fRad, the same SetRotation as 1.4b) and a later run takes the fixed angle from m_fRad; CUnitMark's first run keeps XDim / YDim / Depth (world sizes in the new members); a ParticleGenerator clone's first CreateParticles does not convert InitialRot again. No Enabled=1 equality check for FollowParent / CUnitMark: the properties are kept by design
+COL-90	differential	src/tests/Stability/t7cases_fixa_col.py FadeObject::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-90	test	src/tests/Stability/t7cases_fixa_col.py FadeObject::Action	trigger: Time 0 ends the fade at once (COL-90); a parentless object gets the deferred delete flags instead of DeleteMe (COL-76)
+COL-90	differential	src/tests/Stability/t7cases_fixa_col.py FadeObject::BeforeRender	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-90	test	src/tests/Stability/t7cases_fixa_col.py FadeObject::BeforeRender	trigger: Time 0 gives the factor 0, not 0/0
+COL-92	differential	src/tests/Stability/t7cases_fixa_col.py ShellCounter::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-92	test	src/tests/Stability/t7cases_fixa_col.py ShellCounter::Action	trigger: an uncounted shell leaves m_nUnitId 0; normal inputs: the paths that return before the count; a shell of a non-player unit takes the fix by design (m_nUnitId 0 instead of the unit id)
+COL-94	test	src/tests/Stability/t7cases_fixa_col.py BezierWP::ClearLink	T7: off = 1.4b (a found / missing linked waypoint); trigger with the fixes on: m_pNext 0 and m_bComputed false after ClearLink (1.4b keeps the cached next waypoint). No Enabled=1 equality check: the fix changes every relink by design. SetLink (the same two stores) is not run
 COL-95	reason		FIX_STATUS: "moved to category B": no fix in the code to test
-COL-96	open		(A part) anim/ExtAnim.cpp:268,313 NULL AnimList entries / names (P7); the ExtAnimLink links now hold an sAutoPointer to their controller and skip dead ones (B5)
-COL-97	open		anim/Anim.cpp:35,85 Load: a block < 5 bytes or without a terminated name gets an empty name (inline scan, no memchr import); Play's record walk ends at a record
-COL-98	open		Particles/FastParticleGenerator.cpp:860 c[44][4] zeroed before it is filled
-COL-99	open		SH3Controllers/Dial.cpp:55,112,132 Setup returns false (dial inactive) for a Type outside 0..63 (the table is CGuiDials::m_values[64], Menu/Gui/GuiDials.h:15);
-COL-100	open		BezierWaypoint/BezierWaypoint.cpp:113,126,127,132,276,278,295 zero offset: no Normalize (zero tangent); no parent: identity rotation; Load returns 0 for a block
+COL-96	differential	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-96	test	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Message	trigger: NULL names
+COL-96	differential	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Play	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-96	test	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Play	trigger: a deleted controller
+COL-96	differential	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Update	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-96	test	src/tests/Stability/t7cases_fixa_col.py MngExtAnim::Update	trigger: a deleted controller
+COL-97	differential	src/tests/Stability/t7cases_fixa_col.py AnimationObjectClass::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); AnimationControl::Play's record walk (the other COL-97 site) is not run
+COL-97	test	src/tests/Stability/t7cases_fixa_col.py AnimationObjectClass::Load	trigger: a block without a terminated name gets an empty name
+COL-98	differential	src/tests/Stability/t7cases_fixa_col.py FastParticleGenerator::BeforeRender	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-98	test	src/tests/Stability/t7cases_fixa_col.py FastParticleGenerator::BeforeRender	trigger: the uploaded constants (a LoadVParameters intrinsic copies them)
+COL-99	differential	src/tests/Stability/t7cases_fixa.py CDial::GetValue	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); GetValue / SetAngle (Dial::Setup's Type 0..63 test not run)
+COL-99	test	src/tests/Stability/t7cases_fixa.py CDial::GetValue	trigger: an empty value range gives the dial minimum
+COL-99	differential	src/tests/Stability/t7cases_fixa.py CDial::SetAngle	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+COL-99	test	src/tests/Stability/t7cases_fixa.py CDial::SetAngle	trigger: an empty angle range gives the value minimum
+COL-100	differential	src/tests/Stability/t7cases_fixa.py BezierWP::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Load's block size part (the no-parent identity rotation of UpdateBezier and GetEventCoef / GetEventName's index test not run)
+COL-100	test	src/tests/Stability/t7cases_fixa.py BezierWP::Load	trigger: a block too short for the fixed record gives 0
 GA-05	open		(part 1) PageTorpedo.cpp FormatReloadTime / SetSlotText: row texts cut to the 50-byte row (formatted in a local first). (part 2, premod-kind4, 2026-11-30) rows
 GA-06	open		PageTorpedo.cpp Action skips the room update while m_848 is NULL; (premod-kind4, 2026-11-30) the m_8c4 == 12 part: no g_subAmmoCfg entry matches (1.4b 0x40dee6
 GA-07	open		PageTorpedo.cpp:2028 CTorpedoNet::Serialize: slot types outside -1..13 -> -1 (empty, as the academy reset), the eight counts clamped to the page tables (m_c4 12
@@ -101,94 +206,218 @@ GB-15	open		PageSettingsMenu.cpp:24,26,28,41,46,51,54,79,90; PageSettings.cpp:49
 GB-16	open		PageNetLobby.cpp:212 join looks the selected session up by key among the state's live sessions
 GB-17	open		PageUZO.cpp:43,62 g_pSubWeapon tested in ResetAlpha; Action re-reads the selection's wetness pointer every frame BEFORE the read (:62, corrected 2026-11-30: no
 GB-18	open		PageHelp.cpp:202 LoadHelp ends with ShowSection(0) so the text item never keeps a freed section (ResetAlpha shows section 0 anyway)
-GC-03	open		SH3Controllers/RayTracedHalo.cpp:35 + RayTracedHalo.h:24 the ctor zeroes m_pLight/m_n50; the copy ctor zeroes m_pLight/m_n48/m_b4C/m_n50 and copies m_pSea. HEAD
-GC-05	open		EnvSim/GeneratorControl.cpp:231 FastGenSpeedControl counts i for a stopped fast generator too (identical when all share the same stopped state); include: commen
-GC-07	open		EnvSim/SEnvMgr.cpp:1410,1480,1571,1572,1615-1635 UpdateSun returns false for a geometry-less "Sun"; UpdateMoonPhase needs a geometry with >= 4 texcoords; Update
-GC-08	open		EnvSim/SEnvMgr.cpp:1382 UpdateTime's catch-up loop: the sum is stored as a float (as 1.4b stores and reloads it); when it does not grow (UpdateTime <= 0, or pos
-GC-09	open		EnvSim/SEnvMgr.cpp:1177,1181,1193,1195 FindSkyTextures/FindSkyEntries: hi clamped to 12 (lo <= hi follows), t = 0 for a zero denominator
-GC-10	open		EnvSim/Sky.cpp:143 BeforeRender returns false (sky not drawn by that camera) for a missing texture or one narrower than 128 px / zero height
+GC-03	differential	src/tests/Stability/t7cases_fixa_gcd.py RayTracedHalo::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+GC-03	test	src/tests/Stability/t7cases_fixa_gcd.py RayTracedHalo::Clone	trigger: the copy constructor zeroes m_pLight / m_n48 / m_b4C / m_n50 and copies m_bHalo, m_pSea
+GC-03	differential	src/tests/Stability/t7cases_fixa_gcd.py RayTracedHaloClass::CreateInstance	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+GC-03	test	src/tests/Stability/t7cases_fixa_gcd.py RayTracedHaloClass::CreateInstance	trigger: the constructor zeroes m_pLight and m_n50 (BeforeRender tests m_pLight before the first Action)
+GC-05	differential	src/tests/Stability/t7cases_fixa_gcd.py FastGenSpeedControl::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-05	test	src/tests/Stability/t7cases_fixa_gcd.py FastGenSpeedControl::Action	trigger: a stopped fast generator keeps its saved slot: the generators after it take their own saved parameters (1.4b: the next slot, and slot 1's LocalWind2)
+GC-07	differential	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateSun	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-07	test	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateSun	trigger: a "Sun" object without geometry: UpdateSun returns false (1.4b: a NULL read)
+GC-07	differential	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateMoonPhase	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-07	test	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateMoonPhase	trigger: a moon object without geometry, without texture coordinates or with fewer than 4: UpdateMoonPhase returns (1.4b: NULL reads, writes past the UVs)
+GC-07	differential	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateWaves	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-07	test	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateWaves	trigger: without a Clouds child UpdateWaves uses 1.0 for the clouds' Fresnel / reflection intensity (1.4b: a NULL read)
+GC-07	differential	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::FillWeatherMsg	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-07	test	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::FillWeatherMsg	trigger: without a Rain / Clouds child FillWeatherMsg skips their fields (1.4b: NULL reads)
+GC-08	differential	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateTime	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-08	test	src/tests/Stability/t7cases_fixa_gcd.py SEnvMgr::UpdateTime	trigger: UpdateTime 0, negative or below half an ulp of the time ends the catch-up loop with m_fLastUpdate = m_fTime + 1 (1.4b loops for ever)
+GC-09	differential	src/tests/Stability/t7cases_fixa.py FindSkyTextures	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-09	test	src/tests/Stability/t7cases_fixa.py FindSkyTextures	trigger: a sun below every entry keeps hi at 12; equal angles give t = 0
+GC-09	differential	src/tests/Stability/t7cases_fixa.py FindSkyEntries	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GC-09	test	src/tests/Stability/t7cases_fixa.py FindSkyEntries	trigger: a sun below every entry keeps hi at 12; equal angles give t = 0
+GC-10	differential	src/tests/Stability/t7cases_fixa_gcd.py Sky::BeforeRender	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the drawing path (an initialised sky) is compared in the trigger step (return value, the material's textures), not by the off step: 1.4b calls the Kernel import Transform3D::Transform3D(true), ours its inline body (the import Init): a different call list, both stubs here
+GC-10	test	src/tests/Stability/t7cases_fixa_gcd.py Sky::BeforeRender	trigger: a missing atlas, one narrower than 128 px or 0 px high: BeforeRender returns false (the sky not drawn by that camera; 1.4b: a NULL read / an integer divide by zero)
 GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetColor	Enabled=0 = the emulated 1.4b
 GC-11	differential	src/tests/Stability/t7cases.py EnvColors::GetFloat	Enabled=0 = the emulated 1.4b
 GC-11	test	src/tests/Stability/t7cases.py EnvColors::GetColor	trigger: GetFloat / GetColor without weather types return 0
 GC-11	test	src/tests/Stability/t7cases.py EnvColors::GetFloat	trigger: GetFloat / GetColor without weather types return 0
-GC-12	open		EnvSim copy constructors moved out of line (headers now only declare them) and, with the fixes on, copy the properties and reset the runtime members; the origin
-GC-13	open		SH3Controllers/ShiftTexture.h:22 the copy ctor copies m_nTexUnit. HEADER EDIT (ShiftTexture.h is included only by ShiftTexture.cpp, which includes Stability.h f
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py Sun::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py Sun::Clone	trigger: Sun's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py Moon::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py Moon::Clone	trigger: Moon's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py DisableTransparentSorting::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py DisableTransparentSorting::Clone	trigger: DisableTransparentSorting's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py Sky::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py Sky::Clone	trigger: Sky's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py ShipWakeRender::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py ShipWakeRender::Clone	trigger: ShipWakeRender's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py Rain::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py Rain::Clone	trigger: Rain's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-12	differential	src/tests/Stability/t7cases_fixa_gcd.py Flash::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison of the copy is in the trigger step, member bytes past the vtable (the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images: our Clone is out of line); the automatic off step runs a failed allocation only; Clouds not run (its copy also creates a CloudsProgram vertex program)
+GC-12	test	src/tests/Stability/t7cases_fixa_gcd.py Flash::Clone	trigger: Flash's clone copies the properties and resets the runtime members; with Enabled=0 and for a fresh instance the copy's members equal 1.4b's
+GC-13	differential	src/tests/Stability/t7cases_fixa_gcd.py ShiftTexture::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation
+GC-13	test	src/tests/Stability/t7cases_fixa_gcd.py ShiftTexture::Clone	trigger: the copy keeps TexUnit (2; 1.4b resets it to 0)
 GC-14	reason		FIX_STATUS: "not a bug": no fix in the code to test
-GD-01	open		camera/CameraBehavior/FollowPath.cpp:44 ~CFollowPath also removes CameraTarget# from its parent (RemoveChild later+del: deferred to the parent's Action, drops t
-GD-02	open		camera/CameraBehavior/FollowPath.cpp:143-144 the CFollowPathMsgMonitor is created only when the target object has none yet
-GD-04	open		camera/CameraBehavior/FollowPath.cpp:184,195 a tangent length of 0 or NaN is replaced by 1e-6 in the step. kind3a 2026-11-30: no longer max(len, 1e-6): any othe
-GD-05	open		camera/CameraBehavior/ReportCamera.h:35 copy constructor initialises every member (own sMaterial(0xFE,...) like CReportMaterial, EngAlloc copy of EscapeEventNam
-GD-06	open		camera/CameraBehavior/ReportCamera.cpp:99 NULL EscapeEventName not strcmp'd
-GD-07	open		camera/CameraBehavior/FollowPathMonitor.cpp:22,34,104 + FollowPathMonitor.h m_FPRef: Message stores the sender's CFollowPath in an sAutoPointer; Freeze / GoNow
-GD-09	open		camera/CameraBehavior/ShocksCollision.cpp / .h: lifetime through the engine's sAutoPointer (Kernel Runtime.cpp:459-482). A target's ~sRefTarget clears the point
-GD-10	open		camera/CameraBehavior/Spherical.cpp:84 guard is `!obj->parent` (no NULL->geometry read; a parent without geometry still runs, as today)
+GD-01	differential	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::~CFollowPath	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-01	test	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::~CFollowPath	trigger: the destroyed path's CameraTarget# is also removed from its parent (deferred RemoveChild), so it is freed (1.4b: only DeleteMe, the parent keeps its reference)
+GD-02	differential	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::Initialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Enabled=1 normal input: a path without Target_waypoint (no target, nothing looked up); with a target the fix adds one FindSubObjectByID lookup by design, so the trigger step checks that a target without monitor still gets exactly one (as 1.4b)
+GD-02	test	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::Initialize	trigger: re-initialising a path whose target already has a monitor makes no second one (1.4b: one more CFollowPathMsgMonitor per Initialize)
+GD-04	differential	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::ActionMove	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-04	test	src/tests/Stability/t7cases_fixa_gcd.py CFollowPath::ActionMove	trigger: a zero or NaN tangent length is replaced by 1e-6: m_fT stays finite (1.4b: inf / NaN)
+GD-05	differential	src/tests/Stability/t7cases_fixa_gcd.py CReportCamera::Clone	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable: the vtable pointer and the operator new __FILE__ / __LINE__ arguments differ between the images); the automatic off step runs a failed allocation; Enabled=1 fresh comparison skips m_szEscapeEvent / m_pMat (new allocations by design); m_Tr.flag (+0x9c) not compared: 1.4b calls the Kernel import Transform3D::Transform3D(bool) (stubbed here, writes nothing; the real one clears the flag), ours has its inline body
+GD-05	test	src/tests/Stability/t7cases_fixa_gcd.py CReportCamera::Clone	trigger: the copy constructor copies the properties, owner and flags, makes its own material and its own EscapeEventName string, and resets the runtime state
+GD-06	differential	src/tests/Stability/t7cases_fixa_gcd.py CReportCamera::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-06	test	src/tests/Stability/t7cases_fixa_gcd.py CReportCamera::Message	trigger: a report camera without EscapeEventName: the follow-path event is not compared (1.4b: strcmp(NULL))
+GD-07	differential	src/tests/Stability/t7cases_fixa_gcd.py CFPMFreezeAction::Execute	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-07	test	src/tests/Stability/t7cases_fixa_gcd.py CFPMFreezeAction::Execute	trigger: Freeze after the sending FollowPath was deleted: not called (1.4b: through the stale m_pFP)
+GD-07	differential	src/tests/Stability/t7cases_fixa_gcd.py CFPMGoNowAction::Execute	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-07	test	src/tests/Stability/t7cases_fixa_gcd.py CFPMGoNowAction::Execute	trigger: GoNow after the sending FollowPath was deleted: not called (1.4b: through the stale m_pFP)
+GD-09	differential	src/tests/Stability/t7cases_fixa_gcd.py CShocksCollision::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-09	test	src/tests/Stability/t7cases_fixa_gcd.py CShocksCollision::Message	trigger: start / stop after the collision manager was deleted: its registry is not called (1.4b: through the stale m_pMgr)
+GD-10	differential	src/tests/Stability/t7cases_fixa_gcd.py CSphericalMove::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-10	test	src/tests/Stability/t7cases_fixa_gcd.py CSphericalMove::Action	trigger: a spherical camera whose object has no parent returns (1.4b: NULL->geometry)
 GD-11	differential	src/tests/Stability/t7cases.py CAxisRotation::Reset	Enabled=0 = the emulated 1.4b
 GD-11	test	src/tests/Stability/t7cases.py CAxisRotation::Reset	trigger: Axe 7 gives the angle of axis 0
-GD-14	open		camera/CameraBehavior/Optical.cpp:159 E01F: a zoom <= 0 / NaN becomes 1.0 (no [Min,Max] clamp and no m_bActive test: both could change stock views)
-GD-15	open		camera/CameraBehavior/CommandForward.cpp:73 recursion depth limit 8 (function-local static in the STAB build only; DLL)
-GD-16	open		partly fixed; camera/CameraBehavior/FreeMove.cpp:98 reference object without geometry: height term 0 (m_pRef lifetime part SKIPPED: needs a new member)
-GD-17	open		Menu/NavMap.cpp:1040 DrawGrid returns for range < 1 (or NaN); :1492 PixPerUnit <= 0 -> 1; :1517 a zoom level whose atol is < 1 -> 1 (instead of skipping the ent
-GD-18	open		Menu/NavMap.cpp:2027 n clamped to 6 once, before the fan and the later reads
-GD-19	open		Menu/NavMap.cpp:949 (DrawSymbol: no highlight without material 5), :995 (DrawMarker), :1014 (DrawScale), :1666 (AddMask), :1680 (DrawRuler): material and textur
-GD-20	open		(A part) Menu/MapGrid.cpp: the grid-number text buffers of every AppendSub_* are 16 bytes (were 5 or 8; unconditional); the table reads are clamped under the ca
-GD-21	open		partly fixed; movietex/movietex.cpp:200 the Bink frame buffer is allocated W*H*8 (the texture is at most W x 2H), so the full-texture upload no longer reads past it. NOT done
-GD-24	open		camera/CameraBehavior/Springs.cpp:154,172 / Springs.h:46: CRotSpring has a new sAutoPointer m_TargetRef. It is assigned with every 0xCE48E007, and an Assign of
+GD-14	differential	src/tests/Stability/t7cases_fixa_gcd.py COptical::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-14	test	src/tests/Stability/t7cases_fixa_gcd.py COptical::Message	trigger: a zoom message with 0, a negative value or NaN sets zoom 1.0 (1.4b: the value as sent)
+GD-15	differential	src/tests/Stability/t7cases_fixa_gcd.py CCommandForward::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the cycle itself needs camera objects whose CommandForward controllers forward to each other (Sweep is a Utils import, a stub here): the trigger presets the depth counter as the 9th nested call finds it
+GD-15	test	src/tests/Stability/t7cases_fixa_gcd.py CCommandForward::Message	trigger: at depth 8 the message is not forwarded (returns 1, 0 for 0xCE48E01E); below it is forwarded once and the depth restored
+GD-16	differential	src/tests/Stability/t7cases_fixa_gcd.py CFreeMove::Initialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-16	test	src/tests/Stability/t7cases_fixa_gcd.py CFreeMove::Initialize	trigger: a free camera reference without geometry: the bounding-box height counts 0 (1.4b: NULL->geometry)
+GD-17	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawGrid	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-17	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawGrid	trigger: a grid cell below 1 (0, negative, NaN from the map .cfg) draws nothing (1.4b: the loops never advance)
+GD-18	reason		NavMap CAttackMapView::DrawAttackView: n (the TDC's selected tubes) clamped to 6 before the fan into float pts[6][3]. The overflow is a write past a local array on the stack, and the T7 emulator does not record stack writes (STACK_LO..STACK_HI), so with or without the fix both sides compare as equal and a trigger cannot show the overrun. Reaching the fan also needs the live weapon chain in one call: g_pSubWeapon->GetSelectionB()->m_pWeapons (the sub's torpedo system), its CTDC (CountSelected / GetNextTube / IsSternTube / GetTorpedo with the solution flags) and an amun_LuTorpedo's GetStraightRun, plus g_pOwnContact's heading samples. The clamp itself (n > 6 -> 6) is the whole fix.
+GD-19	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawMarker	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-19	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawMarker	trigger: the map marker without its material / texture is skipped (1.4b: a NULL read)
+GD-19	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawScale	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-19	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawScale	trigger: the scale strips without their material / texture are skipped (1.4b: a NULL read)
+GD-19	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawRuler	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-19	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawRuler	trigger: the scale bar without its material / texture is skipped (1.4b: a NULL read)
+GD-19	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::AddMask	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-19	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::AddMask	trigger: a terrain mask material without texture adds no bitmap (1.4b: NULL->width)
+GD-19	differential	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawSymbol	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-19	test	src/tests/Stability/t7cases_fixa_gcd.py CMapView::DrawSymbol	trigger: a selected / hovered unit symbol without the highlight material (5) or its texture skips the highlight (1.4b: a NULL read)
+GD-20	reason		(A part) MapGrid AppendSub_*: the grid-number text buffers are 16 bytes in both builds (not switch-gated). They are locals on the stack, whose writes the T7 emulator does not compare, so there is no fixed/unfixed difference to trigger. The off step of t7cases.py CMapGrid::AppendSubAD shows the larger buffers keep 1.4b's output. The category B part (FixGridSquareNumbers) is T7-tested there.
+GD-21	reason		(partly fixed) movietex: the Bink frame buffer is allocated as W * H * 8 bytes, so the full-texture upload does not read past it. The fix is in the movie texture's open path, between binkw32's BinkOpen (an HBINK with the frame size) and the D3D texture the same function creates and later fills from the buffer; the over-read happens in that upload (a D3D LockRect copy of the power-of-two texture). A fake would have to reproduce the Bink handle and the render device's texture creation and lock. The allocation size alone (W * H * 8 against W * H * 4) is the whole change.
+GD-24	differential	src/tests/Stability/t7cases_fixa_gcd.py CRotSpring::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GD-24	test	src/tests/Stability/t7cases_fixa_gcd.py CRotSpring::Action	trigger: a spring whose target was deleted while locked keeps the last view (1.4b: reads the freed object)
 GD-25	reason		FIX_STATUS: "not a bug": no fix in the code to test
-GE-01	open		Kernel/OTLENG_dx.CPP:1438 light pushed only while nLights < 20
-GE-03	open		Sound/SdPlaylist.cpp:191,228 Enable tests m_ppSounds; Select(-2) wraps with + n. Include block (5 lines) placed BEFORE the `#line 25` directive (+4 physical lin
-GE-04	open		Sound/SSource.cpp:650 SH3.sdl record longer than buf[16000]: the load ends there (no stack overflow)
-GE-05	open		Sound/SSource.cpp:228 SoundSourceCtl::Create: the WaveName append is cut to fit the 256-byte path (StabCopy). A cut name fails to open, as a missing file does.
-GE-06	open		Sound/SSource.cpp:738 (and :719, A2-CPK-05) with no sound device (!g_bSoundOK) a failed creation marks the controller created (m_b2EC): no DirectSound retry / l
-GE-11	open		SH3Sound/SdMenu.cpp:65 a NULL CreateSoundSource result is skipped (slot stays NULL)
+GE-01	differential	src/tests/Stability/t7cases_fixa_krn.py sCamera::LowRender (lights)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-01	test	src/tests/Stability/t7cases_fixa_krn.py sCamera::LowRender (lights)	trigger: a light past the 20 slots is not added
+GE-03	differential	src/tests/Stability/t7cases_fixa_krn.py SdPlaylist::Enable	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-03	test	src/tests/Stability/t7cases_fixa_krn.py SdPlaylist::Enable	trigger: Enable(false) without a track array stops nothing and reads no track
+GE-03	differential	src/tests/Stability/t7cases_fixa_krn.py SdPlaylist::Select	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-03	test	src/tests/Stability/t7cases_fixa_krn.py SdPlaylist::Select	trigger: Select(-2) from track 0 wraps to the last track
+GE-04	differential	src/tests/Stability/t7cases_fixa_krn.py SoundDataLib::Serialize (load)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-04	test	src/tests/Stability/t7cases_fixa_krn.py SoundDataLib::Serialize (load)	trigger: a record longer than the 16000-byte buffer ends the load
+GE-05	differential	src/tests/Stability/t7cases_fixa_krn.py SoundSourceCtl::Create	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-05	test	src/tests/Stability/t7cases_fixa_krn.py SoundSourceCtl::Create	trigger: a WaveName longer than the path buffer is cut, not written past it
+GE-06	differential	src/tests/Stability/t7cases_fixa_krn.py SoundSourceCtl::Action (creation)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-06	test	src/tests/Stability/t7cases_fixa_krn.py SoundSourceCtl::Action (creation)	trigger: without a sound device a failed creation is marked done; a device appearing later retries
+GE-11	differential	src/tests/Stability/t7cases_fixa_krn.py SdMenu::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-11	test	src/tests/Stability/t7cases_fixa_krn.py SdMenu::Action	trigger: a NULL CreateSoundSource result is skipped
 GE-12	differential	src/tests/Stability/t7cases.py Clamp (SH3Sound)	Enabled=0 = the emulated 1.4b
 GE-12	test	src/tests/Stability/t7cases.py Clamp (SH3Sound)	trigger: Clamp(lo, hi, NaN) returns lo
-GE-13	open		SH3Sound/SdAmbient.cpp:263 local rain test only with a player unit (owner+0x7F8)
-GE-15	open		Sound/Mp3Stream.cpp:48,60 Fill clamps m_nPos to m_nLen; Sync refills / ends (1) when fewer than 4 valid bytes are left before the first read
-GE-20	open		Kernel/OTLENG_dx.CPP:2916-2917,3011-3012 a NULL error buffer gives "D3DXAssembleShader failed"
-GE-21	open		Kernel/OTLENG_dx.CPP:2499,2583 OptimizeIndices skipped for a batch of more than 65535 triangles
-GE-22	open		Kernel/OTLENG_dx.CPP:813 stage argument source codes > 4 map to D3DTA_CURRENT (ArgModifier index left: not checked)
-GE-24	open		Kernel/tga.cpp:156,176,178 the colour map and pixel allocations are tested and the pixel size is computed in 64 bits and capped at 1 GB (every TGA texture: the
+GE-13	differential	src/tests/Stability/t7cases_fixa_krn.py SdAmbient::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-13	test	src/tests/Stability/t7cases_fixa_krn.py SdAmbient::Action	trigger: no player unit skips the local rain test
+GE-15	differential	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Fill	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-15	test	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Fill	trigger: Fill with the position past the data keeps nothing and reads anew
+GE-15	differential	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Sync	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-15	test	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Sync	trigger: Sync with fewer than 4 valid bytes refills first and ends (1) at the end of the file
+GE-20	differential	src/tests/Stability/t7cases_fixa_krn.py sVertexProgram::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-20	test	src/tests/Stability/t7cases_fixa_krn.py sVertexProgram::Load	trigger: a failed assembly without an error buffer gives a fixed text
+GE-21	reason		OTLENG_dx.CPP CreateDrawList: OptimizeIndices skipped for a batch of more than 65535 triangles: the same draw-list build as K-CreateDrawList16 (a geometry of more than 65536 faces, its index buffer created and locked through the device, D3DX OptimizeFaces on the batch); only the device build reaches it
+GE-22	differential	src/tests/Stability/t7cases_fixa_krn.py SetStageState	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-22	test	src/tests/Stability/t7cases_fixa_krn.py SetStageState	trigger: an argument source above 4 maps to D3DTA_CURRENT
+GE-24	differential	src/tests/Stability/t7cases_fixa_krn.py gliReadTGA	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); gliReadTGA (the Caustics.cpp img->pixels test is COL-74's)
+GE-24	test	src/tests/Stability/t7cases_fixa_krn.py gliReadTGA	trigger: a pixel block over 1 GB and failed colour-map / pixel allocations give NULL
 GE-25	reason		FIX_STATUS: "kept as is": no fix in the code to test
-GE-27	open		Kernel/Math.cpp:316 COLORBYTE: NaN -> 0
-GE-28	open		partly fixed; Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :429 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (r stays unwritt
-K-ComputeNormals	open		Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals`
-K-Controllers	open		(A part) Kernel/Kernel.cpp:50 FaInvScale: inv 0 instead of +inf for a flat frame, so no NaN reaches the short conversion (1.4b converts through _ftol2 0x1004784
-K-SetRenderTarget	open		Kernel/OTLENG_dx.CPP:2371,2376 return for t / t->data NULL; the kind-6 branch needs d->tex
-K-TMAP	open		Kernel/Load.cpp:770,772 set index k >= 0 && k < 4 (else skipped as today); a set past the chunk ends the extra blocks
-K-gliReadTGA	open		partly fixed; Kernel/TEXMGR_dx.CPP:223 palette index clamped to cmapEntries - 1. PARTIAL: the header / RLE bounds against the buffer size need gliReadTGA(char *) to take a si
-K-CreateDrawList16	open		Kernel/OTLENG_dx.CPP sGeometry::CreateDrawList (:2458-2480, :2517, :2628-2647), DrawBatch (:795), KernelImpl_D3D.h sDrawList::rebased (new member, internal stru
-KRN-01	open		Kernel/OTLENG_dx.CPP:517,586 PrimVB released only when set; :605 dl->vb released and cleared; :814 BeginPrimitives without PrimVB writes into a scratch block (S
-KRN-02	open		Kernel/Load.cpp:319 NewTexture 0: pendingTex cleared, break
-KRN-03	open		Kernel/Object.cpp:79 copy constructor copies numTexCoords * 8
-KRN-04	open		partly fixed; earlier batch (see the Progress table of STABILITY_FIXES.md): Kernel/Load.cpp:78 an over-long texture name refuses the texture, :87 and :305 return 0 without a
-KRN-05	open		Kernel/Load.cpp:186 (material IDs must lie in the chunk: the in-place pointer write), :209 (sector IDs bounded by the chunk), :652 (sObject::Load copies n = min
-KRN-06	open		Kernel/Load.cpp:544 sub-object Create() 0: return 0
-KRN-07	open		Kernel/OTLENG_dx.CPP:620-621 (reset: CreateVertexBuffer / Lock checked, vb 0 on failure), :2607-2614 (CreateDrawList: vb / ib Lock only when created), :2655 (Up
-KRN-08	open		Kernel/Kernel.cpp:315,317 the key search stops at key 0; t = 0 at/before key 0's time, 1 for a zero span (no 0/0); strictly increasing tracks unchanged
+GE-27	differential	src/tests/Stability/t7cases_fixa.py QuatToColor	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-27	test	src/tests/Stability/t7cases_fixa.py QuatToColor	trigger: COLORBYTE(NaN) is 0, the other bytes as 1.4b
+GE-28	differential	src/tests/Stability/t7cases_fixa.py PointProjectionOnLine	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-28	test	src/tests/Stability/t7cases_fixa.py PointProjectionOnLine	trigger: PointProjectionOnLine(a, a, p, false) is 0
+GE-28	differential	src/tests/Stability/t7cases_fixa.py MatrixToQuat	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-28	test	src/tests/Stability/t7cases_fixa.py MatrixToQuat	trigger: mirrored / sheared matrices (trace <= 0): finite and = 1.4b (the guard is never taken: finding FA-GE28); finding FA-1: the MatrixToQuat guard is never taken for a finite matrix (its argument is >= 1 when trace <= 0)
+K-ComputeNormals	differential	src/tests/Stability/t7cases_fixa_krn.py sGeometry::ComputeNormals	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+K-ComputeNormals	test	src/tests/Stability/t7cases_fixa_krn.py sGeometry::ComputeNormals	trigger: no vertex-normal sum or normalise when normals is NULL
+K-Controllers	differential	src/tests/Stability/t7cases_fixa_krn.py sFloatArrayController::Reset	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); K-Controllers (A part: FaInvScale; the step interpolation is category B FixKernelControllers)
+K-Controllers	test	src/tests/Stability/t7cases_fixa_krn.py sFloatArrayController::Reset	trigger: a flat frame encodes as 1.4b (no observable difference: the A part removes the +inf / NaN intermediate only)
+K-SetRenderTarget	differential	src/tests/Stability/t7cases_fixa_krn.py sCamera::SetRenderTarget	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+K-SetRenderTarget	test	src/tests/Stability/t7cases_fixa_krn.py sCamera::SetRenderTarget	trigger: a NULL texture, NULL data or a failed target is skipped
+K-TMAP	differential	src/tests/Stability/t7cases_fixa_krn.py sGeometry::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); sGeometry::Load (the sObject::Load colours and cEngAnswer::Answer's material / sector IDs are the cases sObject::Load and cEngAnswer::Answer)
+K-TMAP	test	src/tests/Stability/t7cases_fixa_krn.py sGeometry::Load	trigger: vertex / face counts past the chunk give 0; a vertex index past the vertices becomes 0; TMAP set 0 is skipped; TMAP / NORM data past the chunk end the load
+K-gliReadTGA	differential	src/tests/Stability/t7cases_fixa_krn.py sTexture::Load (colour-mapped TGA)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); sTexture::Load (the palette expansion; gliReadTGA's own fixes: the case gliReadTGA)
+K-gliReadTGA	test	src/tests/Stability/t7cases_fixa_krn.py sTexture::Load (colour-mapped TGA)	trigger: a palette index past cmapEntries reads the last entry
+K-CreateDrawList16	reason		sGeometry::CreateDrawList / DrawBatch: indices collected as ints and the batches split at 65536 vertices (sDrawList::rebased), then DrawBatch draws the rebased batches: the fix spans the draw-list build (a geometry of more than 65536 de-duplicated vertices, its vertex / index buffers created and filled through the device) and the batch draw; the result is the drawn triangles
+KRN-01	differential	src/tests/Stability/t7cases_fixa_krn.py BeginPrimitives	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Begin / FlushPrimitives (the guarded PrimVB / dl->vb releases are in the device reset path)
+KRN-01	test	src/tests/Stability/t7cases_fixa_krn.py BeginPrimitives	trigger: BeginPrimitives without PrimVB writes into the scratch block
+KRN-01	differential	src/tests/Stability/t7cases_fixa_krn.py FlushPrimitives	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-01	test	src/tests/Stability/t7cases_fixa_krn.py FlushPrimitives	trigger: FlushPrimitives without PrimVB unlocks and draws nothing
+KRN-01	differential	src/tests/Stability/t7cases_fixa_krn.py ResetDevice	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); ResetDevice (Close3DEngine's guarded PrimVB->Release is the same one-line test)
+KRN-01	test	src/tests/Stability/t7cases_fixa_krn.py ResetDevice	trigger: no Release of a NULL PrimVB / dl->vb; a failed CreateVertexBuffer leaves vb 0
+KRN-02	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-02	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector IDs past the chunk are refused / not read; a failed controller creation returns 0
+KRN-03	differential	src/tests/Stability/t7cases_fixa_krn.py sGeometry::sGeometry(sGeometry &)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-03	test	src/tests/Stability/t7cases_fixa_krn.py sGeometry::sGeometry(sGeometry &)	trigger: the texture coordinates of a vertex-sharing clone are copied as numTexCoords * 8 bytes
+KRN-04	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-04	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector IDs past the chunk are refused / not read; a failed controller creation returns 0
+KRN-04	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::CreateTexture	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-04	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::CreateTexture	trigger: a name too long for path[0x200] gives 0; a failed fopen gives 0
+KRN-05	differential	src/tests/Stability/t7cases_fixa_krn.py sGeometry::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); sGeometry::Load (the sObject::Load colours and cEngAnswer::Answer's material / sector IDs are the cases sObject::Load and cEngAnswer::Answer)
+KRN-05	test	src/tests/Stability/t7cases_fixa_krn.py sGeometry::Load	trigger: vertex / face counts past the chunk give 0; a vertex index past the vertices becomes 0; TMAP set 0 is skipped; TMAP / NORM data past the chunk end the load
+KRN-05	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-05	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector IDs past the chunk are refused / not read; a failed controller creation returns 0
+KRN-05	differential	src/tests/Stability/t7cases_fixa_krn.py sObject::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); sObject::Load (the vertex colours: n < numVertices)
+KRN-05	test	src/tests/Stability/t7cases_fixa_krn.py sObject::Load	trigger: a short colour list fills only its own entries of an existing colour array
+KRN-06	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-06	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector IDs past the chunk are refused / not read; a failed controller creation returns 0
+KRN-07	differential	src/tests/Stability/t7cases_fixa_krn.py ResetDevice	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); ResetDevice (Close3DEngine's guarded PrimVB->Release is the same one-line test)
+KRN-07	test	src/tests/Stability/t7cases_fixa_krn.py ResetDevice	trigger: no Release of a NULL PrimVB / dl->vb; a failed CreateVertexBuffer leaves vb 0
+KRN-08	differential	src/tests/Stability/t7cases_fixa_krn.py sKeyController::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-08	test	src/tests/Stability/t7cases_fixa_krn.py sKeyController::Action	trigger: a time before key 0 stops at key 0 with t = 0; a zero key span gives t = 1
 KRN-09	differential	src/tests/Stability/t7cases.py sFloatController::Reset	Enabled=0 = the emulated 1.4b
 KRN-09	test	src/tests/Stability/t7cases.py sFloatController::Reset	trigger: sFloatController::Reset without keys returns (sByte / sVector / sRGBA Reset not tested)
-KRN-10	open		partly fixed; Kernel/Object.cpp:19 EngAlloc: no _msize(NULL) when malloc fails (returns NULL). PARTIAL: size 0 still returns NULL (a 1-byte block would change callers that te
-KRN-12	open		Utils/Geometry.cpp:549 IntersectSphereMesh returns false for a geometry without faceIndices or vertices (numFaces kept: the entry's safer variant)
-KRN-13	open		earlier batch (see the Progress table of STABILITY_FIXES.md); superseded 2026-12-02: the table is gone, queries count on the back buffer (Kernel/MultiSample.cpp
-KRN-14	open		Kernel/cServer/cServer.cpp:218 an empty chunk frees and clears `data` (still dispatched: begin/end chunks reach Answer) + Kernel/Load.cpp:117 Answer returns 0 f
+KRN-10	differential	src/tests/Stability/t7cases_fixa_krn.py EngAlloc	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the size-0 case keeps 1.4b's NULL (FIX_STATUS: partly fixed)
+KRN-10	test	src/tests/Stability/t7cases_fixa_krn.py EngAlloc	trigger: a failed malloc gives NULL without _msize(NULL)
+KRN-12	differential	src/tests/Stability/t7cases_fixa.py IntersectSphereMesh	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal input: a mesh without vertices / faces (the loops write unnamed statics whose addresses differ)
+KRN-12	test	src/tests/Stability/t7cases_fixa.py IntersectSphereMesh	trigger: a geometry without faceIndices / vertices gives false
+KRN-12	differential	src/tests/Stability/t7cases_fixa_krn.py IntersectSphereMesh (meshes)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-12	test	src/tests/Stability/t7cases_fixa_krn.py IntersectSphereMesh (meshes)	trigger: a geometry without faceIndices / vertices gives false
+KRN-13	reason		MultiSample.cpp's occlusion-query counting on the back buffer: the queries are IDirect3DQuery9 objects of the MSAA render path (issued around the draw calls of a frame, read back frames later); what changed is the sample count Direct3D reports for the multisampled target, which only a real device produces: no fake can give a meaningful count
+KRN-14	differential	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-14	test	src/tests/Stability/t7cases_fixa_krn.py cEngAnswer::Answer	trigger: a data-less chunk returns 0; a failed NewTexture clears pendingTex; material / sector IDs past the chunk are refused / not read; a failed controller creation returns 0
+KRN-14	differential	src/tests/Stability/t7cases_fixa_krn.py cAnswer::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-14	test	src/tests/Stability/t7cases_fixa_krn.py cAnswer::Load	trigger: an empty chunk frees and clears the previous data before it is dispatched
 KRN-20	test	src/tests/FileManager/test_fm_inifile_parser.cpp	FindSection checks the name among equal hashes
-KRN-21	open		FileManager/IniFile.cpp:662 FindSection successor shortcut: STAB_SEL(s->name && !strcmp(...), !strcmp(...)) (guard only; the DeleteSection unlink not done)
+KRN-21	differential	src/tests/Stability/t7cases_fixa_krn.py CIniFile::FindSection	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-21	test	src/tests/Stability/t7cases_fixa_krn.py CIniFile::FindSection	trigger: a successor section with a NULL name is not compared
 KRN-22	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the crypted-object early return closes the file
-KRN-23	open		FileManager/BigFile.cpp:215 FindFile also compares the entry's normalised name (a colliding name is "not found" instead of another file; the map type is unchang
+KRN-23	differential	src/tests/Stability/t7cases_fixa_krn.py CBigFileManager::FindFile	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-23	test	src/tests/Stability/t7cases_fixa_krn.py CBigFileManager::FindFile	trigger: a hash hit whose entry has another name is "not found"
 KRN-30	reason		FIX_STATUS: "moved to category B": no fix in the code to test
-KRN-32	open		Utils/CString.cpp:81 CString(NULL) gives "" (operator=(const char *) already tests NULL; operator=(CString) copies m_nSize bytes, safe)
-KRN-40	open		Sound/Sound.cpp:579 m_pEntry = 0 after the failure-path Remove (no second Remove / double free in ~CSSource); Duplicate / CreateBuffer(0, src) paths checked: no
-KRN-41	open		Sound/Playlist.cpp:532 CPL_THREAD (PreloadMode 1) prepares synchronously as CPL_IMMEDIATELY (the entry's "simplest overall fix"; stock never uses mode 1)
-KRN-42	open		Sound/Playlist.cpp:107,110,136,138,700,787,803 IsLoaded/WaitLoaded return 1 for a NULL m_pSound / m_pStream; message 5 skips slot 0/-1; the Action 0x80 branch a
-KRN-43	open		Sound/Playlist.cpp:532 same change (no preload thread, so no unsynchronised list access)
-KRN-44	open		SH3Sound/SdMusic.cpp:284 ~SdMusic waits until the loader thread is done (no 3 s cut-off); with KRN-46 the thread's last write is m_bLoaded Second audit (A2-CPK-
-KRN-45	open		SH3Sound/SdMusic.cpp:377,510 StartLoad returns (nothing owned) for no / out-of-range / empty state; Switch's same-track strcmp only with valid state/track indic
-KRN-46	open		SH3Sound/SdMusic.cpp:489-490,521 Load stores m_bOwned before m_bLoaded; a failed CreateThread sets m_bLoaded (no endless spin). (No Interlocked: m_bLoaded is a
-KRN-50	open		LipsSync/LipsSync.cpp:56 Play with set 0 dropped: speaks the phrase without the lips instead of NULL->Resize (ChangeSet already tests m_ppMorphs[0])
-KRN-60	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+KRN-32	differential	src/tests/Stability/t7cases_fixa.py CString::CString(const char *)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-32	test	src/tests/Stability/t7cases_fixa.py CString::CString(const char *)	trigger: CString(NULL) is ""
+KRN-40	differential	src/tests/Stability/t7cases_fixa_krn.py CSSource::CSSource	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-40	test	src/tests/Stability/t7cases_fixa_krn.py CSSource::CSSource	trigger: a failed buffer creation clears m_pEntry after removing it
+KRN-41	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Prepare	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-41	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Prepare	trigger: CPL_THREAD prepares synchronously as CPL_IMMEDIATELY
+KRN-42	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::IsLoaded	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-42	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::IsLoaded	trigger: a NULL CSSource or reader gives 1
+KRN-42	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::WaitLoaded	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-42	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::WaitLoaded	trigger: a NULL CSSource or reader gives 1
+KRN-42	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Message (5)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-42	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Message (5)	trigger: message 5 skips a NULL / -1 slot
+KRN-42	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Decode	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-42	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Decode	trigger: no decode without a CSSource or reader
+KRN-42	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Action (0x80)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-42	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Action (0x80)	trigger: the waiting state skips a slot without CSSource or reader
+KRN-43	differential	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Prepare	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-43	test	src/tests/Stability/t7cases_fixa_krn.py CPlaylist::Prepare	trigger: CPL_THREAD prepares synchronously as CPL_IMMEDIATELY
+KRN-44	differential	src/tests/Stability/t7cases_fixa_krn.py SdMusic::~SdMusic	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-44	test	src/tests/Stability/t7cases_fixa_krn.py SdMusic::~SdMusic	trigger: the destructor waits for the loader (30 s cut-off) unless it has ended or there is none
+KRN-45	differential	src/tests/Stability/t7cases_fixa_krn.py SdMusic::StartLoad	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); StartLoad (Switch's same-track test: the case SdMusic::Switch)
+KRN-45	test	src/tests/Stability/t7cases_fixa_krn.py SdMusic::StartLoad	trigger: no / missing / empty state returns; a failed CreateThread sets m_bLoaded
+KRN-45	differential	src/tests/Stability/t7cases_fixa_krn.py SdMusic::Switch	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+KRN-45	test	src/tests/Stability/t7cases_fixa_krn.py SdMusic::Switch	trigger: the same-track test only with a valid state and track index
+KRN-46	differential	src/tests/Stability/t7cases_fixa_krn.py SdMusic::StartLoad	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); StartLoad (Switch's same-track test: the case SdMusic::Switch)
+KRN-46	test	src/tests/Stability/t7cases_fixa_krn.py SdMusic::StartLoad	trigger: no / missing / empty state returns; a failed CreateThread sets m_bLoaded
+KRN-50	differential	src/tests/Stability/t7cases_fixa_krn.py LipsSync::Play	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); LipsSync::Play (the normal inputs: phrases not found; a found phrase reads the keys GetPhrase returns through its out parameter, which a stub cannot write)
+KRN-50	test	src/tests/Stability/t7cases_fixa_krn.py LipsSync::Play	trigger: a missing morph set 0 plays the voice only
+KRN-60	test	src/tests/Stability/test_fixa_cp_wolfpack.cpp	CPWolfpack.cpp included natively (s_stabEnabled 0 = H.sie's path, 1 = the fix): PlacePack with two parked markers both in the mission list places both either way; with the last marker no longer a mission unit the fix moves nothing (markerCount 2), H.sie's path places it
 KRN-62	test	src/tests/CommunityPatches/test_cp_patrolgrid.cpp	short keys not read past their end (also test_cp_crew, test_cp_stiebler_sim)
-KRN-65	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-KRN-66	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
+KRN-65	test	src/tests/Stability/test_fixa_mod_views.cpp	Modernization.cpp included natively (scaled UI 1024 x 768 on 1920 x 1080, Fit; sCamera::SetParameters a recording fake): two cameras set alternately, each camera's read-back view maps back to its logical view; 16 entries, the 17th camera takes the least recently used entry, a recently used camera still maps back; viewActive off passes through
+KRN-66	test	src/tests/Stability/test_fixa_mod_views.cpp	Mod_ViewEnterLayout / LeaveLayout natively: two cameras entered (one twice, nested), then left: each gets its own saved fields back; a camera the plugin restored itself is left as set
 MIS-01	open		MissionEngine/MissionEngine.cpp:448 EvolveRandomGroup maps an interval of exactly 0 to 1 before the division (negative values untouched)
 MIS-02	open		SimData/Units.cpp:663,710,711 ArrangeGroupUnits: cols == 0 -> 1 (negative cols do not fault, kept); the convoy `i / rows`, `i % rows` divide by 1 when rows == 0
 MIS-03	open		(SimData part) SimData/RandomUnits.cpp:397 CRandomUnitGroup::Load: CommandEntry outside [0, RndUnit count) -> 0 (the size() tests in ReportRandomGroup / PickTar
@@ -248,54 +477,126 @@ MIS-74	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
 MIS-76	differential	src/tests/Stability/t7cases.py CTDC::SelectTube	Enabled=0 = the emulated 1.4b
 MIS-76	test	src/tests/Stability/t7cases.py CTDC::SelectTube	trigger: SelectTube with no selected tube inside the count returns false (SetTubeMask not tested)
 MIS-77	open		Mission/CrewAI.cpp:211,213 Dispatch: no FindByID through a missing unit/node/parts/sub-object list; :440 FollowCourse returns without m_p128/unit; :1145-1149 Ca
-MP-01	open		Multiplayer/Replay.cpp:1088 CPageRecord::Parse returns false (session marked bad) when a $-field is longer than m_sz173[0x10] / m_sz133[0x40]
-MP-02	open		(hardening only; verdict "most likely not a bug") Multiplayer/PageNetSession.cpp:580 bounded copy of the session name into r->m_szName[0x21]; the session-count
-MP-03	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-MP-04	open		earlier batch (see the Progress table of STABILITY_FIXES.md) Second audit (A2-MP-01/02/08, A2-EXE-06): the temporaries are <file>.sh3tmp / .sh3bak (only those a
-MP-05	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-MP-06	open		(Start part) Multiplayer/PageModes.cpp:294 CPageModeB::Start refuses the load (as for a missing .sav) when Run's reader would not open <path>/<file>.isf: since
-MP-07	open		Multiplayer/PageModes.cpp:302 CPageModeB::Start: only a copy error (2) of the .rsf fails the load; a missing .rsf (ConvertFile 1) no longer does (replay.tmp is
-MP-09	open		Multiplayer/Replay.cpp:271 CReplayMux::Write's walk stops on a failed length read, a length < 2 or a message running past the chunk
-MP-10	open		Multiplayer/PageModes.cpp:256 Sync stops its fast-forward when the head chunk's time is NaN (bit test, no _finite import); +inf behaves as before. No "no progre
+MP-01	differential	src/tests/Stability/t7cases_fixa_mp.py CPageRecord::Parse	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs: the records Parse refuses before its writes (sscanf is a stub that writes no numbers, so a whole record would store stack bytes that differ between the two builds); the copy of a whole record is the on check
+MP-01	test	src/tests/Stability/t7cases_fixa_mp.py CPageRecord::Parse	trigger: a too long field fails the record before any member is written
+MP-02	differential	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::PollConnecting	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-02	test	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::PollConnecting	trigger: a long lobby session name is cut to the record's field
+MP-03	differential	src/tests/Stability/t7cases_fixa_mp.py CReplayWriter::Save	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs: no target file (both refuse at once); past the file test ours also checks the log's state (A2-MP-02, ferror on the file), so a copy with an open file is A2-MP-02's path
+MP-03	test	src/tests/Stability/t7cases_fixa_mp.py CReplayWriter::Save	trigger: a writer without a file refuses the save
+MP-04	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writers, the converter, the ID manager and the save-set helpers are stubs answering each check's value (no world to save: the InstantSave walk is not run); writer B's GetName / GetTime and strcpy are not compared (A2-MP-07 takes them once more before the first SaveAs)
+MP-04	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	trigger: each writer / save-set failure refuses, reopens or discards as the fix says
+MP-05	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writers, the converter, the ID manager and the save-set helpers are stubs answering each check's value (no world to save: the InstantSave walk is not run); writer B's GetName / GetTime and strcpy are not compared (A2-MP-07 takes them once more before the first SaveAs)
+MP-05	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	trigger: each writer / save-set failure refuses, reopens or discards as the fix says
+MP-06	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Start	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-06	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Start	trigger: an unopenable .isf refuses the load (MP-06); a missing .rsf does not (MP-07)
+MP-07	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Start	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-07	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Start	trigger: an unopenable .isf refuses the load (MP-06); a missing .rsf does not (MP-07)
+MP-09	differential	src/tests/Stability/t7cases_fixa_mp.py CReplayMux::Write	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-09	test	src/tests/Stability/t7cases_fixa_mp.py CReplayMux::Write	trigger: a bad message length ends the chunk walk
+MP-10	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Sync	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-10	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeB::Sync	trigger: a NaN chunk time ends the fast-forward
 MP-13	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixSaveWindowMessages): on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
-MP-14	open		partly fixed; Not done: an unbounded wait; ~Master still releases the client/server/recorder after a timed-out StopThread. Done: Multiplayer/Master.cpp:511,546 StopThread sti
-MP-15	open		MessageNet/IDManager.cpp:205,213,237 FindObject returns 0 for a world/id outside the tables; GetMaxID 0xFFFF, GetNumIDs 0 for an invalid world
-MP-16	open		MessageNet/IDManager.cpp:188 ReleaseID ignores an out-of-range world/id and a slot not in use (next != 0xFFFE): no double release, no free-list cut, no count un
-MP-17	open		MessageNet/Message.cpp:617 Send drops a message whose destination machine has no stream (dest >= m_numMachines)
-MP-18	open		MessageNet/Message.cpp:833 a received packet is always parsed, also when the queue holds m_maxQueue messages (the limit still applies to Post). Deviation from t
-MP-19	open		MessageNet/Message.cpp:824,939 Update re-entry guard: any nested Update (in practice Post on a full queue from a handler) returns the queue size without doing a
+MP-14	reason		(partly fixed) Master::StopThread still waits 2 s but on WAIT_TIMEOUT keeps the worker's handle (with A2-MP-10's generation counter). A timeout needs a worker thread blocked in a page Poll under the master mutex (a hung network call) while the main thread stops it: a thread race (the emulator runs one thread; a fake WaitForSingleObject answering WAIT_TIMEOUT would test the bookkeeping, not the worker that keeps running)
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::FindObject	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::FindObject	trigger: an id or world outside the tables gives NULL
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::GetMaxID	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::GetMaxID	trigger: an invalid world gives 0xFFFF
+MP-15	differential	src/tests/Stability/t7cases_fixa.py CIDManager::GetNumIDs	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-15	test	src/tests/Stability/t7cases_fixa.py CIDManager::GetNumIDs	trigger: an invalid world gives 0
+MP-16	differential	src/tests/Stability/t7cases_fixa.py CIDManager::ReleaseID	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-16	test	src/tests/Stability/t7cases_fixa.py CIDManager::ReleaseID	trigger: an id out of range or not in use is ignored
+MP-17	differential	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Send	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs only those that return before the destination test (no owner; a broadcast to an unknown machine): past it Send serialises through the stream helpers, the message's Serialize and the transport, where ours also calls its [Debug] MessageLog test (MsgLogOpen) and counts A2-MP-09's sent messages: differences that are not MP-17's; so the path itself is the on check
+MP-17	test	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Send	trigger: a destination machine without a stream drops the message
+MP-18	differential	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update (full queue)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal input: no packet (a parsed packet goes on into the creator map's find, the created message's own interface, Serialize and delivery: objects a stub cannot answer consistently); the trigger shows the full-queue packet parsed up to the creation by type
+MP-18	test	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update (full queue)	trigger: a full queue no longer leaves a received packet unread
+MP-19	differential	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-19	test	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update	trigger: a nested Update returns the queue size at once
 MP-20	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixLargeMessages): on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
-MP-21	open		UNSETTLED whether 1.4b crashes here at all (the evidence that would settle it: STABILITY_FIXES.md#mp-21). MessageNet/MessageNetImpl.h:23 ~CDefaultMessenger leav
-MP-22	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-MP-23	open		Sensors/Sensors.cpp:825 UpdateSensors skips holders with no CUnit or no object data
-MP-24	open		Sensors/Sensors.cpp:886 Action stays uninitialised while m_pSub or m_pRootUnit is null; :364 no crew data: no efficiency update (switch on -1)
-MP-28	open		Multiplayer/PageNetSession.cpp:228,784,817,845,932 PollLobby uses code 0x1393 when the client is gone; Leave cases 7/9 test the lobby; Request5 fails (SetB(0x29
-MP-101	open		Multiplayer/Client.cpp:799,1407 OnReceive_PlayerLeft(master) only marks the client disconnected (m_bConnected = false; reason 666 parked as -666); CClient::Acti
-MP-102	open		Multiplayer/Client.cpp:1189,1315 SStartInfo::Serialize fails the stream for more than 8 players (OnStartGame then returns at its existing error test); OnStartGa
-MP-103	open		Multiplayer/SessionInfo.cpp:73 and Replay.cpp:608 (no declaration change, so no size parameter): before reading the player name / the save-header tag, a length
-MP-104	open		Multiplayer/Client.cpp:1297 OnDeleteBarrier's read-failure path only traces (no Clear with an unread/unchecked id)
-MP-105	open		Multiplayer/Client.cpp:869 OnReceive_PlayerPing returns for an unknown id
-MP-106	open		Multiplayer/Client.cpp IsBarrierSet / StabBarrierExpired / StabBarrierDone / SetBarrier / Disconnect, new member `m_nStabWaitStart[3]` (CClient is not exported)
-MP-107	open		Multiplayer/Client.cpp CStabClientLock in SendMessage (every library send: OnSend, barriers, start), Receive (Peek / OnData's queue reads), OnData (also its pla
-MP-108	open		earlier batch (see the Progress table of STABILITY_FIXES.md). Multiplayer/FileTransfer.cpp:483 + Stability/Stability.h:64-72 StabUnsafeRelPath: a received file
-MP-109	open		Multiplayer/FileTransfer.cpp:73,490 BuildPath returns 0 when the name has no '.' (instead of scanning before the name); OnReceive copies "" into m_Path when Bui
-MP-110	open		Multiplayer/FileTransfer.cpp:400 a received chunk longer than buf[0x400] or than the rest of the packet is neither read nor appended to the file
-MP-111	open		Multiplayer/FileTransfer.cpp:420,437 SetStatus ignores and OnFile returns 3 for a slot >= the slot vector's size
-MP-112	open		partly fixed; (type check only) Multiplayer/FileTransfer.cpp:460,482 OnSend/OnReceive use the object found by m_Owner only when GetObjectType() == 0x1F6. Not applied: the ~CG
-MP-113	open		Multiplayer/LobbyLan.cpp:188 CLobbyLan's constructor sets m_nSocket = -1 before the Init/Login early returns
-MP-114	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
-MP-115	open		Multiplayer/LobbyRemote.cpp:371 StartLan stops and deletes a previous helper lobby before creating the new one
-MP-116	open		Multiplayer/Client.cpp:1363 OnSetBarrier ignores a 9th source (m_nSources >= 8). Not applied: the "sender not in m_Players" test (a legit sender whose NewPlayer
-MP-117	open		partly fixed; Multiplayer/Client.cpp:760,761,778,851 (OnConnect, OnReceive_NewPlayer, OnReceive_SessionInfo) bounded copies; Multiplayer/LobbyRemote.cpp:603-606,618,619 OnSes
+MP-21	reason		~CDefaultMessenger leaves the default messenger to the process exit (STAB_ORIG(delete m_p)) at MessageNet's DLL detach. The question is the teardown order of the game's DLLs (the plugins detached before MessageNet still holding the messenger's objects); whether 1.4b crashes there is UNSETTLED (FIX_STATUS). A fake would have to reproduce the loader's detach order of all live modules and their static objects; the destructor itself only skips one delete
+MP-22	reason		SIDNet::IsNil: the client header and the DLL agree (the reconstruction hazard of two meanings removed). A source-consistency fix with no behaviour of its own: IsNil's DLL body (0x100017b0) is followed by the MP-15 / MP-16 T7 cases of t7cases_fixa.py (CIDManager::FindObject, GetNumIDs, ReleaseID), whose off checks equal 1.4b
+MP-23	differential	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::UpdateSensors	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-23	test	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::UpdateSensors	trigger: holders without a unit or object data are skipped
+MP-24	differential	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Action's initialisation (normal input: a ship controller without a unit; with a unit the original calls sAutoPointer::Get on the sensor slots for m_bNoSensors, which is overwritten at once, and ours makes no such call: a codegen difference of that loop, not MP-24's); MP-24's other part (UpdateSensorStates without crew data keeps the efficiencies) is a separate case
+MP-24	test	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::Action	trigger: a missing ship controller or unit root leaves the controller uninitialised
+MP-24	differential	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::UpdateSensorStates	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-24	test	src/tests/Stability/t7cases_fixa_mp.py CSensorsCtl::UpdateSensorStates	trigger: without crew data the sensor efficiencies stay
+MP-28	differential	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::PollLobby	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); PollLobby (normal input: a client that is not connected, so its own disconnect reason is reported); Request5 / Request6 / the leave paths are separate cases
+MP-28	test	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::PollLobby	trigger: without a client the page reports a lost connection
+MP-28	differential	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::Request5	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-28	test	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::Request5	trigger: no remote lobby fails the request
+MP-28	differential	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::Request6	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-28	test	src/tests/Stability/t7cases_fixa_mp.py CPageNetSession::Request6	trigger: no client fails the request
+MP-101	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_PlayerLeft	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); OnReceive_PlayerLeft (CClient::Action's disconnect after Process is the next frame's, with the library client: not run)
+MP-101	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_PlayerLeft	trigger: the host leaving marks the client disconnected without calling Disconnect
+MP-102	differential	src/tests/Stability/t7cases_fixa_mp.py SStartInfo::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); SStartInfo::Serialize (OnStartGame's clamp of k into m_Players[8] not run)
+MP-102	test	src/tests/Stability/t7cases_fixa_mp.py SStartInfo::Serialize	trigger: a player count above 8 fails the stream (no read past m_Players[8])
+MP-102	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnStartGame	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-102	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnStartGame	trigger: 8 players without this machine: k clamped into m_Players[8] (the eighth to m_Players[7])
+MP-102	test	src/tests/Stability/test_fixa_mp.cpp	SessionInfo.cpp / Client.cpp / Replay.cpp included natively with STAB_ENABLED (s_stabEnabled 0 = the original path, 1 = the fix): SStartInfo::Serialize of a 9-player message fails the stream and writes nothing past m_Players (0: the ninth SPlayerId lands past the struct, the 1.4b overflow); 8 players read the same either way; CClient::OnStartGame of the 9-player message changes nothing, of an 8-player message takes the list (both toolchains). Also T7: t7cases_fixa_mp.py SPlayerId / SStartInfo::Serialize, CClient::OnStartGame
+MP-103	differential	src/tests/Stability/t7cases_fixa_mp.py SPlayerId::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-103	test	src/tests/Stability/t7cases_fixa_mp.py SPlayerId::Serialize	trigger: a name length byte >= 0x11 fails the stream before the read (no write past m_Name)
+MP-103	differential	src/tests/Stability/t7cases_fixa_mp.py SReplayFileHead::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-103	test	src/tests/Stability/t7cases_fixa_mp.py SReplayFileHead::Serialize	trigger: a tag length byte >= 0x20 fails the header (no write past m_szTag)
+MP-103	test	src/tests/Stability/test_fixa_mp.cpp	SessionInfo.cpp / Replay.cpp included natively with STAB_ENABLED: SPlayerId::Serialize of a 40-character name and SReplayFileHead::Serialize of a 48-character tag fail the stream and write nothing past m_Name / m_szTag (0: both read past the field, the 1.4b overflow); 16- / 31-character names read the same either way (both toolchains). Also T7: t7cases_fixa_mp.py SPlayerId::Serialize, SReplayFileHead::Serialize
+MP-104	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnDeleteBarrier	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-104	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnDeleteBarrier	trigger: a body without a valid id is only traced (no Clear)
+MP-105	differential	src/tests/Stability/t7cases_fixa.py CClient::OnReceive_PlayerPing	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-105	test	src/tests/Stability/t7cases_fixa.py CClient::OnReceive_PlayerPing	trigger: an unknown id returns without a write
+MP-106	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::IsBarrierSet	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); IsBarrierSet's expiry (StabBarrierExpired); normal inputs without a wait in progress (one in progress makes the same decisions with one more GetTickCount call)
+MP-106	test	src/tests/Stability/t7cases_fixa_mp.py CClient::IsBarrierSet	trigger: a barrier held past its limit ends as a lost connection (false, m_bConnected false)
+MP-107	reason		CStabClientLock in CClient::SendMessage / Receive / OnData / AddMessage and the master's lock: the client's queues are accessed under one lock. A thread-safety fix (the GameService receive thread against the master's thread): a race between two threads, which the single-threaded emulator and a deterministic fake cannot interleave
+MP-108	differential	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnReceive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-108	test	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnReceive	trigger: an owner of another type is not used (MP-112), a peer's unsafe or unexpected file name is ignored (MP-108); on: the download manager is
+MP-109	differential	src/tests/Stability/t7cases_fixa.py BuildPath	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); BuildPath (OnReceive's "" for a NULL path not run)
+MP-109	test	src/tests/Stability/t7cases_fixa.py BuildPath	trigger: a name without a dot gives NULL
+MP-110	differential	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::Serialize	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-110	test	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::Serialize	trigger: a chunk longer than buf or than the rest of the packet is neither read nor written
+MP-111	differential	src/tests/Stability/t7cases_fixa_mp.py CGSDownload::SetStatus	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-111	test	src/tests/Stability/t7cases_fixa_mp.py CGSDownload::SetStatus	trigger: a slot past the entry's vector is ignored
+MP-111	differential	src/tests/Stability/t7cases_fixa_mp.py CGSDownload::OnFile	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-111	test	src/tests/Stability/t7cases_fixa_mp.py CGSDownload::OnFile	trigger: a sender slot past the entry's vector answers 3
+MP-112	differential	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnSend	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-112	test	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnSend	trigger: an owner of another type is not used; on: the download manager is
+MP-112	differential	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnReceive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-112	test	src/tests/Stability/t7cases_fixa_mp.py CFileMessage::OnReceive	trigger: an owner of another type is not used (MP-112), a peer's unsafe or unexpected file name is ignored (MP-108); on: the download manager is
+MP-113	differential	src/tests/Stability/t7cases_fixa_mp.py CLobbyLan::CLobbyLan	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-113	test	src/tests/Stability/t7cases_fixa_mp.py CLobbyLan::CLobbyLan	trigger: a failed Init or Login leaves m_nSocket -1
+MP-114	differential	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::Download	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Download (normal input: the URL cannot be opened; with a fetched URL ours closes the URL handle too, by design); the constructor's m_nSocket = -1: a separate case
+MP-114	test	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::Download	trigger: an unwritable GSDownload.ini closes both handles and reads nothing; on: a fetched URL's handle is closed
+MP-114	differential	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::CLobbyRemote	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the constructor's m_nSocket = -1 (normal input: an ini read through the stubbed CIniFile and std::string, the socket opened; the URL download a stub)
+MP-114	test	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::CLobbyRemote	trigger: no ini leaves m_nSocket -1
+MP-115	differential	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::StartLan	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-115	test	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::StartLan	trigger: an existing helper lobby is stopped and deleted first
+MP-116	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnSetBarrier	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-116	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnSetBarrier	trigger: a ninth source of a barrier is ignored (m_Sources[8] / m_nSources not written)
+MP-117	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_NewPlayer	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); OnRegister / OnReceive_NewPlayer / OnReceive_SessionInfo (CLobbyRemote::OnSession's copies: a separate case)
+MP-117	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_NewPlayer	trigger: a too long player name is cut to the field
+MP-117	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnRegister	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-117	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnRegister	trigger: a too long player / session name is cut to its field
+MP-117	differential	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_SessionInfo	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-117	test	src/tests/Stability/t7cases_fixa_mp.py CClient::OnReceive_SessionInfo	trigger: too long session data are cut to m_Packed[0x80]
+MP-117	differential	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::OnSession	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-117	test	src/tests/Stability/t7cases_fixa_mp.py CLobbyRemote::OnSession	trigger: too long server strings are cut to the session record's fields
 MP-118	reason		FIX_STATUS: "needs evidence (diagnostic where noted)": no fix in the code to test
-MP-201	open		Multiplayer/GameService/Source/GameServer.cpp:235,237 Log passes its formatted text as "%s" to Error and Print; GSTrace.cpp:91 Error logs "%s" (as Print does).
-MP-202	open		Multiplayer/GameService/Source/GSRegistry.cpp:302 (Add refuses at 8) and GameServer.cpp:49 (TGSList::Get: i < m_nCount; every caller tests the null result)
-MP-203	open		Multiplayer/GameService/Source/GSMessage.cpp:142 ReadMsg tests "too large" / "too small" before "wait for more data" (same log lines and codes; the TCP readers
-MP-204	open		Multiplayer/GameService/Source/GSSession.cpp:115 Pack (read) rejects (-3) a reply whose count A or B alone exceeds 8, not only the wrapping sum
-MP-205	open		Multiplayer/GameService/Source/GameLobbyLan.cpp:200,201 OnSession adds the new session first and announces it (NotifyNew) only when the list took it
-MP-206	open		Multiplayer/GameService/Source/GSSocket.cpp new CGSSocket::ConnectTimed (+ GSSocket.h declaration; a non-virtual member, no layout change), used by GameClient.c
-MP-207	open		Multiplayer/GameService/Source/GSSocket.cpp:243 Open sets m_hSocket = INVALID_SOCKET after closing it on a bind failure
-MP-208	open		(double report) Multiplayer/GameService/Source/GSLink.cpp:279 KeepAlive calls OnDisconnect only while still connected (Send already reported and dropped the lin
+MP-201	differential	src/tests/Stability/t7cases_fixa_mp.py CGameServer::Log	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal inputs: a failed vsprintf only (every formatted line reaches Error / Print with the new "%s" argument, by design; the text logged is the same for lines without '%', which needs the CRT's real formatting: the emulator stubs vsprintf)
+MP-201	test	src/tests/Stability/t7cases_fixa_mp.py CGameServer::Log	trigger: the formatted line goes to Error / Print as "%s"'s argument
+MP-201	differential	src/tests/Stability/t7cases_fixa_mp.py STraceLog::Error	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); normal input: a failed vsprintf only (as CGameServer::Log)
+MP-201	test	src/tests/Stability/t7cases_fixa_mp.py STraceLog::Error	trigger: the formatted line goes to GSLog as "%s"'s argument
+MP-202	differential	src/tests/Stability/t7cases_fixa.py CGSPlayerTable::Add	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); Add only (TGSList::Get's i < m_nCount not run: an inline template)
+MP-202	test	src/tests/Stability/t7cases_fixa.py CGSPlayerTable::Add	trigger: Add refuses a ninth player
+MP-203	differential	src/tests/Stability/t7cases_fixa_mp.py CStaticMessage::ReadMsg	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); ReadMsg's order; CGameClient::Poll_ReadTCPMessages' disconnect is a separate case
+MP-203	test	src/tests/Stability/t7cases_fixa_mp.py CStaticMessage::ReadMsg	trigger: a too large length is an error before "wait for more data"
+MP-203	differential	src/tests/Stability/t7cases_fixa_mp.py CGameClient::Poll_ReadTCPMessages	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the fifo failure (normal inputs: a closed or pending connection); a block the fifo takes goes on to ReadMsg (its own case) and the message dispatch
+MP-203	test	src/tests/Stability/t7cases_fixa_mp.py CGameClient::Poll_ReadTCPMessages	trigger: a lost block drops the connection
+MP-204	differential	src/tests/Stability/t7cases_fixa_mp.py CGSSession::Pack	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-204	test	src/tests/Stability/t7cases_fixa_mp.py CGSSession::Pack	trigger: a reply whose count A or B alone exceeds 8 (their sum wrapping to 8) gives -3
+MP-205	differential	src/tests/Stability/t7cases_fixa_mp.py GameLobbyLan::OnSession	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-205	test	src/tests/Stability/t7cases_fixa_mp.py GameLobbyLan::OnSession	trigger: a session the full list cannot hold is not announced
+MP-206	reason		CGSSocket::ConnectTimed (used by CGameClient::Connect): a non-blocking connect bounded by select(). New code with no 1.4b counterpart (1.4b calls the blocking Connect); its effect is the wall-clock wait of a real TCP connect to a host that drops the SYNs (the system's 21 s against the bound): stubbed ioctlsocket / connect / select would only replay the stub's answers, the socket device's timing is the fix
+MP-207	differential	src/tests/Stability/t7cases_fixa_mp.py CGSSocket::Open	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-207	test	src/tests/Stability/t7cases_fixa_mp.py CGSSocket::Open	trigger: a failed bind leaves m_hSocket INVALID_SOCKET
+MP-208	differential	src/tests/Stability/t7cases_fixa_mp.py CGSLinkService::KeepAlive	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+MP-208	test	src/tests/Stability/t7cases_fixa_mp.py CGSLinkService::KeepAlive	trigger: a failed keep-alive Send reports the disconnect once
 SH3A-01	open		MenuMovie.cpp:491,497,534,540,547,549,596,602,624,630,637,639 CountPages / CountLogPages: a message taller than the box is a page of its own (advance), runs of
 SH3A-02	open		CampaignUtils.cpp:620,634 SetCampaignDate: the partner station writes skipped when the lookup found none
 SH3A-03	open		Game.cpp:2240 CNetText::Serialize: read length bounded by m_text[1000], text terminated
@@ -369,53 +670,113 @@ SH3B-48	test	src/tests/Stability/t7cases.py SH3Commands::GetCommandName	trigger:
 SH3B-49	open		PageLoadInMission.cpp:123 ScanSaves lists only names ending in ".sav" (case as before) that fit name[0x100]; the delete arm's substring match was GW-DeleteFiles
 SH3B-50	open		PageSingleMission.cpp:146,213 LoadMission / the unit-list change return when the list has no entry (stabcc IDENTICAL with the include as an #ifdef block + #line
 SH3B-52	open		PageNavalAcademy.cpp:101 (course names), PageMain.cpp:258 (default player name), with PageTransfer.cpp and PageLayout.cpp above: NULL menu strings become "", co
-SIM-01	open		SH3Sim/Sim.cpp:476 extra lights past the 50 slots are dropped
-SIM-02	open		SH3Sim/Sim.cpp:378 WaveHeight grid indices clamped to 0..64 (finite inputs unchanged)
-SIM-03	open		SH3Sim/Airplane.cpp:335 autopilot roll NaN (0/0 at zero speed) becomes 0 after the clamp (finite values bit-identical)
-SIM-04	open		SH3Sim/AIShip.cpp:908 (vf32), :1191 (vf35), :1553 (vf37) null leader commander tested at the three call sites (Leader() untouched)
-SIM-05	open		SH3Sim/AIShip.cpp:1470,1472 SimAIShipAttack skips both group-link branches when me->m_p164 is 0
-SIM-09	open		SH3Sim/Extensible.cpp:184,265 obj_Extensible / obj_Snorkel Init return 1 for a type outside 0..5
-SIM-10	open		SH3Sim/Sensor.cpp:83 obj_Sensor Init returns 1 for a type outside 0..3
-SIM-11	open		SH3Sim/Submarine.cpp:605,847-848,943,949 SetEngines writes rec[1] only with 2+ records; Vent sums only existing records; vf35 skips the engine switch with 0 rec
-SIM-12	open		SH3Sim/Funnel.cpp:176 after 1.4b's clamp of the shaft index: no smoke binding (Init returns 1) for i < 0 or for i > 0 with a NULL m_p8. kind3a 2026-11-30: i ==
-SIM-13	open		SH3Sim/Ship.cpp:123, SH3Sim/Submarine.cpp:188 copy ctors zero the copied engine arrays (m_300 / m_370 m_p8, m_pC)
-SIM-16	open		SH3Sim/AIFight.cpp:620 (vf31), AIShip.cpp:908 (vf32), :1191 (vf35) leader must be IsKindOf(AIFIGHT_CLASSID) before the cmdr_AIFight cast
-SIM-102	open		SH3Sim/SubTorpedoSys.cpp:712 no external door controller: the door sound is skipped
-SIM-104	open		SH3Sim/SimNetEx.cpp:345 AI-fight point reader loop stops on a stream error
-SIM-105	open		SH3Sim/SimNet.cpp:488,493,500,514,522 block loop stops on error / size < 8 / size past len; slot >= 1024 rejected; null spawned controller skips the block
-SIM-106	open		SH3Sim/SubTorpedoSys.cpp:1075,1085,1087 (net 0x978/0x979: tube index bounded, no torpedo -> return), :1184-1185 / :1209-1210 (bank and reserve counts read into
-SIM-107	open		SH3Sim/Cannon.cpp:884 (Shoot ignores barrel >= m_nAmmo / type outside 0..3), :933 (sender skips muzzles >= 8), :1012 (state reader bounds m_n1A0 / m_n1A4); KGun
-SIM-108	open		SH3Sim/SimNetEx.cpp:108 bomb Release only when reading
-SIM-109	open		SH3Sim/Bomb.cpp:81,94, SimNetEx.cpp:66 null carrier link: no bay decrement, no reparent (Update falls through to the depth-charge update)
-SIM-110	open		Sim/Amun.h:110 ~CSimAmmo: no `s_ap44988[m_nSlot] = 0` when m_nSlot >= SIMAMMO_SLOTS (1024, the existing "no slot" value the ctor leaves when the table is full).
-SIM-114	open		SH3Sim/Cannon.cpp:387 the clamp now catches angles >= 90 deg (pi/2) and sets 85 deg; values below 90 deg unchanged (narrower than the entry's 85-deg clamp, so 8
-SIM-115	open		SH3Sim/Cannon.cpp:899 (no shell controller: Shoot returns 0), KGun.cpp:179 (no geometry: skip the +0xA8 write), :266 (no charge controller: skip to the throw ef
-SIM-116	open		SH3Sim/AIShip.cpp:416, SH3Sim/AIHumanSub.cpp:74 the Init-failure returns after a successful cmdr_AIFight::Init give the weapons back &g_fSim108 (only those poin
-SIM-117	open		SH3Sim/Hedgehog.cpp:316 a missing charge of a pair is skipped inside the pair loop (the other one still fires)
-SIM-201	open		game/gameinfo.cpp:440,451 [INIT] Size missing/0 -> 75; :2605/2611/2617/2619 (ReInitCareerFile), :2660/2666/2672/2674 (ReInitPatrolsFile), :3614/3617/3623/3625 (
-SIM-202	open		game/Terrain.cpp:98 LoadSceneFile returns 0 when the file loaded nothing; :356 CForest keeps m_object = 0 (strrchr part not done: the only caller appends ".dat"
+SIM-01	differential	src/tests/Stability/t7cases_fixa_sim.py _SimMan::Message lights (SIM-01)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-01	test	src/tests/Stability/t7cases_fixa_sim.py _SimMan::Message lights (SIM-01)	trigger: a light past the 50 slots is dropped
+SIM-02	differential	src/tests/Stability/t7cases_fixa_sim.py _SimMan::WaveHeight (SIM-02)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-02	test	src/tests/Stability/t7cases_fixa_sim.py _SimMan::WaveHeight (SIM-02)	trigger: NaN positions read a vertex of the 65 x 65 grid (an infinite one maps to index 0 in 1.4b too)
+SIM-03	reason		unit_Airplane::ComputeForces: an autopilot roll of NaN (0/0 at zero speed) becomes 0. ComputeForces is the whole flight model (the CSimUnit state, the aero data of the .sim, the commander's targets, about 40 callees through vtables of other objects): multi-object logic.
+SIM-04	differential	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::ReportContact leader (SIM-04, SIM-16)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-04	test	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::ReportContact leader (SIM-04, SIM-16)	trigger: no leader commander, or one that is no fight commander: the ship keeps the contact
+SIM-05	differential	src/tests/Stability/t7cases_fixa_sim.py SimAIShipAttack group (SIM-05)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-05	test	src/tests/Stability/t7cases_fixa_sim.py SimAIShipAttack group (SIM-05)	trigger: no hunt group: both group branches skipped
+SIM-09	differential	src/tests/Stability/t7cases_fixa.py obj_Extensible::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-09	test	src/tests/Stability/t7cases_fixa.py obj_Extensible::Init	trigger: a mast type outside 0..5 fails Init (1)
+SIM-09	differential	src/tests/Stability/t7cases_fixa.py obj_Snorkel::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-09	test	src/tests/Stability/t7cases_fixa.py obj_Snorkel::Init	trigger: a snorkel type outside 0..5 fails Init (1)
+SIM-10	differential	src/tests/Stability/t7cases_fixa.py obj_Sensor::Init	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-10	test	src/tests/Stability/t7cases_fixa.py obj_Sensor::Init	trigger: a sensor type outside 0..3 fails Init (1)
+SIM-11	differential	src/tests/Stability/t7cases_fixa_sim.py unit_Submarine::SetEngines (SIM-11)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-11	test	src/tests/Stability/t7cases_fixa_sim.py unit_Submarine::SetEngines (SIM-11)	trigger: fewer than two propeller records: the second record is not written
+SIM-12	differential	src/tests/Stability/t7cases_fixa_sim.py obj_Funnel::Init shaft (SIM-12)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-12	test	src/tests/Stability/t7cases_fixa_sim.py obj_Funnel::Init shaft (SIM-12)	trigger: a shaft index that clamps to -1, or a shaft > 0 without the rpm ratio array: no binding, Init 1
+SIM-13	differential	src/tests/Stability/t7cases_fixa_sim.py unit_Ship::Clone copy (SIM-13)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-13	test	src/tests/Stability/t7cases_fixa_sim.py unit_Ship::Clone copy (SIM-13)	trigger: the copy does not share the engine's owned arrays
+SIM-13	differential	src/tests/Stability/t7cases_fixa_sim.py unit_Submarine::Clone copy (SIM-13)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-13	test	src/tests/Stability/t7cases_fixa_sim.py unit_Submarine::Clone copy (SIM-13)	trigger: the copy shares neither the engine's nor the motors' owned arrays
+SIM-16	differential	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::ReportContact leader (SIM-04, SIM-16)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-16	test	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::ReportContact leader (SIM-04, SIM-16)	trigger: no leader commander, or one that is no fight commander: the ship keeps the contact
+SIM-102	differential	src/tests/Stability/t7cases_fixa_sim.py wpn_SubTorpedoSys::FireTube door (SIM-102)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-102	test	src/tests/Stability/t7cases_fixa_sim.py wpn_SubTorpedoSys::FireTube door (SIM-102)	trigger: no external door controller: the launch goes on without the door sound
+SIM-104	differential	src/tests/Stability/t7cases_fixa_sim.py CSimAIFightNet::SerializeState reader (SIM-104)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-104	test	src/tests/Stability/t7cases_fixa_sim.py CSimAIFightNet::SerializeState reader (SIM-104)	trigger: a block longer than the stream: the loop ends at the stream error (1.4b makes points for ever)
+SIM-105	differential	src/tests/Stability/t7cases_fixa_sim.py CSimManNet::SerializeState reader (SIM-105)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-105	test	src/tests/Stability/t7cases_fixa_sim.py CSimManNet::SerializeState reader (SIM-105)	trigger: a block size below 8 ends the reader; a slot >= 1024 is not looked up
+SIM-106	differential	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::OnNetMessage tubes (SIM-106)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-106	test	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::OnNetMessage tubes (SIM-106)	trigger: a tube index from the peer outside the tubes, or no torpedo of the type: 1, nothing written
+SIM-106	differential	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::SerializeState places (A2-SIM-03, SIM-106)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-106	test	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::SerializeState places (A2-SIM-03, SIM-106)	trigger: a count past the allocated places fills only those; a stream error ends the count loop
+SIM-107	differential	src/tests/Stability/t7cases_fixa_sim.py CSimKGunNet::OnNetMessage (SIM-107, SIM-115)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-107	test	src/tests/Stability/t7cases_fixa_sim.py CSimKGunNet::OnNetMessage (SIM-107, SIM-115)	trigger: a record index from the peer outside the records, or a charge without its controller: 1, nothing done
+SIM-108	differential	src/tests/Stability/t7cases_fixa_sim.py CSimBombNet::SerializeState writer (SIM-108)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-108	test	src/tests/Stability/t7cases_fixa_sim.py CSimBombNet::SerializeState writer (SIM-108)	trigger: the writer does not release the bomb again
+SIM-109	differential	src/tests/Stability/t7cases_fixa_sim.py amun_Bomb::Release (SIM-109)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-109	test	src/tests/Stability/t7cases_fixa_sim.py amun_Bomb::Release (SIM-109)	trigger: a NULL carrier link: no bay decrement
+SIM-109	differential	src/tests/Stability/t7cases_fixa_sim.py amun_Bomb::Update (SIM-109)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-109	test	src/tests/Stability/t7cases_fixa_sim.py amun_Bomb::Update (SIM-109)	trigger: the delay runs out with a NULL carrier link: the depth-charge update instead of the reparent
+SIM-110	differential	src/tests/Stability/t7cases_fixa_sim.py ~CSimAmmo via amun_Bomb (SIM-110)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-110	test	src/tests/Stability/t7cases_fixa_sim.py ~CSimAmmo via amun_Bomb (SIM-110)	trigger: m_nSlot 1024 (a root made with the table full): s_ap44988[1024] not written
+SIM-114	differential	src/tests/Stability/t7cases_fixa_sim.py wpn_Cannon::RangeAt (SIM-114)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); RangeAt part; wpn_Cannon::Init's 85-degree elevation clamp is not run (Init reads the cannon's .sim properties through the property system and binds its barrels, ammunition and sounds from the live ship model)
+SIM-114	test	src/tests/Stability/t7cases_fixa_sim.py wpn_Cannon::RangeAt (SIM-114)	trigger: a bisection that never reaches |f| < 5 (NaN speed, infinite drag) ends after 1000 steps
+SIM-115	differential	src/tests/Stability/t7cases_fixa_sim.py CSimKGunNet::OnNetMessage (SIM-107, SIM-115)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-115	test	src/tests/Stability/t7cases_fixa_sim.py CSimKGunNet::OnNetMessage (SIM-107, SIM-115)	trigger: a record index from the peer outside the records, or a charge without its controller: 1, nothing done
+SIM-116	differential	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::Init failure (SIM-116)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-116	test	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIShip::Init failure (SIM-116)	trigger: Init fails: the weapons no longer point into the commander
+SIM-116	differential	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIHumanSub::Init failure (SIM-116)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-116	test	src/tests/Stability/t7cases_fixa_sim.py cmdr_AIHumanSub::Init failure (SIM-116)	trigger: Init fails: the weapons no longer point into the commander
+SIM-117	differential	src/tests/Stability/t7cases_fixa_sim.py wpn_Hedgehog::Update pairs (SIM-117)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-117	test	src/tests/Stability/t7cases_fixa_sim.py wpn_Hedgehog::Update pairs (SIM-117)	trigger: half a pair: the missing charge is skipped, the other fires
+SIM-201	test	src/tests/Stability/test_fixa_gameinfo.cpp	ReInitPatrolsFile with [INIT] Patrols=30, Size=1 (fixture under the run folder): on grows the records to 31, writes Size 31 and reads patrol 29 (1.4b: 26 records; its path writes past them, so only the fixes run)
+SIM-202	differential	src/tests/Stability/t7cases_fixa_sim.py LoadSceneFile (SIM-202)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-202	test	src/tests/Stability/t7cases_fixa_sim.py LoadSceneFile (SIM-202)	trigger: nothing loaded: 0, no detach of a NULL object
 SIM-203	differential	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	Enabled=0 = the emulated 1.4b
 SIM-203	test	src/tests/Stability/t7cases.py CTerrainTiles::GetSample	trigger: a sample of a missing tile gives -16 (the sea floor)
-SIM-204	open		game/TerUtils.cpp:20,43-44 RleDecode8/16 return -1 (LoadTile's error path) for a run past the source or the tile size (126*126 / 601*601) and for the -128 / -32
-SIM-205	open		game/Env.cpp:171 Find falls back to the first type when neither the type nor the default type exists (remaining: a Terrain.cfg with no TerrainTypeDef at all sti
-SIM-206	open		game/gameinfo.cpp:2852 LoadCareerList stores a name only for a counted folder (one per folder), at most 100 names of < 50 characters (a counted folder beyond th
-SIM-207	open		(A part) game/gameinfo.cpp ~CMsgList frees the leftover message nodes; RemoveAll (on reload) left as is, freeing there would make swallowed messages reappear; t
-SIM-210	open		game/gameinfo.cpp:323 MsgOgg count <= 7; :880,884 aces <= 40 / values <= 100; :3934-3935 NbFlotilla clamped 0..8 (see SH3A-36); :3948,3952 NbDate/NbBases 0..10;
-SIM-211	open		game/gameinfo.cpp:6011 g_CampaignMode from the stream outside 0..3 -> 0; :6019 the -1 fill starts at max(m_count, 0); :6038-6050 extra tube values are consumed
+SIM-204	differential	src/tests/Stability/t7cases_fixa.py RleDecode8	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-204	test	src/tests/Stability/t7cases_fixa.py RleDecode8	trigger: a cut run, the -128 count and runs past the tile give -1 (LoadTile's error path)
+SIM-204	differential	src/tests/Stability/t7cases_fixa.py RleDecode16	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the 601 x 601 total bound not run (beyond the emulator write limit)
+SIM-204	test	src/tests/Stability/t7cases_fixa.py RleDecode16	trigger: a cut count / run and the -32768 count give -1 (the 601 x 601 bound not run)
+SIM-204	test	src/tests/Stability/test_fixa_terrain.cpp	the 601 x 601 bound of RleDecode16 (natively: the emulator write limit): a stream that fills the mask exactly decodes as the spec, one more byte (a run or a copy run crossing it) gives -1 and nothing past the mask (both toolchains)
+SIM-205	differential	src/tests/Stability/t7cases_fixa.py CTerrainTypes::Find	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-205	test	src/tests/Stability/t7cases_fixa.py CTerrainTypes::Find	trigger: no matching and no default type gives the first type
+SIM-206	test	src/tests/Stability/test_fixa_gameinfo.cpp	LoadCareerList over a fixture Careers folder (A, C with Careers_0.cfg, B without; GetUserPath = a run subfolder): 2 careers both ways; on reads A's Patrols.cfg as the first career, off (1.4b) lets B's name replace A's (A never read)
+SIM-207	test	src/tests/Stability/test_fixa_gameinfo.cpp	(A part) ~CMsgList after 21 Insert with FixMessageQueueOverflow off: on frees the node hidden past m_count (m_head 0), off = 1.4b leaves it linked
+SIM-210	test	src/tests/Stability/test_fixa_gameinfo.cpp	LoadMessageTemplates (fixture data/cfg/Message_CH.cfg): Param0=9 -> 7 with MsgOgg00..06 kept; LoadAces: Nb 45 -> 40, NbVal 150 -> 100; an ordinary aces file the same on and off. (Init's Flotillas.cfg clamps: same StabClamp pattern, Init itself not run: it opens the whole campaign)
+SIM-211	test	src/tests/Stability/test_fixa_gameinfo.cpp	Serialize reading a stream written by Serialize itself (fixes off) from a donor whose arrays run over: campaign mode 5 -> 0 both ways (C9b); on: no write at m_compCrew[0][-1] for an undefined compartment, 12 fore / 3 aft tube values consumed into the last slot, counts 10 / 2, the date after them read (stream aligned); off (1.4b): m_compCrew[0][-1] = -1, the third aft value in m_foreResIntern[0], counts kept
 SIM-212	reason		FIX_STATUS: "not a bug": no fix in the code to test
-SIM-213	open		game/gameinfo.cpp:1596,1627 a side outside 0..2 contributes no renown; :1597 at most 100 sunk ships; :1598-1599 names/classes cut to 0x1d characters
-SIM-214	open		game/gameinfo.cpp:710,722,737 (save), :3140,3151,3165,3176 (ReadPatrolsFile), :4055,4065,4077,4087 (Init) the per-class list loops bounded to 20 and the sunk li
-SIM-215	open		game/scene.cpp:465 AddLoadError appends only while the name and the list fit their buffers; :478,:770 ReportLoadErrors / LoadScene write the '.' into an empty l
-SIM-216	open		game/scene.cpp:1676 Answer case 4: a null object goes to the "already loaded" log only for the flag combinations in which 1.4b dereferences it; with g_bObjectUn
-SIM-217	open		SH3/Game.cpp:2088 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object)
-SIM-218	open		game/gameinfo.cpp:1936-1955 FindHeadModels: cwd restored on the error path, too-long paths skipped, find handle closed; :1967 FindHeadFiles, :1987 CollectTgaFil
-SIM-220	open		game/ConfigureMan.cpp:50 DrawRank(-1) releases the render target before returning; :72 Rot normalised to 0..3; :111 InitRanks' WriteMessage test covers both siz
-SIM-222	open		game/WaterObject.cpp:550 ComputeHorizon skips a triangle's three CLIP_EDGEs once m_horizonCount > 30 (m_horizon[32], pairs complete)
-SIM-223	open		game/scene.cpp:959-960, 992, 1062-1063 DrawMuseum tests m_lights and m_sunHalo (scene part)
-SIM-224	open		game/Env.cpp:122 GetType returns the default type's index for a cell outside the raster; Env.cpp:215 a TerrainTypes.raw smaller than dimX*dimY is dropped so the
-SIM-225	open		game/Terrain.cpp:674,708 PlaceMines / PlaceNets return when "Dummy"/"NavalMine" or "AntiSubNetDummy"/"Col_AntiSubNet" are missing from the library
-SIM-227	open		game/Terrain.cpp:435 PurgeForests re-tests index i after an erase
-SIM-228	open		partly fixed; game/scene.cpp:1421 the object loop starts at 0 when m_814 is null (the m_814 part; the dangling-`next` part not done: no trigger shown and it needs deferred de
+SIM-213	differential	src/tests/Stability/t7cases_fixa_sim.py CGameInfo::UpdateRenownInPatrol (SIM-213)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-213	test	src/tests/Stability/t7cases_fixa_sim.py CGameInfo::UpdateRenownInPatrol (SIM-213)	trigger: a side outside 0..2 gives no renown factor; names cut to their field; at most 100 sunk ships
+SIM-214	test	src/tests/Stability/test_fixa_gameinfo.cpp	ReadPatrolsFile of a fixture [PATROL 000] with 21 entries per class and ShipsSunkNb 150: on reads 0..19 only (class 1 untouched), counts kept, sunk ship 99 read; off = 1.4b writes entry 20 into class 1's first entry
+SIM-215	differential	src/tests/Stability/t7cases_fixa_sim.py AddLoadError (SIM-215)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-215	test	src/tests/Stability/t7cases_fixa_sim.py AddLoadError (SIM-215)	trigger: a name of 0x7f characters, or a list that cannot take the name: nothing appended, no write past g_szLoading / g_szLoadErrors
+SIM-215	differential	src/tests/Stability/t7cases_fixa_sim.py ReportLoadErrors (SIM-215)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-215	test	src/tests/Stability/t7cases_fixa_sim.py ReportLoadErrors (SIM-215)	trigger: an empty list: no write at g_szLoadErrors[-1]
+SIM-216	differential	src/tests/Stability/t7cases_fixa_sim.py CSceneLoader::Answer objects (SIM-216)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the conflict logs with a found ID have no equality check (ours asks FindBypID once more for the NULL test)
+SIM-216	test	src/tests/Stability/t7cases_fixa_sim.py CSceneLoader::Answer objects (SIM-216)	trigger: no loaded object / an ID not found again: logged with "?" instead of a NULL read
+SIM-217	differential	src/tests/Stability/t7cases_fixa_sim.py CGame::AttachSlotModel (SIM-217)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the slot-skip of AttachSlotModel; CreateFigure's and CCrewFigure::SetLight's SIM-217 tests have no case
+SIM-217	test	src/tests/Stability/t7cases_fixa_sim.py CGame::AttachSlotModel (SIM-217)	trigger: no figure: the slot is skipped
+SIM-218	test	src/tests/Stability/test_fixa_gameinfo.cpp	fixture tree under the run folder: CollectTgaFiles 12 textures -> 10 on (off 12 into a 16-slot buffer); FindHeadFiles skips a name that would pass the 100-byte slot (off writes 129 bytes); LoadCrewHeads on: 21 nation folders -> 20, 12 body textures -> 10, a body folder without a model leaves no stale name, cwd back
+SIM-220	differential	src/tests/Stability/t7cases_fixa_sim.py CCrewFigure::DrawRank (SIM-220)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); rank -1 (clear only) is in the off cases only: with the fix on it releases the target (by design)
+SIM-220	test	src/tests/Stability/t7cases_fixa_sim.py CCrewFigure::DrawRank (SIM-220)	trigger: a negative Rot is taken modulo 4; the clear-only path releases the render target
+SIM-220	differential	src/tests/Stability/t7cases_fixa_sim.py InitRanks (SIM-220)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-220	test	src/tests/Stability/t7cases_fixa_sim.py InitRanks (SIM-220)	trigger: a wrong width with no WriteMessage calls nothing
+SIM-222	differential	src/tests/Stability/t7cases_fixa_sim.py CWaterObject::ComputeHorizon (SIM-222)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-222	test	src/tests/Stability/t7cases_fixa_sim.py CWaterObject::ComputeHorizon (SIM-222)	trigger: more than 16 crossing triangles: m_horizon[32] holds the first 16 pairs
+SIM-223	differential	src/tests/Stability/t7cases_fixa_sim.py CSunHalo::Update (SIM-223)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the occlusion-query path (bAvailable set) has no case: the import reads as NULL in the emulator
+SIM-223	test	src/tests/Stability/t7cases_fixa_sim.py CSunHalo::Update (SIM-223)	trigger: a sun without geometry / material gives no halo
+SIM-223	differential	src/tests/Stability/t7cases_fixa_sim.py CSunHalo::Render (SIM-223)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-223	test	src/tests/Stability/t7cases_fixa_sim.py CSunHalo::Render (SIM-223)	trigger: a sun without geometry: a white halo
+SIM-223	differential	src/tests/Stability/t7cases_fixa_sim.py CGameSim::DrawMuseum (SIM-223)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-223	test	src/tests/Stability/t7cases_fixa_sim.py CGameSim::DrawMuseum (SIM-223)	trigger: no Sky object / no Sun: the frame is drawn without them
+SIM-224	differential	src/tests/Stability/t7cases_fixa.py CTerrainTypes::GetType	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); GetType only: the TerrainTypes.raw size test (Env.cpp CTerrainTypes ctor) and LoadFilePart's fopen test (TerUtils.cpp) need the files: not run
+SIM-224	test	src/tests/Stability/t7cases_fixa.py CTerrainTypes::GetType	trigger: a cell outside the raster gives the default type's index (GetType part)
+SIM-224	test	src/tests/Stability/test_fixa_terrain.cpp	the TerrainTypes.raw size test (Env.cpp CTerrainTypes): a raster smaller than DimX * DimY gives the default-type fill with the fixes on, 1.4b keeps it with them off, a full raster is kept; LoadFilePart: GetFileSize reports a size but fopen fails: 0 (both toolchains)
+SIM-225	differential	src/tests/Stability/t7cases_fixa_sim.py CTerrainSector::PlaceMines (SIM-225)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-225	test	src/tests/Stability/t7cases_fixa_sim.py CTerrainSector::PlaceMines (SIM-225)	trigger: no "Dummy" / "NavalMine" library object: no mines placed
+SIM-225	differential	src/tests/Stability/t7cases_fixa_sim.py CTerrainSector::PlaceNets (SIM-225)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-225	test	src/tests/Stability/t7cases_fixa_sim.py CTerrainSector::PlaceNets (SIM-225)	trigger: no "AntiSubNetDummy" / "Col_AntiSubNet" library object: no nets placed
+SIM-227	differential	src/tests/Stability/t7cases_fixa_sim.py CTerrain::PurgeForests (SIM-227)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-227	test	src/tests/Stability/t7cases_fixa_sim.py CTerrain::PurgeForests (SIM-227)	trigger: the forest moved into an erased slot is tested too
+SIM-228	differential	src/tests/Stability/t7cases_fixa_sim.py CGameSim::Action (SIM-228)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+SIM-228	test	src/tests/Stability/t7cases_fixa_sim.py CGameSim::Action (SIM-228)	trigger: no LastAction node: the sub steps update no siblings
 UI-01	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
 UI-02	open		movietex/movietex.cpp:179 a .bik movie in a PRELOAD mode is switched to NO_PRELOAD_LOOP before the texture is sized (streamed; the dtor then also closes the Bin
 UI-03	open		earlier batch (see the Progress table of STABILITY_FIXES.md)
@@ -499,27 +860,41 @@ A2-EXE-18	open		game/TerUtils.cpp:44 RleDecode16: `STAB_RETV(len < 2, -1)` stand
 A2-EXE-19	open		Menu/UnitPicker.cpp:335-336,346-347 Pick: the active-camera query (0xce48e009) runs only while a zoom-out is pending or just before a zoom-in is issued
 A2-EXE-20	open		SH3/Game.cpp:2240 CNetText::Serialize: after the first 1000 bytes the rest of an over-long peer text is skipped in the stream, or the stream error is set when i
 A2-MP-01	test	src/tests/Stability/test_stab_file.cpp	the commit / rollback of the save set
-A2-MP-02	open		Multiplayer/Replay.cpp:666 m_bStabLost, :691 StabState() (new slot 14), :850-875 Save refuses a log that lost data, :939 SendNetChunk marks a dropped chunk; Mul
+A2-MP-02	differential	src/tests/Stability/t7cases_fixa_mp.py CReplayWriter::SendNetChunk	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writer's lost mark (normal input: a chunk written; a dropped chunk sets the mark, by design); the refusal on it is the CPageModeC::Load case
+A2-MP-02	test	src/tests/Stability/t7cases_fixa_mp.py CReplayWriter::SendNetChunk	trigger: a dropped chunk marks the writer lost
+A2-MP-02	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writers, the converter, the ID manager and the save-set helpers are stubs answering each check's value (no world to save: the InstantSave walk is not run); writer B's GetName / GetTime and strcpy are not compared (A2-MP-07 takes them once more before the first SaveAs)
+A2-MP-02	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	trigger: each writer / save-set failure refuses, reopens or discards as the fix says
 A2-MP-03	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixLargeMessages): on: a 2000-byte message travels (MP-20, A2-MP-03); off: test_msgnet_save_off.cpp (1.4b's limit, the extended length still read)
 A2-MP-04	test	src/tests/Stability/test_msgnet_save.cpp	category B (FixSaveWindowMessages): on: messages held in the save window (MP-13); off: test_msgnet_save_off.cpp
-A2-MP-06	open		Multiplayer/PageModes.cpp:517: a failed .rsf SaveAs of a writer without a file (StabState() == 1) is not an error (the empty .rsf temporary is written, as the o
-A2-MP-07	open		Multiplayer/PageModes.cpp:483, :498 the log's name and time are taken before the first SaveAs; :577 the fail path reopens the running log when the save started
+A2-MP-06	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writers, the converter, the ID manager and the save-set helpers are stubs answering each check's value (no world to save: the InstantSave walk is not run); writer B's GetName / GetTime and strcpy are not compared (A2-MP-07 takes them once more before the first SaveAs)
+A2-MP-06	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	trigger: each writer / save-set failure refuses, reopens or discards as the fix says
+A2-MP-07	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Save	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); CPageModeC::Save's result (A2-MP-07's third part); the name / time taken before the first SaveAs and the reopen on the fail path are the CPageModeC::Load case
+A2-MP-07	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Save	trigger: an unopenable save.tmp makes Save answer false
+A2-MP-07	differential	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the writers, the converter, the ID manager and the save-set helpers are stubs answering each check's value (no world to save: the InstantSave walk is not run); writer B's GetName / GetTime and strcpy are not compared (A2-MP-07 takes them once more before the first SaveAs)
+A2-MP-07	test	src/tests/Stability/t7cases_fixa_mp.py CPageModeC::Load	trigger: each writer / save-set failure refuses, reopens or discards as the fix says
 A2-MP-08	test	src/tests/Stability/test_stab_file.cpp	a read-only file is not replaced
 A2-MP-09	test	src/tests/Stability/test_msgnet_save.cpp	GetStat 6 counts messages
-A2-MP-10	open		Multiplayer/Master.cpp:291 m_nStabGen / m_hStabOld, :347, :492 StabThreadProc (runs while its generation is current), :511 StartThread starts a worker whenever
-A2-MP-11	open		MessageNet/Messenger.h:149 `bool m_bStabInUpdate` at the end of CMessenger (size 0x54); MessageNet/Message.cpp:824, :939, :1065 use it
+A2-MP-10	reason		Master's worker generation (m_nStabGen, StabThreadProc, StartThread / StopThread). A thread-lifetime fix for a worker still running after a timed-out StopThread (MP-14) while a new worker starts: two live threads of the master, which the single-threaded emulator cannot run side by side
+A2-MP-11	differential	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+A2-MP-11	test	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Update	trigger: a nested Update returns the queue size at once
 A2-MP-12	test	src/tests/Stability/test_stab_file.cpp	a write error keeps the old file
-A2-MP-13	open		MessageNet/Message.cpp:974: `msg->CheckFlags(3)` is evaluated inside the condition, after StabInSaveWindow(this)
+A2-MP-13	differential	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Post	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the order outside the save window (the window itself, MP-13, is test_msgnet_save's)
+A2-MP-13	test	src/tests/Stability/t7cases_fixa_mp.py CMessenger::Post	trigger: no CheckFlags(3) call outside the save window
 A2-MP-14	test	src/tests/Stability/test_msgnet_save.cpp	an escape running past the packet ends it
-A2-SIM-01	open		SH3Collisions/ColisionableObject.cpp:965 (no zone properties: the hit counts as zoneless); STAB_ZONETYPE (ColisionableObject.cpp:61-67, DamageEffects.cpp:65-71)
+A2-SIM-01	differential	src/tests/Stability/t7cases_fixa_sim.py CZoneState::GetType (A2-SIM-01)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the type -1 sites through GetType / GetFlood; the ZoneDamage / ApplyDamage / Start copies of the same STAB_ZONETYPE share the macro; the no-zone-properties hit (ColisionableObject.cpp:898) has no case
+A2-SIM-01	test	src/tests/Stability/t7cases_fixa_sim.py CZoneState::GetType (A2-SIM-01)	trigger: type -1 gives the neutral record
+A2-SIM-01	differential	src/tests/Stability/t7cases_fixa_sim.py CZoneState::GetFlood (A2-SIM-01)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+A2-SIM-01	test	src/tests/Stability/t7cases_fixa_sim.py CZoneState::GetFlood (A2-SIM-01)	trigger: type -1 reads the neutral record, not the heap in front of the type array
 A2-SIM-02	reason		FIX_STATUS: "not a bug": no fix in the code to test
-A2-SIM-03	open		SH3Sim/SubTorpedoSys.cpp:1191, :1216 the bank and reserve count loops are `x < n && (x < m_n0||!s->error)`. kind3a 2026-11-30: inside the allocated places they
-A2-SIM-05	open		EnvSim/CPEnvSim.cpp:81-89 the two always-true `o->size > offsetof(CPPluginOptions, ...)` tests removed, the comment corrected (same values as before)
-A2-SIM-06	open		SH3Controllers/SensorData.cpp:214 the switch-off branch of the copy constructor counts only for a type below 6 when the fixes are on (`!StabOn() \|\|(unsigned)m
+A2-SIM-03	differential	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::SerializeState places (A2-SIM-03, SIM-106)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+A2-SIM-03	test	src/tests/Stability/t7cases_fixa_sim.py CSimSubTorpedoNet::SerializeState places (A2-SIM-03, SIM-106)	trigger: a count past the allocated places fills only those; a stream error ends the count loop
+A2-SIM-05	reason		CPEnvSimInit: two always-true `o->size > offsetof(...)` tests removed. No behaviour change (the options block is always at least that large; CPFindInterface refuses smaller ones): nothing observable to test.
+A2-SIM-06	differential	src/tests/Stability/t7cases_fixa_sim.py TRuntime<CSensorData>::Clone count (A2-SIM-06)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py); the off / normal comparison is in the trigger step (members past the vtable and the counter index: the vtable pointer, object size and operator new arguments differ between the images); the automatic off step runs a failed allocation
+A2-SIM-06	test	src/tests/Stability/t7cases_fixa_sim.py TRuntime<CSensorData>::Clone count (A2-SIM-06)	trigger: a type mask >= 6 is not counted (no write past g_nSensors)
 A3-COL-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 A3-COL-02	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 A3-COL-08	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
-A3-COL-10	open		fixed (before the third fix round, snapshot 81546e5); Stability/Stability.h:146 `#define STAB_SEL(fixed, orig) (orig)`
+A3-COL-10	reason		STAB_SEL(fixed, orig) is (orig) when STAB_ENABLED is not defined: a macro definition (Stability.h), no function of its own. Every build of this branch defines STAB_ENABLED; both forms of the macro are run by every Enabled=0 / Enabled=1 differential of run_t7 / run_t7_fixa (the off checks run the orig branch)
 A3-FIX-01	test	src/tests/Stability/test_stab_file.cpp	the side files are part of the set
 A3-FIX-02	test	src/tests/Stability/test_stab_file.cpp	stale .sh3bak, discard
 A3-FIX-03	open		SH3Sound/SdMusic.cpp:70-74 loader handle per object (m_StabLoad), :281-300 destructor wait ends on loaded / thread ended / no thread / after 30 s, :520-526 Star
@@ -590,7 +965,7 @@ A3-G2-22	test	src/tests/Stability/t7cases.py MenuLabel::GetTipAlpha	category B (
 A3-G2-23	open		category B: switches.tsv FixMapKeyScrollSpeed
 A3-G2-25	open		category B: switches.tsv FixCrewSoundVariant6
 A3-KES-01	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
-A3-KES-02	open		fixed (our own code; not gated); Kernel/KernelImpl_D3D.h:156 MS_PRESENT also runs while the target is active; Kernel/MultiSample.cpp:314-322 MS_Frame resolves, then destroys the target when the
+A3-KES-02	reason		KernelImpl_D3D.h MS_PRESENT / MultiSample.cpp MS_Frame: resolving the multisampled target into the back buffer (StretchRect) and destroying it when the request was withdrawn, at Present time: the logic spans the device, its swap chain and the MSAA surfaces across frames (MS_Frame / MS_Present / ResetDevice); the result is the presented image
 A3-KES-03	reason		reconstruction error restored, not gated: 1.4b behaviour, covered by the function differentials (no addition to test)
 A3-REV-02	open		fixed (2026-11-28: the first version set the flags before ReInitCareerFile, whose ReadCareerFile read them back as false; now the file is re-opened first and the flags set after it); SH3/Pages/PageCampaign.cpp:~266-275 ReInitCareerFile(NULL), then Finished / WarOver, then SaveCareer
 A3-REV-05	open		SH3Sim/SubTorpedoSys.cpp:1107 the 0x97A receiver returns when the peer's tube index is below 0 or not below m_nTubes, as the 0x978 / 0x979 arms (SIM-106)
@@ -610,12 +985,12 @@ COL-13	differential	src/tests/Stability/t7cases.py CShipDamageState::OnCollision
 COL-13	test	src/tests/Stability/t7cases.py CShipDamageState::OnCollision	category B (FixCollisionCrewReaction): on: only a collision of our own boat above the dust-effect energy counts (COL-13)
 COL-14	differential	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	Enabled=0 = the emulated 1.4b
 COL-14	test	src/tests/Stability/t7cases.py CShipDamageState::HasFlooding	trigger (A part, the switch off): no zones gives false, no NULL read
-COL-23	open		category B: switches.tsv FixZoneLinkRelink
-COL-29	open		category B: switches.tsv FixFoggyStormsMonthWrap, FixFoggyStormsRainTime
-COL-60	open		category B: switches.tsv FixSensorStationCount
+COL-23	test	src/tests/Stability/t7cases_fixa_col.py CZoneState::FindLinkObject	category B (FixZoneLinkRelink): off = the emulated 1.4b, teeth, reached; on: relink, the link kept when the part is not found, the first set-up (run_t7_fixa.py)
+COL-29	test	src/tests/Stability/test_fixa_gcd_weather.cpp	category B ([Stiebler] FixFoggyStormsMonthWrap / FixFoggyStormsRainTime): CPEnvSim_StieblerWind with the gate bytes off / on: MonthWrap off = Stiebler's packed stamp (3 hours across a month end count as old: reset), on = real game hours across month, year and 29 February ends, the 72-hour window at 71 / 73 hours; RainTime off = the start stamped with the last over-maximum check, on = the current time (both toolchains)
+COL-60	test	src/tests/Stability/t7cases_fixa_col.py ~CSensorData	category B (FixSensorStationCount): off = the emulated 1.4b, teeth; on: the station count of the destructor and the copy constructor (run_t7_fixa.py)
 COL-83	differential	src/tests/Stability/t7cases.py AnimationControl::IsPlaying	category B (FixAnimationEndDetection): off (Enabled=0) = the emulated 1.4b AnimationControl::IsPlaying on inputs that reach the switch (run_t7.py, VC7.1 build)
 COL-83	test	src/tests/Stability/t7cases.py AnimationControl::IsPlaying	category B (FixAnimationEndDetection): on: an animation without parts is not playing (COL-83)
-COL-85	open		category B: switches.tsv FixLookoutSweepSpeed
+COL-85	test	src/tests/Stability/t7cases_fixa_col.py WatchMan::Action	category B FixLookoutSweepSpeed: T7 off = 1.4b (the switch off, masks 0 / 3, m_pRef set), teeth (the switch on changes the mask-3 inputs), trigger: with the switch on RotSpeed / Left / Right set in radians by StartRotate / SetSector (mask 3) are not converted again, IniAngle is. The mask's setters (SetSector, StartRotate, the copy constructor) are not run
 COL-89	differential	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): off (Enabled=0) = the emulated 1.4b CUnitMark::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
 COL-89	test	src/tests/Stability/t7cases.py CUnitMark::Action	category B (FixSubMarkerHeight): on: the stored sea height decays by 0.05 units per second (COL-89)
 COL-91	differential	src/tests/Stability/t7cases.py InteriorEffectsManager::PlayEffect	category B (FixInteriorTextureEffects): off (Enabled=0) = the emulated 1.4b InteriorEffectsManager::PlayEffect on inputs that reach the switch (run_t7.py, VC7.1 build)
@@ -628,7 +1003,7 @@ GA-04	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageTorpedo.cpp	c
 GB-12	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageNetSession.cpp	category B (FixNetMissionLine): live engine objects: CPageNetSession::UpdateInfo (SH3/Pages/PageNetSession.cpp:289, 432 bytes); the site uses g_pGame, g_MenuStrings. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
 GC-02	differential	src/tests/Stability/t7cases.py GlobalWind::Action	category B (FixGlobalWindOnEffects): off (Enabled=0) = the emulated 1.4b GlobalWind::Action on inputs that reach the switch (run_t7.py, VC7.1 build)
 GC-02	test	src/tests/Stability/t7cases.py GlobalWind::Action	category B (FixGlobalWindOnEffects): on: every controller of the wind receiver family gets the wind (GC-02)
-GC-04	open		category B: switches.tsv FixSpraySpeedRamp
+GC-04	test	src/tests/Stability/t7cases_fixa_gcd.py FastGenSpeedControl::Action (FixSpraySpeedRamp)	category B (FixSpraySpeedRamp): off = the emulated 1.4b, teeth, on: the spray factor is (speed - Min) / (Max - Min) (run_t7_fixa.py)
 GC-06	differential	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): off (Enabled=0) = the emulated 1.4b SunHorizontal on inputs that reach the switch (run_t7.py, VC7.1 build)
 GC-06	test	src/tests/Stability/t7cases.py SunHorizontal	category B (FixSunDeclination): on: the declination angle, not its sine, goes to HorizontalCoords (GC-06)
 GC-16	reason	src/silenthunter_root/silenthunter3/src/EnvSim/SEnvMgr.cpp	category B (FixEnvDateAfterLoad): live engine objects: SEnvMgr::Animate (EnvSim/SEnvMgr.cpp:2721, 4864 bytes); the site uses no global. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
@@ -636,14 +1011,16 @@ GD-08	differential	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	ca
 GD-08	test	src/tests/Stability/t7cases.py CMechShocksPendulum::Action	category B (FixInteriorSwayInit): on: while the conversion is pending and the controller lives, Init is retried each frame (GD-08)
 GD-12	differential	src/tests/Stability/t7cases.py CAxisRotation::Reset	category B (FixAxisRotationReset): off (Enabled=0) = the emulated 1.4b CAxisRotation::Reset on inputs that reach the switch (run_t7.py, VC7.1 build)
 GD-12	test	src/tests/Stability/t7cases.py CAxisRotation::Reset	category B (FixAxisRotationReset): on: before the first Action (m_bInit 0) Reset does not place the object on the orbit (GD-12)
-GD-13	open		category B: switches.tsv ClampCameraZoom
+GD-13	test	src/tests/Stability/t7cases_fixa_gcd.py CCameraParams::Action	category B (ClampCameraZoom): off = the emulated 1.4b, teeth, on: a zoom step stops at 0.05 / 3 and a camera already outside is not snapped back; the FixCrewHoverZoom half (UnitPicker, two calls across a station switch) is not run: it needs the picker's hover state kept between two Action calls of different cameras, and the harness resets statics between runs
 GE-07	reason	src/silenthunter_root/silenthunter3/src/SH3Sound/SdShipCtl.cpp	category B (FixSinkingShipHydrophone): live engine objects: SdShipCtl::Action (SH3Sound/SdShipCtl.cpp:159, 1568 bytes); the site uses m_pSound, m_pHydro, m_pHydroProp. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 GE-08	reason	src/silenthunter_root/silenthunter3/src/SH3Sound/SdDetect.cpp	category B (FixSonarPingRanking): live engine objects: SdDetect::Action (SH3Sound/SdDetect.cpp:96, 800 bytes); the site uses m_pPlatform, m_pSonar, m_pArmament, m_pTarget, m_pGame, m_player. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
-GE-16	open		category B: switches.tsv FixDegenerateCollisionFaces
-GE-17	open		category B: switches.tsv FixOrbitCameraCentre
+GE-16	differential	src/tests/Stability/t7cases_fixa_krn.py IntersectSphereMesh (FixDegenerateCollisionFaces)	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-16	test	src/tests/Stability/t7cases_fixa_krn.py IntersectSphereMesh (FixDegenerateCollisionFaces)	on (category B, FixDegenerateCollisionFaces): a zero-area face is not a hit; the real face beside it still is
+GE-17	differential	src/tests/Stability/t7cases_fixa_krn.py CBSphereFinder::Message	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
+GE-17	test	src/tests/Stability/t7cases_fixa_krn.py CBSphereFinder::Message	on (category B, FixOrbitCameraCentre): a sub-object sphere that contains the running one gives its transformed (root-space) centre, not the stored one
 GE-18	differential	src/tests/Stability/t7cases.py CBBoxFinder::Message	category B (FixCollisionBoxRotation): off (Enabled=0) = the emulated 1.4b CBBoxFinder::Message on inputs that reach the switch (run_t7.py, VC7.1 build)
 GE-18	test	src/tests/Stability/t7cases.py CBBoxFinder::Message	category B (FixCollisionBoxRotation): on: all eight corners of a sub-object's box grow the bounding box (GE-18)
-KRN-61	open		category B: switches.tsv FixSpeechVoicePrefix
+KRN-61	test	src/tests/Stability/test_fixa_speech.cpp	category B ([Stiebler] FixSpeechVoicePrefix): CPSnd_SpeechName with the fixes on: off = Stiebler's one-digit voice test (voice 12 not replaced), on = any voice number replaced; a name shorter than the prefix is not read past its end (both)
 KRN-70	reason	src/silenthunter_root/silenthunter3/src/Kernel/OTLENG_dx.CPP	category B (FixDeviceResetRetry): live engine objects: PresentFrame (Kernel/OTLENG_dx.CPP:703, 384 bytes); WinMain (SH3/Main.cpp:296); the site uses g_GameInput, g_Window, g_pGame, g_bRecord. It is render path: it runs inside the D3D frame (the device, render states and the camera of the frame); the emulator has no Direct3D device
 MIS-17	open		category B: switches.tsv FixMpGeneratorScriptedLayer
 MIS-18	differential	src/tests/Stability/t7cases.py CMisUnitsConfig::CheckTimeTrigger	category B (FixMissionTimeTrigger): off (Enabled=0) = the emulated 1.4b CMisUnitsConfig::CheckTimeTrigger on inputs that reach the switch (run_t7.py, VC7.1 build)
@@ -699,27 +1076,27 @@ SH3B-33	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageUboat.cpp	c
 SH3B-37	reason	src/silenthunter_root/silenthunter3/src/SH3/Pages/PageTorpedo.cpp	category B (ExtraReservesCaption): live engine objects: SH3/Pages/PageTorpedo.cpp:376 (SH3/Pages/PageTorpedo.cpp:376); the site uses m_pGroupCaptions, g_subAmmoCfg, m_pExtFrame, m_pExtTorp, g_pGame. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
 SIM-07	reason	src/silenthunter_root/silenthunter3/src/SH3Sim/AIFight.cpp	category B (FixStarShellFlareCheck): live engine objects: cmdr_AIFight::Engage (SH3Sim/AIFight.cpp:832, 544 bytes); the site uses s_pSimMan, m_pTarget, m_pArmament, m_pWeapons. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 SIM-08	reason	src/silenthunter_root/silenthunter3/src/SH3Sim/AIShip.cpp	category B (FixAswWaitAndListen): live engine objects: cmdr_AIShip::ReportContact (SH3Sim/AIShip.cpp:1011, 3728 bytes); the site uses s_pSimMan. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
-SIM-14	open		category B: switches.tsv FixSinglePointBuoyancy
+SIM-14	test	src/tests/Stability/t7cases_fixa_sim.py obj_Hydro::Init single point (SIM-14)	category B FixSinglePointBuoyancy: T7 off = 1.4b (single-point buoyancy objects, three coefficient sets), teeth (the switch on changes all three), trigger: with the switch on the single point gets the submerged draught 3 (1.4b and off leave 0)
 SIM-101	reason	src/silenthunter_root/silenthunter3/src/SH3Sim/Cannon.cpp	category B (FixNetMultiBarrelShots): live engine objects: CSimCannonNet::OnNetMessage (SH3Sim/Cannon.cpp:834, 272 bytes); the site uses m_pCtl. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 SIM-112	reason		FIX_STATUS: "not a bug": no fix in the code to test
-SIM-113	open		category B: switches.tsv FixDudEffectRepeat
+SIM-113	test	src/tests/Stability/t7cases_fixa_sim.py amun_Torpedo::Update dud effect (SIM-113)	category B FixDudEffectRepeat: T7 off = 1.4b (two cases; one a running torpedo touching the hull over two sub-steps), teeth (the switch on changes that one), trigger: with the switch on the dud effect is spawned once (1.4b and off: once per sub-step)
 SIM-208	reason	src/silenthunter_root/silenthunter3/src/game/gameinfo.cpp	category B (FixSavedCrewReports): live engine objects: CMsgList::Save (game/gameinfo.cpp:347, 720 bytes); the site uses g_pGame, m_priority. It is career bookkeeping over the save files: it reads / writes the career .ini files of the player's save folder through CIniFile (FileManager) and the CGameInfo career records; the test would need a career save, which T7 does not read (no user saves, no game data in the repository)
-SIM-209	open		category B: switches.tsv FixDangerStateTest
-SIM-221	open		category B: switches.tsv FixLongOneLineText
+SIM-209	test	src/tests/Stability/test_fixa_gameinfo.cpp	category B FixDangerStateTest: CheckContactDistance with plain-memory contact / target / player 500 m apart: no damage or only the B sum = danger off (1.4b, the pointers), none on; an A sum or a flooded compartment = danger both ways
+SIM-221	test	src/tests/Stability/test_fixa_font.cpp	category B FixLongOneLineText: CFontBase::ComputeLines: off = 1.4b (a 200-character one-line label ends at -57; a box narrower than a glyph gives one line ending at -1; more than 0x400 lines: the closing entry overwrites m_lineCount); on = 199, one glyph per line, 0x400 lines; ordinary texts on = off (both toolchains)
 AI-01	reason	src/silenthunter_root/silenthunter3/src/Mission/MisUnits.cpp	category B (FixAIAfterLoad): live engine objects: CMisUnitsConfig::SetupGroup (Mission/MisUnits.cpp:405, 320 bytes); cmdr_AIShip::Init (SH3Sim/AIShip.cpp:467, 720 bytes); cmdr_AIShip::Message (SH3Sim/AIShip.cpp:555, 768 bytes); the site uses m_pObject, m_pLeader, m_pPlayerUnit, m_pTarget, m_pRecord, m_pNet, m_pGame, m_pLedGroups, m_pOrders. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 AI-02	reason	src/silenthunter_root/silenthunter3/src/Mission/CampaignRadioMessages.cpp	category B (FixSunkShipsReturn): live engine objects: CMisUnitsConfig::ReportUnit (Mission/CampaignRadioMessages.cpp:352, 176 bytes); CMisUnitsConfig::ReportGroup (Mission/CampaignRadioMessages.cpp:379, 256 bytes); CMisUnitsConfig::OnWaypointReached (Mission/MisUnits.cpp:675, 144 bytes); the site uses g_pContactsMgr, g_ContactSettings, m_pLeader, g_pSim, m_pPlayerUnit. It is simulation code of a running mission: it works on the SH3Sim units (CSimUnit / amun / cmdr_* objects with their sensors, weapons and AI state) that only a loaded mission creates; the emulator cannot build them with their linked controllers
 AI-03	test	src/tests/Stability/test_last_attacker.cpp	category B (FixSaveLastAttacker): on: the 0x7E entry written and read back; off: test_last_attacker_off.cpp (nothing written)
-SIM-226	open		category B: switches.tsv FixMapZoomSort
+SIM-226	test	src/tests/Stability/test_fixa_terrain.cpp	category B FixMapZoomSort: CTerrainMaps::LoadConfig with TerMaps.cfg levels 100,800,200,400: on = 800,400,200,100, off = 1.4b's 100,800,400,200; a list already largest first: on = off (both toolchains)
 UI-10a	open		menubase/menucontrols.cpp:525 DrawScrambledText: the copy length is cut to 51 characters (part (a) of UI-10; dead code in sh3.exe)
 UI-10b	open		menubase/menucontrols.cpp:2770,2796,2827,2832,2862 every type-1 strncpy (SetItem, AddItem, the InsertItem shift and insert, the RemoveItem shift) is terminated
 UI-34	reason	src/silenthunter_root/silenthunter3/src/Menu/PeriscopeView.cpp	category B (PeriscopeNameLength): live engine objects: CPeriscopeView::UpdateDisplay (Menu/PeriscopeView.cpp:478, 1248 bytes); the site uses g_pGame, g_pSourceContact, g_pSubWeapon, m_pDisplayInfo, m_pPlatform, m_pInfo. It is render path: it runs inside the D3D frame (the device, render states and the camera of the frame); the emulator has no Direct3D device
 UI-39	reason	src/silenthunter_root/silenthunter3/src/Menu/MapTools.cpp	category B (MissionBoatPreselect): live engine objects: CSubTypeList::Fill (Menu/MapTools.cpp:127, 1312 bytes); the site uses g_subAmmoCfg, m_pszName, m_pszClass. It is a menu page handler: it runs on the page's MenuControl tree (built by the page's Init from the menu .ini files and the localized string tables) and on the career / crew records of CGameInfo; the emulator would have to rebuild that whole page object graph, so it needs the running game's menus
-GW-CMsgList	open		game/gameinfo.cpp:2298, :2301 (CMsgList::Load): NbParam and Param%d clamped to 0..7
+GW-CMsgList	test	src/tests/Stability/test_fixa_gameinfo.cpp	CMsgList::Load of a fixture .cfg (g_pGame -> m_sim -> m_gameInfo as plain memory): NbParam 12 and Param1=9 clamped to 7, both records loaded
 GW-CreateIniData	test	src/tests/FileManager/test_fm_inifile_stab.cpp	a too-long line no longer ends the parse
-GW-DeleteFiles	open		game/gameinfo.cpp:1581 only `<name>.*` and `crew_config_<name>.*` at the start of the file name match; :1572 the working directory is restored on the no-file pa
-GW-GetSavedFilesPerPatrol	open		game/gameinfo.cpp:4842 at most 100 saves; :4844 only `crew_config_<name>.cfg` names that fit a slot; :4839 the working directory restored and the count cleared
-GW-LoadCrewFile	open		game/gameinfo.cpp:1047-1088 (LoadCrewFile) and :4927-4968 (LoadCrewConfig): NrQual clamped to 0..3, BodyIdx to 0..1, head / texture indices wrapped with a zero-
+GW-DeleteFiles	test	src/tests/Stability/test_fixa_gameinfo.cpp	fixture folder in the run folder: on removes Hans.*, crew_config_Hans.* only (OtherHans.cfg, xHans.sav, crew_config_OtherHans.cfg kept), off = 1.4b removes every name containing "Hans."; the working directory is back both ways, also for an empty folder
+GW-GetSavedFilesPerPatrol	test	src/tests/Stability/test_fixa_gameinfo.cpp	fixture career folder under the run folder (GetUserPath = run folder): on lists only crew_config_<name>.cfg that fit the 32-byte slot, at most 100 of 122, an empty patrol folder gives 0 with the cwd back; off = 1.4b lists every .cfg (a non-crew .cfg shorter than 16 characters clears name[-4] in 1.4b: left out of the off run)
+GW-LoadCrewFile	test	src/tests/Stability/test_fixa_gameinfo.cpp	fixture crew file: on NrQual 9 -> 3, HeadIdx -1 -> 2, HeadTgaIdx 5 -> 1, BodyIdx 5 -> 1, BodyTgaIdx 9 -> 1, a set without nation folders gives HeadIdx 0 (1.4b: % 0); in-range values identical on and off
 GW-NewSection	test	src/tests/FileManager/test_fm_inifile_parser.cpp	the comment-only section's hash
-GW-SaveCareerGame	open		SH3/Pages/PageSaveInGame.cpp:419: a new name when the list already holds 100 is refused with a message box (string 0xbcf)
+GW-SaveCareerGame	reason		CPageSaveInGame::SaveCareerGame: a new name with 100 saves is refused with a message box. The page's save list is a menu list control filled from the career folder, and the refusal is the menu system's message box: multi-object logic of the menu (the 100-save cap of the folder scan itself is GW-GetSavedFilesPerPatrol, tested in test_fixa_gameinfo.cpp).
 GW-SaveFileAs	test	src/tests/FileManager/test_fm_inifile_stab.cpp	the file replaced, no temporary left
 GW-SetPrivateProfileString	test	src/tests/FileManager/test_fm_inifile_stab.cpp	an over-long entry is refused

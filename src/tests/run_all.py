@@ -67,6 +67,8 @@ SUITES = [
     ('SimData', r'SimData\run_tests.py', [], 'tc'),
     ('Stability', r'Stability\run_tests.py', [], 'tc'),
     ('Stability T7', r'Stability\run_t7.py', [], 'both'),     # VC7.1 build vs the emulated 1.4b (TEST_PLAN T7)
+    ('Stability T7 fix_a', r'Stability\run_t7_fixa.py', [], 'both'),     # round 2: category A fixes (COL, SIM, MP, KRN, G*)
+    ('Stability fix_a native', r'Stability\run_fixa_native.py', [], 'tc'),     # round 2: native tests of fix_a's slice
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022'}
 
