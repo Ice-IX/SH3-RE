@@ -2955,3 +2955,30 @@ bcase('CPageFinal::ResetAlpha (FixSaveExitFlag)', 'sh3exe', 0x00455f60, '?ResetA
                     [_pfq(0x52), _pfq(0x4d), _pfq(0x52, 0)])[3], _pfq_on,
       'a stale "Save and exit" flag does not turn a lost boat\'s end page into the exit',
       partial='ResetAlpha; CPageFinal::Message\'s patrol / career end (SAVE_AND_QUIT) and PageSaveInGame\'s resets not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageNetSession::UpdateInfo (FixNetMissionLine, GB-12)
+def _uinfo12(stype=0, mfile=b''):
+    """t7cases_fixb_1._uinfo (options 0) with the session type m_3c (+0x3c of g_pGame->m_net) and the mission file
+    name m_45 (+0x45; empty: a generated mission)."""
+    regs_, args, ov, rets, data = P1._uinfo(0, 0, 0)
+    ov[obj(1) + 0x10c + 0x3c] = bytes([stype])
+    ov[obj(1) + 0x10c + 0x45] = mfile + b'\0'
+    return regs_, args, ov, rets, data
+
+
+def _un_on(pair, f):
+    out = []
+    for kw, want, what in (({}, True, 'a client (session type not sent: 0) in a generated mission (no file name): the '
+                            'mission line says "Generated" (string 3062)'),
+                           ({'mfile': b'Conv'}, False, 'a named mission: its file name, as 1.4b')):
+        ro, r = run2(pair, f, _uinfo12(**kw), ('FixNetMissionLine',))
+        out.append(('%s (3062 asked: %s; 1.4b %s)' % (what, 3062 in P1._getstr_args(r), 3062 in P1._getstr_args(ro)),
+                    returned(r) and (3062 in P1._getstr_args(r)) == want))
+    return out
+
+
+bcase('CPageNetSession::UpdateInfo (FixNetMissionLine)', 'sh3exe', 0x004827c0, '?UpdateInfo@CPageNetSession@@QAEX_N@Z',
+      'void', 'FixNetMissionLine', 'GB-12',
+      lambda pair: (name_func(pair, 0x004ca800, P1.GETSTR), [_uinfo12(), _uinfo12(1), _uinfo12(0, b'Conv')])[1], _un_on,
+      'the session text shows the sent mission file name, or "Generated" (the same on host and clients)')
