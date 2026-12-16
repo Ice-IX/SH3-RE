@@ -4310,3 +4310,78 @@ def _vdh_trigger(pair, f):
 acase2('VisualDamage::OnHit', 'envsim', 0x10012a20, VDH_SYM, 'bool', 'A3-SIDE-02', _vdh_normal, _vdh_trigger,
        'trigger: a decal at 256 materials / 65536 vertices',
        own_reads=[(obj(0) + 0x9c, obj(0) + 0x9d)])      # (ours: COL-25's loaded test first)
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMisUnitsConfig::CreateAirStrike (MIS-33)
+CAS_SYM = '?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z'
+CAS_RETS = {}       # (filled in normal: the simdata calls' names)
+
+
+def _cas_coords(x, z, y):
+    return [0, 0] + list(struct.unpack('<4I', struct.pack('<dd', x, z))) + [struct.unpack('<I', struct.pack('<f', y))[0], 0]
+
+
+def _cas(frm, to, planes=2):
+    """CreateAirStrike(base obj(1), group 0, planes, target obj(3), seed 7, from, to) on the config obj(0) (date
+    +0x14 19420601): g_pSim obj(0x20) (+0x7e8 sim data obj(0x21)); the base (a sea unit, type 5, side 1) has the
+    platform obj(4) whose air group obj(5) has squadron 0 obj(6) of the aircraft obj(7) (type 200, speed 100, no
+    loadouts); its roster obj(8); names obj(0x16); every new plane is obj(9) whose waypoints (+0x28) are obj(11),
+    obj(12)."""
+    ov = {obj(0): bytes(0x40), obj(0) + 0x14: P(19420601), obj(0x20): bytes(0x7e8) + P(obj(0x21)), obj(0x21): bytes(0x100),
+          obj(1): bytes(0x4c) + P(5) + P(obj(0x14)) + P(obj(0x15)) + P(0) + P(1) + bytes(0x60), obj(3): bytes(0x4c) + P(3),
+          obj(5): bytes(0x14) + P(obj(6)), obj(6): bytes(0x10) + P(obj(7)),
+          obj(7): bytes(8) + P(obj(0x15)) + P(200) + P(0) + struct.pack('<f', 100.0) + bytes(0x60),
+          obj(9): bytes(0x28) + P(obj(10)) + P(2) + bytes(0xc0), obj(10): P(obj(11)) + P(obj(12)),
+          obj(11): bytes(0x20), obj(12): bytes(0x20), obj(0x14): b'DE\0', obj(0x15): b'Ju88\0', obj(0x16): b'Name\0'}
+    rets = {k: v for k, v in CAS_RETS.items()}
+    return (regs(ecx=obj(0)), [obj(1), 0, planes, obj(3), 7] + _cas_coords(*frm) + _cas_coords(*to), ov, rets,
+            [(0x00554a88, '?g_pSim@@3PAVCGameSim@@A', P(obj(0x20)))])
+
+
+CAS_HOOKS = ('?CamPlaneName@hooks@cp@@YAXPBD@Z', '?CamStrikeEnd@hooks@cp@@YAXXZ')
+CAS_CTOR = 'imp:simdata.dll!??0CUnit@'
+
+
+def _cas_intr(on):
+    """ours' camera hooks (cp): silent; the allocators: silent, answering obj(0x40) (the new plane)."""
+    import emucheck
+    _line_alloc(on)
+    for k in CAS_HOOKS:
+        if on:
+            emucheck.INTRINSICS[k] = b'\xc3'
+            emucheck.SILENT.add(k)
+        else:
+            emucheck.INTRINSICS.pop(k, None)
+            emucheck.SILENT.discard(k)
+
+
+def _cas_normal(pair):
+    CAS_RETS.update({'imp:simdata.dll!?FindPlatform@CPlatformsLibrary@@QAEPAVCPlatform@@PAVCUnit@@@Z': obj(4),
+                     'imp:simdata.dll!?GetAirGroup@CSea@@QAEPAVCAirGroup@@J@Z': obj(5),
+                     'imp:simdata.dll!?FindUnitRoster@CUnitsRoster@@QAEPAVCClassRoster@@PAD0@Z': obj(8),
+                     'imp:simdata.dll!?GetNextAvailableName@CUsedNamesMap@@QAEPADPAVCClassRoster@@J@Z': obj(0x16)})
+    _cas_intr(True)
+    return [_cas((1000.0, 2000.0, 100.0), (5000.0, 9000.0, 0.0)), _cas((-300.0, 0.0, 50.0), (0.0, 400.0, 0.0), 1)]
+
+
+def _cas_x(r):
+    """the plane positions (x, z) given to the CUnit constructors."""
+    out = []
+    for c in calls_to(r, CAS_CTOR):
+        a = _cargs(c)
+        out.append(struct.unpack('<dd', struct.pack('<4I', *a[8:12])) if len(a) >= 12 else None)
+    return out
+
+
+def _cas_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _cas((5000.0, 9000.0, 0.0), (5000.0, 9000.0, 0.0)))
+    finally:
+        _cas_intr(False)
+    return [('base and target at one point: the planes start 41 km east of it (1.4b: 0 / 0, NaN: %s)' % _cas_x(ro),
+             returned(r) and _cas_x(r) == [(46000.0, 9000.0)] * 2 and
+             all(p is not None and p[0] != p[0] for p in _cas_x(ro)))]
+
+
+acase2('CMisUnitsConfig::CreateAirStrike', 'sh3exe', 0x004bee70, CAS_SYM, 'void', 'MIS-33', _cas_normal, _cas_trigger,
+       'trigger: base and target at one point')
