@@ -415,3 +415,51 @@ def _pvu_on(pair, f):
 bcase('CPeriscopeView::UpdateDisplay', 'sh3exe', 0x004b1000, PV_UD, 'void', 'PeriscopeNameLength', 'UI-34',
       _pvu_off, _pvu_on,
       'the contact name in the periscope data box is cut at 31 characters (no spill into the next texts)')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CMapView::DrawGrid (FixMapGridDarkLines, A3-G2-15)
+from t7emu import fbytes  # noqa: E402
+MDG_GCP = '?g_cp@@3UCommunityPatchOptions@@A'
+MDG_TYCHO = 0x400     # g_cp.tycho.mapScaleLineColors[4] (CommunityPatches.h)
+
+
+def _mdg_in(pair, left, rng=1000.0, sx=5.0):
+    """(as t7cases_fixa_gcd's map view) CMapView obj(0): vtable obj(3), every slot `fldz; ret 8` (MapToScreenX / Y);
+    screen rect (0, 600, 800, 0), map rect (left, 10000, 10000, 0); DrawGrid(cam obj(2), rng, 20 px, sx, sx); ours
+    reads the Tycho grid colours (their defaults = 1.4b's constants)."""
+    ov = {obj(0): P(obj(3)), obj(0) + 0x38: fbytes(0, 600, 800, 0, left, 10000, 10000, 0)}
+    tab = b''
+    for i in range(24):
+        tab += P(obj(3) + 0x100 + 0x40 * i)
+        ov[obj(3) + 0x100 + 0x40 * i] = b'\xd9\xee\xc2\x08\x00'
+    ov[obj(3)] = tab
+    pair.follow_code([(obj(3) + 0x100, obj(3) + 0x100 + 0x40 * 24)])
+    g = pair.new.by_name[MDG_GCP] + MDG_TYCHO
+    return regs(ecx=obj(0)), [obj(2), f32_(rng), 20, f32_(sx), f32_(sx)] + [0] * 7, ov, {}, \
+        [(None, g, P(0x11111177) * 2 + P(0x11111133) * 2)]
+
+
+def _mdg_cols(r):
+    return [c['args'][2] for c in r['calls'] if any('MoveTo2D' in n for n in c['callee'])]
+
+
+def _mdg_off(pair):
+    g = pair.new.by_name[MDG_GCP] + MDG_TYCHO
+    next(c for c in CASES if c['name'] == 'CMapView::DrawGrid (FixMapGridDarkLines)')['own_reads'] = [(g, g + 0x20)]
+    return [_mdg_in(pair, l, r, s) for l, r, s in ((0.0, 1000.0, 5.0), (3500.0, 1000.0, 5.0), (7000.0, 500.0, 4.0),
+                                                   (2000.0, 1000.0, 1.0), (1234.0, 250.0, 3.0))]
+
+
+def _mdg_on(pair, f):
+    ro, r = run2(pair, f, _mdg_in(pair, 3500.0), ('FixMapGridDarkLines',))
+    dark = [i for i, c in enumerate(_mdg_cols(r)[:7]) if c == 0x11111177]
+    dark_o = [i for i, c in enumerate(_mdg_cols(ro)[:7]) if c == 0x11111177]
+    return [('the map scrolled to 3500 m, a line every 1000 m, every 5th dark: the first vertical lines (3000 m, '
+             '4000 m, ...) only 5000 m dark, the multiple of 5 km (lines %s; 1.4b %s, counted from the frame '
+             'edge)' % (dark, dark_o), returned(r) and dark == [2])]
+
+
+bcase('CMapView::DrawGrid (FixMapGridDarkLines)', 'sh3exe', 0x004a4620, '?DrawGrid@CMapView@@QAEXPAUsCamera@@MHMM@Z',
+      'void', 'FixMapGridDarkLines', 'A3-G2-15', _mdg_off, _mdg_on,
+      'the dark vertical lines of the navigation map grid stay on the map\'s multiples of the cell (no sliding while '
+      'scrolling)')
