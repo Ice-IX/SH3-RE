@@ -898,3 +898,80 @@ def _ig_on(pair, f):
 bcase('CPageUboat::InstallGun', 'sh3exe', 0x0045ac10, IG_SYM, 'void', 'FlakPairRenownCheck', 'SH3B-29',
       lambda pair: (_ig_setup(pair), [_ig(s, r, g3) for s in (2, 4) for r in (50.0, 100.0, 130.0) for g3 in (-1, -100)])[1],
       _ig_on, 'a flak gun paired onto slots 2 and 3 is refused unless the player can pay for both')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::BuyEquip (SnorkelRefitTime, SH3B-32)
+BE_SYM = '?BuyEquip@CPageUboat@@QAEXXZ'
+BE_EQ = 0x2029b0        # CGameInfo m_equip[g] (0x3708 each): m_daysSpent +4, m_nameIdx[0] +8, m_renown[] +0x788
+STRCMP = 'imp:msvcr71.dll!strcmp'
+STRCMP_CODE = bytes.fromhex('8b4c24048b54240833c08a018a2238e0750a84c07406414241ebeeeb0119c0' '1bc0' '83c801' '84c0' 'c3')
+
+
+def _be_items(names):
+    """the group-0 offers: the items are the list nodes obj(20 + k) (next +4, name +0xc, type +0x54 = 10 + k)"""
+    ov = {}
+    for k, n in enumerate(names):
+        ov[obj(20 + k)] = P(0) + P(obj(21 + k) if k + 1 < len(names) else 0)
+        ov[obj(20 + k) + 0xc] = n + b'\0'
+        ov[obj(20 + k) + 0x54] = P(10 + k)
+    return ov
+
+
+def _be(g, names, renown=100.0):
+    """BuyEquip on obj(0): m_list +0x62c obj(1) (m_sel +0x110 = g), m_list2 +0x630 obj(2) (m_sel 0); m_equipOffers[0]
+    +0xbac (count, head -> the nodes of _be_items); Ask answers 0 (yes); GetString answers "Schnorchel" (0x4ee and
+    every id); GetAt (group g != 7) answers the first item; the career: m_upgrades +0x1d9e90 all -1, every group's
+    m_nameIdx[0] 10, its prices 5, m_daysSpent 3 + g (group 7, past the 7 groups: 99); g_PlayerRenown = renown."""
+    gi = {0x1d9e90: P(M) * 8}
+    for k in range(8):
+        gi[BE_EQ + k * 0x3708 + 4] = P(99 if k == 7 else 3 + k) + P(10)
+        gi[BE_EQ + k * 0x3708 + 0x788] = struct.pack('<4f', 5, 5, 5, 5)
+    ov, data = _game(gi)
+    ov.update({obj(0) + 0x62c: P(obj(1)) + P(obj(2)), obj(0) + 0xbac: P(len(names)) + P(obj(20)) + (P(3) + P(0)) * 7,
+               obj(0) + 0xbf4: bytes(0x40),
+               obj(1) + 0x110: P(g), obj(2) + 0x110: P(0), obj(9): b'Schnorchel\0'})
+    ov.update(_be_items(names))
+    return regs(ecx=obj(0)), [0] * 12, ov, {IE_GETAT: obj(20), IE_CALLS[2][1]: 0, P1.GETSTR: obj(9)}, data + [
+        RENOWN + (struct.pack('<f', renown),), (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A', P(obj(7)))]
+
+
+BE_NAMES = [b'Radar', b'Schnorchel', b'Other']
+
+
+def _be_setup(pair):
+    import emucheck
+    name_globals(pair, [RENOWN])
+    for va, n in IE_CALLS + [(0x0045aab0, '?MatchUboatName@CPageUboat@@QAEXPAH@Z'),
+                             (0x00457e50, '?SetEquip@CPageUboat@@QAEXHPAUCUboatEquip@@@Z'),
+                             (0x0045df60, '?FillEquipGroup@CPageUboat@@QAEXH@Z')]:
+        name_func(pair, va, n)
+    emucheck.INTRINSICS[STRCMP] = STRCMP_CODE
+    emucheck.SILENT.add(STRCMP)
+
+
+def _be_bought(r):
+    se = [c['args'][:2] for c in r['calls'] if any('SetEquip@CPageUboat' in n for n in c['callee'])]
+    days = [c['args'][0] for c in r['calls'] if any('AdvanceCareerDays' in n for n in c['callee'])]
+    return (se[0][0], (se[0][1] - obj(20)) // (obj(21) - obj(20)) if se[0][1] else None) if se else None, days
+
+
+def _be_on(pair, f):
+    _be_setup(pair)
+    out = []
+    for g, names, want, what in ((7, BE_NAMES, ((7, 1), [3]), 'the snorkel (group 7) bought: the snorkel item found by '
+                                  'name (item 1), the refit days of group 0 (3; 1.4b: item 2 and group "7"\'s days)'),
+                                 (7, [b'Radar', b'Other', b'Schnorchel'], ((7, 2), [3]), 'the snorkel as item 2: the '
+                                  'same item as 1.4b, group 0\'s days'),
+                                 (2, BE_NAMES, ((2, 0), [5]), 'group 2: unchanged (its own days 5)')):
+        ro, r = run2(pair, f, _be(g, names), ('SnorkelRefitTime',))
+        out.append(('%s (SetEquip / days %s; 1.4b %s)' % (what, _be_bought(r), _be_bought(ro)), returned(r) and _be_bought(r) == want))
+    return out
+
+
+bcase('CPageUboat::BuyEquip', 'sh3exe', 0x0045e380, BE_SYM, 'void', 'SnorkelRefitTime', 'SH3B-32',
+      # (off: refused purchases only; a purchase clears m_bTowerBought, which SH3B-35 moved 8 bytes on in our page)
+      lambda pair: (_be_setup(pair), [_be(g, n, 1.0) for g in (7, 2, 0) for n in (BE_NAMES, [b'A', b'B', b'C'])])[1],
+      _cleanup(_be_on, [STRCMP]),
+      'the snorkel purchase takes the snorkel item and the refit days of group 0, where it lives (1.4b: the third '
+      'item and a read past the 7 groups)',
+      follow=[(None, '?Get@?$TNodeList@UCUboatEquip@@@@QAEPAUCUboatEquip@@H@Z')])     # (inline in 1.4b)
