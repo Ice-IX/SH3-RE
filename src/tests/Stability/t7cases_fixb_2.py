@@ -4147,3 +4147,53 @@ def _gld_trigger(pair, f):
 acase2('sGeometry::Load', 'kernel', 0x10009d60, GLD_SYM, 'int', 'A2-CPK-04', _gld_normal, _gld_trigger,
        'trigger: texture-coordinate count, block tag and TMAP set count past the chunk',
        follow=[(None, '?EngAlloc@@YAPAXIPBDH@Z')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: LoadPlayerSubmarine (SH3A-20 site 1)
+LPS_SYM = '?LoadPlayerSubmarine@@YAX_N@Z'
+LPS_FIND = '?FindCrewSlotForQual@@YAXPAH0H@Z'
+
+
+def _lps_intr(on):
+    """FindCrewSlotForQual(&comp, &slot, qual) as code: every qualification at compartment 1, slot 1."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS[LPS_FIND] = bytes.fromhex('8B442404C700010000008B442408C70001000000C3')
+    else:
+        emucheck.INTRINSICS.pop(LPS_FIND, None)
+
+
+def _lps(entry):
+    """campaign mode 1, version 0; g_subAmmoCfg: entry `entry` (or none) is the boat (type 1, SNK_MASK "MASK"),
+    the others type 0; the career (_game): no guns (-1), no snorkel upgrade."""
+    tab = bytearray(12 * 0xa5c)
+    if entry is not None:
+        tab[entry * 0xa5c:entry * 0xa5c + 4] = P(1)
+        tab[entry * 0xa5c + 0x50:entry * 0xa5c + 0x55] = b'MASK\0'
+    from t7cases_fixb import _game
+    ov, data = _game({0x1d9e00: bytes(0x200), 0x1d9e68: P(-1) * 10, 0x1fe000: bytes(0x4000)})
+    return (regs(), [1] + [0] * 11, ov, {},
+            data + [(0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A', bytes(tab)),
+                    (0x005f603c, '?g_CampaignMode@@3HA', P(1)), (0x005f6040, '?g_subVersion@@3HA', P(0))])
+
+
+def _lps_normal(pair):
+    for va, sym in ((0x0043df60, LPS_FIND), (0x00566a70, '?g_subAmmoCfg@@3PAUSSubAmmoCfg@@A'),
+                    (0x005f603c, '?g_CampaignMode@@3HA'), (0x005f6040, '?g_subVersion@@3HA')):
+        name_func(pair, va, sym)
+    _lps_intr(True)
+    return [_lps(0), _lps(5)]
+
+
+def _lps_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _lps(None))
+    finally:
+        _lps_intr(False)
+    n = lambda x: len(calls_to(x, 'SetPrivateProfileString'))
+    return [('no [SUBMARINE_AMMO] entry for the boat: no SNK_MASK written (1.4b writes g_subAmmoCfg[12]\'s, past the '
+             'table: %d strings against %d)' % (n(ro), n(r)), returned(r) and n(ro) == n(r) + 1)]
+
+
+acase2('LoadPlayerSubmarine', 'sh3exe', 0x00444e80, LPS_SYM, 'void', 'SH3A-20', _lps_normal, _lps_trigger,
+       'trigger: the boat has no [SUBMARINE_AMMO] entry')
