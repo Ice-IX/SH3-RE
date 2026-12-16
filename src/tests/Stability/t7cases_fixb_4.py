@@ -3067,3 +3067,53 @@ bcase('CPageUboat::ResetGuns', 'sh3exe', 0x0045d7c0, '?ResetGuns@CPageUboat@@QAE
       'SH3B-28', lambda pair: (_rg_setup(pair), [_rguns(), _rguns(5), _rguns(0)])[1], _cleanup(_rg_on, [P2.RCS_START]),
       'the default guns of a boat whose tower is not the year\'s default come from its own tower',
       partial='ResetGuns; the second site (0x45e6a0) not run')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageUboat::Message (FixTorpedoStockReroll, A3-G1-36)
+TS_SYM = '?Message@CPageUboat@@UAEHHII@Z'
+TS_FILL = '?FillTorpedoStock@CPageUboat@@QAEXXZ'
+TS_KEY = [0]        # (our s_stabStockKey: the three dwords FillTorpedoStock writes)
+
+
+def _tstab(key=False):
+    """CPageUboat::Message(0xaaaa0007, tab 3 button 0x7000005, 0) on obj(0): every member of the page -> obj(4) (one
+    menu item / the torpedo page: every field -> obj(4), vtable obj(2)); so the info items SH3B-35 moved 8 bytes
+    on are the same item on both sides (their reads are exempt); the career (g_pGame -> obj(0x30)) in patrol 3,
+    flotilla 0x386 (m_flotList[0]); GetStartInfo 1940-1; key: our s_stabStockKey holds this stay (3, 0x386, 1940*12+1)."""
+    gi = obj(0x30)
+    ov = {obj(0): P(obj(2)) + P(obj(4)) * 0x3ff, obj(4): P(obj(2)) + P(obj(4)) * 0x3ff, obj(0x20) + 0xd8: P(obj(0x21)),
+          obj(0x21) + 0x83c: P(gi), gi + 0x1d9b00: P(3), gi + 0x1d9e3c: P(0), gi + 0x1fe9dc: P(0x386)}
+    ov.update(fake_vtable(obj(2), 80))
+    data = [G_PGAME + (P(obj(0x20)),)]
+    if key:     # (1.4b has no such static: its copy goes to the same address, which its tab 3 does not read)
+        data.append((TS_KEY[0], TS_KEY[0], P(3) + P(0x386) + P(1940 * 12 + 1)))
+    return regs(ecx=obj(0)), [0xaaaa0007, 0x7000005, 0] + [0] * 9, ov, {}, data
+
+
+def _ts_setup(pair):
+    import emucheck
+    P3.name_callees3(pair, 0x004602e0, TS_SYM, (P2.RCS_START, '?StabDoubleClickConsumed@@YAXXZ', None))
+    name_func(pair, 0x00457f90, P2.RCS_START)
+    emucheck.INTRINSICS[P2.RCS_START] = P2.RCS_START_CODE
+    emucheck.SILENT.add(P2.RCS_START)       # (ours asks for the date in tab 3 also with the switch off)
+    ops = pair.mem_operands(TS_FILL)
+    TS_KEY[0] = min(a for a in ops if a + 4 in ops and a + 8 in ops)
+    c = next(c for c in CASES if c['name'] == 'CPageUboat::Message (FixTorpedoStockReroll)')
+    c['own_reads'] = [(obj(0) + 0xbac, obj(0) + 0xc50 + 8), (obj(4) + 0xbac, obj(4) + 0xc50 + 8)]
+
+
+def _ts_on(pair, f):
+    _ts_setup(pair)
+    n = lambda x: len(P1.calls_to(x, TS_FILL))
+    ro, r = run2(pair, f, _tstab(True), ('FixTorpedoStockReroll',))
+    r2 = run2(pair, f, _tstab(), ('FixTorpedoStockReroll',))[1]
+    return [('the torpedo tab opened again in the same stay (patrol, flotilla, month): the stock is not drawn again '
+             '(FillTorpedoStock %d; 1.4b %d: a new draw at every click)' % (n(r), n(ro)), returned(r) and n(r) == 0 and n(ro) == 1),
+            ('the first opening in a stay: drawn (%d)' % n(r2), returned(r2) and n(r2) == 1)]
+
+
+bcase('CPageUboat::Message (FixTorpedoStockReroll)', 'sh3exe', 0x004602e0, TS_SYM, 'int', 'FixTorpedoStockReroll',
+      'A3-G1-36', lambda pair: (_ts_setup(pair), [_tstab()])[1],
+      P1.then(_cleanup(_ts_on, [P2.RCS_START]), lambda: __import__('emucheck').SILENT.discard(P2.RCS_START)),
+      'the torpedo stock of the boat page is drawn once per stay in port, not at every opening of the tab',
+      partial='the tab-3 opening; FillTorpedoStock a stub')
