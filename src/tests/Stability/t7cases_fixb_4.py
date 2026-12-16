@@ -3417,3 +3417,46 @@ bcase('CPageTorpedo::Message (AftReloadDragSlot, FixPortDropSelection)', 'sh3exe
       'an aft reserve torpedo dragged onto an aft tube at sea loads that torpedo; a drop in port selects the dropped slot',
       sw_entry={'FixPortDropSelection': 'A3-G1-40'}, partial='the aft reserve drag at sea and a rack drop in port',
       pops={obj(2) + 0x800 + 16 * 2: 4, obj(6) + 0x800 + 16 * 30: 8}, follow=[(0x004cebd0, '?IsActive@MenuPage@@QAE_NXZ')])
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLayout::OpenCrewMenu (AutoEngageDefault, GA-01)
+OC_SYM = '?OpenCrewMenu@CPageLayout@@QAE_NPAUsUnitContact@@@Z'
+OC_EV = '?OnCrewEvent@CPageLayout@@QAEXH@Z'
+OC_LOG = obj(8)
+# OnCrewEvent(what) (thiscall): logs m_nCrewMenuUnit (+0x5c8), the target of the engage order, at OC_LOG
+OC_EV_CODE = b'\x8b\x81\xc8\x05\x00\x00\xa3' + P(OC_LOG) + b'\xc2\x04\x00'
+
+
+def _ocm(auto=2):
+    """CPageLayout::OpenCrewMenu(unit obj(3): category 1 (GetUnitCategory), not removed (+0x110)) on obj(0) (the crew
+    menu box +0x5bc obj(4) closed, m_nCrewMenuUnit +0x5c8 0); the player out of range (IsInRange no), surfaced
+    (m_bSurfaced +0x1da484 of the career obj(0x30)), career game; the career flags allow orders (IsFlagSet46a yes,
+    IsGauge9Full no); the gameplay settings obj(7): m_nAutoTargeting[1] (+0xa4) = auto."""
+    ov = {obj(0) + 0x5bc: P(obj(4)) + bytes(8) + P(0), obj(4) + 0x8c: P(0), obj(3) + 0xfc: P(0), obj(3) + 0x110: b'\0',
+          obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30)), obj(0x30) + 0x1da484: b'\x01',
+          obj(7) + 0xa0: P(0) + P(auto) + P(0) * 3, OC_LOG: P(M)}
+    rets = {'?IsInRange@CGameSim@@QAE_NPAUsObject@@_N@Z': 0, '?GetUnitCategory@@YAHH@Z': 1,
+            '?IsFlagSet46a@CGameInfo@@QAE_NXZ': 1, '?IsGauge9Full@CGameInfo@@QAE_NXZ': 0,
+            '?GetGameplaySettings@@YAPAUGameplaySettings@@XZ': obj(7), '?GetPlayerContactPlatform@@YAHXZ': obj(9)}
+    return regs(ecx=obj(0)), [obj(3)] + [0] * 11, ov, rets, [G_PGAME + (P(obj(0x20)),), (0x005fd914, '?g_gameMode@@3HA', P(1)),
+                                                        P1.MENUINPUT + (bytes(0xae8),)]
+
+
+def _oc_setup(pair):
+    import emucheck
+    P3.name_callees3(pair, 0x0047db50, OC_SYM)
+    name_globals(pair, [P1.MENUINPUT])
+    emucheck.INTRINSICS[OC_EV] = OC_EV_CODE
+
+
+def _oc_on(pair, f):
+    _oc_setup(pair)
+    ro, r = run2(pair, f, _ocm(), ('AutoEngageDefault',))
+    return [('a contact of a category with an "always" order: the order is given with this contact as its target '
+             '(m_nCrewMenuUnit at OnCrewEvent %s; 1.4b %s: no target, the gun crew got no order)'
+             % (hex(wint(r, OC_LOG) or 0), wint(ro, OC_LOG)), returned(r) and wint(r, OC_LOG) == obj(3) and wint(ro, OC_LOG) == 0)]
+
+
+bcase('CPageLayout::OpenCrewMenu', 'sh3exe', 0x0047db50, OC_SYM, 'bool', 'AutoEngageDefault', 'GA-01',
+      lambda pair: (_oc_setup(pair), [_ocm(), _ocm(0)])[1], _cleanup(_oc_on, [OC_EV]),
+      'the "always" crew order of a contact\'s category is given with that contact as the target')
