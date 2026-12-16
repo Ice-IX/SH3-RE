@@ -324,7 +324,11 @@ CASES = [
      'vpops': {4: 4}},     # GetLineHeight(scale)
     {'id': 'sh3!CFontBase::GetTextWidth', 'sym': '?GetTextWidth@CFontBase@@QAEHPADM@Z'},
     {'id': 'sh3!CFontBase::GetWordWidth', 'sym': '?GetWordWidth@CFontBase@@QAEHPADM@Z'},
-    {'id': 'sh3!CFontBase::Render', 'sym': '?Render@CFontBase@@UAEHPAUsCamera@@MMMMPADGIMM_NPAH3H@Z'},
+    {'id': 'sh3!CFontBase::Render', 'sym': '?Render@CFontBase@@UAEHPAUsCamera@@MMMMPADGIMM_NPAH3H@Z',
+     # (the text, argument 5, one of a few short texts: a random pointer's bytes made texts of megabytes)
+     'gen': 'gen_chain', 'args': 'p,f:0:800,f:0:600,f:10:400,f:10:200,p,i:0:8,x,f:0.5:2,f:0.5:2,i:0:1,p,p,i:0:3',
+     'strings': {5: [b'Hello\0', b'Two words\nand a line\0', b'\0', b'A\0']},
+     'follow': [(0x50dcc0, '?Next@CTextCursor@@QAEAAV1@XZ'), (0x50e280, '?ComputeLines@CFontBase@@QAEHMMMMPADGMM@Z')]},
     {'id': 'sh3!CGame::CreateControl', 'sym': '?CreateControl@CGame@@UAEPAVMenuItem@@HPAV2@PBDI@Z'},
     {'id': 'sh3!CGame::Update', 'sym': '?Update@CGame@@QAEXM_N@Z'},
     {'id': 'sh3!CGameInfo::ApplyAcademyBonus', 'sym': '?ApplyAcademyBonus@CGameInfo@@QAEXXZ'},
@@ -680,7 +684,17 @@ CASES = [
      'vobjects': [(12, {7: 20})], 'code_pops': vpops(12, {7: 20})},
     {'id': 'sh3!CNetResultsModel::FormatRow', 'sym': '?FormatRow@CNetResultsModel@@UAEXPAUCResultEntry@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
      'names': [(0x51dab8, '??_C@_0BD@JDHJCLK@Multiplayer?4Master?$AA@')]},
-    {'id': 'sh3!CNets::Load', 'sym': '?Load@CNets@@QAEXPAVCMission@@@Z'},
+    {'id': 'sh3!CNets::Load', 'sym': '?Load@CNets@@QAEXPAVCMission@@@Z',
+     # a mission (argument 0) with one ordnance unit (+0x2820 / count +0x2824): a net (type +0x38 501) or not,
+     # with one or two waypoints (+0x28 / count +0x2c); positions (doubles +8 / +0x10, high dwords set) some
+     # hundred metres apart.  (Random counts and positions made nets of millions of segments.)
+     'gen': 'gen_chain',
+     'chain': [(0, (0x2824,), [1, 1, 0, 1]), (0, (0x2820, 0, 0x38), [501, 501, 501, 3]),
+               (0, (0x2820, 0, 0x2c), [1, 2, 1, 2]),
+               (0, (0x2820, 0, 0xc), [0x40590000]), (0, (0x2820, 0, 0x14), [0x40490000, 0xc0490000]),
+               (0, (0x2820, 0, 0x28, 0, 0xc), [0x407f4000, 0x40590000]),
+               (0, (0x2820, 0, 0x28, 0, 0x14), [0x40590000]),
+               (0, (0x2820, 0, 0x28, 4, 0xc), [0x40890000]), (0, (0x2820, 0, 0x28, 4, 0x14), [0x40690000])]},
     {'id': 'sh3!CPageAcademy::Message', 'sym': '?Message@CPageAcademy@@UAEHHII@Z'},
     {'id': 'sh3!CPageAcademy::StartExam', 'sym': '?StartExam@CPageAcademy@@QAE_NH@Z', 'args': 'i:0:4',
      # the career (g_pGame->m_sim->m_gameInfo, at obj(0x200)): its guns M01 .. S03 set (5) and two guns per section
@@ -885,7 +899,15 @@ CASES = [
     {'id': 'sh3!CPageLayout::UpdateClock', 'sym': '?UpdateClock@CPageLayout@@QAEX_N@Z'},
     {'id': 'sh3!CPageLayout::UpdateCrewGroups', 'sym': '?UpdateCrewGroups@CPageLayout@@QAEXM@Z'},
     {'id': 'sh3!CPageLayout::UpdateCursor', 'sym': '?UpdateCursor@CPageLayout@@QAEXXZ'},
-    {'id': 'sh3!CPageLayout::UpdateDials', 'sym': '?UpdateDials@CPageLayout@@QAEXM@Z'},
+    {'id': 'sh3!CPageLayout::UpdateDials', 'sym': '?UpdateDials@CPageLayout@@QAEXM@Z',
+     # bound (+0x110); every other dword of `this' points to one fake control (dwords to its vtable: SetText slot 3
+     # of the text sub-object); g_pGuiDials a page of random dial values; the time compression manager a fake
+     # (IsLimited slot 8).  (Random members chased pointers through hundreds of pages: 285 s.)
+     'gen': 'gen_chain', 'site_pops': True, 'this_fill': (0x800, [P(obj(4))]), 'node_base': 0x40,
+     'vobjects': [(4, {3: 4}), (5, {8: 0})], 'code_pops': {**vpops(4, {3: 4}), **vpops(5, {8: 0})},
+     'fixed': [(obj(0) + 0x110, b'\x01'), (obj(4) + 4, P(obj(4) + 0x400) * 255)],
+     'data': [(0x5543dc, '?g_pGuiDials@@3PAUCGuiDials@@A', P(obj(6)))],
+     'rets': {'imp:utils.dll!?GetTimeComprManager@@YAPAVITimeComprManager@@XZ': obj(5)}},
     {'id': 'sh3!CPageLayout::UpdateFlash', 'sym': '?UpdateFlash@CPageLayout@@QAEXM@Z'},
     {'id': 'sh3!CPageLayout::UpdateZoomMarks', 'sym': '?UpdateZoomMarks@CPageLayout@@QAEXM@Z'},
     {'id': 'sh3!CPageLoadCareer::Message', 'sym': '?Message@CPageLoadCareer@@UAEHHII@Z'},
