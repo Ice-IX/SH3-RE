@@ -3844,3 +3844,64 @@ def _rcs_trigger(pair, f):
 
 acase2('CPageUboat::ResetCrewSlots', 'sh3exe', 0x004587a0, RCS_SYM, 'void', 'SH3B-25', _rcs_normal, _rcs_trigger,
        'trigger: the paired station 0x2b / 3 missing')
+
+
+# --------------------------------------------------------------------------- sh3.exe: CPageLoadCareer::Message (SH3B-08)
+PLC_SYM = '?Message@CPageLoadCareer@@UAEHHII@Z'
+PLC_ASK = '?Ask@CPageMessage@@QAEHPAD0H@Z'
+PLC_OWN = []      # (ours loads the sprintf iat slot in front of the type test)
+
+
+def _plc_intr(on):
+    """StabFileExists (ours: the save's .sav / crew_config files): silent, none exists."""
+    import emucheck
+    if on:
+        emucheck.INTRINSICS['_StabFileExists'] = b'\x33\xc0\xc3'
+        emucheck.SILENT.add('_StabFileExists')
+    else:
+        emucheck.INTRINSICS.pop('_StabFileExists', None)
+        emucheck.SILENT.discard('_StabFileExists')
+
+
+def _plc(etype, ask=0):
+    """CPageLoadCareer::Message(0xaaaa0004, 0x17000005 'load') on obj(0): its list obj(1) (+0x110 selection 0,
+    +0x124 1 item); the selected entry obj(2) (CReplayList::Get) of type etype, patrol 0, save 0; the exit prompt
+    answers `ask`; the career (_game) zero."""
+    from t7cases_fixb import _game
+    ov, data = _game({0x1d9800: bytes(0x800)})
+    ov.update({obj(0) + 0x114: P(obj(1)), obj(1): bytes(0x200), obj(1) + 0x124: P(1),
+               obj(2): bytes(0x20), obj(2) + 0x10: P(etype), obj(3): bytes(0x400), obj(5): b'x\0'})
+    return (regs(ecx=obj(0)), [0xaaaa0004, 0x17000005, 0] + [0] * 9, ov,
+            {'?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z': obj(2), PLC_ASK: ask,
+             '?GetGameObject@@YAPAUsRuntimeInstance@@I@Z': obj(3), '?GetCurrentCareer@CGameInfo@@QAEHXZ': 0,
+             GETSTR_KEY: obj(5)}, data)
+
+
+def _plc_normal(pair):
+    for va, sym in ((0x00402d40, '?TraceMenuMessage@@YAXPBDIII@Z'), (0x004e06d0, '?GetCurrentCareer@CGameInfo@@QAEHXZ'),
+                    (0x00471420, '?Get@CReplayList@@QAEPAUCReplayEntry@@H@Z'),
+                    (0x0043dd20, '?ShowOK@CPageMessage@@QAEXPAD0@Z'), (0x0043dd70, PLC_ASK),
+                    (0x004fe8d0, '?LoadCareer@CGameInfo@@QAEXHH@Z'),
+                    (0x004028a0, '?GetGameObject@@YAPAUsRuntimeInstance@@I@Z'),
+                    (0x0045f1f0, '?InitBoatLoaded@CPageUboat@@QAEXXZ'),
+                    (0x004f8f80, '?GetSavedFilesPerPatrol@CGameInfo@@QAEXH@Z'),
+                    (0x0054499c, '?g_pExitPrompt_r3@@3PAVCPageMessage@@A')):
+        name_func(pair, va, sym)
+    _plc_intr(True)
+    PLC_OWN[:] = [(a, a + 4) for a in ours(pair, '__imp__sprintf')]
+    return [_plc(6), _plc(3, ask=1), _plc(1)]
+
+
+def _plc_trigger(pair, f):
+    try:
+        ro, r = run2(pair, f, _plc(3))
+    finally:
+        _plc_intr(False)
+    return [('a save whose .sav / crew_config file is missing: the load error, the career is not rolled back '
+             '(1.4b calls LoadCareer: %d)' % len(calls_to(ro, '?LoadCareer@CGameInfo')),
+             returned(r) and not calls_to(r, '?LoadCareer@CGameInfo') and calls_to(r, 'ShowLoadError') and
+             calls_to(ro, '?LoadCareer@CGameInfo'))]
+
+
+acase2('CPageLoadCareer::Message', 'sh3exe', 0x0046a400, PLC_SYM, 'int', 'SH3B-08', _plc_normal, _plc_trigger,
+       'trigger: load a save whose files are missing', own_reads=PLC_OWN)
