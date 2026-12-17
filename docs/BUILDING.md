@@ -1,5 +1,13 @@
 # Building sh3.exe and the game DLLs from source
 
+This branch (`SH3-Modernization`) has two builds of the same sources:
+
+* **Visual Studio 2022** (`build_vs.cmd`, `sh3.sln`): **the build to play**, x86, the current C runtime, SSE2
+  floating point. See [Visual Studio 2022 build](#visual-studio-2022-build) below.
+* **The original 2003 toolchain** (`build.cmd`, Visual C++ .NET 2003), described first on this page: the build
+  closest to the original binaries, which the tests use as their reference (the emulated differentials compare
+  its functions with the original's call by call). It builds the same features.
+
 `build.cmd` (a wrapper around `build.ps1`) unpacks the original 2003 Microsoft toolchain into one tooling
 folder, compiles `sh3.exe` from the reconstructed source with the stage-2 fixes, the community patches and
 the display code, then builds **all 27 game DLLs and `.act` plugins** from source, checks each one against
@@ -249,15 +257,20 @@ python re\tools\third_party.py extract [--search <folder>] [--download]       (S
 Copy `dist\communitypatches.ini` next to `OUT\sh3.exe` (`build.cmd` does). Without `--stability` the DLLs are
 built without the stage-2 fixes.
 
-## Visual Studio 2022 build (stage 3, in progress)
+## Visual Studio 2022 build
 
-Stage 3a moves the build to Visual Studio 2022 (x86, the current CRT), with the same behaviour as the stage-2
-build ([modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)). The VC7.1 build above stays as it
-is until the new one is proven. **State (WP7, 2026-11-29):** all 28 images (sh3.exe, Kernel.dll and the 26 other
-DLLs / `.act`) build end to end, with the v2.0 export tables (plan sections 5.4, 5.5). The first in-game runs are
-under way (WP7, plan section 5.6): the game starts, runs the menus and loads into the world; the two crashes found so
-far (class layouts after STL members, EnvSim's copy of VC7.1's multimap) are fixed. Not yet proven equal to the
-VC7.1 build (WP8): play it in a **copy** of the game folder only.
+The build to play. **State (2026-12-17):** stage 3a is done: all 28 images (sh3.exe, Kernel.dll and the 26 other
+DLLs / `.act`) build with the pinned VS2022 toolset and the current CRT, with the v2.0 export tables
+([modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)). Since stage 3b every image uses SSE2
+floating point and our math library sh3libm (musl), so the x86 and the coming x64 build compute the same; the
+results may differ from v2.0 in the last bits, and a `double` intermediate restores 1.4b's result where a test
+shows a change ([modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md)). The cleanup of the byte-matching
+devices is largely done on this branch ([cleanup/CLEANUP_WORKPLAN.md](cleanup/CLEANUP_WORKPLAN.md)), and the test suites
+run on both toolchains (`src\tests\run_all.py`, [Tests](#tests)). Sound.act is built with libogg 1.3.6,
+libvorbis 1.3.7 and dr_mp3 0.7.4 (both toolchains). This build does **not** load saves made at sea by the original
+game or the v2.0 builds (STAGE3A_WORKPLAN.md decision 1; the snapshot save format of 3b will change that): play
+it in a **copy** of the game folder. The player's machine needs the Visual C++ 2015-2022 Redistributable (x86)
+and `d3dx9_43.dll` (DirectX End-User Runtime).
 
 ### What you need
 
@@ -320,7 +333,7 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 | `vs\thirdparty\musl\` | **Our math library**, `sh3libm.lib` (`sh3libm.vcxproj`, written by hand): musl 1.2.6's `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `log`, `log10`, `pow`, compiled unchanged from the verified sources, always `/arch:SSE2 /fp:precise /Gv`, so the x86 library gives the x64 one's results bit for bit. `lm_api.c`: the entry points the game calls (`lm_sin` ... `__cdecl`; the float forms are the double function rounded to float). `include\`: the small headers musl needs under MSVC. `build_sh3libm.py`: the same library for the native tests. |
 | `vs\shared\sh3_math.h` | Forced into every TU after `toolchain_check.h`: sends `sin(...)` ... `pow(...)`, their float and long double forms to `lm_*` (function-like macros: a variable named `log` stays itself; the overloads a TU sees do not change). A hand declaration of one of these functions must write its name as `(__cdecl atan2)` (SimData.h). |
 | `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exception (the static CRT's printf `log10`) named; libvorbis has none since 1.3.7 (its math goes to sh3libm through `sh3_math.h`). |
-| `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the `communitypatches.ini` copy. |
+| `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the copy of `dist\communitypatches.ini` and `dist\THIRD_PARTY_NOTICES.txt` next to sh3.exe. |
 | `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:SSE2` (not x87, not AVX), not `/fp:fast`, C++17. |
 | `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. With `[Debug] FtolLog=1` it logs every `(int)` / `(short)` cast site that gets a value outside the int range, NaN or infinite to `FtolLog.log`; `vs\ftollog_report.py FtolLog.log` lists them by function. |
 | `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
@@ -343,6 +356,8 @@ filler and `/FORCE:MULTIPLE`, are gone from the VC7.1 build too since cleanup C1
 ## Tests
 
 ```
+python src\tests\run_all.py --toolchain both     (every suite, once per toolchain, VC7.1 and VS2022: about 80
+                                                    runs; --only NAME,... for some; logs in src\tests\build\all)
 python -m pytest re/tests                         (tests of the build tools and the build data)
 python src\tests\<folder>\run_tests.py             (native unit tests with the original toolchain, per folder:
                                                     Stability, CommunityPatches, Kernel, FileManager, sh3commands, ...)

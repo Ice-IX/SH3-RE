@@ -1,28 +1,45 @@
 # Project status
 
-## The state of this branch (SH3-Premodernization, 2026-11-30)
+## The state of this branch (SH3-Modernization, 2026-12-17)
 
-The rest of this page describes the **byte-identical reconstruction** as it stood on 2026-11-20 (the line that
-ends in tag `v1.3`); its numbers are that line's and were not measured again for this branch. Since then:
+The rest of this page, from "The byte-identical reconstruction" on, describes the **byte-identical
+reconstruction** as it stood on 2026-11-20 (the line that ends in tag `v1.3`); its numbers are that line's and
+were not measured again since. This branch is stage 3 of the roadmap
+([modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md)):
 
-* **All 27 DLLs and plugins are built from source** (stage 1, tag `v1.3`): functional builds, not
-  byte-identical; per image the interface check passes and every function is byte-identical or recorded as
-  functionally equal ([dll-rebuild/DLL_OVERVIEW.md](dll-rebuild/DLL_OVERVIEW.md)). This includes `Intro.dll`
-  (27 functions), which the note below the per-image table still calls "not reconstructed", `Sound.act`'s
-  Ogg Vorbis / MP3 decoders (compiled from the public library releases; "Out of scope" below still calls them
-  a library that cannot be rebuilt; since 2026-12-17 libogg 1.3.6 / libvorbis 1.3.7 and dr_mp3 0.7.4 instead of
-  1.4b's 1.0 releases and mpglib port, src/silenthunter_root/silenthunter3/src/Sound/THIRD_PARTY.md) and
-  `Multiplayer.act`, whose ubi.com lobby is a stub.
-* **This branch builds functional images only** (`build.cmd`, [BUILDING.md](BUILDING.md)): the byte-identical
-  `sh3.exe` and the GWX-compatible mode ended with tag `v1.3`. On top of the reconstruction it carries the
-  stage-2 fixes ([stability/](stability/README.md)), the community patches with their plugin-side features in
-  our own plugins (the "temporary: through GWX's own patched plugins" row below is the state of the older
-  branch `SH3-Community-Patches`), and the display code.
-* The per-image counts below are those of 2026-11-20. The reports have moved since for some images (today's
-  `progress.py`: sound 264 annotated / 214 MATCH / 50 DIFF, sh3sim 999 / 731 / 268, sh3controllers 575 / 538 /
-  37, envsim 318 / 268 / 50, sh3collisions 543 / 433 / 110, cameramanager 62 / 58 / 4, statemachinectl 159 /
-  152 / 7, intro 27 / 27 / 0; every DIFF is recorded FUNC-EQ except one of SH3Sim's).
-* Stage 3 (Visual Studio 2022, then x86_64) is in progress on the branch `SH3-Modernization`.
+* **Stage 1 (tag `v1.3`): all 27 DLLs and plugins built from source**, functional builds, not byte-identical;
+  per image the interface check passes and every function was byte-identical or recorded as functionally equal
+  ([dll-rebuild/DLL_OVERVIEW.md](dll-rebuild/DLL_OVERVIEW.md)). This includes `Intro.dll` (27 functions), which
+  the note below the per-image table still calls "not reconstructed", and `Multiplayer.act`, whose ubi.com lobby
+  is a stub.
+* **Stage 2 (branch `SH3-Premodernization`, tags `v2.0`-`v2.2`), carried over:** the original game's crash, hang,
+  corruption and gameplay bugs fixed, each switchable ([stability/](stability/README.md)); the community patches
+  with their plugin-side features in our own plugins (the "temporary: through GWX's own patched plugins" row below
+  is the state of the older branch `SH3-Community-Patches`); the display code. The byte-identical `sh3.exe` and
+  the GWX-compatible mode ended with tag `v1.3`.
+* **Stage 3a, done: Visual Studio 2022, x86.** All 28 images build with the pinned VS2022 toolset and the current
+  CRT ([BUILDING.md](BUILDING.md#visual-studio-2022-build), [modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)).
+  The 2003 toolchain's build still works and is the tests' reference.
+* **Stage 3b, in progress.**
+  * Done: SSE2 floating point in every image with our own math library (sh3libm, from musl 1.2.6);
+    `double` intermediates where a test showed a change from 1.4b.
+  * Largely done: the cleanup of the byte-matching devices, the address-named fields turned into members
+    (some hub classes left; the work plan has the state of each step), and the matching tools moved to `re/archive/` ([cleanup/CLEANUP_WORKPLAN.md](cleanup/CLEANUP_WORKPLAN.md)).
+  * Done (2026-12-17): `Sound.act` uses libogg 1.3.6 / libvorbis 1.3.7 and dr_mp3 0.7.4 instead of 1.4b's
+    libogg / libvorbis 1.0 and mpglib port ("Out of scope" below still calls the decoders a library that cannot
+    be rebuilt); src/silenthunter_root/silenthunter3/src/Sound/THIRD_PARTY.md.
+  * Next: the snapshot save format. Until then this build does not load saves made at sea by the original game
+    or the stage-2 builds.
+* **Tests** ([modernization/TEST_PLAN.md](modernization/TEST_PLAN.md)): about 80 suite runs over both
+  toolchains (`src/tests/run_all.py`), all passing: native unit tests, emulated differentials of our functions
+  against the original binaries, invariants, layout and file-format checks, the switches' on / off behaviour.
+  The coverage list is [src/tests/invariants/CHECKLIST.md](../src/tests/invariants/CHECKLIST.md). The record /
+  replay tests (T2) wait for a recording from a play session.
+* **Stage 3c, next: x86_64**, with saves that the x86 and x64 builds both read. After it: a new renderer.
+* The per-image counts below are those of 2026-11-20 (today's `progress.py` numbers were recorded on
+  2026-11-30: sound 264 annotated / 214 MATCH / 50 DIFF, sh3sim 999 / 731 / 268, sh3controllers 575 / 538 / 37,
+  envsim 318 / 268 / 50, sh3collisions 543 / 433 / 110, cameramanager 62 / 58 / 4, statemachinectl 159 / 152 / 7,
+  intro 27 / 27 / 0; every DIFF recorded FUNC-EQ except one of SH3Sim's).
 
 ## The byte-identical reconstruction (state of 2026-11-20)
 
