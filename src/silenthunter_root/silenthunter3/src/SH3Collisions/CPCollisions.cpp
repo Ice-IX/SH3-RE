@@ -25,6 +25,7 @@
 #include "../CommunityPatches/CPInterface.h"
 #include "SH3CollisionEffects.h"   // SH3CollisionEffects::m_pObject
 #include "../Sim/SimScene.h"        // CGameSim, CSceneLoader
+#include "ShipDamageState.h"         // CShipDamageState::m_pColObject
 
 // &options->collisionDamageFactor when the exe provides the interface and the factor is not the vanilla
 // 1.0, else 0 (the feature is off and every hooked function takes the original's path).  Set once when the
@@ -48,10 +49,11 @@ void CPCol_HullBegin(void *source, void *col, void *ammo)
     CGameSim *sim = (CGameSim *)*((SH3CollisionEffects *)source)->m_pObject.ref;   // (sAutoPointer::Get)
     CSceneLoader *l = sim ? sim->m_loader : 0;
     sObject *w = l ? l->World() : 0;
-    sController *c = w ? w->controllers : 0;                        // the world's first controller
-    // Its + 0x4C is the player's ColisionableObject (GWX's cave reads the same pointer).  The controller's
-    // class is not identified from the original: CShipDamageState (m_pColObject at + 0x4C) would fit.
-    char *p = c ? *(char **)((char *)c + 0x4C) : 0;
+    CShipDamageState *c = w ? (CShipDamageState *)w->controllers : 0;   // the world's first controller
+    // Its + 0x4C is the player's ColisionableObject (GWX's cave reads the same pointer): the controller is the
+    // CShipDamageState that EffectManagers creates at the head of the controller list of the player submarine's
+    // first sSector ancestor, the world here (ShipDamageState.h; read unchecked, as the cave does).
+    char *p = c ? (char *)c->m_pColObject : 0;
     if (p && p == col)
         g_cpColScaled = ammo;
 }
