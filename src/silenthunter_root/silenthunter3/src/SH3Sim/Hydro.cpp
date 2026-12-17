@@ -8,7 +8,7 @@
 #include "../game/UnitInstance.h"   // CUnitInstance::m_unit
 #include "../SH3Collisions/SH3ZonesProps.h"   // CZonesPropsData: the game's zone types (Zones.cfg)
 STAB_SWITCH(FixSinglePointBuoyancy, 1)
-
+#include "../Kernel/ArgLog.h"
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
 
 static obj_HydroClass s_HydroClass;
@@ -499,6 +499,6 @@ void obj_Hydro::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 // out = m * v: an out-of-line SimMul (SimUnit.h) for the weapons (DCRack, KGun).   // our name
 // FUNCTION: SH3SIM 0x10006520
 void SimMulM3(float *out, SSimMat3 &m, float *v)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimMulM3").P(1, &m, 36).P(2, v, 12));
     SimMul(out, m, v);
 }

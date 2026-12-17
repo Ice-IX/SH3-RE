@@ -1,5 +1,5 @@
 r"""build_dll.py IMAGE OUT [--jobs N] [--no-check] [--original DLL] [--keep-objs] [--implib-dir DIR ...]
-             [--no-gwx-collision] [--json F]:
+             [--no-gwx-collision] [--json F] [--arglog]:
 build one game DLL / plugin from source alone (the functional build, docs/dll-rebuild/DLL_OVERVIEW.md
 "Build tooling"; Kernel.dll: KERNEL_ASSESSMENT.md section 4.2 / 8).  IMAGE is a recipe key of
 dll_recipes.py (kernel, drawlib, sh3sim, ...; `--list` prints them).
@@ -30,6 +30,11 @@ An image the recipe marks `missing` (Sound.act's third-party libraries, Multipla
 Intro.dll) is not built: its existing TUs are compiled, a trial link (/FORCE:UNRESOLVED, into
 OUT\trial, never used) lists the names nothing defines, and the build fails with the recipe's list of what
 is missing and those names (exit 3).  No blob is ever linked.
+
+--arglog: the INSTRUMENTED build of TEST_PLAN.md T2 (record and replay): SH3_ARGLOG defined for every TU of every
+recipe and the recipes' `arglog_tus` compiled too (Kernel's ArgLog.cpp, the recorder): the functions of ArgLog.h's
+list record their inputs when communitypatches.ini [Debug] ArgLog=N.  Never shipped; without --arglog nothing of
+it is compiled.
 
 Writes OUT\<dll>, <stem>.map, <stem>.lib (import library for the other images), link.rsp, link.log,
 check.json (+ build.json: the result summary); objects in OUT\obj (recreated every run; --keep-objs
@@ -365,6 +370,9 @@ def main(argv):
     # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the stage-2 fixes are the default;
     # --no-stability gives the v1.3 behaviour
     ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
+    ap.add_argument('--arglog', action='store_true',
+                    help="the instrumented build of TEST_PLAN T2: SH3_ARGLOG and the recipes' arglog_tus "
+                         '(never shipped)')
     a = ap.parse_args(argv)
     a.stability = not a.no_stability
     if a.list:
@@ -383,9 +391,16 @@ def main(argv):
         # sources, which may call StabOn() directly since the rules were relaxed (2026-11-27)
         for k in list(RECIPES):
             RECIPES[k] = dict(RECIPES[k], defines=list(RECIPES[k].get('defines') or []) + ['STAB_ENABLED'])
+    if a.arglog:
+        # every recipe (a dependency built here links the recorder's imports too): ArgLog.h's SH3_ARGLOG and the
+        # recorder TU (Kernel's ArgLog.cpp)
+        for k in list(RECIPES):
+            r = RECIPES[k]
+            RECIPES[k] = dict(r, defines=list(r.get('defines') or []) + ['SH3_ARGLOG'],
+                              plain_tus=list(r.get('plain_tus') or []) + list(r.get('arglog_tus') or []))
     recipe = RECIPES[a.image]
     summary = {'image': a.image, 'dll': recipe['dll'], 'built': False, 'check': None, 'missing': None,
-               'stability': bool(a.stability)}
+               'stability': bool(a.stability), 'arglog': bool(a.arglog)}
     out = os.path.abspath(a.out)
     jpath = a.json or os.path.join(out, 'build.json')
 

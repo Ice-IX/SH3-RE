@@ -10,7 +10,7 @@
 // .data of this object (0x10068138-0x1006814f): fDefMinRenderDim, the strip
 // builder's index table (next3, below) and sObject::sFrame.
 float sGeometry::fDefMinRenderDim = 4.0f;
-
+#include "ArgLog.h"
 // FUNCTION: KERNEL 0x1000c5b0
 void *EngAlloc(unsigned int size, char const *file, int line)
 {
@@ -1067,7 +1067,7 @@ static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 // FUNCTION: KERNEL 0x1000f7d0
 void sCamera::SetParameters(float l, float t, float r, float b, float zfar, float znear, float sx, float sy,
                             float ox, float oy)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sCamera::SetParameters").F(0, l).F(1, t).F(2, r).F(3, b).F(4, zfar).F(5, znear).F(6, sx).F(7, sy).F(8, ox).F(9, oy));
     int w = ScreenWidth, h = ScreenHeight;
     if (!w)
         w = 1;
@@ -1197,7 +1197,7 @@ void sCamera::WriteText(int x, int y, int z, char *text, unsigned int color, int
 
 // FUNCTION: KERNEL 0x1000fc60
 void sCamera::ViewportTo3D(float (&out)[3], float (&in)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sCamera::ViewportTo3D").T(this, 0xb4, 0x54).P(1, in, 12));
     out[0] = ((in[0] + in[0]) * pixelX - 1.0f) * scaleX * in[2];
     out[1] = ((in[1] + in[1]) * pixelY - 1.0f) * aspect * in[2];
     out[2] = in[2];
@@ -1330,7 +1330,7 @@ int sCamera::Message(int msg, unsigned int p1, unsigned int p2)
 
 // FUNCTION: KERNEL 0x100105b0
 void sCamera::Projection(float *in, float *out, float &w)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sCamera::Projection").P(0, in, 12));
     float r = in[2] > 0 ? 1.0f / in[2] : 1.0f;
     w = r;
     out[0] = r * in[0];

@@ -43,7 +43,7 @@
 // FUNCTION: SH3SIM 0x100020e0 CSimLinked::IsKindOf
 // FUNCTION: SH3SIM 0x10002170 ??_GCSimLink@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x100021e0 CSimController::IsKindOf
-
+#include "../Kernel/ArgLog.h"
 // ---------------------------------------------------------------- data
 // Shared state of all controllers: the current simulation manager, and four further globals the
 // controllers reach through virtuals 17-20 (meaning unknown; s_ap44988 is a 1024-entry table).
@@ -350,7 +350,7 @@ void _SimMan::SetInstance(_SimMan *p)
 // x rounded to the nearest integer, its sign kept (the 2^23 add below 2^23, _ftol above).   // our name
 // FUNCTION: SH3SIM 0x10001f90
 float SimRound(float x)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimRound").F(0, x));
     int s = *(int *)&x & 0x80000000;
     *(int *)&x &= 0x7fffffff;
     int n;

@@ -1,5 +1,5 @@
 r"""build_all_dlls.py OUT [--jobs N] [--only IMAGE,...] [--exclude IMAGE,...] [--implib-dir DIR ...]
-                  [--original-dir DIR] [--no-gwx-collision] [--keep-objs] [--json F]:
+                  [--original-dir DIR] [--no-gwx-collision] [--keep-objs] [--json F] [--arglog]:
 build every game DLL / plugin that can be built from source (build_dll.py, one process per image, in
 dependency order: each image links the import libraries of the images built before it, OUT\<image>\*.lib),
 run check_dll.py on each, and print a table:
@@ -71,7 +71,7 @@ def pick_original(recipe, dirs):
                       % (found[0], file_sha256(found[0])[:12], want[:12], recipe['dll']))
 
 
-def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_check=False, stability=False):
+def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_check=False, stability=False, arglog=False):
     d = os.path.join(out, key)
     os.makedirs(d, exist_ok=True)
     cmd = [sys.executable, os.path.join(HERE, 'build_dll.py'), key, d, '--jobs', str(jobs), '--implib-dir', out]
@@ -83,6 +83,8 @@ def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_check=False,
         cmd.append('--no-check')
     if not stability:
         cmd.append('--no-stability')
+    if arglog:
+        cmd.append('--arglog')
     if keep:
         cmd.append('--keep-objs')
     t0 = time.time()
@@ -118,6 +120,8 @@ def main(argv):
     # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the stage-2 fixes are the default;
     # --no-stability gives the v1.3 behaviour
     ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
+    ap.add_argument('--arglog', action='store_true',
+                    help='the instrumented build of TEST_PLAN T2 (build_dll.py --arglog; never shipped)')
     a = ap.parse_args(argv)
     a.stability = not a.no_stability
     out = os.path.abspath(a.out)
@@ -146,7 +150,7 @@ def main(argv):
                 continue
             if skip_why:
                 print('   check skipped: ' + skip_why, flush=True)
-        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, bool(skip_why), a.stability)
+        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, bool(skip_why), a.stability, a.arglog)
         if skip_why and s.get('built'):
             s['check'], s['check_skipped'] = 'SKIPPED', skip_why
         rows.append(s)

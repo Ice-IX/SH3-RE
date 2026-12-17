@@ -14,7 +14,7 @@
 #include "KernelImpl_D3D.h"
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
-
+#include "ArgLog.h"
 // The face planes and texture coordinates: sGeometry's untyped buffers
 typedef float sPlane[4];
 typedef float sTexCoord[2];
@@ -1722,7 +1722,7 @@ void sCamera::ClearViewport(int flags, unsigned int color, unsigned int stencil)
 
 // FUNCTION: KERNEL 0x100142f0
 bool sCamera::ProjectToViewport(float *out, float (&p)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sCamera::ProjectToViewport").T(this, 0xb4, 0x54).P(1, p, 12));
     if (p[2] < zNear || p[2] > zFar)
         return false;
     float k = 1.0f;

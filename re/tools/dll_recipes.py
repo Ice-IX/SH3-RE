@@ -98,6 +98,9 @@ RECIPES = {
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
         'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp',
                       'RandLog.cpp'],   # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+        # the instrumented build only (build_dll.py --arglog, build_vs.cmd -ArgLog; TEST_PLAN.md T2): the recorder of
+        # ArgLog.h's SH3_ARGLOG ([Debug] ArgLog=N)
+        'arglog_tus': ['ArgLog.cpp'],
         # functional-build switches, defined for every TU of this build only (ltcgmatch and the hybrid
         # relink compile without them): KERNEL_K1_ACTION_ORDER = sTransform3DController::Action calls
         # ActionOrder.cpp (the original's summation order; Kernel.cpp, KERNEL_ASSESSMENT.md section 9);

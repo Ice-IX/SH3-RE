@@ -34,7 +34,7 @@
 SIM_WEAPON_NET(CSimSubTorpedoNet, 0x2DD7CB07)
 
 #include "../Sim/SubTorpedoSys.h"   // STorpTube, STorpBank, STorpPair, wpn_SubTorpedoSys (moved there, cleanup C5)
-
+#include "../Kernel/ArgLog.h"
 class wpn_SubTorpedoSysClass : public CRuntimeProps
 {
 public:
@@ -572,7 +572,7 @@ int wpn_SubTorpedoSys::FireTube(int i, bool aim)
 // (vx, vy) (the smaller non-negative root), and the bearing to that point; 0 without a solution.
 // FUNCTION: SH3SIM 0x10013050
 float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)   // our name
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimTdcIntercept").F(1, x).F(2, y).F(3, vx).F(4, vy).F(5, s));
     float a = vx * vx + vy * vy - s * s;
     float b = x * vx + y * vy;
     float c = x * x + y * y;

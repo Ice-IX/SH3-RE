@@ -14,7 +14,7 @@
 #include "Turret.h"
 #include "SimParts.h"
 #include <math.h>
-
+#include "../Kernel/ArgLog.h"
 static obj_TurretClass s_TurretClass;
 
 // FUNCTION: SH3SIM 0x10013b10
@@ -475,7 +475,7 @@ void obj_Turret::TurnPitch(float d)
 // Clamp an angle into the arc [lo, hi] (which may wrap): outside it, the nearer end.   // our name
 // FUNCTION: SH3SIM 0x10015640
 float SimClampAngle(float a, float lo, float hi)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimClampAngle").F(0, a).F(1, lo).F(2, hi));
     if ((lo <= hi && (a < lo || a > hi)) || (lo > hi && a < lo && a > hi))
         return SimAngDist(lo - a) < SimAngDist(hi - a) ? lo : hi;
     return a;

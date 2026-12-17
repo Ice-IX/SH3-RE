@@ -4,7 +4,7 @@
 #ifdef ENVSIM_CP
 #include "CPEnvSim.h"
 #endif
-
+#include "../Kernel/ArgLog.h"
 static inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 
 // FUNCTION: ENVSIM 0x10003af0
@@ -67,20 +67,20 @@ void FogTable::GetRange(float *a, float *b)
 
 // FUNCTION: ENVSIM 0x10003c10
 void FogTable::GetAB(float *a, float *b)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!FogTable::GetAB").T(this, 0, sizeof(FogTable)));
     *a = Lerp(m_params[m_nCurrent].m_fA, m_params[m_nTarget].m_fA, m_fBlend);
     *b = Lerp(m_params[m_nCurrent].m_fB, m_params[m_nTarget].m_fB, m_fBlend);
 }
 
 // FUNCTION: ENVSIM 0x10003c60
 void FogTable::GetEF(float *a, float *b)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!FogTable::GetEF").T(this, 0, sizeof(FogTable)));
     *a = Lerp(m_params[m_nCurrent].m_fE, m_params[m_nTarget].m_fE, m_fBlend) * m_fScale;
     *b = Lerp(m_params[m_nCurrent].m_fF, m_params[m_nTarget].m_fF, m_fBlend) * m_fScale;
 }
 
 // FUNCTION: ENVSIM 0x10003cb0
 float FogTable::GetG()
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!FogTable::GetG").T(this, 0, sizeof(FogTable)));
     return Lerp(m_params[m_nCurrent].m_fG, m_params[m_nTarget].m_fG, m_fBlend);
 }

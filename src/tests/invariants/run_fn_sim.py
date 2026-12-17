@@ -29,6 +29,10 @@ A case's own_members are members only our class has (zeroed as constructed, thei
 inlining) are not comparable call by call, so this mode only says so and passes (as Stability/run_t7.py; VS2022
 against VC7.1 is src/tests/diff's run_diff).  run_all runs this runner as a "both" row (once).
 --status prints the status rows (functions.tsv form) of the passing functions.
+Replay (TEST_PLAN.md T2): a function with inputs recorded in play by the instrumented build (re/tools/arglog.py; the
+repository's src/tests/replay/recordings, or --arglog FILE_OR_DIR) runs them too, each over one of its generated inputs
+(the recorded arguments and the recorded bytes of the pointed-to data and the object), compared the same way and
+counted separately ("replay: ...").  No recording: nothing is added.
 Exit status 0 = every function passed.  Each function runs in its own process (a time limit per function).
 """
 import argparse
@@ -995,12 +999,19 @@ def worker(img_dir, name, ncases, other=None):
         res = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], cases, [], ftol=c.get('ftol', 0.0),
                           own_zero_reads=c.get('own_zero_reads', False))
         res['reached'] = reached(p, f, c, cases) if c.get('reach') else None
+        # T2 replay: the recorded inputs of this function over its generated ones, compared the same way
+        import arglog
+        recs = arglog.records(c['id']) if other is None else []
+        rep = p.off_check(f, c.get('ret') or emucheck.name_info(c['sym'])[0], arglog.over_cases(recs, cases), [],
+                          ftol=c.get('ftol', 0.0), own_zero_reads=c.get('own_zero_reads', False)) if recs else None
     finally:
         p.close()
     import known_findings
     print('RESULT ' + json.dumps({'name': name, 'equal': res['equal'], 'different': res['different'],
                                   'fault': res['fault'], 'timeout': res['timeout'], 'examples': res['examples'],
-                                  'reached': res['reached'], 'known': list(known_findings.HITS)}))
+                                  'reached': res['reached'], 'known': list(known_findings.HITS),
+                                  'replay': None if rep is None else {k: rep[k] for k in (
+                                      'equal', 'different', 'fault', 'timeout', 'examples')}}))
 
 
 def reached(p, f, c, cases):
@@ -1093,7 +1104,11 @@ def main(argv=None):
                     help='also run the cases whose difference from 1.4b is a reported finding (they fail)')
     ap.add_argument('--worker', help=argparse.SUPPRESS)
     ap.add_argument('--other', help=argparse.SUPPRESS)
+    ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
+                                     'replay)')
     a = ap.parse_args(argv)
+    if a.arglog:        # (the workers inherit it)
+        os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
     import emucheck
     if a.worker:
         worker(a.img, a.worker, a.cases, a.other)
@@ -1118,6 +1133,7 @@ def main(argv=None):
     log('images: %s (%.0f s); %d functions, %d inputs each' % (img_dir, time.time() - t0, len(cases), a.cases))
     failed = 0
     rows = []
+    nrep = [0]
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for c, d in zip(cases, ex.map(lambda c: run_one(img_dir, c['name'], a.cases, a.time_limit), cases)):
             if 'error' in d:
@@ -1141,6 +1157,18 @@ def main(argv=None):
                     desc += ', the inline helper run in %d' % d['reached']
             if d.get('known'):
                 desc += ' (%d of the equal: the known finding)' % len(d['known'])
+            rp = d.get('replay')
+            if rp:
+                # (judged as the generated ones: none different, timeouts only where the case accepts them)
+                rok = rp['different'] == 0 and rp['equal'] + rp['fault'] > 0 and \
+                    not emucheck.timeouts_fail(rp['timeout'], c.get('timeout_ok'))
+                desc += '; replay: %d recorded, %d equal, %d both faulted, %d both timed out, %d different' % (
+                    rp['equal'] + rp['fault'] + rp['timeout'] + rp['different'], rp['equal'], rp['fault'],
+                    rp['timeout'], rp['different'])
+                if not rok:
+                    ok = False
+                    d['examples'] = rp['examples'] + list(d.get('examples', []))
+                nrep[0] += 1
             log('%s %-60s %s (%.0f s)' % ('ok  ' if ok else 'FAIL', c['name'], desc, d['secs']))
             if d.get('known'):
                 log('       known finding %s: e.g. %s' % (c['known_finding']['id'], d['known'][0][:400]))
@@ -1161,6 +1189,9 @@ def main(argv=None):
                             '%d generated inputs equal%s (VC7.1 build, fixes off)' % (
                                 c['id'], c['name'], c['note'] + ': ' if c.get('note') else '', c['ova'], d['equal'],
                                 reach))
+    import arglog
+    log('replay: %s' % ('%d function(s) with recorded inputs (%s)' % (nrep[0], arglog.source()) if nrep[0] else
+                        'SKIP (no recorded inputs of these functions in %s)' % arglog.source()))
     if not a.only:
         failed += teeth(img_dir, a.time_limit)
     if a.status:

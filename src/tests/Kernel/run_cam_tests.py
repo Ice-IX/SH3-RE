@@ -23,6 +23,11 @@ Two parts (run_all.py runs them as "Kernel CAM" and "Kernel CAM inv"):
    ViewportTo3D / ProjectToViewport must round-trip; the program also checks that the pre-fix float formula of
    SetParameters (commit 66a611bd) violates the invariants, so they would have caught that bug.
 
+ * replay (in the differential, TEST_PLAN.md T2): the camera inputs the instrumented build recorded in play
+   (re/tools/arglog.py: SetParameters' arguments, the projection fields of the camera, the points) are added as cases
+   (NAME#rK), compared the same way; --arglog FILE_OR_DIR replays another recording.  The screen size SetParameters
+   reads stays the harness's 4 x 4 (the recorded fractions and planes are the game's).  No recording: SKIP.
+
 Exit status 0 = everything passed.  No D3D device, window or file outside OUT is created.
 """
 import argparse
@@ -136,8 +141,12 @@ def main(argv=None):
     g.add_argument('--diff-only', action='store_true')
     g.add_argument('--inv-only', action='store_true')
     ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test programs built with VS2022 (3a)')
+    ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
+                                     'replay)')
     a = ap.parse_args(argv)
     run_tests.use_vs2022(a.vs2022)
+    if a.arglog:
+        os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if a.dll:

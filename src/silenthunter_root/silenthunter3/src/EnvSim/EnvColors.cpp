@@ -38,7 +38,7 @@ EnvColorsClass::EnvColorsClass()
 ENG_ASSERT_OFFSET(EnvColors, m_pWeatherTypes, 0x18);
 ENG_ASSERT_OFFSET(EnvColors, m_nWeatherTypes, 0x1c);
 EnvColorsClass g_EnvColorsClass;
-
+#include "../Kernel/ArgLog.h"
 // FUNCTION: ENVSIM 0x10002a00
 unsigned int EnvColors::GetClassID() { return ENVCOLORS_CLASSID; }
 
@@ -54,7 +54,7 @@ sRuntimeClass *EnvColors::GetRuntimeClass() { return &g_EnvColorsClass; }
 // Per-channel blend of two A8R8G8B8 colours.
 // FUNCTION: ENVSIM 0x10002b10
 unsigned int LerpColor(unsigned int c0, unsigned int c1, float t)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!LerpColor").U(0, c0).U(1, c1).F(2, t));
     float a = ((float)(c1 >> 24) - (float)(c0 >> 24)) * t + (float)(c0 >> 24) + 8388608.0f;
     float r = ((float)(c1 >> 16 & 0xFF) - (float)(c0 >> 16 & 0xFF)) * t + (float)(c0 >> 16 & 0xFF) + 8388608.0f;
     float g = ((float)(c1 >> 8 & 0xFF) - (float)(c0 >> 8 & 0xFF)) * t + (float)(c0 >> 8 & 0xFF) + 8388608.0f;

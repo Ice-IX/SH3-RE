@@ -71,6 +71,89 @@ A replay step of the K7 / run_cam / run_diff harnesses reads ArgLog.bin and adds
 compared like the generated ones (emulated 1.4b against ours). The recordings are kept in the repository (small,
 binary) so the cases stay in every later run. The user plays a normal session once with it on.
 
+**Built (2026-12-16).** The pieces:
+
+* The recorder: `Kernel/ArgLog.h` (the `SH3_ARGLOG(...)` macro and the record builder) and `Kernel/ArgLog.cpp`
+  (in the instrumented Kernel.dll only; it exports `SH3ArgLogOn` and `SH3ArgLogRecord`, and EnvSim / SH3Sim import
+  them). The macro sits on the function's `{` line and the include takes the place of a blank line, so no line
+  number moves. The define is `SH3_ARGLOG`: `build_vs.cmd -ArgLog` (MSBuild `/p:SH3ArgLog=true`: the define, and
+  ArgLog.cpp added to Kernel), `build_all_dlls.py --arglog` / `build_dll.py --arglog` / `build_kernel.py --arglog`
+  (VC7.1). Without it the images are byte-identical with the images built before T2, apart from the timestamps, the
+  checksum and the debug GUID (`re/tools/image_same.py --dirs A B` compares two builds without those fields).
+* The function set: the float-heavy functions that the differential harnesses already have, recorded where the game
+  calls them:
+  - Kernel (K7, `Kernel/run_tests.py`): MatrixTranspose, MatrixProduct, MatrixProductWithTranspose,
+    VectorInverseRotate, VectorInverseTransform, VectorialProduct, Normalize, FastNormalize, GetNormalVector,
+    PointProjectionOnLine, Reflect, ComputeFaceNormal, QuatToMatrix, QuatToVersorAngle, QuatProduct, MatrixToQuat,
+    GetBezierCoefs, Transform3D::Rotate / ToRadAngles / SetRotation / Inverse, sBiCubicEvaluator::SetTriangle / EvalY;
+  - Kernel (CAM, `Kernel/run_cam_tests.py`): sCamera::SetParameters / ProjectToViewport / ViewportTo3D / Projection
+    (SetZRange has no caller in the game);
+  - EnvSim (`invariants/run_fn_dll.py`): LerpColor, VectorLerp, MoonLongitudeTerms, MoonLatitudeTerms, SunEquatorial,
+    FogTable::GetAB / GetEF / GetG;
+  - SH3Sim (`invariants/run_fn_sim.py`): SimWrap, SimApproach, SimRound, SimMadV, SimMulM3, SimTdcIntercept,
+    SimClampAngle.
+  The list, with the harness of each, is `FUNCTIONS` in `re/tools/arglog.py`.
+* The format (`re/tools/arglog.py`): "SH3ARGL1", then records of the function id ("Kernel!MatrixProduct"), the call
+  number and items. Each item is a kind, an argument slot (the dword position in the original's stack convention,
+  `this` not counted), an offset and the bytes. The kinds: V is an argument's value, P is the bytes a pointer
+  argument's function reads, Z is a null pointer, and T is the object's bytes (this + offset).
+* Objects and the pointers in them: a member records only the fields the function reads, and only fields without
+  pointers. These are sCamera's 0x54 bytes at 0xb4 (the matrices and planes of the projection), a whole Transform3D
+  and a whole FogTable (pointer-free classes). A pointer is never recorded as an address. A pointer argument
+  becomes the bytes it points to (as many as the function reads), or Z. At replay those bytes go to the harness's
+  own generated pointer, so pointer fields of an object keep the harness's generated values, as in its generated
+  cases.
+* The caps. In play: the first 256 distinct inputs of each function (a 64-bit FNV-1a hash of the input drops
+  repeats), after that only the calls numbered 2^k and 3*2^(k-1), at most 384 per function, and at most N records
+  in all. In the repository: at most 64 records per function and 512 KiB per file (`arglog_import.py` spreads the
+  kept records over the session and keeps what was imported before).
+* Replay: K7, CAM, run_fn_dll and run_fn_sim add the recorded inputs of their functions as cases, compared like the
+  generated ones, and print a `replay:` line. No recording means `replay: SKIP`. `--arglog FILE_OR_DIR` (or
+  SH3_ARGLOG_REPLAY) replays another file; `none` replays nothing. The recordings are in
+  `src/tests/replay/recordings/`. run_fn_dll / run_fn_sim compare the VC7.1 build only, as they do for their
+  generated cases.
+* The pipeline test without the game: run_all's `Replay T2` (`src/tests/replay/run_replay.py`). It builds the
+  instrumented images. `test_arglog_record.cpp` loads Kernel.dll, EnvSim.act and SH3Sim.act and calls 15 of the
+  functions with realistic values. The test then checks the following:
+  - with ArgLog=0 nothing is written;
+  - with ArgLog=N every call is in ArgLog.bin with the values passed;
+  - a repeated input gives one record;
+  - the file imports, and its replay passes in K7, CAM, run_fn_dll and run_fn_sim.
+  The teeth check is a deliberately broken Transform3D::Inverse (`/DARGLOG_TEETH`: translations clamped to
+  +-1000). It passes every generated case and fails the recorded one, a world position.
+
+**What the user does (once; again after big changes, if wanted):**
+
+1. Build the instrumented images (VS2022, x86):
+   `build_vs.cmd -Tools E:\tools -ArgLog`
+   They go to `build\vs2022\ArgLog` (in the game folder's layout; never mix them with a normal build's).
+2. Copy every image of `build\vs2022\ArgLog` (the .exe, .dll and .act files, the same set as a normal build) over a
+   **copy** of the game folder that already runs our normal build. Do not use the folder you play in normally; the
+   instrumented build runs a little slower.
+3. In that copy's `communitypatches.ini` (next to sh3.exe), add:
+   ```
+   [Debug]
+   ArgLog=200000
+   ```
+   (`ArgLog=0`, or no key, turns it off.)
+4. Play about 45 to 60 minutes from a career save at sea, and cover these:
+   * every view: bridge, periscopes (attack and observation, at both zoom levels), the binoculars and the UZO, the
+     free camera, the external camera around the boat, the map, the deck and flak guns;
+   * the periscope raised and lowered, and zoomed in and out several times;
+   * the sea states: calm and a storm (time compression until the weather changes, or a career save in bad
+     weather), with fog, rain, night and day, dawn and dusk (time compression across a sunrise), and the moon;
+   * combat: a TDC torpedo attack with the manual targeting (range, speed and AOB), a deck-gun attack, being
+     depth-charged, and aircraft overhead;
+   * diving and surfacing.
+   The game can be quit normally at the end. The file is complete either way: it is flushed every 256 records, and
+   a cut-off tail is ignored on import.
+5. ArgLog.bin is then next to sh3.exe in that copy, at most a few MB.
+6. Import it into the repository (from the repository root):
+   `python re\tools\arglog_import.py "<game copy>\ArgLog.bin"`
+   It merges the file into `src\tests\replay\recordings\ArgLog.bin` (64 records per function, at most 512 KiB) and
+   prints which functions were recorded and which were not. Commit that file. From then on, K7, CAM, run_fn_dll and
+   run_fn_sim replay it in every run.
+
 ## 5. T3: invariants, project-wide (scope decided 2026-12-15)
 
 An invariant is a property that must hold whatever the float drift; each one has a **teeth check**: a known-bad

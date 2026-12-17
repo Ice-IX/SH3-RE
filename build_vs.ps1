@@ -27,6 +27,11 @@
 .PARAMETER NoSetup      never run the setup hook
 .PARAMETER DxSdkExe     DXSDK_Jun10.exe for the setup hook (default: found in -Installers, else the hook's default)
 .PARAMETER Installers   a folder searched for DXSDK_Jun10.exe and the third-party archives
+.PARAMETER ArgLog       the INSTRUMENTED build of docs/modernization/TEST_PLAN.md T2 (record and replay):
+                        /p:SH3ArgLog=true, i.e. SH3_ARGLOG in every TU and Kernel's recorder ArgLog.cpp; the
+                        functions of Kernel\ArgLog.h's list then write their inputs to ArgLog.bin when
+                        communitypatches.ini [Debug] ArgLog=N.  Default -Out build\vs2022\ArgLog (never mix it with
+                        a normal build's folder).  Never shipped.
 .PARAMETER Icon         sh3.ico for sh3.exe (re\tools\sh3_icon.py writes it from your sh3.exe); without it sh3.exe
                         has no icon
 .PARAMETER Jobs         parallel projects (MSBuild /m; default: the number of processors)
@@ -45,6 +50,7 @@ param(
     [string]$DxSdkExe,
     [string]$Installers,
     [string]$Icon,
+    [switch]$ArgLog,
     [int]$Jobs = 0,
     [string]$Verbosity = 'minimal',
     [string]$Python = 'python',
@@ -111,7 +117,7 @@ Say "pin: MSVC $PinTools, Windows SDK $PinSdk (present)"
 
 # ------------------------------------------------------------------ folders
 if (-not $Tools) { $Tools = if ($env:SH3_TOOLS) { $env:SH3_TOOLS } else { Join-Path $Repo 'tools' } }
-if (-not $Out) { $Out = Join-Path $Repo 'build\vs2022\Release' }
+if (-not $Out) { $Out = if ($ArgLog) { Join-Path $Repo 'build\vs2022\ArgLog' } else { Join-Path $Repo 'build\vs2022\Release' } }
 $Tools = [System.IO.Path]::GetFullPath($Tools).TrimEnd('\')
 $Out = [System.IO.Path]::GetFullPath($Out).TrimEnd('\')
 if ($ThirdParty) { $ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty).TrimEnd('\') }
@@ -203,6 +209,7 @@ foreach ($in in $inputs) {
                "/p:SH3OutDir=$Out", "/p:SH3ToolsDir=$Tools")
     if ($ThirdParty) { $margs += "/p:SH3ThirdPartyDir=$ThirdParty" }
     if ($Icon) { $margs += "/p:SH3IconFile=$Icon" }
+    if ($ArgLog) { $margs += '/p:SH3ArgLog=true' }
     if ($MSBuildArgs) { $margs += $MSBuildArgs }
     Say "MSBuild $(Split-Path -Leaf $in) /t:$t -> $Out (log $flog)"
     & $msbuild @margs
@@ -210,5 +217,5 @@ foreach ($in in $inputs) {
     if ($rc) { Fail "MSBuild failed (exit $rc); see the errors above and $flog" }
     $k++
 }
-Say "done: $Target$(if ($Project) { " ($Project)" }) -> $Out"
+Say "done: $Target$(if ($Project) { " ($Project)" })$(if ($ArgLog) { ' (instrumented: ArgLog)' }) -> $Out"
 exit 0

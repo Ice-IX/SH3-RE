@@ -20,6 +20,11 @@ Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S]
     and, for triage, with our emulated function.  Functions whose original calls anything but an
     emulated CRT helper (the callee would be a stub) are reported and not compared.
 
+ 6. Replay (TEST_PLAN.md T2): the inputs the instrumented build recorded in play (re/tools/arglog.py; the repository's
+    src/tests/replay/recordings, or --arglog FILE_OR_DIR) are added as cases of the same functions (case ids
+    NAME#rK) and compared the same way: the recorded arguments and the recorded bytes of the pointed-to buffers and
+    of the object laid over the generated buffers.  No recording: the step prints SKIP and adds nothing.
+
 --vs2022 (stage 3a): step 1 builds Kernel.dll with build_vs.cmd into OUT\vs2022 (or takes --dll, a build_vs.cmd
 Kernel.dll: its import library in <dir>\obj\Kernel\), and the test programs are compiled and linked with the pinned
 VS2022 toolset and the 3a flags (../vs2022.py) instead of VC7.1; the checks are the same.
@@ -158,15 +163,15 @@ def kernel_lib(dll):
     return vs2022.import_lib(dll) if VS2022 else os.path.join(os.path.dirname(dll), 'Kernel.lib')
 
 
-def compile_exe(src, exe, objdir, extra_libs):
+def compile_exe(src, exe, objdir, extra_libs, extra_flags=()):
     if VS2022:
-        cmd = [vs2022.cl()] + FLAGS + vs2022.compile_flags() + [
+        cmd = [vs2022.cl()] + FLAGS + list(extra_flags) + vs2022.compile_flags() + [
             '/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe, src, vs2022.ftol_obj(objdir),
             '/link', '/NOLOGO'] + extra_libs
         r = vs2022.run(cmd, objdir)
     else:
-        cmd = [os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + ['/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe,
-                                                             src, '/link', '/NOLOGO'] + extra_libs
+        cmd = [os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + list(extra_flags) + [
+            '/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe, src, '/link', '/NOLOGO'] + extra_libs
         r = subprocess.run(cmd, env=env_for_cl(), capture_output=True, text=True, cwd=objdir)
     if r.returncode:
         raise SystemExit('compile %s failed:\n%s%s' % (os.path.basename(src), r.stdout, r.stderr))
@@ -343,11 +348,16 @@ BUFFERS = {'b': (BUF, None), 'b?': (BUF, None), 'c': (CAMBUF, None), 'cam': (CAM
            'pt': (BUF, gen_point), 'px': (BUF, gen_pixel)}
 
 
-def make_case(spec, seed, case):
-    """(regs, stack args, tokens for the case file, windows {address: (index, bytes)})."""
+REPLAY_CASE = 100000         # the case number (generated background memory) of recorded input k: REPLAY_CASE + k
+
+
+def make_case(spec, seed, case, rec=None):
+    """(regs, stack args, tokens for the case file, windows {address: (index, bytes)}).  rec: a recorded input
+    (arglog.Record) laid over the generated one: its values at their argument slots, its pointed-to and object bytes
+    over the buffers (after a buffer generator's), a null pointer where it recorded one."""
     import emucheck
     this_spec, arg_specs = spec[1], spec[2]
-    fixed = spec[3][case] if len(spec) > 3 and case < len(spec[3]) else {}
+    fixed = spec[3][case] if len(spec) > 3 and case < len(spec[3]) and rec is None else {}
     regs, _ = emucheck.make_inputs(seed, case, '', '')
     rng = random.Random(seed * 104729 + case)
     grng = random.Random(seed * 15485863 + case)        # the buffer generators' (the K7 cases' inputs unchanged)
@@ -362,6 +372,9 @@ def make_case(spec, seed, case):
         if gen:
             for o, b in gen(grng, fixed, ctx).items():
                 emucheck.OVERLAYS[addr + o] = b
+        for it in (rec.items if rec is not None else ()):
+            if it.kind in 'PT' and it.data and it.slot == (0xff if index < 0 else index):
+                emucheck.OVERLAYS[addr + it.off] = it.data
         content = emucheck.page_content(seed, case, page, 'floats')
         data = content[0x100 - OFS:0x100 - OFS + size]
         windows[addr] = (index, data)
@@ -373,7 +386,8 @@ def make_case(spec, seed, case):
     args, toks = [], []
     for i, s in enumerate(arg_specs):
         if s in BUFFERS:
-            if s == 'b?' and rng.random() < 0.3:
+            if (rec is None and s == 'b?' and rng.random() < 0.3) or \
+                    (rec is not None and any(it.kind == 'Z' and it.slot == i for it in rec.items)):
                 args.append(0)
                 toks.append('n')
             else:
@@ -384,6 +398,9 @@ def make_case(spec, seed, case):
             v = gen_scalar(rng, s) & 0xffffffff
             if i in fixed:
                 v = f32(fixed[i])
+            rv = rec.value(i) if rec is not None else None
+            if rv is not None:
+                v = struct.unpack('<I', rv[:4])[0]
             args.append(v)
             toks.append('v%08x' % v)
     while len(args) < emucheck.NARGS:
@@ -455,8 +472,11 @@ def cmp_dwords(a, b, known_tol=None):
     return worst, rel
 
 
-def build_cases(dll, orig_copy, cases, seed, specs=None):
+def build_cases(dll, orig_copy, cases, seed, specs=None, replay=True):
+    """The emulated original's and our emulated function's results on the generated cases and (replay) the recorded
+    inputs of re/tools/arglog.py: (case file lines, {case id: expected}, {function: info})."""
     import emucheck
+    import arglog
     import check_dll  # noqa: F401
     sides = {}
     for label, path, kw in (('original', orig_copy, {'image': 'kernel'}),
@@ -481,20 +501,26 @@ def build_cases(dll, orig_copy, cases, seed, specs=None):
         kind = emucheck.name_info(sym)[0]
         ova, nva = sides['original'].by_name[sym], sides['new'].by_name.get(sym)
         oend, nend = sides['original'].extent(ova), sides['new'].extent(nva)
-        info[fname] = {'symbol': sym, 'original': '%08x' % ova, 'kind': kind, 'skipped': None, 'cases': 0}
+        info[fname] = {'symbol': sym, 'original': '%08x' % ova, 'kind': kind, 'skipped': None, 'cases': 0,
+                       'replay': 0, 'replay_recs': {}}
         calls = set()
-        for case in range(cases):
-            regs, args, this_tok, toks, windows = make_case(spec, seed, case)
+        # the generated cases, then the recorded inputs of this function (T2 replay; none without a recording)
+        recs = arglog.records('Kernel!' + fname) if replay else []
+        for case, cid, rec in [(c, '%s#%d' % (fname, c), None) for c in range(cases)] + \
+                [(REPLAY_CASE + k, '%s#r%d' % (fname, k), r) for k, r in enumerate(recs)]:
+            regs, args, this_tok, toks, windows = make_case(spec, seed, case, rec)
             ro = emucheck.emulate(sides['original'], ova, oend, dict(regs), args, seed, case, opts)
             rn = emucheck.emulate(sides['new'], nva, nend, dict(regs), args, seed, case, opts)
             calls |= foreign_calls(ro)
             eo = expected_from(ro, windows, kind)
             en = expected_from(rn, windows, kind)
-            cid = '%s#%d' % (fname, case)
             order = sorted(windows, key=lambda a: windows[a][0])     # this (-1) first, then the arguments
             expect[cid] = (fname, eo, en, order)
             lines.append('%s %s %s %d %s' % (cid, fname, this_tok, len(toks), ' '.join(toks)))
             info[fname]['cases'] += 1
+            if rec is not None:
+                info[fname]['replay'] += 1
+                info[fname]['replay_recs'][cid] = rec
         if calls:
             info[fname]['skipped'] = 'the original calls %s (emulated as a stub)' % ', '.join(sorted(calls))
     emucheck.OVERLAYS.clear()
@@ -503,7 +529,7 @@ def build_cases(dll, orig_copy, cases, seed, specs=None):
 
 def compare_cases(results_path, expect, info):
     per = {f: {'exact': 0, 'close': 0, 'known': 0, '3a': 0, 'diff': 0, 'new_emu_exact': 0, 'max_rel': 0.0,
-               'examples': []} for f in info}
+               'examples': [], 'replay_diff': 0, 'replay_max_rel': 0.0} for f in info}
     got = {}
     for line in open(results_path):
         p = line.split()
@@ -532,6 +558,10 @@ def compare_cases(results_path, expect, info):
             verdict, rel = cmp_dwords(native, want_o, KNOWN.get(fname, (None,))[0])
         st[verdict] += 1
         st['max_rel'] = max(st['max_rel'], rel)
+        rec = info[fname].get('replay_recs', {}).get(cid)
+        if rec is not None:
+            st['replay_diff'] += verdict == 'diff'
+            st['replay_max_rel'] = max(st['replay_max_rel'], rel)
         st['new_emu_exact'] += native == want_n
         if verdict == 'diff' and len(st['examples']) < 3:
             where = []
@@ -541,7 +571,9 @@ def compare_cases(results_path, expect, info):
                                                                  native[o:o + 4].hex(), want_o[o:o + 4].hex()))
                     if len(where) >= 3:
                         break
-            st['examples'].append('%s: %s%s' % (cid, '; '.join(oprobs) + ' ' if oprobs else '', ' | '.join(where)))
+            st['examples'].append('%s: %s%s%s' % (cid, '; '.join(oprobs) + ' ' if oprobs else '', ' | '.join(where),
+                                                  ' [recorded: %s]' % __import__('arglog').describe(rec)
+                                                  if rec is not None else ''))
     return per
 
 
@@ -567,7 +599,24 @@ def print_differential(per, info, specs):
         dfail += st['diff']
         for e in st['examples']:
             log('      ' + e)
+    print_replay(per, info, specs)
     return dfail
+
+
+def print_replay(per, info, specs):
+    """The replay line (TEST_PLAN T2): how many recorded inputs ran and how many differ (counted in the table above)."""
+    import arglog
+    n = sum(info[f].get('replay', 0) for f in specs)
+    if not n:
+        log('replay: SKIP (no recorded inputs of these functions in %s)' % arglog.source())
+        return
+    fns = [f for f in specs if info[f].get('replay')]
+    bad = sum(per[f]['replay_diff'] for f in fns)
+    log('replay: %d recorded inputs of %d function(s) (%s): %d differ' % (n, len(fns), ', '.join(
+        os.path.basename(p) for p in arglog.files()) or arglog.source(), bad))
+    for f in fns:
+        log('  %-32s %4d recorded, %d differ, max rel %.2g' % (f, info[f]['replay'], per[f]['replay_diff'],
+                                                              per[f]['replay_max_rel']))
 
 
 # ------------------------------------------------------------------ main
@@ -580,8 +629,12 @@ def main(argv=None):
     ap.add_argument('--no-oracle', action='store_true')
     ap.add_argument('--json')
     ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test programs built with VS2022 (3a)')
+    ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
+                                     'replay)')
     a = ap.parse_args(argv)
     use_vs2022(a.vs2022)
+    if a.arglog:
+        os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     summary = {'ok': False}
@@ -665,7 +718,8 @@ def main(argv=None):
     if expect:
         per = compare_cases(res_path, expect, info)
         dfail = print_differential(per, info, SPECS)
-        summary['differential'] = {f: dict(per[f], **info[f]) for f in SPECS}
+        summary['differential'] = {f: dict(per[f], **{k: v for k, v in info[f].items() if k != 'replay_recs'})
+                                   for f in SPECS}
         summary['differential_not_run'] = NOT_DIFFERENTIAL
     summary['differential_failures'] = dfail
     summary['ok'] = not efails and r.returncode == 0 and not hand_fail and bool(hand) and dfail == 0

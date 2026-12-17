@@ -2,7 +2,7 @@
 // .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).
 #include "../Stability/Stability.h"
 #include "GeneratorControl.h"
-
+#include "../Kernel/ArgLog.h"
 STAB_SWITCH(FixSpraySpeedRamp, 1)
 // Two controllers for the fast particle generators (spray, smoke, wake foam) on the same object:
 //   FastGenHeightControl stops the generators while the object's height is outside [Min, Max]
@@ -80,7 +80,7 @@ sRuntimeClass *FastGenSpeedControl::GetRuntimeClass() { return &g_FastGenSpeedCo
 
 // FUNCTION: ENVSIM 0x10004380
 void VectorLerp(float (&out)[3], float (&a)[3], float (&b)[3], float t)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!VectorLerp").P(1, a, 12).P(2, b, 12).F(3, t));
     out[0] = (b[0] - a[0]) * t + a[0];
     out[1] = (b[1] - a[1]) * t + a[1];
     out[2] = (b[2] - a[2]) * t + a[2];

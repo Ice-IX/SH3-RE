@@ -10,7 +10,7 @@
 #include "CPSim.h"
 #include "../Stability/Stability.h"
 static unit_ShipClass s_ShipClass;
-
+#include "../Kernel/ArgLog.h"
 // The inline members of CSimAttached and CSimRotLink (SimParts.h).
 // FUNCTION: SH3SIM 0x10006570 ?IsKindOf@CSimAttached@@
 // FUNCTION: SH3SIM 0x100065b0 ?GetClassID@CSimRotLink@@
@@ -595,7 +595,7 @@ void unit_Ship::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 // submarine's planes).   // our name
 // FUNCTION: SH3SIM 0x10008420
 void SimWrap(float *v, float lo, float hi)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimWrap").P(0, v, 4).F(1, lo).F(2, hi));
     if (*v < lo) {
         float r = hi - lo;
         float t = (hi - *v) / r + 8388608.0f;
@@ -612,7 +612,7 @@ void SimWrap(float *v, float lo, float hi)
 // Move *v towards target by at most speed * dt; false when it is there (13 callers).   // our name
 // FUNCTION: SH3SIM 0x100084c0
 inline bool SimApproach(float *v, float target, float speed, float dt)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimApproach").P(0, v, 4).F(1, target).F(2, speed).F(3, dt));
     float d = target - *v;
     if (d != 0) {
         speed *= dt;
