@@ -9,7 +9,9 @@
 // Teeth: the same bytes cut by one must set the stream's sticky error flag (a short packet is reported, not read as
 // garbage); a changed byte must change the second write.
 // Writer-first direction for the one class whose length depends on the sender's state (sShipCmdMsg, the shaft count
-// is not on the wire): a FINDING when the reader consumes fewer bytes than were written (original behaviour).
+// is not on the wire): a FINDING when the reader consumes fewer bytes than were written (original behaviour: this build
+// runs 1.4b's code; TD-10 / [Stability] FixShipCmdShafts takes the count from the message length, tested against the
+// emulated 1.4b in Stability/t7cases_fixa_dec.py).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

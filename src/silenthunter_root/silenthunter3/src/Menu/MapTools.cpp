@@ -38,6 +38,8 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #endif
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
+STAB_SWITCH(FixMapToolsNameRead, 1)    // TD-09
+bool g_stabMapToolsRefused;            // TD-09: CMapTools::Serialize refused the last name it read (a global: the tests name it)
 #include "SubTypeList.h"                // CSubTypeList
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -838,6 +840,10 @@ int CMapTools::InstantSave(IMessenger* messenger, char const* const file, char c
 // FUNCTION: SH3 0x004ab070
 bool CMapTools::OnReceive(IMessenger* messenger)
 {
+    if (STAB_FIX(FixMapToolsNameRead) && g_stabMapToolsRefused) {     // TD-09: a refused name: the message loads nothing
+        g_stabMapToolsRefused = false;
+        return true;
+    }
     Load(GetSaveLoadPath(), GetSaveLoadFile(), s_szMapExt);
     return true;
 }
@@ -1302,13 +1308,45 @@ CMapPoint* CMapMark::NewPoint(double x, double z, float y, bool a)
 // FUNCTION: SH3 0x004ac7a0
 //   = CMapWaypoint::`scalar deleting destructor'
 
+// TD-09 (B, FixMapToolsNameRead): 1.4b reads the name (a length byte and that many characters, up to 255) into
+// the 8-byte stack buffer with no bound (ReadString 0x4096f0), so a longer name from a save or a peer overruns
+// the stack.  The fix reads at most 7 characters; a longer name is refused: its characters are skipped (the stream
+// stays in step; a stream that ends inside them sets the error flag, as 1.4b's read), nothing is stored, and the
+// message loads nothing (OnReceive returns at once).  The stream's error flag is not set for a refused name: it is
+// sticky for the rest of the packet in CMessenger::Update and would spoil the messages after this one.
+// g_stabMapToolsRefused (declared at the top: OnReceive reads it): the last message read carried such a name
+// (cleared by OnReceive and by a write).
+static bool StabReadMapToolsName(CNetStream* s, char* name, unsigned int size)
+{
+    unsigned char len;
+    if (!s->ReadByteI(&len))
+        return true;                    // (a short stream: the error flag, as 1.4b)
+    unsigned int i;
+    if (len >= size) {
+        unsigned char c;
+        for (i = 0; i < len; i++)
+            if (!s->ReadByte(&c))
+                break;
+        return false;
+    }
+    for (i = 0; i < len; i++)
+        if (!s->ReadByte(name + i))
+            return true;
+    name[len] = 0;
+    return true;
+}
+
 // FUNCTION: SH3 0x004ac7c0
 void CMapTools::Serialize(CMsgStream* stream)
 {
     char name[] = "MapTool";
     CNetStream* s = (CNetStream*)stream;
-    if (s->writing)
+    if (s->writing) {
+        if (STAB_FIX(FixMapToolsNameRead))
+            g_stabMapToolsRefused = false;     // TD-09
         s->WriteString(name);
+    } else if (STAB_FIX(FixMapToolsNameRead))
+        g_stabMapToolsRefused = !StabReadMapToolsName(s, name, sizeof(name));   // TD-09
     else
         s->ReadString(name);
 }

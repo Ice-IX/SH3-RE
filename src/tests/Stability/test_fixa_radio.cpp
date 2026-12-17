@@ -1,10 +1,12 @@
 // test_fixa_radio.cpp -- round 2 slice fix_a (formats row Mission::CRadioMessageList::Load): sh3.exe's campaign
 // radio message reader (Mission/CampaignRadioMessages.cpp, included below with [Stability] settable:
-// s_stabEnabled, s_stabSw_FixRadioFileLastLine) on a fixture file written into the run folder.
+// s_stabEnabled, s_stabSw_FixRadioFileLastLine, s_stabSw_FixRadioLineNoText) on a fixture file written into the run
+// folder.
 //   format: one message per line "year month day hour deferred range minute [@from@] [^title^] text", '|' = a new
 //   line, '#' = a comment; fewer than 7 numbers or an unclosed '@' / '^' skip the line; the list is sorted by date
-//   (year, month, day, hour, minute), of equal dates the later line first; a line without a text takes the leftover
-//   of an earlier longer line from the line buffer (1.4b, finding FA-sim-1);
+//   (year, month, day, hour, minute), of equal dates the later line first;
+//   FA-sim-1 (B, FixRadioLineNoText, default 1; TEST_DECISIONS.md item 11): 1.4b gives a line without a text the
+//   leftover of an earlier longer line from the line buffer; with the switch on such a line is skipped;
 //   MIS-21 (B, FixRadioFileLastLine, default 1): after a last line that ends with a newline 1.4b parses the old
 //   buffer once more (the last message twice); with the switch on it stops.
 // Built and run by run_fixa_native.py.
@@ -51,10 +53,11 @@ static void Write(const char *name, const char *text)
     fclose(f);
 }
 
-static int Load(int sw, CRadioMessageList *&l)
+static int Load(int sw, CRadioMessageList *&l, int noText = 0)
 {
     s_stabEnabled = 1;
     s_stabSw_FixRadioFileLastLine = sw;
+    s_stabSw_FixRadioLineNoText = noText;
     l = new CRadioMessageList;
     l->Load((char *)"radio.txt");
     if (getenv("FIXA_TRACE"))
@@ -84,9 +87,21 @@ int main()
         // FA-sim-1: a line of 7 numbers without a text: the token scan runs on past the line's newline and NUL into the
         // rest of the 64 KB line buffer, so the message takes the leftover text of an earlier, longer line (1.4b, kept)
         Check(e->m_nYear == 1941 && Eq(e->m_pszText, "later in the file"),
-              "Load: a line without a text takes the leftover of an earlier longer line (1.4b; FA-sim-1)");
+              "FA-sim-1 off (1.4b): a line without a text takes the leftover of an earlier longer line");
         Check(Eq(l->m_msgs[5]->m_pszText, "Last") && l->m_msgs[5]->m_nMinute == 5, "Load: the last line (newline-terminated) read once");
     }
+    n = Load(1, l, 1);
+    Check(n == 5 && l->m_msgs[3]->m_nYear == 1940 && Eq(l->m_msgs[4]->m_pszText, "Last"),
+          "FA-sim-1 on (FixRadioLineNoText): the line without a text makes no message (5 messages)");
+    for (int i = 0; i < n; i++)
+        Check(l->m_msgs[i]->m_nYear != 1941, "FA-sim-1 on: no message of the text-less 1941 line");
+    Write("radio3.txt", "1941 1 1 0 0 100 0\n1942 2 2 2 0 100 5 Next\n");
+    s_stabSw_FixRadioLineNoText = 0;
+    memset(g_szRadioLine, 0, sizeof(g_szRadioLine));    // (nothing left over)
+    l = new CRadioMessageList;
+    l->Load((char *)"radio3.txt");
+    Check(l->m_msgs.size() == 1 && Eq(l->m_msgs[0]->m_pszText, "Next"),
+          "FA-sim-1 off: with nothing left over in the buffer 1.4b skips a line without a text too");
     n = Load(0, l);
     Check(n == 7 && Eq(l->m_msgs[5]->m_pszText, "Last") && Eq(l->m_msgs[6]->m_pszText, "Last"),
           "MIS-21 off (1.4b): after a newline-terminated last line the old buffer is parsed again (Last twice)");

@@ -5,6 +5,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixRadioFileLastLine, 1)
 STAB_SWITCH(FixRadioQueueSkip, 0)
+STAB_SWITCH(FixRadioLineNoText, 1)       // FA-sim-1
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // unreferenced: two 8-byte .bss objects (0x564c80, 0x564c88) and two .data pointers to them (0x53d130, 0x53d134); names and types unknown
@@ -110,6 +111,12 @@ void CRadioMessageList::Load(char* file)
         bool inToken = false;
         for (i = 0; i < 0xffff; i++) {
             char c = g_szRadioLine[i];
+            // FA-sim-1 (B, FixRadioLineNoText): the original scans on past the line's end (its NUL) into what is left
+            // of an earlier, longer line in g_szRadioLine, so a line of 7 numbers without a text takes that leftover
+            // as its text.  With the switch the scan ends at the NUL: such a line has no text and is skipped, as 1.4b
+            // skips it when nothing is left over (a buffer of zeros after it).
+            if (!c && STAB_FIX(FixRadioLineNoText))
+                break;
             if (c == '\t' || c == ' ') {
                 inToken = false;
             } else {

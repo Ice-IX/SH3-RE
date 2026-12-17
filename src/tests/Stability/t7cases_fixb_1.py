@@ -2629,12 +2629,29 @@ def _pick(hovered=0):
 
 
 ZOOMCAM = 's_stabZoomCam (UnitPicker.cpp)'
+PICK_OWN = []       # (own_reads: s_stabZoomCam, filled per build by _pick_zoomcam)
+
+
+def unnamed_static(pair, sym):
+    """Our function sym's one absolute operand in writable data that is no switch / Enabled static and starts no
+    name of the map (a file static of ours: its address moves with every data change, so it is found per build)."""
+    import emucheck
+    st = set(emucheck.stab_statics(pair.new))
+    out = []
+    for a in pair.mem_operands(sym, 0x1000):
+        s = pair.new.pe.section_of(a)
+        if s and s[3] & emucheck.SCN_WRITE and a not in st and pair.new.pe.containing(a)[1] != 0 and a not in out:
+            out.append(a)
+    assert len(out) == 1, '%s: unnamed statics %s' % (sym, [hex(a) for a in out])
+    return out[0]
 
 
 def _pick_zoomcam(pair):
-    """s_stabZoomCam: the static our Pick reads at 0x57be00 (no map name)."""
+    """s_stabZoomCam: the static our Pick reads (no map name)."""
+    a = unnamed_static(pair, '?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z')
     for k in range(4):
-        pair.new.by_name[ZOOMCAM + str(k)] = 0x0057be00 + k
+        pair.new.by_name[ZOOMCAM + str(k)] = a + k
+    PICK_OWN[:] = [(a, a + 4)]
 
 
 def _queries(r):
@@ -2656,7 +2673,7 @@ acase('CUnitPicker::Pick', 'sh3exe', 0x004a2ec0, '?Pick@CUnitPicker@@QAEPAVFocus
                                  _pick_zoomcam(pair), [_pick(), _pick(obj(3))])[-1], _pick_on,
       'trigger: with no zoom-out pending the camera object is not queried each frame', module=MOD,
       switches=['FixCrewHoverZoom'], pops={obj(0x23) + 0x800 + 16 * 3: 12}, own_statics=[ZOOMCAM + str(k) for k in range(4)],
-      own_reads=[(0x0057be00, 0x0057be04)])     # (s_stabZoomCam: a pending zoom-out, ours only)
+      own_reads=PICK_OWN)     # (s_stabZoomCam: a pending zoom-out, ours only)
 
 
 # --------------------------------------------------------------------------- SH3B-11: the patrol report's equipment name

@@ -8,6 +8,8 @@
 #include <string.h>
 #include "SimMessages.h"
 #include "Sim.h"           // CSimNetCtl (CSimTargetMsg's addressee)
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixShipCmdShafts, 1)   // TD-10
 
 // (The stream helpers 0x100243f0-0x10024580 are in SimNetEx.cpp, the object before this one.)
 //
@@ -87,13 +89,37 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
 // sTorpedoExplMsg and sContactMsg (IMessage slot 2 of each class) are 1.4b's wire format, written from the disassembly.
 // The rudder / speed order: the time, the order, the active count (signed byte +0x44), its flag byte
 // +0x45, then that many dwords of m_Data.
+// TD-10 (B, FixShipCmdShafts): the shaft count (+0x44) is not on the wire (1.4b 0x10025980: the time, the order, the
+// declutch byte, then [+0x44] dwords; the count byte itself is read at 0x100259a8 / 0x10025a44 and never written),
+// so a receiver reads as many shaft values as ITS OWN message object holds: a received message whose count is 0
+// (or smaller than the sender's) never gets the sender's shaft rates.  With the switch the reader takes the count
+// from the message's length: CMessenger::Update sets the stream's first member (CNetStream::m_length) to the length
+// of the message being read, its 2-byte header word and the 2-byte object id included (CSimObjMsg sets flag 4: the
+// id without the machine byte), so the shaft dwords are what is left of it after the 9 bytes.  A length that does
+// not give 0..8 whole dwords after them (no framing: m_length 0; another header form; a damaged message) keeps
+// 1.4b's count, capped at the 8 values m_Data holds.  The writer is unchanged: a 1.4b sender writes the same bytes.
+static int StabShipCmdShafts(CMsgStream *s, int own)
+{
+    unsigned int length = (unsigned int)(size_t)s->_vtbl_or_unk;
+    if (own > 8)
+        own = 8;
+    if (s->error || length < 4 + 9 || s->pos < 4 + 9)
+        return own;
+    unsigned int end = s->pos - 9 - 4 + length;
+    if (end < s->pos || end > s->size || (end - s->pos) % 4 != 0 || (end - s->pos) / 4 > 8)
+        return own;
+    return (int)((end - s->pos) / 4);
+}
+
 // FUNCTION: SH3SIM 0x10025980
 void sShipCmdMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
     SimSerInt(s, &m_fOrder);
     SimSerByte(s, (unsigned char *)&m_nDeclutch);
-    for (int i = 0; i < *(signed char *)&m_nShafts; i++) {
+    bool stabLen = STAB_FIX(FixShipCmdShafts) && !s->writing;   // TD-10: the reader's count from the message length
+    int stabN = stabLen ? StabShipCmdShafts(s, *(signed char *)&m_nShafts) : 0;
+    for (int i = 0; i < (stabLen ? stabN : *(signed char *)&m_nShafts); i++) {
         if (s->writing) {
             unsigned int x = (unsigned int)m_Data[i];
             if (s->error)
