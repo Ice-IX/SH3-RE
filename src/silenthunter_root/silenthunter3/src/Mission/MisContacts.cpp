@@ -353,7 +353,7 @@ void CContactsManager::Action(float dt)
                 STAB_DO(if (g_pHighlighted == expired) g_pHighlighted = 0) if (expired == g_pSelectedContact)   // MIS-58: the highlighted contact is deleted
                     g_pSelectedContact = 0;
                 Selection_OnContactRemoved(expired);
-                STAB_DO(for (int k = 0; k < 5; k++) if (m_pClosest[k] == expired) m_pClosest[k] = 0)   /* MIS-59 */ STAB_DO(if (g_pSubWeapon && g_pSubWeapon->m_pSonarStation && ((void**)g_pSubWeapon->m_pSonarStation)[7] == (void*)expired) ((void**)g_pSubWeapon->m_pSonarStation)[7] = 0) delete expired;   // MIS-60: the sonar-tracking slot (+1c)
+                STAB_DO(for (int k = 0; k < 5; k++) if (m_pClosest[k] == expired) m_pClosest[k] = 0)   /* MIS-59 */ STAB_DO(if (g_pSubWeapon && g_pSubWeapon->m_pSonarStation && g_pSubWeapon->m_pSonarStation->m_pReportContact == expired) g_pSubWeapon->m_pSonarStation->m_pReportContact = 0) delete expired;   // MIS-60: the sonar-tracking slot (+1c)
             }
         }
     }

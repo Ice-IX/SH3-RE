@@ -5,6 +5,7 @@
 #include <string.h>
 #include "Turret.h"
 class CSimAmmo;   // Amun.h
+struct SSimArmament;   // AICmdr.h
 
 #define CANNON_CLASSID          0x3657B05F
 
@@ -26,7 +27,7 @@ class wpn_Cannon : public obj_Turret
 {
 public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner) in the owner's weapons list
-    int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init; its first float is set to 1 on each shot (meaning not identified)
+    SSimArmament *m_pArmament;              // +0x12C  the owning unit's armament interface found by Init (the gun registers in its m_pWeapons); its m_nLight is set to 1.0 on each shot with a muzzle flash
     int      m_nMode;                       // +0x130  mode flags (SetMode): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
     int      m_nGunType;                    // +0x134  "type": 0 Cannon, 1 AAGun
     union {                                 // +0x138  "ammo_storage" for AP, HE, AA, SS
@@ -61,7 +62,7 @@ public:
 
     wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
-        m_nOwnerCtl = 0;
+        m_pArmament = 0;
         m_List.m_nMember = (int)this;
         m_fElevMin = -4.0f;
         m_fElevMax = 45.0f;

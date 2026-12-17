@@ -3,6 +3,7 @@
 #ifndef SIM_SEARCHLIGHT_H
 #define SIM_SEARCHLIGHT_H
 #include "Turret.h"
+struct SSimArmament;   // AICmdr.h
 
 #define SEARCHLIGHT_CLASSID     0x3A90DB65
 
@@ -11,14 +12,14 @@ class wpn_Searchlight : public obj_Turret
 {
 public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner)
-    int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init (holds the light list at +8)
+    SSimArmament *m_pArmament;              // +0x12C  the owning unit's armament interface found by Init (the light registers in its m_pLights)
     char    *m_pBeam;                       // +0x130  "beam"
     int      m_nTargetPos;                  // +0x134  (float *) the target position (m) or 0
     float    m_vSweep[3];                   // +0x138  the sweep: signed amplitude (rad), speed (rad/s), current offset
 
     wpn_Searchlight(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
-        m_nOwnerCtl = 0;
+        m_pArmament = 0;
         m_pBeam = 0;
         m_nTargetPos = 0;
         m_vSweep[0] = m_vSweep[1] = m_vSweep[2] = 0;
@@ -27,7 +28,7 @@ public:
     wpn_Searchlight(wpn_Searchlight &other) : obj_Turret(other)
     {
         m_List.m_nMember = (int)this;
-        m_nOwnerCtl = 0;
+        m_pArmament = 0;
         m_pBeam = other.m_pBeam;
         m_nTargetPos = 0;
         m_vSweep[0] = other.m_vSweep[0];

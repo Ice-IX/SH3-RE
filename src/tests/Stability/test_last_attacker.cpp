@@ -382,7 +382,7 @@ int main()
         s.pos = 6;
         SLastAttackerRec out;
         CHECK(!LastAttackerSerialize(&s, 4, out) && s.pos == 6);
-        s._vtbl_or_unk = (void *)28;    // with it: read
+        s.length = 28;    // with it: read
         CHECK(LastAttackerSerialize(&s, 4, out) && s.pos == 28 && Same(out, rec));
         s.pos = 6;
         s.size = 27;                    // the buffer ends inside the record

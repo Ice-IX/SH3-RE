@@ -11,6 +11,7 @@
 #include "../Sim/SubTorpedoSys.h"   // wpn_SubTorpedoSys (CPSimIntReloadPaused's sys)
 #include "../Sim/Hydro.h"           // obj_Hydro: the boat's gc_height and position
 #include "../Sim/SimScene.h"        // CGameSim::m_time
+#include "../Menu/Gui/GuiDials.h"   // CGuiDials (CPLiveState::guiDials)
 
 class amun_Torpedo;
 extern amun_Torpedo *g_apSimTorpedoes[];    // Torpedo.cpp (the exe's U-tanker check reads it)
@@ -49,7 +50,7 @@ bool CPSimIntReloadPaused(const void *sys)
             void *const *gd = l->guiDials;
             float depth;
             if (!cp->options->fixReloadDepthOwnBoat && gd && *gd)
-                depth = *(const float *)((const char *)*gd + 0x10);                  // GWX: the player's gauge
+                depth = ((const CGuiDials *)*gd)->m_values[0];                       // GWX: the player's gauge (dial value 0)
             else {
                 const obj_Hydro *unit = (const obj_Hydro *)((const wpn_SubTorpedoSys *)sys)->m_Link.m_pTarget;   // the boat
                 depth = unit->m_fGCHeight - unit->m_Frame.t[1];        // the keel: gc_height below the centre

@@ -118,12 +118,12 @@ ENG_ASSERT_SIZE(ISaveLoad, 4);
 // big-endian dwords read/written at buffer[pos]).  Name not known.
 struct CMsgStream
 {
-    void         *_vtbl_or_unk;   // +0x00
+    unsigned int   length;        // +0x00  the length of the message being read (0 when writing): MessageNet's CNetStream::m_length (Messenger.h)
     unsigned char *buffer;        // +0x04
     unsigned int   size;          // +0x08
     unsigned int   pos;           // +0x0C
     bool           writing;       // +0x10
-    char           _pad_0x11[7];
+    int            nest;          // +0x14  the Begin/End nesting depth (CNetStream::m_nest; +0x11..0x13 padding)
     bool           error;         // +0x18
 };
 

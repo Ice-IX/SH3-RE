@@ -315,8 +315,8 @@ void CFileMessage::Serialize(CMsgStream *st)
     case 1:
         s->SerializeString(m_Name);
         s->SerializeInt((int *)&m_nFileSize);
-        s->SerializeByte((unsigned char *)&m_Owner + 2);
-        s->SerializeShort((short *)&m_Owner);
+        s->SerializeByte(&m_Owner.machine);
+        s->SerializeShort((short *)&m_Owner.id);
         s->SerializeByte((unsigned char *)&m_bPerPlayer);
         m_nStatus = 2;
         if (s->writing && !m_pData)
