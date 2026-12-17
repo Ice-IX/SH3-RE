@@ -11,13 +11,18 @@
 //   * each layer of the editor's writer (SerializeLayer 1-4): load -> layer save -> load -> layer save identical.
 // Teeth: the comparison must see a dropped unit: the first saved file with its first "[Unit 1]"'s Class line removed
 // loads and saves to different bytes.
-// Corrupted inputs are reported (FINDING), not failed: a cut file, random bytes, a missing file.
+// Corrupted inputs (TEST_DECISIONS item 12, [Stability] CheckBrokenFiles): a cut file, random bytes, a missing file.
+// 1.4b (the plain build; the stab build with the switch or Enabled off) loads each without an error: Deserialize
+// returns true, the cut file's first half is taken.  With the fix (fmt_mission_stab) each is refused: Deserialize
+// returns false, nothing of the file is taken (the mission is the one a missing file gives: header defaults, no
+// units), and SH3Stability.log has a line naming the file.  Every shipped .mis loads with the fix and writes no line.
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "TVector.h"
 #include "SimData.h"
+#include "fmt_stab.h"
 
 static int g_fail, g_findings, g_files;
 
@@ -176,21 +181,41 @@ static void RoundTrip(const char *path, bool teeth)
     }
 }
 
+#define CHECKF(c) do { if (!(c)) { g_fail++; printf("FAIL %s:%d (%s): %s\n", __FILE__, __LINE__, FmtMode(), #c); } } while (0)
+
+// load `in` into a new mission, save it to `out`; returns Deserialize's result
+static bool LoadSaveOk(const char *in, const char *out, Buf &b)
+{
+    CMission *m = new CMission();
+    bool ok = m->Deserialize(in);
+    m->Serialize(out);
+    delete m;
+    ReadAll(out, b);
+    return ok;
+}
+
 static void Corrupted(const char *path)
 {
-    Buf a, s;
+    bool fixed = FmtFixed();
+    Buf a, s, none;
     ReadAll(path, a);
-    // a file cut in half (a partial write): the reader keeps what it found, nothing reports the cut
+    FmtLogClear();
+    // the mission a missing file gives (1.4b and fixed: header defaults, no objects), saved
+    bool okNone = LoadSaveOk("no_such_file.mis", "none_saved.mis", none);
+    CHECKF(okNone == !fixed);
+    CHECKF(FmtLogLines("no_such_file.mis") == (fixed ? 1 : 0));
+    // a file cut in half (a partial write)
     WriteAll("cut.mis", a.p, a.n / 2);
-    CMission *m = new CMission();
-    bool ok = m->Deserialize("cut.mis");
-    m->Serialize("cut_saved.mis");
-    delete m;
-    ReadAll("cut_saved.mis", s);
-    if (ok && s.n) {
-        g_findings++;
-        printf("FINDING: %s cut in half loads without an error (Deserialize returns true; %u bytes saved back, "
-               "from %u bytes)\n", path, s.n, a.n);
+    bool ok = LoadSaveOk("cut.mis", "cut_saved.mis", s);
+    if (fixed) {
+        CHECKF(!ok);
+        CHECKF(s == none);                  // nothing of the cut file taken
+        CHECKF(FmtLogLines("cut.mis") == 1);
+    } else {
+        CHECKF(ok && s.n && !(s == none));  // 1.4b: the first half is taken, no report
+        CHECKF(FmtLogLines(0) == 0);
+        printf("1.4b: %s cut in half loads without an error (Deserialize true; %u bytes saved back, from %u)\n", path,
+               s.n, a.n);
     }
     // random bytes
     static char r[4096];
@@ -198,25 +223,38 @@ static void Corrupted(const char *path)
     for (unsigned i = 0; i < sizeof r; i++)
         r[i] = (char)((x = x * 1103515245 + 12345) >> 16);
     WriteAll("random.mis", r, sizeof r);
-    m = new CMission();
-    ok = m->Deserialize("random.mis");
-    delete m;
-    if (ok) {
-        g_findings++;
-        printf("FINDING: 4096 random bytes load as an (empty) mission without an error\n");
+    ok = LoadSaveOk("random.mis", "random_saved.mis", s);
+    CHECKF(ok == !fixed);
+    CHECKF(s == none);
+    CHECKF(FmtLogLines("random.mis") == (fixed ? 1 : 0));
+    if (!fixed)
+        printf("1.4b: 4096 random bytes and a missing .mis load as an empty mission without an error\n");
+    // teeth of the check: the first half of the shipped file plus its own [EditorParams] tail loads again
+    {
+        const char *ep = strstr(a.p, "[EditorParams]");
+        CHECKF(ep != 0);
+        if (ep) {
+            FILE *f = fopen("cut_ep.mis", "wb");
+            fwrite(a.p, 1, a.n / 2, f);
+            fputs("\r\n", f);
+            fwrite(ep, 1, a.p + a.n - ep, f);
+            fclose(f);
+            ok = LoadSaveOk("cut_ep.mis", "cut_ep_saved.mis", s);
+            CHECKF(ok && !(s == none));
+            CHECKF(FmtLogLines("cut_ep.mis") == 0);
+        }
     }
-    // a missing file
-    m = new CMission();
-    ok = m->Deserialize("no_such_file.mis");
-    delete m;
-    if (ok) {
-        g_findings++;
-        printf("FINDING: a missing .mis loads as an empty mission without an error\n");
-    }
+    if (fixed)
+        FmtLogPrint();
 }
 
 int main()
 {
+    int parent = FmtStabMain();
+    if (parent >= 0)
+        return parent;
+    printf("fmt_mission: %s\n", FmtMode());
+    FmtLogClear();
     const char *env = getenv("SH3_GAME_DIR");
     char data[MAX_PATH];
     _snprintf(data, sizeof data, "%s\\data", env && *env ? env : "E:\\SteamLibrary\\steamapps\\common\\Silent Hunter 3");
@@ -257,6 +295,8 @@ int main()
         } else
             printf("teeth: the layer-1 save (%u bytes) differs from the full save (%u bytes)\n", a.n, b.n);
     }
+    // no false alarm: every shipped .mis (and every file the round trips wrote) loaded without a log line
+    CHECKF(FmtLogLines(0) == 0);
     Corrupted(g_files_list[0]);
     printf("fmt_mission: %d shipped .mis file(s), %d layer round trip(s), %d failure(s), %d finding(s)\n", g_files,
            g_layers, g_fail, g_findings);

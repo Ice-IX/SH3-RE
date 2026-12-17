@@ -75,6 +75,8 @@ from t7cases_fixa import _sphere_mesh, _sphere_trigger  # noqa: E402
 def name_statics(pair, pairs):
     """Give unnamed statics one name on both sides ([(name, original va, our va)]), so emucheck compares their writes
     and pointer arguments by name + offset (the addresses differ between the images)."""
+    if pairs is SPHERE_STATICS:
+        _sphere_statics(pair)
     for n, ova, nva in pairs:
         for side, va in ((pair.orig, ova), (pair.new, nva)):
             if n not in side.by_name:
@@ -87,6 +89,15 @@ def name_statics(pair, pairs):
 # found as FaceOutside's second argument and the loop's writes; checked by the off case: other addresses differ)
 SPHERE_STATICS = [('fixa:s_x', 0x1000fd58, 0x1000fd78), ('fixa:s_y', 0x1000ed58, 0x1000ed78),
                   ('fixa:s_z', 0x1000dd58, 0x1000dd78)]
+
+
+def _sphere_statics(pair):
+    """Ours from our build's code (a layout change of Utils.dll moves them; the addresses above are the fallback):
+    the loop's three indexed writes [i*4 + array - 4], in the order s_x, s_y, s_z (t7cases_fixb.our_code_statics)."""
+    import t7cases_fixb as F
+    d = F.our_code_statics(pair, '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', 'indexed')
+    if len(d) >= 3:
+        SPHERE_STATICS[:] = [(n, ova, a + 4) for (n, ova, _), a in zip(SPHERE_STATICS, d)]
 
 
 SPHERE_FOLLOW = [(0x10003ee0, '?FaceOutside@@YA_NPAUsGeometry@@PAMHM@Z'),

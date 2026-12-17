@@ -10,13 +10,20 @@
 //   * Init on a first run (no player file) loads [Normal] of the defaults and writes it as the player's [Current]; on the
 //     next run it loads [Current] back.
 // Teeth: a player file without one switch line loads a different switch set; a changed autotargeting number differs.
-// Corrupted inputs are reported (FINDING): a switch value that is not true/false, a short AlwaysAutotargeting list.
+// Invalid values (TEST_DECISIONS item 12, [Stability] CheckBrokenFiles): a switch value that is not true/false, an
+// AlwaysAutotargeting list that is not five numbers.  1.4b (the plain build; the stab build with the switch or Enabled
+// off) reads such a switch as off and fills a short list with 0s, without a word.  With the fix (fmt_gameplay_stab)
+// an invalid value keeps the default (communitypatches.ini's rule, items 1 / 3): the switch's default is false, so it
+// still reads off, and SH3Stability.log names file, section and key; the player's invalid list gives way to the
+// default file's list (as an empty one does in 1.4b), logged; an invalid default list is logged and read as 1.4b reads
+// it.  The shipped presets and the shipped list load with the fix without a line.
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <direct.h>
 #include "GameplaySettings.h"
+#include "fmt_stab.h"
 
 static char *TestGetUserPath() { return (char *)"user"; }   // (not ".": the defaults are ./Data/Cfg/...)
 extern "C" void *fmt_pGetUserPath = (void *)&TestGetUserPath;
@@ -117,6 +124,26 @@ static void Shipped()
         // (no delete: the destructor saves into the player's file; the objects are left)
     }
     CHECK(distinct == 4);
+    // the shipped AlwaysAutotargeting list (the shipped file's text as the run folder's defaults, no player list)
+    {
+        static char x[65536];
+        long n = ReadAll(path, x, sizeof x);
+        FILE *f = fopen(DEF, "wb");
+        if (f) {
+            if (n > 0) fwrite(x, 1, n, f);
+            fclose(f);
+        }
+        DeleteFileA(USER);
+        GameplaySettings *c = new GameplaySettings();
+        memset(c->m_nAutoTargeting, 0x55, sizeof c->m_nAutoTargeting);
+        LoadMisc(c);
+        printf("shipped AlwaysAutotargeting: %d,%d,%d,%d,%d\n", c->m_nAutoTargeting[0], c->m_nAutoTargeting[1],
+               c->m_nAutoTargeting[2], c->m_nAutoTargeting[3], c->m_nAutoTargeting[4]);
+        for (int i = 0; i < 5; i++)
+            CHECK(c->m_nAutoTargeting[i] >= 0 && c->m_nAutoTargeting[i] < 100);
+        DeleteFileA(DEF);
+    }
+    CHECK(FmtLogLines(0) == 0);     // no false alarm on the shipped presets and list
     // the shipped percentages: read from the game folder (the current folder there for the load only: it reads,
     // never writes), then save -> load through the run folder's defaults
     char run[MAX_PATH], gdir[MAX_PATH];
@@ -236,27 +263,77 @@ static void InitFirstRun()
     CHECK(b->m_nAutoTargeting[0] == 1 && b->m_nAutoTargeting[4] == 5);
 }
 
+static void WriteText(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "wb");
+    if (f) {
+        fputs(text, f);
+        fclose(f);
+    }
+}
+
+static bool Auto(const GameplaySettings *a, int x0, int x1, int x2, int x3, int x4)
+{
+    const int *v = a->m_nAutoTargeting;
+    return v[0] == x0 && v[1] == x1 && v[2] == x2 && v[3] == x3 && v[4] == x4;
+}
+
 static void Corrupted()
 {
-    FILE *f = fopen(USER, "wb");
-    fputs("[Current]\nLimitedBatteries=yes\nLimitedO2=1\n[MiscSettings]\nAlwaysAutotargeting=7,8\n", f);
-    fclose(f);
+    bool fixed = FmtFixed();
+    FmtLogClear();
+    // (the defaults of InitFirstRun: AlwaysAutotargeting=1,2,3,4,5)
+    WriteText(DEF, "[Normal]\nLimitedFuel=true\n[MiscSettings]\nAlwaysAutotargeting=1,2,3,4,5\n");
+    WriteText(USER, "[Current]\nLimitedBatteries=yes\nLimitedCompressedAir= TRUE \nLimitedO2=1\nLimitedFuel=false\n"
+                    "[MiscSettings]\nAlwaysAutotargeting=7,8\n");
     GameplaySettings *a = new GameplaySettings();
+    memset(a->m_bSwitch, 1, sizeof a->m_bSwitch);
     LoadSettings(a, "Current", USER);
-    if (!a->m_bSwitch[0] && !a->m_bSwitch[2]) {
-        g_findings++;
-        printf("FINDING: a switch value other than true/false (\"yes\", \"1\") loads as off, without a warning\n");
-    }
+    CHECK(!a->m_bSwitch[0] && !a->m_bSwitch[2] && !a->m_bSwitch[3]);   // "yes", "1": off (1.4b and the default)
+    CHECK(FmtLogLines("LimitedBatteries=yes") == (fixed ? 1 : 0));
+    CHECK(FmtLogLines("LimitedO2=1") == (fixed ? 1 : 0));
+    CHECK(FmtLogLines(0) == (fixed ? 2 : 0));                           // (" TRUE ", "false": valid)
     LoadMisc(a);
-    if (a->m_nAutoTargeting[0] == 7 && a->m_nAutoTargeting[1] == 8 && a->m_nAutoTargeting[2] == 0) {
-        g_findings++;
-        printf("FINDING: a short AlwaysAutotargeting list (\"7,8\") fills the missing numbers with 0, without a "
-               "warning (not from the defaults)\n");
-    }
+    if (fixed)
+        CHECK(Auto(a, 1, 2, 3, 4, 5));                                  // the default file's list
+    else
+        CHECK(Auto(a, 7, 8, 0, 0, 0));                                  // 1.4b: the missing numbers 0
+    CHECK(FmtLogLines("AlwaysAutotargeting=7,8") == (fixed ? 1 : 0));
+    // more lists: six numbers, a word, blanks around the numbers (valid)
+    WriteText(USER, "[MiscSettings]\nAlwaysAutotargeting=1,2,3,4,5,6\n");
+    LoadMisc(a);
+    CHECK(fixed ? Auto(a, 1, 2, 3, 4, 5) : Auto(a, 1, 2, 3, 4, 5));    // (1.4b ignores the sixth)
+    CHECK(FmtLogLines("1,2,3,4,5,6") == (fixed ? 1 : 0));
+    WriteText(USER, "[MiscSettings]\nAlwaysAutotargeting=9,x,9,9,9\n");
+    LoadMisc(a);
+    CHECK(fixed ? Auto(a, 1, 2, 3, 4, 5) : Auto(a, 9, 0, 9, 9, 9));
+    CHECK(FmtLogLines("9,x,9,9,9") == (fixed ? 1 : 0));
+    WriteText(USER, "[MiscSettings]\nAlwaysAutotargeting= 4 ,-3,\t2,1 , 0\n");
+    LoadMisc(a);
+    CHECK(Auto(a, 4, -3, 2, 1, 0));
+    CHECK(FmtLogLines("-3") == 0);
+    // an invalid default list, no player list: logged with the fix, read as 1.4b reads it (no better default)
+    WriteText(DEF, "[MiscSettings]\nAlwaysAutotargeting=6,6\n");
+    WriteText(USER, "[Current]\n");
+    LoadMisc(a);
+    CHECK(Auto(a, 6, 6, 0, 0, 0));
+    CHECK(FmtLogLines("AlwaysAutotargeting=6,6") == (fixed ? 1 : 0));
+    DeleteFileA(DEF);
+    if (fixed)
+        FmtLogPrint();
+    else
+        printf("1.4b (%s): a switch value other than true/false (\"yes\", \"1\") loads as off and a short "
+               "AlwaysAutotargeting list (\"7,8\") fills the missing numbers with 0, without a warning\n", FmtMode());
+    FmtLogClear();
 }
 
 int main()
 {
+    int parent = FmtStabMain();
+    if (parent >= 0)
+        return parent;
+    printf("fmt_gameplay: %s\n", FmtMode());
+    FmtLogClear();
     _mkdir("Data");
     _mkdir("Data/Cfg");
     _mkdir("user");

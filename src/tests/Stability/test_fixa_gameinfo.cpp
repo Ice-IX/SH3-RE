@@ -278,15 +278,25 @@ static void Sets(CGameInfo *gi, int nations0, int nations1)
     }
 }
 
+// the empty posts 2..120 of a whole crew file (each record ends with Qual8, as the game's writer writes it): without
+// them [Stability] CheckBrokenFiles (BROKEN-FILES, default on) reads the fixture as cut short and loads nothing
+static void CrewTail(FILE *f)
+{
+    for (int i = 2; i < 121; i++)
+        fprintf(f, "[CREW_MEMBER_%d]\r\nNrComp=-1\r\nQual8=No\r\n", i);
+}
+
 static void TestCrewFile()
 {
     FILE *f = fopen("crew_bad.cfg", "wb");
     fputs("[CREW_MEMBER_0]\r\nNrComp=0\r\nType=1\r\nGrad=6\r\nNrQual=9\r\nHeadIdx=-1\r\nHeadTgaIdx=5\r\nBodyIdx=5\r\n"
           "BodyTgaIdx=9\r\n[CREW_MEMBER_1]\r\nNrComp=1\r\nGrad=2\r\nHeadIdx=4\r\nBodyIdx=1\r\n", f);
+    CrewTail(f);
     fclose(f);
     f = fopen("crew_ok.cfg", "wb");
     fputs("[CREW_MEMBER_0]\r\nNrComp=0\r\nType=1\r\nGrad=7\r\nNrQual=2\r\nQualification0=3\r\nHeadIdx=2\r\n"
           "HeadTgaIdx=1\r\nBodyIdx=1\r\nBodyTgaIdx=3\r\n[CREW_MEMBER_1]\r\nNrComp=1\r\nGrad=2\r\nHeadIdx=4\r\nBodyIdx=1\r\nBodyTgaIdx=6\r\n", f);
+    CrewTail(f);
     fclose(f);
     CGameInfo *gi = NewInfo();
     // on: out-of-range values of a crew file, and the crew set with no nation folder (1.4b: m_head % 0)

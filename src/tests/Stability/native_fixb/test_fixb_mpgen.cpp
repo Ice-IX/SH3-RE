@@ -42,7 +42,9 @@ static void Layer(const char *name, const char *title, bool make)
         DeleteFileA(path);
         return;
     }
-    sprintf(text, "[Mission]\r\nTitle=%s\r\nYear=1941\r\nMonth=5\r\n", title);
+    // ([EditorParams]: the last section of every mission file; without it [Stability] CheckBrokenFiles reads the
+    //  layer as cut short, BROKEN-FILES)
+    sprintf(text, "[Mission]\r\nTitle=%s\r\nYear=1941\r\nMonth=5\r\n\r\n[EditorParams]\r\nZoomIndex=0\r\n", title);
     WriteText(path, text);
 }
 

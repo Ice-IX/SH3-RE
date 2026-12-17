@@ -27,6 +27,13 @@ The programs (PROGRAMS below):
                SH3Sim.act's 21 network messages (SimMessages.cpp): read -> write -> read -> write, byte-identical;
                a truncated stream sets the error flag
 Each program prints its result and FINDING lines (original behaviour a test found, reported only: they do not fail).
+
+[Stability] CheckBrokenFiles (TEST_DECISIONS item 12, BROKEN-FILES in docs/stability/GAMEPLAY_FIXES.md): the five
+programs of the broken-file readers are also built as <name>_stab (STAB_VARIANTS): every TU with STAB_ENABLED (sh3.exe's
+TUs also STAB_EXE), the test with FMT_STAB (fmt_stab.h: the program is the exe and runs itself once per setting:
+the fix, CheckBrokenFiles=0, Enabled=0).  The plain program runs 1.4b's code and checks 1.4b's silent load; the stab
+program checks the refusal / default and its log line with the switch on, 1.4b's result with it off, and that every
+intact file (the shipped ones where the program reads them) loads without a log line.
 """
 import os
 import re
@@ -113,6 +120,15 @@ PROGRAMS = {
                                                       '..\\..\\lib\\include']),
 }
 
+# <name>_stab -> (the program, its TUs that are sh3.exe's: STAB_EXE)
+STAB_VARIANTS = {
+    'fmt_crew_stab': ('fmt_crew', ['game\\gameinfo.cpp']),
+    'fmt_mission_stab': ('fmt_mission', []),
+    'fmt_replay_stab': ('fmt_replay', []),
+    'fmt_gameplay_stab': ('fmt_gameplay', []),
+    'fmt_files_stab': ('fmt_files', ['Menu\\MapTools.cpp']),
+}
+
 STUB_C = r'''
 #include <stdio.h>
 #include <stdlib.h>
@@ -175,8 +191,8 @@ def must(r, what):
     return r
 
 
-def compile_c(src, obj, includes, out):
-    flags = ['/nologo', '/c', '/O2', '/MD', '/W3', '/EHsc', '/DWIN32', '/DNDEBUG']
+def compile_c(src, obj, includes, out, extra=()):
+    flags = ['/nologo', '/c', '/O2', '/MD', '/W3', '/EHsc', '/DWIN32', '/DNDEBUG'] + list(extra)
     if VS:
         flags += vs2022.compile_flags()
     for i in includes:
@@ -185,9 +201,10 @@ def compile_c(src, obj, includes, out):
 
 
 def build_and_run(name, out_root, prog=None, test_dir=None):
-    """Builds and runs one program (PROGRAMS[name], or `prog` with its test source in `test_dir`: the layout runner's
-    blocker test); returns True when it failed."""
-    tus, test, real, incs = prog or PROGRAMS[name]
+    """Builds and runs one program (PROGRAMS[name], a STAB_VARIANTS name, or `prog` with its test source in `test_dir`:
+    the layout runner's blocker test); returns True when it failed."""
+    stab = STAB_VARIANTS.get(name) if prog is None else None
+    tus, test, real, incs = prog or PROGRAMS[stab[0] if stab else name]
     out = os.path.join(out_root, name)
     os.makedirs(out, exist_ok=True)
     objs = []
@@ -195,6 +212,9 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
         cpp = os.path.join(GAME, tu)
         proj_dir, cfg = S.find_build_json(cpp)
         obj = os.path.join(out, os.path.splitext(os.path.basename(tu))[0] + '.obj')
+        if stab:
+            cfg = dict(cfg, defines=list(cfg.get('defines') or []) + ['STAB_ENABLED'] +
+                       (['STAB_EXE'] if tu in stab[1] else []))
         if VS:
             vs2022.compile_tu(cpp, proj_dir, cfg, obj)
         else:
@@ -206,7 +226,8 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
         f.write(STUB_C + (vs2022.VS_IMPLICIT_STUBS if VS else ''))
     for src in (os.path.join(test_dir or HERE, test), stub):
         obj = os.path.join(out, os.path.splitext(os.path.basename(src))[0] + '.obj')
-        compile_c(src, obj, includes, out)
+        # (the test is the exe: a Stability.h it includes declares the exe's side, which fmt_stab.h defines)
+        compile_c(src, obj, includes, out, ['/DFMT_STAB', '/DSTAB_ENABLED', '/DSTAB_EXE'] if stab else [])
         objs.append(obj)
     if VS:
         objs.append(vs2022.ftol_obj(out))
@@ -283,7 +304,7 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
 def main(argv):
     global VS
     VS = '--vs2022' in argv
-    names = [a for a in argv if not a.startswith('--')] or list(PROGRAMS)
+    names = [a for a in argv if not a.startswith('--')] or list(PROGRAMS) + list(STAB_VARIANTS)
     out_root = os.path.join(HERE, 'build', 'vs2022' if VS else 'vc71')
     bad = 0
     for n in names:

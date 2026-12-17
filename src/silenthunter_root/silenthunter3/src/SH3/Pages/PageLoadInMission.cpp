@@ -13,6 +13,8 @@
 #include "../MPMaster.h"
 #include "../../Stability/Stability.h"
 #include "../../Stability/StabFile.h"   // StabCleanSaveLeftovers
+STAB_SWITCH(CheckBrokenFiles, 1)        // BROKEN-FILES: a cut crew file refuses the load (the load error)
+bool StabCrewFileOk(const char* file, const char* action);    // game/gameinfo.cpp (BROKEN-FILES)
 extern char g_LastMission[];                // 0x5fce08  path of the last mission file
 extern int g_gameMode;                      // 0x5fd914
 #include "PageMessage.h"
@@ -202,6 +204,10 @@ int CPageLoadInMission::Message(int msg, unsigned int id, unsigned int p)
             if (m_listBox->m_numItems) {
                 CSaveEntry* e = (CSaveEntry*)m_entries.Get(m_listBox->m_sel);
                 sprintf(crew, "%s\\crew_config_%s.cfg", e->m_dir, e->m_name);
+                if (STAB_FIX(CheckBrokenFiles) && !StabCrewFileOk(crew, "the load is refused (the game's load error)")) {
+                    ShowLoadError();    // BROKEN-FILES: before anything is loaded
+                    break;
+                }
                 g_pGame->m_sim->m_gameInfo->LoadCrewFile(0, crew);
                 IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
                 SSavePaths args;

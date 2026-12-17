@@ -2646,6 +2646,10 @@ def unnamed_static(pair, sym):
     return out[0]
 
 
+PICK_SYM = '?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z'
+PICK_OWN = [(0x0057be00, 0x0057be04)]     # s_stabZoomCam: a pending zoom-out, ours only (set by _pick_zoomcam)
+
+
 def _pick_zoomcam(pair):
     """s_stabZoomCam: the static our Pick reads (no map name)."""
     a = unnamed_static(pair, '?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z')

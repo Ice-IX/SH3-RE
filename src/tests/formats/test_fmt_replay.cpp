@@ -7,12 +7,19 @@
 // the reader hands out, in order, for a fresh file, an appended one (a load continues the log) and the copy the save
 // makes (SaveAs: save.tmp -> <name>.sav while recording).  The file format is fixed by the original (header
 // "SH3/REP/FLE", version 1; big-endian chunk heads): a header written here is also checked byte for byte.
-// Teeth: a wrong tag, a wrong version and a short header must be refused by Open; a chunk cut short or a flipped byte
-// is reported or not (the format has no length or checksum): FINDING lines, original behaviour, not failures.
+// Teeth: a wrong tag, a wrong version and a short header must be refused by Open.
+// A cut last chunk (TEST_DECISIONS item 12, [Stability] CheckBrokenFiles): 1.4b (the plain build; the stab build with
+// the switch or Enabled off) reads the whole chunks and drops the cut one without a word; with the fix
+// (fmt_replay_stab) Open refuses the file (the load error a missing .sav gives) and SH3Stability.log names it.  Cut
+// inside the last chunk's head and inside its data, and after a whole chunk (no error: a file may end there).  Every
+// intact file the round trips wrote opens with the fix and writes no line.
+// A flipped byte is not seen (the format has no checksum): a FINDING line, original behaviour (the checksum needs a
+// user decision: a file-format change).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "Replay.h"
+#include "fmt_stab.h"
 
 static int g_fail, g_findings;
 #define CHECK(c) do { if (!(c)) { g_fail++; printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -190,14 +197,30 @@ static void TestCorrupted()
         }
         free(b);
     }
-    // the last chunk cut short (a crash or a full disk while the log was written: GROUNDWORK 2.4 item 1)
+    // the last chunk cut short (a crash or a full disk while the log was written: GROUNDWORK 2.4 item 1): inside its
+    // data, inside its 11-byte head; and the file cut after the 19th whole chunk (a valid shorter log)
     {
-        CopyPart("rt.tmp", "bad.tmp", size - 3);
-        int n = ReadAll("bad.tmp", 0x1234567, 19, true);
-        CHECK(n == 19);        // the whole chunks are still read
-        if (n == 19)
-            Finding("CReplayReader: a log whose last chunk is cut short is read without a report (the chunk is "
-                    "dropped silently; a load replays one message less)");
+        bool fixed = FmtFixed();
+        long last = size - 11 - (long)g_ref[19].size;       // where the 20th chunk begins
+        long cuts[3] = { size - 3, last + 5, last };
+        for (int k = 0; k < 3; k++) {
+            FmtLogClear();
+            CopyPart("rt.tmp", "bad.tmp", cuts[k]);
+            int n = ReadAll("bad.tmp", 0x1234567, 19, true);
+            bool cut = k < 2;
+            if (fixed && cut) {
+                CHECK(n == -1);                             // refused
+                CHECK(FmtLogLines("bad.tmp") == 1);
+                FmtLogPrint();
+            } else {
+                CHECK(n == 19);                             // the whole chunks are read, the cut one dropped
+                CHECK(FmtLogLines(0) == 0);
+            }
+        }
+        if (!fixed)
+            printf("1.4b (%s): a log whose last chunk is cut short (in its data or its head) is read without a report "
+                   "(the chunk is dropped silently; a load replays one message less)\n", FmtMode());
+        FmtLogClear();
     }
     // one byte of a chunk's data flipped: no checksum
     {
@@ -214,7 +237,13 @@ static void TestCorrupted()
 
 int main()
 {
+    int parent = FmtStabMain();
+    if (parent >= 0)
+        return parent;
+    printf("fmt_replay: %s\n", FmtMode());
+    FmtLogClear();
     TestRoundTrip();
+    CHECK(FmtLogLines(0) == 0);         // no false alarm on the intact files of the round trips
     TestCorrupted();
     remove("rt.tmp");
     printf("fmt_replay: %d failure(s), %d finding(s)\n", g_fail, g_findings);

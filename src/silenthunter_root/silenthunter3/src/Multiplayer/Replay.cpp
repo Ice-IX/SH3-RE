@@ -23,6 +23,8 @@
 #include "MPStream.h"
 #include "Pages.h"
 #include "../Stability/Stability.h"
+#include "../Stability/StabLog.h"   // BROKEN-FILES
+STAB_SWITCH(CheckBrokenFiles, 1)     // BROKEN-FILES: a replay file whose last chunk is cut is refused (Open)
 // --- views (our names) ---
 
 #include "Replay.h"            // SReplayStream, CReplayMux, STimer, the reader, the writer, the converter
@@ -474,6 +476,43 @@ void SChunkData::Serialize(CMPStream *s)
         SerializeBytes(s, m_pData, m_nSize);
 }
 
+// BROKEN-FILES ([Stability] CheckBrokenFiles, docs/stability/GAMEPLAY_FIXES.md): the chunks of a replay file (.sav,
+// .isf, save.tmp, replay.tmp) from the end of its header () to the end of the file must be whole: a chunk is
+// an 11-byte head (two floats, the machine byte, the big-endian data size: SChunkData::SerializeHead) and its data.
+// The writer writes each chunk with one fwrite and the save copies only a closed file (CReplayWriter::Save), so a
+// file that ends inside a chunk was cut (a crash or a full disk while it was written): 1.4b's reader drops that last
+// chunk without a word and a load replays one message less.  Walks the heads with fseek (no data is read).
+static bool StabReplayChunksOk(const char *name, unsigned int start)
+{
+    FILE *f = fopen(name, "rb");
+    if (!f)
+        return true;        // (Open has just read it)
+    long len = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    long off = (long)start;
+    int chunks = 0;
+    const char *problem = 0;
+    if (len < off)
+        problem = "the file could not be measured";
+    while (!problem && off < len) {
+        unsigned char size[2];
+        if (len - off < 11)
+            problem = "the file ends inside the head of its last chunk";
+        else if (fseek(f, off + 9, SEEK_SET) != 0 || fread(size, 1, 2, f) != 2)
+            problem = "a chunk head could not be read";
+        else if (len - off - 11 < (long)(size[0] << 8 | size[1]))
+            problem = "the file ends inside the data of its last chunk";
+        else {
+            off += 11 + (size[0] << 8 | size[1]);
+            chunks++;
+        }
+    }
+    fclose(f);
+    if (problem)
+        StabBrokenFileLog(name, "%s (after %d whole chunks, %ld of %ld bytes): the file is cut short; not loaded "
+                          "(the game's load error, as for a missing file)", problem, chunks, off, len);
+    return problem == 0;
+}
+
 // FUNCTION: MULTIPLAYER 0x1000b620
 bool CReplayReader::Open(char *name)
 {
@@ -490,6 +529,8 @@ bool CReplayReader::Open(char *name)
         head.Serialize((CMPStream *)&m_Stream);
         ok = !m_Stream.error && strcmp(head.m_szTag, ref.m_szTag) == 0 && head.m_nVersion == 1;
     }
+    if (ok && STAB_FIX(CheckBrokenFiles) && !StabReplayChunksOk(name, m_Stream.pos))   // BROKEN-FILES: a cut last chunk
+        ok = false;
     if (!ok) {
         Close();
         return false;

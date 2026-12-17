@@ -223,7 +223,7 @@ struct SdSwitch { const char *name; int def; };
 const SdSwitch kSwitches[] = {
     // BEGIN STAB SWITCHES
     {"AftReloadDragSlot", 1}, {"AutoEngageDefault", 1}, {"BoatInfoVariant", 1}, {"CareerReplayPlayback", 0},
-    {"ClampCameraZoom", 1}, {"DamagedRoomTubeIcons", 0}, {"DeleteWarningText", 1}, {"EmblemRenownCheck", 1},
+    {"CheckBrokenFiles", 1}, {"ClampCameraZoom", 1}, {"DamagedRoomTubeIcons", 0}, {"DeleteWarningText", 1}, {"EmblemRenownCheck", 1},
     {"ExtraReservesCaption", 1}, {"FixAIAfterLoad", 1}, {"FixAftRoomCasualties", 1}, {"FixAllFlagModels", 1},
     {"FixAnimationEndDetection", 1}, {"FixAnyCompartmentFlooding", 1}, {"FixAswWaitAndListen", 0},
     {"FixAxisRotationReset", 1}, {"FixBarracksDisplay", 1}, {"FixBridgeDoubleClick", 1}, {"FixCalendarLeapDay", 1},
