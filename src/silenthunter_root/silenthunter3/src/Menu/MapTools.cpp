@@ -38,6 +38,8 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #endif
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
+STAB_SWITCH(CheckBrokenFiles, 1)       // BROKEN-FILES: a save date out of range is refused (SSaveDate::Load)
+#include "../Stability/StabLog.h"      // BROKEN-FILES
 #include "SubTypeList.h"                // CSubTypeList
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -187,6 +189,34 @@ bool SSaveDate::Write(FILE* f)
     return true;
 }
 
+// BROKEN-FILES ([Stability] CheckBrokenFiles, docs/stability/GAMEPLAY_FIXES.md): the five values of a save date must
+// be a date and a time: a four-digit year, month 1-12, a day of that month (29 February in leap years), hour 0-23,
+// minute 0-59.  1.4b takes any value (month 13, hour 25: the career's start date is set from them).
+static bool StabSaveDateOk(const SSaveDate* d, const char* file)
+{
+    static const int kDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    const char* what = 0;
+    if (d->m_year < 1000 || d->m_year > 9999)
+        what = "the year";
+    else if (d->m_month < 1 || d->m_month > 12)
+        what = "the month";
+    else {
+        int leap = (d->m_year % 4 == 0 && d->m_year % 100 != 0) || d->m_year % 400 == 0;
+        if (d->m_day < 1 || d->m_day > kDays[d->m_month - 1] + (d->m_month == 2 ? leap : 0))
+            what = "the day";
+        else if (d->m_hour < 0 || d->m_hour > 23)
+            what = "the hour";
+        else if (d->m_minute < 0 || d->m_minute > 59)
+            what = "the minute";
+    }
+    if (!what)
+        return true;
+    StabBrokenFileLog(file, "%s is out of range (year %d, month %d, day %d, hour %d, minute %d); not loaded (the "
+                      "game's handling of an unreadable date file)", what, d->m_year, d->m_month, d->m_day, d->m_hour,
+                      d->m_minute);
+    return false;
+}
+
 // FUNCTION: SH3 0x004aa340
 bool SSaveDate::Load(const char* file)
 {
@@ -195,6 +225,8 @@ bool SSaveDate::Load(const char* file)
         return false;
     bool r = Read(f);
     fclose(f);
+    if (r && STAB_FIX(CheckBrokenFiles) && !StabSaveDateOk(this, file))   // BROKEN-FILES
+        r = false;
     return r;
 }
 

@@ -19,6 +19,8 @@ sAutoList** GetListTail(sAutoList** pp);   // 0x4b7950 (Mission/Logging.cpp)
 bool GetFileWriteTime(HANDLE file, char* out, long* date, long* time);  // 0x4415e0 (CareerUtils.cpp)
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixWarOverCareerInfo, 1)    // A3-G1-02
+STAB_SWITCH(CheckBrokenFiles, 1)        // BROKEN-FILES: a cut crew file refuses the load (the load error)
+bool StabCrewFileOk(const char* file, const char* action);    // game/gameinfo.cpp (BROKEN-FILES)
 // A3-G1-02 (B, FixWarOverCareerInfo): list type 6 (finished, war over) is a finished patrol record like 0 and 2;
 // the three tests below sent it to the "patrol in progress" arm (start values, no patrol report, old medals)
 #define LC_FINISHED(t) ((t) == 0 || (t) == 2 || STAB_FIX(FixWarOverCareerInfo) && (t) == 6)
@@ -648,6 +650,18 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                     }
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x5e), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
+                    if (STAB_FIX(CheckBrokenFiles) && (e->m_type == 1 || e->m_type == 3)) {   // BROKEN-FILES: the crew file
+                        char t[0x400];                                  // the load takes, checked before LoadCareer changes
+                        if (e->m_type == 3) {                           // anything: an in-mission save's crew_config
+                            g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol);
+                            sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_saveIdx));
+                        } else                                          // a patrol start: LoadCareer mode 1 reads this
+                            sprintf(t, "%s\\data\\cfg\\Careers\\%s\\Crew_Career_%d0.cfg", GetUserPath(), g_PlayerName, e->m_patrol);
+                        if (!StabCrewFileOk(t, "the load is refused (the game's load error)")) {
+                            ShowLoadError();
+                            break;
+                        }
+                    }
                     STAB_DO(if (e->m_type == 3) { char t[0x400]; g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(e->m_patrol); sprintf(t, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol, LC_SAVE(career, e->m_saveIdx)); int ok = StabFileExists(t); if (ok) { sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_saveIdx)); ok = StabFileExists(t); } if (!ok) { ShowLoadError(); break; } }) g_pGame->m_sim->m_gameInfo->LoadCareer(e->m_patrol, e->m_type);   // SH3B-08: the save's files checked before LoadCareer rolls the career back (it deletes the later patrol folders)
                     ((CPageUboat*)GetGameObject(0x7000000))->InitBoatLoaded();   // A3-G1-38: InitBoat, without the pre-patrol resets when KeepPrePatrolPurchases is on
                     if (e->m_type == 3) {

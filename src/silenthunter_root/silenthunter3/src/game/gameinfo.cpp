@@ -28,6 +28,8 @@ STAB_SWITCH(FixTorpedoHitMorale, 1)        // A3-G1-17
 STAB_SWITCH(FixNewCareerCancel, 1)         // A3-G1-03 part (b) (the switch of PageCareerNew.cpp)
 STAB_SWITCH(FixPortTorpedoLoadout, 0)      // A3-G1-39 (changes the career file: default 0; the switch of PageTorpedo.cpp)
 STAB_SWITCH(FixCareerStatusText, 1)        // CAREER-STATUS (the WarOver key read in Init; the line is PageCareerHist.cpp)
+STAB_SWITCH(CheckBrokenFiles, 1)           // BROKEN-FILES: a cut crew file is not loaded (LoadCrewFile, StabCrewFileOk)
+#include "../Stability/StabLog.h"          // BROKEN-FILES
 
 // A3-G1-39 (B, FixPortTorpedoLoadout): the torpedo loadout arranged in port is kept in the career record as one more
 // key of the section [CAREER nnn] of the current patrol in Careers_0.cfg:
@@ -920,6 +922,40 @@ int CGameInfo::PopEarliest(int career, int idx, long *dates, long *times)
     }
     return best;
 }
+// BROKEN-FILES ([Stability] CheckBrokenFiles, docs/stability/GAMEPLAY_FIXES.md): is a crew file (crew_config_<save>.cfg
+// of an in-mission save, Crew_Career_<n>[0].cfg of a career) whole?  Every writer of the game (SaveCrewFile,
+// SaveCrewTemplate) writes the 121 sections [CREW_MEMBER_0] .. [CREW_MEMBER_120] in that order, each ending with the
+// key Qual8.  A file cut short lacks the last sections or the last section's Qual8; 1.4b loads it without a word and
+// the records it lacks become empty posts (lost at the next save).  A missing file is left to the game, as before
+// (true): the in-mission load pages refuse it (SH3B-08), the career files take the defaults.  `action` (the log
+// line's end) says what the caller does instead.  The callers test STAB_FIX(CheckBrokenFiles) first: the pages before
+// anything is loaded (CPageLoadCareer / CPageLoadInMission: the load error), LoadCrewFile itself.
+bool StabCrewFileOk(const char *file, const char *action)
+{
+    if (!file)
+        return true;
+    FILE *f = fopen(file, "rb");
+    if (!f)
+        return true;
+    fclose(f);
+    CIniFile ini(file, false);
+    char sec[52];
+    for (int i = 0; i < 121; i++) {
+        sprintf(sec, "CREW_MEMBER_%d", i);
+        if (!ini.SectionExists(sec)) {
+            StabBrokenFileLog(file, "the crew file has no [%s] (of the 121 records, %d are there): it is cut short; %s",
+                              sec, i, action);
+            return false;
+        }
+    }
+    if (!ini.EntryExists("CREW_MEMBER_120", "Qual8")) {
+        StabBrokenFileLog(file, "[CREW_MEMBER_120] ends before its last key, Qual8: the crew file is cut short; %s",
+                          action);
+        return false;
+    }
+    return true;
+}
+
 // Reads the CREW_MEMBER_%d sections of a crew file into the crew records (the same
 // keys as LoadCrewConfig, without the grade counts).
 // FUNCTION: SH3 0x004e0770
@@ -928,6 +964,8 @@ void CGameInfo::LoadCrewFile(int, const char *file)
     char sec[52];
     char key[52];
     char flagKey[20];
+    if (STAB_FIX(CheckBrokenFiles) && !StabCrewFileOk(file, "not loaded: the crew records keep what they held"))
+        return;     // BROKEN-FILES: nothing of a cut crew file is taken (g_crew and g_crewIni_a unchanged)
     g_crewIni_a.Destroy();
     g_crewIni_a.CreateIniData(file);
     for (int i = 0; i < 121; i++) {

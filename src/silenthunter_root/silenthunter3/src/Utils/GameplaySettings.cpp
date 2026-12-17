@@ -6,6 +6,59 @@
 #include "../Kernel/Kernel.h"
 #include "../FileManager/FileManager.h"
 #include "GameplaySettings.h"
+#include "../Stability/Stability.h"
+#include "../Stability/StabLog.h"      // BROKEN-FILES
+STAB_SWITCH(CheckBrokenFiles, 1)       // BROKEN-FILES: invalid realism switches and AlwaysAutotargeting lists
+
+// BROKEN-FILES ([Stability] CheckBrokenFiles, docs/stability/GAMEPLAY_FIXES.md): an invalid value keeps the default
+// and is logged (the rule of communitypatches.ini, TEST_DECISIONS items 1 and 3).  A realism switch is "true" or
+// "false" (any case, spaces and tabs around it allowed); its default is the reader's, false, which is also what 1.4b
+// reads for any other text, so only the log line is new.  AlwaysAutotargeting is five integers separated by commas;
+// a list that is not, in the player's file, gives way to the default file's list (as an empty one does in 1.4b),
+// instead of filling the missing numbers with 0.
+static bool StabTrimmedIs(const char *s, const char *word)
+{
+    while (*s == ' ' || *s == '\t')
+        s++;
+    int n = (int)strlen(word);
+    if (_strnicmp(s, word, n))
+        return false;
+    for (s += n; *s == ' ' || *s == '\t'; s++)
+        ;
+    return *s == 0;
+}
+
+static void StabCheckSwitch(CIniFile *ini, char const *section, char const *key, char const *file)
+{
+    char text[0x40];
+    if (!ini->EntryExists(section, key))
+        return;
+    if (!ini->GetPrivateProfileString(section, key, "", text, sizeof(text)))
+        text[0] = 0x01;     // (longer than the getter reads: not a switch value either)
+    if (!StabTrimmedIs(text, "true") && !StabTrimmedIs(text, "false"))
+        StabBrokenFileLog(file, "[%s] %s=%s is not true or false; the default false is used", section, key,
+                          text[0] == 0x01 ? "(a long value)" : text);
+}
+
+// five integers ("1,2,3,4,5"; spaces and tabs around each allowed)
+static bool StabAutoTargetingOk(const char *s)
+{
+    for (int i = 0; i < 5; i++) {
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (*s == '-' || *s == '+')
+            s++;
+        if (*s < '0' || *s > '9')
+            return false;
+        while (*s >= '0' && *s <= '9')
+            s++;
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (i < 4 && *s++ != ',')
+            return false;
+    }
+    return *s == 0;
+}
 
 // Files: the shipped defaults "Data/Cfg/GameplaySettings.cfg" (relative to the game folder:
 // sections Easy/Normal/Hard/Realistic with the 17 switches, [RealismPercentage] with
@@ -40,8 +93,11 @@ GameplaySettings::GameplaySettings()
 void GameplaySettings::LoadSettings(char const *section, char const *file)
 {
     CIniFile ini(file, false);
-    for (int i = 0; i < 17; i++)
+    for (int i = 0; i < 17; i++) {
         m_bSwitch[i] = ini.GetPrivateProfileBool(section, s_szSwitch[i], false);
+        if (STAB_FIX(CheckBrokenFiles))     // BROKEN-FILES: the value read stays (an invalid one reads as the default)
+            StabCheckSwitch(&ini, section, s_szSwitch[i], file);
+    }
 }
 
 // FUNCTION: UTILS 0x10001480
@@ -122,8 +178,16 @@ void GameplaySettings::LoadMiscSettings()
     CIniFile *user = new CIniFile(path, false);
     CIniFile *def = new CIniFile("Data/Cfg/GameplaySettings.cfg", false);
     char *s = user->GetPrivateProfileStringPtr("MiscSettings", "AlwaysAutotargeting", "");
+    if (STAB_FIX(CheckBrokenFiles) && s && *s && !StabAutoTargetingOk(s)) {   // BROKEN-FILES: the default file's list
+        StabBrokenFileLog(path, "[MiscSettings] AlwaysAutotargeting=%.100s is not five numbers separated by commas; "
+                          "the list of Data/Cfg/GameplaySettings.cfg is used", s);
+        s = 0;
+    }
     if (!s || !*s)
         s = def->GetPrivateProfileStringPtr("MiscSettings", "AlwaysAutotargeting", "");
+    if (STAB_FIX(CheckBrokenFiles) && s && *s && !StabAutoTargetingOk(s))      // BROKEN-FILES: no better list: 1.4b's
+        StabBrokenFileLog("Data/Cfg/GameplaySettings.cfg", "[MiscSettings] AlwaysAutotargeting=%.100s is not five "
+                          "numbers separated by commas; the missing numbers are 0", s);
     for (int i = 0; i < 5; i++)
     {
         m_nAutoTargeting[i] = atoi(s);

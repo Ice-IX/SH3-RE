@@ -7,6 +7,8 @@
 // <map> outside the PCH (see UnitNames.cpp)
 #include "NamesMap.h"   // TNamesMap (with <map>)
 #include "../Stability/Stability.h"
+#include "../Stability/StabLog.h"   // BROKEN-FILES
+STAB_SWITCH(CheckBrokenFiles, 1)     // BROKEN-FILES: a broken .mis is not taken (Deserialize)
 #include "SimDataIni.h"   // Ini
 
 // 0x1001a8f8: 36 bytes of plain .rdata ahead of Mission.obj's literals (0.0, 500.0, 0, 0, 5.0, 5.0,
@@ -332,17 +334,51 @@ CMission::~CMission()
     Clear();
 }
 
+// BROKEN-FILES ([Stability] CheckBrokenFiles, docs/stability/GAMEPLAY_FIXES.md): a mission file the reader must not
+// take.  Every mission file the game, the mission editor or the shipped data has (45 stock, 238 GWX, 22 OneAlex
+// files checked) has a [Mission] section and ends with [EditorParams], which CMission::Serialize and every
+// SerializeLayer write last (CMEditorParams::Save adds the section even when its values are 0).  A file cut short
+// lacks [EditorParams]; random bytes or another kind of file lack [Mission]; a missing file has neither.
+static bool StabMissionFileOk(CIniFile *ini, char const *file)
+{
+    FILE *f = fopen(file, "rb");
+    if (!f) {
+        StabBrokenFileLog(file, "the mission file is missing or cannot be read; read as an empty mission (header "
+                          "defaults, no units), as the game reads a missing file");
+        return false;
+    }
+    fclose(f);
+    if (!ini->SectionExists("Mission")) {
+        StabBrokenFileLog(file, "no [Mission] section: not a mission file or garbled; read as an empty mission "
+                          "(header defaults, no units), as the game reads a missing file");
+        return false;
+    }
+    if (!ini->SectionExists("EditorParams")) {
+        StabBrokenFileLog(file, "no [EditorParams] section, the last section of every mission file: the file is "
+                          "cut short; read as an empty mission (header defaults, no units), as the game reads a "
+                          "missing file");
+        return false;
+    }
+    return true;
+}
+
 // FUNCTION: SIMDATA 0x10006ff0
 bool CMission::Deserialize(char const *file)
 {
     if (!file)
         return false;
     CIniFile ini(file, false);
-    Load(&ini, "Mission");
+    bool ok = true;
+    if (STAB_FIX(CheckBrokenFiles) && !StabMissionFileOk(&ini, file)) {   // BROKEN-FILES: nothing of a broken file
+        CIniFile none;                                                     // is taken: the missing-file path
+        Load(&none, "Mission");
+        ok = false;                                                         // (no caller tests the result)
+    } else
+        Load(&ini, "Mission");
     for (int i = 0; i < m_groups.size(); i++)
         m_groups[i]->UpdateUnitsReferences();
     m_usedNames.FillFromMission(this);
-    return true;
+    return ok;
 }
 
 // ---------------------------------------------------------------------------------------

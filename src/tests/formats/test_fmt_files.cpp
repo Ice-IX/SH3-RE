@@ -5,6 +5,10 @@
 //   * sh3.exe's save date record SSaveDate (<save>.dte, Menu/MapTools.cpp 0x4aa220-0x4aa3d0: five raw ints, year,
 //     month, day, hour, minute): Save -> Load equal, the file is exactly 20 bytes in that order.
 // Teeth: a changed byte is seen by both comparisons; a .dte cut to 19 bytes is refused (Load false).
+// A .dte out of range (TEST_DECISIONS item 12, [Stability] CheckBrokenFiles): 1.4b (the plain build; the stab build
+// with the switch or Enabled off) takes any five ints (month 13, hour 25 load); with the fix (fmt_files_stab) Load
+// refuses a value that is not a date and time (false, the missing-file result the Replays page handles) and
+// SH3Stability.log names the file; every valid date (29 February in leap years included) loads without a line.
 // Built by run_tests.py with the real FileManager.cpp / LocalProto.cpp and Menu/MapTools.cpp.
 #include <windows.h>
 #include <stdio.h>
@@ -14,6 +18,7 @@
 #include "../FileManager/FileManager.h"
 #include "SaveDate.h"
 #include "IMessageNet.h"
+#include "fmt_stab.h"
 
 static int g_fail, g_findings;
 #define CHECK(c) do { if (!(c)) { g_fail++; printf("  FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -60,21 +65,33 @@ static void Binary()
     printf("binary files: write / append / overwrite / read round trips checked\n");
 }
 
+static bool WriteDate(const char *name, int y, int mo, int d, int h, int mi)
+{
+    SSaveDate a;
+    a.m_year = y, a.m_month = mo, a.m_day = d, a.m_hour = h, a.m_minute = mi;
+    return a.Save(name);
+}
+
 static void SaveDate()
 {
+    bool fixed = FmtFixed();
+    static const int kDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    FmtLogClear();
     for (int pass = 0; pass < 50; pass++) {
         SSaveDate a, b;
         a.m_year = 1939 + (int)(Rand() % 7);
         a.m_month = 1 + (int)(Rand() % 12);
-        a.m_day = 1 + (int)(Rand() % 31);
+        a.m_day = 1 + (int)(Rand() % kDays[a.m_month - 1]);
         a.m_hour = (int)(Rand() % 24);
         a.m_minute = (int)(Rand() % 60);
+        bool valid = true;
         if (pass == 1)
-            a.m_year = -1, a.m_minute = 0x7fffffff;           // any int survives
+            a.m_year = -1, a.m_minute = 0x7fffffff, valid = false;     // any int survives (1.4b)
         CHECK(a.Save("s.dte"));
-        CHECK(b.Load("s.dte"));
-        CHECK(a.m_year == b.m_year && a.m_month == b.m_month && a.m_day == b.m_day && a.m_hour == b.m_hour &&
-              a.m_minute == b.m_minute);
+        CHECK(b.Load("s.dte") == (valid || !fixed));
+        if (valid || !fixed)
+            CHECK(a.m_year == b.m_year && a.m_month == b.m_month && a.m_day == b.m_day && a.m_hour == b.m_hour &&
+                  a.m_minute == b.m_minute);
         int raw[6] = { 0 };
         FILE *f = fopen("s.dte", "rb");
         size_t n = fread(raw, 1, sizeof raw, f);
@@ -83,7 +100,7 @@ static void SaveDate()
               raw[4] == a.m_minute);
         if (pass == 0) {
             // teeth: a changed byte; a cut record
-            raw[2] ^= 0x100;
+            raw[2] = a.m_day == 1 ? 2 : 1;
             f = fopen("t.dte", "wb");
             fwrite(raw, 1, 20, f);
             fclose(f);
@@ -99,19 +116,47 @@ static void SaveDate()
             fwrite(raw, 1, 24, f);
             fclose(f);
             CHECK(c.Load("t.dte"));
-            // out-of-range values are taken as they are
-            int bad[5] = { 1938, 13, 0, 25, 61 };
-            f = fopen("t.dte", "wb");
-            fwrite(bad, 1, 20, f);
-            fclose(f);
-            if (c.Load("t.dte") && c.m_month == 13 && c.m_hour == 25) {
-                g_findings++;
-                printf("FINDING: a .dte with month 13, day 0, hour 25, minute 61 loads without an error (no range "
-                       "check)\n");
+            CHECK(FmtLogLines(0) == 0);                     // (a cut or missing file: no range check, no line)
+            FmtLogClear();
+            // out of range: 1.4b takes the values as they are, the fix refuses each with a log line
+            static const int bad[][5] = {
+                { 1938, 13, 1, 12, 0 }, { 1938, 0, 1, 12, 0 }, { 1938, 6, 0, 12, 0 }, { 1938, 6, 31, 12, 0 },
+                { 1941, 2, 29, 12, 0 }, { 1938, 6, 1, 25, 0 }, { 1938, 6, 1, 24, 0 }, { 1938, 6, 1, -1, 0 },
+                { 1938, 6, 1, 12, 60 }, { 1938, 6, 1, 12, -1 }, { 999, 6, 1, 12, 0 }, { 10000, 6, 1, 12, 0 },
+                { 1938, 13, 0, 25, 61 },
+            };
+            for (int k = 0; k < (int)(sizeof bad / sizeof bad[0]); k++) {
+                const int *v = bad[k];
+                CHECK(WriteDate("t.dte", v[0], v[1], v[2], v[3], v[4]));
+                SSaveDate d;
+                bool ok = d.Load("t.dte");
+                CHECK(ok == !fixed);
+                if (!fixed)
+                    CHECK(d.m_year == v[0] && d.m_month == v[1] && d.m_day == v[2] && d.m_hour == v[3] &&
+                          d.m_minute == v[4]);
+                CHECK(FmtLogLines("t.dte") == (fixed ? k + 1 : 0));
             }
+            if (fixed)
+                FmtLogPrint();
+            else
+                printf("1.4b (%s): a .dte with month 13, day 0, hour 25, minute 61 (and 12 more out-of-range dates) "
+                       "loads without an error\n", FmtMode());
+            FmtLogClear();
+            // valid edges: no line
+            static const int good[][5] = {
+                { 1940, 2, 29, 0, 0 }, { 2000, 2, 29, 23, 59 }, { 1939, 12, 31, 23, 59 }, { 1000, 1, 1, 0, 0 },
+                { 9999, 12, 31, 0, 0 }, { 1945, 4, 30, 12, 30 },
+            };
+            for (int k = 0; k < (int)(sizeof good / sizeof good[0]); k++) {
+                const int *v = good[k];
+                CHECK(WriteDate("t.dte", v[0], v[1], v[2], v[3], v[4]));
+                SSaveDate d;
+                CHECK(d.Load("t.dte"));
+            }
+            CHECK(FmtLogLines(0) == 0);
         }
     }
-    printf("save date (.dte): 50 round trips\n");
+    printf("save date (.dte): 50 round trips (%s)\n", FmtMode());
 }
 
 // CMapTools::Serialize (Menu/MapTools.cpp, sh3.exe 0x4ac7c0): the map tools' instant-save / network form is only the
@@ -144,6 +189,9 @@ static void MapToolsForm()
 
 int main()
 {
+    int parent = FmtStabMain();
+    if (parent >= 0)
+        return parent;
     Binary();
     SaveDate();
     MapToolsForm();

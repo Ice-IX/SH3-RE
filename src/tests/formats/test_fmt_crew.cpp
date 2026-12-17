@@ -10,11 +10,18 @@
 // saves: TEST_PLAN T1), within the ranges the loader accepts.
 // Teeth: a crew file with one key missing must fail the comparison; hostile values (NrQual 99, Grad 50) must be
 // bounded (GW-LoadCrewFile, C9b: always); what the loader accepts silently is a FINDING (original behaviour).
+// A crew file cut in half (TEST_DECISIONS item 12, [Stability] CheckBrokenFiles): 1.4b (the plain build; the stab
+// build with the switch or Enabled off) loads it without a word, the missing records become empty posts; with the fix
+// (fmt_crew_stab) LoadCrewFile takes nothing of it (the records keep what they held), StabCrewFileOk (the check the
+// load pages make first, to show the load error) says no, and SH3Stability.log names the file.  Every crew file the
+// game's writer wrote (the round trips) loads with the fix without a log line; a missing file is left to the game.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <direct.h>
 #include "gameinfo_decls.h"
+#include "fmt_stab.h"
+bool StabCrewFileOk(const char *file, const char *action);    // game/gameinfo.cpp (BROKEN-FILES)
 
 static int g_fail, g_findings;
 #define CHECK(c) do { if (!(c)) { g_fail++; printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
@@ -201,8 +208,10 @@ static void TestTeeth(CGameInfo *gi)
         CHECK(g_crew[4].m_grade == 8);
         CHECK(g_crew[3].m_special == 0x1234 || g_ref[3].m_type == 2 || g_crew[3].m_type == 2);   // no overrun of m_qual
     }
-    // a damaged file (cut in the middle): accepted, the missing records take the defaults
+    // a damaged file (cut in the middle): 1.4b accepts it, the missing records take the defaults; the fix refuses it
     {
+        bool fixed = FmtFixed();
+        CHECK(FmtLogLines(0) == 0);     // (no false alarm so far: every file above was whole)
         Fill(gi);
         remove("crew_config_rt.cfg");
         gi->SaveCrewFile(0, "crew_config_rt.cfg");
@@ -218,10 +227,47 @@ static void TestTeeth(CGameInfo *gi)
         fclose(f);
         free(b);
         Scramble();
+        static SCrewRec before[121];
+        memcpy(before, g_crew, sizeof before);
         gi->LoadCrewFile(0, "crew_config_rt.cfg");
-        if (Compare(true, false) && g_crew[120].id == -1 && g_crew[120].name[0] == 0)
-            Finding("LoadCrewFile: a crew file cut in half is loaded without a report; the missing records become "
-                    "empty posts (NrComp -1), the crew members are lost on the next save");
+        if (fixed) {
+            CHECK(memcmp(before, g_crew, sizeof before) == 0);     // nothing taken
+            CHECK(FmtLogLines("crew_config_rt.cfg") == 1);
+            CHECK(!StabCrewFileOk("crew_config_rt.cfg", "test"));
+            CHECK(FmtLogLines("crew_config_rt.cfg") == 2);
+            CHECK(StabCrewFileOk("no_such_crew.cfg", "test"));     // a missing file: left to the game
+            FmtLogPrint();
+        } else {
+            CHECK(Compare(true, false) && g_crew[120].id == -1 && g_crew[120].name[0] == 0);
+            CHECK(FmtLogLines(0) == 0);
+            printf("1.4b (%s): a crew file cut in half is loaded without a report; the missing records become empty "
+                   "posts (NrComp -1), the crew members are lost on the next save\n", FmtMode());
+        }
+        // cut inside the last record: its last key Qual8 missing
+        {
+            Fill(gi);
+            remove("crew_config_rt.cfg");
+            gi->SaveCrewFile(0, "crew_config_rt.cfg");
+            CIniFile ini("crew_config_rt.cfg", false);
+            CHECK(ini.DeleteEntry("CREW_MEMBER_120", "Qual8"));
+            CHECK(ini.SaveFileAs("crew_config_rt.cfg"));
+        }
+        FmtLogClear();
+        Scramble();
+        memcpy(before, g_crew, sizeof before);
+        gi->LoadCrewFile(0, "crew_config_rt.cfg");
+        CHECK((memcmp(before, g_crew, sizeof before) == 0) == fixed);     // 1.4b: loaded (Qual8 as false)
+        CHECK(FmtLogLines("Qual8") == (fixed ? 1 : 0));
+        FmtLogClear();
+        // the whole file again: loaded (with the fix too), no log line
+        Fill(gi);
+        remove("crew_config_rt.cfg");
+        gi->SaveCrewFile(0, "crew_config_rt.cfg");
+        Scramble();
+        gi->LoadCrewFile(0, "crew_config_rt.cfg");
+        CHECK(Compare(true, false) == 0);
+        CHECK(StabCrewFileOk("crew_config_rt.cfg", "test"));
+        CHECK(FmtLogLines(0) == 0);
     }
 }
 
@@ -252,6 +298,11 @@ static void TestAcademy(CGameInfo *gi)
 
 int main()
 {
+    int parent = FmtStabMain();
+    if (parent >= 0)
+        return parent;
+    printf("fmt_crew: %s\n", FmtMode());
+    FmtLogClear();
     CGameInfo *gi = (CGameInfo *)calloc(1, sizeof(CGameInfo));     // the members used here only (no constructor)
     for (int s = 0; s < 2; s++) {
         gi->m_headSets[s].m_nNations = 4;
