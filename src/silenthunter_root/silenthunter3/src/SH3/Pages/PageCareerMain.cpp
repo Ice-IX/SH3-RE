@@ -28,7 +28,7 @@ void CPageCareerMain::SaveScrollOrigin()
     m_nameEdit = (MenuEditBox*)FindByID(0x64000006, 0, false);
     m_nameEdit->SetText(g_PlayerName);
     m_nameEdit->m_maxLen = 0x11;
-    m_nameEdit->m_110 = 0;
+    m_nameEdit->m_unused_110 = 0;
     m_nameEdit->m_state = 0;
     m_list234 = (MenuListBox*)FindByID(0x64000012, 0, false);
     m_list238 = (MenuListBox*)FindByID(0x64000009, 0, false);

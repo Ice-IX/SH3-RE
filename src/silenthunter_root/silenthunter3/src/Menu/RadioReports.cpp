@@ -197,7 +197,7 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
             if (sim->m_units->m_pszPatrolArea) {
                 fmt = g_MenuStrings.GetString(0x103b);
                 if (StabOn()) {   // UI-12
-                    char* grid_ = sim->m_units->m_pszPatrolArea;   // (m_64 is the patrol grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x103b takes it with %s)
+                    char* grid_ = sim->m_units->m_pszPatrolArea;   // (+0x64 is the patrol grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x103b takes it with %s)
                     StabFmt(line, sizeof(line), fmt, "s", StabSLen(grid_), grid_);
                     StabCat(text, sizeof(text), "", line);
                 } else {

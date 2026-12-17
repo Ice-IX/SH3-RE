@@ -38,7 +38,7 @@ public:
     CMapPoint* m_points;                // +0x24 point list
     CMapPoint* m_hover;                 // +0x28 point under the cursor
     CMapPoint* m_drag;                  // +0x2c point being moved
-    int m_30;                           // +0x30
+    int m_hidden;                       // +0x30  the tools' Draw returns at once when set (only the constructor writes it, 0)
     float m_markW, m_markH;             // +0x34 the point markers' half width / height in pixels (hit box, drawing)
     unsigned int m_color;               // +0x3c line / marker colour 0xRRGGBBAA
 
@@ -49,7 +49,7 @@ public:
         m_drag = 0;
         m_hover = 0;
         m_points = 0;
-        m_30 = 0;
+        m_hidden = 0;
         m_markW = 8.0f;
         m_markH = 8.0f;
         m_color = 0x55555588;

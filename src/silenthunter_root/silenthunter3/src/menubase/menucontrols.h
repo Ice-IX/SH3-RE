@@ -131,7 +131,7 @@ public:
     bool m_closeOnFadeOut;      // +0xf8
     void* m_data;               // +0xfc
     unsigned int m_flags;       // +0x100
-    bool m_104;                 // +0x104
+    bool m_warnings;            // +0x104 menu ini "Warnings" (Game.cpp: a page of no known class warns when set)
     MenuPage(MenuPage& src, MenuItem* parent);
     virtual ~MenuPage();
     virtual unsigned int GetClassID() { return MCID_PAGE; }
@@ -240,9 +240,9 @@ public:
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuButton(*this, parent); }
     int m_stateFrame[4];    // +0x100
     int m_stateFrame2[4];   // +0x110
-    int m_120;              // +0x120
+    int m_unused_120;       // +0x120 no access in menubase, Menu or the pages
     int m_hotKey;           // +0x124  key (g_MenuInput) that presses the button while it has the focus (0: none)
-    int m_128, m_12c, m_130, m_134;
+    int m_unused_128, m_unused_12c, m_unused_130, m_unused_134;   // +0x128 no reads anywhere (CMenuCtlFactory clears +0x128)
     int m_fixedFrame;       // +0x138  bitmap frame drawn (-1: by m_focusable)
     MenuButton(MenuItem* parent, const char* name, unsigned int id, int focusable, int p5, int drawMode);
     virtual ~MenuButton() {}
@@ -261,13 +261,13 @@ public:
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuCheckBox(*this, parent); }
     bool m_checked;         // +0x100
-    int m_104;              // +0x104
-    int m_108;              // +0x108
+    int m_textPosFlags;     // +0x104 menu ini "TextPosFlags": 0 the box right of the text, else left (Draw)
+    int m_checkBoxWidth;    // +0x108 menu ini "CheckBoxWidth": the box's width (0: the whole control is the bitmap)
     int m_frameA[4];        // +0x10c
     int m_frameB[4];        // +0x11c
-    int m_12c;              // +0x12c
+    int m_unused_12c;       // +0x12c no access in menubase, Menu or the pages
     int m_checkGroup;       // +0x130  checking one box unchecks the others of its group
-    bool m_134;             // +0x134
+    bool m_rightClickMsg;   // +0x134 a right click (key 6) over it sends 0xaaaa0023 to the parent
     MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, int focusable, bool checked,
                  int drawMode, int p7, bool p8);
     MenuCheckBox(MenuCheckBox& src, MenuItem* parent);
@@ -279,11 +279,11 @@ public:
 class MenuRadio : public MenuCheckBox {
 public:
     void Check(); void UncheckGroup();
-    MenuRadio(MenuRadio& src, MenuItem* parent) : MenuCheckBox(src, parent) { m_group = src.m_group; m_13c = src.m_13c; }
+    MenuRadio(MenuRadio& src, MenuItem* parent) : MenuCheckBox(src, parent) { m_group = src.m_group; m_resetOnUnfocus = src.m_resetOnUnfocus; }
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuRadio(*this, parent); }
     int m_group;            // +0x138
-    int m_13c;              // +0x13c
+    int m_resetOnUnfocus;   // +0x13c Action drops a highlighted (2) radio back to 1 when it loses the focus
     MenuRadio(MenuItem* parent, const char* name, unsigned int id, int focusable, bool checked,
               int group, int drawMode, int p8);
     virtual ~MenuRadio() {}
@@ -325,7 +325,8 @@ public:
     bool m_editing;         // +0x104
     int m_maxLen;           // +0x108
     int m_cursor;           // +0x10c
-    bool m_110;             // +0x110
+    bool m_unused_110;      // +0x110 the constructor's p7, copied by the copy constructor, cleared by four pages
+                            //        (CaptainLog, CareerMain, SaveInGame, SetPlayerName); nothing reads it
     bool m_password;        // +0x111  drawn as '*'
     int m_ownsBuffer;       // +0x114
     MenuEditBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxLen, int p6, bool p7);
@@ -365,12 +366,12 @@ public:
     int m_visible;              // +0x11c
     int m_top;                  // +0x120
     int m_numItems;             // +0x124
-    unsigned int m_scrambleState; int m_12c, m_130, m_clickX, m_clickY;  // +0x128 (m_scrambleState: text scramble state; m_clickX / Y: mouse position of the click on an item)
+    unsigned int m_scrambleState; int m_unused_12c, m_unused_130, m_clickX, m_clickY;  // +0x128 (m_scrambleState: text scramble state; +0x12c / +0x130 cleared and copied only; m_clickX / Y: mouse position of the click on an item)
     int m_border, m_spacing; float m_animTime, m_animLen;   // +0x13c
     int m_type;                 // +0x14c  0 pointers, 1 fixed buffers, 2 allocated copies
     int m_itemLen;              // +0x150
     float m_holdTime;           // +0x154 mouse-button hold time
-    bool m_158;                 // +0x158
+    bool m_rightClickMsg;       // +0x158 a right click (key 6) on an item sends 0xaaaa0023 with the selection
     bool m_prevPressed;         // +0x159  up / left arrow held
     bool m_nextPressed;         // +0x15a  down / right arrow held
     MenuListBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxItems,
@@ -398,9 +399,9 @@ class MenuHorizListBox : public MenuListBox {
 public:
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuHorizListBox(*this, parent); }
-    int m_15c;              // +0x15c
+    int m_arrowMode;        // +0x15c the left / right arrows: 0 none, 1 always, 2 when focused
     bool m_wrap;            // +0x160  the arrows wrap around
-    int m_164;              // +0x164
+    int m_arrowWidth;       // +0x164 the arrows' width (0: their texture's width)
     MenuHorizListBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxItems,
                      int type, int itemLen);
     virtual ~MenuHorizListBox() {} virtual void Refresh();     // the empty `ret` ICF-folded at 0x4c4d80

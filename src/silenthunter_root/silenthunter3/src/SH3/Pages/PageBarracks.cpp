@@ -4645,7 +4645,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             for (i = 0; i < 3; i++) {
                 m_pPoolTabs[i] = CreateMenuRadioRow(this, 0x67000001 + i, i + 0x52, 0x750100e0, "back.tga", i);
                 m_pPoolTabs[i]->MoveTo(10.0f, ty[i], 128.0f, 21.0f, 0);
-                m_pPoolTabs[i]->m_13c = 0;
+                m_pPoolTabs[i]->m_resetOnUnfocus = 0;
             }
         }
         m_pPoolTabs[0]->Check();
@@ -4977,7 +4977,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
                     "", 0.21960784f, 0.69411767f, 0.45098040f, 1);
                 m_pSkillBars[i]->m_state = 1;
                 m_pStationChecks[i] = CreateMenuCheckBox(this, 0x67000056 + i, i + 0xf5, 0);
-                m_pStationChecks[i]->m_134 = true;
+                m_pStationChecks[i]->m_rightClickMsg = true;
                 m_pCategoryIcons[i] = new MenuStaticBmp(this, NULL, 0x67000310 + i);
                 m_pCategoryIcons[i]->SetBitmap(0, "data\\menu\\data\\QBig.tga", 1, 5, 0xfffffffe, (float)icon[i] * 0.0859375f, 0, 0.0859375f, 0.6875f);
                 m_pCategoryIcons[i]->m_frame = 0;
@@ -11614,7 +11614,7 @@ void CPageBarracks::SaveScrollOrigin()
     m_pPoolPageDown->m_state = 1;
     for (i = 0; i < 3; i++) {
         m_pPoolTabs[i] = (MenuRadio*)FindByID(0x67000001 + i, NULL, false);
-        m_pPoolTabs[i]->m_13c = 0;
+        m_pPoolTabs[i]->m_resetOnUnfocus = 0;
     }
     m_pPoolTabs[0]->Check();
     LinkMenuItemsV(3, true, m_pPoolTabs[0], m_pPoolTabs[1], m_pPoolTabs[2]);
@@ -11623,7 +11623,7 @@ void CPageBarracks::SaveScrollOrigin()
     m_pPoolList->m_state = 1;
     for (i = 0; i < 3; i++) {
         m_pQualTabs[i] = (MenuRadio*)FindByID(0x67000541 + i, NULL, false);
-        m_pQualTabs[i]->m_13c = 0;
+        m_pQualTabs[i]->m_resetOnUnfocus = 0;
     }
     m_pQualTabs[0]->Check();
     LinkMenuItemsV(3, true, m_pQualTabs[0], m_pQualTabs[1], m_pQualTabs[2]);
@@ -11690,7 +11690,7 @@ void CPageBarracks::SaveScrollOrigin()
         m_fMedalY[i] = m_pMedalSlots[i]->m_y;
         m_pMedalButtons[i] = (MenuControl*)FindByID(0x67001613 + i, NULL, false);
         m_pMedalButtons[i]->m_state = 0;
-        ((MenuRadio*)m_pMedalButtons[i])->m_13c = 0;
+        ((MenuRadio*)m_pMedalButtons[i])->m_resetOnUnfocus = 0;
     }
     LinkMenuItemsV(7, true, m_pMedalButtons[0], m_pMedalButtons[1], m_pMedalButtons[2], m_pMedalButtons[3], m_pMedalButtons[4], m_pMedalButtons[5], m_pMedalButtons[6]);
     m_pPromotionToken = (MenuStatBmpArray*)FindByID(0x67000640, NULL, false);
@@ -11710,7 +11710,7 @@ void CPageBarracks::SaveScrollOrigin()
         m_fCourseY[i] = m_pCourseButtons[i]->m_y;
         m_pCourseChecks[i] = (MenuControl*)FindByID(0x67001642 + i, NULL, false);
         m_pCourseChecks[i]->m_state = 0;
-        ((MenuRadio*)m_pCourseChecks[i])->m_13c = 0;
+        ((MenuRadio*)m_pCourseChecks[i])->m_resetOnUnfocus = 0;
     }
     LinkMenuItemsV(9, true, m_pCourseChecks[0], m_pCourseChecks[1], m_pCourseChecks[2], m_pCourseChecks[3], m_pCourseChecks[4], m_pCourseChecks[5], m_pCourseChecks[6], m_pCourseChecks[7], m_pCourseChecks[8]);
     m_pNameText = FindByID(0x67000031, NULL, false);
@@ -11774,7 +11774,7 @@ void CPageBarracks::SaveScrollOrigin()
         m_pCategoryFrames[i] = FindByID(0x67000036 + i, NULL, false);
         m_pOfficerPostFrames[i] = FindByID(0x67000046 + i, NULL, false);
         m_pStationChecks[i] = (MenuCheckBox*)FindByID(0x67000056 + i, NULL, false);
-        m_pStationChecks[i]->m_134 = true;
+        m_pStationChecks[i]->m_rightClickMsg = true;
         m_pSkillBars[i] = (CMenuProgressBar*)FindByID(0x670000c6 + i, NULL, false);
         m_pSkillBars[i]->m_state = 1;
         m_pCategoryIcons[i] = FindByID(0x67000310 + i, NULL, false);

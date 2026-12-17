@@ -230,7 +230,7 @@ void CPageNavigationMap::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
 }
 
-// The option check box 0x311a000a is passed to the map as m_e4 every frame (its meaning is the
+// The option check box 0x311a000a is passed to the map as m_altCursors every frame (its meaning is the
 // map's; not identified here).
 // FUNCTION: SH3 0x00473ec0
 void CPageNavigationMap::Action(float dt)
@@ -241,7 +241,7 @@ void CPageNavigationMap::Action(float dt)
         m_map->ResetView();
     float x = (float)g_MenuInput.m_mouseX;
     float y = (float)g_MenuInput.m_mouseY;
-    ((CNavMapView*)m_map)->m_e4 = m_option ? m_option->m_checked : false;
+    ((CNavMapView*)m_map)->m_altCursors = m_option ? m_option->m_checked : false;
     m_map->Track(x, y, 0);
     m_map->Action(dt);
     MenuPage::Action(dt);

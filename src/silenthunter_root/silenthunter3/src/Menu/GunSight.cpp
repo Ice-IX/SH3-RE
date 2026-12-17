@@ -87,9 +87,9 @@ CGunSight::~CGunSight()
 }
 
 // Draws the reload bar (shadow, grey background, white fill) and two numbers under it: the gun's
-// m_17c count and the rounds left of the selected ammo type.  The fill is 1 - m_184/m_180 while
-// m_184 (a countdown, presumably the reload time left) runs, else m_17c/m_178 (meaning of the
-// counters inferred, not attested).  Hidden while the 0x5449a8 flag of Game.cpp is set.
+// m_nClipLeft count and the rounds left of the selected ammo type.  The fill is 1 - m_fReloadLeft /
+// m_fReloadTime while the reload runs, else m_nClipLeft / m_nClipSize.  Hidden while the 0x5449a8
+// flag of Game.cpp is set.
 // FUNCTION: SH3 0x004aef20
 void CGunSight::Draw(void* c, void* p)
 {

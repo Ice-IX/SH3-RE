@@ -1630,7 +1630,7 @@ def _peri_globals(realism=0):
 
 def _peri_reset(recog, compass, page_item=0, shown=1):
     """ResetAlpha: m_page +0 obj(3) (vtable obj(4): FindByID slot 21 -> obj(5) or 0), the lamps +0x48..+0x5c none,
-    m_compass +0x1e0 obj(1), m_1e8 / m_1ec none, m_recogShown +0x1f0, m_recog +0x1f8 obj(2); g_pGame obj(7) +0xd8
+    m_compass +0x1e0 obj(1), m_nightOverlayA / m_nightOverlayB none, m_recogShown +0x1f0, m_recog +0x1f8 obj(2); g_pGame obj(7) +0xd8
     none (no sun test); SelectTube and SetRecognition are stubs."""
     ov = {obj(0): P(obj(3)), obj(0) + 0x48: bytes(0x18), obj(0) + 0x1c4: P(3), obj(0) + 0x1e0: P(obj(1) if compass
           else 0), obj(0) + 0x1e8: P(0) + P(0) + bytes([shown]) + bytes(7) + P(obj(2) if recog else 0),
@@ -1643,7 +1643,7 @@ def _peri_reset(recog, compass, page_item=0, shown=1):
 
 def _peri_action(recog, item, active=0, state=1, realism=0):
     """Action(dt, active): every member call a stub; m_14 none, g_pGame obj(7) without a camera manager, no dials,
-    no followed torpedo; m_1f4 +0x1f4 obj(1), m_recog +0x1f8 obj(2) (m_state +0x8c), m_dialsLocked +0x1fc."""
+    no followed torpedo; m_recogOff +0x1f4 obj(1), m_recog +0x1f8 obj(2) (m_state +0x8c), m_dialsLocked +0x1fc."""
     ov = {obj(0): P(obj(3)), obj(0) + 0x14: P(0), obj(0) + 0x1c4: P(2), obj(0) + 0x1f4: P(obj(1) if item else 0) +
           P(obj(2) if recog else 0) + b'\x00', obj(1) + 0x8c: P(7), obj(2) + 0x8c: P(state), obj(3): P(obj(4)),
           obj(3) + 0xc: P(0x250000), obj(7) + 0xd8: P(0), obj(7) + 0xe4: P(0)}
@@ -1663,10 +1663,10 @@ acase('CPeriscopeView::ResetAlpha', 'sh3exe', 0x004b0eb0, '?ResetAlpha@CPeriscop
                                                                       obj(6) + 0x800 + 16 * 2: 4})
 acase('CPeriscopeView::Action', 'sh3exe', 0x004b2430, '?Action@CPeriscopeView@@QAEXM_N@Z', 'void', 'UI-33',
       lambda: [_peri_action(1, 1), _peri_action(1, 1, 0, 0), _peri_action(1, 1, 1), _peri_action(1, 1, 0, 1, 1)],
-      trig([('no recognition item: m_1f4 left, nothing read through it', _peri_action(0, 1),
+      trig([('no recognition item: m_recogOff left, nothing read through it', _peri_action(0, 1),
              lambda r, o: returned(r) and wint(r, obj(1) + 0x8c) is None),
-            ('no m_1f4 item: nothing stored through it', _peri_action(1, 0), lambda r, o: returned(r))]),
-      'trigger: no recognition item or no m_1f4 item skips the state copy', pops={obj(4) + 0x800 + 16 * 28: 12})
+            ('no m_recogOff item: nothing stored through it', _peri_action(1, 0), lambda r, o: returned(r))]),
+      'trigger: no recognition item or no m_recogOff item skips the state copy', pops={obj(4) + 0x800 + 16 * 28: 12})
 
 
 # --------------------------------------------------------------------------- sh3.exe: CMapWaypoint::Load (UI-22)

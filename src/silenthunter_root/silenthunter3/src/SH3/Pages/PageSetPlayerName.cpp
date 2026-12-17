@@ -45,7 +45,7 @@ void CPageSetPlayerName::SaveScrollOrigin()
 
 
     MenuItem::SetFocus(m_name, true);
-    m_name->m_110 = false;
+    m_name->m_unused_110 = false;
     m_name->m_maxLen = 0x11;
     m_back = FindByID(0x6500001c, 0, 0);
     m_highlight = FindByID(0x6500001d, 0, 0);

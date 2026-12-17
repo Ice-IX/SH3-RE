@@ -14,7 +14,8 @@ struct Quat;
 struct CPeriscopeView {
     MenuItem* m_page;                   // +0x00  the CPeriscopePage
     float m_cx, m_hw, m_cy, m_hh;       // +0x04  viewport centre / half size
-    int* m_14;                          // +0x14  &MenuStatBmpArray::m_current
+    int* m_lockState;                   // +0x14  &MenuStatBmpArray::m_current of button 0x80006 (its press posts command
+                                        //        0x71 / 0x72 by it; Action sets it to g_pAimedContact != 0)
     int* m_tubeState[6];                // +0x18
     MenuItem* m_lampA[6];               // +0x30
     MenuItem* m_lampB[6];               // +0x48
@@ -37,13 +38,13 @@ struct CPeriscopeView {
     MenuItem* m_tubes[6];               // +0x1c8
     MenuItem* m_compass;                // +0x1e0
     bool m_bDayColor;                       // +0x1e4 the compass has its day colour (IsSunUp)
-    MenuItem* m_1e8;                    // +0x1e8
-    MenuItem* m_1ec;                    // +0x1ec
+    MenuItem* m_nightOverlayA;          // +0x1e8 item id + 0x120000: Draw shows it at night (blended)
+    MenuItem* m_nightOverlayB;          // +0x1ec item id + 0x130000: Draw shows it at night
     bool m_recogShown;                  // +0x1f0
-    MenuItem* m_1f4;                    // +0x1f4
+    MenuItem* m_recogOff;               // +0x1f4 item id + 7: Action enables it while the recognition manual is not shown
     MenuItem* m_recog;                  // +0x1f8
     bool m_dialsLocked;                 // +0x1fc
-    MenuItem* m_200;                    // +0x200
+    MenuItem* m_recogModeText;          // +0x200 item id + 0x400ff: text 0x7fc / 0x7fd by g_bRealismRecognition (ResetAlpha)
 
     CPeriscopeView(CPeriscopePage* page);                       // 0x4b0050
     void SaveScrollOrigin();                                    // 0x4b01a0

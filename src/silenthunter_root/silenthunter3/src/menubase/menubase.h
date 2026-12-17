@@ -139,7 +139,7 @@ public:
     float m_tint[4];        // +0x58
     float m_alpha;          // +0x68
     float m_fadeSpeed;      // +0x6c
-    int m_70, m_74;         // +0x70
+    int m_unused_70, m_unused_74;   // +0x70 cleared by the constructor, copied by CopyFrom; nothing reads them
     float m_x, m_y, m_z;    // +0x78
     float m_w, m_h;         // +0x84
     int m_state;            // +0x8c  1 = enabled

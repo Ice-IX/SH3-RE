@@ -2090,8 +2090,8 @@ void CPageUboat::ResetAlpha()
     char* fmt = g_MenuStrings.GetString(0x50);
     // the boat type: the player class name past its "SSType" prefix (m_subClassName + 6, e.g. "VIIB")
     STAB_DO(char* a_ = UCareer()->m_subUnitName; char* c_ = UCareer()->m_subClassName + 6; StabFmtCut(m_szBoatTitle, sizeof(m_szBoatTitle), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_szBoatTitle, fmt, UCareer()->m_subUnitName, s, UCareer()->m_subClassName + 6))   // UI-12
-    m_list2->m_158 = true;
-    m_list->m_158 = true;
+    m_list2->m_rightClickMsg = true;
+    m_list->m_rightClickMsg = true;
     ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     Show(true, 0, true);
 }
@@ -2914,28 +2914,28 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
         switch (m_curTab) {
         case 0:
             if (id - 0x700000a == 0) {
-                m_list->m_158 = true;
+                m_list->m_rightClickMsg = true;
                 SwitchCampaign(p);
             }
             break;
         case 1:
             if (id - 0x700000a == 0) {
-                m_list->m_158 = true;
+                m_list->m_rightClickMsg = true;
                 if (m_list->m_numItems != 0)
                     BuyBoat();
             }
             break;
         case 2:
             if (id - 0x700000c == 0 && m_list->m_numItems != 0) {
-                m_list->m_158 = false;
-                m_list2->m_158 = true;
+                m_list->m_rightClickMsg = false;
+                m_list2->m_rightClickMsg = true;
                 InstallGun();
-                m_list->m_158 = true;
+                m_list->m_rightClickMsg = true;
             }
             break;
         case 3:
             if (id - 0x700000a == 0 && m_list->m_numItems != 0) {
-                m_list->m_158 = true;
+                m_list->m_rightClickMsg = true;
                 LoadTorpedo();
             }
             break;

@@ -75,7 +75,7 @@ CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
     int i;
     for (i = 0; i < 7; i++)
         m_texts[i][0] = 0;
-    m_14 = 0;
+    m_lockState = 0;
     for (i = 0; i < 6; i++)
         m_tubeState[i] = 0;
     for (i = 0; i < 6; i++) {
@@ -100,13 +100,13 @@ CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
     m_hw = 0;
     m_compass = 0;
     m_bDayColor = true;
-    m_1ec = 0;
-    m_1e8 = 0;
-    m_1f4 = 0;
+    m_nightOverlayB = 0;
+    m_nightOverlayA = 0;
+    m_recogOff = 0;
     m_recog = 0;
     m_recogShown = false;
     m_dialsLocked = false;
-    m_200 = 0;
+    m_recogModeText = 0;
     m_tickScale = 1.0f;
 }
 
@@ -158,7 +158,7 @@ void CPeriscopeView::SaveScrollOrigin()
     m_tubes[4] = m_page->FindByID(id + 0xa0001, 0, false);
     m_tubes[5] = m_page->FindByID(id + 0xa0002, 0, false);
     if ((it = m_page->FindByID(id + 0x80006, 0, false)) != 0)
-        m_14 = &((MenuStatBmpArray*)it)->m_current;
+        m_lockState = &((MenuStatBmpArray*)it)->m_current;
     for (i = 0; i < 6; i++) {
         m_lampA[i] = m_page->FindByID(id + 0x10001 + i, 0, true);
         m_lampB[i] = m_page->FindByID(id + 0x10011 + i, 0, true);
@@ -179,9 +179,9 @@ void CPeriscopeView::SaveScrollOrigin()
     m_stadiButton = m_page->FindByID(id + 0xb0004, 0, false);
     m_watchButton = m_page->FindByID(id + 0xd0004, 0, false);
     m_compass = m_page->FindByID(id + 4, 0, false);
-    m_1e8 = m_page->FindByID(id + 0x120000, m_page, true);
-    m_1ec = m_page->FindByID(id + 0x130000, m_page, true);
-    m_1f4 = m_page->FindByID(id + 7, 0, false);
+    m_nightOverlayA = m_page->FindByID(id + 0x120000, m_page, true);
+    m_nightOverlayB = m_page->FindByID(id + 0x130000, m_page, true);
+    m_recogOff = m_page->FindByID(id + 7, 0, false);
     m_recog = g_pGame ? (MenuItem*)((sRuntimeInstance*)g_pGame->m_children)->FindByID(0x25000000, 0, false) : 0;
 }
 
@@ -421,18 +421,18 @@ void CPeriscopeView::ResetAlpha()
     for (int i = 0; i < 6; i++)
         if (m_lampB[i])
             ((MenuControl*)m_lampB[i])->m_focusable = 0;
-    m_200 = m_page->FindByID(m_page->ID[0] + 0x400ff, 0, true);
-    if (m_200) {
-        m_200->m_state = 0;
-        m_200->SetTextID(g_bRealismRecognition ? 0x7fc : 0x7fd);
+    m_recogModeText = m_page->FindByID(m_page->ID[0] + 0x400ff, 0, true);
+    if (m_recogModeText) {
+        m_recogModeText->m_state = 0;
+        m_recogModeText->SetTextID(g_bRealismRecognition ? 0x7fc : 0x7fd);
     }
     SetRecognition(g_bRealismRecognition);
     STAB_DO(if (m_compass) m_compass->m_alpha = 0) STAB_ORIG(m_compass->m_alpha = 0)   // UI-33: as DrawCompass tests it
     m_bDayColor = !IsSunUp();
-    if (m_1e8)
-        m_1e8->m_state = 0;
-    if (m_1ec)
-        m_1ec->m_state = 0;
+    if (m_nightOverlayA)
+        m_nightOverlayA->m_state = 0;
+    if (m_nightOverlayB)
+        m_nightOverlayB->m_state = 0;
     STAB_DO(if (m_recog) m_recog->m_state = m_recogShown != 0) STAB_ORIG(m_recog->m_state = m_recogShown != 0)   // UI-33
     m_dialsLocked = false;
 }
@@ -795,17 +795,17 @@ void CPeriscopeView::Draw(void* cam, float zoom, bool active)
     if (active)
         DrawTargetMarker(cam);
     if (!m_bDayColor) {
-        if (m_1e8) {
+        if (m_nightOverlayA) {
             sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
-            m_1e8->m_state = 1;
-            m_1e8->Draw(cam);
-            m_1e8->m_state = 0;
+            m_nightOverlayA->m_state = 1;
+            m_nightOverlayA->Draw(cam);
+            m_nightOverlayA->m_state = 0;
             sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
         }
-        if (m_1ec) {
-            m_1ec->m_state = 1;
-            m_1ec->Draw(cam);
-            m_1ec->m_state = 0;
+        if (m_nightOverlayB) {
+            m_nightOverlayB->m_state = 1;
+            m_nightOverlayB->Draw(cam);
+            m_nightOverlayB->m_state = 0;
         }
     }
     DrawCompass(cam, zoom, (Quat*)(IsSunUp() ? &s_colorDay : &s_colorNight));
@@ -922,8 +922,8 @@ void CPeriscopeView::Action(float dt, bool active)
         g_pHighlighted = 0;
     else if (g_pSubWeapon && g_pSourceContact != g_pHighlighted)
         Selection_Set(g_pHighlighted, 1, 0);
-    if (m_14)
-        *m_14 = g_pAimedContact != 0;
+    if (m_lockState)
+        *m_lockState = g_pAimedContact != 0;
     if (g_pGame->m_cameraManager) {
         if (!active)
             g_pGame->m_cameraManager->Query(0xce48e026, 0, 0);
@@ -938,7 +938,7 @@ void CPeriscopeView::Action(float dt, bool active)
     }
     if (!g_bRealismRecognition && m_editing)
         m_editing = 0;
-    STAB_DO(if (m_1f4 && m_recog) m_1f4->m_state = m_recog->m_state != 1) STAB_ORIG(m_1f4->m_state = m_recog->m_state != 1)   // UI-33
+    STAB_DO(if (m_recogOff && m_recog) m_recogOff->m_state = m_recog->m_state != 1) STAB_ORIG(m_recogOff->m_state = m_recog->m_state != 1)   // UI-33
     bool locked = g_pGuiDials && g_pGuiDials->m_stopwatchOn || CGameInfoTorpedo::s_current;
     if (m_dialsLocked != locked)
         ((MenuGroup*)m_page)->PostEvent(1000, 7, locked ? 1 : 0);

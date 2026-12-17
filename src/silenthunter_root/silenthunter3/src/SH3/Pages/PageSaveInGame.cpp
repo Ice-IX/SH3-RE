@@ -37,7 +37,7 @@ void CPageSaveInGame::SaveScrollOrigin()
     m_edit->SetText("");
     m_edit->m_charset = (int)g_SaveNameChars;
     MenuItem::SetFocus(m_edit, true);
-    m_edit->m_110 = false;
+    m_edit->m_unused_110 = false;
     m_edit->m_maxLen = 10;
     m_list = (MenuListBox*)FindByID(0x1a02000a, NULL, false);
     m_128 = FindByID(0x1a02000c, NULL, false);

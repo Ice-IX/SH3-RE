@@ -809,7 +809,7 @@ MenuPage::MenuPage(MenuItem* parent, const char* name, unsigned int id)
     : MenuGroup(parent, name ? name : g_MenuTypeNames[3], id)
 {
     m_flags = 1;
-    m_104 = true;
+    m_warnings = true;
     m_state = 0;
     m_prevPage = 0;
     m_escPage = 0;
@@ -1000,7 +1000,7 @@ MenuPage::MenuPage(MenuPage& src, MenuItem* parent)
     m_closeOnFadeOut = false;
     m_data = 0;
     m_flags = src.m_flags;
-    m_104 = src.m_104;
+    m_warnings = src.m_warnings;
 }
 
 // FUNCTION: SH3 0x004ceb00
@@ -1730,11 +1730,11 @@ MenuCheckBox::MenuCheckBox(MenuItem* parent, const char* name, unsigned int id, 
     m_frameA[i] = 0; m_frameB[i] = 0;   // state 3 (i == 3 here)
     m_checked = checked;
     m_focusable = focusable;
-    m_104 = 0;
-    m_108 = 0;
+    m_textPosFlags = 0;
+    m_checkBoxWidth = 0;
     m_frame = drawMode;
     m_checkGroup = p7;
-    m_134 = p8;
+    m_rightClickMsg = p8;
 }
 
 // FUNCTION: SH3 0x004d5330
@@ -1757,11 +1757,11 @@ MenuCheckBox::MenuCheckBox(MenuCheckBox& src, MenuItem* parent)
     m_sounds[3] = src.m_sounds[3];
     m_checked = src.m_checked;
     m_focusable = src.m_focusable;
-    m_104 = src.m_104;
-    m_108 = src.m_108;
+    m_textPosFlags = src.m_textPosFlags;
+    m_checkBoxWidth = src.m_checkBoxWidth;
     m_frame = src.m_frame;
     m_checkGroup = src.m_checkGroup;
-    m_134 = src.m_134;
+    m_rightClickMsg = src.m_rightClickMsg;
 }
 
 // FUNCTION: SH3 0x004d5480
@@ -1770,7 +1770,7 @@ MenuRadio::MenuRadio(MenuItem* parent, const char* name, unsigned int id, int fo
     : MenuCheckBox(parent, name ? name : g_MenuTypeNames[12], id, focusable, checked, drawMode, 0, false)
 {
     m_group = group;
-    m_13c = p8;
+    m_resetOnUnfocus = p8;
 }
 
 // FUNCTION: SH3 0x004d54f0
@@ -1830,8 +1830,8 @@ MenuSlider::MenuSlider(MenuSlider& src, MenuItem* parent)
 void MenuCheckBox::SetTextIDEx2(int id, CFont* font, int format, int a, int b)
 {
     MenuText::SetTextIDEx(id, font, format);
-    m_104 = a;
-    m_108 = b;
+    m_textPosFlags = a;
+    m_checkBoxWidth = b;
 }
 
 // FUNCTION: SH3 0x004d0450
@@ -1846,8 +1846,8 @@ void MenuCheckBox::SetStateBitmap(int state, bool checked, char* file, unsigned 
 void MenuCheckBox::SetCheck(bool checked, int a, int b)
 {
     m_checked = checked;
-    m_104 = a;
-    m_108 = b;
+    m_textPosFlags = a;
+    m_checkBoxWidth = b;
 }
 
 // FUNCTION: SH3 0x004d04d0
@@ -1867,35 +1867,35 @@ void MenuCheckBox::Draw(void* cam)
     if (m_uv) { bw = (float)m_mats[bmp]->textures[0]->width * m_uv[bmp][2]; bh = (float)m_mats[bmp]->textures[0]->height * m_uv[bmp][3]; }
     else { bw = (float)m_mats[bmp]->textures[0]->width; bh = (float)m_mats[bmp]->textures[0]->height; }
     float a = m_tint[3] * m_alpha;
-    if (!m_108) {
+    if (!m_checkBoxWidth) {
         DrawMenuBitmap((sCamera*)cam, mat, m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1], m_tint[2], a,
                        0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
             m_font->Render((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
                                    m_w, m_h, m_text, (unsigned short)m_format, m_sounds[m_focusable],
                                    1.0f, 1.0f, 0, 0, 0, 0);
-    } else if (!m_104) {
+    } else if (!m_textPosFlags) {
         if (bh >= m_h)
-            DrawMenuBitmap((sCamera*)cam, mat, m_frame, x + m_w - (float)m_108, y,
-                           (float)m_108, m_h, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
+            DrawMenuBitmap((sCamera*)cam, mat, m_frame, x + m_w - (float)m_checkBoxWidth, y,
+                           (float)m_checkBoxWidth, m_h, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         else
-            DrawMenuBitmap((sCamera*)cam, mat, m_frame, x + m_w - (float)m_108, y - (m_h - bh) * 0.5f,
-                           (float)m_108, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
+            DrawMenuBitmap((sCamera*)cam, mat, m_frame, x + m_w - (float)m_checkBoxWidth, y - (m_h - bh) * 0.5f,
+                           (float)m_checkBoxWidth, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
             m_font->Render((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
-                                   m_w - (float)m_108 - 7.0f, m_h, m_text, (unsigned short)m_format,
+                                   m_w - (float)m_checkBoxWidth - 7.0f, m_h, m_text, (unsigned short)m_format,
                                    m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
     } else {
         if (bh >= m_h)
             DrawMenuBitmap((sCamera*)cam, mat, m_frame, x, y,
-                           (float)m_108, m_h, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
+                           (float)m_checkBoxWidth, m_h, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         else
             DrawMenuBitmap((sCamera*)cam, mat, m_frame, x, y - (m_h - bh) * 0.5f,
-                           (float)m_108, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
+                           (float)m_checkBoxWidth, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
             m_font->Render((sCamera*)cam,
-                                   m_frameB[m_focusable] + (float)m_108 + x + 7.0f,
-                                   y - m_frameA[m_focusable], m_w - (float)m_108 - 7.0f, m_h, m_text,
+                                   m_frameB[m_focusable] + (float)m_checkBoxWidth + x + 7.0f,
+                                   y - m_frameA[m_focusable], m_w - (float)m_checkBoxWidth - 7.0f, m_h, m_text,
                                    (unsigned short)m_format, m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
 
     }
@@ -1907,7 +1907,7 @@ void MenuCheckBox::Action(float dt)
 {
     if (m_state == 2)
         m_focusable = 0;
-    if (m_108 && m_state == 1 && g_MenuFocus_p3 != this && (m_focusable == 2 || m_focusable == 3))
+    if (m_checkBoxWidth && m_state == 1 && g_MenuFocus_p3 != this && (m_focusable == 2 || m_focusable == 3))
         m_focusable = 1;
     if (g_MenuFocus_p3 == this)
         m_focusable = 2;
@@ -1915,13 +1915,13 @@ void MenuCheckBox::Action(float dt)
         if (g_MenuInput.m_released[VK_RETURN]) {
             m_checked = !m_checked;
             g_MenuInput.ClearReleased(VK_RETURN);
-            if (!m_108)
+            if (!m_checkBoxWidth)
                 m_focusable = m_checked ? 3 : 1;
             m_parent->Message(0xaaaa0005, ID[0], m_checked);
         }
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && g_MenuInput.HasEvent(3)) {
             m_checked = !m_checked;
-            if (!m_108 && m_checked) {
+            if (!m_checkBoxWidth && m_checked) {
                 // check boxes of the same group (m_checkGroup) behave like radio buttons
                 for (MenuCheckBox* c = (MenuCheckBox*)((sRuntimeInstance*)m_parent->m_children)->FindByID(0, MCID_CHECK_BOX, 0);
                      c; c = (MenuCheckBox*)((sRuntimeInstance*)c->next)->FindByID(0, MCID_CHECK_BOX, 0)) {
@@ -1932,11 +1932,11 @@ void MenuCheckBox::Action(float dt)
                 }
             }
             m_parent->Message(0xaaaa0005, ID[0], m_checked);
-            if (!m_108)
+            if (!m_checkBoxWidth)
                 m_focusable = m_checked ? 3 : 1;
             g_MenuInputCaptured_g3 = true;
         }
-        if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && m_134 && sInput::Input->keys[6] != 0)
+        if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && m_rightClickMsg && sInput::Input->keys[6] != 0)
             m_parent->Message(0xaaaa0023, ID[0], m_checked);
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && g_MenuInput.HasEvent(4)) {
             m_parent->Message(0xaaaa0021, ID[0], 0);
@@ -1951,7 +1951,7 @@ void MenuRadio::Action(float dt)
 {
     if (m_state == 2)
         m_focusable = 0;
-    if (m_13c && m_state == 1 && g_MenuFocus_p3 != this && m_focusable == 2)
+    if (m_resetOnUnfocus && m_state == 1 && g_MenuFocus_p3 != this && m_focusable == 2)
         m_focusable = 1;
     if (g_MenuFocus_p3 == this && m_focusable != 3)
         m_focusable = 2;
@@ -2151,7 +2151,7 @@ MenuEditBox::MenuEditBox(MenuItem* parent, const char* name, unsigned int id, in
     m_text = (char*)EngAlloc(maxLen + 1, __FILE__, __LINE__);
     *m_text = 0;
     m_cursor = 0;
-    m_charset = p6; m_110 = p7; m_password = false;
+    m_charset = p6; m_unused_110 = p7; m_password = false;
     m_frame = 3;
 }
 
@@ -2169,7 +2169,7 @@ MenuEditBox::MenuEditBox(MenuEditBox& src, MenuItem* parent)
     *m_text = 0;
     m_cursor = 0;
     m_charset = src.m_charset;
-    m_110 = src.m_110;
+    m_unused_110 = src.m_unused_110;
     m_password = false;
     m_frame = src.m_frame;
 }
@@ -2461,11 +2461,11 @@ MenuListBox::MenuListBox(MenuItem* parent, const char* name, unsigned int id, in
     m_scrambleState = 0;
     m_prevPressed = false;
     m_nextPressed = false;
-    m_130 = 0;
-    m_12c = 0;
+    m_unused_130 = 0;
+    m_unused_12c = 0;
     m_holdTime = 0;
     m_focusable = focusable;
-    m_158 = p9;
+    m_rightClickMsg = p9;
     m_border = 5;
     m_spacing = 3;
     m_frame = 4;
@@ -2511,10 +2511,10 @@ MenuListBox::MenuListBox(MenuListBox& src, MenuItem* parent)
     m_scrambleState = src.m_scrambleState;
     m_prevPressed = false;
     m_nextPressed = false;
-    m_130 = src.m_130;
-    m_12c = src.m_12c;
+    m_unused_130 = src.m_unused_130;
+    m_unused_12c = src.m_unused_12c;
     m_holdTime = 0;
-    m_158 = src.m_158;
+    m_rightClickMsg = src.m_rightClickMsg;
 }
 
 // FUNCTION: SH3 0x004d2240
@@ -2965,7 +2965,7 @@ void MenuListBox::Action(float dt)
                         && (float)g_MenuInput.m_mouseY >= rowY - itemH) {
                         m_clickX = g_MenuInput.m_mouseX;
                         m_clickY = g_MenuInput.m_mouseY;
-                        if (m_158 && sInput::Input->keys[6] != 0)
+                        if (m_rightClickMsg && sInput::Input->keys[6] != 0)
                             m_parent->Message(0xaaaa0023, ID[0], m_sel);
                         hit = 3;
                         break;
@@ -3044,8 +3044,8 @@ MenuHorizListBox::MenuHorizListBox(MenuItem* parent, const char* name, unsigned 
                                    int maxItems, int type, int itemLen)
     : MenuListBox(parent, name ? name : g_MenuTypeNames[17], id, focusable, maxItems, 1, type, itemLen, false)
 {
-    m_15c = 1;
-    m_164 = 0;
+    m_arrowMode = 1;
+    m_arrowWidth = 0;
     m_wrap = false;
 }
 
@@ -3060,8 +3060,8 @@ inline bool MenuHorizListBox::IsKindOf(unsigned int id)
 MenuHorizListBox::MenuHorizListBox(MenuHorizListBox& src, MenuItem* parent)
     : MenuListBox(src, parent)
 {
-    m_15c = src.m_15c;
-    m_164 = src.m_164;
+    m_arrowMode = src.m_arrowMode;
+    m_arrowWidth = src.m_arrowWidth;
     m_wrap = src.m_wrap;
 }
 
@@ -3230,7 +3230,7 @@ CMenuRuntimeClass* CMenuRuntimeClass::Find(unsigned int id)
 // ---------------------------------------------------------------- list box drawing/input
 
 // Left/right keys and the two arrow buttons step the selection (wrapping when m_wrap is
-// set); m_148/m_144 run the open animation.
+// set); m_animLen / m_animTime run the open animation.
 // FUNCTION: SH3 0x004d3a30
 void MenuHorizListBox::Action(float dt)
 {
@@ -3292,7 +3292,7 @@ void MenuHorizListBox::Action(float dt)
             float arrowW, arrowH;
             sTexture* tex;
             if (m_mats2[0] && (tex = m_mats2[0]->textures[0]) != 0) {
-                arrowW = (float)(m_164 ? m_164 : tex->width);
+                arrowW = (float)(m_arrowWidth ? m_arrowWidth : tex->width);
                 arrowH = (float)tex->height;
             } else {
                 arrowW = 0;
@@ -3300,7 +3300,7 @@ void MenuHorizListBox::Action(float dt)
             }
             float x, y;
             GetAbsPos(&x, &y);
-            if (m_15c && (arrowW != 0 || arrowH != 0)) {
+            if (m_arrowMode && (arrowW != 0 || arrowH != 0)) {
                 float top = y - (m_h - arrowH) * 0.5f;
                 float bottom = y - (m_h - arrowH) * 0.5f - arrowH;
                 float mx = (float)g_MenuInput.m_mouseX;
@@ -3355,7 +3355,7 @@ void MenuHorizListBox::Action(float dt)
     MenuControl::Action(dt);
 }
 
-// Only the selected item, between left/right arrows (m_15c: 1 always, 2 when focused).
+// Only the selected item, between left/right arrows (m_arrowMode: 1 always, 2 when focused).
 // FUNCTION: SH3 0x004d3eb0
 void MenuHorizListBox::Draw(void* camera)
 {
@@ -3363,7 +3363,7 @@ void MenuHorizListBox::Draw(void* camera)
     float arrowW, arrowH;
     sTexture* tex;
     if (m_mats2[0] && (tex = m_mats2[0]->textures[0]) != 0) {
-        arrowW = (float)(m_164 ? m_164 : tex->width);
+        arrowW = (float)(m_arrowWidth ? m_arrowWidth : tex->width);
         arrowH = (float)tex->height;
     } else {
         arrowW = 0;
@@ -3391,7 +3391,7 @@ void MenuHorizListBox::Draw(void* camera)
                 FontOf(this)->Render(cam, x + arrowW + 5.0f, y, w, m_h, m_items[m_sel],
                                        (unsigned short)m_format, m_sounds[m_focusable], 1.0f, 1.0f,
                                        0, 0, 0, 0);
-            if ((m_15c == 1 || (m_15c == 2 && g_MenuFocus_p3 == this)) && m_animLen == 0
+            if ((m_arrowMode == 1 || (m_arrowMode == 2 && g_MenuFocus_p3 == this)) && m_animLen == 0
                 && (arrowW != 0 || arrowH != 0)) {
                 if (m_nextPressed) cam->BeginDrawPrimitive(m_mats2[3], 4, false); else cam->BeginDrawPrimitive(m_mats2[2], 4, false);
                 float aw = (float)m_mats2[0]->textures[0]->width;

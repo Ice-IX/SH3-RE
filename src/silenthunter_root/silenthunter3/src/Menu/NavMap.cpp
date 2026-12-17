@@ -661,22 +661,22 @@ void CNavMapView::Action(float dt)   // cursor shape per tool, then the mouse / 
             g_MenuInput.SetCursor(GameInput()->m_dragging ? 8 : 0);
             break;
         case 0:
-            g_MenuInput.SetCursor(m_e4 ? 10 : 1);
+            g_MenuInput.SetCursor(m_altCursors ? 10 : 1);
             break;
         case 1:
-            g_MenuInput.SetCursor(m_e4 ? 11 : 2);
+            g_MenuInput.SetCursor(m_altCursors ? 11 : 2);
             break;
         case 2:
-            g_MenuInput.SetCursor(m_e4 ? 13 : 4);
+            g_MenuInput.SetCursor(m_altCursors ? 13 : 4);
             break;
         case 3:
-            g_MenuInput.SetCursor(m_e4 ? 15 : 9);
+            g_MenuInput.SetCursor(m_altCursors ? 15 : 9);
             break;
         case 4:
-            g_MenuInput.SetCursor(m_e4 ? 12 : 3);
+            g_MenuInput.SetCursor(m_altCursors ? 12 : 3);
             break;
         case 5:
-            g_MenuInput.SetCursor(m_e4 ? 14 : 5);
+            g_MenuInput.SetCursor(m_altCursors ? 14 : 5);
             break;
         case 6:
             g_MenuInput.SetCursor(6);
@@ -1809,7 +1809,7 @@ CNavMapView::CNavMapView(int id, CIniFile* ini, int width)
     ShowCursor(false);
     m_plotCourse = false;
     m_tools = new CMapTools((int)&g_pOwnContact);
-    m_e4 = false;
+    m_altCursors = false;
 }
 
 // FUNCTION: SH3 0x004a8980

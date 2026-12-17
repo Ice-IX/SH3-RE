@@ -1594,8 +1594,8 @@ bool CGame::LoadMenus()
                         node = cls->Create(parent, name);
                     else if (type == 0x403) {
                         MenuPage* page = new MenuPage(parent, name, id);
-                        page->m_104 = ini->GetPrivateProfileYesNo(section, "Warnings", true);
-                        if (page->m_104) {
+                        page->m_warnings = ini->GetPrivateProfileYesNo(section, "Warnings", true);
+                        if (page->m_warnings) {
                             char msg[512];
                             sprintf(msg, "There is a new (not implemented) page: <%s> !", name);
                             MessageBoxA(NULL, msg, "Warning", MB_ICONEXCLAMATION);
@@ -1732,11 +1732,11 @@ bool CGame::LoadMenus()
                     if (item->IsKindOf(0x409)) {
                         MenuCheckBox* check = (MenuCheckBox*)item;
                         ini->GetPrivateProfileString(section, "TextPosFlags", "0x00000000", buf, 0x100);
-                        sscanf(buf, "0x%X", &check->m_104);
+                        sscanf(buf, "0x%X", &check->m_textPosFlags);
                         sprintf(key, "TextOffsetY");
                         char* offsets = ini->GetPrivateProfileStringPtr(section, key, "0,0,0,0");
                         sscanf(offsets, "%d,%d,%d,%d", &check->m_frameA[0], &check->m_frameA[1], &check->m_frameA[2], &check->m_frameA[3]);
-                        check->m_108 = ini->GetPrivateProfileInt(section, "CheckBoxWidth", 0);
+                        check->m_checkBoxWidth = ini->GetPrivateProfileInt(section, "CheckBoxWidth", 0);
                     }
                     if (item->IsKindOf(0x40f)) {
                         CMenuProgressBar* bar = (CMenuProgressBar*)item;
