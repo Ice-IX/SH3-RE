@@ -30,8 +30,8 @@ RayTracedHalo::RayTracedHalo(sRuntimeInstance **list, unsigned int id) : sRender
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;
     m_bInit = false;
     m_bHalo = false;
-    m_n48 = 0;
-    m_b4C = false; STAB_DO(m_pLight = 0; m_n50 = 0)   // GC-03: BeforeRender tests m_pLight before the first Action
+    m_unused_48 = 0;
+    m_unused_4C = false; STAB_DO(m_pLight = 0; m_unused_50 = 0)   // GC-03: BeforeRender tests m_pLight before the first Action
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000d3a0

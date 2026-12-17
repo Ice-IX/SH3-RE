@@ -11,7 +11,7 @@ public:
     float m_fMoveSpeed, m_fMoveInertia, m_fMoveRun;             // +0x40 "MoveSpeed" 3, "MoveInertia" 0.05, "MoveRun" 7
     float m_fRotSpeed, m_fRotInertia, m_fRotRun;                // +0x4C "RotationSpeed" 120, "RotationInertia" 0.2, "RotationRun" 2
     float m_fInclAngle, m_fInclInertia, m_fMaxAngle;            // +0x58 "InclAngle", "InclInertia", "MaxAngle" 90
-    bool  m_b64, m_bInit;                                       // +0x64, +0x65
+    bool  m_unused_64, m_bInit;                                 // +0x64, +0x65  m_unused_64: set false by both ctors; nothing reads it (all modules checked)
     float m_fMaxHeight;                                         // +0x68 "MaxHeight" 10000
     float m_vVel[3], m_vRotVel[3], m_vPos[3], m_vAngles[3];     // +0x6C, +0x78, +0x84, +0x90
     sObject *m_pRef;                                            // +0x9C  message 0xCE48E007

@@ -11,7 +11,7 @@ class ShiftTexture : public sRenderController
 public:
     int   m_nTexUnit;               // +0x40  "TexUnit" (the copy constructor resets it)
     float m_fUSpeed, m_fVSpeed;     // +0x44  "USpeed", "VSpeed"
-    float m_f4C;                    // +0x4C
+    float m_unused_4C;              // +0x4C  the third of the speed triple the ctors zero / copy with USpeed, VSpeed; no property loads it and nothing reads it
     float m_fU, m_fV, m_fW;         // +0x50  texture translation
     float m_fTU, m_fTV;             // +0x5C  time
 

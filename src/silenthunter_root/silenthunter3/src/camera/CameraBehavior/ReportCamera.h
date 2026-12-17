@@ -14,14 +14,14 @@ class CReportCamera : public sRenderController
 {
 public:
     bool         m_bStarted;        // +0x40
-    int          _unk_0x44;         // +0x44
+    int          m_unused_44;       // +0x44  zeroed by the ctors; nothing reads it (all modules checked)
     bool         m_bDraw;           // +0x48
     int          m_nEscapeKey;      // +0x4C  "EscapeKey"
     float        m_fEscapeTime;     // +0x50  "EscapeTime"
     float        m_fDecelTime;      // +0x54  "DecelTime"
     float        m_fDecelCoef;      // +0x58  "DecelCoef"
     char        *m_szEscapeEvent;   // +0x5C  "EscapeEventName"
-    int          _unk_0x60;         // +0x60
+    int          m_unused_60;       // +0x60  zeroed by the ctors; nothing reads it
     sMaterial   *m_pMat;            // +0x64
     bool         m_bEscape;         // +0x68
     Transform3D  m_Tr;              // +0x6C  the camera's world transform at the escape
@@ -30,7 +30,7 @@ public:
     sRefTarget  *m_pFlags;          // +0xA8  CReportFlags at +0x28
 
     CReportCamera(sRuntimeInstance **list, sObject *owner);
-    CReportCamera(CReportCamera &other) : sRenderController(other) { STAB_DO(m_bStarted = false; _unk_0x44 = 0; m_bDraw = other.m_bDraw; m_nEscapeKey = other.m_nEscapeKey; m_fEscapeTime = other.m_fEscapeTime; m_fDecelTime = other.m_fDecelTime; m_fDecelCoef = other.m_fDecelCoef; _unk_0x60 = 0; m_bEscape = false; m_fTime = 0; m_pOwner = other.m_pOwner; m_pFlags = other.m_pFlags; m_pMat = new(__FILE__, __LINE__) sMaterial(0xFE, 0, 0, 0, 0, 0, 0, 0); m_szEscapeEvent = 0; if (other.m_szEscapeEvent) m_szEscapeEvent = strcpy((char *)EngAlloc(strlen(other.m_szEscapeEvent) + 1, __FILE__, __LINE__), other.m_szEscapeEvent)) }    // GD-05: the clone had garbage members (ReportCamera.cpp includes Stability.h first)
+    CReportCamera(CReportCamera &other) : sRenderController(other) { STAB_DO(m_bStarted = false; m_unused_44 = 0; m_bDraw = other.m_bDraw; m_nEscapeKey = other.m_nEscapeKey; m_fEscapeTime = other.m_fEscapeTime; m_fDecelTime = other.m_fDecelTime; m_fDecelCoef = other.m_fDecelCoef; m_unused_60 = 0; m_bEscape = false; m_fTime = 0; m_pOwner = other.m_pOwner; m_pFlags = other.m_pFlags; m_pMat = new(__FILE__, __LINE__) sMaterial(0xFE, 0, 0, 0, 0, 0, 0, 0); m_szEscapeEvent = 0; if (other.m_szEscapeEvent) m_szEscapeEvent = strcpy((char *)EngAlloc(strlen(other.m_szEscapeEvent) + 1, __FILE__, __LINE__), other.m_szEscapeEvent)) }    // GD-05: the clone had garbage members (ReportCamera.cpp includes Stability.h first)
     virtual inline ~CReportCamera()
     {
         delete m_pMat;

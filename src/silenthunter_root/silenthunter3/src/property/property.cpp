@@ -421,11 +421,11 @@ unsigned int CAllocStrProp::StoreValue(sRuntimeInstance *inst, void *base, char 
 }
 // Late binding record of Kernel.dll (only the members used here).
 struct sBind : public sRuntimeInstance {
-    int _unk_0x18;               // +0x18
+    int owner;                   // +0x18 (Kernel's sBind: the instance that asked; not used here)
     sRuntimeInstance **target;   // +0x1C slot that receives the bound instance
-    int _unk_0x20;               // +0x20
+    int list;                    // +0x20 (Kernel's sBind: the list to search; not used here)
     void *userData;              // +0x24 last argument of Bind
-    int _unk_0x28;               // +0x28
+    int callback;                // +0x28 (Kernel's sBind: the callback; not used here)
     sBind() : sRuntimeInstance(NULL) {}
 };
 // User data of the CInstanceProp binds.

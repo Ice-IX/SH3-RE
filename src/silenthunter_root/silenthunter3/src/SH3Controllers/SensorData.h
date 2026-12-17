@@ -32,12 +32,12 @@ public:
     float m_fProbInsideArc;         // +0x78  "ProbInsideArc"
     bool  m_bRevolving;             // +0x7C  "Revolving"
     bool  m_bSkipSweep;             // +0x7D  "SkipSweep"
-    union { int m_n80; float m_fHeight; };      // +0x80  the sensor's height above the sea (m; written by sh3.exe's sensors controller)
+    union { int m_nHeightBits; float m_fHeight; };      // +0x80  the sensor's height above the sea (m; written by sh3.exe's sensors controller)
     float m_fAngle;                 // +0x84  the current bearing
     float m_fPrev;                  // +0x88  the bearing before the last step
     float m_fStep;                  // +0x8C  the last step
     float m_fTotalArc;              // +0x90  the sum of the bearing sectors
-    union { int m_n94; float m_fAboveWater; };  // +0x94  1 when the sensor is out of the water (sh3.exe's sensors controller)
+    union { int m_nAboveWaterBits; float m_fAboveWater; };  // +0x94  1 when the sensor is out of the water (sh3.exe's sensors controller)
     int   m_nFlags;                 // +0x98  3
     SensorSector *m_pBearing;       // +0x9C  "Bearing"
     int   m_nBearing;               // +0xA0

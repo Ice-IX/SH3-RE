@@ -55,7 +55,7 @@ public:
     bool         m_bGroup;          // +0x584  units nearby
     float        m_GroupDir[3];     // +0x588
     float        m_fGroupTime;      // +0x594
-    bool         m_b598;            // +0x598
+    bool         m_unused_598;      // +0x598 set false by the ctor, copied; nothing reads it (all modules checked)
     sVirtual    *m_pSound;          // +0x59C
     float        m_fTime;           // +0x5A0
     bool         m_bInit;           // +0x5A4

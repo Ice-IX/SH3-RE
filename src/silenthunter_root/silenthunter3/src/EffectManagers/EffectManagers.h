@@ -118,7 +118,7 @@ class IDamageState : public sController
 public:
     char        _pad_0x40[0xC];
     SHullState *m_pHull;        // +0x4C
-    int         _unk_0x50;
+    int         m_unused_50;    // +0x50  (CShipDamageState::m_pZones; not used here)
     int         m_nHitPoints;   // +0x54
 
     virtual bool HitPointsLost(int hp) = 0;             // [14]

@@ -282,12 +282,12 @@ struct BitmapParticleData : public Particle // an element of BitmapParticle::m_p
 
 struct ObjectParticleData : public Particle // an element of ObjectParticle::m_pParticles
 {
-    float       _unk_0x0c[2];           // +0x0C
+    float       m_unused_0C[2];         // +0x0C  nothing reads or writes it (all modules checked)
     float       weight;                 // +0x14
     float       velocity;               // +0x18
     float       dir[3];                 // +0x1C
     float       spin;                   // +0x28
-    float       _unk_0x2c[13];          // +0x2C
+    float       m_unused_2C[13];        // +0x2C  nothing reads or writes it
     float       fall;                   // +0x60
     sObject    *obj;                    // +0x64 the clone (an sAutoList head)
 };

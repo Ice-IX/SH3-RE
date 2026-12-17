@@ -124,8 +124,8 @@ static inline float AngleDiff(float a, float b)
 inline CSensorData::CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_bManned(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
         m_fMaxSensorHeight(0), m_fSurface(0), m_fRPMDetLevel(0), m_fSweepPeriod(0), m_fSweepArc(0),
-        m_fProbInsideArc(0), m_bRevolving(false), m_bSkipSweep(true), m_n80(0), m_fAngle(0), m_fPrev(0), m_fStep(0),
-        m_fTotalArc(0), m_n94(0), m_nFlags(3), m_fTarget(0)
+        m_fProbInsideArc(0), m_bRevolving(false), m_bSkipSweep(true), m_nHeightBits(0), m_fAngle(0), m_fPrev(0), m_fStep(0),
+        m_fTotalArc(0), m_nAboveWaterBits(0), m_nFlags(3), m_fTarget(0)
     {
         m_nBearing = 0;
         m_pBearing = 0;
@@ -149,12 +149,12 @@ inline CSensorData::CSensorData(CSensorData &o) : SensorDataBase(o)
         m_fProbInsideArc = o.m_fProbInsideArc;
         m_bRevolving = o.m_bRevolving;
         m_bSkipSweep = o.m_bSkipSweep;
-        m_n80 = 0;
+        m_nHeightBits = 0;
         m_fAngle = 0;
         m_fPrev = 0;
         m_fStep = 0;
         m_fTotalArc = 0;
-        m_n94 = 0;
+        m_nAboveWaterBits = 0;
         m_nFlags = 3;
         m_fTarget = 0;
         m_nBearing = o.m_nBearing;

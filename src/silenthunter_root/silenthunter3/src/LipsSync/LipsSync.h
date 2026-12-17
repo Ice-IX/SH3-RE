@@ -24,8 +24,8 @@ struct MorphCtl : public sController
     unsigned char m_nFlags;     // +0x58  nonzero: the last target is the neutral one
     char   _pad_0x59[3];
     void  *m_pTargets;          // +0x5C  current target data (vertex sets)
-    int    _unk_0x60;           // +0x60
-    int    _unk_0x64;           // +0x64
+    int    m_unused_60;         // +0x60  (the engine's; not used here)
+    int    m_unused_64;         // +0x64  (the engine's; not used here)
     int    m_nTargets;          // +0x68
 };
 

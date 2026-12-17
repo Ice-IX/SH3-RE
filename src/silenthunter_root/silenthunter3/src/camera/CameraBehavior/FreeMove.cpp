@@ -69,7 +69,7 @@ CFreeMove::CFreeMove(sRuntimeInstance **list, sObject *) : sController(list)
     m_fMaxAngle = 90.0f;
     m_fMaxHeight = 10000.0f;
     m_bInit = false;
-    m_b64 = false;
+    m_unused_64 = false;
     m_pRef = 0;
     FM_Zero(m_vMove);
     FM_Zero(m_vRot);
@@ -90,7 +90,7 @@ CFreeMove::CFreeMove(CFreeMove &other) : sController(other)
     m_fMaxAngle = other.m_fMaxAngle;
     m_fMaxHeight = other.m_fMaxHeight;
     m_bInit = false;
-    m_b64 = false;
+    m_unused_64 = false;
     m_pRef = 0;
     m_vMove[0] = m_vMove[1] = m_vMove[2] = 0;
     m_vRot[0] = m_vRot[1] = m_vRot[2] = 0;

@@ -70,8 +70,8 @@ int CReportCamera::Load(char *data, int size)
 { if (GetRuntimeClass()) return ((CRuntimeProps *)GetRuntimeClass())->Load(this, data, size); return 0; }
 
 // FUNCTION: CAMERABEHAVIOR 0x10008ab0
-CReportCamera::CReportCamera(sRuntimeInstance **list, sObject *owner) : sRenderController(list), m_bStarted(false), _unk_0x44(0), m_bDraw(true), m_nEscapeKey(0),
-    m_fDecelTime(0), m_fDecelCoef(0), m_szEscapeEvent(0), _unk_0x60(0), m_bEscape(false), m_fTime(0), m_pOwner(owner), m_pFlags(0)
+CReportCamera::CReportCamera(sRuntimeInstance **list, sObject *owner) : sRenderController(list), m_bStarted(false), m_unused_44(0), m_bDraw(true), m_nEscapeKey(0),
+    m_fDecelTime(0), m_fDecelCoef(0), m_szEscapeEvent(0), m_unused_60(0), m_bEscape(false), m_fTime(0), m_pOwner(owner), m_pFlags(0)
 {
     s_bEscape = false; s_bEscapeNow = false;
     m_pMat = new(__FILE__, __LINE__) CReportMaterial;
