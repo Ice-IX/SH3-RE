@@ -292,13 +292,14 @@ def _uc_setup(pair):
 
 
 def _uc_off(pair):
+    # writing only: a load reads the field form whatever the switch (the user's decision 2026-12-16; checked in _uc_on)
     _uc_setup(pair)
-    return [_uc(1), _uc(0), _uc(1, size=0x40), _uc(0, size=0x50)]
+    return [_uc(1), _uc(1, size=0x40)]
 
 
 def _uc_teeth(pair):
     _uc_setup(pair)
-    return [_uc(1), _uc(0)]
+    return [_uc(1)]
 
 
 def _zero_slots(block):
@@ -329,24 +330,28 @@ def _uc_on(pair, f):
         mem[0x40 * k + 8:0x40 * k + 12] = own
     rg, a, ov = _uc(0, samples=bytes(mem))
     ro = pair.run_orig(f, rg, a, ov)
-    rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
     src = _uc_samples(2)
 
     def final(r, at, n, before):
         return bytes((written(r, at + i, 1) or before[i:i + 1])[0] for i in range(n))
-    ok = returned(rn)
-    for k in range(3):
-        base, blk = obj(0) + 0x20 + 0x40 * k, 0x40 * k
-        ok = ok and written(ro, base + 8) == P(UC_VT)          # (1.4b: the stored vftable)
-        ok = ok and all(written(rn, base + o + i, 1) is None for o in (0x08, 0x24, 0x3c) for i in range(4))
-        for o, n in ((0, 8), (0xc, 0x18), (0x28, 0x14)):
-            ok = ok and final(rn, base + o, n, bytes(mem[blk + o:blk + o + n])) == src[blk + o:blk + o + n]
-    out.append(('reading: the sample fields read, the object keeps its vftable (1.4b writes the stored %08x)' % UC_VT, ok))
+    # (a load reads the field form whatever the switch: the switch off as on)
+    for sw, label in ((('FixContactSampleFields',), 'on'), ((), 'off')):
+        rn = pair.run_new(f, rg, a, ov, sw, bool(sw))
+        ok = returned(rn)
+        for k in range(3):
+            base, blk = obj(0) + 0x20 + 0x40 * k, 0x40 * k
+            ok = ok and written(ro, base + 8) == P(UC_VT)          # (1.4b: the stored vftable)
+            ok = ok and all(written(rn, base + o + i, 1) is None for o in (0x08, 0x24, 0x3c) for i in range(4))
+            for o, n in ((0, 8), (0xc, 0x18), (0x28, 0x14)):
+                ok = ok and final(rn, base + o, n, bytes(mem[blk + o:blk + o + n])) == src[blk + o:blk + o + n]
+        out.append(('reading, the switch %s: the sample fields read, the object keeps its vftable (1.4b writes the '
+                    'stored %08x)' % (label, UC_VT), ok))
     # a block cut short by the end of the stream: the samples unchanged
     rg, a, ov = _uc(0, size=0x50)
-    rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
-    out.append(('reading a block cut short: the samples are left as they were', returned(rn)
-                and all(written(rn, obj(0) + 0x20 + i, 1) is None for i in range(0xc0))))
+    for sw, label in ((('FixContactSampleFields',), 'on'), ((), 'off')):
+        rn = pair.run_new(f, rg, a, ov, sw, bool(sw))
+        out.append(('reading a block cut short, the switch %s: the samples are left as they were' % label, returned(rn)
+                    and all(written(rn, obj(0) + 0x20 + i, 1) is None for i in range(0xc0))))
     return out
 
 
@@ -357,5 +362,5 @@ CASES += [
      'own_reads': UC_IAT,
      'on': _uc_on,
      'fix_spec': 'on: the samples are written field by field in 1.4b\'s 0xc0-byte x86 form (the vftable slot as '
-                 '1.4b writes it), the paddings 0; a load reads the fields and keeps the object\'s vftable'},
+                 '1.4b writes it), the paddings 0; a load (whatever the switch) reads the fields and keeps the object\'s vftable'},
 ]

@@ -712,6 +712,9 @@ inline const char* InfoName(SPlatformInfo* info)
 // held, the bytes are 1.4b's) and an x64 build reads them (it writes 0 into the vftable slot).  A block cut short by
 // the end of the stream leaves the samples as they were (1.4b fills them byte by byte up to the end).  The x64 build
 // has no raw form to fall back to (its ContactSample is 0x48 bytes): there the field form is used whatever the switch.
+// A load reads the field form whatever the switch on x86 too (the user's decision, 2026-12-16): the switch only
+// chooses the writer, so an x86 build with the switch off never takes a stored vftable pointer (an x64 save's 0, or
+// another build's address) into its samples.  The bytes read are the same in both forms.
 static const unsigned int kStabSampleBytes = 0x40;
 static void StabPackSample(const ContactSample& c, unsigned char* b)
 {
@@ -775,7 +778,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 {
     CContactArchive* ar = (CContactArchive*)s;
     ar->Serialize(&m_To);
-    if (STAB_SAMPLE_FIELDS())       // TD-13: the samples field by field, in the x86 form of 1.4b's raw block
+    if (!ar->writing || STAB_SAMPLE_FIELDS())   // TD-13: field by field in the x86 form of 1.4b's raw block (a load always)
         StabSerializeSamples(ar, m_samples);
     else
         ar->SerializeBlock(m_samples, sizeof(m_samples));

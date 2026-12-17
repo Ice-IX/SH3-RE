@@ -294,16 +294,13 @@ NOTES = {
     'SSaveDate': '<save>.dte: five ints written raw: the same on x64',
     'CMessage': 'MessageNet\'s message base: the framing (Message.cpp: dest, header, type, id) and every body are '
                 'serialised value by value; the object layout is not on the wire or in a save',
-    'ContactSample': 'USER: 1.4b writes it RAW into saves and network messages (sUnitContact::Serialize: '
-                     'SerializeBlock of ContactSample[3], 0xc0 bytes, sh3.exe 0x4b3c41/0x4b3c48, incl. CEarthCoords\' '
-                     'vftable pointer at +0x08 of each sample); since TD-13 (FixContactSampleFields, default 1; always '
-                     'on x64) the samples are written field by field in the same 0xc0-byte x86 form (vftable slot: the '
-                     'object\'s own pointer on x86, 0 on x64; ignored on load), so x64 (0x48-byte samples) writes and '
-                     'reads the x86 form.  Left for a decision: an x86 build with FixContactSampleFields=0 reads the '
-                     'block raw and takes the x64 save\'s 0 as the vftable pointer of every sample (a crash at the first '
-                     'virtual call; a save of another x86 build gives a foreign pointer today).  Recommendation: x86 '
-                     'reads the field form whatever the switch (the switch only chooses the writer), or the snapshot '
-                     'save system (3b) replaces the block',
+    'ContactSample': '1.4b writes it RAW into saves and network messages (sUnitContact::Serialize: SerializeBlock '
+                     'of ContactSample[3], 0xc0 bytes, sh3.exe 0x4b3c41/0x4b3c48, incl. CEarthCoords\' vftable pointer '
+                     'at +0x08 of each sample); since TD-13 (FixContactSampleFields, default 1; always on x64) the '
+                     'samples are written field by field in the same 0xc0-byte x86 form (vftable slot: the object\'s '
+                     'own pointer on x86, 0 on x64), and every build reads that form whatever the switch (the user\'s '
+                     'decision 2026-12-16: the switch only chooses the x86 writer; the stored vftable slot is ignored), '
+                     'so x86 and x64 saves and messages load in either build (t7cases_fixa_dec.py TD-13)',
     'STorpTube': 'x64 blocker fixed (CLEANUP_WORKPLAN 6.13): the door flag pointer, compartment and next torpedo type '
                  'are typed members (were int slots m_n04[1], m_n20[0..1]); the initial type in m_pTorpedo is read '
                  'with TorpTypeOf; the same x86 code (v1_compare) and layout; layout/test_x64_blockers.cpp on x86 '

@@ -174,6 +174,10 @@ pointer. That blocks x64 save compatibility.
 
 Answer: b
 
+Follow-up (2026-12-16, the x64 layout round): with FixContactSampleFields=0 an x86 build still read the raw block and
+took an x64 save's 0 as the vftable pointer. Decided: a load reads the field form whatever the switch; the switch only
+chooses how an x86 build writes.
+
 ### 14. Smaller 1.4b quirks
 
 - The ini writer loses comments that contain "|" (4 shipped files) and doesn't escape `[ ] ; = |`.

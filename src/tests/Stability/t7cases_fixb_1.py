@@ -3370,6 +3370,10 @@ acase('sUnitContact::Serialize', 'sh3exe', 0x004b3c10, '?Serialize@sUnitContact@
                   written(r, obj(0) + 0x108, 4) == P(0) and written(o, obj(0) + 0x108, 4) == P(obj(5)))]),
            _uc_off),
       'trigger: a name the stream did not deliver is no name', module=MOD,
+      # (TD-13: a load reads the samples through StabSerializeSamples whatever the switch; it and ReadBytes run for
+      # real, so both sides read the sample block from the same empty stream)
+      follow=[(0x004b36b0, '?ReadBytes@CNetStream@@QAE_NPAXI@Z'),
+              (None, '?StabSerializeSamples@@YAXPAVCNetStream@@PAUContactSample@@@Z')],
       own_reads=[(a, a + 4) for a in (0x0051d76c, 0x0051d7b4, 0x0051d7d0)])     # (1.4b's SIDNet IAT slots)
 
 
