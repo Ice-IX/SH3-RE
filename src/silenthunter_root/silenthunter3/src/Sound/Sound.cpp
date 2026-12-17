@@ -506,7 +506,7 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
     m_pBuffer = 0;
     m_p3D = 0;
     m_pProps = 0;
-    m_b158 = false;
+    m_unused_158 = false;
     m_bValid = false;
     m_bStreamed = false;
     m_bLoop = false;

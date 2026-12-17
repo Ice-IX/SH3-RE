@@ -35,7 +35,7 @@ void SonarTarget::Action(float)
         m_bFlag = true;
         return;
     }
-    // m_b242 is SoundInfo::loop, +0x243 SoundInfo::play (here: a one-shot waiting to be heard)
+    // +0x242 is SoundInfo::loop, +0x243 SoundInfo::play (here: a one-shot waiting to be heard)
     SoundSourceCtl *s = m_pSound;
     if (s) {
         if (s->loop) {

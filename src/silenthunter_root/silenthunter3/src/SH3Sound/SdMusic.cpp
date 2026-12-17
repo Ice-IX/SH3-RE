@@ -43,14 +43,14 @@ public:
     bool         m_bFade;           // +0x8C  volumes to resend
     bool         m_bFadeGramophone; // +0x8D
     float        m_fDuration;       // +0x90  counts down from MinDuration after each start
-    int          _unk94;            // +0x94
+    int          m_unused_94;       // +0x94  set 0 by the ctor; nothing reads it (all modules checked)
     MemoryFile   m_Load;            // +0x98
     bool         m_bLoaded;         // +0x1A8 the worker thread is done
     int          m_nState;          // +0x1AC music state (index into m_pStates)
     int          m_nOldState;       // +0x1B0 state of the playing track (-1 before the first)
     int          m_nNewState;       // +0x1B4 state the game situation asks for (GetState)
     SoundMgr    *m_pMgr;            // +0x1B8
-    bool         _unk1bc;           // +0x1BC
+    bool         m_unused_1BC;      // +0x1BC set false by the ctor; nothing reads it
     int          m_nFrame;          // +0x1C0
     // A2-CPK-07 / A3-FIX-03 (stage-2 member): the handle of this object's last loader thread (0: none).  A copy
     // (TRuntime::Clone) starts without one: the thread writes to the object it was started for.
@@ -247,9 +247,9 @@ SdMusic::SdMusic(sRuntimeInstance **list, sObject *owner) : TRuntime<SdMusic, 97
     m_nStates = 0; m_pStates = 0; m_bChange = false; m_bGramophone = false;
     m_pTrack = 0; m_pOldTrack = 0; m_pGramophone = 0; m_pNoise = 0; m_nTrack = 0; m_bKeepOld = false; m_bNewTrack = false;
     m_fFadeOut = 0; m_fFadeIn = 0; m_fFadeGramophone = 0; m_fStartTimer = 0; m_bFade = false; m_bFadeGramophone = false;
-    m_nState = 0; m_nOldState = -1; m_nNewState = 0; m_fDuration = 0; _unk94 = 0;
+    m_nState = 0; m_nOldState = -1; m_nNewState = 0; m_fDuration = 0; m_unused_94 = 0;
     memset(&m_Load, 0, sizeof(m_Load));
-    m_bLoaded = true; m_pMgr = 0; _unk1bc = false; m_bGramophoneNext = false; m_nFrame = 0;
+    m_bLoaded = true; m_pMgr = 0; m_unused_1BC = false; m_bGramophoneNext = false; m_nFrame = 0;
 }
 
 // FUNCTION: SH3SOUND 0x10003e30

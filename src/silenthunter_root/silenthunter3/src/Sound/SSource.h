@@ -74,15 +74,15 @@ class SOUND_API SoundSourceCtl : public sController, public SoundInfo
 public:
     unsigned int m_nFlags;          // +0x26C  -1; low 28 bits: SoundInfo::Copy mask from the library entry (0x40000000: wave in SoundDataLib::szFolder)
     char  m_szIdentifier[0x20];     // +0x270  "Identifier" (label)
-    bool  m_bPlaying, m_b291;       // +0x290  m_bPlaying: the sound is playing (as of the last update)
+    bool  m_bPlaying, m_unused_291; // +0x290  m_bPlaying: the sound is playing (as of the last update); m_unused_291: set false by the ctor, copied, never read (all modules checked)
     float m_fFinalVolume;           // +0x294  100: the volume (percent) sent to the CSSource
     bool  m_bFarStopped, m_bTimeCompCancel, m_bPauseList; // +0x298  0, 1, 1: stopped for distance; one-shot time-compression check; CSSource joins the global pause list
     int   m_nRampSteps;             // +0x29C  30: Message 6 (remaining steps of the volume ramp)
-    bool  m_b2A0, m_b2A1, m_bUpdated; // +0x2A0  m_bUpdated: updated at least once (counted as active in SoundStats)
+    bool  m_unused_2A0, m_unused_2A1, m_bUpdated; // +0x2A0  the first two: set false by the ctor, copied, never read; m_bUpdated: updated at least once (counted as active in SoundStats)
     int   m_nSiblings, m_nEq, m_nFx; // +0x2A4  -1, 0, 0: number of sibling sound controllers on the target; CSSource eq; CSSource fx
     int   m_nPrefill, m_nState; float m_fDelay; // +0x2B0  1, 1, 0: CSSource prefill; play state (see Action); seconds left before the start
     CSSource *m_pSound;             // +0x2BC  the DirectSound sound
-    float m_vPos[3]; int m_n2CC;    // +0x2C0  the last position (Doppler velocity)
+    float m_vPos[3]; int m_unused_2CC; // +0x2C0  the last position (Doppler velocity); +0x2CC: nothing reads or writes it
     bool  m_bPosValid;              // +0x2D0  m_vPos is valid
     float m_fPrevDt;                // +0x2D4  1: the previous dt (seconds, clamped 0.001..10)
     int   m_nUpdates;               // +0x2D8  update counter (priority throttling)

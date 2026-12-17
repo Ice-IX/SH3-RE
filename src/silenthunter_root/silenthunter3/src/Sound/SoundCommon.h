@@ -124,7 +124,7 @@ struct CSSource
     char  m_szFile[0x104];          // +0x04C
     bool  m_bStreamed;              // +0x150  true: the WHOLE file is in the buffer (not streamed)
     int   m_nStop;                  // +0x154  1 started, 0 stopped on request
-    bool  m_b158;                   // +0x158
+    bool  m_unused_158;             // +0x158 set false by the ctor; nothing reads it (all modules checked)
     char  _pad159[0x178 - 0x159];
     int   m_nFilled;                // +0x178  the buffer has been filled (else Play fills it first)
 
