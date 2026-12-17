@@ -76,20 +76,20 @@ public:
 class obj_Pendulum : public CSimAttached
 {
 public:
-    union { int m_nAC; float m_fAC; };      // +0xAC  the stiffness (g / length)
+    union { int m_nStiffnessBits; float m_fStiffness; };   // +0xAC  the stiffness (g / length; Init)
     float m_fDamping;                       // +0xB0  0.05: the damping ratio, then the damping
     float m_aPosVel[6];                     // +0xB4  the last position (metres), the angular velocity
     bool  m_bFirstStep;                     // +0xCC
 
     obj_Pendulum(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
-        m_nAC = 0;
+        m_nStiffnessBits = 0;
         m_bFirstStep = false;
         m_fDamping = 0.05f;
     }
     obj_Pendulum(obj_Pendulum &other) : CSimAttached(other)
     {
-        m_nAC = other.m_nAC;
+        m_nStiffnessBits = other.m_nStiffnessBits;
         m_fDamping = other.m_fDamping;
         m_bFirstStep = false;
     }
@@ -401,9 +401,9 @@ int obj_Pendulum::Init()
     m_aPosVel[3] = m_aPosVel[4] = m_aPosVel[5] = 0;
     float k = SimRandom(1.0f, 2.0f) * 0.1f;
     m_bFirstStep = true;
-    m_fAC = k / (float)fabs(SimGeomMin(obj)[1]);
-    m_fDamping = (float)sqrt(m_fAC) * m_fDamping * 2.0f;
-    m_fAC *= 9.81f;
+    m_fStiffness = k / (float)fabs(SimGeomMin(obj)[1]);
+    m_fDamping = (float)sqrt(m_fStiffness) * m_fDamping * 2.0f;
+    m_fStiffness *= 9.81f;
     return 0;
 }
 
@@ -467,7 +467,7 @@ void obj_Pendulum::Update(float dt)
             float s = t < 0.1f ? t : 0.1f;
             float c[3];
             VectorialProduct(c, *(float (*)[3])y, a);
-            float kk = m_fAC;
+            float kk = m_fStiffness;
             float d = -m_fDamping;
             c[0] = d * w[0] + c[0] * kk;
             c[1] = d * w[1] + kk * c[1];
