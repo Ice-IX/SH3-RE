@@ -16,6 +16,10 @@ Usage: python run_fn_dll.py [--img DIR] [--only NAME,...] [--vs2022] [--list]
 --vs2022: the emulator compares the x87 code of the VC7.1 build with the original's; the VS2022 images (SSE2, other
 inlining, the UCRT floor and _lm_cosf / _lm_sinf, which the emulator stubs) are not comparable call by call, so this
 mode only says so and passes; VS2022 against VC7.1 is run_diff's job (src/tests/diff).  run_all runs it as "both".
+Replay (TEST_PLAN.md T2): a function with inputs recorded in play by the instrumented build (re/tools/arglog.py; the
+repository's src/tests/replay/recordings, or --arglog FILE_OR_DIR) runs them too, each over one of its generated cases
+(the recorded arguments and the recorded bytes of the pointed-to data and the object), compared the same way: one more
+line "replay: ..." per such function.  No recording: nothing is added.
 Exit status 0 = every case passed.
 """
 import argparse
@@ -37,6 +41,7 @@ import dll_recipes  # noqa: E402
 import fn_dll_cases  # noqa: E402
 import fn_bounds
 import known_findings  # noqa: E402
+import arglog  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
@@ -370,6 +375,18 @@ def bounded(off, bounds):
     return f
 
 
+def replay(pair, c):
+    """The recorded inputs of the case's function (T2), run as the case's generated ones: [(check, ok, detail)]."""
+    recs = arglog.records(c['name'].split('#')[0]) if not c['switches'] and c.get('ova') else []
+    if not recs:
+        return []
+    off = c['off']
+    rc = {k: v for k, v in c.items() if k not in ('fixes', 'finding', 'on', 'trigger', 'teeth_cases', 'normal')}
+    rc['off'] = lambda: arglog.over_cases(recs, off(pair) if off.__code__.co_argcount else off())
+    r = run_t7.run_case(pair, rc)[0]
+    return [('replay: %d recorded input(s): %s' % (len(recs), r[0].split(': ', 1)[1]), r[1], r[2])]
+
+
 def build(images, img_dir):
     if img_dir:
         return img_dir
@@ -395,7 +412,11 @@ def main(argv=None):
     ap.add_argument('--only', help='comma list of case names (prefixes) or images')
     ap.add_argument('--vs2022', action='store_true')
     ap.add_argument('--list', action='store_true', help='print the cases and exit')
+    ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
+                                     'replay)')
     a = ap.parse_args(argv)
+    if a.arglog:
+        os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
     if a.vs2022:
         log('run_fn_dll --vs2022: the emulator differential compares the VC7.1 build with the original; nothing to '
             'run for VS2022 (its equivalence with VC7.1 is src/tests/diff\'s run_diff)')
@@ -462,6 +483,7 @@ def main(argv=None):
                     emucheck.compare = known_findings.wrap(base_cmp, c['known_finding'])
                 try:
                     res = run_t7.run_case(pair, c)
+                    res += replay(pair, c)
                     if known_findings.HITS:
                         res.append(('known finding %s: %d inputs differ in exactly that way, e.g. %s' % (
                             c['known_finding']['id'], len(known_findings.HITS), known_findings.HITS[0]), True, ''))
@@ -492,6 +514,9 @@ def main(argv=None):
                     log('       ' + detail.replace('\n', '\n       '))
     for p in pairs.values():
         p.close()
+    nrep = sum(len(arglog.records(c['name'].split('#')[0])) for c in cases if c.get('ova') and not c['switches'])
+    log('replay: %s' % ('%d recorded input(s) of these functions (%s)' % (nrep, arglog.source()) if nrep else
+                        'SKIP (no recorded inputs of these functions in %s)' % arglog.source()))
     log('run_fn_dll: %d cases, %d checks, %d failed (%.0f s)' % (len(cases), checks, failed, time.time() - t0))
     return 1 if failed else 0
 
