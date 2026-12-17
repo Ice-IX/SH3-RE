@@ -7,7 +7,9 @@ StateDump=1, MessageLog=1 and RandomLog=N (docs/modernization/WP8_STATEDUMP.md, 
 statedump_ini.txt, statedump_<n>.txt, MessageNet.log, SimDataIDs.log, RandomLog.log.  Each kind present in both is
 compared with zero tolerance:
 
-* state dumps: re/tools/statedump_compare.py with every float rule REL 0, ABS 0 (the bits equal);
+* state dumps: re/tools/statedump_compare.py with every float rule REL 0, ABS 0 (the bits equal); it reads the keys
+  an older build wrote under their current names (statedump_rules.RENAMES), so a BEFORE build from before a key
+  rename still compares;
 * MessageNet.log: re/tools/msglog_compare.py --bits 0 (no float difference at all); --no-time passes on its
   --no-time (a live run, where t= follows the frames);
 * SimDataIDs.log: every line equal apart from ret= and obj= (a caller and an object address, which move when the

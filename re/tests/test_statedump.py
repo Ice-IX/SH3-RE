@@ -131,6 +131,40 @@ class TestCompare(unittest.TestCase):
             self.assertNotIn('DIFF', text)
 
 
+class TestRenamedKeys(unittest.TestCase):
+    """statedump_rules.RENAMES: a dump of a build before the C12 key renames compares with a newer one."""
+    dump = TestCompare.dump
+    run_cmp = TestCompare.run_cmp
+
+    def test_rename_key(self):
+        rk = statedump_compare.statedump_rules.rename_key
+        self.assertEqual(rk('boat.sub.m480'), 'boat.sub.airPressure')
+        self.assertEqual(rk('boat.sub.state394'), 'boat.sub.engineMode[1]')
+        self.assertEqual(rk('unit.L3.hull.state'), 'unit.L3.hull.damageType')
+        self.assertEqual(rk('unit.G2.11.hull.state'), 'unit.G2.11.hull.damageType')
+        self.assertEqual(rk('env.sim.m820#1'), 'env.sim.precipitation#1')
+        for k in ('boat.sub.airPressure', 'unit.L0.hull.max', 'hull.state', 'unit.X.hull.state', 'crew0.name'):
+            self.assertEqual(rk(k), k)
+        for old, new in statedump_compare.statedump_rules.RENAMES.items():
+            self.assertNotIn(new, statedump_compare.statedump_rules.RENAMES, 'a new key that is an old one: ' + new)
+
+    def test_old_dump_against_new(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = self.dump(d, ['env.sim.m848 f ' + f32(1.5), 'boat.sub.state390 i 1', 'unit.L0.hull.state i 3'])
+            b = self.dump(d, ['env.sim.fadeTime f ' + f32(1.5), 'boat.sub.engineMode[0] i 1',
+                              'unit.L0.hull.damageType i 3'])
+            rc, text = self.run_cmp(a, b, '--no-rules')
+            self.assertEqual(rc, 0, text)
+            self.assertIn('A: 3 key(s) of an older build renamed', text)
+            c = self.dump(d, ['env.sim.fadeTime f ' + f32(1.5), 'boat.sub.engineMode[0] i 2',
+                              'unit.L0.hull.damageType i 3'])
+            rc, text = self.run_cmp(a, c, '--no-rules')     # teeth: a renamed key's value still compared
+            self.assertEqual(rc, 1)
+            self.assertIn('DIFF    boat.sub.engineMode[0]', text)
+            entries, _ = statedump_compare.parse(a, rename=False)
+            self.assertIn('boat.sub.state390', entries)
+
+
 class TestSaveCmp(unittest.TestCase):
     def test_folders(self):
         with tempfile.TemporaryDirectory() as d:

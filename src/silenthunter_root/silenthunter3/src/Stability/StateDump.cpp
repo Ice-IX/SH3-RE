@@ -1,9 +1,9 @@
 // StateDump.cpp -- communitypatches.ini [Debug] StateDump / StateDumpSeconds (StateDump.h; user guide
 // docs/modernization/WP8_STATEDUMP.md; comparison re/tools/statedump_compare.py).
 //
-// The same file is compiled into the VC7.1 build of SH3-Premodernization (v2.0 behaviour) and into the
-// VS2022 build of SH3-Modernization (stage 3a), so that the two dumps of one save can be compared.  It is in
-// the Stability folder because build_exe.py and vs/gen_projects.py compile every .cpp of that folder into
+// The file is on branch SH3-Modernization only (the copy on SH3-Premodernization, 5249a30, was reverted there in
+// 3c71e1a0): both of this branch's toolchains compile it (VS2022, and VC7.1 through re/tools/build_exe.py).  It is
+// in the Stability folder because build_exe.py and vs/gen_projects.py compile every .cpp of that folder into
 // sh3.exe in every build mode; it has nothing to do with the stage-2 fixes.
 //
 // Dump format (one file per run, one value per line, a stable order):
@@ -14,10 +14,11 @@
 // NaN, infinity, -0.0, ties); the compare tool reads them.  Lines starting with '#' and keys starting with
 // "meta." are not compared.  No pointer is printed (addresses differ between runs): only whether it is set.
 //
-// The game objects are read through views at the offsets their headers assert (game/scene.h,
-// SimData/SimData.h, Mission/MisUnitsConfig.h, Menu/Gui/Dials.cpp, game/gameinfo_decls.h, EnvSim/SEnvMgr.h):
-// those headers need the game library's include path and declare conflicting views of the same classes, so
-// this TU, like the CommunityPatches TUs, does not include them.  Everything is read inside __try: a dump
+// The game objects are read through their own classes (game/GameSim.h, SimData/SimData.h,
+// Mission/MisUnitsConfig.h, Kernel/Kernel.h, SH3Collisions/ColisionableObject.h, Sim/Submarine.h,
+// EnvSim/SEnvMgr.h; ../MessageNet/ is on this folder's include path for GameSim.h's IMessageNet.h).  The keys
+// follow the member names; the keys renamed when the offset views went (2026-12-17) are mapped back by
+// re/tools/statedump_rules.py RENAMES, so older dumps still compare.  Everything is read inside __try: a dump
 // can be incomplete ("error" line), it never takes the game down.
 #include <windows.h>
 #include <stdio.h>
@@ -39,6 +40,12 @@
 #endif
 
 #include "../game/CrewRec.h"         // SCrewRec, g_crew
+#include "../game/GameSim.h"            // CGameSim
+#include "../SimData/SimData.h"         // CMission, CUnit, CUnitGroup
+#include "../Mission/MisUnitsConfig.h"  // CMisUnitsConfig
+#include "../SH3Collisions/ColisionableObject.h"   // ColisionableObject: the hull (COLOBJECT_CLASSID)
+#include "../Sim/Submarine.h"           // unit_Submarine: the player's boat (CGuiDials::m_sub)
+#include "../EnvSim/SEnvMgr.h"          // EnvSim (ENVSIM_CLASSID) and its SEnvMgr
 extern int g_CampaignMode;              // 0x5f603c (game/gameinfo_decls.h): 0 II, 1 VII, 2 IX, 3 XXI
 void StopTime(bool stop, bool force);   // 0x403f90 (SH3/Game.cpp): the pause key's time stop
 
@@ -65,40 +72,6 @@ FILE    *s_cmdF;                        // CommandLog.log, opened on the first l
 unsigned s_frame;                       // DoFrame calls since the start (every frame, not only in a run)
 unsigned s_traceUntil;                  // CmdTrace: the last frame of per-frame lines
 bool     s_captured;                    // the positions one second before the end are kept
-
-// ------------------------------------------------------------------ the views (offsets as asserted)
-struct SdVec { long grow; void **data; long size; long capacity; };    // TVector (SimData/TVector.h)
-template <class T> inline T &At(const void *p, unsigned off) { return *(T *)((const char *)p + off); }
-
-// CGameSim (game/scene.h)
-const unsigned kSimSeaWindSpeed = 0x2a8 + 0xb4 + 0x74;  // m_water (+0x2a8) .m_sea (+0xb4) .m_windSpeed (+0x74)
-const unsigned kSimSeaWindDir   = 0x2a8 + 0xb4 + 0x8c;  // .m_windDir[3]
-const unsigned kSimFogAbove = 0x7a8, kSimFogUnder = 0x7b4, kSimFogDistance = 0x7c0;
-const unsigned kSimMission = 0x7e4, kSimUnits = 0x7ec, kSimPlayer = 0x7f8, kSim820 = 0x820;
-const unsigned kSimSeconds = 0x824, kSimHours = 0x828, kSimTime = 0x82c, kSim848 = 0x848;
-// CMission (SimData/SimData.h)
-const unsigned kMisWeather = 0x275c, kMisGroups = 0x279c, kMisUnits = 0x27ac;
-// CMisUnitsConfig (Mission/MisUnitsConfig.h)
-const unsigned kMucDate = 0x14, kMucTime = 0x18, kMucLogicTimer = 0x1c, kMuc20 = 0x20, kMuc24 = 0x24;
-// kMucCrewFit: three longs, the crew counts by health 0 fit / 1 wounded / 2 lost that CountCrewGrades (sh3 0x440180,
-// called at 0x4bad8e / 0x4d8227) stores at +0x6c / +0x70 / +0x74 (MisUnitsConfig.h still names them m_nCampaignDay /
-// Month / Year; labelled so here until 2026-12-16, TEST_DECISIONS.md item 8)
-const unsigned kMucCrewFit = 0x6c, kMucPlayer = 0x88, kMucServer = 0x2c2c;
-// CUnit (SimData/SimData.h, ENG_ASSERT_* there)
-const unsigned kUnitX = 0x08, kUnitZ = 0x10, kUnitY = 0x18, kUnitWaypoints = 0x24, kUnitCurWp = 0x34;
-const unsigned kUnitSpawned = 0x48, kUnitType = 0x4c, kUnitCountry = 0x50, kUnitClass = 0x54, kUnitName = 0x58;
-const unsigned kUnitSide = 0x5c, kUnitCommander = 0x60, kUnitGroup = 0x74, kUnitHeading = 0x78, kUnitSpeed = 0x7c;
-const unsigned kUnitPersistent = 0xb6, kUnitObject = 0xbc, kUnitFlags = 0xc0;
-// CUnitGroup
-const unsigned kGroupCategory = 0x1c, kGroupName = 0x20, kGroupUnits = 0x24, kGroupLeader = 0x34;
-// sObject (Kernel/Kernel.h): local +0x38, world +0x6c (Transform3D: m[3][3], t[3] at +0x24)
-const unsigned kObjName = 0x1c, kObjLocalT = 0x38 + 0x24, kObjWorldM = 0x6c, kObjWorldT = 0x6c + 0x24;
-const unsigned kObjVisible = 0xaf;
-// the hull controller of a unit's object (class 0x3420f55b: SH3Collisions' ColisionableObject, m_fHitPoints / m_fMaxHitPoints / m_nDamageType)
-const unsigned kHullClass = 0x3420f55b, kHullMax = 0xb4, kHull = 0xb8, kHull170 = 0x170;
-// the player boat (g_pGuiDials->m_sub, Submarine; Menu/Gui/Dials.cpp SDialsSubV)
-// EnvSim's render controller (EnvSim/SEnvMgr.h): its SEnvMgr at +0x40
-const unsigned kEnvSimClass = 0x31e14cee, kEnvMgr = 0x40;
 
 // ------------------------------------------------------------------ output
 FILE *s_f;
@@ -383,23 +356,21 @@ void IniDumpBody()
 // ------------------------------------------------------------------ the world
 // The positions of the unit objects one second before the end (the measured speed)
 enum { kMaxKept = 4096 };
-struct SdKept { const void *unit; float t[3]; };
+struct SdKept { const CUnit *unit; float t[3]; };
 SdKept s_kept[kMaxKept];
 int    s_nKept;
 
-const void *ObjOf(const void *unit) { return At<void *>(unit, kUnitObject); }
-
-void KeepUnit(const void *unit)
+void KeepUnit(const CUnit *unit)
 {
-    const void *obj = unit ? ObjOf(unit) : 0;
+    const sObject *obj = unit ? unit->m_pObject : 0;
     if (!obj || s_nKept >= kMaxKept)
         return;
     s_kept[s_nKept].unit = unit;
-    memcpy(s_kept[s_nKept].t, &At<float>(obj, kObjWorldT), sizeof(float) * 3);
+    memcpy(s_kept[s_nKept].t, obj->world.t, sizeof(float) * 3);
     s_nKept++;
 }
 
-const SdKept *Kept(const void *unit)
+const SdKept *Kept(const CUnit *unit)
 {
     for (int i = 0; i < s_nKept; i++)
         if (s_kept[i].unit == unit)
@@ -408,30 +379,30 @@ const SdKept *Kept(const void *unit)
 }
 
 // every unit of the mission: the loose ones, then the members of each group, in the engine's order
-template <class F> void ForEachUnit(void *sim, F &f)
+template <class F> void ForEachUnit(CGameSim *sim, F &f)
 {
-    const void *mis = At<void *>(sim, kSimMission);
+    const CMission *mis = sim->m_mission;
     if (!mis)
         return;
-    const SdVec &units = At<SdVec>(mis, kMisUnits);
-    for (long i = 0; i < units.size; i++)
-        f(units.data[i], "unit.L", (int)i, -1);
-    const SdVec &groups = At<SdVec>(mis, kMisGroups);
-    for (long g = 0; g < groups.size; g++) {
-        const void *grp = groups.data[g];
+    const TVector<CUnit *> &units = mis->m_units;
+    for (long i = 0; i < units.m_size; i++)
+        f(units.m_data[i], "unit.L", (int)i, -1);
+    const TVector<CUnitGroup *> &groups = mis->m_groups;
+    for (long g = 0; g < groups.m_size; g++) {
+        const CUnitGroup *grp = groups.m_data[g];
         if (!grp)
             continue;
-        const SdVec &m = At<SdVec>(grp, kGroupUnits);
-        for (long k = 0; k < m.size; k++)
-            f(m.data[k], "unit.G", (int)g, (int)k);
+        const TVector<CUnit *> &m = grp->m_units;
+        for (long k = 0; k < m.m_size; k++)
+            f(m.m_data[k], "unit.G", (int)g, (int)k);
     }
 }
 
-struct KeepAll { void operator()(const void *u, const char *, int, int) { KeepUnit(u); } };
+struct KeepAll { void operator()(const CUnit *u, const char *, int, int) { KeepUnit(u); } };
 
 struct DumpUnit {
-    const void *player;
-    void operator()(const void *u, const char *kind, int a, int b)
+    const CUnit *player;
+    void operator()(const CUnit *u, const char *kind, int a, int b)
     {
         char p[64];
         if (b < 0)
@@ -443,39 +414,39 @@ struct DumpUnit {
             PutB(K(p, "present"), false);
             return;
         }
-        PutS(K(p, "name"), At<char *>(u, kUnitName), 80);
-        PutS(K(p, "class"), At<char *>(u, kUnitClass), 80);
-        PutS(K(p, "country"), At<char *>(u, kUnitCountry), 80);
-        PutI(K(p, "type"), At<long>(u, kUnitType));
-        PutI(K(p, "side"), At<long>(u, kUnitSide));
-        PutI(K(p, "commander"), At<long>(u, kUnitCommander));
+        PutS(K(p, "name"), u->m_pszName, 80);
+        PutS(K(p, "class"), u->m_pszClass, 80);
+        PutS(K(p, "country"), u->m_pszCountry, 80);
+        PutI(K(p, "type"), u->m_eType);
+        PutI(K(p, "side"), u->m_nSide);
+        PutI(K(p, "commander"), u->m_nCommander);
         PutB(K(p, "player"), u == player);
-        PutU(K(p, "flags"), At<unsigned long>(u, kUnitFlags));
-        PutB(K(p, "spawned"), At<bool>(u, kUnitSpawned));
-        PutB(K(p, "in3d"), At<bool>(u, kUnitPersistent));
-        PutB(K(p, "grouped"), At<void *>(u, kUnitGroup) != 0);
-        PutI(K(p, "waypoints"), At<SdVec>(u, kUnitWaypoints).size);
-        PutI(K(p, "waypoint"), At<long>(u, kUnitCurWp));
-        PutD(K(p, "rec.x"), At<double>(u, kUnitX));
-        PutD(K(p, "rec.z"), At<double>(u, kUnitZ));
-        PutF(K(p, "rec.y"), At<float>(u, kUnitY));
-        PutF(K(p, "rec.heading"), At<float>(u, kUnitHeading));
-        PutF(K(p, "rec.speed"), At<float>(u, kUnitSpeed));
-        const void *obj = ObjOf(u);
+        PutU(K(p, "flags"), u->m_nFlags);
+        PutB(K(p, "spawned"), u->m_bSpawned);
+        PutB(K(p, "in3d"), u->m_bPersistent);
+        PutB(K(p, "grouped"), u->m_pGroup != 0);
+        PutI(K(p, "waypoints"), u->m_waypoints.m_size);
+        PutI(K(p, "waypoint"), u->m_nCurWaypoint);
+        PutD(K(p, "rec.x"), u->m_dX);
+        PutD(K(p, "rec.z"), u->m_dZ);
+        PutF(K(p, "rec.y"), u->m_fY);
+        PutF(K(p, "rec.heading"), u->m_fHeading);
+        PutF(K(p, "rec.speed"), u->m_fSpeed);
+        sObject *obj = u->m_pObject;
         PutB(K(p, "obj"), obj != 0);
         if (!obj)
             return;
-        PutS(K(p, "obj.name"), At<char *>(obj, kObjName), 80);
-        PutB(K(p, "obj.visible"), At<bool>(obj, kObjVisible));
-        const float *t = &At<float>(obj, kObjWorldT);
+        PutS(K(p, "obj.name"), obj->name, 80);
+        PutB(K(p, "obj.visible"), obj->visible);
+        const float *t = obj->world.t;
         PutF(K(p, "pos.x"), t[0]);
         PutF(K(p, "pos.y"), t[1]);
         PutF(K(p, "pos.z"), t[2]);
-        const float *lt = &At<float>(obj, kObjLocalT);
+        const float *lt = obj->local.t;
         PutF(K(p, "local.x"), lt[0]);
         PutF(K(p, "local.y"), lt[1]);
         PutF(K(p, "local.z"), lt[2]);
-        const float (*m)[3] = (const float (*)[3])&At<float>(obj, kObjWorldM);
+        const float (*m)[3] = obj->world.m;
         static const char *const kM[9] = { "m00", "m01", "m02", "m10", "m11", "m12", "m20", "m21", "m22" };
         for (int i = 0; i < 9; i++)
             PutF(K(p, kM[i]), m[i / 3][i % 3]);
@@ -488,13 +459,13 @@ struct DumpUnit {
             PutD(K(p, "speed"), sqrt(dx * dx + dz * dz));      // scene units (10 m) per second, horizontal
             PutD(K(p, "speed.vertical"), dy);
         }
-        sObject *o = (sObject *)obj;
-        const void *hull = o->HFindByID(0, kHullClass, 3, 0);
+        // the damage model's controller (SH3Collisions)
+        const ColisionableObject *hull = (const ColisionableObject *)obj->HFindByID(0, COLOBJECT_CLASSID, 3, 0);
         PutB(K(p, "hull.present"), hull != 0);
         if (hull) {
-            PutF(K(p, "hull.max"), At<float>(hull, kHullMax));
-            PutF(K(p, "hull.value"), At<float>(hull, kHull));
-            PutI(K(p, "hull.state"), At<int>(hull, kHull170));
+            PutF(K(p, "hull.max"), hull->m_fHitPoints);
+            PutF(K(p, "hull.value"), hull->m_fHitPointsLeft);
+            PutI(K(p, "hull.damageType"), hull->m_nDamageType);
         }
     }
 };
@@ -507,73 +478,75 @@ unsigned InverseOdd(unsigned a)           // a * x == 1 (mod 2^32), a odd (Newto
     return x;
 }
 
-void DumpEnv(void *sim)
+void DumpEnv(CGameSim *sim)
 {
-    const SYSTEMTIME &st = At<SYSTEMTIME>(sim, kSimTime);
+    const SYSTEMTIME &st = sim->m_time;
     PutI("env.time.year", st.wYear); PutI("env.time.month", st.wMonth); PutI("env.time.day", st.wDay);
     PutI("env.time.hour", st.wHour); PutI("env.time.minute", st.wMinute); PutI("env.time.second", st.wSecond);
     PutI("env.time.ms", st.wMilliseconds);
-    PutF("env.sim.seconds", At<float>(sim, kSimSeconds));
-    PutF("env.sim.hours", At<float>(sim, kSimHours));
-    PutF("env.sim.m820", At<float>(sim, kSim820));
-    PutF("env.sim.m848", At<float>(sim, kSim848));
+    PutF("env.sim.seconds", sim->m_seconds);
+    PutF("env.sim.hours", sim->m_hours);
+    PutF("env.sim.precipitation", sim->m_precipitation);
+    PutF("env.sim.fadeTime", sim->m_fadeTime);
     PutF("env.tc", GetTimeCompr((E_TimeCompr)0x12));
     // (CGameSim::m_worldOffset is not dumped: the game sets it only when the world origin moves under the player
     // and uses it right there; before the first move it is unset memory, which made two runs differ. WP8, 6.5)
-    PutF("env.fog.above.start", At<float>(sim, kSimFogAbove)); PutF("env.fog.above.end", At<float>(sim, kSimFogAbove + 4));
-    PutU("env.fog.above.color", At<unsigned>(sim, kSimFogAbove + 8));
-    PutF("env.fog.under.start", At<float>(sim, kSimFogUnder)); PutF("env.fog.under.end", At<float>(sim, kSimFogUnder + 4));
-    PutU("env.fog.under.color", At<unsigned>(sim, kSimFogUnder + 8));
-    PutF("env.fog.distance", At<float>(sim, kSimFogDistance));
-    PutF("env.sea.windSpeed", At<float>(sim, kSimSeaWindSpeed));
+    PutF("env.fog.above.start", sim->m_fogAbove.start); PutF("env.fog.above.end", sim->m_fogAbove.end);
+    PutU("env.fog.above.color", sim->m_fogAbove.color);
+    PutF("env.fog.under.start", sim->m_fogUnder.start); PutF("env.fog.under.end", sim->m_fogUnder.end);
+    PutU("env.fog.under.color", sim->m_fogUnder.color);
+    PutF("env.fog.distance", sim->m_fogDistance);
+    const CSeaWaves &sea = sim->m_water.m_sea;
+    PutF("env.sea.windSpeed", sea.m_windSpeed);
     for (int i = 0; i < 3; i++)
-        PutF(KI("env.sea", "windDir", i), At<float>(sim, kSimSeaWindDir + 4 * i));
-    const void *mis = At<void *>(sim, kSimMission);
+        PutF(KI("env.sea", "windDir", i), sea.m_windDir[i]);
+    const CMission *mis = sim->m_mission;
     if (mis) {
-        static const char *const kW[] = { "fog", "fogRand", "clouds", "cloudsRand", "precip", "precipRand",
-                                          "windHeading" };
-        for (int i = 0; i < 7; i++)
-            PutI(K("env.mission", kW[i]), At<long>(mis, kMisWeather + 4 * i));
-        PutF("env.mission.windSpeed", At<float>(mis, kMisWeather + 0x1c));
-        PutI("env.mission.windRand", At<long>(mis, kMisWeather + 0x20));
-        PutI("env.mission.weatherInterval", At<long>(mis, kMisWeather + 0x24));
-        PutI("env.mission.seaType", At<unsigned char>(mis, kMisWeather + 0x28));
+        PutI("env.mission.fog", mis->m_nFog); PutI("env.mission.fogRand", mis->m_nFogRand);
+        PutI("env.mission.clouds", mis->m_nClouds); PutI("env.mission.cloudsRand", mis->m_nCloudsRand);
+        PutI("env.mission.precip", mis->m_nPrecipitation); PutI("env.mission.precipRand", mis->m_nPrecipitationRand);
+        PutI("env.mission.windHeading", mis->m_nWindHeading);
+        PutF("env.mission.windSpeed", mis->m_fWindSpeed);
+        PutI("env.mission.windRand", mis->m_nWindRand);
+        PutI("env.mission.weatherInterval", mis->m_nWeatherInterval);
+        PutI("env.mission.seaType", mis->m_bSeaType);
     }
-    const void *muc = At<void *>(sim, kSimUnits);
+    const CMisUnitsConfig *muc = sim->m_units;
     if (muc) {
-        PutI("mission.date", At<long>(muc, kMucDate));
-        PutI("mission.time", At<long>(muc, kMucTime));
-        PutF("mission.logicTimer", At<float>(muc, kMucLogicTimer));
-        PutI("mission.radioSteps", At<int>(muc, kMuc20));
-        PutI("mission.airSteps", At<int>(muc, kMuc24));
-        PutI("mission.crewFit", At<long>(muc, kMucCrewFit));             // CountCrewGrades: health 0
-        PutI("mission.crewWounded", At<long>(muc, kMucCrewFit + 4));     // health 1
-        PutI("mission.crewLost", At<long>(muc, kMucCrewFit + 8));        // health 2
-        PutB("mission.server", At<bool>(muc, kMucServer));
+        PutI("mission.date", muc->m_nDate);
+        PutI("mission.time", muc->m_nTime);
+        PutF("mission.logicTimer", muc->m_fLogicTimer);
+        PutI("mission.radioSteps", muc->m_nRadioReportSteps);
+        PutI("mission.airSteps", muc->m_nAirTimer);
+        PutI("mission.crewFit", muc->m_nCrewFit);
+        PutI("mission.crewWounded", muc->m_nCrewWounded);
+        PutI("mission.crewLost", muc->m_nCrewLost);
+        PutB("mission.server", muc->m_bServer);
     }
     // EnvSim.act's manager (the weather it simulates; the exe's copies above are what it has passed on)
-    const void *env = ((sObject *)sim)->HFindByID(0, kEnvSimClass, 3, 1);
+    const EnvSim *env = (const EnvSim *)sim->HFindByID(0, ENVSIM_CLASSID, 3, 1);
     PutB("env.envsim", env != 0);
     if (env) {
-        const char *m = (const char *)env + kEnvMgr;
-        PutF("env.envsim.time", At<float>(m, 0x08));
-        static const char *const kD[] = { "year", "month", "day", "hour", "minute", "second", "zone" };
-        for (int i = 0; i < 7; i++)
-            PutI(K("env.envsim.date", kD[i]), At<int>(m, 0x0c + 4 * i));
-        PutF("env.envsim.sunAltitude", At<float>(m, 0x80)); PutF("env.envsim.sunAzimuth", At<float>(m, 0x84));
-        PutF("env.envsim.moonAltitude", At<float>(m, 0xa0)); PutF("env.envsim.dayFraction", At<float>(m, 0xc0));
-        PutF("env.envsim.sunLight", At<float>(m, 0xe4));
-        PutF("env.envsim.weatherTimer", At<float>(m, 0x3b8));
-        PutI("env.envsim.fog", At<int>(m, 0x3bc)); PutI("env.envsim.clouds", At<int>(m, 0x3c0));
-        PutI("env.envsim.precipitation", At<int>(m, 0x3c4));
-        PutF("env.envsim.windHeading", At<float>(m, 0x3c8)); PutF("env.envsim.windSpeed", At<float>(m, 0x3cc));
-        PutF("env.envsim.windHeadingTarget", At<float>(m, 0x3d0));
-        PutF("env.envsim.windSpeedTarget", At<float>(m, 0x3d4));
-        PutF("env.envsim.minWind", At<float>(m, 0x3dc)); PutF("env.envsim.maxWind", At<float>(m, 0x3e0));
-        PutF("env.envsim.season", At<float>(m, 0x3e4));
-        PutD("env.envsim.lon", At<double>(m, 0x3e8)); PutD("env.envsim.lat", At<double>(m, 0x3f0));
-        PutF("env.envsim.genTimer", At<float>(m, 0x3f8)); PutB("env.envsim.genActive", At<bool>(m, 0x3fc));
-        PutB("env.envsim.master", At<bool>(m, 0x4db));
+        const SEnvMgr &m = env->m_mgr;
+        PutF("env.envsim.time", m.m_fTime);
+        PutI("env.envsim.date.year", m.m_date.m_nYear); PutI("env.envsim.date.month", m.m_date.m_nMonth);
+        PutI("env.envsim.date.day", m.m_date.m_nDay); PutI("env.envsim.date.hour", m.m_date.m_nHour);
+        PutI("env.envsim.date.minute", m.m_date.m_nMinute); PutI("env.envsim.date.second", m.m_date.m_nSecond);
+        PutI("env.envsim.date.zone", m.m_date.m_nZone);
+        PutF("env.envsim.sunAltitude", m.m_fSunAltitude); PutF("env.envsim.sunAzimuth", m.m_fSunAzimuth);
+        PutF("env.envsim.moonAltitude", m.m_fMoonAltitude); PutF("env.envsim.dayFraction", m.m_fDayFraction);
+        PutF("env.envsim.sunLight", m.m_fSunLight);
+        PutF("env.envsim.weatherTimer", m.m_fWeatherTimer);
+        PutI("env.envsim.fog", m.m_nFogType); PutI("env.envsim.clouds", m.m_nCloudsType);
+        PutI("env.envsim.precipitation", m.m_nPrecipitation);
+        PutF("env.envsim.windHeading", m.m_fStartWindHeading); PutF("env.envsim.windSpeed", m.m_fStartWindSpeed);
+        PutF("env.envsim.windHeadingTarget", m.m_fEndWindHeading);
+        PutF("env.envsim.windSpeedTarget", m.m_fEndWindSpeed);
+        PutF("env.envsim.minWind", m.m_fMinWindSpeed); PutF("env.envsim.maxWind", m.m_fMaxWindSpeed);
+        PutF("env.envsim.season", m.m_fSeason);
+        PutD("env.envsim.lon", m.m_dLon); PutD("env.envsim.lat", m.m_dLat);
+        PutF("env.envsim.genTimer", m.m_fGenTimer); PutB("env.envsim.genActive", m.m_bGenActive);
+        PutB("env.envsim.master", m.m_bMaster);
     }
     // the engine's random generator (Random32; put back to where it was)
     unsigned r = Random32();
@@ -581,12 +554,12 @@ void DumpEnv(void *sim)
     PutU("env.random.next", r);
 }
 
-void DumpBoat(void *sim)
+void DumpBoat(CGameSim *sim)
 {
-    const void *player = At<void *>(sim, kSimPlayer);
+    const sObject *player = sim->m_player;
     PutB("boat.object", player != 0);
     if (player) {
-        const float *t = &At<float>(player, kObjWorldT);
+        const float *t = player->world.t;
         PutF("boat.pos.x", t[0]); PutF("boat.pos.y", t[1]); PutF("boat.pos.z", t[2]);
     }
     CGuiDials *d = g_pGuiDials;
@@ -599,24 +572,24 @@ void DumpBoat(void *sim)
         PutF(KI("boat", "dial", i), d->m_values[i]);
     for (int i = 0; i < 12; i++)
         PutF(KI("boat", "dialExtra", i), *(float *)&d->m_extra[i]);   // the int bits as before (dumps stay comparable)
-    const char *sub = (const char *)d->m_sub;
+    const unit_Submarine *sub = (const unit_Submarine *)d->m_sub;   // the player's boat (as CGuiDials::Action)
     PutB("boat.sub", sub != 0);
     if (!sub)
         return;
-    PutF("boat.sub.pitch", At<float>(sub, 0xa0));
-    PutF("boat.sub.speed", At<float>(sub, 0x2a8));
-    PutD("boat.sub.fuelCapacity", At<double>(sub, 0x358));
-    PutD("boat.sub.fuel", At<double>(sub, 0x360));
-    PutI("boat.sub.state390", At<int>(sub, 0x390));
-    PutI("boat.sub.state394", At<int>(sub, 0x394));
-    PutD("boat.sub.batteryCapacity", At<double>(sub, 0x398));
-    PutD("boat.sub.battery", At<double>(sub, 0x3a0));
-    const float *b1 = At<float *>(sub, 0x3ac), *b2 = At<float *>(sub, 0x3b0);
+    PutF("boat.sub.pitch", sub->m_Frame.r.m[1][2]);
+    PutF("boat.sub.speed", sub->m_vBodyVel.v[2]);
+    PutD("boat.sub.fuelCapacity", sub->m_Fuel.m_dCapacity);
+    PutD("boat.sub.fuel", sub->m_Fuel.m_dLeft);
+    PutI("boat.sub.engineMode[0]", sub->m_Motors.m_nMode[0]);
+    PutI("boat.sub.engineMode[1]", sub->m_Motors.m_nMode[1]);
+    PutD("boat.sub.batteryCapacity", sub->m_Battery.m_dCapacity);
+    PutD("boat.sub.battery", sub->m_Battery.m_dLeft);
+    const float *b1 = sub->m_Battery.m_pDamage, *b2 = sub->m_Battery.m_pDamage2;
     if (b1)
         PutF("boat.sub.battery1Damage", *b1);
     if (b2)
         PutF("boat.sub.battery2Damage", *b2);
-    PutF("boat.sub.m480", At<float>(sub, 0x480));
+    PutF("boat.sub.airPressure", sub->m_Air.m_fPressure);
 }
 
 void DumpCrew()
@@ -640,7 +613,7 @@ void DumpCrew()
     }
 }
 
-void WorldDumpBody(void *sim)
+void WorldDumpBody(CGameSim *sim)
 {
     PutI("meta.run", s_run);
     PutS("meta.start", s_mode == 3 ? "load" : "new");
@@ -651,9 +624,9 @@ void WorldDumpBody(void *sim)
     PutI("run.frames", s_frames);
     DumpEnv(sim);
     DumpBoat(sim);
-    const void *muc = At<void *>(sim, kSimUnits);
+    const CMisUnitsConfig *muc = sim->m_units;
     DumpUnit du;
-    du.player = muc ? At<void *>(muc, kMucPlayer) : 0;
+    du.player = muc ? muc->m_pPlayerUnit : 0;
     ForEachUnit(sim, du);
     DumpCrew();
 }
@@ -671,7 +644,7 @@ bool SafeIniDump()
 bool SafeWorldDump(void *sim)
 {
     __try {
-        WorldDumpBody(sim);
+        WorldDumpBody((CGameSim *)sim);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
@@ -681,7 +654,7 @@ bool SafeKeep(void *sim)
 {
     __try {
         KeepAll k;
-        ForEachUnit(sim, k);
+        ForEachUnit((CGameSim *)sim, k);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;

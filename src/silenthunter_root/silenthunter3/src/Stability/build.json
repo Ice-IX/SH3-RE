@@ -1,6 +1,6 @@
 {
  "image": "sh3exe_stab",
- "comment": "Stage 2 master switch of the category A fixes (docs/stability/STABILITY_FIXES.md; Stability.h). Not part of the byte-identical sh3.exe: image 'sh3exe_stab' keeps Stability.cpp out of buildtus.all_tus() and every sh3exe matching tool; re/archive/tools/build_cp.py compiles it with STAB_ENABLED and STAB_EXE in every mode. The DLLs use Stability.h only (build_dll.py --stability). Flags = the SH3 project's.",
+ "comment": "Stage 2 master switch of the category A fixes (docs/stability/STABILITY_FIXES.md; Stability.h). Not part of the byte-identical sh3.exe: image 'sh3exe_stab' keeps Stability.cpp out of buildtus.all_tus() and every sh3exe matching tool; re/archive/tools/build_cp.py compiles it with STAB_ENABLED and STAB_EXE in every mode. The DLLs use Stability.h only (build_dll.py --stability). Flags = the SH3 project's; ../MessageNet/ as there (StateDump.cpp includes game/GameSim.h, which includes IMessageNet.h through it).",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",
@@ -9,6 +9,7 @@
  ],
  "includes": [
   "../../../lib/include",
+  "../MessageNet/",
   "E:/tools/vs2003/atlmfc/include",
   "E:/tools/psdk2003/iesdk/include"
  ],

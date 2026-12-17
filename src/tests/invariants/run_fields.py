@@ -11,11 +11,15 @@ Checks, on the fixture dumps in fixtures\ (written in StateDump.cpp's format: `<
     every cross-field rule likewise (fuel above the capacity, a dead crewman's hit points, a non-orthonormal unit
     matrix, an invalid date, ...);
  4. the committed bad fixtures (fixtures\statedump_bad_*.txt) must fail statedump_compare.py --check-style runs
-    (exit 1) and the sane one must pass (exit 0), as a user's run would see them.
+    (exit 1) and the sane one must pass (exit 0), as a user's run would see them;
+ 5. the renamed keys (statedump_rules.RENAMES): the sane world dump written with the old keys (as a build before
+    the rename wrote it) compares with the sane one with no difference through statedump_compare.py, and does
+    differ when it is read without the map (teeth); every new key has a rule, no old key has one.
 --write-fixtures regenerates the two sane fixtures from the rules (sane values, the overrides below).
 --status rewrites src\tests\invariants\status\fields.tsv from the rules.
 Exit status 0 = all checks passed.  Pure Python, no build (run_all row mode 'both').
 """
+import io
 import math
 import os
 import re
@@ -242,6 +246,48 @@ def mutate(lines, changes):
     return out
 
 
+def old_key(key):
+    """The key a build before statedump_rules.RENAMES wrote for this one (the map backwards; '#n' kept)."""
+    base, sep, n = key.partition('#')
+    for old, new in sr.RENAMES.items():
+        if new.startswith('unit.*.'):
+            m = re.match(r'^(unit\.(?:L\d+|G\d+\.\d+)\.)(.*)$', base)
+            if m and m.group(2) == new[len('unit.*.'):]:
+                return m.group(1) + old[len('unit.*.'):] + sep + n
+        elif base == new:
+            return old + sep + n
+    return key
+
+
+def renamed_keys(world, fails):
+    """Check 5: the sane dump with the old keys against the sane dump."""
+    old = []
+    for line in world:
+        key, sp, rest = line.partition(' ')
+        old.append(old_key(key) + sp + rest)
+    n = sum(1 for a, b in zip(old, world) if a != b)
+    if not n:
+        fails.append('renames: the sane fixture has no key of statedump_rules.RENAMES')
+    for o, nk in sr.RENAMES.items():
+        if sr.key_id(nk.replace('unit.*.', 'unit.L0.')) is None:
+            fails.append('renames: the new key %s has no rule' % nk)
+        if sr.key_id(o.replace('unit.*.', 'unit.L0.')) is not None:
+            fails.append('renames: the old key %s still has a rule (a current name)' % o)
+    path = os.path.join(HERE, 'build', 'tmp_dump_oldkeys.txt')
+    with open(path, 'w', encoding='latin-1', newline='\n') as f:
+        f.write('\n'.join(old) + '\n')
+    r = subprocess.run([sys.executable, '-I', os.path.join(TOOLS, 'statedump_compare.py'), path, SANE],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or ' 0 differences' not in r.stdout or 'renamed' not in r.stdout:
+        fails.append('renames: old-key sane dump against the sane one: exit %d\n%s' % (r.returncode, r.stdout[-800:]))
+    a, _ = sc.parse(path, rename=False)
+    b, _ = sc.parse(SANE)
+    diffs, _ = sc.compare(a, b, sc.DEFAULT_RULES, ['meta.*'], out=io.StringIO())
+    if diffs != 2 * n:
+        fails.append('renames (teeth): without the map %d differences, expected %d' % (diffs, 2 * n))
+    print('renames: %d old keys in the old-key dump, %d map entries' % (n, len(sr.RENAMES)))
+
+
 def literal_names():
     """The key names StateDump.cpp writes: the literals of Put*("...") and the suffixes of K(p, "...") / KI."""
     text = open(STATEDUMP_CPP, encoding='latin-1').read()
@@ -336,6 +382,8 @@ def main(argv=None):
     if r.returncode != 0:
         fails.append('statedump_compare.py sane sane: exit %d\n%s' % (r.returncode, r.stdout[-800:]))
     print('command line: %d fixture runs' % (len(runs) + 1))
+    # 5. the renamed keys
+    renamed_keys(world, fails)
     for f in fails:
         print('FAIL ' + f)
     print('RESULT: %s' % ('PASS' if not fails else 'FAIL (%d)' % len(fails)))

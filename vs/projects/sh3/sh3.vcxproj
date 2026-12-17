@@ -467,10 +467,10 @@
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)MessageNet;$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\Stability.cpp">
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\StateDump.cpp">
-      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -10,7 +10,8 @@ builds have the same switch for that, `communitypatches.ini` `[Debug] StateDump`
 * **The switch, in both builds.** The code is the same file in both: `Stability/StateDump.cpp` and five one-line
   hooks.
   * In 3a: branch SH3-Modernization.
-  * In v2.0: one commit on SH3-Premodernization after the stage-2 tag (5249a30, on top of 3f4b860).
+  * In v2.0: one commit on SH3-Premodernization after the stage-2 tag (5249a30, on top of 3f4b860), reverted on
+    that branch later (3c71e1a0): build v2.0 from 5249a30. Its dumps use the keys from before the renames below.
 * **The keys** (all in `[Debug]`, read once at start by sh3.exe, StabSwitchValue's value rules: 1/0, on/off, yes/no):
 
   | key | default | what it does |
@@ -56,20 +57,20 @@ One value per line, in a stable order: `<key> <type> <value> [<hex bits>]`.
 | group | keys | from |
 |---|---|---|
 | run | `run.time`, `run.steps`, `run.frames` | game seconds, simulation steps and frames since the end of the load |
-| environment | `env.time.*` (the game's date and time), `env.sim.*` (seconds and hours of the scene clock), `env.tc`, `env.fog.*`, `env.sea.windSpeed` / `windDir[]` (the wind the sea uses) | CGameSim |
+| environment | `env.time.*` (the game's date and time), `env.sim.*` (seconds and hours of the scene clock, the rain intensity `precipitation`, the colour fade countdown `fadeTime`), `env.tc`, `env.fog.*`, `env.sea.windSpeed` / `windDir[]` (the wind the sea uses) | CGameSim |
 | | `env.mission.*`: fog, clouds, precipitation, wind heading / speed / random, weather interval, sea type | the mission's weather (CMission) |
 | | `mission.*`: date, time, logic timer, the crew counts by health `crewFit` / `crewWounded` / `crewLost` (CountCrewGrades, sh3 0x440180, at +0x6c / +0x70 / +0x74; labelled `campaignDay` / `campaignMonth` / `campaignYear` until 2026-12-16, TEST_DECISIONS.md item 8), server flag | CMisUnitsConfig |
 | | `env.envsim.*`: EnvSim.act's own time, date, sun / moon, fog / clouds / precipitation type, the current and target wind, season, position, generator timer | EnvSim's SEnvMgr, found in the scene by its class id |
 | | `env.random.next` | the next value of Kernel's `Random32` (the generator is put back) |
 | player's boat | `boat.pos.*` | the 3D object |
 | | `boat.dial[0..63]`, `boat.dialExtra[0..11]` | CGuiDials' value table. 0 depth, 1 speed, 2 / 3 shaft rpm, 12 heading, 34 fuel fraction, 36..38 battery, 48..53 tube doors; extra 0..5 the tube states. The slots are listed in `Menu/Gui/Dials.cpp` |
-| | `boat.sub.*`: pitch, speed, fuel and capacity, battery and capacity, the two battery damage values, two states | the Submarine object |
+| | `boat.sub.*`: pitch, speed, fuel and capacity, the two propellers' `engineMode[0..1]` (0 diesel, 1 diesel charging, 2 charging only), battery and capacity, the two battery damage values, the compressed air's `airPressure` | the Submarine object (unit_Submarine) |
 | units | `unit.L<i>.*` (the mission's loose units) and `unit.G<g>.<k>.*` (member k of group g), in the engine's order | |
 | | per unit: name, class, country, type, side, commander, player, flags, spawned, in3d, grouped, waypoints / current waypoint | the CUnit record |
 | | per unit: `rec.x` / `rec.z` / `rec.y` (metres), `rec.heading`, `rec.speed` | the CUnit record |
 | | when the unit is in the 3D world: `obj.name`, `pos.*` / `local.*` (scene units of 10 m), the world matrix `m00..m22`, `heading` (degrees, of the forward axis) | its 3D object |
 | | `speed` and `speed.vertical`: scene units per second over the last second | measured from the positions one second before the end |
-| | `hull.max`, `hull.value`, `hull.state` | the damage model's controller, class 0x3420f55b |
+| | `hull.max` (the full hit points), `hull.value` (the remaining ones), `hull.damageType` (the last damage: 1 hit, 3 collision, 4 pressure) | the damage model's controller, class 0x3420f55b (ColisionableObject) |
 | crew, career | `career.campaignMode`; `crew<i>.*` for every used crew record: name, index, compartment, renown, patrols, type, grade, morale, fatigue, health, wounded, experience, rank, qualifications, hit points | `g_crew` |
 
 Not in it (open): torpedoes, shells, depth charges and aircraft in flight (they are not mission units); the AI
@@ -134,6 +135,29 @@ python re\tools\statedump_compare.py X_3a_run1.txt X_3a_run2.txt
 If they differ, something in the simulation does not repeat even in one build: a timer of the real clock, a
 thread, a random generator that is not re-seeded. The comparison between the builds then means little: send
 both dumps.
+
+## Renamed keys
+
+On 2026-12-17 (cleanup C12 phase 2) StateDump.cpp stopped reading the game objects through offset views and reads
+the classes' members; the keys that were named after an offset or a placeholder follow the members since. The field,
+the type and the place in the file are the same; only the key changed:
+
+| key before | key since | member |
+|---|---|---|
+| `env.sim.m820` | `env.sim.precipitation` | CGameSim::m_precipitation (+0x820) |
+| `env.sim.m848` | `env.sim.fadeTime` | CGameSim::m_fadeTime (+0x848) |
+| `boat.sub.state390` | `boat.sub.engineMode[0]` | unit_Submarine::m_Motors.m_nMode[0] (+0x390) |
+| `boat.sub.state394` | `boat.sub.engineMode[1]` | unit_Submarine::m_Motors.m_nMode[1] (+0x394) |
+| `boat.sub.m480` | `boat.sub.airPressure` | unit_Submarine::m_Air.m_fPressure (+0x480) |
+| `unit.<u>.hull.state` | `unit.<u>.hull.damageType` | ColisionableObject::m_nDamageType (+0x170) |
+
+The map is `RENAMES` in `re\tools\statedump_rules.py`. `statedump_compare.py` reads every dump through it (it says
+so: `A: <n> key(s) of an older build renamed`), so a dump of a build before the change (v2.0 included) compares with
+one after it key by key; `src\tests\cleanup\v3_compare.py` compares the dumps through `statedump_compare.py`.
+Checked by `src\tests\invariants\run_fields.py` (the sane fixture written with the old keys compares with no
+difference, and differs without the map) and `re\tests\test_statedump.py`; `src\tests\cleanup\statedump_emu.py` ran
+both builds' dump code on one synthetic world and found every value read from the same field. A later rename adds
+its keys to the map.
 
 ## How to compare
 
@@ -204,7 +228,7 @@ each with the dump of the original save in the same build.
 
 | file | what |
 |---|---|
-| `src\...\Stability\StateDump.cpp`, `StateDump.h` | the module (views of the game objects at their asserted offsets; every read inside `__try`) |
+| `src\...\Stability\StateDump.cpp`, `StateDump.h` | the module (the game objects read through their classes' members; every read inside `__try`) |
 | `SH3\Main.cpp` | `StateDumpStartup` after `CP_STARTUP`; `StateDumpFrame` on the `g_bRecord` line of DoFrame (the clock, the input) |
 | `game\scene.cpp` | `StateDumpScene(this, done)` at the end of `CGameSim::Action` |
 | `SH3\Pages\PageGame.cpp` | `StateDumpLoadBegin` / `StateDumpLoadEnd` in `CPageGame::ResetAlpha` |

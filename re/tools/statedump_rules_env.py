@@ -34,10 +34,10 @@ def env_rules():
                              'one frame longer than 3600 game seconds leaves it above 3600'),
         'env.sim.hours': R('f', lo=0.0, integer=True, ev=G + 'hours since the scene load: += 1.0 on each wrap '
                            '(0x4d7515), never wrapped', note='not the time of day; no upper bound'),
-        'env.sim.m820': R('f', lo=0.0, hi=1.0, ev='the rain intensity: targets precipitation * 0.5 with precipitation '
+        'env.sim.precipitation': R('f', lo=0.0, hi=1.0, ev='the rain intensity: targets precipitation * 0.5 with precipitation '
                           'clamped 0..2 (EnvSim 0x1000df3f); Init (0x1000d54f) takes the mission Precip (data 0..1)',
                           note='Init takes the mission value unclamped'),
-        'env.sim.m848': R('f', lo=0.0, hi=3.0, ev=G + 'a fade timer set to 3.0 / 0.8 (0x4d88f8, 0x4d8ff5) and counted '
+        'env.sim.fadeTime': R('f', lo=0.0, hi=3.0, ev=G + 'a fade timer set to 3.0 / 0.8 (0x4d88f8, 0x4d8ff5) and counted '
                           'down to 0 (0x4d71ed..0x4d720a)'),
         'env.tc': R('f', lo=0.0, ev='Utils m_fCompr: doubled up to the configured maximum, halved, or limited '
                     '(DoCommand 0x10006500); SetCompr clamps the config to >= 0 (0x100064b0)',
