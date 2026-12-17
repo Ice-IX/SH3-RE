@@ -132,7 +132,7 @@ CASES = [
 
 # =========================================================================== SH3Sim.act: ~CSimAmmo (SIM-110)
 # amun_Bomb's deleting destructor (flags 0: no free) runs ~amun_Bomb -> ~CSimAmmo (inline in 1.4b's 0x1001f060,
-# out of line in ours): CSimAmmo m_pRoot +0x44, m_Link +0x58, m_pA0 +0xA0, m_nSlot +0xA4; amun_Bomb's member +0xF4.
+# out of line in ours): CSimAmmo m_pRoot +0x44, m_Link +0x58, m_pTargetInfo +0xA0, m_nSlot +0xA4; amun_Bomb's member +0xF4.
 S_AP44988 = 0x10044988      # 1.4b: CSimController::s_ap44988[1024]
 
 
@@ -1050,7 +1050,7 @@ CASES += [
 # The base Init answers 0; the unit (cmdr_AIShip: m_Link.m_pTarget +0x84; cmdr_AIHumanSub: m_nShip +0xF8; vtable
 # UNIT_VT, IsKindOf slot 2) is not of the class, so Init fails (1) and the engine deletes the commander.  m_pArmament
 # +0xD8 (m_pWeapons +0x04: list nodes obj(3) -> obj(4), member +0x0C): the weapon obj(5) reads the skill through
-# m_pA8 +0xA8 = &this->m_fSkill (+0xBC), obj(6) through another value obj(7).  m_pGame +0x48: its game info 0.
+# m_pCrewFactor +0xA8 = &this->m_fSkill (+0xBC), obj(6) through another value obj(7).  m_pGame +0x48: its game info 0.
 UNIT_VT = obj(20)
 
 
@@ -1145,7 +1145,7 @@ CASES += [
 # (radius +0x94), parent +0x2C, local.m +0x38 identity, local.t +0x5C (0, -10, 0)); m_pGame +0x48 (m_colManager
 # +0x818: vtable MGR_VT, RayCollide slot 14 answers the hit obj(8) every time); m_Link.m_pTarget +0x84 (the launcher,
 # not the unit hit); m_fDepth / m_fMaxDiveAngle +0xBC / +0xC0, m_pSplash +0xD0 0, m_pDud +0xD4 (obj(3), vtable
-# DUD_VT: Clone slot 5 answers obj(4)), m_pSteer +0xE8 0, m_fGyroAngle +0xF4, m_fF8 +0xF8, m_vFC +0xFC (speed, range,
+# DUD_VT: Clone slot 5 answers obj(4)), m_pSteer +0xE8 0, m_fGyroAngle +0xF4, m_fRunTimeLeft +0xF8, m_vRun +0xFC (speed, range,
 # run), m_fYaw / m_fPitch / m_fTurnRate +0x108, m_vLocalVel +0x114.  The hit (SRayHit): point, normal +0x18 (across
 # the run), dir +0x24, m_pBody +0x58 (the unit obj(10): m_vV +0xF4 0).  dt 0.1 is two sub-steps of 0.05 s, both
 # touching the hull: 1.4b spawns the dud effect in each, the fix once.  The hull's normal is across the run (no hard

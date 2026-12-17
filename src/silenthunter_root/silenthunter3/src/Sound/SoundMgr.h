@@ -72,7 +72,7 @@ struct SoundStats
     int n3D;                        // +0x0C
     int n3DPlaying;                 // +0x10
     int n3DLooped;                  // +0x14
-    int n18;                        // +0x18  (not written by GetStats; meaning unknown)
+    int nUnused18;                  // +0x18  not written by GetStats; nothing reads it (all modules checked)
     int nMemory;                    // +0x1C
 };
 

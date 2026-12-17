@@ -56,7 +56,7 @@ int cmdr_AIHumanSub::Init()
     if (r)
         return r;
     if (!((sRefTarget *)m_nShip)->IsKindOf(SUBMARINE_CLASSID))
-        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nC)->m_pA8 == &m_fSkill) ((CSimAttached *)w->m_nC)->m_pA8 = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nMember)->m_pCrewFactor == &m_fSkill) ((CSimAttached *)w->m_nMember)->m_pCrewFactor = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     CGameInfo *x = m_pGame->m_gameInfo;
     unit_Submarine *sub = (unit_Submarine *)m_nShip;
     if (x) {     // the compartments' efficiencies: [4] the motors, [3] the diesels, [5] / [8] the torpedo rooms

@@ -403,13 +403,13 @@ void CMisUnitsConfig::OnContactReported()
 
 
 // Called every logic step: while the player's boat is detected (detection flags & 0xf of its
-// commander, cmdr_AIHumanSub: m_Point.m_nC) the enemy odds are at least default + the detection increase.
+// commander, cmdr_AIHumanSub: m_Point.m_nLevel) the enemy odds are at least default + the detection increase.
 // FUNCTION: SH3 0x004bee10
 void CMisUnitsConfig::UpdateAirStrikeOdds()
 {
     if (m_bServer && g_pSim->m_player) {
         cmdr_AIHumanSub* d = (cmdr_AIHumanSub*)g_pSim->m_player->FindSubObjectByID(0, 0x3924fc6b, 0);
-        if (d && (d->m_Point.m_nC & 0xf)) {
+        if (d && (d->m_Point.m_nLevel & 0xf)) {
             float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyDetectionIncrease;
             m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
         }

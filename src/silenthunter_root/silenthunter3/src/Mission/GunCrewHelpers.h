@@ -38,7 +38,7 @@ float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   
 inline bool AnyGunCanAim(SSimAutoList* n, int type, float bearing)
 {
     for (; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* g = (wpn_Cannon*)n->m_nMember;
         if (g->m_nGunType == type && g->CanBear(bearing, 0.17453292f))
             return true;
     }

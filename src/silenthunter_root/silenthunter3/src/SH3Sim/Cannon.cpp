@@ -14,7 +14,7 @@
 // - firing: salvos ordered by the AI (Fire: ammo type, rounds, first delay, interval), fired only
 //   when the gun bears inside its fire sectors and within "trav_tolerance"/"elev_tolerance" of
 //   the ordered angles; clips of "clip_size" rounds with "reload_time" between clips (the reload
-//   runs slower with *m_pA8 < 1, by its use the crew efficiency); four ammunition kinds AP, HE, AA,
+//   runs slower with *m_pCrewFactor < 1, by its use the crew efficiency); four ammunition kinds AP, HE, AA,
 //   star shells, each a shell prototype and a count;
 // - effects: muzzle flash, barrel recoil, tracer at most every 0.5 s, the reload animation;
 // - network: the master reports each shot (message 0x973) and the clients fire the same rounds.
@@ -102,7 +102,7 @@ wpn_CannonClass::wpn_CannonClass()
         new CAllocStrProp("anm_reload", "Reload animation", (char **)offsetof(wpn_Cannon, m_pReloadAnim),
         new CGroupProp("Range", "Cannon's range at an elevation angle", 0,
             new CCopyProp("range", "float", "[m].", (void *)offsetof(wpn_Cannon, m_fMaxRange), 4,
-            new CCopyProp("angle", "float", "[deg].", (void *)offsetof(wpn_Cannon, m_f1C0), 4,0)),
+            new CCopyProp("angle", "float", "[deg].", (void *)offsetof(wpn_Cannon, m_fDrag), 4,0)),
         new CGroupProp("ammo_storage", "The cannon's ammo storage.", 0,
             new CGroupProp("AP", "Armor penetration shells", (void *)offsetof(wpn_Cannon, m_AmmoStore[0]),
                 new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", (void *)offsetof(SCannonAmmoStore, m_pShell),
@@ -131,7 +131,7 @@ wpn_CannonClass::wpn_CannonClass()
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", (void *)offsetof(SCannonAmmo, m_vPos), 12,0),0),0))))),0)))))))))));
 }
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fMaxRange, 0x1c8);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_f1C0, 0x1c0);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fDrag, 0x1c0);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_AmmoStore, 0x138);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_nAmmoStore, 0x138);
 ENG_ASSERT_SIZE(SCannonAmmoStore, 0x8);
@@ -158,12 +158,12 @@ STAB_SWITCH(FixNetMultiBarrelShots, 1)
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
     m_nOwnerCtl = 0;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_nGunType = other.m_nGunType;
     memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
     m_pGunBarrel = other.m_pGunBarrel;
     m_fRecoilTime = other.m_fRecoilTime;
-    m_n16C = 0;
+    m_nRecoilBits = 0;
     m_fRecoilDist = other.m_fRecoilDist;
     m_nRecoilOfs = 0;
     m_nClipLeft = 0;
@@ -179,7 +179,7 @@ wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
     } else
         m_pAmmo = 0;
     m_nMuzzleFlash = other.m_nMuzzleFlash;
-    m_b198 = other.m_b198;
+    m_unused_198 = other.m_unused_198;
     m_nNextMuzzle = 0;
     m_nRoundsOrdered = 0;
     m_nAmmoType = 0;
@@ -189,8 +189,8 @@ wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
     m_fTravTol = other.m_fTravTol;
     m_fElevTol = other.m_fElevTol;
     m_fShellSpeed = other.m_fShellSpeed;
-    m_n1C4 = 0;
-    m_f1C0 = other.m_f1C0;
+    m_nFuzeBits = 0;
+    m_fDrag = other.m_fDrag;
     m_nTracerWait = 0;
     m_fMaxRange = other.m_fMaxRange;
     m_vTarget[0] = other.m_vTarget[0];
@@ -295,12 +295,12 @@ int wpn_Cannon::Init()
     m_fMaxRange = range;
     float v = m_fShellSpeed * 0.1f;
     m_fShellSpeed = v;
-    float a = m_f1C0 * 0.017453292f;
+    float a = m_fDrag * 0.017453292f;
     a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);
     STAB_DO(if (a >= 1.5707963f) a = 1.4835299f)    // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
-    m_f1C0 = a;
+    m_fDrag = a;
     if (range == 0) {
-        m_f1C0 = 0;
+        m_fDrag = 0;
         m_fMaxRange = v * v * 1.0193679f;
     } else {
         float u = range / ((float)cos(a) * v);
@@ -310,7 +310,7 @@ int wpn_Cannon::Init()
         if (h < 1.0f) hi = h; else hi = 1.0f;
         while (hi - lo > 0.0001f) {
             float k = (hi + lo) * 0.5f;
-            m_f1C0 = k;
+            m_fDrag = k;
             float f = (float)log(1.0f - k * u) / (k * k) * 0.98100007f + (0.98100007f / k + vs) * u;
             if (fabs(f) < 0.5f)
                 break;
@@ -332,7 +332,7 @@ int wpn_Cannon::SetTargetPoint(float *a, float *b)
 {
     if (m_nMode & 2)
         return 2;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -369,7 +369,7 @@ int wpn_Cannon::OrderYaw(float d)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -382,7 +382,7 @@ int wpn_Cannon::OrderPitch(float d)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -402,7 +402,7 @@ float wpn_Cannon::ElevationFor(float dist, float height)
 {
     dist *= 0.1f;
     height *= 0.1f;
-    if (m_f1C0 == 0) {
+    if (m_fDrag == 0) {
         float inv = 1.0f / dist;
         float a = m_fShellSpeed * m_fShellSpeed * inv * 1.0193679f;
         float disc = a * a - a * inv * height * 2.0f - 1.0f;
@@ -411,10 +411,10 @@ float wpn_Cannon::ElevationFor(float dist, float height)
         return (float)atan(a - (float)sqrt(disc));
     }
     float r = dist / m_fShellSpeed;
-    float rc = r * m_f1C0;
+    float rc = r * m_fDrag;
     if (rc >= 1.0f)
         return m_fElevMax;
-    float ic = 1.0f / m_f1C0;
+    float ic = 1.0f / m_fDrag;
     float g = ic * 0.98100007f;
     float x = SimFastSqrt(1.0f - rc * rc);
     float hi = SimClamp1(x);
@@ -428,7 +428,7 @@ float wpn_Cannon::ElevationFor(float dist, float height)
             float y;
             *(int *)&y = 0x5F3485BD - (*(int *)&w >> 1);
             float q = (1.5f - y * y * w * 0.5f) * y * r;
-            float m = 1.0f - q * m_f1C0;
+            float m = 1.0f - q * m_fDrag;
             if (!(m > 1.1754944e-38f))
                 m = 1.1754944e-38f;
             float f = (float)log(m) * g * ic + (t * m_fShellSpeed + g) * q - height;
@@ -451,12 +451,12 @@ float wpn_Cannon::RangeAt(float elev)
 {
     float s = fastsin(elev);
     float c = fastcos(elev);
-    if (m_f1C0 == 0)
+    if (m_fDrag == 0)
         return m_fShellSpeed * m_fShellSpeed * c * s * 20.38736f;
     if (c <= 1e-5f)
         return 0;
     float lo = 0;
-    float k = 1.0f / m_f1C0;
+    float k = 1.0f / m_fDrag;
     float g = k * 9.81f;
     float vy = s * m_fShellSpeed * 10.0f;
     float hi = k * c * m_fShellSpeed * 10.0f;
@@ -491,7 +491,7 @@ int wpn_Cannon::SetMode(int flags)
         TurnPitch(m_Pitch.m_fAngle);
         m_Pitch.m_fAngle = m_Pitch.m_fTarget;
         m_nRoundsOrdered = 0;
-        m_n1C4 = 0;
+        m_nFuzeBits = 0;
         m_nShotWait = 0;
     }
     if (!(m_nMode & 1)) {
@@ -499,7 +499,7 @@ int wpn_Cannon::SetMode(int flags)
         TurnPitch(m_Pitch.m_fStart);
         m_nNextMuzzle = 0;
         m_nRoundsOrdered = 0;
-        m_n1C4 = 0;
+        m_nFuzeBits = 0;
         m_nShotWait = 0;
         if (m_fReloadLeft != 0)
             m_fReloadLeft = m_fReloadTime;
@@ -514,7 +514,7 @@ int wpn_Cannon::SelectAmmo(int type)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -572,11 +572,11 @@ void wpn_Cannon::Update(float dt)
     }
     if (((sObject *)m_pTrain)->world.t[1] < 0)
         return;
-    if (!(m_nMode & 1) && CAN_F(m_n16C) == 0 && m_Yaw.m_fTarget == m_Yaw.m_fAngle && m_Pitch.m_fTarget == m_Pitch.m_fAngle)
+    if (!(m_nMode & 1) && CAN_F(m_nRecoilBits) == 0 && m_Yaw.m_fTarget == m_Yaw.m_fAngle && m_Pitch.m_fTarget == m_Pitch.m_fAngle)
         return;
     CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
     sObject *uo = (sObject *)u->target;
-    if (m_nMode == 1 && *m_pA8 != 0 && !(*m_pBoundDamage >= 0.6f) && (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0)) {
+    if (m_nMode == 1 && *m_pCrewFactor != 0 && !(*m_pBoundDamage >= 0.6f) && (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0)) {
         float d[3];
         d[0] = m_vTarget[0] + m_vAimOffset[0];
         d[1] = m_vTarget[1] + m_vAimOffset[1];
@@ -611,15 +611,15 @@ void wpn_Cannon::Update(float dt)
         m_vTarget[2] += dt * m_vTargetVel[2];
     }
     obj_Turret::Update(dt);
-    if (CAN_F(m_n16C) != 0) {
-        CAN_F(m_n16C) -= dt;
-        if (CAN_F(m_n16C) <= 0) {
-            CAN_F(m_n16C) = 0;
+    if (CAN_F(m_nRecoilBits) != 0) {
+        CAN_F(m_nRecoilBits) -= dt;
+        if (CAN_F(m_nRecoilBits) <= 0) {
+            CAN_F(m_nRecoilBits) = 0;
             CAN_F(m_nShotWait) -= m_fRecoilTime;
             if (CAN_F(m_nShotWait) <= 0)
                 CAN_F(m_nShotWait) = 0;
         }
-        float r = CAN_F(m_n16C) / m_fRecoilTime;
+        float r = CAN_F(m_nRecoilBits) / m_fRecoilTime;
         CAN_F(m_nRecoilOfs) = -(r * m_fRecoilDist);
         sObject *b = (sObject *)m_pGunBarrel;
         b->local.t[0] = b->local.m[0][2] * CAN_F(m_nRecoilOfs) + m_vBarrelRest[0];
@@ -639,7 +639,7 @@ void wpn_Cannon::Update(float dt)
             m_nRoundsOrdered = 0;
         if (*m_pBoundDamage >= 0.6f)     // (NaN damage carries on, as in 1.4b)
             return;
-        m_fReloadLeft -= dt * *m_pA8;
+        m_fReloadLeft -= dt * *m_pCrewFactor;
         if (!(m_fReloadLeft <= 0))
             return;
         m_fReloadLeft = 0;
@@ -695,7 +695,7 @@ void wpn_Cannon::Update(float dt)
                 v[0] = v[0] * sp + p[0];
                 v[1] = v[1] * sp + p[1];
                 v[2] = v[2] * sp + p[2];
-                Shoot(m_nNextMuzzle, m_nAmmoType, v, CAN_F(m_n1C4), first);
+                Shoot(m_nNextMuzzle, m_nAmmoType, v, CAN_F(m_nFuzeBits), first);
                 m_AmmoStore[type].m_nRounds--;
                 if (!--m_nClipLeft)
                     m_fReloadLeft = m_fReloadTime;
@@ -780,7 +780,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
     sh->m_vVel[0] = dir[0];
     sh->m_vVel[1] = dir[1];
     sh->m_vVel[2] = dir[2];
-    sh->m_fDrag = m_f1C0;
+    sh->m_fDrag = m_fDrag;
     if (speed != 0)
         sh->m_fRange = speed;     // (the fuse distance)
     if (first)
@@ -792,7 +792,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
     if (m_bMaster && m_pNet)
         m_pNet->Message(0x973, type, (unsigned int)sh);
     o->Action(0);
-    m_n16C = *(int *)&m_fRecoilTime;
+    m_nRecoilBits = *(int *)&m_fRecoilTime;
     return sh;
 }
 
@@ -877,7 +877,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
         SimReadInt(s, &c->m_nMode);
     for (int i = 0; i < 4; i++)
         SimSerIntI(s, &c->m_AmmoStore[i].m_nRounds);
-    SimSerIntI(s, &c->m_n16C);
+    SimSerIntI(s, &c->m_nRecoilBits);
     SimSerIntI(s, &c->m_nRecoilOfs);
     SimSerIntI(s, &c->m_nClipLeft);
     SimSerIntI(s, (int *)&c->m_fReloadLeft);
@@ -885,7 +885,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, &c->m_nAmmoType);
     SimSerIntI(s, &c->m_nNextMuzzle); STAB_DO(if (!s->writing) { if ((unsigned)c->m_nAmmoType > 3) c->m_nAmmoType = 0; if (c->m_nNextMuzzle < 0) c->m_nNextMuzzle = 0; })   // SIM-107: >= m_nAmmo is 1.4b's (all barrels: the loop is skipped and %= m_nAmmo, 0x1000e616/0x1000e701; one barrel: Shoot's bound)
     SimSerIntI(s, &c->m_nShotWait);
-    SimSerIntI(s, &c->m_n1C4);
+    SimSerIntI(s, &c->m_nFuzeBits);
     float *v = c->m_vTarget;
     bool set = v[0] != 0 || c->m_vTarget[1] != 0 || c->m_vTarget[2] != 0;
     SimSerByteI(s, &set);

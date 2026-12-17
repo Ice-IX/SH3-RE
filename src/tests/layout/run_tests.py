@@ -79,16 +79,16 @@ EXTRA = [
         # SH3Sim's torpedo room, read and written by sh3.exe (the torpedo page, the TDC, the orders); its state is
         # saved field by field (CSimSubTorpedoNet::SerializeState: types and tube indices, no pointer).  The x64
         # blockers (pointers and torpedo types kept in ints) are typed members now: test_x64_blockers.cpp
-        ('STorpTube', '', 0x38), ('STorpTube', 'm_n04', 0x04), ('STorpTube', 'm_pBlocked', 0x08),
-        ('STorpTube', 'm_vPos', 0x0c), ('STorpTube', 'm_n0C', 0x0c), ('STorpTube', 'm_p18', 0x18),
+        ('STorpTube', '', 0x38), ('STorpTube', 'm_nOpenWord', 0x04), ('STorpTube', 'm_pBlocked', 0x08),
+        ('STorpTube', 'm_vPos', 0x0c), ('STorpTube', 'm_anPosBits', 0x0c), ('STorpTube', 'm_pDoor', 0x18),
         ('STorpTube', 'm_pRoom', 0x20), ('STorpTube', 'm_pNext', 0x24), ('STorpTube', 'm_fLoad', 0x28),
-        ('STorpTube', 'm_n28', 0x28), ('STorpTube', 'm_fLaunch', 0x30), ('STorpTube', 'm_fGyro', 0x34),
+        ('STorpTube', 'm_anLoadBits', 0x28), ('STorpTube', 'm_fLaunch', 0x30), ('STorpTube', 'm_fGyro', 0x34),
         ('STorpBank', '', 0x20), ('STorpBank', 'm_ppSlots', 0x04), ('STorpBank', 'm_fLoadTime', 0x08),
         ('STorpBank', 'm_pCrew', 0x10), ('STorpBank', 'm_pLoadingTube', 0x18), ('STorpBank', 'm_fLaunchWait', 0x1c),
         ('STorpPair', '', 0x0c), ('STorpPair', 'm_ppTypes', 0x04), ('STorpPair', 'm_pfProgress', 0x08),
         ('wpn_SubTorpedoSys', '', 0x14c), ('wpn_SubTorpedoSys', 'm_pTubes', 0xac),
         ('wpn_SubTorpedoSys', 'm_Banks', 0xb4), ('wpn_SubTorpedoSys', 'm_Pairs', 0xf4),
-        ('wpn_SubTorpedoSys', 'm_n10C', 0x10c), ('wpn_SubTorpedoSys', 'm_pEjectEffect', 0x13c),
+        ('wpn_SubTorpedoSys', 'm_anTdcInBits', 0x10c), ('wpn_SubTorpedoSys', 'm_pEjectEffect', 0x13c),
         ('wpn_SubTorpedoSys', 'm_nPending', 0x148)]),
     ('Sim/Cannon.h', [], 'dll', [
         # SH3Sim's gun, read by sh3.exe (the gun pages, the crew AI, the career's ammunition): the ammo_storage

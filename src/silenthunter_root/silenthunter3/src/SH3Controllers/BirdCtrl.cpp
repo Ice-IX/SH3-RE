@@ -332,7 +332,7 @@ void BirdCtrl::GetCenter(float *c)
 BirdCtrl::BirdCtrl(sRuntimeInstance **list, unsigned int id) : sRenderController(list), m_Tr(false)
 {
     running = true;
-    m_b598 = false;
+    m_unused_598 = false;
     g_pBirdRoot = (sObject *)id;
     m_fTime = 0;
     m_bInit = false;
@@ -350,7 +350,7 @@ BirdCtrl::BirdCtrl(sRuntimeInstance **list, unsigned int id) : sRenderController
 BirdCtrl::BirdCtrl(BirdCtrl &other) : sRenderController(other), m_Tr(false)
 {
     running = other.running;
-    m_b598 = other.m_b598;
+    m_unused_598 = other.m_unused_598;
     m_fTime = other.m_fTime;
     m_bInit = other.m_bInit;
     m_bActive = other.m_bActive;

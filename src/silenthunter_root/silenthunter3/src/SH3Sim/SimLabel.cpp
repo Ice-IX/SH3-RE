@@ -45,7 +45,7 @@ CSimAttached::CSimAttached(CSimAttached &other) : CSimLinked(other)
     m_ppSelf = 0;
     m_nBound = other.m_nBound;
     m_pBoundDamage = other.m_pBoundDamage;
-    m_pA8 = other.m_pA8;
+    m_pCrewFactor = other.m_pCrewFactor;
 }
 
 // Attaches a part controller made by a unit at run time (e.g. unit_Ship's rudder and propeller
@@ -63,7 +63,7 @@ CSimAttached::CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int
     if (self)
         *self = this;
     m_pBoundDamage = &g_fSimNullRef;
-    m_pA8 = &g_fSim108;
+    m_pCrewFactor = &g_fSim108;
     m_nBound = obj ? bound : 0;
     Bind();
 }

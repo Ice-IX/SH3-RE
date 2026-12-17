@@ -324,7 +324,7 @@ void EvLaunchBomb::Action(float dt)
     if (!tgt)
         return;
     SSimAutoList *bomb = m_pAirplane->m_pBombs;      // the next bomb in the bay
-    if (!bomb || !bomb->m_nC)
+    if (!bomb || !bomb->m_nMember)
         return;
     float *p = obj->world.t, *q = tgt->world.t;
     float dx = p[0] - q[0];

@@ -40,7 +40,7 @@ sRuntimeClass *ShellCounter::GetRuntimeClass() { return &g_ShellCounterClass; }
 // controller (CSimAmmo) gives the unit that fired it.  A shell of the player (SHELL_CLASSID)
 // increments CGameInfo::m_nPlayerShells (decremented again when the shell is destroyed: shells in
 // flight, presumably) and sets m_bLaunchRequest.  For shells of other units the unit's fight
-// commander is checked: if its first point (m_pE8) is the player's unit and the firing unit's
+// commander is checked: if its first point (m_pContacts) is the player's unit and the firing unit's
 // side is hostile to m_side, m_nShotsAtPlayer is incremented, and m_nDepthChargesAtPlayer too for depth charges.
 // FUNCTION: SH3CONTROLLERS 0x10010320
 void ShellCounter::Action(float dt)
@@ -59,7 +59,7 @@ void ShellCounter::Action(float dt)
     }
     STAB_DO(m_nUnitId = 0) sRuntimeInstance *gun = ((sObject *)((obj_Hydro *)m_pUnit)->target)->HFindByID(0, AIFIGHT_CLASSID, 3, 0);   // COL-92: not counted, so the destructor must not decrement (m_nUnitId is read only there)
     if (gun) {
-        CAIPoint *a = ((cmdr_AIFight *)gun)->m_pE8;
+        CAIPoint *a = ((cmdr_AIFight *)gun)->m_pContacts;
         sRefTarget *b;
         if (a && (b = a->m_Link.m_pTarget) != 0 && (int)((sController *)b)->target == SC_PLAYERID(m_pRoot)
             && ((obj_Hydro *)m_pUnit)->m_p

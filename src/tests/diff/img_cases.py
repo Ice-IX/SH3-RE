@@ -460,8 +460,8 @@ def envsim_cases(names, n, seed, steps):
 # ------------------------------------------------------------------ SH3Sim.act: the TDC
 def sh3sim_cases(names, n, seed):
     """wpn_SubTorpedoSys::SolveTDC (virtual, so the standard thiscall even under LTCG; SimTdcSolve itself gets a
-    custom register convention): the firing solution of both sides from m_n10C (target bearing, range, course,
-    speed), m_f11C (torpedo speed), m_f144 (eject time), m_n124[4..5] (the launch points) and the boat's own
+    custom register convention): the firing solution of both sides from m_anTdcInBits (target bearing, range, course,
+    speed), m_fTorpSpeed (torpedo speed), m_fEjectTime (eject time), m_anTdcOutBits[4..5] (the launch points) and the boat's own
     velocity (m_Link.m_pTarget + 0x2a0; m_Link at +0x58, m_pTarget at +0x84, checked in the disassembly)."""
     rng = random.Random(seed * 7919 + 3)
     sym = 'SH3Sim!' + find_symbol('?SolveTDC@wpn_SubTorpedoSys@@', names)

@@ -6,7 +6,7 @@
 // asks for charges thrown to a distance; the thrower picks the nearest entry of its "ranges" list
 // and throws each charge at 45 degrees with the speed for that vacuum range (v = sqrt(range * g)),
 // forward/up in the thrower's frame, plus the ship's own motion and a random tumble; after each
-// throw it reloads for "reload_time" seconds (slower with a crew factor *m_pA8 < 1).  It does not
+// throw it reloads for "reload_time" seconds (slower with a crew factor *m_pCrewFactor < 1).  It does not
 // work under water or with the mount value *m_pBoundDamage >= 0.6 (by its use, damaged).  In multiplayer
 // each throw is sent (message 0x976) with the charge's velocity and depth.
 #include "SimAttached.h"
@@ -102,7 +102,7 @@ int wpn_KGun::Init()
     STAB_DO(if (o->geometry) o->geometry->minRenderDim = 1.0f) STAB_ORIG(o->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pKGuns);
     return 0;
 }
@@ -144,14 +144,14 @@ void wpn_KGun::Fire(int rec, int n, float depth, float dist)
 
 void SimMulM3(float *out, SSimMat3 &m, float *v);                          // Hydro.cpp 0x10006520
 
-// The reload runs (at the crew factor *m_pA8) while the mount is sound; then each step throws one
+// The reload runs (at the crew factor *m_pCrewFactor) while the mount is sound; then each step throws one
 // charge of the record: a copy of its object at the thrower, with the thrower's arbor, a random
 // tumble and the throw speed up and forward plus the boat's point velocity; the throw effect.
 // FUNCTION: SH3SIM 0x10010a60
 void wpn_KGun::Update(float dt)
 {
     if (*(float *)&m_nReloadLeft != 0 && !(*m_pBoundDamage >= 0.6f)) {
-        if ((*(float *)&m_nReloadLeft -= dt * *m_pA8) <= 0)
+        if ((*(float *)&m_nReloadLeft -= dt * *m_pCrewFactor) <= 0)
             m_nReloadLeft = 0;
         return;
     }

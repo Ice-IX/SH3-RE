@@ -16,7 +16,7 @@ sAmmoDamageInfo::sAmmoDamageInfo(sRuntimeInstance **list, sObject *owner) : sRun
     m_fMinEF = 10.0f;
     m_fMaxEF = 20.0f;
     m_fAP = 25.0f;
-    m_n34 = 0;
+    m_nExplosive = 0;
     m_fMaxRadius = 0;
     m_fMinRadius = 0;
     Randomize();
@@ -148,7 +148,7 @@ sAmmoDamageInfo::sAmmoDamageInfo(sAmmoDamageInfo &other) : sRuntimeInstance(othe
     m_fMinEF = other.m_fMinEF;
     m_fMaxEF = other.m_fMaxEF;
     m_fAP = other.m_fAP;
-    m_n34 = other.m_n34;
+    m_nExplosive = other.m_nExplosive;
     m_fMinRadius = other.m_fMinRadius;
     m_fMaxRadius = other.m_fMaxRadius;
     Randomize();

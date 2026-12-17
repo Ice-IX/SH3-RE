@@ -86,8 +86,8 @@ extern int g_nSeamen;               // 0x5fce04  crew of grade 0..2
 extern int g_nPettyOfficers;        // 0x5fce00  grade 3..5
 extern int g_nOfficers;             // 0x5fcdfc  grade 6..8
 
-// The hit's source (SRayHit::m_pSource) as CGameInfo::OnHit reads it: the ammunition, SH3Sim's amun_Torpedo (m_pA0,
-// m_vFC[1] range, m_vFC[2] distance run; Sim/Torpedo.h).
+// The hit's source (SRayHit::m_pSource) as CGameInfo::OnHit reads it: the ammunition, SH3Sim's amun_Torpedo (m_pTargetInfo,
+// m_vRun[1] range, m_vRun[2] distance run; Sim/Torpedo.h).
 #include "../Sim/Torpedo.h"
 
 // sh3.exe: date text and yyyymmdd / hhmmss of a file's last write time (0x4415e0).

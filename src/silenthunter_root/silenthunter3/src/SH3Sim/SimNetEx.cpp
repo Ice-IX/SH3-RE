@@ -111,8 +111,8 @@ void CSimBombNet::SerializeState(CMsgStream *s)
 void CSimTorpedoNet::Refresh()
 {
     SimNetSetup(&m_Pos, 5.0f, this);
-    m_v110[0] = m_v110[1] = m_v110[2] = 0;
-    m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
+    m_vPosCorr[0] = m_vPosCorr[1] = m_vPosCorr[2] = 0;
+    m_vRotCorr[0] = m_vRotCorr[1] = m_vRotCorr[2] = 0;
 }
 
 // ---------------------------------------------------------------- stream helpers
@@ -262,13 +262,13 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
     CSimAIUnitNet:: SerializeState(s);
     cmdr_AIFight *f = (cmdr_AIFight *)m_pCtl;
     SimSerByte(s, (unsigned char *)&f->m_bTargetInRange);
-    SimSerByte(s, (unsigned char *)&f->m_bDD);
-    SimSerInt(s, &f->m_nE0);
-    SimSerInt(s, &f->m_nE4);
+    SimSerByte(s, (unsigned char *)&f->m_bContactsScanned);
+    SimSerInt(s, &f->m_nScanPeriodBits);
+    SimSerInt(s, &f->m_nSinceScanBits);
     if (s->writing) {
         unsigned int start = s->pos;
         SimPutInt(s, 0);
-        for (CAIPoint *p = f->m_pE8; p; p = (CAIPoint *)p->next) {
+        for (CAIPoint *p = f->m_pContacts; p; p = (CAIPoint *)p->next) {
             SSimID id;
             CSimController *c = (CSimController *)p->m_Link.m_pTarget;
             if (c && c->m_pNet) {
@@ -291,19 +291,19 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
                     }
                 }
             }
-            SimPutInt(s, p->m_nC);
-            SimPutInt(s, p->m_n10);
-            SimPutInt(s, (unsigned int)p->m_p14);
+            SimPutInt(s, p->m_nLevel);
+            SimPutInt(s, p->m_nUnseenTimeBits);
+            SimPutInt(s, (unsigned int)p->m_pNotify);
             SimPutInt(s, p->m_nLastFlags);
             SimPutInt(s, p->m_nKind);
             SimWriteFloats(s, p->m_afRate, 4);
-            SimSerPosD(s, m_pCtl, &p->m_f74);
-            SimWriteFloats(s, &p->m_f80, 3);
-            SimWriteFloats(s, &p->m_f8C, 3);
-            SimPutInt(s, p->m_n98);
-            SimPutInt(s, p->m_n9C);
-            SimPutInt(s, p->m_nA0);
-            SimPutInt(s, p->m_nA4);
+            SimSerPosD(s, m_pCtl, &p->m_fPosX);
+            SimWriteFloats(s, &p->m_fDirX, 3);
+            SimWriteFloats(s, &p->m_fHeadX, 3);
+            SimPutInt(s, p->m_nDistBits);
+            SimPutInt(s, p->m_nSpeedBits);
+            SimPutInt(s, p->m_nRangeBits);
+            SimPutInt(s, p->m_nAngleBits);
         }
         // the length patched in as 1.4b does: the position set back to the block's start, a put
         // (which sets the error flag when there is no room), the position restored
@@ -344,22 +344,22 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
                     }
                 }
             }
-            SimGetIntI(s, &p->m_nC);
-            SimGetIntI(s, &p->m_n10);
-            SimGetIntI(s, &p->m_p14);
+            SimGetIntI(s, &p->m_nLevel);
+            SimGetIntI(s, &p->m_nUnseenTimeBits);
+            SimGetIntI(s, &p->m_pNotify);
             SimGetIntI(s, &p->m_nLastFlags);
             SimGetIntI(s, &p->m_nKind);
             SimReadFloats(s, p->m_afRate, 4);
-            SimSerPosD(s, m_pCtl, &p->m_f74);
-            SimReadFloats(s, &p->m_f80, 3);
-            SimReadFloats(s, &p->m_f8C, 3);
-            SimGetIntI(s, &p->m_n98);
-            SimGetIntI(s, &p->m_n9C);
-            SimGetIntI(s, &p->m_nA0);
-            SimGetIntI(s, &p->m_nA4);
-            p->m_n10 = 0;
+            SimSerPosD(s, m_pCtl, &p->m_fPosX);
+            SimReadFloats(s, &p->m_fDirX, 3);
+            SimReadFloats(s, &p->m_fHeadX, 3);
+            SimGetIntI(s, &p->m_nDistBits);
+            SimGetIntI(s, &p->m_nSpeedBits);
+            SimGetIntI(s, &p->m_nRangeBits);
+            SimGetIntI(s, &p->m_nAngleBits);
+            p->m_nUnseenTimeBits = 0;
             p->Remove();
-            p->Link((sAutoList **)&f->m_pE8);
+            p->Link((sAutoList **)&f->m_pContacts);
         }
     }
 }
@@ -371,12 +371,12 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x981) {
         CAIPoint *p = (CAIPoint *)p1;
-        if (p && *(float *)&p->m_n70 != 0)
-            m_n84 = 6;
+        if (p && *(float *)&p->m_nRateBits3 != 0)
+            m_nContactSends = 6;
         else
             p = 0;
-        if (m_n84 > 0) {
-            m_n84--;
+        if (m_nContactSends > 0) {
+            m_nContactSends--;
             sContactMsg *m = new sContactMsg(false);
             CSimController *c;
             if (p && (c = (CSimController *)p->m_Link.m_pTarget) != 0 && c->m_pNet) {
@@ -386,13 +386,13 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
                 m->m_Unit.id = 0xFFFF;
                 m->m_Unit.machine = 0xFF;
             }
-            m->m_n3C = p ? (int)p->m_p14 : 0;
-            m->m_f40 = p ? *(float *)&p->m_n10 : 0;
-            m->m_f44 = p ? *(float *)&p->m_nA0 : 0;
+            m->m_nNotify = p ? (int)p->m_pNotify : 0;
+            m->m_fUnseenTime = p ? *(float *)&p->m_nUnseenTimeBits : 0;
+            m->m_fRange = p ? *(float *)&p->m_nRangeBits : 0;
             if (p)
-                memcpy(m->m_n48, &p->m_n64, sizeof(m->m_n48));
+                memcpy(m->m_anRateBits, &p->m_nRateBits0, sizeof(m->m_anRateBits));
             else
-                memset(m->m_n48, 0, sizeof(m->m_n48));
+                memset(m->m_anRateBits, 0, sizeof(m->m_anRateBits));
             SSimID id = m_ID;
             SIDNet &to = m->m_To;
             to.id = id.id;
@@ -419,14 +419,14 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
                 c = n->m_pCtl;
         }
         ((CAIPoint *)a->m_nTargetPoint)->SetUnit(c);
-        ((CAIPoint *)a->m_nTargetPoint)->m_p14 = (void *)m->m_n3C;
-        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_n10 = m->m_f40;
-        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nA0 = m->m_f44;
+        ((CAIPoint *)a->m_nTargetPoint)->m_pNotify = (void *)m->m_nNotify;
+        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nUnseenTimeBits = m->m_fUnseenTime;
+        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nRangeBits = m->m_fRange;
         CAIPoint *p = (CAIPoint *)a->m_nTargetPoint;
-        p->m_n64 = m->m_n48[0];
-        p->m_n68 = m->m_n48[1];
-        p->m_n6C = m->m_n48[2];
-        p->m_n70 = m->m_n48[3];
+        p->m_nRateBits0 = m->m_anRateBits[0];
+        p->m_nRateBits1 = m->m_anRateBits[1];
+        p->m_nRateBits2 = m->m_anRateBits[2];
+        p->m_nRateBits3 = m->m_anRateBits[3];
         return 1;
     }
     return CSimNetCtl::OnNetMessage(msg);
@@ -534,10 +534,10 @@ void CSimTorpedoNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &t->m_fTurnRadius);
     SimSerInt(s, &t->m_fMaxTurnAngle);
     SimSerInt(s, &t->m_fGyroAngle);
-    SimSerInt(s, &t->m_fF8);
-    SimSerInt(s, &t->m_vFC[0]);
-    SimSerInt(s, &t->m_vFC[1]);
-    SimSerInt(s, &t->m_vFC[2]);
+    SimSerInt(s, &t->m_fRunTimeLeft);
+    SimSerInt(s, &t->m_vRun[0]);
+    SimSerInt(s, &t->m_vRun[1]);
+    SimSerInt(s, &t->m_vRun[2]);
     SimSerInt(s, &t->m_fYaw);
     SimSerInt(s, &t->m_fPitch);
     SimSerInt(s, &t->m_fTurnRate);
@@ -582,25 +582,25 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
             old[3] = t->m_fPitch;
             old[4] = t->m_fYaw;
             t->ToSceneScaled(p, &m_Pos.m_Pos);
-            t->m_fPitch = m_Pos.m_v60[0];
-            t->m_fYaw = m_Pos.m_v60[1];
-            t->m_vFC[2] = m_Pos.m_f68;
-            t->m_fTurnRate = m_Pos.m_v6C[0];
-            t->m_fGyroAngle = m_Pos.m_v6C[1];
-            if (m_Pos.m_v74[2] == 0 && t->m_vLocalVel[2] != 0)
+            t->m_fPitch = m_Pos.m_vPitchYaw[0];
+            t->m_fYaw = m_Pos.m_vPitchYaw[1];
+            t->m_vRun[2] = m_Pos.m_fDistRun;
+            t->m_fTurnRate = m_Pos.m_vTurnGyro[0];
+            t->m_fGyroAngle = m_Pos.m_vTurnGyro[1];
+            if (m_Pos.m_vLocalVel[2] == 0 && t->m_vLocalVel[2] != 0)
                 t->Dud();
-            t->m_vLocalVel[0] = m_Pos.m_v74[0];
-            t->m_vLocalVel[1] = m_Pos.m_v74[1];
-            t->m_vLocalVel[2] = m_Pos.m_v74[2];
+            t->m_vLocalVel[0] = m_Pos.m_vLocalVel[0];
+            t->m_vLocalVel[1] = m_Pos.m_vLocalVel[1];
+            t->m_vLocalVel[2] = m_Pos.m_vLocalVel[2];
             float dt = GetDefaultMessenger()->GetTime() - m_Pos.m_TimePosted;
             if (dt > 0.0005f)
                 t->Update(dt);
-            m_v110[0] = p[0] - old[0];
-            m_v110[1] = p[1] - old[1];
-            m_v110[2] = p[2] - old[2];
-            m_v11C[0] = t->m_fPitch - old[3];
-            m_v11C[2] = 0;
-            m_v11C[1] = t->m_fYaw - old[4];
+            m_vPosCorr[0] = p[0] - old[0];
+            m_vPosCorr[1] = p[1] - old[1];
+            m_vPosCorr[2] = p[2] - old[2];
+            m_vRotCorr[0] = t->m_fPitch - old[3];
+            m_vRotCorr[2] = 0;
+            m_vRotCorr[1] = t->m_fYaw - old[4];
             p[0] = old[0];
             p[2] = old[2];
             p[1] = old[1];
@@ -625,7 +625,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
 bool __stdcall SimNetDue(CSimMsg *m, float dt);
 
 // The torpedo's replication follows the units' pattern (CSimUnitNet, SimNet.cpp) with the
-// torpedo's own state: position, its two rotation angles (m_fPitch, m_fYaw), m_vFC[2], and the
+// torpedo's own state: position, its two rotation angles (m_fPitch, m_fYaw), m_vRun[2], and the
 // values m_fTurnRate / m_fGyroAngle whose change triggers a burst of three resends; the remote copy blends corrections in over about a second.
 // The explosion is a separate message so every machine explodes the torpedo at the master's
 // point; a dud flag change seen in the position message makes the copy a dud too.
@@ -635,18 +635,18 @@ void CSimTorpedoNet::Action(float dt)
     amun_Torpedo *t = (amun_Torpedo *)m_pCtl;
     sObject *obj = (sObject *)t->target;
     if (t->m_bMaster) {
-        if (m_Pos.m_v6C[1] != t->m_fGyroAngle || m_Pos.m_v6C[0] != t->m_fTurnRate)
+        if (m_Pos.m_vTurnGyro[1] != t->m_fGyroAngle || m_Pos.m_vTurnGyro[0] != t->m_fTurnRate)
             m_Pos.m_nBurst = 3;
         if (SimNetDue(&m_Pos, dt)) {
             t->FromSceneScaled(&m_Pos.m_Pos, obj->local.t);
-            m_Pos.m_v60[0] = t->m_fPitch;
-            m_Pos.m_v60[1] = t->m_fYaw;
-            m_Pos.m_f68 = t->m_vFC[2];
-            m_Pos.m_v6C[0] = t->m_fTurnRate;
-            m_Pos.m_v6C[1] = t->m_fGyroAngle;
-            m_Pos.m_v74[0] = t->m_vLocalVel[0];
-            m_Pos.m_v74[1] = t->m_vLocalVel[1];
-            m_Pos.m_v74[2] = t->m_vLocalVel[2];
+            m_Pos.m_vPitchYaw[0] = t->m_fPitch;
+            m_Pos.m_vPitchYaw[1] = t->m_fYaw;
+            m_Pos.m_fDistRun = t->m_vRun[2];
+            m_Pos.m_vTurnGyro[0] = t->m_fTurnRate;
+            m_Pos.m_vTurnGyro[1] = t->m_fGyroAngle;
+            m_Pos.m_vLocalVel[0] = t->m_vLocalVel[0];
+            m_Pos.m_vLocalVel[1] = t->m_vLocalVel[1];
+            m_Pos.m_vLocalVel[2] = t->m_vLocalVel[2];
             SSimID id = m_ID;
             m_Pos.m_To.id = id.id;
             m_Pos.m_To.machine = id.machine;
@@ -656,22 +656,22 @@ void CSimTorpedoNet::Action(float dt)
     }
     float k = dt < 1.0f ? dt : 1.0f;
     float d[3];
-    d[0] = k * m_v110[0];
-    d[1] = k * m_v110[1];
-    d[2] = k * m_v110[2];
-    m_v110[0] -= d[0];
-    m_v110[1] -= d[1];
-    m_v110[2] -= d[2];
+    d[0] = k * m_vPosCorr[0];
+    d[1] = k * m_vPosCorr[1];
+    d[2] = k * m_vPosCorr[2];
+    m_vPosCorr[0] -= d[0];
+    m_vPosCorr[1] -= d[1];
+    m_vPosCorr[2] -= d[2];
     obj->local.t[0] += d[0];
     obj->local.t[1] += d[1];
     obj->local.t[2] += d[2];
     k = dt < 1.0f ? dt : 1.0f;
-    d[0] = k * m_v11C[0];
-    d[1] = k * m_v11C[1];
-    d[2] = k * m_v11C[2];
-    m_v11C[0] -= d[0];
-    m_v11C[1] -= d[1];
-    m_v11C[2] -= d[2];
+    d[0] = k * m_vRotCorr[0];
+    d[1] = k * m_vRotCorr[1];
+    d[2] = k * m_vRotCorr[2];
+    m_vRotCorr[0] -= d[0];
+    m_vRotCorr[1] -= d[1];
+    m_vRotCorr[2] -= d[2];
     t->m_fYaw += d[1];
     t->m_fPitch += d[0];
     obj->local.SetRotation(t->m_fPitch, t->m_fYaw, 0, (AxisMode)2);

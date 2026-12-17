@@ -78,7 +78,7 @@ int amun_LuTorpedo::Init()
     int r = amun_Torpedo::Init();
     if (r)
         return r;
-    m_fStraightRun = m_fStraightRun != 0 ? m_fStraightRun * 0.1f : m_vFC[1] + m_vFC[1];
+    m_fStraightRun = m_fStraightRun != 0 ? m_fStraightRun * 0.1f : m_vRun[1] + m_vRun[1];
     m_fPatternRadius *= 0.1f;
     m_fLegStart = 0;
     m_fLegLength *= 0.1f;
@@ -102,22 +102,22 @@ void amun_LuTorpedo::Steer(float)
 {
     switch (m_nRunState) {
     case 0:
-        if (m_vFC[2] > m_fStraightRun) {
+        if (m_vRun[2] > m_fStraightRun) {
             m_nRunState = 1;
             m_fGyroAngle = m_fBaseCourse - m_fLegAngle;
-            m_fTurnRate = m_vFC[0] / m_fPatternRadius;
+            m_fTurnRate = m_vRun[0] / m_fPatternRadius;
             m_fLegAngle = -m_fLegAngle;
         }
         break;
     case 1:
     case 2:
         if (m_fYaw == m_fGyroAngle) {
-            m_fLegStart = m_nRunState == 1 ? m_vFC[2] - m_fLegLength * 0.5f : m_vFC[2];
+            m_fLegStart = m_nRunState == 1 ? m_vRun[2] - m_fLegLength * 0.5f : m_vRun[2];
             m_nRunState = 3;
         }
         break;
     case 3:
-        if (m_vFC[2] - m_fLegStart >= m_fLegLength) {
+        if (m_vRun[2] - m_fLegStart >= m_fLegLength) {
             m_nRunState = 2;
             m_fGyroAngle = m_fBaseCourse - m_fLegAngle;
             m_fLegAngle = -m_fLegAngle;

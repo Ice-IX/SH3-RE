@@ -157,7 +157,7 @@ def _shell(root=True, unit=0, report=0, running=1, link=True, target=0x4321, pla
     """ShellCounter::Action: m_pRoot +0x40 (CGameSim obj(1): m_player +0x7F8, m_gameInfo +0x83C -> CGameInfo whose
     m_reportState +0x1FEA58 is obj(9)), m_pUnit +0x44, m_nUnitId +0x48; target +0x2C. HFindByID (a stub) answers the
     CSimAmmo obj(5) (running +0x3C, m_Link.m_pTarget +0x84; fake vtable obj(6): IsKindOf 0) for the shell and, for
-    the firing unit's commander, obj(5) again (m_pE8 +0xE8 = 0: no point)."""
+    the firing unit's commander, obj(5) again (m_pContacts +0xE8 = 0: no point)."""
     this, rt, gi, ctl, u = obj(0), obj(1), obj(9) - 0x1fea58, obj(5), obj(7)
     ov = {this: P(obj(8)), this + 0x2c: P(obj(4)), this + 0x40: P(rt if root else 0) + P(unit) + P(0),
           rt + 0x7f8: P(player), rt + 0x83c: P(gi), obj(9): P(report),

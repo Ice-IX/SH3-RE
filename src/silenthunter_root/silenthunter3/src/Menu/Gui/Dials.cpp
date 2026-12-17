@@ -202,9 +202,9 @@ void CGuiDials::Action(float dt)
     m_values[4] = (step - m_values[4]) * k + m_values[4];
     m_values[43] = (step - m_values[43]) * k + m_values[43];
     m_values[44] = (step - m_values[44]) * k + m_values[44];
-    m_values[5] = DIALS_SUB->m_Rudders.m_f20[0] * 57.295784f;
-    m_values[6] = DIALS_SUB->m_Planes[0].m_f20[0] * 57.295784f;
-    m_values[7] = DIALS_SUB->m_Planes[1].m_f20[0] * 57.295784f;
+    m_values[5] = DIALS_SUB->m_Rudders.m_fCurAngle * 57.295784f;
+    m_values[6] = DIALS_SUB->m_Planes[0].m_fCurAngle * 57.295784f;
+    m_values[7] = DIALS_SUB->m_Planes[1].m_fCurAngle * 57.295784f;
     m_values[9] = DIALS_SIM->m_time.wSecond / 60.0f + DIALS_SIM->m_time.wMinute;
     m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_time.wHour;
     m_values[10] = (DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
@@ -308,8 +308,8 @@ void CGuiDials::Action(float dt)
             sel = i;
     }
     m_extra[6] = !tdc->m_bManualSpeed && tdc->IsWireGuided(sel) ? 1 : 0;
-    m_extra[7] = DIALS_SUB->m_Motors.m_n20 == 2;
-    m_extra[8] = DIALS_SUB->m_Motors.m_n24 == 2;
+    m_extra[7] = DIALS_SUB->m_Motors.m_nMode[0] == 2;
+    m_extra[8] = DIALS_SUB->m_Motors.m_nMode[1] == 2;
     m_extra[9] = m_values[37] < 0.2f ? 1 : 0;
     m_extra[10] = m_values[38] < 0.2f ? 1 : 0;
     m_extra[11] = !tdc->m_bLocked + 1;

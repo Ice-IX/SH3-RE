@@ -89,22 +89,22 @@ cmdr_AIFight::cmdr_AIFight(sRuntimeInstance **list, sObject *owner) : cmdr_AIUni
 {
     m_pArmament = 0;
     m_bTargetInRange = false;
-    m_nE0 = m_nE4 = 0;
-    m_pE8 = m_pEC = 0;
-    m_nF0 = 0;
-    m_fF4 = 0;
-    m_bDD = true;
+    m_nScanPeriodBits = m_nSinceScanBits = 0;
+    m_pContacts = m_pFreePoints = 0;
+    m_nUnitsAddr = 0;
+    m_fEngageWait = 0;
+    m_bContactsScanned = true;
 }
 
 cmdr_AIFight::cmdr_AIFight(cmdr_AIFight &other) : cmdr_AIUnit(other)
 {
     m_pArmament = 0;
     m_bTargetInRange = false;
-    m_nE0 = m_nE4 = 0;
-    m_pE8 = m_pEC = 0;
-    m_nF0 = 0;
-    m_fF4 = 0;
-    m_bDD = true;
+    m_nScanPeriodBits = m_nSinceScanBits = 0;
+    m_pContacts = m_pFreePoints = 0;
+    m_nUnitsAddr = 0;
+    m_fEngageWait = 0;
+    m_bContactsScanned = true;
 }
 
 cmdr_AIFight::~cmdr_AIFight()
@@ -129,24 +129,24 @@ cmdr_AIFight::~cmdr_AIFight()
 CAIPoint::CAIPoint(sAutoList **list) : sAutoList(list)
 {
     Reset();
-    m_Link.m_ppNotify = &m_p14;
-    m_f74 = m_f78 = m_f7C = 0;
-    m_f80 = m_f84 = m_f88 = 0;
-    m_f8C = m_f90 = m_f94 = 0;
-    m_n98 = m_n9C = 0;
-    m_nA0 = 0;
-    m_nA4 = 0;
+    m_Link.m_ppNotify = &m_pNotify;
+    m_fPosX = m_fPosY = m_fPosZ = 0;
+    m_fDirX = m_fDirY = m_fDirZ = 0;
+    m_fHeadX = m_fHeadY = m_fHeadZ = 0;
+    m_nDistBits = m_nSpeedBits = 0;
+    m_nRangeBits = 0;
+    m_nAngleBits = 0;
 }
 
 // FUNCTION: SH3SIM 0x100169f0
 void CAIPoint::Reset()
 {
-    m_nC = 0;
-    m_n10 = 0;
-    m_p14 = (void *)(m_nLastFlags = 0);
+    m_nLevel = 0;
+    m_nUnseenTimeBits = 0;
+    m_pNotify = (void *)(m_nLastFlags = 0);
     m_nKind = 0;
     SimUnlink(&m_Link);
-    memset(&m_n64, 0, 16);
+    memset(&m_nRateBits0, 0, 16);
 }
 
 // The highest detection rate of the four sensor types.
@@ -167,35 +167,35 @@ void CAIPoint::SetUnit(sRefTarget *unit)
 // FUNCTION: SH3SIM 0x10016890
 void cmdr_AIFight::Activate(CAIPoint *p)
 {
-    p->m_n10 = 0;
+    p->m_nUnseenTimeBits = 0;
     p->Remove();
-    p->Link((sAutoList **)&m_pE8);
+    p->Link((sAutoList **)&m_pContacts);
 }
 
 // Copy a contact (another commander's, ShareContact; the player's warning point, Detect).
 // FUNCTION: SH3SIM 0x10016a50
 CAIPoint &CAIPoint::CopyFrom(CAIPoint *src)
 {
-    m_nC = src->m_nC;
-    m_p14 = src->m_p14;
+    m_nLevel = src->m_nLevel;
+    m_pNotify = src->m_pNotify;
     m_nLastFlags = src->m_nLastFlags;
     m_nKind = src->m_nKind;
     m_Link.Set(src->m_Link.m_pTarget);
-    memcpy(&m_n64, &src->m_n64, 16);
-    m_f74 = src->m_f74;
-    m_f78 = src->m_f78;
-    m_f7C = src->m_f7C;
-    m_f80 = src->m_f80;
-    m_f84 = src->m_f84;
-    m_f88 = src->m_f88;
-    m_f8C = src->m_f8C;
-    m_f90 = src->m_f90;
-    m_f94 = src->m_f94;
-    m_n98 = src->m_n98;
-    m_n9C = src->m_n9C;
-    m_nA0 = src->m_nA0;
-    m_nA4 = src->m_nA4;
-    m_n10 = src->m_n10;
+    memcpy(&m_nRateBits0, &src->m_nRateBits0, 16);
+    m_fPosX = src->m_fPosX;
+    m_fPosY = src->m_fPosY;
+    m_fPosZ = src->m_fPosZ;
+    m_fDirX = src->m_fDirX;
+    m_fDirY = src->m_fDirY;
+    m_fDirZ = src->m_fDirZ;
+    m_fHeadX = src->m_fHeadX;
+    m_fHeadY = src->m_fHeadY;
+    m_fHeadZ = src->m_fHeadZ;
+    m_nDistBits = src->m_nDistBits;
+    m_nSpeedBits = src->m_nSpeedBits;
+    m_nRangeBits = src->m_nRangeBits;
+    m_nAngleBits = src->m_nAngleBits;
+    m_nUnseenTimeBits = src->m_nUnseenTimeBits;
     return *this;
 }
 
@@ -224,18 +224,18 @@ int cmdr_AIFight::Init()
     if (!m_pArmament)
         return 1;
     m_bTargetInRange = false;
-    m_nE0 = m_nE4 = 0;
+    m_nScanPeriodBits = m_nSinceScanBits = 0;
     ClearPoints();
     ReleaseUnits();
     for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next)
-        ((CSimAttached *)w->m_nC)->m_pA8 = &m_fSkill;
+        ((CSimAttached *)w->m_nMember)->m_pCrewFactor = &m_fSkill;
     if (!m_pArmament->m_apSensors[0] && !IsKindOf(0x3924FC6B)) {
         obj_Sensor *s = new obj_Sensor((sRuntimeInstance **)&controllers, (sObject *)m_pGame);
         s->Assign(target, 0, 0);
         s->Reset();
         s->Action(0);
     }
-    m_fF4 = 0;
+    m_fEngageWait = 0;
     return 0;
 }
 
@@ -245,10 +245,10 @@ int cmdr_AIFight::Message(int msg, unsigned int p1, unsigned int p2)
     if (msg == 0x4A342CBD) {
         float d[3];
         SimScale(d, (float *)p2, 10.0f);
-        for (CAIPoint *p = m_pE8; p; p = (CAIPoint *)p->next) {
-            p->m_f74 -= d[0];
-            p->m_f78 -= d[1];
-            p->m_f7C -= d[2];
+        for (CAIPoint *p = m_pContacts; p; p = (CAIPoint *)p->next) {
+            p->m_fPosX -= d[0];
+            p->m_fPosY -= d[1];
+            p->m_fPosZ -= d[2];
         }
     }
     return cmdr_AIUnit::Message(msg, p1, p2);
@@ -366,17 +366,17 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
                 } else if (p->m_nLastFlags & 0xF)
                     r *= 200.0f;
                 else {
-                    float ex = o->m_Frame.t[0] - p->m_f74;
-                    float ey = o->m_Frame.t[1] - p->m_f78;
-                    float ez = o->m_Frame.t[2] - p->m_f7C;
+                    float ex = o->m_Frame.t[0] - p->m_fPosX;
+                    float ey = o->m_Frame.t[1] - p->m_fPosY;
+                    float ez = o->m_Frame.t[2] - p->m_fPosZ;
                     float q = ((ez * ez + ex * ex) + ey * ey) * 4.4444445e-05f;
                     if (q < 1.0f)
                         r = ((1.0f - q) * 10.0f / SimClamp(p->m_fUnseenTime * 0.005f, 1.0f, 10.0f) + q) * r;
                 }
             } else if (p->m_nLastFlags) {
-                float ex = o->m_Frame.t[0] - p->m_f74;
-                float ey = o->m_Frame.t[1] - p->m_f78;
-                float ez = o->m_Frame.t[2] - p->m_f7C;
+                float ex = o->m_Frame.t[0] - p->m_fPosX;
+                float ey = o->m_Frame.t[1] - p->m_fPosY;
+                float ez = o->m_Frame.t[2] - p->m_fPosZ;
                 float q = ((ez * ez + ex * ex) + ey * ey) * 4.4444445e-05f;
                 if (q < 1.0f)
                     r = ((1.0f - q) * 10.0f / SimClamp(p->m_fUnseenTime * 0.005f, 1.0f, 10.0f) + q) * r;
@@ -398,7 +398,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     float w2h = w2 * 0.5f;
     float inv = 1.0f / dist;
     for (SSimAutoList *it = (SSimAutoList *)s_p44980; it; it = (SSimAutoList *)it->next) {
-        CSimUnit *h = (CSimUnit *)it->m_nC;
+        CSimUnit *h = (CSimUnit *)it->m_nMember;
         sObject *obj;
         if (h == me || h == o || !(obj = (sObject *)h->target))
             continue;
@@ -436,17 +436,17 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         p->m_nKind = u->m_nKind;
         if (u->m_dHostile != 0)
             u->m_dHostile = 86400.0;
-        p->m_f74 = o->m_Frame.t[0];
-        p->m_f78 = o->m_Frame.t[1];
-        p->m_f7C = o->m_Frame.t[2];
-        p->m_f80 = d[0];
-        p->m_f84 = d[1];
-        p->m_f88 = d[2];
-        p->m_f8C = o->m_Frame.r.m[0][2];
-        p->m_f90 = o->m_Frame.r.m[1][2];
-        p->m_f94 = o->m_Frame.r.m[2][2];
+        p->m_fPosX = o->m_Frame.t[0];
+        p->m_fPosY = o->m_Frame.t[1];
+        p->m_fPosZ = o->m_Frame.t[2];
+        p->m_fDirX = d[0];
+        p->m_fDirY = d[1];
+        p->m_fDirZ = d[2];
+        p->m_fHeadX = o->m_Frame.r.m[0][2];
+        p->m_fHeadY = o->m_Frame.r.m[1][2];
+        p->m_fHeadZ = o->m_Frame.r.m[2][2];
         p->m_fDist = dist;
-        p->m_fSpeed = (p->m_f94 * o->m_vV[2] + p->m_f90 * o->m_vV[1]) + o->m_vV[0] * p->m_f8C;
+        p->m_fSpeed = (p->m_fHeadZ * o->m_vV[2] + p->m_fHeadY * o->m_vV[1]) + o->m_vV[0] * p->m_fHeadX;
         p->m_fAngle = (float)atan2(a[0], a[2]);
         SimWrap(&p->m_fAngle, 0.0f, 6.283185f);
     }
@@ -455,11 +455,11 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 // FUNCTION: SH3SIM 0x100179d0
 void cmdr_AIFight::ClearPoints()
 {
-    while (m_pE8)
-        delete m_pE8;
-    while (m_pEC)
-        delete m_pEC;
-    m_bDD = true;
+    while (m_pContacts)
+        delete m_pContacts;
+    while (m_pFreePoints)
+        delete m_pFreePoints;
+    m_bContactsScanned = true;
 }
 
 // The scan: every m_fScanPeriod seconds each contact is checked again (Detect) and kept, lost or freed,
@@ -473,7 +473,7 @@ void cmdr_AIFight::Scan(float dt)
 {
     m_fSinceScan += dt;
     if (m_fSinceScan >= m_fScanPeriod) {
-        CAIPoint *p = m_pE8, *next;
+        CAIPoint *p = m_pContacts, *next;
         bool had = p != 0;                      // our name
         m_bTargetInRange = false;
         for (; p; p = next) {
@@ -493,24 +493,24 @@ void cmdr_AIFight::Scan(float dt)
                     else if (p->m_fUnseenTime < g_fLostContactTime)
                         p->m_nFlags |= 0x10;
                 }
-                if ((p->m_nC = SimAIState(p->m_nFlags)) > 0)
+                if ((p->m_nLevel = SimAIState(p->m_nFlags)) > 0)
                     continue;
             }
             p->Clear();
             p->Remove();
-            p->Link((sAutoList **)&m_pEC);
+            p->Link((sAutoList **)&m_pFreePoints);
         }
         p = NewPoint();
         for (SSimAutoList *it = (SSimAutoList *)s_p45988; it; it = (SSimAutoList *)it->next) {
-            cmdr_AIUnit *u = (cmdr_AIUnit *)it->m_nC;
+            cmdr_AIUnit *u = (cmdr_AIUnit *)it->m_nMember;
             if (!u || !SimAIEnemy(this, u))
                 continue;
             if (u->m_nScanMark != (int)this) {
                 Detect(p, u, m_fSinceScan);
                 unsigned int f = p->m_nFlags;
                 if (f & 0xF) {
-                    p->m_n10 = 0;
-                    p->m_nC = SimAIState(f);
+                    p->m_nUnseenTimeBits = 0;
+                    p->m_nLevel = SimAIState(f);
                     p->m_nFlags = f | 0x20;
                     Activate(p);
                     p = NewPoint();
@@ -523,10 +523,10 @@ void cmdr_AIFight::Scan(float dt)
             k = 10.0f;
         m_fScanPeriod = SimRandom(0.7f, 1.3f) * k;
         m_fSinceScan = 0;
-        m_bDD = had || m_pE8;
+        m_bContactsScanned = had || m_pContacts;
     }
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
-    for (CAIPoint *c = m_pE8; c; c = (CAIPoint *)c->next) {
+    for (CAIPoint *c = m_pContacts; c; c = (CAIPoint *)c->next) {
         if (m_fSinceScan != 0 || (c->m_nFlags & 0x10)) {
             if (c->m_nFlags & 0x10) {
                 float v = -c->m_fSpeed;
@@ -539,11 +539,11 @@ void cmdr_AIFight::Scan(float dt)
                 }
             }
             float s = dt * c->m_fSpeed;
-            float *pos = &c->m_f74;
-            pos[0] += s * c->m_f8C;
-            pos[1] += s * c->m_f90;
-            pos[2] += s * c->m_f94;
-            float *dir = &c->m_f80;
+            float *pos = &c->m_fPosX;
+            pos[0] += s * c->m_fHeadX;
+            pos[1] += s * c->m_fHeadY;
+            pos[2] += s * c->m_fHeadZ;
+            float *dir = &c->m_fDirX;
             dir[0] = pos[0] - me->m_Frame.t[0];
             dir[1] = pos[1] - me->m_Frame.t[1];
             dir[2] = pos[2] - me->m_Frame.t[2];
@@ -557,21 +557,21 @@ void cmdr_AIFight::Scan(float dt)
 // FUNCTION: SH3SIM 0x10017e80
 void cmdr_AIFight::ShareContact()
 {
-    if (!m_bDD || !m_pE8)
+    if (!m_bContactsScanned || !m_pContacts)
         return;
     cmdr_AIUnit *lead = Leader();
     for (SSimAutoList *it = (SSimAutoList *)s_p45988; it; it = (SSimAutoList *)it->next) {
-        cmdr_AIFight *o = (cmdr_AIFight *)it->m_nC;
+        cmdr_AIFight *o = (cmdr_AIFight *)it->m_nMember;
         if (o == this || !o->m_pRecord || o->m_pRecord->m_nSide != m_pRecord->m_nSide
             || !o->IsKindOf(AIFIGHT_CLASSID))
             continue;
         cmdr_AIFight *t = o;
-        if (o->m_pE8)
+        if (o->m_pContacts)
             continue;
         cmdr_AIUnit *ol = o->Leader();
         if (ol != lead) {
             t = (cmdr_AIFight *)ol;
-            if (!ol || ol->m_nKind == 3 || STAB_SEL(!ol->IsKindOf(AIFIGHT_CLASSID), false) || t->m_pE8)   // SIM-16: a leader that is no fight commander
+            if (!ol || ol->m_nKind == 3 || STAB_SEL(!ol->IsKindOf(AIFIGHT_CLASSID), false) || t->m_pContacts)   // SIM-16: a leader that is no fight commander
                 continue;
             float *b = ((CSimUnit *)m_Link.m_pTarget)->m_Frame.t;
             float *a = ((CSimUnit *)ol->m_Link.m_pTarget)->m_Frame.t;
@@ -583,7 +583,7 @@ void cmdr_AIFight::ShareContact()
         }
         CAIPoint *p = t->NewPoint();
         t->Activate(p);
-        p->CopyFrom(m_pE8);
+        p->CopyFrom(m_pContacts);
         p->m_nFlags = 0;
         if (ol != lead)
             ((cmdr_AIFight *)ol)->ReportContact((int)p);
@@ -597,16 +597,16 @@ void cmdr_AIFight::ReleaseUnits()
 {
     SSimAutoList *it;
     for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next)
-        ((wpn_Cannon *)it->m_nC)->SetMode(0);
+        ((wpn_Cannon *)it->m_nMember)->SetMode(0);
     while (m_pUnits) {
-        wpn_Cannon *g = (wpn_Cannon *)m_pUnits->m_nC;
+        wpn_Cannon *g = (wpn_Cannon *)m_pUnits->m_nMember;
         g->m_bDropOutOfSector = true;
         g->m_List.Remove();
         g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
         g->SetMode(0);
     }
     for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next) {
-        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
+        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nMember;
         SimLightSweep(l, 0, 0.0f, 0.0523598753f);
         l->SetOn(false);
     }
@@ -644,24 +644,24 @@ void cmdr_AIFight::FireControl()
 {
     SSimAutoList *it, *next;
     for (it = m_pUnits; it; it = next) {
-        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nMember;
         next = (SSimAutoList *)it->next;
-        if (!g->m_nRoundsOrdered && AIG_F(g->m_n16C) == 0) {
+        if (!g->m_nRoundsOrdered && AIG_F(g->m_nRecoilBits) == 0) {
             g->m_bDropOutOfSector = true;
             g->m_List.Remove();
             g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
             g->SetMode(0);
         }
     }
-    if (!m_bDD)
+    if (!m_bContactsScanned)
         return;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
     for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
-        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nMember;
         if (g->m_nMode & 2)
             continue;
         CAIPoint *best = 0;
-        CAIPoint *p = m_pE8;
+        CAIPoint *p = m_pContacts;
         if (p) {
             int cls = g->m_nGunType == 1 ? 0 : (g->m_AmmoStore[2].m_nRounds == 0) + 1;
             int *prio = g_aAIFirePrio[m_nKind][cls];
@@ -699,8 +699,8 @@ void cmdr_AIFight::FireControl()
         }
         g->SetMode(1);
         float v[3];                             // one vector for the lead, the depth and the offset
-        SimScale(v, &best->m_f8C, best->m_fSpeed);
-        g->SetTargetPoint(&best->m_f74, v);
+        SimScale(v, &best->m_fHeadX, best->m_fSpeed);
+        g->SetTargetPoint(&best->m_fPosX, v);
         bool sub = best->m_nKind == 5;
         int kind;
         if (!sub)
@@ -723,7 +723,7 @@ void cmdr_AIFight::FireControl()
         if (kind == 2 && sub) {
             float e = (1.0f - m_fSkill) * 0.3f;
             float k = best->m_fDist * best->m_fSpeed * 0.0018181818f;
-            { float *vv = v; const float *a = &best->m_f8C, *b = &best->m_f74; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
+            { float *vv = v; const float *a = &best->m_fHeadX, *b = &best->m_fPosX; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
               vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }
             float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);
             float depth = r > 200.0f ? r : 200.0f;
@@ -755,12 +755,12 @@ void cmdr_AIFight::FireControl()
         return;
     if (!(s_pSimMan->m_fLight < 0.21f)) {
         for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next)
-            ((wpn_Searchlight *)it->m_nC)->SetOn(false);
+            ((wpn_Searchlight *)it->m_nMember)->SetOn(false);
         return;
     }
     for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next) {
-        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nC;
-        CAIPoint *best = m_pE8;
+        wpn_Searchlight *l = (wpn_Searchlight *)it->m_nMember;
+        CAIPoint *best = m_pContacts;
         if (best && best->next) {
             int bestPrio = -1;
             float bestTurn = 3.402823466e+38f;
@@ -804,7 +804,7 @@ void cmdr_AIFight::FireControl()
                 speed *= 0.5f;
             }
         }
-        SimLightSweep(l, &best->m_f74, range, speed);
+        SimLightSweep(l, &best->m_fPosX, range, speed);
         l->SetOn(best->m_fDist < 2000.0f);
     }
 }
@@ -812,12 +812,12 @@ void cmdr_AIFight::FireControl()
 
 // Find a gun that bears on pos (world, metres) and engage it; not while a timer runs (+0xF4) or
 // near a light source (a flare, class 0xF, within 100 m).
-// In game terms a star shell (illumination round): the gun must have star shells (m_n154), the
+// In game terms a star shell (illumination round): the gun must have star shells (m_AmmoStore[3]), the
 // burst height `range` is random 250-350 m when not given, and the fuse is the slant distance.
 // FUNCTION: SH3SIM 0x10018af0
 bool cmdr_AIFight::Engage(float *pos, float delay, float range)
 {
-    if (m_fF4 != 0)
+    if (m_fEngageWait != 0)
         return false;
     float l[3];
     l[0] = pos[0] * 0.1f;
@@ -843,7 +843,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
     if (range == 0)
         range = SimRandom(250.0f, 350.0f);
     for (SSimAutoList *it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
-        wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
+        wpn_Cannon *g = (wpn_Cannon *)it->m_nMember;
         if (!(g->m_nMode & 2) && g->m_AmmoStore[3].m_nRounds) {
             float pitch = g->ElevationFor(dist, range);
             if (g->CanBear(yaw, pitch)) {
@@ -858,10 +858,10 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
 // FUNCTION: SH3SIM 0x10018d00
 void cmdr_AIFight::CountDownTimer(float dt)
 {
-    if (m_fF4 != 0.0f) {
-        m_fF4 -= dt;
-        if (!(m_fF4 > 0.0f))        // NaN too, as 1.4b
-            m_fF4 = 0;
+    if (m_fEngageWait != 0.0f) {
+        m_fEngageWait -= dt;
+        if (!(m_fEngageWait > 0.0f))        // NaN too, as 1.4b
+            m_fEngageWait = 0;
     }
 }
 // FUNCTION: SH3SIM 0x100246b0 ?Refresh@CSimAIFightNet@@

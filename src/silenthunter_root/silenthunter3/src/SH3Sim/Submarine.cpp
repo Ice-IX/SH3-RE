@@ -51,37 +51,37 @@ unit_SubmarineClass::unit_SubmarineClass()
         new CGroupProp("Front_diveplane", "Front diveplane settings.", 0,
             new CArrayProp("Objects", "Visual front diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes), 2, 4,
                 new CAllocStrProp("", "", 0,0),
-            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[0].m_f08[3]), 4,
-            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)offsetof(unit_Submarine, m_Planes[0].m_f08[4]), 4,0))),
+            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[0].m_fDrag), 4,
+            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)offsetof(unit_Submarine, m_Planes[0].m_fPropFact), 4,0))),
         new CGroupProp("Rear_diveplane", "Rear diveplane settings.", 0,
             new CArrayProp("Objects", "Visual rear diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes[1].m_pObjects), 2, 4,
                 new CAllocStrProp("", "", 0,0),
-            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[1].m_f08[3]), 4,
-            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Submarine, m_Planes[1].m_f08[4]), 4,0))),
+            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[1].m_fDrag), 4,
+            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Submarine, m_Planes[1].m_fPropFact), 4,0))),
         new CGroupProp("E_propulsion", "Electric propulsion settings.", 0,
             new CCopyProp("max_speed", "float", "Max submerged speed [kt].", (void *)offsetof(unit_Submarine, m_Motors.m_fMaxSpeed), 4,
             new CCopyProp("eng_power", "float", "Engine's max power [shp].", (void *)offsetof(unit_Submarine, m_Motors.m_fEngPower), 4,
             new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)offsetof(unit_Submarine, m_Motors.m_fEngRpm), 4,0))),
         new CGroupProp("Ranges", "Range settings.", 0,
             new CGroupProp("Surfaced", "Surfaced range.", 0,
-                new CCopyProp("miles", "float", "Surfaced max range [miles].", (void *)offsetof(unit_Submarine, m_Fuel.m_f0), 4,
-                new CCopyProp("knots", "float", "Surfaced speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Fuel.m_f8), 4,0)),
+                new CCopyProp("miles", "float", "Surfaced max range [miles].", (void *)offsetof(unit_Submarine, m_Fuel.m_fRangeMiles), 4,
+                new CCopyProp("knots", "float", "Surfaced speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Fuel.m_fRangeKnots), 4,0)),
             new CGroupProp("Submerged", "Submerged range.", 0,
-                new CCopyProp("miles", "float", "Submerged max range [miles].", (void *)offsetof(unit_Submarine, m_Battery.m_f0), 4,
-                new CCopyProp("knots", "float", "Submerged speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Battery.m_f8), 4,0)),0)),
+                new CCopyProp("miles", "float", "Submerged max range [miles].", (void *)offsetof(unit_Submarine, m_Battery.m_fRangeMiles), 4,
+                new CCopyProp("knots", "float", "Submerged speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Battery.m_fRangeKnots), 4,0)),0)),
         new CGroupProp("Ballast", "Ballast tanks settings.", 0,
             new CCopyProp("ManBT_flood_speed", "float", "Max main ballast tanks flood  speed [l/s].", (void *)offsetof(unit_Submarine, m_MainBallast.m_fRate), 4,0),0))))));
 }
 ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fMaxSpeed, 0x388);
 ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fEngPower, 0x380);
 ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fEngRpm, 0x384);
-ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_f0, 0x358);
-ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_f8, 0x360);
-ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_f0, 0x398);
-ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_f8, 0x3a0);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_fRangeMiles, 0x358);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_fRangeKnots, 0x360);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_fRangeMiles, 0x398);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_fRangeKnots, 0x3a0);
 ENG_ASSERT_OFFSET(unit_Submarine, m_MainBallast.m_fRate, 0x420);
 ENG_ASSERT_OFFSET(SAirWing, m_pObjects, 0x0);
-ENG_ASSERT_OFFSET(SAirWing, m_f08, 0x8);
+ENG_ASSERT_OFFSET(SAirWing, m_vPos, 0x8);
 ENG_ASSERT_OFFSET(unit_Submarine, m_Planes, 0x3bc);
 
 // FUNCTION: SH3SIM 0x100091f0
@@ -120,13 +120,13 @@ int unit_Submarine::Init()
     int r = unit_Ship::Init();
     if (r)
         return r;
-    m_n340 = (int)SimFindCtl((sObject *)target, 0x2F93727A, false);
+    m_nSoundCtl = (int)SimFindCtl((sObject *)target, 0x2F93727A, false);
     m_fAirDepth += m_Coef[1].m_fDraught;
     m_Fuel.m_pDamage = &g_fSimNullRef;
     // the fuel: the range at the given speed as the energy for it
-    double v = m_Fuel.m_f8 * 0.51499933f;
+    double v = m_Fuel.m_fRangeKnots * 0.51499933f;
     m_Fuel.m_dLeft = v;
-    double d = m_Fuel.m_f0 * 1853.9948f;
+    double d = m_Fuel.m_fRangeMiles * 1853.9948f;
     m_Fuel.m_dCapacity = d;
     m_Fuel.m_dLeft = m_Fuel.m_dCapacity = SimDrag((float)v, m_Engine.m_fDrag) * d;
     ((SShip300 *)&m_Motors)->Init(this);                                       // the same engine record
@@ -137,9 +137,9 @@ int unit_Submarine::Init()
     if (m_Engine.m_fEngPower != 0)
         m_Motors.m_fEngRpm = (float)pow(m_Motors.m_fEngPower / m_Engine.m_fEngPower, 1.0f / 3) * m_Engine.m_fEngRpm;
     // the battery: the range at the given speed as the energy for it
-    double bv = m_Battery.m_f8 * 0.51499933f;
+    double bv = m_Battery.m_fRangeKnots * 0.51499933f;
     m_Battery.m_dLeft = bv;
-    double bd = m_Battery.m_f0 * 1853.9948f;
+    double bd = m_Battery.m_fRangeMiles * 1853.9948f;
     m_Battery.m_dCapacity = bd;
     float p = (float)(bv * SimDrag((float)bv, m_Motors.m_fDrag));
     m_Battery.m_dLeft = m_Battery.m_dCapacity = ((float)pow(p / m_Motors.m_fEngPower, 1.0f / 3) + 1) * p / bv * bd;
@@ -185,10 +185,10 @@ int unit_Submarine::Init()
     if (!(ca > 0))
         ca = 0;
     m_Air.m_fVolume = m_MainBallast.m_fVolume / (205.0f / (ca * 0.09677637f + 1) - 1);
-    float cd = m_Pump.m_f4;
+    float cd = m_Pump.m_fMaxPressure;
     if (!(cd > 0))
         cd = 0;
-    m_Pump.m_f4 = cd * 0.09677637f + 1;
+    m_Pump.m_fMaxPressure = cd * 0.09677637f + 1;
     // a submerged start: the depth and speed of the game's record
     CUnit *rec = m_p;
     if (rec && rec->m_fY < -1.0f) {
@@ -205,7 +205,7 @@ int unit_Submarine::Init()
     }
     // the front diveplanes fold while surfaced with the planes at zero
     if (m_Planes[0].m_pObjects[1]) {
-        float a = (float)(m_MainBallast.m_fLevel == 0 && m_Planes[0].m_f20[0] == 0) * 1.4137166f;
+        float a = (float)(m_MainBallast.m_fLevel == 0 && m_Planes[0].m_fCurAngle == 0) * 1.4137166f;
         m_fPlanesFold = a;
         sObject *o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[0])->target;
         if (o)
@@ -330,8 +330,8 @@ void unit_Submarine::SetEngines(SShip300 *e)
     for (int i = 0; i < m_nRecs; i++)
         m_pRecs[i].m_pOwner = e;
     SetChargeMode(m_Battery.m_dLeft < m_Battery.m_dCapacity);
-    if (m_n340)
-        ((sRefTarget *)m_n340)->Message(6, e != &m_Engine, 0);
+    if (m_nSoundCtl)
+        ((sRefTarget *)m_nSoundCtl)->Message(6, e != &m_Engine, 0);
 }
 
 // The engine modes: every propeller on its engine with the order of the first; when charging,
@@ -361,7 +361,7 @@ void unit_Submarine::SetChargeMode(bool charge)
 
 // The engines' step: per propeller the order (none without fuel or charge, less with damage, the
 // diesels only with air), the turn rate, the power needed and the battery charge, the thrust
-// while the propeller is in the water (limited by m_f32C), the shaft angle; then the fuel and
+// while the propeller is in the water (limited by m_fMaxForce), the shaft angle; then the fuel and
 // the battery used, both kept when the realism settings say so.
 // (GameplaySettings switch 0 off: the battery stays full; switch 3 off: the fuel stays full;
 // switch 1 off, in ComputeForces: the compressed air stays full.  Thrust astern is x -0.6.)
@@ -537,9 +537,9 @@ bool SSub41C::Blow(unit_Submarine *s, float p, float dt, float lim)
 // FUNCTION: SH3SIM 0x1000a770
 bool SSub41C::Pump(unit_Submarine *s, float p, float dt)
 {
-    if (s->m_Pump.m_f4 < p)
+    if (s->m_Pump.m_fMaxPressure < p)
         return false;
-    m_fLevel -= (1.0f - p / s->m_Pump.m_f4) * (1.0f - *s->m_Pump.m_pDamage) * (s->m_Pump.m_fRate / m_fVolume) * dt;
+    m_fLevel -= (1.0f - p / s->m_Pump.m_fMaxPressure) * (1.0f - *s->m_Pump.m_pDamage) * (s->m_Pump.m_fRate / m_fVolume) * dt;
     if (m_fLevel <= m_fOrder)
         m_fLevel = m_fOrder;
     return true;
@@ -549,9 +549,9 @@ bool SSub41C::Pump(unit_Submarine *s, float p, float dt)
 // FUNCTION: SH3SIM 0x1000a7d0
 bool SSub41C::Flood(unit_Submarine *s, float p, float dt)
 {
-    if (s->m_Pump.m_f4 < p)
+    if (s->m_Pump.m_fMaxPressure < p)
         return false;
-    m_fLevel += (1.0f - p / s->m_Pump.m_f4) * (1.0f - *s->m_Pump.m_pDamage) * (s->m_Pump.m_fRate / m_fVolume) * dt;
+    m_fLevel += (1.0f - p / s->m_Pump.m_fMaxPressure) * (1.0f - *s->m_Pump.m_pDamage) * (s->m_Pump.m_fRate / m_fVolume) * dt;
     if (m_fLevel >= m_fOrder)
         m_fLevel = m_fOrder;
     return true;
@@ -716,9 +716,9 @@ void unit_Submarine::ComputeForces(float dt)
     if (m_pSettings && !m_pSettings->m_bSwitch[1])
         m_Air.m_fPressure = m_Air.m_fMaxPressure;
     // the front planes fold at the surface with the planes at zero
-    if (m_Planes[0].m_pObjects[1] && (m_fPlanesFold != 0 || (m_MainBallast.m_fLevel == 0 && m_Planes[0].m_f20[0] == 0))) {
+    if (m_Planes[0].m_pObjects[1] && (m_fPlanesFold != 0 || (m_MainBallast.m_fLevel == 0 && m_Planes[0].m_fCurAngle == 0))) {
         float *a = &m_fPlanesFold;
-        if (SimApproach(a, (float)(m_MainBallast.m_fLevel == 0 && m_Planes[0].m_f20[0] == 0) * 1.4137166f, 0.17453292f, dt)) {
+        if (SimApproach(a, (float)(m_MainBallast.m_fLevel == 0 && m_Planes[0].m_fCurAngle == 0) * 1.4137166f, 0.17453292f, dt)) {
             sObject *o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[0])->target;
             if (o)
                 SimRotate(o->local.m, 2, 0, (float)sin(*a), (float)cos(*a));
@@ -733,14 +733,14 @@ void unit_Submarine::ComputeForces(float dt)
         m_Planes[0].Act(this, 0.052359875f, dt);
     m_Planes[1].Act(this, 0.052359875f, dt);
     // the depth alarms: the hull's ends under the submerged draught
-    if (m_n340 && m_MainBallast.m_fLevel != 0) {
+    if (m_nSoundCtl && m_MainBallast.m_fLevel != 0) {
         float h = depth - m_Coef[1].m_fDraught;
         if ((h - m_Frame.r.m[1][2] * m_fLength * m_fFrRatio) *
             ((1.0f - m_fFrRatio) * m_Frame.r.m[1][2] * m_fLength + h) <= 0) {
             if (m_fOrderedDepth > 1.0f)
-                ((sRefTarget *)m_n340)->Message(4, 0, 0);
+                ((sRefTarget *)m_nSoundCtl)->Message(4, 0, 0);
             else
-                ((sRefTarget *)m_n340)->Message(5, 0, 0);
+                ((sRefTarget *)m_nSoundCtl)->Message(5, 0, 0);
         }
     }
     unit_Ship::ComputeForces(dt);
@@ -795,8 +795,8 @@ void unit_Submarine::DrawDebugText(sCamera *cam, int x, int y, char *buf)
     cam->WriteText(x, y += 10, 0, buf, m_MainBallast.m_bBlowing ? 0xFF0000FF : -1, -1);
     sprintf(buf, "DiveBT: %.2f (%.2f)", m_DiveTank.m_fLevel * m_DiveTank.m_fVolume * 0.00098420645f, m_DiveTank.m_fOrder * m_DiveTank.m_fVolume * 0.00098420645f);
     cam->WriteText(x, y += 10, 0, buf, m_DiveTank.m_bBlowing ? 0xFF0000FF : -1, -1);
-    if (m_Planes[0].m_f20[0] != 0 || m_Planes[1].m_f20[0] != 0) {
-        sprintf(buf, "Diveplanes: r=%.1f f=%.1f deg", m_Planes[1].m_f20[0] * 57.295784f, m_Planes[0].m_f20[0] * 57.295784f);
+    if (m_Planes[0].m_fCurAngle != 0 || m_Planes[1].m_fCurAngle != 0) {
+        sprintf(buf, "Diveplanes: r=%.1f f=%.1f deg", m_Planes[1].m_fCurAngle * 57.295784f, m_Planes[0].m_fCurAngle * 57.295784f);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     if (m_nRecs) {

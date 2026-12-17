@@ -59,7 +59,7 @@ class CNSEnvMgrMsg : public CMessage
     float m_vRainCam[4];            // +0x68
     float m_vRainWind[5];           // +0x78
     int   m_nCloudsChange;          // +0x8C
-    float m_fClouds70, m_fCloudsRainDarkening; // +0x90
+    float m_fCloudsFogG, m_fCloudsRainDarkening; // +0x90
     int   m_nCloudsCurrent;         // +0x98
     float m_fCloudsScrollU, m_fCloudsScrollV;   // +0x9C
     bool  m_bCloudsChanging;        // +0xA4
@@ -190,11 +190,11 @@ public:
     float    m_fSunAltitude;        // +0x080 radians
     float    m_fSunAzimuth;         // +0x084
     float    m_vSunPos[3];          // +0x088
-    float    _unk_0x94[3];
+    float    m_unused_94[3];        // +0x094 passed as SunHorizontal's last argument, which it ignores; nothing reads or writes it
     float    m_fMoonAltitude;       // +0x0A0
     float    m_fMoonAzimuth;        // +0x0A4
     float    m_vMoonPos[3];         // +0x0A8
-    float    _unk_0xb4[3];
+    float    m_unused_B4[3];        // +0x0B4 the same for MoonHorizontal
     float    m_fDayFraction;        // +0x0C0
     float    m_fSunRadius;          // +0x0C4
     float    m_fMoonRadius;         // +0x0C8

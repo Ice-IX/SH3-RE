@@ -69,14 +69,14 @@ int amun_AcousticTorpedo::Init()
 // FUNCTION: SH3SIM 0x100236b0
 void amun_AcousticTorpedo::Steer(float dt)
 {
-    if (m_vFC[2] > m_fStraightRun) {
+    if (m_vRun[2] > m_fStraightRun) {
         m_fListenTimer -= dt;
         if (m_fListenTimer <= 0) {
             m_fListenTimer = 2.0f;
             float best = 0.1f;
             float side = 0;
             for (SSimAutoList *e = (SSimAutoList *)s_p44980; e; e = (SSimAutoList *)e->next) {
-                unit_Ship *u = (unit_Ship *)e->m_nC;
+                unit_Ship *u = (unit_Ship *)e->m_nMember;
                 if (!u->IsKindOf(SHIP_CLASSID))
                     continue;
                 if (u->m_Frame.t[1] - u->m_fGCHeight > 0)

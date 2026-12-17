@@ -1126,7 +1126,7 @@ void MoonEquatorial(double T, double *ra, double *dec)
 
 // The moon's horizontal position for a place and date
 // FUNCTION: ENVSIM 0x10008050
-bool MoonHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az, float *unused)   // P4b: the callers pass _unk_0xb4 (as SunHorizontal's)
+bool MoonHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az, float *unused)   // P4b: the callers pass m_unused_B4 (as SunHorizontal's)
 {
     EnvDate d = *date;
     d.SetZone(0);
@@ -1379,14 +1379,14 @@ bool SEnvMgr::UpdateTime(float dt)
     if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
         STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; volatile float n = o + m_fUpdateTime; m_fLastUpdate = n; if (n <= o) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below half an ulp of the time never ends the loop: the stored float sum (as 1.4b reloads it) does not grow; a NaN ends it as the original.  The volatile keeps the no-progress test working under x87 (VC7.1 build); not needed under SSE2
-        SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
+        SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, m_unused_94);
         if (m_fSunAltitude > 0.0f)
             m_fSunAltitude = m_fSunAltitudeAngleScale * m_fSunAltitude;
         float alt = -(m_fMaxUnderwaterSunLightAngle * 0.017453292f);
         if (!(alt > m_fSunAltitude))    // P4b: a NaN takes the sun altitude, as the original
             alt = m_fSunAltitude;
         SphericalToCartesian(m_fSunAzimuth, alt, m_fSunRadius, m_vSunPos);
-        MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, _unk_0xb4);
+        MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, m_unused_B4);
         SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
         m_fDayFraction = (float)DayFraction(&m_date);
     }
@@ -1620,7 +1620,7 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[3] = m_pRain->m_fWindHeadingTarget;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[4] = m_pRain->m_fWindTimer;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsChange = m_pClouds->m_nChangeToWeather;   // GC-07: no Rain / Clouds child
-    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fClouds70 = m_pClouds->m_f70;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsFogG = m_pClouds->m_fFogG;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsRainDarkening = m_pClouds->m_fRainDarkening;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsCurrent = m_pClouds->m_nCurrentWeather;   // GC-07: no Rain / Clouds child
     if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsScrollU = m_pClouds->m_fScrollU;   // GC-07: no Rain / Clouds child
@@ -2106,7 +2106,7 @@ bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
     m_pMgr->m_net.m_vRainWind[3] = m_vRainWind[3];
     m_pMgr->m_net.m_vRainWind[4] = m_vRainWind[4];
     m_pMgr->m_net.m_nCloudsChange = m_nCloudsChange;
-    m_pMgr->m_net.m_fClouds70 = m_fClouds70;
+    m_pMgr->m_net.m_fCloudsFogG = m_fCloudsFogG;
     m_pMgr->m_net.m_fCloudsRainDarkening = m_fCloudsRainDarkening;
     m_pMgr->m_net.m_nCloudsCurrent = m_nCloudsCurrent;
     m_pMgr->m_net.m_fCloudsScrollU = m_fCloudsScrollU;
@@ -2276,7 +2276,7 @@ void CNSEnvMgrMsg::Serialize(CMsgStream *s)
     ENV_MSG_INT(m_vRainWind[3]);
     ENV_MSG_INT(m_vRainWind[4]);
     ENV_MSG_INT(m_nCloudsChange);
-    ENV_MSG_INT(m_fClouds70);
+    ENV_MSG_INT(m_fCloudsFogG);
     ENV_MSG_INT(m_fCloudsRainDarkening);
     ENV_MSG_INT(m_nCloudsCurrent);
     ENV_MSG_INT(m_fCloudsScrollU);
@@ -2384,14 +2384,14 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_localDate = m_date;
     m_localDate.MoveToLongitude(m_fLongitude);
     m_fTime = m_fLastUpdate = (float)((m_date.m_nHour * 60 + m_date.m_nMinute) * 60);
-    SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
+    SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, m_unused_94);
     float alt = m_fSunAltitudeAngleScale * m_fSunAltitude;
     m_fSunAltitude = alt;
     float min = -(m_fMaxUnderwaterSunLightAngle * 0.017453292f);
     if (alt < min)
         alt = min;
     SphericalToCartesian(m_fSunAzimuth, alt, m_fSunRadius, m_vSunPos);
-    MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, _unk_0xb4);
+    MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, m_unused_B4);
     SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
     m_fDayFraction = (float)DayFraction(&m_date);
     for (sObject *c = obj->child; c; c = c->sibling) {
@@ -2463,8 +2463,8 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     if (m_pClouds) {
         m_pClouds->SetWindHeading(m_fStartWindHeading);
         m_pClouds->m_fWindSpeed = m_fStartWindSpeed;
-        m_fog.GetAB(&m_pClouds->m_f74, &m_pClouds->m_f78);
-        m_pClouds->m_f70 = m_fog.GetG();
+        m_fog.GetAB(&m_pClouds->m_fFogA, &m_pClouds->m_fFogB);
+        m_pClouds->m_fFogG = m_fog.GetG();
         if (!m_bUseControllersWeatherData) {
             m_pClouds->m_nCurrentWeather = m_nCloudsType;
             m_pClouds->m_nChangeToWeather = m_nCloudsType;
@@ -2754,7 +2754,7 @@ void SEnvMgr::Animate(float dt)
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindHeadingTarget = m_net.m_vRainWind[3];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindTimer = m_net.m_vRainWind[4];   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nChangeToWeather = STAB_SEL(StabClamp(m_net.m_nCloudsChange, 0, 2), m_net.m_nCloudsChange);   // COL-27: received weather: null test, index 0..2
-                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_f70 = m_net.m_fClouds70;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fFogG = m_net.m_fCloudsFogG;   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fRainDarkening = m_net.m_fCloudsRainDarkening;   // COL-27: received weather: null test
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nCurrentWeather = STAB_SEL(StabClamp(m_net.m_nCloudsCurrent, 0, 2), m_net.m_nCloudsCurrent);   // COL-27: received weather: null test, index 0..2
                 if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fScrollU = m_net.m_fCloudsScrollU;   // COL-27: received weather: null test
@@ -2846,8 +2846,8 @@ void SEnvMgr::Animate(float dt)
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_wind = m_fStartWindSpeed;
     }
     if (m_pClouds) {
-        m_fog.GetAB(&m_pClouds->m_f74, &m_pClouds->m_f78);
-        m_pClouds->m_f70 = m_fog.GetG();
+        m_fog.GetAB(&m_pClouds->m_fFogA, &m_pClouds->m_fFogB);
+        m_pClouds->m_fFogG = m_fog.GetG();
     }
     GlobalWind::SetWind(m_fStartWindHeading, m_fStartWindSpeed * 0.06666667f);
     if (m_bMPMode3) {

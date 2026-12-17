@@ -142,9 +142,9 @@ int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth,
         if (!entry->m_pTorpedo)
             return 3;
         ((amun_Torpedo *)entry->m_pTorpedo)->SetBC(depth);
-        ((amun_Torpedo *)entry->m_pTorpedo)->m_vFC[0] = speed;
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_vRun[0] = speed;
         ((amun_Torpedo *)entry->m_pTorpedo)->m_fGyroAngle = -gyro;
-        ((amun_Torpedo *)entry->m_pTorpedo)->m_fF8 = runTime;
+        ((amun_Torpedo *)entry->m_pTorpedo)->m_fRunTimeLeft = runTime;
         entry->m_fGyro = spread;
         return sub->m_pWeapons->FireTube(index, false);
     }
@@ -386,7 +386,7 @@ wpn_Cannon *SubCmd::SelectGunCompartment(unit_Submarine *sub, int index)
 bool SubCmd::FireGun()
 {
     wpn_Cannon *tube = (wpn_Cannon *)g_pSubWeapon->m_pTDC->m_target.Get();
-    if (tube && *(float *)&tube->m_n16C == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
+    if (tube && *(float *)&tube->m_nRecoilBits == 0.0f) {   // the recoil countdown (a float in an int slot, as in SH3Sim)
         switch (tube->Fire(-1, 1, 0, 0)) {
         case 0:
             if (tube->m_fReloadLeft == 0.0f) {
@@ -632,10 +632,10 @@ bool SubCmd::FireTorpedo()
             return false;
         }
         amun_Torpedo *torp = (amun_Torpedo *)tube->m_pTorpedo;
-        delete (STorpedoTarget *)torp->m_pA0;
-        torp->m_pA0 = new STorpedoTarget;
+        delete (STorpedoTarget *)torp->m_pTargetInfo;
+        torp->m_pTargetInfo = new STorpedoTarget;
         target.tube = first;
-        *(STorpedoTarget *)torp->m_pA0 = target;
+        *(STorpedoTarget *)torp->m_pTargetInfo = target;
         float runTime = tdc->m_fParams[stern ? 12 : 11];
         float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
         switch (AimTorpedo(m_sub, first, tdc->m_fTorpRunSpeed, tdc->m_fTorpDepth,
@@ -696,10 +696,10 @@ bool SubCmd::FireTorpedo()
                 continue;
             }
             amun_Torpedo *torp = (amun_Torpedo *)tube->m_pTorpedo;
-            delete (STorpedoTarget *)torp->m_pA0;
-            torp->m_pA0 = new STorpedoTarget;
-            *(STorpedoTarget *)torp->m_pA0 = target;
-            ((STorpedoTarget *)torp->m_pA0)->tube = i;
+            delete (STorpedoTarget *)torp->m_pTargetInfo;
+            torp->m_pTargetInfo = new STorpedoTarget;
+            *(STorpedoTarget *)torp->m_pTargetInfo = target;
+            ((STorpedoTarget *)torp->m_pTargetInfo)->tube = i;
             float runTime = tdc->m_fParams[stern ? 12 : 11];
             float angle = (float)(tdc->m_fFireAngle * 0.017453292f);
             switch (AimTorpedo(m_sub, i, tdc->m_fTorpRunSpeed, tdc->m_fTorpDepth,

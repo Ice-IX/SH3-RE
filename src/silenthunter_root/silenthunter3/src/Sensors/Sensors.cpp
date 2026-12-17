@@ -560,7 +560,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     float right = a;
     if (!(target->m_eType >= 300 && target->m_eType <= 306) && RealisticSensors()) {
         SSimAutoList* e = (SSimAutoList*)m_pSub->Get44980(); if (e) { unit_Ship* sub = m_pSub; do {
-            obj_Hydro* o = (obj_Hydro*)e->m_nC;
+            obj_Hydro* o = (obj_Hydro*)e->m_nMember;
             if (o == sub || obj == o)
                 continue;
             CUnit* ou = o->m_p;
@@ -644,7 +644,7 @@ void CSensorsCtl::UpdateSensors(float dt)
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     UpdateSensorStates(dt);
     for (SSimAutoList* e = (SSimAutoList*)m_pSub->Get45988(); e; e = (SSimAutoList*)e->next) {
-        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
+        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nMember;
         CUnit* u = h->m_pRecord; STAB_DO(if (!u || !h->m_Link.m_pTarget) continue)   // MP-23: a unit controller without its CUnit
         if (u == m_pUnit)
             continue;
@@ -669,7 +669,7 @@ void CSensorsCtl::UpdateOmniscient()
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     float depth = m_pSub->m_Frame.t[1] - m_pSub->m_fGCHeight;
     for (SSimAutoList* e = (SSimAutoList*)m_pSub->Get45988(); e; e = (SSimAutoList*)e->next) {
-        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nC;
+        cmdr_AIUnit* h = (cmdr_AIUnit*)e->m_nMember;
         CUnit* u = h->m_pRecord;
         if (!u || !u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')

@@ -78,7 +78,7 @@ obj_Hydro::obj_Hydro(sRuntimeInstance **list, sObject *owner) : CSimUnit(list, o
     m_fMassKg = 0;
     m_fGCHeight = 0;
     m_bPutOnWater = false;
-    m_n188 = m_n18C = 0;
+    m_nLengthBits = m_nBeamBits = 0;
     m_Coef[0].m_fDraught = 0;
     m_Coef[0].m_fDisplacement = 1000.0f;
     m_Coef[0].m_fDragSide = m_fFrRatio = 0.5f;
@@ -89,7 +89,7 @@ obj_Hydro::obj_Hydro(sRuntimeInstance **list, sObject *owner) : CSimUnit(list, o
     m_Coef[1].m_fDragSide = 0.5f;
     m_Coef[1].m_fDragLong = 0.01f;
     m_Coef[1].m_fDragVert = 0.3f;
-    memset(m_n1CC, 0, sizeof(m_n1CC));
+    memset(m_anPointsBits, 0, sizeof(m_anPointsBits));
     m_nWet = 0;
     m_pWet = 0;
     m_nPoints = 1;
@@ -106,10 +106,10 @@ obj_Hydro::obj_Hydro(obj_Hydro &other) : CSimUnit(other), m_vBodyVel(other.m_vBo
     m_fGCHeight = other.m_fGCHeight;
     m_fFrRatio = other.m_fFrRatio;
     m_bPutOnWater = other.m_bPutOnWater;
-    m_n188 = other.m_n188;
-    m_n18C = other.m_n18C;
+    m_nLengthBits = other.m_nLengthBits;
+    m_nBeamBits = other.m_nBeamBits;
     memcpy(m_Coef, other.m_Coef, sizeof(m_Coef));
-    memcpy(m_n1CC, other.m_n1CC, sizeof(m_n1CC));
+    memcpy(m_anPointsBits, other.m_anPointsBits, sizeof(m_anPointsBits));
     m_nPoints = other.m_nPoints;
     m_nWet = other.m_nWet;
     unsigned int size = m_nWet * 20;
@@ -303,7 +303,7 @@ int obj_Hydro::Init()
         SimMul(m_vP, m_Frame.r, m_vP);
         SimScale(m_vV, m_vP, m_fMass);
     }
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_List.Link((sAutoList **)&s_p44980);
     ToTarget(false);
     return 0;

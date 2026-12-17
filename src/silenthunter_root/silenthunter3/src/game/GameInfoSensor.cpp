@@ -30,8 +30,8 @@ inline MsgNet::IBaseObject *FindNetObject(MsgNet::SIDNet id)
 inline float TargetRange(void *target)
 {
     amun_Torpedo *t = (amun_Torpedo *)target;
-    if (t && t->m_pA0 && ((STorpA0 *)t->m_pA0)->m_4 && ((STorpA0 *)t->m_pA0)->m_8)
-        return t->m_fF8;
+    if (t && t->m_pTargetInfo && ((STorpA0 *)t->m_pTargetInfo)->m_4 && ((STorpA0 *)t->m_pTargetInfo)->m_8)
+        return t->m_fRunTimeLeft;
     return 0.0f;
 }
 
@@ -153,7 +153,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
         m_found = true;
     }
     CAIPoint *d;
-    for (d = m_sensors->m_pE8; d; d = (CAIPoint *)d->next)
+    for (d = m_sensors->m_pContacts; d; d = (CAIPoint *)d->next)
         if (d->m_Link.m_pTarget && ((sController *)d->m_Link.m_pTarget)->target == m_sim->m_player)
             break;
     if (!d)

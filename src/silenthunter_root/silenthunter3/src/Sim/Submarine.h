@@ -13,16 +13,16 @@
 extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // our name
 
 // A setting group referring to g_fSimNullRef (24 bytes).
-// The first 16 bytes hold the properties as loaded (m_f0 the range in miles, m_f8 the speed for it in
+// The first 16 bytes hold the properties as loaded (m_fRangeMiles the range in miles, m_fRangeKnots the speed for it in
 // knots) until Init turns them into two doubles: the capacity and what is left (J).  +0x10 the
 // current use (W; the int view is the constructor's), +0x14 -> the store's damage value.
 struct SSub358
 {
     union {
-        struct { float m_f0, m_f4, m_f8, m_fC; };
+        struct { float m_fRangeMiles, m_unused_4, m_fRangeKnots, m_unused_C; };   // "miles", "knots" (props); +0x04 / +0x0C: no property loads them and nothing reads them as floats
         struct { double m_dCapacity, m_dLeft; };
     };
-    union { int m_n10; float m_fUse; };
+    union { int m_nUseBits; float m_fUse; };
     float *m_pDamage;
 };
 
@@ -30,11 +30,10 @@ struct SSub358
 struct SSub370
 {
     float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
-    void  *m_p8; float **m_pPropDamage;     // freed by the original instance; m_pPropDamage: per propeller, its bound damage value
+    void  *m_pRpmRatios; float **m_pPropDamage;     // +0x08  owned, as SShip300's (freed by the original instance); m_pPropDamage: per propeller, its bound damage value
     float  m_fEngPower, m_fEngRpm, m_fMaxSpeed;
-    union { int m_n1C; float m_fDrag; };    // +0x1C  as SShip300's
+    union { int m_nDragBits; float m_fDrag; };    // +0x1C  as SShip300's (the int view: the net copy, SimNet.cpp)
     union {                                 // +0x20  per propeller its engine mode (0 diesel, 1 diesel charging, 2 charging only)
-        struct { int m_n20, m_n24; };
         int m_nMode[2];
     };
 };
@@ -45,12 +44,12 @@ struct SSub370
 struct SSub398
 {
     union {
-        struct { float m_f0, m_f4, m_f8, m_fC; };
+        struct { float m_fRangeMiles, m_unused_4, m_fRangeKnots, m_unused_C; };   // "miles", "knots" (props); +0x04 / +0x0C as SSub358's
         struct { double m_dCapacity, m_dLeft; };
     };
-    union { int m_n10; float m_fUse; };
+    union { int m_nUseBits; float m_fUse; };
     float *m_pDamage, *m_pDamage2;
-    int    m_n1C;
+    int    _pad_1C;                         // +0x1C  tail padding to 32 bytes (8-byte aligned); nothing reads or writes it
 };
 
 class unit_Submarine;
@@ -59,12 +58,12 @@ class wpn_BoldsLauncher;
 class obj_Extensible;
 
 // A tank (20 bytes): volume, flood rate, level, ordered level, a blowing flag (m_bBlowing, the
-// first byte of m_f10).  Volume in kg of water (displacement difference share), level and order 0..1.
+// first byte of m_fBlowingWord).  Volume in kg of water (displacement difference share), level and order 0..1.
 // Vent floods through the vents at (p - 1) / p x rate: nothing at the surface.
 struct SSub41C
 {
     float  m_fVolume, m_fRate, m_fLevel, m_fOrder;
-    union { float m_f10; bool m_bBlowing; };   // +0x10
+    union { float m_fBlowingWord; bool m_bBlowing; };   // +0x10  (the float view of m_bBlowing's word: nothing reads it as a float)
 
     bool Blow(unit_Submarine *s, float p, float dt, float lim);    // 0x1000a690
     bool Pump(unit_Submarine *s, float p, float dt);   // 0x1000a770
@@ -77,7 +76,7 @@ struct SSub41C
 struct SSubRef
 {
     float *m_pDamage;
-    float  m_f4, m_fRate;
+    float  m_fMaxPressure, m_fRate;         // +0x04  the pump: the crush depth (m, default 180), after Init as a pressure (atm) the pump works against; the compressor: 205, not read
 };
 
 // 16 bytes.
@@ -148,26 +147,26 @@ public:
         m_fBlowPressure = 2.0f;
         m_fAirDepth = 1.5f;
         m_fAirIntake = 1.0f;
-        m_Fuel.m_f0 = 8500.0f;
-        m_Fuel.m_f8 = 10.0f;
+        m_Fuel.m_fRangeMiles = 8500.0f;
+        m_Fuel.m_fRangeKnots = 10.0f;
         m_Fuel.m_pDamage = &g_fSimNullRef;
-        m_Fuel.m_n10 = 0;
+        m_Fuel.m_nUseBits = 0;
         memset(&m_Motors, 0, sizeof(m_Motors));
         m_Motors.m_fEngPower = 500.0f;
         m_Motors.m_fMaxSpeed = 7.3f;
         m_Motors.m_fEngRpm = 296.0f;
-        m_Battery.m_f0 = 80.0f;
-        m_Battery.m_f8 = 4.0f;
-        m_Battery.m_n10 = 0;
+        m_Battery.m_fRangeMiles = 80.0f;
+        m_Battery.m_fRangeKnots = 4.0f;
+        m_Battery.m_nUseBits = 0;
         m_Battery.m_pDamage2 = &g_fSimNullRef;
         m_Battery.m_pDamage = &g_fSimNullRef;
         m_nMotorDelay = 0;
         memset(m_Planes, 0, sizeof(m_Planes));
-        m_Planes[0].m_f08[4] = 0;
-        m_Planes[1].m_f08[4] = 0.05f;
+        m_Planes[0].m_fPropFact = 0;
+        m_Planes[1].m_fPropFact = 0.05f;
         m_fPlanesFold = 0;
         m_fOrderedDepth = 0;
-        m_Planes[1].m_f08[3] = m_Planes[0].m_f08[3] = 0.005f;
+        m_Planes[1].m_fDrag = m_Planes[0].m_fDrag = 0.005f;
         memset(&m_MainBallast, 0, sizeof(m_MainBallast));
         m_MainBallast.m_fRate = 10000.0f;
         memset(&m_DiveTank, 0, sizeof(m_DiveTank));
@@ -177,14 +176,14 @@ public:
         memset(&m_Pump, 0, sizeof(m_Pump));
         m_Pump.m_pDamage = &g_fSimNullRef;
         m_Pump.m_fRate = 25.0f;
-        m_Pump.m_f4 = 180.0f;
+        m_Pump.m_fMaxPressure = 180.0f;
         memset(&m_Air, 0, sizeof(m_Air));
         m_Air.m_fVolume = 80.0f;
         m_Air.m_fFlow = 100.0f;
         memset(&m_Compressor, 0, sizeof(m_Compressor));
         m_Compressor.m_pDamage = &g_fSimNullRef;
         m_Compressor.m_fRate = 1.0f / 6;
-        m_Compressor.m_f4 = 205.0f;
+        m_Compressor.m_fMaxPressure = 205.0f;
         m_pWeapons = 0;
         m_pDecoys = 0;
         m_pHull = 0;
@@ -199,7 +198,7 @@ public:
         m_fAirDepth = other.m_fAirDepth;
         m_fAirIntake = other.m_fAirIntake;
         m_Fuel = other.m_Fuel;
-        m_Motors = other.m_Motors; STAB_DO(m_Motors.m_p8 = m_Motors.m_pPropDamage = 0) // SIM-13: the copy must not share the owned arrays
+        m_Motors = other.m_Motors; STAB_DO(m_Motors.m_pRpmRatios = m_Motors.m_pPropDamage = 0) // SIM-13: the copy must not share the owned arrays
         m_Battery = other.m_Battery;
         m_nMotorDelay = other.m_nMotorDelay;
         memcpy(m_Planes, other.m_Planes, sizeof(m_Planes));
@@ -228,8 +227,8 @@ public:
         }
         if (m_Motors.m_pPropDamage)
             EngFree(m_Motors.m_pPropDamage);
-        if (m_Motors.m_p8)
-            EngFree(m_Motors.m_p8);
+        if (m_Motors.m_pRpmRatios)
+            EngFree(m_Motors.m_pRpmRatios);
     }
     virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SUBMARINE_CLASSID || unit_Ship::IsKindOf(id); }

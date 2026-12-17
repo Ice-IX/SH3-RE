@@ -25,7 +25,7 @@ public:
     float m_fMaxRadius;             // +0x28  "MaxRadius" (in tenths)
     float m_fEF;                    // +0x2C  rolled by Randomize
     float m_fFactor;                // +0x30  1 +- s_fVariation
-    int   m_n34;                    // +0x34
+    int   m_nExplosive;             // +0x34  1: explosive damage (CExplossive, a cargo explosion): ApplyDamage sends no net damage message for it
 
     sAmmoDamageInfo(sRuntimeInstance **list, sObject *owner = 0);
     sAmmoDamageInfo(sAmmoDamageInfo &other);

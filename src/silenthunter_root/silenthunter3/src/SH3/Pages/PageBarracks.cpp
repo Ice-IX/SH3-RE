@@ -9924,18 +9924,18 @@ void CPageBarracks::UpdateCrew(float dt)
     float maxZ = 0.0f;
     CareerInfo()->IsPlayerSubmerged(g_pGame->m_sim);
     for (SSimAutoList* n = m_pPlayerShip->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* rec = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* rec = (wpn_Cannon*)n->m_nMember;
         if (rec->m_nGunType == 1) {
             if (CareerB()->m_coningTower == 8) {
                 if (BkOnParentChain(g_bowTubesType8, rec)) {
-                    rec->m_pA8 = &CareerB()->m_radioSkill[0];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[0];
                     item = 0x40;
                 } else if (BkOnParentChain(g_sternTubesType8, rec)) {
                     item = 0x41;
-                    rec->m_pA8 = &CareerB()->m_radioSkill[1];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[1];
                 } else {
                     item = 0x42;
-                    rec->m_pA8 = &CareerB()->m_radioSkill[2];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[2];
                 }
                 UpdateItem(rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
                 float* v = rec->m_pBoundDamage;
@@ -9943,11 +9943,11 @@ void CPageBarracks::UpdateCrew(float dt)
                     maxTube = *v;
             } else if (CareerB()->m_coningTower == 9 && g_CampaignMode == 2 && g_subVersion == 0) {
                 if (BkOnParentChain(g_bowTubes, rec)) {
-                    rec->m_pA8 = &CareerB()->m_radioSkill[0];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[0];
                     item = 0x40;
                 } else if (BkOnParentChain(g_sternTubes, rec)) {
                     item = 0x42;
-                    rec->m_pA8 = &CareerB()->m_radioSkill[1];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[1];
                 }
                 UpdateItem(rec, item, 10, &nTubes, 0x1a, g_CampaignMode != 3 ? 0x40 : 0x7a, dt, date, time);
                 float* v = rec->m_pBoundDamage;
@@ -9956,18 +9956,18 @@ void CPageBarracks::UpdateCrew(float dt)
             } else {
                 if (BkOnParentChain(g_bowTubes, rec)) {
                     if (g_CampaignMode != 3) {
-                        rec->m_pA8 = &CareerB()->m_radioSkill[0];
+                        rec->m_pCrewFactor = &CareerB()->m_radioSkill[0];
                         item = 0x40;
                     } else
                         item = 0x7a;
                 } else if (BkOnParentChain(g_sternTubes, rec)) {
                     if (g_CampaignMode != 3) {
-                        rec->m_pA8 = &CareerB()->m_radioSkill[1];
+                        rec->m_pCrewFactor = &CareerB()->m_radioSkill[1];
                         item = 0x41;
                     } else
                         item = 0x7b;
                 } else if (g_CampaignMode != 3) {
-                    rec->m_pA8 = &CareerB()->m_radioSkill[2];
+                    rec->m_pCrewFactor = &CareerB()->m_radioSkill[2];
                     item = 0x42;
                 } else
                     item = 0x7b;
@@ -9977,7 +9977,7 @@ void CPageBarracks::UpdateCrew(float dt)
                     maxTube = *v;
             }
         } else if (rec->m_nGunType == 0) {
-            rec->m_pA8 = &CareerB()->m_compState[9];
+            rec->m_pCrewFactor = &CareerB()->m_compState[9];
             UpdateItem(rec, 0x3e, 9, &nOther, 0x18, 0x3e, dt, date, time);
             float* v = rec->m_pBoundDamage;
             item = 0x3e;

@@ -32,7 +32,7 @@ public:
     float        m_fMax;            // +0x54  "Angles" Max [deg]
     unsigned int m_nAxe;            // +0x58  "Axe" (X=0, Y=1, Z=2)
     float        m_vInput[3];       // +0x5C  key input per axis
-    char         _unk_0x68[0x18];   // +0x68
+    char         m_unused_68[0x18]; // +0x68  nothing reads or writes it (all modules checked)
     Transform3D  m_Tr;              // +0x80  the object's transform at the first Action
     float        m_fAngle;          // +0xB4
     float        m_vOffset[3];      // +0xB8  centre offset applied for Radius

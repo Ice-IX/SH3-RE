@@ -18,14 +18,14 @@ class obj_Snorkel : public obj_Extensible
 {
 public:
     bool m_bVertical;                       // +0xCC  extends straight up (else it swings up)
-    union { int m_nD0; float m_fD0; };      // +0xD0  the submarine's +0x34C (snorkel depth) when retracted
+    union { int m_nSavedAirDepthBits; float m_fSavedAirDepth; };      // +0xD0  the submarine's m_fAirDepth (snorkel depth) saved when retracted
 
     obj_Snorkel(sRuntimeInstance **list, sObject *owner) : obj_Extensible(list, owner)
     {
         m_nType = 5;
-        m_nD0 = 0;
+        m_nSavedAirDepthBits = 0;
     }
-    obj_Snorkel(obj_Snorkel &other) : obj_Extensible(other) { m_nD0 = 0; }
+    obj_Snorkel(obj_Snorkel &other) : obj_Extensible(other) { m_nSavedAirDepthBits = 0; }
     virtual unsigned int GetClassID() { return SNORKEL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SNORKEL_CLASSID || obj_Extensible::IsKindOf(id); }
     virtual sRuntimeInstance *Clone() { return new obj_Snorkel(*this); }
@@ -76,20 +76,20 @@ public:
 class obj_Pendulum : public CSimAttached
 {
 public:
-    union { int m_nAC; float m_fAC; };      // +0xAC  the stiffness (g / length)
+    union { int m_nStiffnessBits; float m_fStiffness; };   // +0xAC  the stiffness (g / length; Init)
     float m_fDamping;                       // +0xB0  0.05: the damping ratio, then the damping
     float m_aPosVel[6];                     // +0xB4  the last position (metres), the angular velocity
     bool  m_bFirstStep;                     // +0xCC
 
     obj_Pendulum(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
     {
-        m_nAC = 0;
+        m_nStiffnessBits = 0;
         m_bFirstStep = false;
         m_fDamping = 0.05f;
     }
     obj_Pendulum(obj_Pendulum &other) : CSimAttached(other)
     {
-        m_nAC = other.m_nAC;
+        m_nStiffnessBits = other.m_nStiffnessBits;
         m_fDamping = other.m_fDamping;
         m_bFirstStep = false;
     }
@@ -289,7 +289,7 @@ int obj_Snorkel::Init()
         m_fRetractedHeight = (p[1] - sub->m_vCenter[1]) * 10.0f + ((obj_Hydro *)sub)->m_fGCHeight;
         m_fExtendedHeight = SimGeomMax(obj)[1] * 10.0f + m_fRetractedHeight;
     }
-    m_nD0 = *(int *)&((unit_Submarine *)sub)->m_fAirDepth;
+    m_nSavedAirDepthBits = *(int *)&((unit_Submarine *)sub)->m_fAirDepth;
     return 0;
 }
 
@@ -317,7 +317,7 @@ void obj_Snorkel::Update(float dt)
     if (m_bVertical) {
         obj->local.t[1] = h;
         if (m_fCurrent == 0) {
-            ((unit_Submarine *)sub)->m_fAirDepth = m_fD0;
+            ((unit_Submarine *)sub)->m_fAirDepth = m_fSavedAirDepth;
             return;
         }
     } else {
@@ -326,12 +326,12 @@ void obj_Snorkel::Update(float dt)
         obj->local.m[2][1] = c;
         obj->local.m[1][2] = -c;
         if (m_fCurrent != 1.0f) {
-            ((unit_Submarine *)sub)->m_fAirDepth = m_fD0;
+            ((unit_Submarine *)sub)->m_fAirDepth = m_fSavedAirDepth;
             return;
         }
     }
     float g = GetHeight(true);
-    ((unit_Submarine *)sub)->m_fAirDepth = m_fD0 > g ? m_fD0 : g;
+    ((unit_Submarine *)sub)->m_fAirDepth = m_fSavedAirDepth > g ? m_fSavedAirDepth : g;
 }
 
 // ---------------------------------------------------------------- CSimRotLink, CSimRotAngle (SimParts.h)
@@ -401,9 +401,9 @@ int obj_Pendulum::Init()
     m_aPosVel[3] = m_aPosVel[4] = m_aPosVel[5] = 0;
     float k = SimRandom(1.0f, 2.0f) * 0.1f;
     m_bFirstStep = true;
-    m_fAC = k / (float)fabs(SimGeomMin(obj)[1]);
-    m_fDamping = (float)sqrt(m_fAC) * m_fDamping * 2.0f;
-    m_fAC *= 9.81f;
+    m_fStiffness = k / (float)fabs(SimGeomMin(obj)[1]);
+    m_fDamping = (float)sqrt(m_fStiffness) * m_fDamping * 2.0f;
+    m_fStiffness *= 9.81f;
     return 0;
 }
 
@@ -467,7 +467,7 @@ void obj_Pendulum::Update(float dt)
             float s = t < 0.1f ? t : 0.1f;
             float c[3];
             VectorialProduct(c, *(float (*)[3])y, a);
-            float kk = m_fAC;
+            float kk = m_fStiffness;
             float d = -m_fDamping;
             c[0] = d * w[0] + c[0] * kk;
             c[1] = d * w[1] + kk * c[1];

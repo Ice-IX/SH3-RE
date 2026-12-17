@@ -43,10 +43,10 @@ static amun_TorpedoClass s_TorpedoClass;
 // T_I LUT before July 1943 and T_II; 2 = T_III, T_III FAT, T_III LUT; 3 = the T_I family from
 // July 1943; 4 = T_IV; 5 = T_V; 6 = T_XI and T_VII):
 //   m_fArmDist  arming distance (m; scene units after Init): 150, 250, 400 or 300;
-//   m_f4..m_f20 four (cos impact angle, dud probability) pairs, read in order: an impact whose
+//   m_fDudCos1..m_fDudChance4 four (cos impact angle, dud probability) pairs, read in order: an impact whose
 //              cosine (1 = square to the hull) is <= the first value of a pair is a dud with the
 //              second value's probability (e.g. type 1: beyond ~69 deg always, beyond ~40 deg 33%,
-//              else 1%; m_f1C/m_f20 are left unset for types 4-6, whose third pair already
+//              else 1%; m_fDudCos4/m_fDudChance4 are left unset for types 4-6, whose third pair already
 //              covers every angle);
 //   m_bMagnetic  the magnetic (proximity) pistol is active (always set here);
 //   m_nMaxSignal  (read as a float) the strongest proximity signal so far;
@@ -57,10 +57,10 @@ static amun_TorpedoClass s_TorpedoClass;
 STorpSteer::STorpSteer(int type)
 {
     m_fArmDist = 150.0f;
-    m_f4 = 0;
-    m_f8 = 1.0f;
-    m_fC = 1.0f;
-    m_f10 = 0;
+    m_fDudCos1 = 0;
+    m_fDudChance1 = 1.0f;
+    m_fDudCos2 = 1.0f;
+    m_fDudChance2 = 0;
     m_bMagnetic = true;
     m_nMaxSignal = 0;
     m_fPrematureRate = 0;
@@ -71,29 +71,29 @@ STorpSteer::STorpSteer(int type)
     }
     switch (type) {
     case 1:
-        m_f10 = 1.0f;
-        m_fC = (float)cos(1.2042771577835083);
-        m_f18 = 0.33f;
-        m_f1C = 1.0f;
-        m_f20 = 0.01f;
-        m_f14 = (float)cos(0.6981316804885864);
+        m_fDudChance2 = 1.0f;
+        m_fDudCos2 = (float)cos(1.2042771577835083);
+        m_fDudChance3 = 0.33f;
+        m_fDudCos4 = 1.0f;
+        m_fDudChance4 = 0.01f;
+        m_fDudCos3 = (float)cos(0.6981316804885864);
         break;
     case 2:
     case 3:
-        m_f10 = 1.0f;
-        m_fC = (float)cos(1.2042771577835083);
-        m_f1C = 1.0f;
-        m_f20 = 0.01f;
-        m_f14 = (float)cos(0.6981316804885864);
-        m_f18 = 0.05f;
+        m_fDudChance2 = 1.0f;
+        m_fDudCos2 = (float)cos(1.2042771577835083);
+        m_fDudCos4 = 1.0f;
+        m_fDudChance4 = 0.01f;
+        m_fDudCos3 = (float)cos(0.6981316804885864);
+        m_fDudChance3 = 0.05f;
         break;
     case 4:
     case 5:
     case 6:
-        m_f10 = 0.5f;
-        m_fC = (float)cos(1.483529806137085);
-        m_f14 = 1.0f;
-        m_f18 = 0.01f;
+        m_fDudChance2 = 0.5f;
+        m_fDudCos2 = (float)cos(1.483529806137085);
+        m_fDudCos3 = 1.0f;
+        m_fDudChance3 = 0.01f;
         break;
     }
     switch (type) {
@@ -103,9 +103,9 @@ STorpSteer::STorpSteer(int type)
     }
     GameplaySettings *gs = GetGameplaySettings();
     if (gs && !gs->m_bSwitch[10]) {
-        m_f10 *= 0.25f;
-        m_f18 *= 0.25f;
-        m_f20 *= 0.25f;
+        m_fDudChance2 *= 0.25f;
+        m_fDudChance3 *= 0.25f;
+        m_fDudChance4 *= 0.25f;
         m_fPrematureRate *= 0.25f;
     }
 }
@@ -167,9 +167,9 @@ amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(l
     m_pSteer = 0;
     m_fGyroAngle = 0;
     m_fYaw = m_fPitch = 0;
-    m_fF8 = 0;
-    m_vFC[0] = m_vFC[1] = m_vFC[2] = 0;
-    m_b9C = true;
+    m_fRunTimeLeft = 0;
+    m_vRun[0] = m_vRun[1] = m_vRun[2] = 0;
+    m_bCanHitLauncher = true;
     m_fDepth = 5.0f;
     m_fMaxDiveAngle = 20.0f;
     m_fImpulse = 2000.0f;
@@ -235,7 +235,7 @@ amun_Torpedo::amun_Torpedo(amun_Torpedo &other) : CSimAmmo(other)
     m_fTurnRadius = other.m_fTurnRadius;
     m_fMaxTurnAngle = SimDateBefore(m_pGame, 1941, 5) ? 95.0f : 135.0f;
     m_fGyroAngle = other.m_fGyroAngle;
-    m_vFC[0] = m_vFC[1] = m_vFC[2] = m_fF8 = m_fYaw = m_fPitch = 0;
+    m_vRun[0] = m_vRun[1] = m_vRun[2] = m_fRunTimeLeft = m_fYaw = m_fPitch = 0;
     m_fTurnRate = other.m_fTurnRate;
     m_vLocalVel[0] = m_vLocalVel[1] = m_vLocalVel[2] = 0;
 }
@@ -365,7 +365,7 @@ void amun_Torpedo::Dud()
 {
     SimForAllCtls((sObject *)target, SimStopCtls, this, 0x12, false);
     SimDetach((sObject *)target, ((sObject *)target)->parent);
-    m_vFC[0] = 0;
+    m_vRun[0] = 0;
     m_fDepth = 100.0f;
     if (m_pSteer) {
         EngFree(m_pSteer);
@@ -383,7 +383,7 @@ void amun_Torpedo::SetBC(float v)
 // The launch: converts the settings to simulation units (depth and distances / 10, degrees to
 // radians, tonnes to kg), clamps the speed setting index and the gyro angle (+-max_turn_angle),
 // turns the gyro angle into an absolute course (relative to the launch heading), and sets up
-// m_vFC = (speed, range, distance run) and the turn rate m_fTurnRate = speed / turn radius.  A torpedo
+// m_vRun = (speed, range, distance run) and the turn rate m_fTurnRate = speed / turn radius.  A torpedo
 // without speed settings removes itself.
 // FUNCTION: SH3SIM 0x10021d80
 int amun_Torpedo::Init()
@@ -418,11 +418,11 @@ int amun_Torpedo::Init()
     m_fGyroAngle += m_fYaw;
     SimScale(m_vLocalVel, m_vLocalVel, 0.1f);
     STorpSpeed *sp = &m_pSpeeds[m_nSpeedSel];
-    m_vFC[2] = 0;
-    m_vFC[0] = sp->m_fSpeed * 0.051499933f;
-    m_vFC[1] = sp->m_fRange * 0.1f;
-    m_List.m_nC = (int)this;
-    m_fTurnRate = m_vFC[0] / m_fTurnRadius;
+    m_vRun[2] = 0;
+    m_vRun[0] = sp->m_fSpeed * 0.051499933f;
+    m_vRun[1] = sp->m_fRange * 0.1f;
+    m_List.m_nMember = (int)this;
+    m_fTurnRate = m_vRun[0] / m_fTurnRadius;
     m_List.Link((sAutoList **)&CSimController::s_p44984);
     return 0;
 }
@@ -463,9 +463,9 @@ void amun_Torpedo::Update(float dt)
     Transform3D *T = &obj->local;
     do {
         dt = rem < 0.05f ? rem : 0.05f;
-        m_fF8 -= dt;
-        if (m_fF8 < 0)
-            m_fF8 = 0;
+        m_fRunTimeLeft -= dt;
+        if (m_fRunTimeLeft < 0)
+            m_fRunTimeLeft = 0;
         Transform3D old = obj->local;
         if (m_bMaster)
             Steer(dt);
@@ -477,15 +477,15 @@ void amun_Torpedo::Update(float dt)
             m_vLocalVel[2] += g * obj->local.m[1][2];
             SimApproach(&m_fPitch, SimClamp(-obj->local.t[1] - m_fDepth, -1.0f, 1.0f) * m_fMaxDiveAngle, 0.4363323f, dt);
         } else {
-            if (m_vFC[0] != 0) {
+            if (m_vRun[0] != 0) {
                 if (m_vLocalVel[1] != 0)
                     m_vLocalVel[1] -= SimDampStep(m_vLocalVel[1], dt);
             } else
                 SimApproach(&m_vLocalVel[1], -0.3f, 0.03f, dt);
             if (m_vLocalVel[0] != 0)
                 m_vLocalVel[0] -= SimDampStep(m_vLocalVel[0], dt);
-            SimApproach(&m_vLocalVel[2], m_vFC[0], 0.51499933f, dt);
-            m_vFC[2] += dt * m_vLocalVel[2];
+            SimApproach(&m_vLocalVel[2], m_vRun[0], 0.51499933f, dt);
+            m_vRun[2] += dt * m_vLocalVel[2];
         }
         float a[3];
         SimScale((float *)a, m_vLocalVel, dt);
@@ -503,7 +503,7 @@ void amun_Torpedo::Update(float dt)
             m_pSplash = 0;
         }
         SimApproach(&m_fPitch, SimClamp(-obj->local.t[1] - m_fDepth, -1.0f, 1.0f) * m_fMaxDiveAngle, 0.08726646f, dt);
-        if (m_vFC[2] > 1.0f)
+        if (m_vRun[2] > 1.0f)
             SimApproach(&m_fYaw, m_fGyroAngle, m_fTurnRate, dt);
         m_fYaw -= dt * m_vLocalVel[0] * 1.5f;
         obj->local.SetRotation(m_fPitch, m_fYaw, 0, (AxisMode)2);
@@ -511,11 +511,11 @@ void amun_Torpedo::Update(float dt)
         if (m_bMaster) {
             if (obj->local.t[1] < -30.0f)
                 goto die;
-            if (m_vFC[2] > m_vFC[1] && m_vFC[0] != 0)
+            if (m_vRun[2] > m_vRun[1] && m_vRun[0] != 0)
                 Dud();
             STorpSteer *s = 0;
             float chance = 0;
-            if (m_pSteer && m_vFC[2] > m_pSteer->m_fArmDist) {
+            if (m_pSteer && m_vRun[2] > m_pSteer->m_fArmDist) {
                 s = m_pSteer;
                 if (s->m_bMagnetic)
                     chance = (float)(_SimMan::s_pSimMan->m_fWaves * s->m_fPrematureRate * dt
@@ -533,7 +533,7 @@ void amun_Torpedo::Update(float dt)
                 SimXform(from, old, from);
                 SimXform(to, *T, to);
                 hit = mgr->RayCollide(from, to, 0, this);
-                if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
+                if (hit && ((CSimController *)hit->m_pBody != (CSimController *)m_Link.m_pTarget || m_vRun[2] > 1.0f)) {
                     CSimUnitBase *u = (CSimUnitBase *)hit->m_pBody;
                     float uv[3];
                     if (u)
@@ -555,7 +555,7 @@ void amun_Torpedo::Update(float dt)
                         float c = -SimDot(z, n);
                         if (!(c < 1.0f))    // (the original's NaN form: a NaN cosine becomes 1)
                             c = 1.0f;
-                        float *tab = &s->m_f4;
+                        float *tab = &s->m_fDudCos1;
                         for (unsigned int i = 0; i < 4; i++) {
                             if (c <= tab[i * 2]) {
                                 if (Random32() * (1.0 / 4294967296.0) >= tab[i * 2 + 1])

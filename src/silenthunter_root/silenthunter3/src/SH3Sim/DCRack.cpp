@@ -112,7 +112,7 @@ int wpn_DCRack::Init()
     running = false;
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pRacks);
     float *v = m_vReleaseVel;
     v[0] = v[1] = v[2] = 0;
@@ -343,7 +343,7 @@ void CSimDCRackNet::Action(float)
 {
     wpn_DCRack *r = (wpn_DCRack *)m_pCtl;
     if (!r->m_bMaster && m_nWaitList && !*(int *)&r->m_fChargesLeft) {
-        CSimMsg *msg = (CSimMsg *)((SSimAutoList *)m_nWaitList)->m_nC;
+        CSimMsg *msg = (CSimMsg *)((SSimAutoList *)m_nWaitList)->m_nMember;
         OnNetMessage(msg);
         if (m_nWaitList)
             delete (SSimAutoList *)m_nWaitList;

@@ -74,7 +74,7 @@ template <> CObjectRemains::Base::RuntimeClass CObjectRemains::Base::rtClass{};
 CObjectRemains::CObjectRemains(CObjectRemains &other) : Base(other)
 {
     strcpy(m_szObject, other.m_szObject);
-    m_n8C = other.m_n8C;
+    m_unused_8C = other.m_unused_8C;
     m_nTemplate = 0;
     m_bReady = false;
 }

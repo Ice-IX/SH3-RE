@@ -8,7 +8,7 @@
 #define SKY_TILES   13
 
 // SEnvMgr's sky tile table entry (12 bytes; only the tile index is used here).
-struct SkyTileDesc { int _unk0, _unk4, tile; };
+struct SkyTileDesc { int altitudeBits, sizeBits, tile; };   // a view of EnvSkyParams: m_fSunAltitudeAngle, m_fSunRelativeSize (not read here), m_nSkyTextureIndex
 
 // The sky dome: its material blends two tiles of a sky texture atlas (texture stages 0 and 1)
 // chosen by SEnvMgr (SetTiles, SetBlend); while the owner is the main camera's reflection pass

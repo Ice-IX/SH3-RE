@@ -285,7 +285,7 @@ CASES = [
     C('cmdr_AIFight::FireControl', 'SH3Sim!cmdr_AIFight::FireControl', '?FireControl@cmdr_AIFight@@UAEXXZ', 0x10018170, 'vtable',
       fields=[('ecx', 0xf0, struct.pack('<I', 0)),                         # m_pUnits: none
               ('ecx', 0xd8, struct.pack('<I', 0x31000000)),                # m_pArmament
-              ('ecx', 0xe8, struct.pack('<I', 0x31000200)),                # m_pE8: one point
+              ('ecx', 0xe8, struct.pack('<I', 0x31000200)),                # m_pContacts: one point
               ('abs', 0x31000004, struct.pack('<I', 0x31000100)),          # m_pWeapons: one weapon
               ('abs', 0x31000104, struct.pack('<I', 0)),
               ('abs', 0x31000204, struct.pack('<I', 0))],

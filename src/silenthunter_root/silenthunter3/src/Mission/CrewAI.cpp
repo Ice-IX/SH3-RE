@@ -695,7 +695,7 @@ inElevation:
         if (n) {
         unit_Ship* own = (unit_Ship*)m_pCtl;
         for (; n; n = (SSimAutoList*)n->next) {
-            unit_Ship* other = (unit_Ship*)n->m_nC;
+            unit_Ship* other = (unit_Ship*)n->m_nMember;
             if (other == own || tgt == other)
                 continue;
             CUnit* ou = other->m_p;
@@ -760,7 +760,7 @@ void CRadarStation::ScanContacts(float dt, CSensorData* w)
 {
     m_fNearest = 0.0f;
     for (sAutoList* r = (sAutoList*)((unit_Ship*)m_pCtl)->Get44980(); r; r = r->next) {   // the sim units
-        sController* ctl = (sController*)((SSimAutoList*)r)->m_nC;
+        sController* ctl = (sController*)((SSimAutoList*)r)->m_nMember;
         if (ctl == m_pCtl)
             continue;
         CUnit* unit = ((unit_Ship*)ctl)->m_p;
@@ -1254,7 +1254,7 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
             float bearing = BearingTo((CEarthCoords*)((unit_Ship*)ctl)->m_p, GetUnitHeading((unit_Ship*)ctl),
                                       &c->m_samples[0].m_pos); bearing *= 0.017453292f;
             for (SSimAutoList* n = ((unit_Ship*)ctl)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-                wpn_Cannon* g = (wpn_Cannon*)n->m_nC; if (g->m_nGunType == gun) {
+                wpn_Cannon* g = (wpn_Cannon*)n->m_nMember; if (g->m_nGunType == gun) {
                     if (g->CanBear(bearing, 0.17453292f)) {
                         if (result)
                             *result = 0;
@@ -1285,8 +1285,8 @@ void CGunCrewTask::DeckGunStop()
     m_pTargetObj = 0;
     m_target2.Assign(0, 0, 0, 0);
     for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        if (((wpn_Cannon*)n->m_nC)->m_nGunType == 0)
-            StopGun((wpn_Cannon*)n->m_nC);
+        if (((wpn_Cannon*)n->m_nMember)->m_nGunType == 0)
+            StopGun((wpn_Cannon*)n->m_nMember);
     }
 }
 
@@ -1295,8 +1295,8 @@ void CGunCrewTask::AAGunStop()
 {
     m_nAATarget = 0;
     for (SSimAutoList* n = CrewUnit(m_pOwner)->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        if (((wpn_Cannon*)n->m_nC)->m_nGunType == 1)
-            StopGun((wpn_Cannon*)n->m_nC);
+        if (((wpn_Cannon*)n->m_nMember)->m_nGunType == 1)
+            StopGun((wpn_Cannon*)n->m_nMember);
     }
 }
 
@@ -1539,7 +1539,7 @@ void CGunCrewTask::DeckGunFire()
     float dy = p->m_fY - c->m_samples[0].m_pos.m_fY;
     float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* g = (wpn_Cannon*)n->m_nMember;
         if (g->m_nGunType != 0 || (g->m_nMode & 2))
             continue;
         if (((sUnitContact*)m_nDeckTarget)->m_type >= 0 && ((sUnitContact*)m_nDeckTarget)->m_type <= 13) {
@@ -1777,7 +1777,7 @@ void CGunCrewTask::AAGunFire()
         maxRange = CCrewAIConfig::ms_aaGunsRange[2];
     float fuze = 0.0f;   // fuze distance of the first AA gun, reused for the others
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* g = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* g = (wpn_Cannon*)n->m_nMember;
         if (g->m_nGunType != 1 || (g->m_nMode & 2))
             continue;
         if (g->m_nAmmoStore[5])

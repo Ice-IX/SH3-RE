@@ -134,7 +134,7 @@ int unit_Airplane::Init()
     int r = unit_Ship::Init();
     if (r)
         return r;
-    m_n340 = (int)SimFindCtlHere((sObject *)target, 0x39D3571B);
+    m_nSoundCtl = (int)SimFindCtlHere((sObject *)target, 0x39D3571B);
     float tn = (float)tan(0.08726646f);
     float v = m_Engine.m_fMaxSpeed;
     float cd = (m_Engine.m_fDrag - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;
@@ -148,28 +148,28 @@ int unit_Airplane::Init()
     m_fDrag = 9.81f / (((l < 0 ? -l : l) + 1.0f) * (float)cos(0.08726646f) * l * 0.00123f);
     int i;
     for (i = 0; i < 3; i++) {
-        m_Wings[i].m_f08[3] = m_fDrag;
+        m_Wings[i].m_fDrag = m_fDrag;
         m_Wings[i].Attach(this, 1, 2);
     }
     SAirWing *rudder = &m_Rudders;
     float w = m_fLength * 0.6f;
-    rudder->m_f08[0] = 0;
-    m_Wings[2].m_f08[0] = 0;
-    m_Wings[1].m_f08[0] = w;
-    m_Wings[0].m_f08[0] = -w;
-    m_Wings[0].m_f08[2] = m_Wings[1].m_f08[2] = (0.66666669f - m_fFrRatio) * m_fLength;
-    m_Wings[2].m_f08[2] = rudder->m_f08[2] = (0.16666667f - m_fFrRatio) * m_fLength;
+    rudder->m_vPos[0] = 0;
+    m_Wings[2].m_vPos[0] = 0;
+    m_Wings[1].m_vPos[0] = w;
+    m_Wings[0].m_vPos[0] = -w;
+    m_Wings[0].m_vPos[2] = m_Wings[1].m_vPos[2] = (0.66666669f - m_fFrRatio) * m_fLength;
+    m_Wings[2].m_vPos[2] = rudder->m_vPos[2] = (0.16666667f - m_fFrRatio) * m_fLength;
     float f = (m_fFrRatio - 0.16666667f) * 2;
-    m_Wings[0].m_f08[3] = f * m_Wings[0].m_f08[3] * 0.5f;
-    m_Wings[1].m_f08[3] = f * m_Wings[1].m_f08[3] * 0.5f;
-    m_Wings[2].m_f08[3] = (1.0f - f) * m_Wings[2].m_f08[3] * 4.0f;
-    rudder->m_f08[3] = m_Wings[2].m_f08[3] * 0.5f;
+    m_Wings[0].m_fDrag = f * m_Wings[0].m_fDrag * 0.5f;
+    m_Wings[1].m_fDrag = f * m_Wings[1].m_fDrag * 0.5f;
+    m_Wings[2].m_fDrag = (1.0f - f) * m_Wings[2].m_fDrag * 4.0f;
+    rudder->m_fDrag = m_Wings[2].m_fDrag * 0.5f;
     ((sController *)rudder->m_pObjects[0])->running = false;
     for (i = 0; i != 3; i++)
         ((sController *)m_Wings[i].m_pObjects[0])->running = false;
     for (i = 0; i < m_nRecs; i++)
         ((sController *)m_pRecs[i].m_pProp)->running = false;
-    m_n3D8 = 0;
+    m_nOrderSpeedBits = 0;
     m_fMinHeight = 0;
     m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
     return 0;
@@ -293,7 +293,7 @@ int unit_Airplane::Message(int msg, unsigned int p1, unsigned int p2)
             m_vTarget[1] = v[1];
             m_vTarget[2] = v[2];
         }
-        m_n3D8 = p2;                                // (the ordered speed's bits)
+        m_nOrderSpeedBits = p2;                                // (the ordered speed's bits)
         return 1;
     case SIMMSG_MOVEBY: {
         float *d = (float *)p2;
@@ -313,8 +313,8 @@ void unit_Airplane::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 {
     sprintf(buf, "Ang: r=%.1f", asin(m_Frame.r.m[1][2]) * 57.295784f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    sprintf(buf, "Wings: l=%.1f r=%.1f b=%.1f", m_Wings[0].m_f20[0] * 57.295784f, m_Wings[1].m_f20[0] * 57.295784f,
-            m_Wings[2].m_f20[0] * 57.295784f);
+    sprintf(buf, "Wings: l=%.1f r=%.1f b=%.1f", m_Wings[0].m_fCurAngle * 57.295784f, m_Wings[1].m_fCurAngle * 57.295784f,
+            m_Wings[2].m_fCurAngle * 57.295784f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Rpm: %.1f (max: %.1f)", m_pRecs->m_fRate * 9.5492973f, m_Engine.m_fEngRpm * 9.5492973f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);

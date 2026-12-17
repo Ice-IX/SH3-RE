@@ -10,7 +10,7 @@
 // pairs fire one after another over m_fRippleTime seconds (the flight-time difference between the near
 // and far edge of the pattern, so the bombs land at about the same time).  "launches" is the
 // number of salvos; after each salvo the spigots are reloaded in "reload_time" seconds (slower at
-// a crew factor *m_pA8 < 1).  The bombs are amun_DepthCharge objects kept aligned with their
+// a crew factor *m_pCrewFactor < 1).  The bombs are amun_DepthCharge objects kept aligned with their
 // velocity (m_bAlignToVel).  Not under water, nor with the mount value *m_pBoundDamage >= 0.6 (by its use, damaged).
 #include "SimAttached.h"
 #include "SimUnit.h"
@@ -94,7 +94,7 @@ int wpn_Hedgehog::Init()
     Bind();
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pHedgehogs);
     float v = (float)sqrt((m_fMaxRange + 1.0f) * 9.8100004f);
     m_fLaunchSpeed = v;
@@ -210,7 +210,7 @@ void wpn_Hedgehog::Update(float dt)
     CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
     if (u->target && !(m_bMaster && *m_pBoundDamage >= 0.6f)) {
         if (*(float *)&m_nReloadLeft != 0) {
-            *(float *)&m_nReloadLeft -= dt * *m_pA8;
+            *(float *)&m_nReloadLeft -= dt * *m_pCrewFactor;
             if (!(*(float *)&m_nReloadLeft <= 0))
                 return;
             *(float *)&m_nReloadLeft = 0;

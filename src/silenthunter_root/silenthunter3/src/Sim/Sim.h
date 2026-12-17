@@ -102,9 +102,9 @@ public:
 class CSimManNet : public CSimNetCtl
 {
 public:
-    int m_n84;                              // +0x84
+    int m_nSaveNext;                        // +0x84  (sObject *) the next world child SerializeState writes (InstantSave sets the world's first child, Refresh clears it)
 
-    CSimManNet(CSimController *ctl) : CSimNetCtl(ctl) { m_n84 = 0; }
+    CSimManNet(CSimController *ctl) : CSimNetCtl(ctl) { m_nSaveNext = 0; }
     virtual unsigned int GetClassID() { return SIMMANNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMMANNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Refresh();
@@ -202,7 +202,7 @@ public:
     int           m_nLights;                // +0x60
     CSimLink      m_aLights[50];            // +0x64  [0] the sun (+0xA8: "SunLight")
     float         m_fLight;                 // +0xDAC  mean luminance of the scene's lights (below 0.21: night for the AI)
-    float         m_fDB0;                   // +0xDB0  a scene range (m) from CGameSim; presumably where the fog starts
+    float         m_fFogStart;              // +0xDB0 CGameSim's m_fogAbove.start x m_fogDistance x 10 (Update): the fog's start (m)
     float         m_fFogRange;              // +0xDB4  10000; the fog range (m) the sensors' Fog factor uses (AIFight.cpp)
     float         m_fWaves;                 // +0xDB8  1; the sea state: mean absolute wave height of the sea grid
     bool          m_bNightChanged;          // +0xDBC  set in the frame in which m_fLight crossed the night threshold
@@ -280,8 +280,8 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act);
 // An auto list with a counter or owner (obj_Hydro, wpn_Cannon) (vftable 0x10033e10; its ??_G is the ICF survivor 0x10019320).
 struct SSimAutoList : public sAutoList
 {
-    union { int m_nC; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller)
-    SSimAutoList() : sAutoList(0) { m_nC = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nC = c; }   // (cmdr_AIShip::ReportContact's role lists)
+    union { int m_nMember; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller; the weapon, bomb and commander lists: that object)
+    SSimAutoList() : sAutoList(0) { m_nMember = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nMember = c; }   // (cmdr_AIShip::ReportContact's role lists)
 };
 
 // Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; AICmdr.h and

@@ -14,13 +14,13 @@ public:
     sRuntimeInstance *m_pLight;     // +0x40
     bool  m_bHalo;                  // +0x44  "Halo"
     bool  m_bInit;                  // +0x45
-    int   m_n48;                    // +0x48
-    bool  m_b4C;                    // +0x4C
-    int   m_n50;                    // +0x50
+    int   m_unused_48;              // +0x48  zeroed by the ctor (and GC-03's copy); nothing reads it (all modules checked)
+    bool  m_unused_4C;              // +0x4C  the same
+    int   m_unused_50;              // +0x50  zeroed only by the stage-2 GC-03 ctors; nothing reads it
     sRuntimeInstance *m_pSea;       // +0x54
 
     RayTracedHalo(sRuntimeInstance **list, unsigned int id);
-    RayTracedHalo(RayTracedHalo &other) : sRenderController(other) { m_bHalo = other.m_bHalo; m_bInit = false; STAB_DO(m_pLight = 0; m_n48 = 0; m_b4C = false; m_n50 = 0; m_pSea = other.m_pSea) }   // GC-03 (STAB macros: RayTracedHalo.cpp, the only includer, includes Stability.h first)
+    RayTracedHalo(RayTracedHalo &other) : sRenderController(other) { m_bHalo = other.m_bHalo; m_bInit = false; STAB_DO(m_pLight = 0; m_unused_48 = 0; m_unused_4C = false; m_unused_50 = 0; m_pSea = other.m_pSea) }   // GC-03 (STAB macros: RayTracedHalo.cpp, the only includer, includes Stability.h first)
     virtual ~RayTracedHalo() {}
     virtual unsigned int GetClassID() { return RAYTRACEDHALO_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == RAYTRACEDHALO_CLASSID || sController::IsKindOf(id); }

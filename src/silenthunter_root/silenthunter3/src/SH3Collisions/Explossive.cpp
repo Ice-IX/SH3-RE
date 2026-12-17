@@ -20,7 +20,7 @@ float RandomRange(float min, float max);                    // AmmoDamageInfo.cp
 
 // An explosive object (e.g. a mine or an exploding barrel; the editor text says "a static object
 // exploding when hit"): its own ammunition damage values (the sAmmoDamageInfo base) are dealt to
-// everything within MaxRadius when it is hit.  m_n34 = 1 marks the damage as explosive.
+// everything within MaxRadius when it is hit.  m_nExplosive = 1 marks the damage as explosive.
 class CExplossive : public TRuntime<CExplossive, EXPLOSSIVE_CLASSID, sAmmoDamageInfo, sRuntimeAmmoDamageInfo>, public IExplosive
 {
 public:
@@ -33,7 +33,7 @@ public:
     {
         m_pExplosionEffect = 0;
         m_pWaterEffect = 0;
-        m_n34 = 1;
+        m_nExplosive = 1;
     }
     CExplossive(CExplossive &other);
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
@@ -85,7 +85,7 @@ CExplossive::CExplossive(CExplossive &other) : Base(other)
 {
     m_pExplosionEffect = other.m_pExplosionEffect;
     m_pWaterEffect = other.m_pWaterEffect;
-    m_n34 = other.m_n34;
+    m_nExplosive = other.m_nExplosive;
 }
 
 // Pushes the rigid body nearest to the exploding object away from it, damages the objects in the

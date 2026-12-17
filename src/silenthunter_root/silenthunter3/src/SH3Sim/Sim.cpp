@@ -338,7 +338,7 @@ void _SimMan::SetInstance(_SimMan *p)
         p->m_fDt = 0;
         p->m_nLights = 0;
         p->m_fLight = 0;
-        p->m_fDB0 = 0;
+        p->m_fFogStart = 0;
         p->m_fFogRange = 10000.0f;
         p->m_fWaves = 1.0f;
         p->m_bNightChanged = true;
@@ -407,9 +407,9 @@ inline bool SimDark(float light) { return light < 0.21f; }
 
 // Per frame: the lights (re-collected when the scene's light state changed; m_fLight the mean
 // luminance x intensity of the ambient and parallel lights, m_bNightChanged set when it crossed 0.21),
-// two scene ranges (m_fDB0/m_fFogRange: the fog's start/end x m_fogDistance), the sea grid's
+// two scene ranges (m_fFogStart/m_fFogRange: the fog's start/end x m_fogDistance), the sea grid's
 // vertical speeds (s_aWaves, from the heights of the last frame while the sea's m_cutoff is
-// unchanged) and the sea state m_fWaves (the mean absolute height x 10 x m_14: 1 / 422.5).  m_fDt keeps dt.
+// unchanged) and the sea state m_fWaves (the mean absolute height x the sea's m_scaleY / 422.5).  m_fDt keeps dt.
 // FUNCTION: SH3SIM 0x10001a10
 void _SimMan::Update(float dt)
 {
@@ -437,7 +437,7 @@ void _SimMan::Update(float dt)
         m_fLight /= n;
     m_bNightChanged = dark != SimDark(m_fLight);
     CGameSim *g = m_pGame;
-    m_fDB0 = g->m_fogAbove.start * g->m_fogDistance * 10.0f;
+    m_fFogStart = g->m_fogAbove.start * g->m_fogDistance * 10.0f;
     m_fFogRange = g->m_fogAbove.end * g->m_fogDistance * 10.0f;
     float *v = (float *)g->m_water.m_sea.m_mesh->vertices;
     float *p = s_aWavesPrev;

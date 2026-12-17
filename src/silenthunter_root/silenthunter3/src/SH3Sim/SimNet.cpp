@@ -160,7 +160,7 @@ void SimSerLink(CMsgStream *s, CSimController *c)
                 ctl->m_Link.Set(n->m_pCtl);
         }
     }
-    SimSerByte(s, (unsigned char *)&ctl->m_b9C);
+    SimSerByte(s, (unsigned char *)&ctl->m_bCanHitLauncher);
 }
 
 // Switches the network sides of obj's whole sub-tree on (create 1) or off (0) with this
@@ -329,13 +329,13 @@ void CSimNetCtl::Serialize(CMsgStream *s)
 // FUNCTION: SH3SIM 0x1002d580
 void CSimManNet::Refresh()
 {
-    m_n84 = 0;
+    m_nSaveNext = 0;
 }
 
 // FUNCTION: SH3SIM 0x1002d590
 int CSimManNet::InstantSave(IMessenger *messenger, char const *const file, char const *const name)
 {
-    m_n84 = (int)m_pCtl->m_pGame->m_loader->World()->child;
+    m_nSaveNext = (int)m_pCtl->m_pGame->m_loader->World()->child;
     return CSimNetCtl::InstantSave(messenger, file, name);
 }
 
@@ -366,15 +366,15 @@ inline sObject *SimSpawnAmmo(sObject *proto, sObject *world)
 }
 
 // The flying ammunition of the world (shells and depth charges), one sized block per round:
-// written from the world's child m_n84 on (set by InstantSave) until the message is nearly full
+// written from the world's child m_nSaveNext on (set by InstantSave) until the message is nearly full
 // (flag 0x800: continued in the next message); read back as copies of the registered prototypes.
 // FUNCTION: SH3SIM 0x1002d5e0
 void CSimManNet::SerializeState(CMsgStream *s)
 {
     if (s->writing) {
         unsigned int start = SimBlockBeginI(s);
-        for (; m_n84; m_n84 = (int)((sObject *)m_n84)->sibling) {
-            CSimAmmo *c = (CSimAmmo *)SimFindCtlHere((sObject *)m_n84, SIMCONTROLLER_CLASSID);
+        for (; m_nSaveNext; m_nSaveNext = (int)((sObject *)m_nSaveNext)->sibling) {
+            CSimAmmo *c = (CSimAmmo *)SimFindCtlHere((sObject *)m_nSaveNext, SIMCONTROLLER_CLASSID);
             if (c && c->m_bStarted && !c->m_pNet) {
                 if (s->size - s->pos < 0x96) {
                     SetFlags(0x800);
@@ -486,7 +486,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                 sObject *f = 0;
                                 SSimAutoList *l;
                                 for (l = ((unit_Ship *)u)->m_pRacks; l && !f; l = (SSimAutoList *)l->next) {
-                                    wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
+                                    wpn_DCRack *r = (wpn_DCRack *)l->m_nMember;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
                                         if (r->m_pRecs[i].m_pProto == (sObject *)a->target)
@@ -495,7 +495,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                         f = (sObject *)r->m_pBarrel;
                                 }
                                 for (l = ((unit_Ship *)u)->m_pKGuns; l && !f; l = (SSimAutoList *)l->next) {
-                                    wpn_KGun *r = (wpn_KGun *)l->m_nC;
+                                    wpn_KGun *r = (wpn_KGun *)l->m_nMember;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
                                         if (r->m_pRecs[i].m_pProto == (sObject *)a->target)
@@ -691,7 +691,7 @@ void CSimShipNet::Action(float dt)
     CSimHydroNet:: Action(dt);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
-        if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_f20[0]) > 0.052359875f
+        if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_fCurAngle) > 0.052359875f
             || fabs(*(float *)&m_Cmd.m_Data[0] - u->m_pRecs[0].m_fRate) > 1.0471975f
             || u->m_pRecs[0].m_bDeclutched != (m_Cmd.m_nDeclutch & 1))
             m_Pos.m_nBurst = m_Cmd.m_nBurst = 6;
@@ -767,9 +767,9 @@ void CSimShipNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_fMassKg);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
-    SimSerInt(s, &u->m_Rudders.m_f20[0]);
-    SimSerInt(s, &u->m_Rudders.m_f20[1]);
-    SimSerInt(s, &u->m_Rudders.m_f20[2]);
+    SimSerInt(s, &u->m_Rudders.m_fCurAngle);
+    SimSerInt(s, &u->m_Rudders.m_fSin);
+    SimSerInt(s, &u->m_Rudders.m_fCos);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_nLight);
@@ -847,18 +847,18 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     CSimHydroNet:: SerializeState(s);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
-    SimSerInt(s, &u->m_Rudders.m_f20[0]);
-    SimSerInt(s, &u->m_Rudders.m_f20[1]);
-    SimSerInt(s, &u->m_Rudders.m_f20[2]);
+    SimSerInt(s, &u->m_Rudders.m_fCurAngle);
+    SimSerInt(s, &u->m_Rudders.m_fSin);
+    SimSerInt(s, &u->m_Rudders.m_fCos);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_nLight);
     SAirWing *w = ((unit_Airplane *)u)->m_Wings;
     for (int j = 0; j < 3; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
-        SimSerIntI(s, &w[j].m_f20[0]);
-        SimSerIntI(s, &w[j].m_f20[1]);
-        SimSerIntI(s, &w[j].m_f20[2]);
+        SimSerIntI(s, &w[j].m_fCurAngle);
+        SimSerIntI(s, &w[j].m_fSin);
+        SimSerIntI(s, &w[j].m_fCos);
     }
     unit_Airplane *a = (unit_Airplane *)u;
     SimSerIntI(s, &a->m_fOrderSpeed);
@@ -932,15 +932,15 @@ void CSimSubNet::SerializeState(CMsgStream *s)
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerIntI(s, &u->m_Motors.m_nMode[i]);     // the propellers' engine modes
     unit_Ship *sh = u;
-    if (sh->m_pRecs && sh->m_n340)
-        ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
+    if (sh->m_pRecs && sh->m_nSoundCtl)
+        ((sVirtual *)sh->m_nSoundCtl)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
     SimSerDouble(s, &u->m_Battery.m_dLeft);
     SAirWing *w = u->m_Planes;
     for (int j = 0; j < 2; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
-        SimSerIntI(s, &w[j].m_f20[0]);
-        SimSerIntI(s, &w[j].m_f20[1]);
-        SimSerIntI(s, &w[j].m_f20[2]);
+        SimSerIntI(s, &w[j].m_fCurAngle);
+        SimSerIntI(s, &w[j].m_fSin);
+        SimSerIntI(s, &w[j].m_fCos);
     }
     SimSerIntI(s, &u->m_fPlanesFold);
     SimSerIntI(s, &u->m_fOrderedDepth);
@@ -962,11 +962,11 @@ void CSimSubNet::SerializeState(CMsgStream *s)
         return;
     SimSerDoubleI(s, &u->m_Fuel.m_dCapacity);
     SimSerDoubleI(s, &u->m_Battery.m_dCapacity);
-    SimSerIntI(s, &u->m_Engine.m_n1C);
+    SimSerIntI(s, &u->m_Engine.m_nDragBits);
     SimSerIntI(s, &u->m_Engine.m_fEngPower);
     SimSerIntI(s, &u->m_Engine.m_fEngRpm);
     SimSerIntI(s, &u->m_Engine.m_fMaxSpeed);
-    SimSerIntI(s, &u->m_Motors.m_n1C);
+    SimSerIntI(s, &u->m_Motors.m_nDragBits);
     SimSerIntI(s, &u->m_Motors.m_fEngPower);
     SimSerIntI(s, &u->m_Motors.m_fEngRpm);
     SimSerIntI(s, &u->m_Motors.m_fMaxSpeed);

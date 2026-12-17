@@ -134,7 +134,7 @@ ShipWake::ShipWake(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderCon
     m_bEmitting = false;
     m_fMinHeight = 0;
     m_fMaxHeight = 0.3f;
-    m_fa8 = 0.25f;
+    m_unused_A8 = 0.25f;
     m_bEmit = false;
     m_fOpacity = 0;
     m_bHasPos = false;
@@ -178,7 +178,7 @@ ShipWake::ShipWake(ShipWake &other) : sRenderController(other)
     m_bEmitting = other.m_bEmitting;
     m_fMinHeight = other.m_fMinHeight;
     m_fMaxHeight = other.m_fMaxHeight;
-    m_fa8 = other.m_fa8;
+    m_unused_A8 = other.m_unused_A8;
     m_bEmit = other.m_bEmit;
     m_pRoot = other.m_pRoot;
     m_fOpacity = other.m_fOpacity;
@@ -460,8 +460,8 @@ void ShipWake::Action(float dt)
             float x = m_start.left.m_vStartPosition[0], z = m_start.left.m_vStartPosition[1];
             v[0].x = frame.m[0][1] * 0.0f + frame.m[0][0] * x + frame.m[0][2] * z + frame.t[0];
             v[0].z = frame.m[2][1] * 0.0f + frame.m[2][0] * x + frame.m[2][2] * z + frame.t[2];
-            v[0]._unk_0x8[0] = 0;
-            v[0]._unk_0x8[1] = 0;
+            v[0].m_unused_8[0] = 0;
+            v[0].m_unused_8[1] = 0;
             m_nQuads++;
             v[1].u0 = m_start.right.m_fU0;
             v[1].u1 = m_start.right.m_fU1;
@@ -471,8 +471,8 @@ void ShipWake::Action(float dt)
             z = m_start.right.m_vStartPosition[1];
             v[1].x = frame.m[0][1] * 0.0f + frame.m[0][0] * x + frame.m[0][2] * z + frame.t[0];
             v[1].z = frame.m[2][1] * 0.0f + frame.m[2][0] * x + frame.m[2][2] * z + frame.t[2];
-            v[1]._unk_0x8[0] = 0;
-            v[1]._unk_0x8[1] = 0;
+            v[1].m_unused_8[0] = 0;
+            v[1].m_unused_8[1] = 0;
             if (++m_nQuads >= 2 * m_nMaxWakeQuads + 2)
                 m_nQuads = 2 * m_nMaxWakeQuads + 2;
             if ((m_nFollow += 2) > m_nQuads)
