@@ -448,3 +448,4 @@ Stability.FixContactSampleFields	test	src/tests/CommunityPatches/run_ini_fallbac
 Stability.CheckBrokenFiles	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
 Debug.LoadTimeLog	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
 Debug.LateBindingCheck	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
+Stability.FixLateBindingIndex	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked

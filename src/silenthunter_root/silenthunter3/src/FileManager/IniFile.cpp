@@ -67,6 +67,7 @@ void FmLtTextClose(CTextFile *t)
     g_fmLt->File(LT_TEXT, r->name, pos > 0 ? (unsigned int)pos : 0, now - r->t0, r->lines);
     r->f = 0;
 }
+static FmLtTextCloseFn s_fmLtHookSet = g_fmLtTextClose = g_fmLtOn ? FmLtTextClose : 0;   // CTextFile's destructor
 static void FmLtTextOpen(CTextFile *t, const char *name, LONGLONG t0)
 {
     FmLtText *r = FmLtTextFind(0);

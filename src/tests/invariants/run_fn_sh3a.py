@@ -801,6 +801,11 @@ def main(argv=None):
     for n, va in pair.new.by_name.items():
         if re.match(r'\?s_on@\?A0x[0-9a-f]+@@3_NA$', n):
             OWN_RANGES.append((va, va + 1))
+    # [Debug] LoadTimeLog's flag g_sh3LtOn (Stability/LoadTimeHooks.cpp, ours only, 0 with the log off): the LT_*
+    # hooks of CGameSim, LoadScene, LoadMuseumScene, CPageMuseum test it
+    va = pair.new.by_name.get('?g_sh3LtOn@@3HA')
+    if va:
+        OWN_RANGES.append((va, va + 4))
     # _atexit (a function-local static's destructor registration; 1.4b's CRT copy differs from ours, so its
     # library name is not taken): returns 0 on both sides, its calls not compared (their argument is a
     # compiler-made destructor stub of each image)

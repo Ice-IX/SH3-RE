@@ -751,9 +751,10 @@ def build(exe_path):
 # Our objects whose functions run for real on our side (they are not in 1.4b): the modernization's hooks
 # (Modernization.obj: with the module unconfigured, as the zero statics of the image say, each returns its vanilla
 # argument or does nothing), the community patches' hook TUs (every option 0: the vanilla value) and the state
-# dump's command log (StateDump.obj: CmdLogOn() is false with the log unconfigured).  Stubbing them
+# dump's command log (StateDump.obj: CmdLogOn() is false with the log unconfigured) and [Debug] LoadTimeLog's
+# hooks (LoadTimeHooks.obj: g_sh3LtOn is 0 with the log off, DoFrame's LT_FRAME tests it).  Stubbing them
 # instead would give a generated return value and shift every later callee's generated return value.
-OWN_OBJECTS = re.compile(r'^(Modernization|ModCalc|CP\w+|CommunityPatches|StateDump)\.obj$', re.I)
+OWN_OBJECTS = re.compile(r'^(Modernization|ModCalc|CP\w+|CommunityPatches|StateDump|LoadTimeHooks)\.obj$', re.I)
 
 # callee names of the original's reports that are the same function under our (renamed) name
 CALLEE_ALIASES = {

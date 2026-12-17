@@ -2212,6 +2212,12 @@ def stab_statics(side):
     return out
 
 
+# the [Debug] logs' flags that our hooks test (0 with the logs off; nothing in 1.4b): sh3.exe's g_sh3LtOn
+# (Stability/LoadTimeHooks.cpp), Kernel's g_krnLtOn (Kernel/LoadTimes.cpp), FileManager's CTextFile close hook
+# (FileManager.h, tested in CTextFile's inline destructor)
+LOG_FLAGS = ('?g_sh3LtOn@@3HA', '_g_krnLtOn', '?g_fmLtTextClose@@3P6AXPAVCTextFile@@@ZA')
+
+
 def stab_off_setup(new):
     """--stab-off on the new side (see the docstring): returns the (lo, hi) ranges not compared."""
     rng = [(a, a + 4) for a in sorted(stab_statics(new))]
@@ -2222,6 +2228,8 @@ def stab_off_setup(new):
             i = bisect.bisect_right(starts, va)
             hi = starts[i] if i < len(starts) else va + 0x1000
             rng.append((va, min(hi, va + 0x4000)))
+        elif n in LOG_FLAGS:
+            rng.append((va, va + 4))
     RET_OF.setdefault('?StabOn@@YAHXZ', 0)
     RET_OF.setdefault('indirect:0x%08x' % STAB_FAKE_PROC, 0)
     # GetProcAddress (an older build's StabOn, CPFindInterface): a function that returns 0

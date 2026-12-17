@@ -19,7 +19,7 @@ the records are kept in a private heap (`HeapCreate`, so even the game's own hea
 only written to the file. With it off every hook is one test of a pointer or a flag.
 
 Needs the Kernel.dll of this project (it owns the switch and the file); sh3.exe and FileManager.dll report to it
-through Kernel's export `SH3_LoadTimeApi`, looked up with `GetProcAddress` (an original Kernel.dll: no log).
+through Kernel's export `Sh3LoadTimeApi`, looked up with `GetProcAddress` (an original Kernel.dll: no log).
 
 ### The loads
 
@@ -41,7 +41,7 @@ Every file read through these places, with its time and size:
 
 | kind | where | bytes | inner time |
 |---|---|---|---|
-| scene | Kernel `cAnswer::Load` (one .dat/.sim/.zon/.dsd/.cam/.anm/... file) | the chunks read | the late-binding passes it ran (section 2) |
+| scene | Kernel `cAnswer::Load` (one .dat/.sim/.zon/.dsd/.cam/.anm/... file) | the chunks read | the late-binding passes it ran (below) |
 | ini | FileManager `CIniFile::CreateIniData` (.cfg, .upc, ... read into an ini object) | characters read | |
 | text | FileManager `CTextFile`, from `AssignFile` to its close (.mis, .cfg read word by word) | the read position at the close | the time spent in `NewLine` (the `fgetc` loop; the rest is the caller's parsing) |
 | texture | Kernel `sTexture::Load` of a TGA (decode and upload) | the texture's memory | |
@@ -63,8 +63,9 @@ pass at the end of each file (`cEngAnswer::Answer`, chunk 0/1, 1.4b 0x10007a08) 
   every object in the search order) and the index builds;
 * one line per full pass with the same numbers and the scene file it ended.
 
-Without the index the visits are not counted (that would change the timed code); run once with the index on to get
-them for the same load (section 4).
+The visits are exact only for a pass whose every lookup went through the index (the search itself is not
+instrumented, that would change the timed code). With `LateBindingCheck=1` every lookup does, so the run with the
+check (section 4) gives the visits of every pass; its times are not representative (each lookup is made twice).
 
 ### The format (the field names; T = seconds, N = a count)
 
@@ -84,3 +85,100 @@ late binding (sRuntimeInstance::SolveLateBindings):
   once   calls N  T s  ...
   pass 1  T s  pending N -> N  resolved N  list N (miss N)  global N (miss N)  [visits N]  [index builds N objects N dirty N]  file <scene file>
 ```
+
+## 2. Where the hooks are (developers)
+
+| image | file | what |
+|---|---|---|
+| Kernel.dll | `Kernel/LoadTimes.cpp`, `LoadTimes.h` | the switches (read when Kernel.dll loads), the records, the report, `LoadTimes.log`; the export `Sh3LoadTimeApi` (the table `SH3LoadTimes`) |
+| Kernel.dll | `Kernel/cServer/cServer.cpp` `cAnswer::Load` | one scene file (kind scene) and its late-binding time |
+| Kernel.dll | `Kernel/TEXMGR_dx.CPP` `sTexture::Load` | a TGA texture (kind texture) |
+| Kernel.dll | `Kernel/Runtime.cpp` `SolveLateBindings` -> `Kernel/LateBindIndex.cpp` | every late-binding call (section 1), and the index (section 3) |
+| FileManager.dll | `FileManager/IniFile.cpp` (`CIniFile::CreateIniData`, `CTextFile` open / `NewLine` / close), `FileManager.cpp` (`FileRead`) | kinds ini, text, read |
+| sh3.exe | `Stability/LoadTimeHooks.cpp` / `.h` (`LT_*` macros) | the loads and phases: `SH3/Pages/PageGame.cpp` (`ResetAlpha`, `LoadGame`), `SH3/Pages/PageMuseum.cpp` (`ResetAlpha`, `Setup3DView`, `ShowUnit`), `game/scene.cpp` (`CGameSim`'s constructor, `LoadScene`, `LoadMuseumScene`), `SH3/Main.cpp` (`DoFrame`: the end of a load) |
+
+New export: Kernel.dll `Sh3LoadTimeApi` (re/tools/check_dll.py `ALLOWED_NEW_EXPORTS`); no other image exports
+anything new. sh3.exe and FileManager.dll find it with `GetProcAddress(GetModuleHandleA("Kernel.dll"), ...)`.
+The table is version 1; besides the hooks it has two members for the test harness only (`SetBindTestOrder`,
+`BindCallback`, section 3).
+
+## 3. `[Stability] FixLateBindingIndex` (KRN-71)
+
+```
+[Stability]
+FixLateBindingIndex=1
+```
+
+Default 0. The entry: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-71).
+
+**What the original does** (1.4b Kernel.dll, checked in the binary): `sRuntimeInstance::Bind` (0x100185c0) puts a
+pending binding (an ID, where to write the object, which list to search, a callback) at the head of a list.
+`SolveLateBindings` (0x10018720) walks that list; for each binding with both ID halves nonzero it searches the
+binding's list (`FindBypID`, mode 0: the list's top level, `sAutoList::Sweep` 0x10018330 with
+`sStdIDFinder::Message` 0x100187b0) or, without a list, `GlobalFind` (0x1000c870: `sObject`, `sGeometry`,
+`sMaterial`, `sRuntimeInstance` global lists in this order, mode 1: each object, then its controllers, sub-objects
+and, for an `sObject`, render controllers, depth first); the first object with the ID is written to the target;
+when one was found, the callback runs and the binding is deleted, else it stays. Its two callers: the end of every
+scene file (`cEngAnswer::Answer` 0x10007a08, a full pass) and `Bind` itself with `solve` (0x1001870b, the head
+binding only). So every scene file ends with (pending bindings) linear searches of the world, and a binding whose
+object comes in a later file is searched for at the end of every file until then.
+
+**The index** (Kernel/LateBindIndex.cpp), our own design:
+
+* per full pass and per list searched (each list head; GlobalFind's four lists together are one index): an
+  open-addressing hash table from the ID pair to the object, built by walking the objects with the search's own
+  functions (`Sweep`, the objects' virtual `SweepSubObjects`) and a collecting finder in place of
+  `sStdIDFinder`, so the order is the search's by construction. The first object met with an ID is kept (the
+  search stops there); objects without both ID halves are skipped (no binding can name them). Each entry keeps the
+  object's place in the order, which gives the number of objects the search would have visited;
+* lazily: a list is indexed at its third lookup since its last build (two lookups cost what they cost before);
+  with `LateBindingCheck` at the first;
+* the world must not change while an index is used. Within a pass only the callbacks change it, so after a
+  callback every index is dropped (and built again on demand), except after Kernel's own `AssignBinding` (it calls
+  `AddChild`, which links parent / child / sibling, never a searched chain or an ID; no class overrides it),
+  `AddVisibleSector` (a plain record on the sector) and a `CloneGeometry` that cloned nothing. property.dll's
+  callbacks and any other DLL's are treated as changing anything;
+* where the bookkeeping is not cheap the original search runs: a pass called from a callback, `Bind`'s single
+  solves, a ninth list in one pass, an index that cannot get memory;
+* the memory is a private heap (the game's heap sees the same allocations), kept for the next pass;
+* assumed, not checked at run time: no target slot is part of a searched structure (an object's `next`, ID or
+  sub-object chains); `IsKindOf` and `SweepSubObjects` change nothing. `LateBindingCheck` would show a violation.
+
+**`[Debug] LateBindingCheck=1`** (with `LoadTimeLog=1`): every lookup of an indexed pass is also made by the
+original search; when they differ the search's object is used, the pass line shows `MISMATCHES n` and a line
+`LateBindingCheck: <list or GlobalFind> ID <id>: the index gives <object> (object n of the search order), the
+search <object>` is added to the load's report.
+
+**The test** (src/tests/Kernel/run_lb_tests.py, in run_all as "Kernel late binding"): test_late_binding.cpp builds
+worlds of tagged objects in the four global lists and two lists of its own, with sub-objects, controllers and
+render controllers, many duplicate IDs, IDs set after construction, and bindings of every kind (list and
+GlobalFind, with and without a target slot, Kernel's three callbacks, callbacks that create objects at a list's head
+or as sub-objects, delete objects, change IDs, add bindings with and without `Bind`'s solve, bind a slot again),
+in nine passes with new objects between them. Its trace (every callback in order with its object, the slots, the
+pending list, the parent links, the visible sectors, the clones) must be the same with the switch off, on, on with
+the log, on with the check, and off with the log; teeth: an index that keeps the LAST object of an ID
+(`SetBindTestOrder`) must change the trace, and with the check it must be reported. Three seeds, both toolchains.
+(Also tried once by hand: an index that is not dropped after the callbacks fails it.)
+
+## 4. What to measure in the game
+
+Use the native build (sh3.exe, Kernel.dll and FileManager.dll of this project) with `[Stability] Enabled=1`. Close
+other programs that use the disk. Every start rewrites `LoadTimes.log`, so rename it after each run.
+
+1. `communitypatches.ini`: `[Debug] LoadTimeLog=1`, `[Stability] FixLateBindingIndex=0`, `[Debug]
+   LateBindingCheck=0`.
+2. Warm-up run (not sent): start the game, open the museum, wait for the first ship, leave, load the save of
+   step 3, wait until the 3D view is there, quit the game. (The first run after a reboot reads the files from disk;
+   the next runs from Windows' cache.)
+3. Run "off": the same as the warm-up: museum (wait for the first ship; choose two or three other ships, each is
+   logged as "museum unit"), back to the menu, then load ONE heavy in-mission save (a harbour or a large convoy;
+   always the same save), wait until the 3D view is there, quit the game. Rename `LoadTimes.log` to
+   `LoadTimes_off.log`.
+4. Run "check": `FixLateBindingIndex=1` and `LateBindingCheck=1`, the same steps. Rename to `LoadTimes_check.log`.
+   Look for `MISMATCHES` / `LateBindingCheck:` in it: there should be none (if there are, stop and send it).
+5. Run "on": `FixLateBindingIndex=1`, `LateBindingCheck=0`, the same steps. Rename to `LoadTimes_on.log`.
+6. If there is time: "off" and "on" once more each (`LoadTimes_off2.log`, `LoadTimes_on2.log`), to see how much the
+   times vary between runs. A new mission start (instead of the save) is welcome as a second load in each run.
+
+Send back the log files and say which save (harbour, convoy, how many ships) and which mod (GWX, OneAlex, stock) it
+was. The logs contain only times, counts and file names of the game folder.

@@ -1,10 +1,10 @@
 // LoadTimes.h - communitypatches.ini [Debug] LoadTimeLog=1: wall-clock times of the game's loads, written to
-// LoadTimes.log next to sh3.exe (docs/stability/LOAD_TIMES.md).  [Debug] LateBindingCheck=1: the late-binding
-// solver's index (Runtime.cpp, [Stability] FixLateBindingIndex) is checked against the original search on every
-// lookup; a disagreement is written to the same log.
+// LoadTimes.log next to sh3.exe (docs/stability/LOAD_TIMES.md).  [Debug] LateBindingCheck=1 (with LoadTimeLog=1):
+// the late-binding solver's index (LateBindIndex.cpp, [Stability] FixLateBindingIndex) is checked against the
+// original search on every lookup; a disagreement is written to the same log.
 //
 // Kernel.dll owns the switches, the records and the file (Kernel/LoadTimes.cpp).  The other images reach it through
-// ONE export of Kernel.dll, SH3_LoadTimeApi, which returns the table below.  They look the export up with
+// ONE export of Kernel.dll, Sh3LoadTimeApi, which returns the table below.  They look the export up with
 // GetProcAddress (SH3LoadTimesGet, at their own initialisation, after Kernel.dll's), so an image without our
 // Kernel.dll (a test program, an original Kernel.dll) gets NULL and logs nothing.  With LoadTimeLog=0 every hook
 // is one test of a pointer (or of a flag) that is NULL (0): nothing is timed, allocated or written.
@@ -26,7 +26,7 @@
 #include <windows.h>
 
 #define SH3_LOADTIMES_VERSION 1
-#define SH3_LOADTIMES_EXPORT "SH3_LoadTimeApi"
+#define SH3_LOADTIMES_EXPORT "Sh3LoadTimeApi"   // (sorts after SetMultiSampling: the new exports keep their ordinals)
 
 // file kinds (SH3LoadTimes::File)
 enum {
@@ -37,6 +37,9 @@ enum {
     LT_READ,            // FileManager FileRead (bytes: the bytes read)
     LT_KINDS
 };
+
+struct sBind;
+typedef void (__cdecl *SH3BindCallback)(sBind *b);     // a late-binding callback (sRuntimeInstance::Bind)
 
 struct SH3LoadTimes
 {
@@ -57,6 +60,9 @@ struct SH3LoadTimes
     // the test harness only (src/tests/Kernel/test_late_binding.cpp; sh3.exe never calls it): 1 = the late-binding
     // index keeps the LAST object it meets for an ID, a deliberately wrong index for the test's teeth
     void (__cdecl *SetBindTestOrder)(int lastWins);
+    // the test harness only: Kernel's own late-binding callbacks (0 AssignBinding, 1 CloneGeometry,
+    // 2 AddVisibleSector; else NULL), which the index treats as not changing the searched world
+    SH3BindCallback (__cdecl *BindCallback)(int which);
 };
 
 typedef const SH3LoadTimes *(__cdecl *SH3LoadTimesFn)(void);
@@ -99,6 +105,9 @@ void KrnLtText(const char *line);           // a line of the current load's repo
 const char *KrnLtSceneEnter(const char *file);   // cAnswer::Load: the scene file being loaded; returns the outer one
 void KrnLtSceneLeave(const char *outer);
 extern LONGLONG g_krnLtSceneBind;           // late-binding ticks of the scene file being loaded
+// LateBindIndex.cpp: SolveLateBindings with the index ([Stability] FixLateBindingIndex) and / or the log's counters
+void KrnSolveLateBindings(bool once, bool index);
+SH3BindCallback KrnLbCallback(int which);
 #else
 // The table of Kernel.dll, or NULL (no such export: not our Kernel.dll; or a table of another version).
 static inline const SH3LoadTimes *SH3LoadTimesGet()

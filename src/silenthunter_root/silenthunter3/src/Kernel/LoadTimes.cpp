@@ -2,7 +2,7 @@
 // docs/stability/LOAD_TIMES.md): the records of the loads and LoadTimes.log next to sh3.exe.
 //
 // The switches are read once, by this object's static initializer when Kernel.dll loads (before any image that
-// imports Kernel.dll initialises).  With LoadTimeLog=0 nothing below runs except SH3_LoadTimeApi (the table) and
+// imports Kernel.dll initialises).  With LoadTimeLog=0 nothing below runs except Sh3LoadTimeApi (the table) and
 // the ini read.  Memory: a private heap (HeapCreate), never the C runtime's, so the game's own allocations are the
 // same with the log on.  The file is written with CreateFileA / WriteFile at the end of each load (the first frame
 // after it) and when Kernel.dll unloads (the game's exit); the first write of a run starts the file anew.
@@ -426,8 +426,13 @@ void __cdecl ApiSetBindTestOrder(int lastWins)
     g_krnLbTestOrder = lastWins != 0;
 }
 
+SH3BindCallback __cdecl ApiBindCallback(int which)
+{
+    return KrnLbCallback(which);
+}
+
 SH3LoadTimes s_api = { SH3_LOADTIMES_VERSION, 0, 0, ApiLoadBegin, ApiLoadReady, ApiFrame, ApiPhaseBegin,
-                       ApiPhaseEnd, ApiFile, ApiSetBindTestOrder };
+                       ApiPhaseEnd, ApiFile, ApiSetBindTestOrder, ApiBindCallback };
 
 // when Kernel.dll loads (the ini read) and unloads (the last report)
 struct Init
@@ -436,9 +441,9 @@ struct Init
     {
         LtReadSettings();
         g_krnLtOn = s_logOn;
-        g_krnLbCheck = s_check;
+        g_krnLbCheck = s_logOn && s_check;     // (its findings go to the log)
         s_api.logOn = s_logOn;
-        s_api.bindCheck = s_check;
+        s_api.bindCheck = g_krnLbCheck;
     }
     ~Init()
     {
@@ -554,7 +559,7 @@ void KrnLtSceneLeave(const char *outer)
 }
 
 // The table (LoadTimes.h).  Always returned, also with both switches off (logOn / bindCheck say so).
-extern "C" __declspec(dllexport) const SH3LoadTimes *__cdecl SH3_LoadTimeApi(void)
+extern "C" __declspec(dllexport) const SH3LoadTimes *__cdecl Sh3LoadTimeApi(void)
 {
     return &s_api;
 }

@@ -53,6 +53,7 @@ SUITES = [
     ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
     ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
+    ('Kernel late binding', r'Kernel\run_lb_tests.py', ['@kernel', 'lb'], 'tc'),     # KRN-71 FixLateBindingIndex
     ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
     ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),
     ('Kernel MATH inv', r'Kernel\run_math_inv.py', ['@kernel', 'mathinv'], 'tc'),

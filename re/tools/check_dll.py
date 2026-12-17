@@ -55,7 +55,7 @@ ALLOWED_NEW_EXPORTS = {
         'GetMultiSampling': 'MSAA state (Kernel/MultiSample.cpp)',
         # Kernel/LoadTimes.cpp: communitypatches.ini [Debug] LoadTimeLog / LateBindingCheck, the table sh3.exe and
         # FileManager.dll look up with GetProcAddress (docs/stability/LOAD_TIMES.md)
-        'SH3_LoadTimeApi': 'the load-time log table (Kernel/LoadTimes.cpp)',
+        'Sh3LoadTimeApi': 'the load-time log table (Kernel/LoadTimes.cpp)',
     },
 }
 
