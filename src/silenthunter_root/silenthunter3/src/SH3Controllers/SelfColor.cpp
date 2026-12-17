@@ -58,7 +58,7 @@ bool SelfColor::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         int v = *m_pVariable;
         if (STAB_FIX(FixIndicatorLamps))   // COL-93: a value without a colour entry takes the nearest entry
             v = v < 0 ? 0 : v >= m_nColors ? m_nColors - 1 : v;
-        mat->selfColor = m_pColors[v].packed; mat->_unk_0x4c = m_pColors[v].strength; }
+        mat->selfColor = m_pColors[v].packed; mat->emissive = m_pColors[v].strength; }
     return true;
 }
 // FUNCTION: SH3CONTROLLERS 0x1000ecc0

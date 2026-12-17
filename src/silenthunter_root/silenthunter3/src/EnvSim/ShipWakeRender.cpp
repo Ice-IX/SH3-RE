@@ -155,10 +155,10 @@ bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     }
     m_bSkip = true;
     if (!m_pRoot || !m_pRoot->Message(10, 0, 0)) {
-        obj->geometry->_unk_0xa5 &= ~8;
+        obj->geometry->geoFlags &= ~8;
         SWR_MAT_COLOR(obj->geometry->materials[0]) = g_dwShipWakeColor;
     } else {
-        obj->geometry->_unk_0xa5 |= 8;
+        obj->geometry->geoFlags |= 8;
         SWR_MAT_COLOR(obj->geometry->materials[0]) = g_dwShipWakeColor2;
     }
     // fade the wake out with the distance and at grazing view angles

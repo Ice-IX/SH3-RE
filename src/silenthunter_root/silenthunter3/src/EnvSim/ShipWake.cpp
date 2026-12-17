@@ -286,7 +286,7 @@ void ShipWake::Action(float dt)
         } else
             m_pWakeTexture = 0;
         sGeometry *g = m_pObject->geometry;
-        g->_unk_0xa5 |= 4;
+        g->geoFlags |= 4;
         g->numVertices = 2 * m_nMaxWakeQuads + 2;
         g->numFaces = 2 * m_nMaxWakeQuads;
         g->vertices = (float (*)[3])EngAlloc(g->numVertices * 12, __FILE__, __LINE__);

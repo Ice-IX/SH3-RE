@@ -796,7 +796,7 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act)
             s = next;
         }
     }
-    if (!(obj->_unk_0xb1 & 4)) {
+    if (!(obj->renderFlags & 4)) {
         obj->UpdateMatrix(0);
         if (flags & 1)
             SimUpdateMatrices(obj->child, 3, act);

@@ -318,9 +318,9 @@ scene 0x4d7760 (`CSceneLoader` ??_G), PageVideosettings 0x471cd0. check_imports 
   runs sRuntimeInstance's ctor, zeroes sRefTarget's +0x18..+0x24 and stores its own vptr;
   sh3.exe releases textures with slot 10 DeleteMe (Terrain 0x509040/0x5090d0/0x509770, scene
   0x4d6cc0). New: `pixels` +0x3C (ctor argument 2; the water object memsets it with 0x4000 bytes
-  and EngFrees it), `_unk_0x38`, `_unk_0x51`; size asserted 0x54.
+  and EngFrees it), `_unk_0x38`, `used`; size asserted 0x54.
 - **Kernel.h `sGeometry`**: `faceIndices` +0x40 (int[3] per face, ComputeNormals 0x1000d2d0),
-  `faceFlags` +0x58 (byte per face), `_unk_0x68` +0x68, `bboxMin`/`bboxMax` +0x70/+0x7C,
+  `faceFlags` +0x58 (byte per face), `specularColors` +0x68, `bboxMin`/`bboxMax` +0x70/+0x7C,
   `center` +0x88, `radius` +0x94 (ComputeBoundingBox 0x1000d110). Offsets asserted.
 - **Kernel.h `sCamera`**: `zFar` +0xD4, `zNear` +0xE0 (SetParameters 0x1000f7d0 / SetZRange
   0x100141f0: q = far/(far-near)), `_unk_0xd8/_unk_0xdc/_unk_0xe4` (SetParameters arguments

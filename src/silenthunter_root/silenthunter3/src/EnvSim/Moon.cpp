@@ -44,7 +44,7 @@ void Moon::Action(float dt)
 {
     if (!m_bInit) {
         sGeometry *geom = ((sObject *)target)->geometry;
-        geom->_unk_0xa5 |= 4;
+        geom->geoFlags |= 4;
         sMaterial *mat = geom->materials[0];
         mat->transparent = false;
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2,

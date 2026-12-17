@@ -71,7 +71,7 @@ Kernel/Kernel.h	sOcclusionQuery		0x30	0x58	dll
 Kernel/Kernel.h	sParallelLight		0xe4	0x120	dll
 Kernel/Kernel.h	sPixelShader		0x3c	0x70	dll
 Kernel/Kernel.h	sPoint		0x3c	0x3c	dll
-Kernel/Kernel.h	sPoint	_unk_0x2c	0x2c	0x2c	dll
+Kernel/Kernel.h	sPoint	uv23	0x2c	0x2c	dll
 Kernel/Kernel.h	sPoint	tex	0x1c	0x1c	dll
 Kernel/Kernel.h	sPoint	u	0x1c	0x1c	dll
 Kernel/Kernel.h	sPointSpriteGeometry		0xc8	0x130	dll

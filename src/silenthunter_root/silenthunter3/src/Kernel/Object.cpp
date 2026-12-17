@@ -34,9 +34,9 @@ sGeometry::sGeometry(sRuntimeInstance **list) : sRefTarget(list)
 {
     vertices = 0; normals = 0; faces = 0; faceIndices = 0; faceFlags = 0; texCoords = 0;
     numVertices = 0; numFaces = 0; numTexCoords = 0; numMaterials = 0; materials = 0;
-    _unk_0x68 = 0; vertexColors = 0; faceOrder = 0; source = 0; verticesChanged = 1;
+    specularColors = 0; vertexColors = 0; faceOrder = 0; source = 0; verticesChanged = 1;
     memset(tcIndex, 0, 16);
-    strips = 0; drawList = 0; _unk_0xa5 = 0; sharedFlags = 3; texCoordDim = 2;
+    strips = 0; drawList = 0; geoFlags = 0; sharedFlags = 3; texCoordDim = 2;
     memset(bboxMin, 0, 24); memset(center, 0, 16);
     minRenderDim = fDefMinRenderDim;
 }
@@ -45,7 +45,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
 {
     int i;
     numFaces = o.numFaces; numVertices = o.numVertices; numTexCoords = o.numTexCoords; numMaterials = o.numMaterials;
-    strips = o.strips; drawList = o.drawList; faceFlags = o.faceFlags; _unk_0x68 = o._unk_0x68;
+    strips = o.strips; drawList = o.drawList; faceFlags = o.faceFlags; specularColors = o.specularColors;
     faceIndices = o.faceIndices;
     tcIndex[0] = o.tcIndex[0]; tcIndex[1] = o.tcIndex[1]; tcIndex[2] = o.tcIndex[2]; tcIndex[3] = o.tcIndex[3];
     materials = new(__FILE__, __LINE__) sMaterial *[o.numMaterials];
@@ -88,7 +88,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
     *(sBox *)bboxMin = *(sBox *)o.bboxMin;
     source = &o;
     o.refcount++;
-    _unk_0xa5 = o._unk_0xa5;
+    geoFlags = o.geoFlags;
     for (c = controllers; c; c = (sController *)c->next) {
         if (c->IsKindOf(0x18)) {
             // the controller animates the vertices or the texture coordinates of o
@@ -121,7 +121,7 @@ sGeometry::~sGeometry()
         delete[] (char *)strips;
         DeleteDrawList();
         delete[] faceIndices;
-        delete[] _unk_0x68;
+        delete[] specularColors;
     }
     delete[] vertexColors;
     if (materials) {
@@ -532,7 +532,7 @@ sObject::sObject(sObject *p, sGeometry *geom, sRuntimeInstance **list)
     depth = p ? (unsigned short)p->depth + 1 : 0;
     visible = true;
     inView = 0;
-    _unk_0xb1 = 0;
+    renderFlags = 0;
     geometry = geom;
     if (geom)
         geom->refcount++;
@@ -544,7 +544,7 @@ sObject::sObject(sObject *p, sGeometry *geom, sRuntimeInstance **list)
     else
         parent = 0;
     renderControllers = 0;
-    _unk_0xae = 0;
+    objFlags = 0;
     sortBias = 0;
     local.flag = true;
 }
@@ -555,7 +555,7 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
     depth = o.depth;
     visible = o.visible;
     inView = 0;
-    _unk_0xb1 = o._unk_0xb1;
+    renderFlags = o.renderFlags;
     geometry = o.geometry ? (sGeometry *)o.geometry->Clone() : 0;
     if (geometry)
         geometry->refcount++;
@@ -568,7 +568,7 @@ sObject::sObject(sObject &o) : sRefTarget(o), world(true)
     else
         parent = 0;
     renderControllers = 0;
-    _unk_0xae = o._unk_0xae;
+    objFlags = o.objFlags;
     sortBias = 0;
     sController *c, *tmp = 0;
     for (c = controllers; c; c = (sController *)c->next) {
@@ -620,7 +620,7 @@ void sObject::Action(float dt)
         if (c->running)
             c->Action(dt);
     }
-    if (!(_unk_0xb1 & 4))
+    if (!(renderFlags & 4))
         UpdateMatrix(0);
     sObject *o, *next;
     for (o = child; o; o = next) {
@@ -629,13 +629,13 @@ void sObject::Action(float dt)
     }
     inView = 0;
     world.flag = false;
-    if (_unk_0xae & 8) {
+    if (objFlags & 8) {
         if (parent) {
             parent->RemoveChild(this, false, false);
             refcount++;
         }
-        int del = _unk_0xae & 0x10;
-        _unk_0xae &= ~0x18;
+        int del = objFlags & 0x10;
+        objFlags &= ~0x18;
         if (del)
             DeleteMe();
     }
@@ -678,9 +678,9 @@ void sObject::AddChild(sObject *o)
 void sObject::RemoveChild(sObject *o, bool later, bool del)
 {
     if (later) {
-        o->_unk_0xae |= 8;
+        o->objFlags |= 8;
         if (del)
-            o->_unk_0xae |= 0x10;
+            o->objFlags |= 0x10;
         return;
     }
     for (sObject **p = &child; *p; p = &(*p)->sibling)
@@ -889,7 +889,7 @@ sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float 
     specColor = p2;
     specular = f3;
     power = f4;
-    _unk_0x4c = f5;
+    emissive = f5;
     textures[0] = t;
     if (t)
         t->refcount++;
@@ -897,13 +897,13 @@ sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float 
     twoSided = (flags >> 1) & 1;
     alphaTest = (flags >> 6) & 1;
     memset(&textures[1], 0, 12);
-    _unk_0xa6 = 0;
+    used = 0;
     memset(texFactor, 0, 16);
-    _unk_0x60[0][0] = 0x284c00;
-    _unk_0x60[0][1] = 0x4c05;
+    texEnv[0][0] = 0x284c00;
+    texEnv[0][1] = 0x4c05;
     for (int j = 1; j < 4; j++) {
-        _unk_0x60[j][0] = 0x284c01;
-        _unk_0x60[j][1] = 0x4c05;
+        texEnv[j][0] = 0x284c01;
+        texEnv[j][1] = 0x4c05;
     }
     memset(lodBias, 0, 16);
     pixelShader = 0;
@@ -965,9 +965,9 @@ void sMaterial::SetTexEnvFunction(int i, RGBAFunc f, RGBASource s0, RGBASource s
                                   RGBAOp o1, RGBAOp o2, RGBAScale sc, RGBAFunc af, RGBASource as0,
                                   RGBASource as1, RGBASource as2, RGBAOp ao0, RGBAOp ao1, RGBAScale asc)
 {
-    _unk_0x60[i][0] =
+    texEnv[i][0] =
         ((((((((sc << 2 | o2) << 2 | o1) << 2 | o0) << 4 | s2) << 4 | s1) << 4 | s0) << 6) | f);
-    _unk_0x60[i][1] =
+    texEnv[i][1] =
         ((((((asc << 4 | ao1) << 2 | ao0) << 4 | as2) << 4 | as1) << 4 | as0) << 6) | af;
 }
 
@@ -1192,7 +1192,7 @@ void sCamera::WriteText(int x, int y, int z, char *text, unsigned int color, int
     }
     if (cPendingFlush > 0 && !bNoFlush)
         FlushPrimitives();
-    font.textures[0]->_unk_0x51 = true;
+    font.textures[0]->used = true;
     cPendingFlush = 0;
 }
 
@@ -1319,7 +1319,7 @@ int sCamera::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 1000 && nLights < 20) {
         sObject *o = (sObject *)p1;
-        if (o->IsKindOf(0xb) && !(o->_unk_0xae & 1)) {
+        if (o->IsKindOf(0xb) && !(o->objFlags & 1)) {
             lights[nLights] = (sLight *)o;
             o->refcount++;
             nLights++;

@@ -1,6 +1,6 @@
 // KernelImpl_Object.h - private declarations of Kernel.dll's scene-graph TU (Object.cpp).
 //
-// (The members are Kernel.h's; the anonymous ones (_unk_*) keep their offset names.)
+// (The members are Kernel.h's.)
 #ifndef KERNEL_KERNELIMPL_OBJECT_H
 #define KERNEL_KERNELIMPL_OBJECT_H
 
@@ -9,7 +9,7 @@
 
 
 // sObject
-#define OBJ_FLAGS(o)    ((o)->_unk_0xae)                // 8: remove from parent, 0x10: and delete
+#define OBJ_FLAGS(o)    ((o)->objFlags)                // 8: remove from parent, 0x10: and delete
 
 // A visible-sector record (0x8 bytes), sSector::visibleSectors chain.  Its ctor
 // sVisSector(sSector *, sVisSector **) is a header inline (0x10002600).

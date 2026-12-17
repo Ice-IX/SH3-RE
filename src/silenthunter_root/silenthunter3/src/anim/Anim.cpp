@@ -5,7 +5,7 @@ AnimationObjectClass g_AnimationObjectFactory("AnimationObject");
 AnimationControlClass g_AnimationControlFactory("AnimationControl");
 static unsigned char s_NumBits[256] = { 1 };    // bits set per byte; [0] != 0: not built yet
 static void AddBits(unsigned char &n, int j) { for (; j; j >>= 1) n += j & 1; }   // Overlaps' bit-count helper
-#define Prio(c) ((char *)&((sKeyController *)(c))->_unk_0x59)
+#define Prio(c) ((char *)&((sKeyController *)(c))->priority)
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixAnimationEndDetection, 1)
@@ -177,7 +177,7 @@ int AnimationControl::Play(char *name, int flags, float speed)
             c->self = c;
         else if (!(flags & 4))
             c->self = NULL;
-        if (m_bFirst && *(signed char *)&c->_unk_0x58 < 0 && c->keyCount > 0 && length < c->keyTimes[1])
+        if (m_bFirst && *(signed char *)&c->flags < 0 && c->keyCount > 0 && length < c->keyTimes[1])
             length = c->keyTimes[1];
     }
     m_bFirst = false;
@@ -347,12 +347,12 @@ bool AnimationControl::Overlaps(sKeyController *a, sKeyController *b)
             s_NumBits[i] = 0;
             AddBits(s_NumBits[i], i);
         }
-    unsigned char *ma = (unsigned char *)((sFloatArrayController *)a)->_unk_0x5c[1];
-    unsigned char *mb = (unsigned char *)((sFloatArrayController *)b)->_unk_0x5c[1];
+    unsigned char *ma = (unsigned char *)((sFloatArrayController *)a)->frameInfo[1];
+    unsigned char *mb = (unsigned char *)((sFloatArrayController *)b)->frameInfo[1];
     if (!ma || !mb)
         return true;
-    int na = ((sFloatArrayController *)a)->_unk_0x5c[2];
-    int nb = ((sFloatArrayController *)b)->_unk_0x5c[2];
+    int na = ((sFloatArrayController *)a)->frameInfo[2];
+    int nb = ((sFloatArrayController *)b)->frameInfo[2];
     while (na > 0 && nb > 0) {
         if (*ma & *mb)
             break;

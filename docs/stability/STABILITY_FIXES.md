@@ -845,10 +845,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### COL-76: FadeObject deletes a parentless object from inside that object's render-controller loop
 
 - **Verdict:** confirmed (mods only: no stock object uses FadeObject)
-- **Cause:** FadeObject::Action (SH3Controllers/FadeObject.cpp:41-48), a render controller run from obj's own RCL loop in sObject::Action (Kernel/Object.cpp:621-640): with a parent it uses the deferred `obj->parent->RemoveChild(obj, true, true)`, without one it calls `obj->DeleteMe()` directly. If that frees obj (refcount <= 0), sObject::Action continues with `n` (the next RCL controller, freed with obj), `UpdateMatrix`, the child loop and the `_unk_0xae` tests on freed memory.
+- **Cause:** FadeObject::Action (SH3Controllers/FadeObject.cpp:41-48), a render controller run from obj's own RCL loop in sObject::Action (Kernel/Object.cpp:621-640): with a parent it uses the deferred `obj->parent->RemoveChild(obj, true, true)`, without one it calls `obj->DeleteMe()` directly. If that frees obj (refcount <= 0), sObject::Action continues with `n` (the next RCL controller, freed with obj), `UpdateMatrix`, the child loop and the `objFlags` tests on freed memory.
 - **Trigger:** a FadeObject with DeleteMe set on a parentless object that is still run (a separate root such as a camera or interior root object). Stock: FadeObject is not used anywhere in the data or code (see GAMEPLAY_FIXES COL-90).
 - **Effect:** use-after-free in sObject::Action: CTD when the fade ends. If the root is held by another reference (refcount > 1), DeleteMe only decrements it and the holder later double-frees.
-- **Fix:** for the parentless case set the deferred delete flags (`obj->_unk_0xae |= 0x18`), which sObject::Action applies after its loops; it already handles a parentless object (it skips RemoveChild and calls DeleteMe). Parented objects are unchanged.
+- **Fix:** for the parentless case set the deferred delete flags (`obj->objFlags |= 0x18`), which sObject::Action applies after its loops; it already handles a parentless object (it skips RemoveChild and calls DeleteMe). Parented objects are unchanged.
 - **Test:** native unit test of sObject::Action with a stub RCL controller doing the parentless delete (debug heap).
 - **Notes:** related COL-90.
 
@@ -2341,7 +2341,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### GE-01: LowRender pushes local lights into sCamera::lights[20] without a bound
 
 - **Verdict:** confirmed (needs a light-heavy scene; not seen in stock)
-- **Cause:** `sCamera::LowRender` (KERNEL 0x10012c90): `if ((obj->_unk_0xae & 1) && obj->IsKindOf(0xb)) { lights[nLights] = (sLight *)obj; nLights++; }` with `sLight *lights[20]` at +0x10C directly followed by `int nLights` at +0x15C. The global lights (Message(1000)) can already fill all 20. Lights without flag 0xae&2 are popped after their own subtree (`nLights != firstLight`), flag-2 lights stay for all following siblings and are popped only at `!--RenderDepth || (flags & 2)`, so the stack holds global + path + earlier flag-2 sibling lights.
+- **Cause:** `sCamera::LowRender` (KERNEL 0x10012c90): `if ((obj->objFlags & 1) && obj->IsKindOf(0xb)) { lights[nLights] = (sLight *)obj; nLights++; }` with `sLight *lights[20]` at +0x10C directly followed by `int nLights` at +0x15C. The global lights (Message(1000)) can already fill all 20. Lights without flag 0xae&2 are popped after their own subtree (`nLights != firstLight`), flag-2 lights stay for all following siblings and are popped only at `!--RenderDepth || (flags & 2)`, so the stack holds global + path + earlier flag-2 sibling lights.
 - **Trigger:** more than 20 simultaneously stacked lights: many local/flag-2 lights in one sibling chain (harbour/city lights, flares, searchlights, light-heavy mod models) on top of the global lights. Stock scenes evidently stay below (no known crash report), so mods are the realistic source.
 - **Effect:** the 21st push writes the light pointer into `nLights`; `nLights++` makes it pointer+1, and the light loop `for (i < nLights)` and the pops (`LIGHT_OFF(lights[nLights])`) read far out of bounds: CTD, or LightSlots writes through garbage.
 - **Fix:** `if (nLights < 20)` around the push. The pops compare against `firstLight` (taken before the push), so a skipped push needs no matching change. Scenes with <= 20 lights are rendered identically (lights past 20 are just not applied).
@@ -3528,7 +3528,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** ParticleGenerator::Action (Particles/ParticleGenerator.cpp:408) calls `m_pOwner->Message(0xc, 0, 0)` every frame with m_pOwner = CreateInstance's id0 (:229), unchecked; at the end of life (:474-480) `obj->parent->RemoveChild(obj, true, true)` has no parent test, and the NoDeleteChildren loop passes `obj->parent` to ChangeParent. FastParticleGenerator has the same at :622 (Action), :733 (end of life) and :864 (BeforeRender: `m_pOwner->Message(0xc, 0, 0)`).
 - **Trigger:** a generator created with id0 = 0 or attached to a parentless object. Stock generators come from data loaded under the game root (id0 = the root) and live under sectors/units; the only code reference outside Particles (EnvSim/SEnvMgr.cpp:2419) just looks up the class. Only third-party plugin code could reach it.
 - **Effect:** (if reached) NULL virtual call, CTD on the first frame or at the end of life.
-- **Fix:** treat a NULL m_pOwner as "not hidden" (`m_pOwner && m_pOwner->Message(...)`), and at the end of life delete a parentless generator through the deferred flag (`obj->_unk_0xae |= 0x18`, what RemoveChild(later) sets) instead of dereferencing obj->parent. No change for parented generators.
+- **Fix:** treat a NULL m_pOwner as "not hidden" (`m_pOwner && m_pOwner->Message(...)`), and at the end of life delete a parentless generator through the deferred flag (`obj->objFlags |= 0x18`, what RemoveChild(later) sets) instead of dereferencing obj->parent. No change for parented generators.
 - **Test:** native unit test with m_pOwner = 0 and a parentless target.
 - **Notes:** none.
 

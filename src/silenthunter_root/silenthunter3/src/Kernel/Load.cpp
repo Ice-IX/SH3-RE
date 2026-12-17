@@ -613,7 +613,7 @@ int sObject::Load(char *data, int size)
     int i, n;
     ID[0] = ((unsigned int *)data)[0];
     ID[1] = ((unsigned int *)data)[1];
-    _unk_0xb1 = data[0x18] & 2;
+    renderFlags = data[0x18] & 2;
     visible = data[0x19] != 0;
     data += 0x1a;
     VectorCopy(local.t, *(float (*)[3])data);
@@ -685,9 +685,9 @@ int sObject::Load(char *data, int size)
                 delete[] GEO_COLORS(geometry);
                 GEO_COLORS(geometry) = new(__FILE__, __LINE__) unsigned int;
             }
-            if (geometry->_unk_0x68) {
-                delete[] geometry->_unk_0x68;
-                geometry->_unk_0x68 = 0;
+            if (geometry->specularColors) {
+                delete[] geometry->specularColors;
+                geometry->specularColors = 0;
             }
             sRefTarget::DeleteList((sRefTarget **)&geometry->controllers);
             geometry->numTexCoords = 0;

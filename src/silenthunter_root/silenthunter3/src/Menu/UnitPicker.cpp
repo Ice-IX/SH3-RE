@@ -166,9 +166,9 @@ bool PickFilter(sObject* o)
     sObject* p = o;
     if (p && p->visible) {
         sGeometry* d = p->geometry;
-        if (d && (d->_unk_0xa5 & 0x11) != 0x11) {
+        if (d && (d->geoFlags & 0x11) != 0x11) {
             for (sObject* q = p->parent; q; q = q->parent)
-                if (q->_unk_0xb1 & 1)
+                if (q->renderFlags & 1)
                     return false;
             if (d->faces || FindOrderCtl(p, CREW_ORDER_CTL, 0))
                 return true;

@@ -505,7 +505,7 @@ void CGame::Update(float dt, bool render)
     MsgNet::GetDefaultMessenger()->Update();
     for (sMaterial* mat = sMaterial::globallist; mat; mat = (sMaterial*)mat->next) {
         mat->Action(dt);
-        mat->_unk_0xa6 = false;
+        mat->used = false;
     }
     if (!render) {
         g_Timer.Update(g_Timer.m_running & ~2);

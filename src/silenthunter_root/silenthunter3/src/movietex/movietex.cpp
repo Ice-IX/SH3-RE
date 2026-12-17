@@ -262,7 +262,7 @@ void movietex::Action(float dt)
     } else {
         if (m_hBink) BinkService(m_hBink);
         if (!m_pGetFrame && !m_hBink) return;
-        if (dt != 0 && !(*m_ppTexture)->_unk_0x51) return;   // texture flag +0x51 (meaning not established; plausibly "used recently") gates the update
+        if (dt != 0 && !(*m_ppTexture)->used) return;   // sTexture::used (+0x51: activated since the last InitEval) gates the update
         m_fTime -= dt;
         if (m_fTime <= 0) {
             do {   // one frame per 1/FPS seconds; several when the frame time was long (catch-up)

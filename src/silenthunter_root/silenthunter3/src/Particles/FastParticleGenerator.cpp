@@ -419,7 +419,7 @@ void FastParticleGenerator::Action(float dt)
     if (!obj->visible)
         return;
     if (STAB_SEL(!(m_pOwner && m_pOwner->Message(0xc, 0, 0)) && !(m_bShipWake && m_pOwner && m_pOwner->Message(0xe, 0, 0)), !m_pOwner->Message(0xc, 0, 0) && !(m_bShipWake && m_pOwner->Message(0xe, 0, 0)))) {   // COL-68: no owner = not hidden
-        if (!(obj->_unk_0xb1 & 4))
+        if (!(obj->renderFlags & 4))
             obj->UpdateMatrix(0);
         m_bDead = false;
         if (dt == 0.0f)
@@ -468,7 +468,7 @@ void FastParticleGenerator::Action(float dt)
             geo->texCoordDim = 4;
 
             geo->texCoords = EngAlloc(geo->numTexCoords * 16, __FILE__, __LINE__);
-            geo->_unk_0xa5 |= 4;
+            geo->geoFlags |= 4;
             geo->numVertices = n;
 
 
@@ -524,7 +524,7 @@ void FastParticleGenerator::Action(float dt)
         if (STAB_SEL(m_NoDeleteChildren && o->parent, m_NoDeleteChildren))   // COL-68
             for (sObject *c = o->child; c; c = c->sibling)
                 c->ChangeParent(o->parent, true);
-        STAB_DO(if (o->parent) o->parent->RemoveChild(o, true, true); else o->_unk_0xae |= 0x18) STAB_ORIG(o->parent->RemoveChild(o, true, true))   // COL-68: a parentless generator: the deferred delete flags
+        STAB_DO(if (o->parent) o->parent->RemoveChild(o, true, true); else o->objFlags |= 0x18) STAB_ORIG(o->parent->RemoveChild(o, true, true))   // COL-68: a parentless generator: the deferred delete flags
     }
     m_fTime += dt;
     if (m_fTime > 10000.0f) {

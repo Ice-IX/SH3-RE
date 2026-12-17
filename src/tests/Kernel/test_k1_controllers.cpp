@@ -43,20 +43,20 @@ static void TestFloat()
     c->target = &out;
 
     // linear (flags 0)
-    c->_unk_0x58 = 0;
+    c->flags = 0;
     check(c->ComputeValue(1, 0.25f) && dnear(out, 1.5, 1e-6), "float linear: key 1, t 0.25");
     c->ComputeValue(2, 1.0f);
     check(out == 2.0f, "float linear: t 1 gives the next key");
 
     // step (flags 1): FixKernelControllers (stage 2, default on; no ini here) holds the key's value, the next
     // key's at t >= 1, and returns true (the original had no case: the target stayed untouched)
-    c->_unk_0x58 = 1;
+    c->flags = 1;
     out = 42.0f;
     check(c->ComputeValue(1, 0.5f) && out == 1.0f, "float step: holds key 1, returns true");
     check(c->ComputeValue(1, 1.0f) && out == 3.0f, "float step: t 1 gives the next key");
 
     // Bezier (flags 2) with the engine's default tangents
-    c->_unk_0x58 = 2;
+    c->flags = 2;
     bool ok = true;
     for (int key = 0; key < 3; key++)
         for (int i = 0; i <= 4; i++) {
@@ -83,11 +83,11 @@ static void TestVector()
     c->keyValues = &v[0][0];
     c->target = out;
 
-    c->_unk_0x58 = 0;
+    c->flags = 0;
     c->ComputeValue(1, 0.5f);
     check(out[0] == 2.0f && out[1] == 0.5f && out[2] == 1.0f, "vector linear: key 1, t 0.5");
 
-    c->_unk_0x58 = 2;
+    c->flags = 2;
     bool ok = true;
     for (int key = 0; key < 3; key++)
         for (int i = 0; i <= 4; i++) {
@@ -120,12 +120,12 @@ static void MakeFA(FA &f, int width, unsigned char *mask, int flags)
     f.c->keyCount = 2;
     f.c->keyValues = (float *)f.keys;
     f.c->target = f.target;
-    f.c->_unk_0x58 = (unsigned char)flags;
+    f.c->flags = (unsigned char)flags;
     f.width = width;
-    f.c->_unk_0x5c[0] = (int)f.buf;
-    f.c->_unk_0x5c[1] = (int)mask;
-    f.c->_unk_0x5c[2] = width;
-    f.c->_unk_0x5c[3] = 2;
+    f.c->frameInfo[0] = (int)f.buf;
+    f.c->frameInfo[1] = (int)mask;
+    f.c->frameInfo[2] = width;
+    f.c->frameInfo[3] = 2;
 }
 
 static float &FScale(FA &f, int k) { return *(float *)&Fr(f, k)[0]; }
@@ -175,7 +175,7 @@ static void TestFloatArray()
     short d0[3] = { 2, -4, 100 }, d1[3] = { 8, 4, -100 };
     memcpy(&Fr(f, 0)[4], d0, sizeof(d0));
     memcpy(&Fr(f, 1)[4], d1, sizeof(d1));
-    f.c->_unk_0x48 = -1;
+    f.c->lastKey = -1;
     bool ok = f.c->ComputeValue(0, 0.5f);
     for (int n = 0; n < 3; n++) {
         double a = d0[n] * 0.5, b = d1[n] * 0.25;
@@ -184,10 +184,10 @@ static void TestFloatArray()
     check(ok, "float array linear: interpolated frames plus interpolated offset");
 
     // step (flags 1): frame of the key, its own offset; skipped when the key did not change
-    f.c->_unk_0x58 = 1;
+    f.c->flags = 1;
     f.c->ComputeValue(0, 0.75f);
     check(f.target[0] == 2.0f && f.target[1] == -1.0f && f.target[2] == 51.0f, "float array step");
-    f.c->_unk_0x48 = 0;
+    f.c->lastKey = 0;
     f.target[0] = 9.0f;
     check(!f.c->ComputeValue(0, 0.75f) && f.target[0] == 9.0f, "float array step: same key, false, no write");
 
@@ -200,7 +200,7 @@ static void TestFloatArray()
     FScale(g, 1) = 2.0f; FOff(g, 1) = 0.5f;
     short dm[3] = { 1, 2, 3 };
     memcpy(&Fr(g, 1)[4], dm, sizeof(dm));
-    g.c->_unk_0x48 = -1;
+    g.c->lastKey = -1;
     for (int i = 0; i < 16; i++)
         g.target[i] = -7.0f;
     g.c->ComputeValue(0, 0.0f);
@@ -216,7 +216,7 @@ static void TestFloatArray()
     memcpy(r.target, vals, sizeof(vals));
     r.c->Reset();
     QuantOK(r, vals, 5, "float array Reset: scale, offset and shorts (no mask)");
-    check(r.c->_unk_0x48 == -1 && r.c->running, "float array Reset: key controller reset");
+    check(r.c->lastKey == -1 && r.c->running, "float array Reset: key controller reset");
 
     // Reset with a mask: only the selected floats count and are quantised, in mask order
     unsigned char mask2[2] = { 0x15, 0x00 };   // floats 0, 2, 4

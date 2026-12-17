@@ -1889,7 +1889,7 @@ CASES += [
 # =========================================================================== Kernel.dll: sCamera::LowRender, the light list (GE-01)
 def _lowrender(n):
     """sCamera::LowRender(obj, 0) on the camera obj(0) holding n lights (lights[20] +0x10C, nLights +0x15C); obj the
-    light obj(1) (vtable the fake obj(2): IsKindOf [2] answers 1; _unk_0xae 3: a light, kept for its subtree; no
+    light obj(1) (vtable the fake obj(2): IsKindOf [2] answers 1; objFlags 3: a light, kept for its subtree; no
     geometry: nothing drawn; its other bytes 0xFF, so its slot is -1: LIGHT_OFF touches no device)."""
     cam = bytearray(0x200)
     for i in range(n):

@@ -170,7 +170,7 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[0].v = 1.0f;
     q.p[0].su = 0;
     q.p[0].sv = 0;
-    memset(q.p[0]._unk_0x2c, 0, sizeof(q.p[0]._unk_0x2c));
+    memset(q.p[0].uv23, 0, sizeof(q.p[0].uv23));
     q.p[1].x = x1;
     q.p[1].y = y0;
     q.p[1].z = -1.0f;
@@ -182,7 +182,7 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[1].v = 1.0f;
     q.p[1].su = 0;
     q.p[1].sv = 0;
-    memset(q.p[1]._unk_0x2c, 0, sizeof(q.p[1]._unk_0x2c));
+    memset(q.p[1].uv23, 0, sizeof(q.p[1].uv23));
     q.p[2].x = x1;
     q.p[2].y = y1;
     q.p[2].z = -1.0f;
@@ -194,7 +194,7 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[2].v = 0;
     q.p[2].su = 0;
     q.p[2].sv = 0;
-    memset(q.p[2]._unk_0x2c, 0, sizeof(q.p[2]._unk_0x2c));
+    memset(q.p[2].uv23, 0, sizeof(q.p[2].uv23));
     q.p[3].x = x0;
     q.p[3].y = y1;
     q.p[3].z = -1.0f;
@@ -206,7 +206,7 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[3].v = 0;
     q.p[3].su = 0;
     q.p[3].sv = 0;
-    memset(q.p[3]._unk_0x2c, 0, sizeof(q.p[3]._unk_0x2c));
+    memset(q.p[3].uv23, 0, sizeof(q.p[3].uv23));
     out = q;
 }
 

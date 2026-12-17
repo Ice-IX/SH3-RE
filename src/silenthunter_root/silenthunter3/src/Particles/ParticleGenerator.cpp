@@ -416,7 +416,7 @@ void ParticleGenerator::Action(float dt)
     if (!obj->visible)
         return;
     if (!(m_bHidden = STAB_SEL(m_pOwner && m_pOwner->Message(0xc, 0, 0) != 0, m_pOwner->Message(0xc, 0, 0) != 0)) || m_bDead) {   // COL-68: no owner = not hidden
-        if (!(obj->_unk_0xb1 & 4))
+        if (!(obj->renderFlags & 4))
             obj->UpdateMatrix(0);
         m_bDead = false;
         if (dt == 0)
@@ -450,12 +450,12 @@ void ParticleGenerator::Action(float dt)
                 obj->geometry->materials[0]->refcount++;
             }
             obj->sortBias = m_DepthBias;
-            obj->_unk_0xb1 |= 8;
+            obj->renderFlags |= 8;
             *(BBox *)m_BBox = *(BBox *)obj->geometry->bboxMin;
         }
-        if (!(obj->_unk_0xae & 0x80)) {
+        if (!(obj->objFlags & 0x80)) {
             *(BBox *)obj->geometry->bboxMin = *(BBox *)m_BBox;
-            obj->_unk_0xae &= 0x7f;
+            obj->objFlags &= 0x7f;
         }
         CreateParticles(m_pBitmapParticles, m_nBitmapParticles, dt, (ParticleUpdate)UpdateBitmapParticle, sizeof(BitmapParticleData), sizeof(BitmapParticle));
         CreateParticles(m_pObjectParticles, m_nObjectParticles, dt, (ParticleUpdate)UpdateObjectParticle, sizeof(ObjectParticleData), sizeof(ObjectParticle));
@@ -487,7 +487,7 @@ void ParticleGenerator::Action(float dt)
         if (STAB_SEL(m_NoDeleteChildren && obj->parent, m_NoDeleteChildren))   // COL-68
             for (sObject *c = obj->child; c; c = c->sibling)
                 c->ChangeParent(obj->parent, true);
-        STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-68: a parentless generator: the deferred delete flags
+        STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->objFlags |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-68: a parentless generator: the deferred delete flags
     }
 }
 
@@ -838,7 +838,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
             return;
         Transform3D t = ((sObject *)g->target)->world;
         o = (sObject *)d->m_Object->Clone();
-        o->_unk_0xb1 |= 4;
+        o->renderFlags |= 4;
         o->RecCloneSubHierarchy(d->m_Object);
         o->Link((sAutoList **)&p->obj);
         p->obj->ChangeParent((sObject *)((sObject *)g->target)->currentSector, false);
@@ -1025,7 +1025,7 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     int i, j;
     if (!render || !m_bDead)
         return false;
-    ((sObject *)target)->_unk_0xae |= 0x80;
+    ((sObject *)target)->objFlags |= 0x80;
     if (!CAMERA_NUMLIGHTS(cam)) {
         amb[0] = 1.0f;
         amb[1] = 1.0f;
