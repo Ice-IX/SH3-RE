@@ -57,7 +57,7 @@ inline void SimAdd(float *d, const float *s) { d[0] += s[0]; d[1] += s[1]; d[2] 
 // The target's matrices after its local transform changed.
 inline void SimRefresh(sObject *obj)
 {
-    if (obj->_unk_0xb1 & 4)
+    if (obj->renderFlags & 4)
         obj->Action(0);
     else {
         obj->UpdateMatrix(0);

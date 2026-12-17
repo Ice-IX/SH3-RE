@@ -83,7 +83,7 @@ void CPageCaptainLog::SaveScrollOrigin()
     m_editText[0] = 0;
     m_edit->SetText(m_editText);
     STAB_DO(m_edit->SetMaxLength(0x3f6)) STAB_ORIG(m_edit->m_maxLen = 0x3f6)   // UI-09: the buffer grows with the length (the menu ini may have allocated TextMaxLen + 1 bytes)
-    m_edit->m_110 = false;
+    m_edit->m_unused_110 = false;
     m_page = 0;
     m_backButton = FindByID(0x3500001c, 0, false);
     m_backHighlight = FindByID(0x3500001d, 0, false);

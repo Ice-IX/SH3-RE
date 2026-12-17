@@ -98,7 +98,7 @@ void CPageNetMissionSettings::SaveScrollOrigin()
         new CListBinder((MenuHorizListBox*)item, s_traffic, 5, (char*)&m_gen.m_nTraffic);
     item = FindByID(0x5900000e, 0, 0);
     if (item)
-        new CListBinder((MenuHorizListBox*)item, s_24, 3, (char*)&m_gen.m_n24);
+        new CListBinder((MenuHorizListBox*)item, s_24, 3, (char*)&m_gen.m_nEscortExperience);
     item = FindByID(0x5900000f, 0, 0);
     if (item)
         new CListBinder((MenuHorizListBox*)item, s_offOn, 2, (char*)&m_gen.m_bInAirCover);
@@ -114,7 +114,7 @@ void CPageNetMissionSettings::SaveScrollOrigin()
 void CPageNetMissionSettings::FormatBriefing(CMissionGenerator* gen, char* out)
 {
     int onOff = s_offOn[gen->m_bInAirCover];
-    int i24 = s_24[gen->m_n24];
+    int i24 = s_24[gen->m_nEscortExperience];
     char* s24 = MenuStr(i24);
     int itr = s_traffic[gen->m_nTraffic];
     char* traffic = MenuStr(itr);

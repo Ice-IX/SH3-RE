@@ -92,7 +92,7 @@ void CMisUnitsConfig::Reset()
     m_nPatrolTime = 0;
     m_nPatrolDate = 0;
     m_nPatrolAnswer = 0;
-    m_n58 = 0;
+    m_unused_58 = 0;
     m_fEnemyOdds = 0;
     m_fFriendlyOdds = 0;
     memset(&g_StartDate, 0, sizeof(g_StartDate));
@@ -473,7 +473,7 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     m_nPatrolTime = 0;
     m_nPatrolDate = 0;
     m_nPatrolAnswer = 0;
-    m_n58 = 0;
+    m_unused_58 = 0;
     m_fEnemyOdds = 0;
     m_fFriendlyOdds = 0;
     memset(&g_StartDate, 0, sizeof(g_StartDate));

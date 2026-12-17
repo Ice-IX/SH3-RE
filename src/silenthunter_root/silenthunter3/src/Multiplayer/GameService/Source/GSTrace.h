@@ -10,7 +10,7 @@ class STraceLog
 public:
     bool    m_bEcho;            // +0x04
     bool    m_bFile;            // +0x05
-    bool    m_b6;               // +0x06
+    bool    m_unused_6;               // +0x06
     _iobuf *m_pFile;            // +0x08
     int     m_n[4];             // +0x0C
     char    m_Buf[0x400];       // +0x1C

@@ -443,7 +443,7 @@ CRadarStation::CRadarStation(sObject* unit)
     m_pScreen = 0;
     m_pFont = 0;
     m_fDirection = 0.0f;
-    m_b2c = false;
+    m_unused_2c = false;
     m_bAutoSweep = true;
     m_nRadar = -1;
 }
@@ -797,7 +797,7 @@ void CRadarStation::Operate(float dt)
             m_pScreen->SetMode(false);
         if (w)
             CP_CREWAI_UNMAN(w);
-        m_b2c = false;
+        m_unused_2c = false;
         return;
     }
     // (the turn-off path is an early return; written after the firing code it is placed last)

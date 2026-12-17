@@ -241,7 +241,7 @@ class SIMDATA_API CAirGroup : public CTypeID
 {
 public:
     // (SIMDATA-B, from the ctor 0x10005bc0, Save 0x10005610 and CSea::GetAirGroup)
-    long m_n08;                  // +0x08 (not set by the ctor)
+    long m_unused_08;            // +0x08 (not set by the ctor; no access in SimData or sh3.exe's sources)
     long m_nStartDate;           // +0x0C StartDate
     long m_nEndDate;             // +0x10 EndDate
     CAirSquadron *m_squadrons[10]; // +0x14 Squadron<n>Class / Squadron<n>No (Equipment.cpp)
@@ -946,7 +946,7 @@ public:
     float m_fDensity;            // +0x64 Density
     float m_fHeightMin;          // +0x68 HeightIntervalMin
     float m_fHeightMax;          // +0x6C HeightIntervalMax
-    long m_n70;                  // +0x70 (zeroed, not saved)
+    long m_unused_70;            // +0x70 (zeroed by the constructors, not saved, never read)
     bool m_bIn3D;                // +0x74 In3D (saved only when set)
 public:
     virtual ~COrdnanceUnit();   // slot 0 (secondary vtable)
@@ -1192,8 +1192,8 @@ class SIMDATA_API CTrigTime : public CTrigger
 {
 public:
     long m_nTime;                // +0x20 Time
-    long m_n24;                  // +0x24 (copied, not saved)
-    long m_n28;                  // +0x28 (copied, not saved)
+    long m_unused_24;            // +0x24 (zeroed, copied, not saved, never read)
+    long m_unused_28;            // +0x28 (zeroed, copied, not saved, never read)
 public:
     virtual ~CTrigTime();   // slot 0 (secondary vtable)
     virtual long GetTypeID();   // slot 0 (secondary vtable)
@@ -1204,7 +1204,7 @@ public:
     CTrigTime();
 #ifdef SIMDATA_EXPORTS
     // exported inline ctor (emitted in the PCH object StdAfx)
-    CTrigTime(char *name, long t) : CTrigger(name, (ETrigger)1) { m_nTime = t; m_n28 = 0; m_n24 = 0; }
+    CTrigTime(char *name, long t) : CTrigger(name, (ETrigger)1) { m_nTime = t; m_unused_28 = 0; m_unused_24 = 0; }
 #else
     CTrigTime(char *,long);
 #endif
@@ -1340,8 +1340,7 @@ public:
 #else
     union {
         struct {
-            unsigned char m_nFlags; // +0x44 (sh3.exe view)
-            bool m_b45;          // +0x45 (sh3.exe view)
+            unsigned char m_nFlags; // +0x44 (sh3.exe view; +0x45 is m_bCritical below)
         };
         struct {
             bool m_bRepeated;    // +0x44 RepeatedUntilReceived

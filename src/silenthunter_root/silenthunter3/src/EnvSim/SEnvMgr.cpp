@@ -841,7 +841,7 @@ static inline void InitStarPoint(sPoint &p)
     p.v = 0;
     p.su = 0;
     p.sv = 0;
-    memset(p._unk_0x2c, 0, sizeof(p._unk_0x2c));
+    memset(p.uv23, 0, sizeof(p.uv23));
 }
 
 // Draws the stars above the horizon as small twinkling crosses
@@ -2007,7 +2007,7 @@ bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             pts[0].v = 0;
             pts[0].su = 0;
             pts[0].sv = 0;
-            memset(pts[0]._unk_0x2c, 0, sizeof(pts[0]._unk_0x2c));
+            memset(pts[0].uv23, 0, sizeof(pts[0].uv23));
             pts[1].x = 750.0f + dir[2] * 4.0f;
             pts[1].y = 60.0f - dir[0] * 4.0f;
             pts[1].z = -1.0f;
@@ -2019,7 +2019,7 @@ bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             pts[1].v = 0;
             pts[1].su = 0;
             pts[1].sv = 0;
-            memset(pts[1]._unk_0x2c, 0, sizeof(pts[1]._unk_0x2c));
+            memset(pts[1].uv23, 0, sizeof(pts[1].uv23));
             pts[2].x = 750.0f;
             pts[2].y = 60.0f;
             pts[2].z = -1.0f;
@@ -2031,7 +2031,7 @@ bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             pts[2].v = 0;
             pts[2].su = 0;
             pts[2].sv = 0;
-            memset(pts[2]._unk_0x2c, 0, sizeof(pts[2]._unk_0x2c));
+            memset(pts[2].uv23, 0, sizeof(pts[2].uv23));
             pts[3].x = 750.0f - dir[2] * 4.0f;
             pts[3].y = dir[0] * 4.0f + 60.0f;
             pts[3].z = -1.0f;
@@ -2043,7 +2043,7 @@ bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             pts[3].v = 0;
             pts[3].su = 0;
             pts[3].sv = 0;
-            memset(pts[3]._unk_0x2c, 0, sizeof(pts[3]._unk_0x2c));
+            memset(pts[3].uv23, 0, sizeof(pts[3].uv23));
             list[0] = &pts[0];
             list[1] = &pts[1];
             list[2] = &pts[2];

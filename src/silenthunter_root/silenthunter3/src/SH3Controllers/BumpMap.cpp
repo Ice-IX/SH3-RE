@@ -98,7 +98,7 @@ void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         sVertexProgram::Disable();
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
-        geo->_unk_0xa5 |= 4;
+        geo->geoFlags |= 4;
         *(int *)&((sObject *)target)->geometry->vertexColors = m_Params.m_nSavedColors;
         sCamera::AutoNormalizeNormals(false);
     }
@@ -195,7 +195,7 @@ void BumpMap::Action(float dt)
             ((unsigned char *)obj->geometry->vertexColors)[v * 4 + 1] = BumpByte(t[1] * 126.0f + 128.0f);
             ((unsigned char *)obj->geometry->vertexColors)[v * 4 + 2] = BumpByte(t[2] * 126.0f + 128.0f);
         }
-        g->_unk_0xa5 |= 4;
+        g->geoFlags |= 4;
         if (!g->drawList) {
             sGeometry *root = g;
             while (root->source)
@@ -299,7 +299,7 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         g_BumpMapVertexProgram.Enable();
         return true;
     }
-    obj->geometry->_unk_0xa5 &= ~4;
+    obj->geometry->geoFlags &= ~4;
     m_Params.m_nSavedColors = (int)obj->geometry->vertexColors;
     obj->geometry->vertexColors = 0;
     sCamera::AutoNormalizeNormals(true);

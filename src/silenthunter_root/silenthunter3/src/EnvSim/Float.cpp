@@ -45,7 +45,7 @@ void Float::Action(float dt)
         return;
     sObject *obj = (sObject *)target;
     if (!m_bInit) {
-        obj->_unk_0xb1 |= 4;
+        obj->renderFlags |= 4;
         m_bInit = true;
     }
     if (obj->parent->world.flag || obj->local.flag) {

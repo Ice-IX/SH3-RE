@@ -18,7 +18,7 @@ bool g_bGSConsole = 0;         // 0x1006c045 (.bss after SimpleCrypt.cpp's; its 
 STraceLog::STraceLog()
 {
     m_bEcho = false;
-    m_b6 = false;
+    m_unused_6 = false;
     m_bFile = false;
     m_pFile = 0;
     m_n[0] = 0;

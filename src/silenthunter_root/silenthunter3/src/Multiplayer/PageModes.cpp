@@ -31,9 +31,9 @@
 struct SLoadInfo
 {
     int m_nPlayers;
-    int m_n4;
-    int m_n8;
-    int m_nC;
+    int m_unused_4;
+    int m_unused_8;
+    int m_unused_c;
 };
 
 struct SLoadPaths
@@ -96,10 +96,10 @@ bool CPageModeA::Load(int arg)
             if (conv->ConvertFile(name, src))
                 return false;
         }
-    info->m_nC = 0;
+    info->m_unused_c = 0;
     info->m_nPlayers = n;
-    info->m_n8 = 0;
-    info->m_n4 = 0;
+    info->m_unused_8 = 0;
+    info->m_unused_4 = 0;
     sprintf(name, "%s/%s.rep", p->m_pPath, p->m_pFile);
     if (!w->Open(name))
         return false;
@@ -335,10 +335,10 @@ bool CPageModeC::Save(int arg)
         return false;
     SLoadInfo *info = (SLoadInfo *)arg;
     if (info) {
-        info->m_nC = 0;
+        info->m_unused_c = 0;
         info->m_nPlayers = 1;
-        info->m_n8 = 0;
-        info->m_n4 = 0;
+        info->m_unused_8 = 0;
+        info->m_unused_4 = 0;
     }
     IMaster *m = QueryMaster();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();

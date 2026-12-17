@@ -29,7 +29,7 @@ sRuntimeClass *CityLights::GetRuntimeClass() { return &g_CityLightsClass; }
 void CityLights::Action(float dt)
 {
     sMaterial *mat = (sMaterial *)target;
-    if (!mat->_unk_0xa6)
+    if (!mat->used)
         return;
     if (!m_Light.Get())
     {

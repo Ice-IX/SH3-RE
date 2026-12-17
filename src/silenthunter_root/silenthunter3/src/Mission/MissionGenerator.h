@@ -36,15 +36,18 @@ public:
     long m_nTimeOfDay;          // +08 0 morning, 1 day, 2 evening, 3 night
     long m_nWeather;            // +0c 0 = random
     long m_nSeaState;           // +10 0/1/2: rolled value 0-5 / 6-10 / 10-14 (CMission +0x2778; unit not established)
-    long m_n14;                 // +14
+    long m_unused_14;           // +14 0 by the constructor, never read
     long m_nMissionType;        // +18 target kind: 0 = group led by a type 100-104 unit, 1 = surface (0-13) group, 2 = random
     long m_nEscort;             // +1c escort count 0/1/2/3 = 4-8 / 9-15 / 15-25 / 4-25 (a quarter, min 1, for type 1)
     long m_nTraffic;            // +20 type-0..4 ship count 0/1/2/3/4 = 0 / 1-2 / 3-5 / 6-17 / 0-15
-    long m_n24;                 // +24
+    long m_nEscortExperience;   // +24 the settings page's list 0x5900000e, strings 0xc94..0xc96 (menu text "low",
+                                //     "average", "high" under 0xc93 "Escort Experience"); AddEscorts: per merchant 2 (0),
+                                //     1 (1) or no Random32 draws whose results are dropped, then the crew rating is
+                                //     set to 4 (1 by the constructor)
     bool m_bInAirCover;         // +28 true: the target must be inside enemy air cover, false: outside it
     long m_nDistance;           // +2c start distance 0/1/2 (GetSpawnDistance)
     long m_nEnabled;            // +30 number of player boats (1 = single player); 0 disables Generate
-    long m_n34;                 // +34 presumably the players' side: the target side is 2 for 1, else OppositeSide(m_n34)
+    long m_nPlayerSide;                 // +34 presumably the players' side: the target side is 2 for 1, else OppositeSide(m_nPlayerSide)
     char m_szCountry[0x40];     // +38 the players' country and boat class (roster names)
     char m_szSubClass[0x40];    // +78
     CTerrainTiles* m_pTerrain;      // +b8 terrain heights for the shallow-water test

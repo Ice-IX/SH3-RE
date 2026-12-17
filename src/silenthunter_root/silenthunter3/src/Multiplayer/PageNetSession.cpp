@@ -500,15 +500,15 @@ void CPageNetSession::CopyPlayers()
     for (unsigned int i = 0; i < m_nPlayersA; i++) {
         SPagePlayer *p = new SPagePlayer;
         SPagePlayer *src = m_PlayersA[i];
-        p->m_b22 = src->m_b22;
-        p->m_b20 = src->m_b20;
-        p->m_b21 = src->m_b21;
+        p->m_unused_22 = src->m_unused_22;
+        p->m_unused_20 = src->m_unused_20;
+        p->m_unused_21 = src->m_unused_21;
         strcpy(p->m_szName, src->m_szName);
-        strcpy(p->m_sz10, src->m_sz10);
+        strcpy(p->m_unused_10, src->m_unused_10);
         p->m_nId = pl->GetSlotById((unsigned short)src->m_nId);
         p->m_nPing = src->m_nPing;
         p->m_bLeft = false;
-        p->m_b24 = false;
+        p->m_unused_24 = false;
         p->m_nOwner = src->m_nId;
         m_PlayersB[i] = p;
     }
@@ -567,7 +567,7 @@ void CPageNetSession::PollConnecting(int dt)
             }
         if (!r)
             r = list[count++] = new CPageRecord;
-        r->m_b190 = ls->m_bStarted != 0;
+        r->m_bStarted = ls->m_bStarted != 0;
         strcpy(r->m_szDesc, ls->m_Address);
         strcpy(r->m_szAddress, ls->m_Version);
         STAB_SEL(StabCopy(r->m_szName, ls->m_Name, sizeof r->m_szName), strcpy(r->m_szName, ls->m_Name));    // MP-02 (hardening)
@@ -576,9 +576,9 @@ void CPageNetSession::PollConnecting(int dt)
         r->m_nFlags = ls->m_nFlags;
         r->m_nPing = ls->m_nPing;
         r->m_nPort = ls->m_nPort;
-        r->m_n18C = 0;
+        r->m_nDescNumber = 0;
         r->m_bBadDesc = !r->Parse();
-        r->m_b191 = ls->m_bLocked != 0;
+        r->m_bLocked = ls->m_bLocked != 0;
     }
     ClearSessions();
     for (int k = 0; k < count; k++)

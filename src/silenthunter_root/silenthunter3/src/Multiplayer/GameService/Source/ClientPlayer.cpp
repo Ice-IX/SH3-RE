@@ -21,7 +21,7 @@ void ClientPlayer::Copy(ClientPlayer *from)
     m_bAddrA = from->m_bAddrA;
     m_bAddrB = from->m_bAddrB;
     m_nUdp = from->m_nUdp;
-    m_n80 = from->m_n80;
+    m_unused_80 = from->m_unused_80;
     m_nPing = from->m_nPing;
     m_nPings = from->m_nPings;
     m_nPingsSent = from->m_nPingsSent;
@@ -56,14 +56,14 @@ void ClientPlayer::Reset()
 {
     m_nId = 0;
     SetName("");
-    m_n8 = 0;
+    m_nMark = 0;
     m_bReady = false;
     m_AddrA.Reset();
     m_AddrB.Reset();
     m_bAddrA = false;
     m_bAddrB = false;
     m_nUdp = 0;
-    m_n80 = 0;
+    m_unused_80 = 0;
     m_nPings = 0;
     m_nPingsSent = 0;
     m_bTest = false;

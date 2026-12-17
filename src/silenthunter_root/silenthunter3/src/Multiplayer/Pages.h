@@ -16,12 +16,12 @@
 struct SPagePlayer
 {
     char m_szName[0x10];        // +0x00
-    char m_sz10[0x10];          // +0x10
-    bool m_b20;                 // +0x20
-    bool m_b21;                 // +0x21
-    bool m_b22;                 // +0x22
+    char m_unused_10[0x10];     // +0x10 these and +0x24: set by the constructor and copied by CopyPlayers;
+    bool m_unused_20;           // +0x20 nothing in Multiplayer or sh3.exe's source reads them
+    bool m_unused_21;           // +0x21
+    bool m_unused_22;           // +0x22
     bool m_bLeft;               // +0x23
-    bool m_b24;                 // +0x24
+    bool m_unused_24;                 // +0x24
     char _pad25[3];
     int  m_nPing;               // +0x28
     int  m_nId;                 // +0x2C
@@ -58,14 +58,14 @@ public:
     char m_szDesc[0x80];        // +0x021 ("%u %d %d $%s$%s$")
     char m_szAddress[0x81];     // +0x0A1 the host address (CSession::m_Version, Connect's address)
     char m_szPassword[0x11];    // +0x122
-    char m_sz133[0x40];         // +0x133
+    char m_szDescText[0x40];    // +0x133 the description's last field ("..$host$text$", Format / Parse)
     char m_szHostName[0x10];    // +0x173 the host player's name (Connect's player name, SRemoteSession::m_szHost)
     bool m_bBadDesc;            // +0x183 the description did not parse
     int  m_nFlags;              // +0x184
     int  m_nMaxPlayers;         // +0x188
-    unsigned int m_n18C;        // +0x18C
-    bool m_b190;                // +0x190
-    bool m_b191;                // +0x191
+    unsigned int m_nDescNumber; // +0x18C the description's first number (%u; Format / Parse)
+    bool m_bStarted;            // +0x190 the lobby session's m_bStarted (PollConnecting)
+    bool m_bLocked;             // +0x191 the lobby session's m_bLocked (PollConnecting)
     int  m_nGameMode;           // +0x194 SGameData::m_nMode
     int  m_nGameType;           // +0x198 SGameData::m_nType
     int  m_nPort;               // +0x19C the game port (0: GetPort's default)

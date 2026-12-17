@@ -30,7 +30,7 @@ inline MsgNet::IBaseObject *FindNetObject(MsgNet::SIDNet id)
 inline float TargetRange(void *target)
 {
     amun_Torpedo *t = (amun_Torpedo *)target;
-    if (t && t->m_pTargetInfo && ((STorpA0 *)t->m_pTargetInfo)->m_4 && ((STorpA0 *)t->m_pTargetInfo)->m_8)
+    if (t && t->m_pTargetInfo && ((STorpA0 *)t->m_pTargetInfo)->m_targetIdLo && ((STorpA0 *)t->m_pTargetInfo)->m_targetIdHi)
         return t->m_fRunTimeLeft;
     return 0.0f;
 }

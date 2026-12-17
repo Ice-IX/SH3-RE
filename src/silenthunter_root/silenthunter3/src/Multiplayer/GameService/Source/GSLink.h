@@ -56,7 +56,7 @@ class CGSLinkService : public CGSService
 public:
     bool             m_bConnected;      // +0x24
     bool             m_bAuthenticated;  // +0x25 the auth reply succeeded (IsReady)
-    bool             m_b26;             // +0x26
+    bool             m_unused_26;             // +0x26
     char             m_RecvBuf[0x1000]; // +0x27
     SByteFifo        m_Fifo;            // +0x1028
     CGSSocket      m_Link;            // +0x1038

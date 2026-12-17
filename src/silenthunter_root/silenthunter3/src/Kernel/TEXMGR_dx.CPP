@@ -49,7 +49,7 @@ sTexture::sTexture(char *n, char *d, MatFlag flags, TexFormat tf, int w, int h, 
     dataFormat = df;
     width = w;
     height = h;
-    _unk_0x51 = false;
+    used = false;
     data = 0;
     renderTarget = true;
     if (dep) {
@@ -533,7 +533,7 @@ __declspec(noinline) void sTextureManager::MakeActive(sTexture *t, int stage)
 void sTextureManager::InitEval()
 {
     for (sTexture *t = sTexture::globallist; t; t = (sTexture *)t->next)
-        t->_unk_0x51 = false;
+        t->used = false;
 }
 
 // FUNCTION: KERNEL 0x1001ab70
@@ -541,7 +541,7 @@ int sTextureManager::Eval()
 {
     int n = 0;
     for (sTexture *t = sTexture::globallist; t; t = (sTexture *)t->next)
-        if (t->_unk_0x51)
+        if (t->used)
             n += t->dataSize;
     return (n + 0x200) >> 10;
 }

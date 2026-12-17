@@ -618,7 +618,7 @@ void CSiblingSwitch::Action(float dt)
 void CGameSim::LoadScene()
 { CP_SCENE_LOAD()
     unsigned int seed = Random32();
-    m_loader->m_2255 = false;
+    m_loader->m_bNoLights = false;
     g_bLoadErrors = false;
     m_hours = 0.0f;
     m_seconds = 0.0f;
@@ -725,7 +725,7 @@ void CGameSim::LoadScene()
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
     m_crewAI->Start();
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     m_units->RegisterUsedNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
@@ -780,7 +780,7 @@ inline CSceneNode::CSceneNode(sObject *parent) : sObject(parent, 0, 0) { }   // 
 void CGameSim::LoadMuseumScene()
 {
     unsigned int seed = Random32();
-    m_loader->m_2255 = false;
+    m_loader->m_bNoLights = false;
     g_bLoadErrors = false;
     m_hours = 0.0f;
     m_seconds = 0.0f;
@@ -852,7 +852,7 @@ void CGameSim::LoadMuseumScene()
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
     m_crewAI->Start();
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     m_units->RegisterNationNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
@@ -1090,7 +1090,7 @@ void CGameSim::DrawMuseum()
 void CGameSim::LoadObjectLibrary()
 {
     m_loader->m_loadingLibrary = true;
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     CSceneLoader *ld = m_loader;
     g_bLoadErrors = false;
     ld->SetWorld(this);
@@ -1204,7 +1204,7 @@ int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
         sObject *obj = (sObject *)p1;
         obj->Message(0x4a342cbd, (unsigned int)m_loader->World()->local.t, (unsigned int)m_worldOffset);
         obj->SweepSubObjects(this, 4);
-        if (!(obj->_unk_0xb1 & 4))
+        if (!(obj->renderFlags & 4))
         {
             if (obj->parent == m_loader->World() && !obj->local.flag)
             {
@@ -1612,7 +1612,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
     }
     case 4:     // object
     {
-        if (sub == 2 && m_2255)
+        if (sub == 2 && m_bNoLights)
         {
             int light = *(int *)(Chunk() + 0x42);
             if (light == 0 || light == 1)
@@ -1632,7 +1632,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
             if (STAB_SEL(obj ? !memcmp(obj->ID, id, sizeof(obj->ID)) : !g_bObjectUnlit && g_bObjectFlag2, !obj || !memcmp(obj->ID, id, sizeof(obj->ID))))   // SIM-216: a load that gave no object is logged below unless the flags skip both uses of obj (1.4b's silent path)
             {
                 if (g_bObjectUnlit && obj->geometry)
-                    obj->geometry->_unk_0xa5 &= ~4;
+                    obj->geometry->geoFlags &= ~4;
                 if (!g_bObjectFlag2 && obj->geometry && !obj->geometry->drawList && obj->geometry->numFaces > 6)
                     g_triangleObject = obj;
                 goto obj_done;

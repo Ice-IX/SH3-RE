@@ -1576,7 +1576,7 @@ CASES += [
 
 # =========================================================================== sh3.exe: CSceneLoader::Answer object / material (SIM-216)
 # this obj(0) (CSceneLoader: data +0x2010 = the chunk obj(23) (id 0x11 0x22), objectList +0x2244 = the slot obj(22),
-# materialList +0x2248 = the slot obj(21), m_2255 +0x2255).  cEngAnswer::Answer (a Kernel import) runs as code that
+# materialList +0x2248 = the slot obj(21), m_bNoLights +0x2255).  cEngAnswer::Answer (a Kernel import) runs as code that
 # puts the object at obj(20) (the "loaded" one, or NULL) into *objectList.  Objects: ID +0x0C, geometry +0x28 0.
 # The function statics (unlit / flag 2) start at 0.  Normal inputs keep to the paths without a conflict log (ours
 # asks FindBypID twice there: once for the test).

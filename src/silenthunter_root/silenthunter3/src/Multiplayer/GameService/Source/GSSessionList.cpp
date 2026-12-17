@@ -9,7 +9,7 @@
 void CGSSessionList::Reset()
 {
     m_nCount = 0;
-    m_n8 = 1;
+    m_nNextId = 1;
     for (int i = 0; i < GS_SESSIONS; i++)
         m_Sessions[i].Clear();
 }

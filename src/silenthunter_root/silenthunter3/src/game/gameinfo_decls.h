@@ -11,15 +11,15 @@
 #include "../Mission/MisSelection.h"
 bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, float angle);    // 0x490a70 (RadioReports.cpp)
 
-// Score items of the naval academy exam (CGameSim::m_7e4).
+// Score items of the naval academy exam (CGameSim::m_mission).
 // The simulation data (CSimData; platforms library at +0x40).
 // CPlatform's tonnage (+0x24) and renown value (+0x28; the field is named m_tonnage, but
-// every renown sum multiplies it, while the tonnage sums take m_24).
+// every renown sum multiplies it, while the tonnage sums take m_fDisplacement, +0x24).
 // (the sunk units' platforms: SimData's CPlatform, m_fDisplacement +0x24 and m_fRenown +0x28)
 
 #include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
-// CMisUnitsConfig's virtuals (CGameSim::m_7ec, Mission/MisUnitsConfig.h), up to slot 6.
+// CMisUnitsConfig's virtuals (CGameSim::m_units, Mission/MisUnitsConfig.h), up to slot 6.
 // The player boat (CGameSim::m_player, an sObject): its controller unit_Submarine (sub-object 0x2e7a6593: the guns
 // SSimArmament::m_pWeapons, wpn_Cannon; the torpedo rooms m_pWeapons->m_Banks), its hull ColisionableObject
 // (user data COLOBJECT_CLASSID), the damage zones of its selection points (Mission's SelNode list g_FullSelNodes,

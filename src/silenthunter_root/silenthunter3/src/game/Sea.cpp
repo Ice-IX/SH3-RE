@@ -50,7 +50,7 @@ void CSeaWaves::SetDefaults()
     m_heightScale = 4.0f;
     m_scaleZ = 4.0f;
     m_scaleY = 0.08f;
-    m_1c = 1.0f;
+    m_vsC1W = 1.0f;
     m_bumpU = 27.0f;
     m_bumpV = 33.0f;
     m_normalScale = 1.0f;

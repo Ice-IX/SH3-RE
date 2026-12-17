@@ -19,12 +19,12 @@ enum ELogEntryType {
 };
 class CLogEntry : public sAutoList {
 public:
-    CLogEntry(sAutoList** list) : sAutoList(list) { m_nC = 0; m_n10 = -1; }
+    CLogEntry(sAutoList** list) : sAutoList(list) { m_nC = 0; m_unused_10 = -1; }
     virtual ~CLogEntry() {}
     virtual unsigned int GetClassID() { return 0xffffffff; }
     virtual bool IsKindOf(unsigned int id) { return id == 0xffffffff || sVirtual::IsKindOf(id); }   // folded 0x456ee0 (vftable 0x529ef8 slot 2), as CReplayEntry (PageReplay.h)
     int m_nC;                   // +0c
-    int m_n10;                  // +10
+    int m_unused_10;            // +10 set -1 by the constructor, never read
 };
 
 class CLogText : public CLogEntry {

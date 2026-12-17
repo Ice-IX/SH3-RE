@@ -219,7 +219,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         g_pGame->m_sim->m_gameInfo->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
                 STAB_ORIG(g_pGame->m_sim->m_units->m_log0.Save(path))
                 g_pGame->m_sim->m_gameInfo->ComputeCrewQualification();
-                g_pGame->m_sim->m_gameInfo->m_1d9cec = true;
+                g_pGame->m_sim->m_gameInfo->m_bAdvancePortDate = true;
                 g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol(g_pGame->m_sim);
                 g_pGame->m_sim->m_gameInfo->EvolveCrewExperience();
                 StartNewPatrol();

@@ -10,7 +10,7 @@
 
 #include "GameService/Source/GSLobby.h"   // IGSLobby, IGSLobbyCallback (the notifications the library's lobby
                                         // sends while it is processed: join result, sessions new / gone / updated,
-                                        // a session's m_n4C, the loss of the lobby connection)
+                                        // a session's m_nPing, the loss of the lobby connection)
 
 // The lobby interface the master creates (IMaster::CreateLobby): open a lobby (Init: an
 // address = the ubi.com lobby server, none = the LAN), poll it every frame, read the session list

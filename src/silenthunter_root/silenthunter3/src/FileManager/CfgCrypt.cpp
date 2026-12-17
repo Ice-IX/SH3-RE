@@ -113,9 +113,9 @@ CCfgCrypt::~CCfgCrypt()
 // FUNCTION: FILEMANAGER 0x10002800
 void CCfgCrypt::ResetData()
 {
-    m_i1 = 0;
-    m_i2 = 0;
-    m_i3 = 0;
+    m_nPosV1 = 0;
+    m_nPosV2 = 0;
+    m_nPosV3 = 0;
     m_cLast = 0;
 }
 

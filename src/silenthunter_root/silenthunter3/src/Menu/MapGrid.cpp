@@ -1084,11 +1084,11 @@ inline CMapGrid::CMapGrid()
     m_colors[2] = 0x3c8a6450;
     m_colors[3] = 0x32805a8c;
     m_subGrid = true;
-    m_25 = true;
+    m_unused_25 = true;
     m_prefix[0] = 0;
     m_prefix[1] = 0;
     m_color = 0;
-    m_2c = 0;
+    m_unused_2c = 0;
 }
 // FUNCTION: SH3 0x0049ca60
 //   = CMapGrid scalar deleting destructor

@@ -11,7 +11,7 @@
 // vertices, periodic) is the geometry of this object; Render draws it as a grid of tiles around
 // the camera (tile size 3 * m_sea.m_heightScale by 3 * m_sea.m_scaleZ scene units, heights scaled by
 // m_sea.m_scaleY), picking one of 5 index-buffer LODs per tile from its distance.  The vertex program
-// does the projection, fog, a drop d^2 / (2 * m_5c) with distance (presumably the earth's curvature), the reflection
+// does the projection, fog, a drop d^2 / (2 * m_earthRadius) with distance (presumably the earth's curvature), the reflection
 // texture coordinates; the pixel shader mixes two water colours by the view angle, the bump-
 // mapped reflection texture (RenderReflection: the scene mirrored in y) and, with foam, the
 // foam textures.  ComputeHorizon decides whether the camera is under water and RenderHorizon
@@ -126,7 +126,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
     geometry->materials[0] = new(__FILE__, __LINE__) sMaterial((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 2, 0, 0);
     geometry->materials[0]->refcount++;
     geometry->vertexColors = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
-    geometry->_unk_0x68 = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
+    geometry->specularColors = new(__FILE__, __LINE__) char[geometry->numVertices * 4];
     // 65x65 grid in [-1.5, 1.5], normals up, (z << 8 | x) texture coordinates as colours
     int i = 0, x, z; for (z = 0; z <= SEA_N; z++) {
         float fz = z * 0.046875f - 1.5f; x = 0;
@@ -135,7 +135,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
             float *v = geometry->vertices[i];
             v[1] = 0.0f; v[2] = fz; v[0] = x * 0.046875f - 1.5f;
             float *n = geometry->normals[i]; n[0] = 0.0f; n[1] = 1.0f; n[2] = 0.0f;
-            ((unsigned int *)geometry->_unk_0x68)[i] = (int)((float)(x * 0.015625f) * 255.0f) | cz;
+            ((unsigned int *)geometry->specularColors)[i] = (int)((float)(x * 0.015625f) * 255.0f) | cz;
         }
     }   // faces: one triangle list per LOD level, two triangles (g_waterQuad) per grid quad
     for (int l = 0; l < 5; l++) {
@@ -148,7 +148,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
                     geometry->faceIndices[m_lodStart[l] + f * 2 + t][2] = ((g_waterQuad[k + 2] + f) << l) + v;
                 }
     }   float *ctr = geometry->center; ctr[0] = 0.0f; ctr[1] = 0.0f; ctr[2] = 0.0f;
-    geometry->CreateDrawList(1, 1, 1, 0); if (!geometry->drawList) geometry->strips = geometry->CreateStrips(); geometry->_unk_0xa5 |= 4;
+    geometry->CreateDrawList(1, 1, 1, 0); if (!geometry->drawList) geometry->strips = geometry->CreateStrips(); geometry->geoFlags |= 4;
     geometry->materials[0]->textures[0] = Tex.AddTexture("WaterBumpMap", new(__FILE__, __LINE__) char[0x4000], (MatFlag)8,
                                                          (TexFormat)0x13, 0x40, 0x40, (DataFormat)0, (TexType)0, 1, true);
     geometry->materials[0]->textures[0]->refcount++;
@@ -371,7 +371,7 @@ void CWaterObject::RenderTile(sCamera *cam, int x, int z, float lod)
     c[4] = m_sea.m_heightScale;
     c[5] = m_sea.m_scaleY;
     c[6] = m_sea.m_scaleZ;
-    c[7] = m_sea.m_1c;
+    c[7] = m_sea.m_vsC1W;
     for (int l = 1; l <= 5; l++)
     {
         if (l * lod > 1.0f || l == 5)

@@ -1182,7 +1182,7 @@ UI-33	test	src/tests/Stability/t7cases_fixb.py CPeriscopeKeys::Draw	trigger: no 
 UI-33	differential	src/tests/Stability/t7cases_fixb.py CPeriscopeView::ResetAlpha	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CPeriscopeView::ResetAlpha)
 UI-33	test	src/tests/Stability/t7cases_fixb.py CPeriscopeView::ResetAlpha	trigger: no compass and no recognition item are skipped
 UI-33	differential	src/tests/Stability/t7cases_fixb.py CPeriscopeView::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (CPeriscopeView::Action)
-UI-33	test	src/tests/Stability/t7cases_fixb.py CPeriscopeView::Action	trigger: no recognition item or no m_1f4 item skips the state copy
+UI-33	test	src/tests/Stability/t7cases_fixb.py CPeriscopeView::Action	trigger: no recognition item or no m_recogOff item skips the state copy
 UI-35	differential	src/tests/Stability/t7cases_fixb_2.py MenuControl::Navigate	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuControl::Navigate)
 UI-35	test	src/tests/Stability/t7cases_fixb_2.py MenuControl::Navigate	trigger: the navigation walk is bounded and reads m_nav only from controls
 UI-35	differential	src/tests/Stability/t7cases_fixb_2.py MenuPage::Open	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (MenuPage::Open)

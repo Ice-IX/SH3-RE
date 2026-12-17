@@ -136,8 +136,8 @@ class CRemove3DInstMsg : public TNetMessage<TMisNetMsg<0x71>, 7> {
     MISNET_MSG(CRemove3DInstMsg, 0x71, 7)
     SIDNet m_inst;                               // +28
     CEarthCoords m_pos;                          // +30
-    union { int m_n50; float m_fHeading; };      // +50 the unit's CUnit::m_fHeading
-    union { int m_n54; float m_fSpeed; };        // +54 its m_fSpeed
+    union { int m_headingBits; float m_fHeading; };      // +50 the unit's CUnit::m_fHeading
+    union { int m_speedBits; float m_fSpeed; };        // +54 its m_fSpeed
     int m_nWaypoint;                             // +58 its m_nCurWaypoint
     void Init(SIDNet to, CUnit* unit);
 };
@@ -212,16 +212,16 @@ class CMissLogicSaveMsg : public TNetMessage<TMisNetMsg<0x7a>, 2> {
     CMissLogicSaveMsg() : Base(false) { m_Flags = 0; }
     // (CMisUnitsConfig's members of the same names; the ints are what Serialize writes)
     bool m_bObjectivesDone, m_bGridReached, m_bGridDone;   // +28
-    union { int m_n2c; float m_fTimeInGrid; };   // +2c
-    union { int m_n30; float m_fLogicTimer; };   // +30
+    union { int m_timeInGridBits; float m_fTimeInGrid; };   // +2c
+    union { int m_logicTimerBits; float m_fLogicTimer; };   // +30
     int m_nRadioReportSteps;                     // +34
     double m_dMinSpawnRadius;                    // +38
     union {
-        int m_n40[12];                           // +40
+        int m_reportInts[12];                    // +40 the twelve fields below as Serialize writes them
         struct {
             long m_nReportTime, m_nReportDate, m_nReports, m_nReportsAcked, m_nPatrolReports, m_nPatrolReportsAcked;
             long m_nPatrolTime, m_nPatrolDate;
-            int m_nPatrolAnswer, m_n58;
+            int m_nPatrolAnswer, m_unused_58;
             float m_fEnemyOdds, m_fFriendlyOdds;
         };
     };

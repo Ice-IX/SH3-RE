@@ -722,12 +722,12 @@ void sTransform3DController::Reset()
 }
 
 // --------------------------------------------------------------------------- sFloatArrayController
-// _unk_0x5c: frames (per frame: float scale, float offset, width shorts), mask (bit per float of
+// frameInfo: frames (per frame: float scale, float offset, width shorts), mask (bit per float of
 // the target, 8 floats per byte; 0: all), width (floats animated), frame count
-#define FA_FRAMES   (*(short **)&_unk_0x5c[0])
-#define FA_MASK     (*(unsigned char **)&_unk_0x5c[1])
-#define FA_WIDTH    (_unk_0x5c[2])
-#define FA_COUNT    (_unk_0x5c[3])
+#define FA_FRAMES   (*(short **)&frameInfo[0])
+#define FA_MASK     (*(unsigned char **)&frameInfo[1])
+#define FA_WIDTH    (frameInfo[2])
+#define FA_COUNT    (frameInfo[3])
 
 // FUNCTION: KERNEL 0x10005570
 sFloatArrayController::sFloatArrayController(sRuntimeInstance **list) : sKeyController(list)
@@ -741,10 +741,10 @@ sFloatArrayController::sFloatArrayController(sRuntimeInstance **list) : sKeyCont
 // FUNCTION: KERNEL 0x100055e0
 sFloatArrayController::sFloatArrayController(sFloatArrayController &other) : sKeyController(other)
 {
-    _unk_0x5c[0] = other._unk_0x5c[0];
-    _unk_0x5c[1] = other._unk_0x5c[1];
-    _unk_0x5c[2] = other._unk_0x5c[2];
-    _unk_0x5c[3] = other._unk_0x5c[3];
+    frameInfo[0] = other.frameInfo[0];
+    frameInfo[1] = other.frameInfo[1];
+    frameInfo[2] = other.frameInfo[2];
+    frameInfo[3] = other.frameInfo[3];
 }
 
 // FUNCTION: KERNEL 0x10005620

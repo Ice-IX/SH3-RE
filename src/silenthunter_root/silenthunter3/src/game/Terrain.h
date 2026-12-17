@@ -117,7 +117,7 @@ public:
     CLocations       m_locations;   // +0x20 land locations (Locations.cfg)
     CMineFields     *m_mines;       // +0x44 from the mission units, rebuilt per scene
     CNets           *m_nets;        // +0x48
-    int              m_4c;          // +0x4C unknown
+    int              m_unused_4c;   // +0x4C no access in Terrain.cpp / TerUtils.cpp (the constructor leaves it)
     TVector<CForest *> m_forests;   // +0x50 one per terrain type in use
     int              m_curX;        // +0x60 sector-grid centre of the current window (10000: none yet)
     int              m_curZ;        // +0x64

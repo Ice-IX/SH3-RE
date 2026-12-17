@@ -268,7 +268,7 @@ void CTerrainSector::UpdateNormals(int n)
             float dr = m_heights[i + 2][j + 2];
             float dx1 = r - c;
             float dx0 = l - c;
-            unsigned int *shore = &((unsigned int *)geometry->_unk_0x68)[k];
+            unsigned int *shore = &((unsigned int *)geometry->specularColors)[k];
             unsigned int *slope = &((unsigned int *)geometry->vertexColors)[k];
             float g = (float)(__max(fabs(dx0) + fabs(dx1),fabs(u - c) + fabs(d - c)) * 0.0025f);
             int land = 0;
@@ -382,7 +382,7 @@ CTerrain::CTerrain(CGameSim *scene)
     m_maps = new CTerrainMaps("Data/Terrain/TerMaps.cfg", m_tiles, CP_TYCHO(mapRenderLimit, 1024), CP_TYCHO(mapRenderLimit, 1024));
     m_mines = 0;
     m_nets = 0;
-    GetGameplaySettings()->_unk_0x9c = 4500.0f;
+    GetGameplaySettings()->m_fRangeLimit = 4500.0f;
 }
 
 // FUNCTION: SH3 0x00509040
@@ -485,8 +485,8 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
     memset(geometry->faceFlags, 0, geometry->numFaces);
     geometry->vertexColors = new char[geometry->numVertices * 4];   // new[] like the buffers above
     memset(geometry->vertexColors, 0xff, geometry->numVertices * 4);
-    geometry->_unk_0x68 = new char[geometry->numVertices * 4];
-    memset(geometry->_unk_0x68, 0x7f, geometry->numVertices * 4);
+    geometry->specularColors = new char[geometry->numVertices * 4];
+    memset(geometry->specularColors, 0x7f, geometry->numVertices * 4);
 
     // two triangles per cell
     int c = 0;

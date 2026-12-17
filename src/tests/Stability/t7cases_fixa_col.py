@@ -82,7 +82,7 @@ def call_args(r, part):
 
 # =========================================================================== SH3Controllers: FadeObject
 def _fade(time, left, started, deleteme=1, parent=True):
-    """FadeObject: target +0x2C (sObject: parent +0x2C, _unk_0xae +0xAE), m_fTime +0x40, m_bDeleteMe +0x44,
+    """FadeObject: target +0x2C (sObject: parent +0x2C, objFlags +0xAE), m_fTime +0x40, m_bDeleteMe +0x44,
     m_fLeft +0x48, m_bStarted +0x4C."""
     this, o = obj(0), obj(1)
     ov = {this + 0x2c: P(o), this + 0x40: fbytes(time) + bytes([deleteme, 0, 0, 0]) + fbytes(left) +
@@ -262,7 +262,7 @@ def _ilight(env=True, id0=0, id1=0):
 
 
 def _city(night, day, owner=True, child=True):
-    """CityLights::Action: target +0x2C (sMaterial obj(1): _unk_0xa6 +0xA6), m_pOwner +0x40 (sObject obj(2): child
+    """CityLights::Action: target +0x2C (sMaterial obj(1): used +0xA6), m_pOwner +0x40 (sObject obj(2): child
     +0x30 obj(3)), m_Light +0x44 (sAutoPointer: Get answers 0 then the light 0), m_fNight +0x70, m_fDay +0x74,
     m_fScale +0x78."""
     this, mat = obj(0), obj(1)
@@ -378,7 +378,7 @@ CASES += [
 # =========================================================================== SH3Controllers: EffectChoices::Action
 def _effch(parent=True, choice_same=False):
     """EffectChoices::Action: target +0x2C (sObject obj(1): pprev +0x08, parent +0x2C, renderControllers +0xA0,
-    _unk_0xae +0xAE); this obj(0): next +0x04 (0), fake vtable obj(2) (Choose answers obj(5) or the object, Stop / the
+    objFlags +0xAE); this obj(0): next +0x04 (0), fake vtable obj(2) (Choose answers obj(5) or the object, Stop / the
     rest 0); the parent obj(3) (fake vtable obj(4): RemoveChild); the choice obj(5) (fake vtable obj(6): Clone 0)."""
     this, o = obj(0), obj(1)
     ov = {this: P(obj(2)), this + 4: P(0), this + 0x2c: P(o), o + 8: P(0), o + 0x2c: P(obj(3) if parent else 0),
@@ -770,7 +770,7 @@ CASES += [
 # =========================================================================== Particles: ParticleGenerator::Action (COL-68)
 def _pgen(owner=True, hidden=True, parent=True, age=0.5):
     """ParticleGenerator::Action(0.1): target +0x2C sObject obj(1) (geometry +0x28 obj(3), parent +0x2C obj(2) with
-    the fake vtable obj(6), child +0x30 0, _unk_0xae 0x80, visible +0xAF, _unk_0xb1 4); m_RunMode +0x40 0 (stop),
+    the fake vtable obj(6), child +0x30 0, objFlags 0x80, visible +0xAF, renderFlags 4); m_RunMode +0x40 0 (stop),
     m_LifeTime +0x60 1, m_fAge +0x80, m_bDead +0x8C 0, m_NoDeleteChildren +0x8F 1, m_pOwner +0xC0 obj(4) (fake
     vtable obj(5): Message answers `hidden`), m_bInit +0x10C 1."""
     this, o = obj(0), obj(1)

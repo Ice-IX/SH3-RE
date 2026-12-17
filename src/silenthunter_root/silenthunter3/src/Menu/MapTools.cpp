@@ -386,7 +386,7 @@ CMapMark::~CMapMark()
 // FUNCTION: SH3 0x004aa650
 void CMapMark::Draw(sCamera* cam, float x, float y, float* off, float* scale, float size, bool active)
 {
-    if (m_30)
+    if (m_hidden)
         return;
     if (!active)
         m_drag = 0;
@@ -1052,7 +1052,7 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         float inv = 1.0f / scale[1];
         OnMove((x - off[0]) * inv, (y - off[1]) * inv);
     }
-    if (m_30)
+    if (m_hidden)
         return;
     if (!active)
         m_drag = 0;
@@ -1118,7 +1118,7 @@ void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         float inv = 1.0f / scale[1];
         OnMove((x - off[0]) * inv, (y - off[1]) * inv);
     }
-    if (m_30)
+    if (m_hidden)
         return;
     if (!active)
         m_drag = 0;
@@ -1205,7 +1205,7 @@ void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         float inv = 1.0f / scale[1];
         OnMove((x - off[0]) * inv, (y - off[1]) * inv);
     }
-    if (m_30)
+    if (m_hidden)
         return;
     if (!active)
         m_drag = 0;
@@ -1631,7 +1631,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     if (!m_points || !*m_contact || !(*m_contact)->m_pSubObj || !(unit = (*m_contact)->m_pSubObj->m_unit))
         return;
     DropReached(unit);
-    if (m_30)
+    if (m_hidden)
         return;
     if (!active)
         m_drag = 0;

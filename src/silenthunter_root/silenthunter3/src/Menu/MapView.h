@@ -62,7 +62,7 @@ public:
     bool DrawShape(sCamera* cam, float x, float y, char* label, sMaterial* mat, float* color, float* dir,
                    bool selected, bool hover);                     // 0x4a61a0
     void DrawSensorArcs(sCamera* cam, struct sUnitContact* c, float x, float y);   // 0x4a7ec0
-    int m_04;
+    int m_unused_04;                    // +0x04  no access in Menu (MapView.cpp, NavMap.cpp, AttackMap.cpp) or the pages
     int m_id;                           // +0x08
     float m_x, m_y;                     // +0x0c
     float m_w, m_h;                     // +0x14 viewport
@@ -111,7 +111,7 @@ public:
     void Project(float* v, float x, float z);
     void DrawAttackView(sCamera* cam);                          // 0x4a7190
     Transform3D m_xform;                // +0xe0 the player's world transform
-    int m_114;                          // +0x114 (size 0x118: CreateMapViews)
+    int m_unused_114;                   // +0x114 (size 0x118: CreateMapViews); no access in Menu or the pages
     virtual void Recenter();
     virtual long GetRange();
 };
@@ -133,7 +133,8 @@ public:
     virtual void Draw(void* cam);
     void DrawUnits(sCamera* cam, bool click);                   // 0x4a8990
     CMapTools* m_tools;                 // +0xe0
-    bool m_e4;                          // +0xe4
+    bool m_altCursors;                  // +0xe4  Action picks the alternate cursor of each tool (10..15); the
+                                        //        navigation page sets it from its option check box 0x311a000a
 };
 
 #endif

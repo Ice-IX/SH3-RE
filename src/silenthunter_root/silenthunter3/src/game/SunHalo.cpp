@@ -53,7 +53,7 @@ struct sColorPoint
     float x, y, z;
     Quat color;
     float u, v, su, sv;
-    float _unk_0x2c[4];
+    float uv23[4];
 };
 
 // FUNCTION: SH3 0x00503940

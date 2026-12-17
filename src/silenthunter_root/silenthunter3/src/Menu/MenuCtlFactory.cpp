@@ -30,7 +30,7 @@ MenuCheckBox* CreateMenuCheckBox(MenuItem* parent, unsigned id, int strIndex, in
     check->SetStateBitmap(2, true, "DATA/Menu/Data/back.tga", 1, 5, 0.0f, 0.0f, 1.0f, 1.0f);
     check->SetStateBitmap(3, true, "DATA/Menu/Data/back.tga", 1, 5, 0.0f, 0.0f, 1.0f, 1.0f);
     check->SetTextIDEx2(strIndex, g_pMenuFonts->GetFont(5), 0x10, 2, 0x20);
-    check->m_108 = 0;
+    check->m_checkBoxWidth = 0;
     check->m_frameA[0] = 0;
     check->m_frameA[1] = 0;
     check->m_frameA[2] = 0;
@@ -107,7 +107,7 @@ MenuButton* CreateMenuBitmapButton(MenuItem* parent, unsigned id, char* name)
     button->m_sounds[2] = -1;
     button->m_format = 5;
     button->m_sounds[0] = 0x505050ff;
-    button->m_128 = 0;
+    button->m_unused_128 = 0;
     button->m_frame = 0;
     return button;
 }
@@ -125,7 +125,7 @@ MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex)
     button->m_format = 4;
     button->m_sounds[1] = 0xebcf99ff;
     button->m_sounds[0] = 0x8b8989ff;
-    button->m_128 = 0;
+    button->m_unused_128 = 0;
     button->m_frame = 0;
     button->m_hotKey = 0xd;
     return button;
@@ -142,7 +142,7 @@ MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex)
     button->m_format = 4;
     button->m_sounds[1] = 0xebcf99ff;
     button->m_sounds[0] = 0x8b8989ff;
-    button->m_128 = 0;
+    button->m_unused_128 = 0;
     button->m_frame = 0;
     button->m_hotKey = 0xd;
     return button;
@@ -368,7 +368,7 @@ MenuListBox* CreateMenuListBox(MenuItem* parent, unsigned id, int lines)
     list->m_sounds[2] = 0xffa000ff;
     list->m_sounds[3] = 0xff0000ff;
     list->m_frame = 3;
-    list->m_15c = 1;
+    list->m_arrowMode = 1;
     list->m_wrap = true;
     return list;
 }

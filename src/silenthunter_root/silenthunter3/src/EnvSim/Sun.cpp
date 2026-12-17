@@ -37,7 +37,7 @@ void Sun::Action(float dt)
     sGeometry *geom = obj->geometry;
     sMaterial *mat = geom->materials[0];
     if (!m_bInit) {
-        geom->_unk_0xa5 |= 4;
+        geom->geoFlags |= 4;
         mat->transparent = false;
         mat->SetTexEnvFunction(0, (RGBAFunc)5, (RGBASource)0, (RGBASource)1, (RGBASource)1, (RGBAOp)2,
                                (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,

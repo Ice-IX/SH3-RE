@@ -39,7 +39,7 @@ void FadeObject::Action(float dt)
                     obj->parent->RemoveChild(obj, true, true);
                     return;
                 }
-                STAB_DO(obj->_unk_0xae |= 0x18) STAB_ORIG(obj->DeleteMe())   // COL-76: parentless: the deferred delete flags (sObject::Action applies them after its loops)
+                STAB_DO(obj->objFlags |= 0x18) STAB_ORIG(obj->DeleteMe())   // COL-76: parentless: the deferred delete flags (sObject::Action applies them after its loops)
                 return;
             }
             Remove();
@@ -52,14 +52,14 @@ void FadeObject::Action(float dt)
 bool FadeObject::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj = (sObject *)target;
-    obj->_unk_0xb1 &= ~1;
+    obj->renderFlags &= ~1;
     STAB_DO(sCamera::SetGlobalTransparencyFactor(m_fTime > 0 ? m_fLeft / m_fTime : 0.0f)) STAB_ORIG(sCamera::SetGlobalTransparencyFactor(m_fLeft / m_fTime))   // COL-90: no 0/0
     sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
     Stop();
     cam->LowRender(obj, 1);
     Reset();
     sCamera::SetGlobalTransparencyFactor(1.0f);
-    obj->_unk_0xb1 |= 1;
+    obj->renderFlags |= 1;
     sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
     return false;
 }

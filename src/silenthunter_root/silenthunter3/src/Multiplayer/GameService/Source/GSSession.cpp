@@ -29,7 +29,7 @@ void CGSSession::Copy(CGSSession *from)
     CopyName(m_Addr, from->m_Addr, sizeof(m_Addr));
     CopyName(m_Host, from->m_Host, sizeof(m_Host));
     m_nPort = from->m_nPort;
-    m_n4C = from->m_n4C;
+    m_nPing = from->m_nPing;
     m_nMaxPlayers = from->m_nMaxPlayers;
     m_nMaxSpectators = from->m_nMaxSpectators;
     m_nCountA = from->m_nCountA;
@@ -131,7 +131,7 @@ void CGSSession::Clear()
     GSClearString(m_Addr);
     GSClearString(m_Host);
     m_nPort = 0;
-    m_n4C = 0;
+    m_nPing = 0;
     m_nMaxPlayers = 0;
     m_nMaxSpectators = 0;
     m_nCountA = 0;

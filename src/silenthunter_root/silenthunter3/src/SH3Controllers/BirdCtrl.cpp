@@ -370,7 +370,7 @@ void BirdCtrl::Action(float dt)
             obj->geometry->materials = (sMaterial **)operator new(sizeof(sMaterial *));
             obj->geometry->materials[0] = new LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
         }
-        ((sObject *)target)->_unk_0xb1 |= 1;
+        ((sObject *)target)->renderFlags |= 1;
         sRefTarget *bird = CtlScene(g_pBirdRoot)->m_libObjects->FindByName("Pescarus");
         if (!bird) {
             for (i = 0; i < BIRD_COUNT; i++)

@@ -33,11 +33,12 @@ class CSceneLoader : public cEngAnswer
 public:
     CGameSim *m_sim;                            // +0x2250
     bool      m_loadingLibrary;                 // +0x2254 set while CGameSim::LoadObjectLibrary loads
-    bool      m_2255;                           // +0x2255
+    bool      m_bNoLights;                      // +0x2255 Answer rejects object chunks with lights ("This file must not have
+                                                //         lights."): set after the scene files load and while the library loads
     char      m_cwd[0x104];                     // +0x2256 working directory at start-up
     PAD(0x235a, 0x235c);
 
-    CSceneLoader(int port, CGameSim *sim) : cEngAnswer(port) { m_sim = sim; m_loadingLibrary = false; m_2255 = false; }
+    CSceneLoader(int port, CGameSim *sim) : cEngAnswer(port) { m_sim = sim; m_loadingLibrary = false; m_bNoLights = false; }
     sObject *World() { return root; }
 
     virtual int Answer(int, int, int);          // 0x4da190

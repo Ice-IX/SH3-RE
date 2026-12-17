@@ -45,7 +45,7 @@ void EffectChoices::Action(float dt)
                 c->Stop();
             for (c = (sController *)obj->renderControllers; c; c = (sController *)c->next)
                 c->Stop();
-            STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
+            STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->objFlags |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
             if (STAB_SEL(choice && obj->parent, choice))   // COL-79: no alternative clone without a parent (its transform is read below)
             {
                 sObject *clone = (sObject *)choice->Clone();

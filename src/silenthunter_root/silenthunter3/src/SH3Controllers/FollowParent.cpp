@@ -53,7 +53,7 @@ void FollowParent::Action(float dt)
     sObject *obj = (sObject *)target;
     if (!m_bInit) {
         if (obj->parent) {
-            obj->_unk_0xb1 |= 4;
+            obj->renderFlags |= 4;
             int i;
             float *t = m_Default.t;
             for (i = 0; i < 3; i++)

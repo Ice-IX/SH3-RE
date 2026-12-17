@@ -28,15 +28,15 @@ void CMissionGenerator::SetDefaults()
     m_nTimeOfDay = 1;
     m_nWeather = 0;
     m_nSeaState = 0;
-    m_n14 = 0;
+    m_unused_14 = 0;
     m_nMissionType = 0;
     m_nEscort = 3;
     m_nTraffic = 4;
-    m_n24 = 1;
+    m_nEscortExperience = 1;
     m_bInAirCover = false;
     m_nDistance = 1;
     m_nEnabled = 8;
-    m_n34 = 2;
+    m_nPlayerSide = 2;
     strcpy(m_szCountry, "German");
     strcpy(m_szSubClass, "SSTypeIIA");
 }
@@ -447,7 +447,7 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
 
     for (int m = 0; m < merchants.size(); m++) {
         CUnit* unit = merchants[m];
-        switch (m_n24) {
+        switch (m_nEscortExperience) {
         case 0: Random32();
         case 1: Random32();
         }
@@ -659,7 +659,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
     TVector<CUnitGroup*> groups(256);
     TVector<CRandomUnitGroupInst*> insts(256);
     TVector<CRandomUnitGroup*> rndGroups(256);
-    int enemy = m_n34 == 1 ? 2 : OppositeSide(m_n34);
+    int enemy = m_nPlayerSide == 1 ? 2 : OppositeSide(m_nPlayerSide);
     int i;
 
     for (i = 0; i < mission->m_units.size(); i++) {

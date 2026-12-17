@@ -27,7 +27,7 @@ void AimCannon::Action(float dt)
             if (gun) {
                 m_Cannon.Assign((sRefTarget *)gun, 0, 0, 0);
                 ((sController *)gun)->running = false;
-                obj->parent->_unk_0xb1 |= 4;
+                obj->parent->renderFlags |= 4;
                 m_bFound = true;
                 break;
             }

@@ -193,7 +193,8 @@ identified; possibly a depth against the radio limit)*.
 
 ## Open points
 
-* `CNetSettings::m_25`, `m_40[4]` and the generator field `m_n24` are not identified. (The
+* `CNetSettings::m_25` and `m_40[4]` are not identified (the generator field once `m_n24` is
+  `m_nEscortExperience`, the "Escort Experience" list). (The
   generator's `m_b28` is the air-cover choice: the target inside or outside enemy air cover, see
   [random-missions.md](random-missions.md#settings-cmissiongenerator-members).)
 * The meaning of `INetState::GetStatus` values is inferred from the pages' reactions (5 in the

@@ -278,8 +278,8 @@ MenuItem::MenuItem(MenuItem* parent, const char* name, unsigned int id)
         m_tint[i] = 1.0f;
     m_alpha = 0;
     m_fadeSpeed = 0;
-    m_74 = 0;
-    m_70 = 0;
+    m_unused_74 = 0;
+    m_unused_70 = 0;
     m_z = 0;
     m_y = 0;
     m_x = 0;
@@ -742,8 +742,8 @@ MenuItem::MenuItem(MenuItem& from, MenuItem* parent)
     m_tint[2] = src->m_tint[2];
     m_tint[3] = src->m_tint[3];
     m_fadeSpeed = src->m_fadeSpeed;
-    m_70 = src->m_70;
-    m_74 = src->m_74;
+    m_unused_70 = src->m_unused_70;
+    m_unused_74 = src->m_unused_74;
     m_x = src->m_x;
     m_y = src->m_y;
     m_z = src->m_z;

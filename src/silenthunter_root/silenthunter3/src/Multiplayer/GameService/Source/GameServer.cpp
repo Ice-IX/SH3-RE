@@ -790,7 +790,7 @@ bool CGameServer::SetGameResult(char *name, SGameResult *r)
             CGSItem *c = m_Items.Add();
             if (c) {
                 c->SetName(b->m_Name);
-                c->m_n8 = 0;
+                c->m_nMark = 0;
             }
         }
     }
@@ -810,11 +810,11 @@ bool CGameServer::SetGameResult(char *name, SGameResult *r)
             Log(this, 1, "[--gsrv]      Invalid name at index %d\n", k);
             return false;
         }
-        if (c->m_n8) {
+        if (c->m_nMark) {
             Log(this, 1, "[--gsrv]      Duplicate name at index %d\n", k);
             return false;
         }
-        c->m_n8 = 1;
+        c->m_nMark = 1;
     }
     it->m_Result.Copy(r);
     it->m_bHasResult = true;

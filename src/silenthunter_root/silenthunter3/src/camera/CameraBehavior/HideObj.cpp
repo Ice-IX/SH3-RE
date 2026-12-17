@@ -55,8 +55,8 @@ void CHideObj::Action(float dt)
         i++;
     } while (!found);
     ((sObject *)target)->visible = !found;
-    if (found) ((sObject *)target)->_unk_0xb1 |= 1;
-    else ((sObject *)target)->_unk_0xb1 &= ~1;
+    if (found) ((sObject *)target)->renderFlags |= 1;
+    else ((sObject *)target)->renderFlags &= ~1;
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10007940

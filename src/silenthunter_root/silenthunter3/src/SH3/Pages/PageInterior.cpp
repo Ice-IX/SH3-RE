@@ -94,7 +94,7 @@ inline void CPageInterior::ReleaseScreen() { if (m_screen) m_screen->Release(); 
 // Binds map view `view' to its screen object in model library `library' and renders it once.
 // A texture of type 6 is taken to be a render target already; any other is unloaded and
 // replaced by one named after the view (created on first use), with a white material at
-// 0.5 (sMaterial::_unk_0x4c).
+// 0.5 (sMaterial::emissive).
 // FUNCTION: SH3 0x004747a0
 void CPageInterior::SetupScreen(CMapView* view, sObject* library)
 {
@@ -122,7 +122,7 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
         if (m_screenTex)
             m_screenTex->refcount++;
         (*m_screenObj->geometry->materials)->SetColor(&g_White);
-        (*m_screenObj->geometry->materials)->_unk_0x4c = 0.5f;
+        (*m_screenObj->geometry->materials)->emissive = 0.5f;
         (*m_screenObj->geometry->materials)->textures[0] = m_screenTex;
     }
     if (m_screen)

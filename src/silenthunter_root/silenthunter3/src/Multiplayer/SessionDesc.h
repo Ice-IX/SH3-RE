@@ -16,11 +16,11 @@ public:
     char m_Text[0x80];          // +0xA1
     char m_Title[0x80];         // +0x121
     char _pad1A1[3];
-    int  m_n1A4;                // +0x1A4
-    int  m_n1A8;                // +0x1A8
-    int  m_n1AC;                // +0x1AC
-    int  m_n1B0;                // +0x1B0
-    int  m_n1B4;                // +0x1B4
+    int  m_unused_1a4;                // +0x1A4
+    int  m_nMaxPlayers;         // +0x1A8 CClient::OnRegister: the server's PackRegister2 sends its queue's m_nMaxPlayers,
+    int  m_nMaxSpectators;      // +0x1AC m_nMaxSpectators
+    int  m_bP2P;                // +0x1B0 and m_bP2P (the register message's last bool)
+    int  m_unused_1b4;                // +0x1B4
     int  m_nState;              // +0x1B8
     int  m_nStartTime;          // +0x1BC the start message's time (SStartInfo::m_nTime)
 

@@ -9,7 +9,7 @@
 CGSItemBase::CGSItemBase()
 {
     m_nId = 0;
-    m_n8 = 0;
+    m_nMark = 0;
     GSClearString(m_Name);
 }
 
@@ -22,7 +22,7 @@ CGSItemBase::~CGSItemBase()
 void CGSItemBase::Copy(CGSItemBase *from)
 {
     m_nId = from->m_nId;
-    m_n8 = from->m_n8;
+    m_nMark = from->m_nMark;
     CopyName(m_Name, from->m_Name, 0x10);
 }
 
@@ -42,7 +42,7 @@ bool CGSItemBase::Match(const char *name)
 void CGSItemBase::Clear()
 {
     m_nId = 0;
-    m_n8 = 0;
+    m_nMark = 0;
     CopyName(m_Name, "", 0x10);
 }
 

@@ -208,7 +208,7 @@ bool CMissLogicSaveMsg::OnReceive(IMessenger* m)
     logic->m_nPatrolTime = m_nPatrolTime;
     logic->m_nPatrolDate = m_nPatrolDate;
     logic->m_nPatrolAnswer = m_nPatrolAnswer;
-    logic->m_n58 = m_n58;
+    logic->m_unused_58 = m_unused_58;
     logic->m_fEnemyOdds = m_fEnemyOdds;
     logic->m_fFriendlyOdds = m_fFriendlyOdds;
     sprintf(base, "%s\\%s", GetSaveLoadPath(), GetSaveLoadFile());
@@ -250,7 +250,7 @@ bool CMissLogicSaveMsg::OnSend(IMessenger* m)
     m_nPatrolTime = logic->m_nPatrolTime;
     m_nPatrolDate = logic->m_nPatrolDate;
     m_nPatrolAnswer = logic->m_nPatrolAnswer;
-    m_n58 = logic->m_n58;
+    m_unused_58 = logic->m_unused_58;
     m_fEnemyOdds = logic->m_fEnemyOdds;
     m_fFriendlyOdds = logic->m_fFriendlyOdds;
     sprintf(base, "%s\\%s", GetSaveLoadPath(), GetSaveLoadFile());
@@ -372,8 +372,8 @@ void CRemove3DInstMsg::Serialize(CMsgStream* s)
     ar->SerializeDouble(m_pos.m_dX);
     ar->SerializeDouble(m_pos.m_dZ);
     ar->SerializeFloat(m_pos.m_fY);
-    ar->SerializeInt(m_n50);
-    ar->SerializeInt(m_n54);
+    ar->SerializeInt(m_headingBits);
+    ar->SerializeInt(m_speedBits);
     ar->SerializeInt(m_nWaypoint);
 }
 
@@ -478,22 +478,22 @@ void CMissLogicSaveMsg::Serialize(CMsgStream* s)
     ar->SerializeUChar((unsigned char*)&m_bObjectivesDone);
     ar->SerializeUChar((unsigned char*)&m_bGridReached);
     ar->SerializeUChar((unsigned char*)&m_bGridDone);
-    ar->SerializeInt(m_n2c);
-    ar->SerializeInt(m_n30);
+    ar->SerializeInt(m_timeInGridBits);
+    ar->SerializeInt(m_logicTimerBits);
     ar->SerializeInt(m_nRadioReportSteps);
     ar->SerializeDouble(m_dMinSpawnRadius);
-    ar->SerializeInt(m_n40[0]);
-    ar->SerializeInt(m_n40[1]);
-    ar->SerializeInt(m_n40[2]);
-    ar->SerializeInt(m_n40[3]);
-    ar->SerializeInt(m_n40[4]);
-    ar->SerializeInt(m_n40[5]);
-    ar->SerializeInt(m_n40[6]);
-    ar->SerializeInt(m_n40[7]);
-    ar->SerializeInt(m_n40[8]);
-    ar->SerializeInt(m_n40[9]);
-    ar->SerializeInt(m_n40[10]);
-    ar->SerializeInt(m_n40[11]);
+    ar->SerializeInt(m_reportInts[0]);
+    ar->SerializeInt(m_reportInts[1]);
+    ar->SerializeInt(m_reportInts[2]);
+    ar->SerializeInt(m_reportInts[3]);
+    ar->SerializeInt(m_reportInts[4]);
+    ar->SerializeInt(m_reportInts[5]);
+    ar->SerializeInt(m_reportInts[6]);
+    ar->SerializeInt(m_reportInts[7]);
+    ar->SerializeInt(m_reportInts[8]);
+    ar->SerializeInt(m_reportInts[9]);
+    ar->SerializeInt(m_reportInts[10]);
+    ar->SerializeInt(m_reportInts[11]);
 }
 
 // FUNCTION: SH3 0x004c72a0

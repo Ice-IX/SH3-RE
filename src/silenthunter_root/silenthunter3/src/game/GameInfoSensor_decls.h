@@ -27,7 +27,8 @@
 // CSimNetCtl (m_pNet; m_pCtl the torpedo again on another machine).
 #include "../Sim/Torpedo.h"
 // The block amun_Torpedo::m_pTargetInfo owns (CSimAmmo, type not identified): the two pointers TargetRange tests.
-struct STorpA0 { void *m_0; void *m_4; void *m_8; };
+// (SH3Collisions' ColisionableObject hit code compares +0 with the zone's category and +4 / +8 with the hit unit's ID[0] / ID[1].)
+struct STorpA0 { void *m_zoneCategory; void *m_targetIdLo; void *m_targetIdHi; };
 
 // The MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream.
 #include "../SH3/Pages/NetStream.h"

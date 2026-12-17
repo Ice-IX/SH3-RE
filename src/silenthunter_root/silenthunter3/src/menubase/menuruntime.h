@@ -66,7 +66,7 @@ public:
     MenuItem* m_modal;                  // +0xae4
     MenuItem* m_prevModal;              // +0xae8
     float m_pressTime;                  // +0xaec
-    int m_af0, m_af4;                   // +0xaf0
+    int m_unused_af0, m_unused_af4;     // +0xaf0 cleared by the constructor only
     bool HasEvent(int bit) { return (m_events >> bit) & 1; }   // bit n of m_events
     bool IsDragging() { return m_dragging; }    // read only through this accessor in the pages' OnDrag
     // (state shared by all CMenuInput users: the g_MenuInput* globals at the end)

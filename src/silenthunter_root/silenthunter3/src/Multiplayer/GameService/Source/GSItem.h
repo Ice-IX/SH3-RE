@@ -38,7 +38,7 @@ class CGSItemBase
 {
 public:
     int  m_nId;                 // +0x04: the id
-    int  m_n8;                  // +0x08: the key
+    int  m_nMark;               // +0x08: cleared / copied by the item; CGameServer's result check marks a name seen (1)
     char m_Name[0x10];          // +0x0C
 
     CGSItemBase();
@@ -60,7 +60,7 @@ public:
     bool         m_bAddrA;      // +0x78
     bool         m_bAddrB;      // +0x79
     int          m_nUdp;        // +0x7C: 0 checking, 1 external, 2 internal
-    int          m_n80;         // +0x80
+    int          m_unused_80;   // +0x80 cleared and copied only
     int          m_nPing;       // +0x84
     int          m_nPings;      // +0x88
     int          m_nPingsSent;  // +0x8C

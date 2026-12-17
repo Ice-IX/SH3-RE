@@ -203,8 +203,8 @@ void CMenuInput::Init()
     m_pressX = 0;
     m_events = 0;
     m_pressTime = 0;
-    m_af0 = 0;
-    m_af4 = 0;
+    m_unused_af0 = 0;
+    m_unused_af4 = 0;
     m_prevModal = 0;
     m_modal = 0;
     for (int k = 0; k < 256; k++) {

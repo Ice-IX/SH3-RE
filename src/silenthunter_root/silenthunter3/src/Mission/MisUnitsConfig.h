@@ -134,7 +134,7 @@ public:
     long m_nPatrolTime;             // +4c last patrol report hhmm
     long m_nPatrolDate;             // +50 yyyymmdd
     int m_nPatrolAnswer;            // +54 answer to the last patrol report (string 0x1065 + n)
-    int m_n58;                      // +58
+    int m_unused_58;                // +58 cleared (Init, Reset) and carried by CMissLogicSaveMsg; nothing reads it
     float m_fEnemyOdds;             // +5c air-strike odds (UpdateAirStrikeOdds)
     float m_fFriendlyOdds;          // +60
     char* m_pszPatrolArea;          // +64
@@ -155,8 +155,8 @@ public:
     CDestroyedUnits m_destroyed;    // +27f8
     CDestroyedUnits m_playerDestroyed[32];     // +2818
     struct SNetSlots {              // +2c18
-        int m_nMaxPlayers, m_nLocalSlot, m_nServerSlot, m_n2c24;   // +2c18 +2c1c +2c20 +2c24
-        SNetSlots() { m_nMaxPlayers = 1; m_nLocalSlot = 0; m_n2c24 = 0; m_nServerSlot = 0; }
+        int m_nMaxPlayers, m_nLocalSlot, m_nServerSlot, m_unused_2c24;   // +2c18 +2c1c +2c20 +2c24 (+2c24 only cleared: here, PageAcademy, PageMuseum)
+        SNetSlots() { m_nMaxPlayers = 1; m_nLocalSlot = 0; m_unused_2c24 = 0; m_nServerSlot = 0; }
     } m_net;
     CRadioMessageList* m_pRadio;    // +2c28
     bool m_bServer;                 // +2c2c

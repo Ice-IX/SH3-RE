@@ -133,7 +133,7 @@ void CPeriscopePage::OnButton(unsigned int id)
         return;
     case 0x80006:
         PostEvent(1000, 2, 1);
-        SH3Commands::PostCommand((m_view->m_14 && !*m_view->m_14) ? 0x71 : 0x72, 0, 0, 0);
+        SH3Commands::PostCommand((m_view->m_lockState && !*m_view->m_lockState) ? 0x71 : 0x72, 0, 0, 0);
         return;
     case 0xa0001:
         switch (m_view->m_editing) {

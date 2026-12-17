@@ -482,7 +482,7 @@ void CPageMuseum::FillYears()
 void CPageMuseum::ResetAlpha()
 {
     CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;   // back to one player, slot 0
-    s->m_n2c24 = 0;
+    s->m_unused_2c24 = 0;
     s->m_nMaxPlayers = 1;
     s->m_nServerSlot = 0;
     s->m_nLocalSlot = 0;
