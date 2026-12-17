@@ -696,7 +696,8 @@ bcase('CPageLayout::UpdateClock', 'sh3exe', 0x0047d160, UC_SYM, 'void', 'FixHudC
 # --------------------------------------------------------------------------- sh3.exe: CPageUboat::InitBoat (KeepPrePatrolPurchases, A3-G1-38)
 IB_SYM = '?InitBoat@CPageUboat@@QAEXXZ'
 IB_GI = obj(0x200)
-IB_LOADED = 0x0056ecc0     # ours: PageUboat.cpp's static s_stabBoatLoaded (set by InitBoatLoaded, the LoadCareer path)
+IB_LOADED = [0]            # ours: PageUboat.cpp's static s_stabBoatLoaded (set by InitBoatLoaded, the LoadCareer path;
+IB_OWN = []                # its address found per build by _ib_setup)
 IB_GLOBALS = [(0x005f6040, '?g_subVersion@@3HA'), CMODE]
 IB_RESETS = ('ResetCrewSlots@CPageUboat', 'ResetEquipDefaults@CPageUboat', 'ResetGuns@CPageUboat')
 
@@ -708,10 +709,13 @@ def _ib(patrol, loaded):
     ov = {obj(0) + 0x660: P(obj(5)) * 0x40, obj(5): bytes(0x200), obj(1) + 0xd8: P(obj(2)), obj(2) + 0x83c: P(IB_GI),
           IB_GI + 0x1d9b00: P(patrol), IB_GI + 0x1d9e64: P(2), IB_GI + 0x236328: bytes(0x40)}
     return regs(ecx=obj(0)), [0] * 12, ov, {}, [G_PGAME + (P(obj(1)),), IB_GLOBALS[0] + (P(1),), IB_GLOBALS[1] + (P(0),),
-                                                (None, IB_LOADED, bytes([loaded]))]
+                                                (None, IB_LOADED[0], bytes([loaded]))]
 
 
 def _ib_setup(pair):
+    from t7cases_fixb_1 import unnamed_static
+    IB_LOADED[0] = unnamed_static(pair, '?InitBoatLoaded@CPageUboat@@QAEXXZ')
+    IB_OWN[:] = [(IB_LOADED[0], IB_LOADED[0] + 1)]
     name_globals(pair, IB_GLOBALS)
     P3.name_callees3(pair, 0x0045f1f0, IB_SYM)
 
@@ -737,7 +741,7 @@ def _ib_on(pair, f):
 bcase('CPageUboat::InitBoat', 'sh3exe', 0x0045f1f0, IB_SYM, 'void', 'KeepPrePatrolPurchases', 'A3-G1-38',
       lambda pair: (_ib_setup(pair), [_ib(p, l) for p in (0, 1, -1) for l in (0, 1)])[1], _ib_on,
       'purchases made before the first patrol survive reloading the career (no reset to the year\'s defaults)',
-      own_reads=[(IB_LOADED, IB_LOADED + 1)],
+      own_reads=IB_OWN,
       partial='InitBoat with s_stabBoatLoaded as InitBoatLoaded sets it; the LoadCareer callers not run')
 
 

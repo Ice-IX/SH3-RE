@@ -421,6 +421,22 @@ from t7cases_fixb import SPRINTF, SPRINTF_PLAIN  # noqa: E402
 from t7cases_fixb import _grow_alloc  # noqa: E402
 
 
+MLP_OWN = []        # (own_reads: StabFmtNeed's switch table, found per build by _mlp_setup)
+
+
+def _mlp_table(pair):
+    """[(lo, hi)] of the jump table of our StabFmtNeed (jmp [reg*4 + table]: 0x54 bytes)."""
+    import capstone
+    va = pair.new.by_name['?StabFmtNeed@@YAIPBD0I@Z']
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    for i in md.disasm(pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo], va):
+        if i.mnemonic == 'jmp' and i.operands[0].type == capstone.x86.X86_OP_MEM and i.operands[0].mem.scale == 4:
+            a = i.operands[0].mem.disp & 0xffffffff
+            return [(a, a + 0x54)]
+    raise SystemExit('t7cases_fixb_3: no jump table in StabFmtNeed')
+
+
 def _mlp_setup(pair, silent=True):
     """sprintf runs as SPRINTF_PLAIN (the format copied, '%%' -> '%') on both sides; silent for the normal inputs
     (1.4b prints into m_label, ours into a stack buffer then copies: the same label)"""
@@ -428,6 +444,10 @@ def _mlp_setup(pair, silent=True):
     name_func(pair, 0x004ab2b0, '??0CMapPoint@@QAE@PAPAUsAutoList@@NNM@Z')
     name_func(pair, 0x004ca800, '?GetString@CMenuStrings@@UAEPADH@Z')
     name_func(pair, 0x005296c4, '??_7CMapLabelPoint@@6B@')
+    MLP_OWN[:] = _mlp_table(pair)
+    # (1.4b's names end g_mapViews' range only at g_pMenu: g_mapToolCount named, not reached as g_mapViews + 184)
+    pair.orig.pe.add_name(0x00554530, '?g_mapToolCount@@3HA')
+    pair.orig.by_name.setdefault('?g_mapToolCount@@3HA', 0x00554530)
     emucheck.INTRINSICS[SPRINTF] = SPRINTF_PLAIN
     if silent:
         emucheck.SILENT.add(SPRINTF)
@@ -465,7 +485,7 @@ acase('CMapLabelPoint::CMapLabelPoint (UI-23)', 'sh3exe', 0x004ac6d0,
       '??0CMapLabelPoint@@QAE@PAPAUsAutoList@@NNM@Z', 'ptr', 'UI-23',
       lambda pair: (_mlp_setup(pair), [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)])[1], _mlp_trigger,
       'Enabled=1: the map label (20 bytes) is printed through a checked format and cut to fit', module=MOD,
-      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=[(0x0049451c, 0x00494570)])     # (its switch table)
+      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=MLP_OWN)     # (its switch table)
 
 
 # --------------------------------------------------------------------------- sh3.exe: the crew's nearest-enemy picks (MIS-66)
