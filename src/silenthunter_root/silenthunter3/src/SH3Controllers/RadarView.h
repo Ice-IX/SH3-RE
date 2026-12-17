@@ -27,7 +27,7 @@ struct IRadarFont
 struct RadarRange { int Min; int Step; };           // "Range"
 struct RadarContact { float dist; float val; };     // sorted by distance
 
-class CRadarView;   // the original's own class name (SH3Controllers.act exports ?rtClass@?$TRuntime@VCRadarView@@...), not a view: inventory.py's "...View" row counts it by name; a rename would change that export
+class CRadarView;   // the original's own class name (SH3Controllers.act exports ?rtClass@?$TRuntime@VCRadarView@@...), not a view of another class (inventory.py's "...View" row excludes it); a rename would change that export
 typedef TRuntime<CRadarView, (int)0xB16688C7, sRenderController, CRuntimeProps> RadarViewBase;
 
 class CRadarView : public RadarViewBase

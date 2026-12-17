@@ -10,7 +10,7 @@ class CPeriscopePage;
 struct Quat;
 
 // The periscope / UZO view helper owned by CPeriscopePage (0x204 bytes; code PeriscopeView.cpp).  The class itself,
-// not a view of another class (the inventory's ...View pattern counts its name; C11, left for C12's names).
+// not a view of another class (the cleanup inventory's ...View row excludes its name).
 struct CPeriscopeView {
     MenuItem* m_page;                   // +0x00  the CPeriscopePage
     float m_cx, m_hw, m_cy, m_hh;       // +0x04  viewport centre / half size

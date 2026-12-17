@@ -11,7 +11,7 @@ class CMapTools;
 
 // The map views (base map 0x529198, attack map 0x529260, navigation map 0x5292d8).  CMapView, CAttackMapView and
 // CNavMapView are these classes themselves (their GetName: "Base map", "Attack map", "Navigation map"), not
-// views of other classes: the inventory's ...View pattern counts their names (C11, left for C12's names).
+// views of other classes (the cleanup inventory's ...View row excludes their names).
 #pragma pack(push, 4)               // the doubles at +0x58 would 8-align the members after the vptr
 class CMapView {
 public:

@@ -31,7 +31,10 @@ KINDS = [
     ('C4/C5', 'raw offset reads (char*)p + 0x..', r'\(\s*(?:const\s+)?char\s*\*\s*\)\s*\(?\s*\w+[\w\->.]*\s*\)?\s*\+\s*0x[0-9A-Fa-f]+', 'matches'),
     ('C4', 'own-class offset macros (PB_AT, SUB_F, TUBE_F, FLD ...)', r'\b(?:PB_AT|PB_CAREER|SUB_[FDBP]|SUBP_\w+|TUBE_[FB]|BANK_F|FLDP?|CAMF|MATF|TEX_\w+)\s*\(', 'matches'),
     ('C5', 'foreign-object macros (ENV_AT, SIMSTR, MODCAM, SHIP_F ...)', r'\b(?:ENV_AT|SIMSTR|MODCAMI?|SHIP_F|HYD_GEO|SUB_GEO|GEO_F|REC_F|CC_FIELD|GPS_FIELD)\s*\(', 'matches'),
-    ('C5', '...View / ...V structs', r'^\s*(?:struct|class)\s+\w+(?:View|V)\b(?!\s*;)', 'lines'),
+    # C11: the map, periscope and radar views are classes of their own named "view" (not overlays of another class's
+    # layout): CMapView / CAttackMapView / CNavMapView (Menu/MapView.h), CPeriscopeView (Menu/Periscope.h) and
+    # CRadarView (SH3Controllers/RadarView.h, an exported name)
+    ('C5', '...View / ...V structs', r'^\s*(?:struct|class)\s+(?!(?:CMapView|CAttackMapView|CNavMapView|CPeriscopeView|CRadarView)\b)\w+(?:View|V)\b(?!\s*;)', 'lines'),
     ('C9', 'placeholder members (m_xNN, m_NNN, _unk)', r'\bm_(?:x[0-9a-fA-F]+|[0-9a-f]{2,4}|unk\w*)\b|\b_unk\w*', 'matches'),
     ('C9', 'address-named globals (g_ / s_ + hex)', r'\b[gs]_[0-9a-f]{6}\b', 'matches'),
     ('C9b', '#if _MSC_VER >= 1900 blocks', r'^\s*#\s*(?:el)?if\b.*_MSC_VER\s*>=?\s*19\d\d', 'lines'),
