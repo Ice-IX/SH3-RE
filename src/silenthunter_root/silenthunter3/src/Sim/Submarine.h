@@ -32,7 +32,11 @@ struct SSub370
     float *m_pOn, *m_pDamage;               // +0x00  bound game values (as SShip300): motors on, motor damage
     void  *m_p8; float **m_pPropDamage;     // freed by the original instance; m_pPropDamage: per propeller, its bound damage value
     float  m_fEngPower, m_fEngRpm, m_fMaxSpeed;
-    int    m_n1C, m_n20, m_n24;
+    union { int m_n1C; float m_fDrag; };    // +0x1C  as SShip300's
+    union {                                 // +0x20  per propeller its engine mode (0 diesel, 1 diesel charging, 2 charging only)
+        struct { int m_n20, m_n24; };
+        int m_nMode[2];
+    };
 };
 
 // 32 bytes.

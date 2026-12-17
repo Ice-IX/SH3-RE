@@ -128,12 +128,12 @@ int unit_Submarine::Init()
     m_Fuel.m_dLeft = v;
     double d = m_Fuel.m_f0 * 1853.9948f;
     m_Fuel.m_dCapacity = d;
-    m_Fuel.m_dLeft = m_Fuel.m_dCapacity = SimDrag((float)v, *(float *)&m_Engine.m_n1C) * d;
+    m_Fuel.m_dLeft = m_Fuel.m_dCapacity = SimDrag((float)v, m_Engine.m_fDrag) * d;
     ((SShip300 *)&m_Motors)->Init(this);                                       // the same engine record
     m_Battery.m_pDamage2 = &g_fSimNullRef;
     m_Battery.m_pDamage = &g_fSimNullRef;
-    if (*(float *)&m_Motors.m_n1C != 0)
-        m_Coef[1].m_fDragLong = *(float *)&m_Motors.m_n1C;
+    if (m_Motors.m_fDrag != 0)
+        m_Coef[1].m_fDragLong = m_Motors.m_fDrag;
     if (m_Engine.m_fEngPower != 0)
         m_Motors.m_fEngRpm = (float)pow(m_Motors.m_fEngPower / m_Engine.m_fEngPower, 1.0f / 3) * m_Engine.m_fEngRpm;
     // the battery: the range at the given speed as the energy for it
@@ -141,7 +141,7 @@ int unit_Submarine::Init()
     m_Battery.m_dLeft = bv;
     double bd = m_Battery.m_f0 * 1853.9948f;
     m_Battery.m_dCapacity = bd;
-    float p = (float)(bv * SimDrag((float)bv, *(float *)&m_Motors.m_n1C));
+    float p = (float)(bv * SimDrag((float)bv, m_Motors.m_fDrag));
     m_Battery.m_dLeft = m_Battery.m_dCapacity = ((float)pow(p / m_Motors.m_fEngPower, 1.0f / 3) + 1) * p / bv * bd;
     for (int i = 0; i < 2; i++)
         m_Planes[i].Attach(this, 1, 2);
@@ -163,7 +163,7 @@ int unit_Submarine::Init()
         e = &m_pWet[m_nWet++];
         float f = (j ? 1.0f - m_fFrRatio : m_fFrRatio) * 0.1f;
         e->m_fShare = f;
-        e->m_vPos[2] = ((float)j - m_fFrRatio) * *(float *)&m_n188 * 0.4f;
+        e->m_vPos[2] = ((float)j - m_fFrRatio) * m_fLength * 0.4f;
         e->m_vPos[1] = e->m_vPos[0] = 0;
         e->m_pLevel = &m_Trim[j].m_fLevel;
         m_Trim[j].m_fOrder = 0.5f;
@@ -316,10 +316,9 @@ float unit_Submarine::GetNoise()
 
 // The propellers' records (SShipRec, 0x20 bytes): +0x08 the order, +0x0C the turn rate, +0x10
 // the propeller part (a CSimAttached), +0x14 the shaft's rate, +0x18 its angle, +0x1C declutched.
-// The engine mode of each propeller at +0x390 (m_Motors.m_n20..: 0 diesel, 1 diesel charging, 2
+// The engine mode of each propeller at +0x390 (m_Motors.m_nMode[i]: 0 diesel, 1 diesel charging, 2
 // charging only).
 
-#define SUB_MODE(i) ((&m_Motors.m_n20)[i])
 #define SUB_TB(t) ((t).m_bBlowing)            // a tank's blowing flag
 
 // Put every propeller on the engine e (the diesels or the electric motors), the battery charge
@@ -343,13 +342,13 @@ void unit_Submarine::SetChargeMode(bool charge)
     int i;
     for (i = 0; i < m_nRecs; i++) {
         m_pRecs[i].m_bDeclutched = false;
-        SUB_MODE(i) = m_pRecs[i].m_pOwner != &m_Engine;
+        m_Motors.m_nMode[i] = m_pRecs[i].m_pOwner != &m_Engine;
         OrderPropeller(m_pRecs->m_fOrder, i);
     }
     if (charge)
         for (i = m_nRecs; i-- > 0;)
             if (m_pRecs[i].m_pOwner == &m_Engine && *((float **)m_Engine.m_pPropDamage)[i] < 0.5f) {
-                SUB_MODE(i) = 2;
+                m_Motors.m_nMode[i] = 2;
                 if (i > 0 && *((float **)m_Engine.m_pPropDamage)[i - 1] < 0.5f) {
                     m_pRecs[i].m_bDeclutched = true;
                     OrderPropeller(1.0f, i);
@@ -369,7 +368,7 @@ void unit_Submarine::SetChargeMode(bool charge)
 // FUNCTION: SH3SIM 0x10009f20
 void unit_Submarine::UpdateEngines(float dt)
 {
-    *(float *)&m_nThrust = 0;
+    m_fThrust = 0;
     m_Battery.m_fUse = 0;
     m_Fuel.m_fUse = 0;
     for (int i = 0; i < m_nRecs; i++) {
@@ -405,9 +404,9 @@ void unit_Submarine::UpdateEngines(float dt)
                         f = 0;
                     order = f * order;
                     need = (3.0f - rel * 2) * pw * rel * rel;
-                    if (SUB_MODE(i)) {
+                    if (m_Motors.m_nMode[i]) {
                         float x = (float)fabs(r->m_fRate) / m_Motors.m_fEngRpm;
-                        if (SUB_MODE(i) == 1) {
+                        if (m_Motors.m_nMode[i] == 1) {
                             float pe = inv * m_Motors.m_fEngPower;
                             float c = (avail - x) * pe * x;
                             if (c > 0) {
@@ -449,10 +448,10 @@ void unit_Submarine::UpdateEngines(float dt)
                         if (!(v > 0.1f))
                             v = 0.1f;
                         need = s / v * use;
-                        if (*(float *)&m_nMaxForce != 0 && fabs(need) > *(float *)&m_nMaxForce)
-                            need = (need < 0 ? -1.0f : (need > 0 ? 1.0f : 0.0f)) * *(float *)&m_nMaxForce;
+                        if (m_fMaxForce != 0 && fabs(need) > m_fMaxForce)
+                            need = (need < 0 ? -1.0f : (need > 0 ? 1.0f : 0.0f)) * m_fMaxForce;
                         float *w = ((sObject *)((sController *)r->m_pProp)->target)->world.t;
-                        *(float *)&m_nThrust += ((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1] ? 0.0f : need;
+                        m_fThrust += ((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1] ? 0.0f : need;
                     }
                 } else
                     r->m_fEffRate -= dt * r->m_fEffRate;
@@ -485,7 +484,7 @@ void unit_Submarine::UpdateEngines(float dt)
             r->m_fRate += (order - r->m_fRate) * dt;
         }
     }
-    m_vF[2] = *(float *)&m_nThrust + m_vF[2];
+    m_vF[2] = m_fThrust + m_vF[2];
     float f = (float)(m_Fuel.m_dLeft - (1.0f - *m_Fuel.m_pDamage) * m_Fuel.m_dCapacity) * 0.1f;
     if (!(f > 0))
         f = 0;
@@ -586,7 +585,7 @@ float unit_Submarine::Vent(SSub41C *t, float p, float dt)
 void unit_Submarine::DepthCtl(float depth)
 {
     if (m_fOrderedDepth <= m_Coef[1].m_fDraught &&
-        depth - (float)fabs(m_Frame.r.m[1][2]) * *(float *)&m_n188 * 0.4f < m_Coef[1].m_fDraught) {
+        depth - (float)fabs(m_Frame.r.m[1][2]) * m_fLength * 0.4f < m_Coef[1].m_fDraught) {
         m_fOrderedDepth = 0;
         m_Planes[1].m_fAngle = 0;
         m_Planes[0].m_fAngle = 0;
@@ -736,8 +735,8 @@ void unit_Submarine::ComputeForces(float dt)
     // the depth alarms: the hull's ends under the submerged draught
     if (m_n340 && m_MainBallast.m_fLevel != 0) {
         float h = depth - m_Coef[1].m_fDraught;
-        if ((h - m_Frame.r.m[1][2] * *(float *)&m_n188 * m_fFrRatio) *
-            ((1.0f - m_fFrRatio) * m_Frame.r.m[1][2] * *(float *)&m_n188 + h) <= 0) {
+        if ((h - m_Frame.r.m[1][2] * m_fLength * m_fFrRatio) *
+            ((1.0f - m_fFrRatio) * m_Frame.r.m[1][2] * m_fLength + h) <= 0) {
             if (m_fOrderedDepth > 1.0f)
                 ((sRefTarget *)m_n340)->Message(4, 0, 0);
             else
@@ -831,7 +830,7 @@ void unit_Submarine::DrawDebugText(sCamera *cam, int x, int y, char *buf)
     }
     float a = m_vBodyVel.v[2];
     sprintf(buf, "Power: %.1f, %.1f", m_Fuel.m_fUse * 0.0013404826f,
-            ((a < 0 ? -a : a) + 1.0f) * *(float *)&m_pRecs->m_pOwner->m_n1C * m_vBodyVel.v[2] * a * 0.0013404826f);
+            ((a < 0 ? -a : a) + 1.0f) * m_pRecs->m_pOwner->m_fDrag * m_vBodyVel.v[2] * a * 0.0013404826f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     if (m_vBodyVel.v[2] > 0.1f) {
         sprintf(buf, "rpm/kt=%.1f", m_pRecs->m_fRate * 9.5492973f / (m_vBodyVel.v[2] * 1.94175f));

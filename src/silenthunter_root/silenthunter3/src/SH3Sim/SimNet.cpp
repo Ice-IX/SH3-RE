@@ -349,7 +349,6 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 
 #include "../Sim/DCRack.h"   // wpn_DCRack: the unit's racks (m_pBarrel the charge object on the rack)
 #include "../Sim/KGun.h"     // wpn_KGun: its K-guns (m_pBarrel)
-#define SIM_UNIT_LIST(u, k) ((&((unit_Ship *)(u))->m_pRacks)[k])     // unit_Ship's racks, K-guns, hedgehogs
 
 
 // A copy of an ammunition prototype in the world, at the world's origin.
@@ -486,7 +485,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                             if (u) {
                                 sObject *f = 0;
                                 SSimAutoList *l;
-                                for (l = SIM_UNIT_LIST(u, 0); l && !f; l = (SSimAutoList *)l->next) {
+                                for (l = ((unit_Ship *)u)->m_pRacks; l && !f; l = (SSimAutoList *)l->next) {
                                     wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
@@ -495,7 +494,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                     if (i < r->m_nRecs)
                                         f = (sObject *)r->m_pBarrel;
                                 }
-                                for (l = SIM_UNIT_LIST(u, 1); l && !f; l = (SSimAutoList *)l->next) {
+                                for (l = ((unit_Ship *)u)->m_pKGuns; l && !f; l = (SSimAutoList *)l->next) {
                                     wpn_KGun *r = (wpn_KGun *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
@@ -931,7 +930,7 @@ void CSimSubNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &u->m_fAirDepth);
     SimSerDouble(s, &u->m_Fuel.m_dLeft);
     for (int i = 0; i < u->m_nRecs; i++)
-        SimSerIntI(s, &(&u->m_Motors.m_n20)[i]);     // the propellers' engine modes
+        SimSerIntI(s, &u->m_Motors.m_nMode[i]);     // the propellers' engine modes
     unit_Ship *sh = u;
     if (sh->m_pRecs && sh->m_n340)
         ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)

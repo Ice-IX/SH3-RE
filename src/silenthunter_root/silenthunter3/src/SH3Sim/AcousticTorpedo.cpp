@@ -81,7 +81,7 @@ void amun_AcousticTorpedo::Steer(float dt)
                     continue;
                 if (u->m_Frame.t[1] - u->m_fGCHeight > 0)
                     continue;
-                float noise = (float)fabs(*(float *)&u->m_nThrust) / (*(float *)&u->m_Engine.m_n1C * 67.400467f);
+                float noise = (float)fabs(u->m_fThrust) / (u->m_Engine.m_fDrag * 67.400467f);
                 if (noise < best)
                     continue;
                 float k = u->m_fLength * 0.2f;

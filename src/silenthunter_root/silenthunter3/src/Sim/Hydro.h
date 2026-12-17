@@ -160,7 +160,9 @@ public:
     SShip300  m_Engine;                     // +0x300  the engine
     SShipRec *m_pRecs;                      // +0x320  the propellers
     int       m_nRecs;                      // +0x324
-    int       m_nThrust, m_nMaxForce;       // +0x328  (floats) this step's total thrust (N); "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
+    union { int m_nThrust; float m_fThrust; };     // +0x328  (the int view: the constructors' zeroing)
+    union { int m_nMaxForce; float m_fMaxForce; }; // +0x32C
+                                            //         m_fThrust this step's total thrust (N); m_fMaxForce "max_force" (documented as tons, but Init computes value x mass x 9.81 / propellers: the thrust cap per propeller, N)
     SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
                                             //         (their m_List; m_nC the weapon)
     float     m_fRefPower;                  // +0x33C  reference power for GetNoise (W; default 2,238,000 = 3000 hp)

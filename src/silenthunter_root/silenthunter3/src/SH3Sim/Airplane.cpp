@@ -137,7 +137,7 @@ int unit_Airplane::Init()
     m_n340 = (int)SimFindCtlHere((sObject *)target, 0x39D3571B);
     float tn = (float)tan(0.08726646f);
     float v = m_Engine.m_fMaxSpeed;
-    float cd = (*(float *)&m_Engine.m_n1C - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;
+    float cd = (m_Engine.m_fDrag - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;
     m_Coef[1].m_fDragLong = cd;
     m_Coef[0].m_fDragLong = cd * 0.1f;
     m_Coef[0].m_fDragVert = m_Coef[0].m_fDragLong * 10.0f;
