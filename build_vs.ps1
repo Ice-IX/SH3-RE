@@ -28,6 +28,9 @@
 .PARAMETER NoSetup      never run the setup hook
 .PARAMETER DxSdkExe     DXSDK_Jun10.exe for the setup hook (default: found in -Installers, else the hook's default)
 .PARAMETER Installers   a folder searched for DXSDK_Jun10.exe and the third-party archives
+.PARAMETER NoDownload   never download Sound.act's third-party archives (libogg, libvorbis, dr_mp3): they must be
+                        below -Installers or in <ThirdParty>\_downloads (default: a missing one is downloaded from
+                        re\tools\data\third_party.json's URL and checked by size and SHA-256, as build.ps1 does)
 .PARAMETER ArgLog       the INSTRUMENTED build of docs/modernization/TEST_PLAN.md T2 (record and replay):
                         /p:SH3ArgLog=true, i.e. SH3_ARGLOG in every TU and Kernel's recorder ArgLog.cpp; the
                         functions of Kernel\ArgLog.h's list then write their inputs to ArgLog.bin when
@@ -50,6 +53,7 @@ param(
     [switch]$NoSetup,
     [string]$DxSdkExe,
     [string]$Installers,
+    [switch]$NoDownload,
     [string]$Icon,
     [switch]$ArgLog,
     [int]$Jobs = 0,
@@ -172,6 +176,7 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
         $hargs = @((Join-Path $Repo 'vs\thirdparty\build_third_party.py'), '--out', $tpLibDir, '--root', $tpRoot)
         if (-not $Setup) { $hargs += '--if-stale' }
         if ($Installers) { $hargs += @('--search', $Installers) }
+        if (-not $NoDownload) { $hargs += '--download' }
         Say "setup: $Python $($hargs -join ' ')"
         & $Python @hargs
         if ($LASTEXITCODE) { Say "WARNING: the third-party libraries failed (exit $LASTEXITCODE); Sound.act will report them missing" }

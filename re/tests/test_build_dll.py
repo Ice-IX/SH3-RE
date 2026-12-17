@@ -141,6 +141,37 @@ class Recipes(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_vs_third_party_download(self):
+        # build_vs.ps1's step (vs\\thirdparty\\build_third_party.py --download): into an empty root, the packages
+        # Sound.act needs (libogg 1.3.6, libvorbis 1.3.7, dr_mp3) are downloaded from their URLs (file:// here: no
+        # network), checked and extracted; without --download it stops with the manual fallback
+        import pathlib
+        import third_party
+        sys.path.insert(0, os.path.join(os.path.dirname(RE), 'vs', 'thirdparty'))
+        import build_third_party
+        have = os.path.join(third_party.root_dir(), '_downloads')
+        real = third_party.manifest()
+        need = build_third_party.needed_packages()
+        self.assertEqual(sorted(need), ['dr_mp3-0.7.4', 'libogg-1.3.6', 'libvorbis-1.3.7'])
+        if not all(os.path.isfile(os.path.join(have, real['packages'][p]['archive'])) for p in need):
+            self.skipTest('the third-party archives are not in <third-party root>\\_downloads')
+        tmp = relinktmp.mkdtemp('tp_vsdl_')
+        saved = third_party.manifest
+        try:
+            m = json.loads(json.dumps(real))
+            for name in need:
+                m['packages'][name]['url'] = pathlib.Path(os.path.join(have, m['packages'][name]['archive'])).as_uri()
+            third_party.manifest = lambda: m
+            root = os.path.join(tmp, 'tp')
+            self.assertEqual(build_third_party.main(['--root', root, '--verify-only']), 1)
+            self.assertEqual(build_third_party.main(['--root', root, '--verify-only', '--download']), 0)
+            self.assertEqual(third_party.verify(need, root), [])
+            self.assertEqual(sorted(os.listdir(os.path.join(root, '_downloads'))),
+                             sorted(m['packages'][p]['archive'] for p in need))
+        finally:
+            third_party.manifest = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_third_party_fetch(self):
         # build.ps1's setup (third_party.py extract --search DIR --download): an archive below a search folder
         # is found by size and SHA-256 under any name, one still missing is downloaded (here from a file://

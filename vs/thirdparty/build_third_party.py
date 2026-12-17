@@ -1,4 +1,5 @@
-r"""build_third_party.py --out <dir> [--root <third-party root>] [--search <dir>]... [--verify-only] [--if-stale]
+r"""build_third_party.py --out <dir> [--root <third-party root>] [--search <dir>]... [--download] [--verify-only]
+                             [--if-stale]
 
 Sound.act's third-party static libraries for the VS2022 x86 build (stage 3a, WP1; updated 2026-12-17): libvorbis
 1.3.7 + vorbisfile (`sound_vorbis.lib`) and libogg 1.3.6 (`sound_ogg.lib`), compiled with the pinned VS2022 toolset
@@ -11,7 +12,9 @@ packages (archive names, URLs, SHA-256 of each archive and of every source file)
 includes, defines, flags).  This script does not repeat them:
   1. `third_party.extract(search=...)` makes the root hold the verified trees: a tree that verifies is left alone; a
      missing one is extracted from its archive in <root>\_downloads or found below a --search folder (by size and
-     SHA-256).  It never downloads (no network); a missing archive is reported with its URL, size and SHA-256.
+     SHA-256).  With --download (build_vs.ps1 passes it unless -NoDownload) an archive still missing is fetched from
+     the manifest's URL into <root>\_downloads and used only when its size and SHA-256 match; without it, or when
+     the download fails, the archive is reported with its URL, size and SHA-256.
   2. Each manifest library is compiled with VS2022's cl: the manifest's flags and defines (`/nologo /c /O2 /MD /W2`,
      `WIN32 NDEBUG _MBCS _LIB _WIN32`) plus the images' float model `/arch:SSE2 /fp:precise` (STAGE3_PLAN 3b, the
      SSE2 float policy; no /Qfast_transcendentals), and archived with VS2022's lib.exe.  libvorbis's sources get
@@ -22,7 +25,7 @@ includes, defines, flags).  This script does not repeat them:
   3. A stamp `<out>\third_party.stamp` records what the libraries were built from (the manifest's library and
      package entries, the flags, the forced headers' bytes); --if-stale (build_vs.ps1's setup) does nothing when
      the stamp matches, the libraries exist and the packages verify, so an update of the manifest rebuilds them.
-dr_mp3 (Sound.act's MP3 decoder, one header) is not a library: Sound's Mp3Decode.cpp includes it from
+dr_mp3 (Sound.act's MP3 decoder, one header) is not a library: Sound's DrMp3.cpp includes it from
 <root>\dr_mp3-0.7.4\dr_mp3, which step 1 copies and verifies too.
 
 Root: --root, else %SH3_THIRD_PARTY%, else <repo>\third_party (third_party.py's rule).
@@ -141,6 +144,8 @@ def main(argv):
     ap.add_argument('--root', help='the third-party root (default: third_party.py\'s)')
     ap.add_argument('--search', action='append', default=[],
                     help='a folder to look for missing release archives below (by size and SHA-256)')
+    ap.add_argument('--download', action='store_true',
+                    help='fetch a missing archive from the manifest URL (checked by size and SHA-256 before use)')
     ap.add_argument('--verify-only', action='store_true', help='only make sure the verified trees are there')
     ap.add_argument('--if-stale', action='store_true',
                     help='do nothing when --out holds the libraries built from the current manifest')
@@ -149,7 +154,7 @@ def main(argv):
         print('third-party libraries up to date: %s' % os.path.abspath(a.out))
         return 0
     try:
-        bad = third_party.extract(a.root, None, [os.path.abspath(s) for s in a.search], allow_download=False,
+        bad = third_party.extract(a.root, None, [os.path.abspath(s) for s in a.search], allow_download=a.download,
                                   packages=needed_packages())
         if bad:
             for pkg, why in bad:

@@ -67,6 +67,8 @@ SUITES = [
     ('sh3commands', r'sh3commands\run_tests.py', ['--no-diff'], 'tc'),
     ('sh3commands stabfmt', r'sh3commands\run_stabfmt.py', [], 'both'),
     ('SimData', r'SimData\run_tests.py', [], 'tc'),
+    ('Sound MP3 vs 1.4b', r'Sound\run_mp3_compare.py', [], 'tc'),     # dr_mp3 (ours) against the emulated 1.4b mpglib port
+    ('Sound OGG 1.0 vs 1.3.7', r'Sound\run_ogg_compare.py', [], 'tc'),     # libvorbis 1.3.7 against 1.0 on every distinct game OGG
     ('Stability', r'Stability\run_tests.py', [], 'tc'),
     ('Stability T7', r'Stability\run_t7.py', [], 'both'),     # VC7.1 build vs the emulated 1.4b (TEST_PLAN T7)
     ('Stability T7 fix_a', r'Stability\run_t7_fixa.py', [], 'both'),     # round 2: category A fixes (COL, SIM, MP, KRN, G*)
