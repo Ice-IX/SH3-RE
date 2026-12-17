@@ -1,14 +1,13 @@
 // test_x64_platformvalue.cpp -- TEST_PLAN.md T5: the second known x64 blocker (docs/cleanup/CLEANUP_WORKPLAN.md
-// section 6 item 13): CMisUnitsConfig::GetPlayerPlatformValue (sh3.exe 0x4b8d60, Mission/MisUnitsConfig.cpp) returns
-// the player platform's interior name, a char *, as an int, and game/scene.cpp:681 turns it back into a pointer
+// section 6 item 13): CMisUnitsConfig::GetPlayerPlatformValue (sh3.exe 0x4b8d60, Mission/MisUnitsConfig.cpp) returned
+// the player platform's interior name, a char *, as an int, and game/scene.cpp:681 turned it back into a pointer
 // (`char *cls = (char *)m_units->GetPlayerPlatformValue();`).  The real function is linked (layout/run_tests.py, the
 // formats runner's stub linker); the SimData lookup is the test's stand-in.
 //
-// What must hold on any architecture: the value returned is the interior pointer itself (scene.cpp uses it as the
-// interior's class name), 0 when there is no player unit or no platform.  x86: holds today.  x64 (stage 3c, not
-// built here: sh3.exe's TUs do not compile for x64 yet): an int cannot carry a pointer above 4 GB, so the function
-// must return char * (and scene.cpp lose its cast); the check `(char *)(intptr_t)v == interior` is the one that would
-// fail.
+// Fixed: the function returns the char * (scene.cpp lost its cast; the same code on x86, V1).  What must hold on
+// any architecture: the value returned is the interior pointer itself (scene.cpp uses it as the interior's class
+// name), 0 when there is no player unit or no platform.  Built for x86 only (the formats runner's stub linker is
+// x86's; the TU itself compiles for x64 with the x86 layout asserts off); the return type is checked at compile time.
 #include <stdio.h>
 #include <string.h>
 #include "MisUnitsConfig.h"
@@ -55,17 +54,17 @@ int main()
     CHECK(units->GetPlayerPlatformValue() == 0 && s_calls == 1 && s_lastUnit == s_unit);
     // the platform: its interior pointer, as scene.cpp:681 reads it back
     s_found = s_platform;
-    int v = units->GetPlayerPlatformValue();
-    char *cls = (char *)(intptr_t)v;
+    char *cls = units->GetPlayerPlatformValue();
     CHECK(cls == s_interior);
     CHECK(cls && strcmp(cls, "NSS_Uboat7b_interior") == 0);
     // a platform without an interior: 0
     *(char **)(s_platform + 0x30) = 0;
     CHECK(units->GetPlayerPlatformValue() == 0);
-    // what x64 needs (holds on x86 by definition; the x64 build is the one this documents)
-    CHECK(sizeof(int) >= sizeof(char *));
+    // the return type: a char * (an int return no longer compiles here)
+    char *(CMisUnitsConfig::*fn)() = &CMisUnitsConfig::GetPlayerPlatformValue;
+    CHECK(fn != 0);
 
-    printf("test_x64_platformvalue (GetPlayerPlatformValue pointer as int, %s): %d check(s) failed\n",
+    printf("test_x64_platformvalue (GetPlayerPlatformValue returns the interior char *, %s): %d check(s) failed\n",
            sizeof(void *) == 8 ? "x64" : "x86", g_fail);
     return g_fail ? 1 : 0;
 }
