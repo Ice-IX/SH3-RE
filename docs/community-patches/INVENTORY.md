@@ -456,7 +456,7 @@ Shared helpers come first, then the features.
     j = 3 - g_CampaignMode;
     float* air = &career->m_1fea60;                      // vanilla air counter (0 = full, 1 = exhausted)
     int crew = units->m_6c;                              // CMisUnitsConfig+0x6c = healthy crew count
-                                                          // (CountCrewGrades' first output; scene.h calls it m_nCampaignDay, wrong)
+                                                          // (CountCrewGrades' first output; MisUnitsConfig.h's m_nCrewFit)
     if (!flag[11]) { *air += vanillaRate[j]; /* 0x520594 table, = vanilla */ }
     else {
       float x = rate[j] * crew / nominalCrew[j] * activity[g_hsieActivity & 3];
@@ -1981,7 +1981,7 @@ Conventions used below:
 - `Random32()` = Kernel.dll `?Random32@@YAIXZ`, through IAT 0x51d57c.
 - `PlayerHull` = the player boat's CColisionableObject (SH3Collisions/ColisionableObject.h), reached as
   `g_pSim->+0xc4 (m_loader) ->+0x2240 ->+0x24 ->+0x4c`. Fields: +0xb4 m_fHitPoints (the full hit points),
-  +0xb8 m_fMaxHitPoints (despite the name, the REMAINING hit points).
+  +0xb8 m_fHitPointsLeft (the remaining hit points).
 - TC manager: GetTimeComprManager() (0x50eccc -> Utils.dll) returns the ITimeComprManager sub-object at
   CTimeComprManager+0x24 (object 0x10010d68, interface 0x10010d8c). So iface+8 = m_fCompr (requested
   compression), +0xc = m_fPrevMax, +0x10 = m_fMax (the current limit). Utils/TimeCompr.cpp.
@@ -3525,7 +3525,7 @@ meaning.
   scale hit->m_fDamage by the factor. This is cleaner than the stack fingerprint. Alternatively
   sAmmoDamageInfo::GetDamage (MATCH, spliceable into the hybrid) with a flag set by the caller. SH3Collisions
   relinks as a hybrid (MATCH functions spliced); a DIFF function cannot be spliced byte-exactly. Exe-only: not
-  possible (the collision damage is computed and applied in the DLL, ColisionableObject's m_fMaxHitPoints and
+  possible (the collision damage is computed and applied in the DLL, ColisionableObject's m_fHitPointsLeft and
   zones).
 - runtime switch: yes, the DLL reads the factor at the time of the hit (H.sie reads the exe address). Ours
   could read communitypatches.ini at plugin init, or query a value the exe exports.

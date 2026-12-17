@@ -229,7 +229,7 @@ void FidoAfterContactsInRange()
     core::Report(0, 0x1383, 0.0f);              // 4995 "Torpedo has hit us! We have severe damage!!"
     ColisionableObject* hull = PlayerHull();
     if (hull)
-        hull->m_fMaxHitPoints = stiebler::FidoHullAfterHitOf(hull->m_fMaxHitPoints, hull->m_fHitPoints);
+        hull->m_fHitPointsLeft = stiebler::FidoHullAfterHitOf(hull->m_fHitPointsLeft, hull->m_fHitPoints);
 }
 
 // ------------------------------------------------------------------ Stiebler 4C: stiebler.cam_ship

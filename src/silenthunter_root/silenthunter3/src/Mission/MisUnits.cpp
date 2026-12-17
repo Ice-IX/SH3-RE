@@ -96,12 +96,12 @@ void CMisUnitsConfig::Reset()
     m_fEnemyOdds = 0;
     m_fFriendlyOdds = 0;
     memset(&g_StartDate, 0, sizeof(g_StartDate));
-    m_nCampaignDay = 0;
-    m_nCampaignMonth = 0;
-    m_nCampaignYear = 0;
-    m_nCrewByGrade[0] = 0;
-    m_nCrewByGrade[1] = 0;
-    m_nCrewByGrade[2] = 0;
+    m_nCrewFit = 0;
+    m_nCrewWounded = 0;
+    m_nCrewLost = 0;
+    m_nEndCrew[0] = 0;
+    m_nEndCrew[1] = 0;
+    m_nEndCrew[2] = 0;
     m_log0.Clear();
     m_log1.Clear();
     m_log2.Clear();
@@ -522,7 +522,7 @@ void CMisUnitsConfig::Init(unsigned int flags)
     m_nDate = m_pEngine->m_nDate;
     m_nTime = m_pEngine->m_nTime;
     AssignPlayerSlots();
-    CountCrewGrades((int*)&m_nCampaignDay, (int*)&m_nCampaignMonth, (int*)&m_nCampaignYear);
+    CountCrewGrades((int*)&m_nCrewFit, (int*)&m_nCrewWounded, (int*)&m_nCrewLost);
     m_nRadioReportSteps = 20;
     m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
     g_StartDate.wYear = (WORD)g_pSim->m_mission->m_nStartYear;

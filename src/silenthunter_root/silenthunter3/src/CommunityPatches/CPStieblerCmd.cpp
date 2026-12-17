@@ -231,7 +231,7 @@ void StieblerCmdSceneFrame(float gameSeconds)
         return;
     ColisionableObject* h = PlayerHull();
     if (h)
-        h->m_fMaxHitPoints = 2.0f;
+        h->m_fHitPointsLeft = 2.0f;
     g_cps.stiebler.surrenderArmed = 0;
 }
 
@@ -253,7 +253,7 @@ void SurrenderPatrolReport(char* line)
     if (!g_cps.stiebler.surrenderArmed)
         return;
     ColisionableObject* h = PlayerHull();
-    g_cps.stiebler.surrenderHullPercent = h && h->m_fHitPoints != 0.0f ? h->m_fMaxHitPoints / h->m_fHitPoints * 100.0f : 100.0f;
+    g_cps.stiebler.surrenderHullPercent = h && h->m_fHitPoints != 0.0f ? h->m_fHitPointsLeft / h->m_fHitPoints * 100.0f : 100.0f;
     g_cps.stiebler.surrenderState = 1;
     g_cps.stiebler.surrenderFinalPage = 0;
     g_cps.stiebler.surrenderStartMinute = (unsigned short)core::MinuteOfDay();

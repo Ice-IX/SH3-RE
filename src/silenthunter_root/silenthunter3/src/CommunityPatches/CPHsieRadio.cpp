@@ -34,7 +34,7 @@ bool HullLow(void* sim)
     ColisionableObject* h = (ColisionableObject*)s->m_player->FindSubObjectByID(0, COLOBJECT_CLASSID, 0);
     if (!h)
         return false;
-    return !(h->m_fMaxHitPoints / h->m_fHitPoints >= 0.5f);
+    return !(h->m_fHitPointsLeft / h->m_fHitPoints >= 0.5f);
 }
 
 // H.sie V16B1: the fuel test (< 1/3 of the tank, NaN counts as low).

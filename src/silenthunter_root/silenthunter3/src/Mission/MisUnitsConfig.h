@@ -139,10 +139,14 @@ public:
     float m_fFriendlyOdds;          // +60
     char* m_pszPatrolArea;          // +64
     float m_fTimeInGrid;            // +68 seconds spent in the patrol grid square (UpdatePatrolOrders)
-    long m_nCampaignDay;            // +6c
-    long m_nCampaignMonth;          // +70
-    long m_nCampaignYear;           // +74
-    int m_nCrewByGrade[3];          // +78 crew counts per grade: officers, petty officers, seamen (CountCrewGrades)
+    // +6c..+74: the crew counted by health (CountCrewGrades 0x440180: health 0 fit, 1 wounded, 2 lost), written by
+    // Init (0x4bad8e), CGameSim::LoadScene (0x4d8227) and the barracks page; read by the final page (CPageFinal::
+    // FormatStats, string 0x201) and gameinfo's crew check (fit - wounded - lost against the posts' quota)
+    long m_nCrewFit;                // +6c
+    long m_nCrewWounded;            // +70
+    long m_nCrewLost;               // +74
+    int m_nEndCrew[3];              // +78 the same three counts (fit, wounded, lost) at the patrol's end (CRadioReports::
+                                    //     OnPatrolEnd 0x490db0, CPageFinal::ResetAlpha): the final page and the patrol report
     bool m_bShowAll;                // +84 console "showall": report every unit as a contact (ReportContacts)
     CUnit* m_pPlayerUnit;           // +88
     CIniFile m_settings;            // +8c PlayerSettings.cfg

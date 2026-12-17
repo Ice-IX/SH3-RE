@@ -75,7 +75,7 @@ void CPageNetFinal::ResetAlpha()
         g_pGame->m_returnPage = 0x2e000000;
         sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x3420f55b, false);
         if (ctl)
-            ((ColisionableObject*)ctl)->m_fMaxHitPoints = 0;   // the remaining hit points
+            ((ColisionableObject*)ctl)->m_fHitPointsLeft = 0;   // the remaining hit points
     }
     IMultiplayerSession* master = GetMultiplayerMaster();
     sRuntimeInstance* local;

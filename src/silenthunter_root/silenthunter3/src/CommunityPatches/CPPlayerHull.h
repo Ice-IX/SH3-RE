@@ -5,7 +5,7 @@
 #ifndef COMMUNITYPATCHES_CPPLAYERHULL_H
 #define COMMUNITYPATCHES_CPPLAYERHULL_H
 
-// SH3Collisions/ColisionableObject.h: +0xb4 the full hit points, +0xb8 the remaining ones (m_fMaxHitPoints).
+// SH3Collisions/ColisionableObject.h: +0xb4 the full hit points, +0xb8 the remaining ones (m_fHitPointsLeft).
 // Reached as the patches (and the Fido cave) do: the scene loader's root object, its first controller,
 // that controller's +0x4c (SH3Collisions' CPCollisions and CPHsieCrew's U-tanker resupply read the same +0x4c).
 // The controller is, by the evidence, the player's ShipDamageState (SH3Collisions/ShipDamageState.h,
