@@ -14,7 +14,7 @@
 #include "CPEnvSim.h"
 #endif
 #include "../Stability/Stability.h"
-
+#include "../Kernel/ArgLog.h"
 STAB_SWITCH(FixSunDeclination, 1)
 STAB_SWITCH(FixEnvDateAfterLoad, 1)
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
@@ -653,7 +653,7 @@ double DeltaT(double t)
 // order (re/archive/tools/res_x87.py).
 // FUNCTION: ENVSIM 0x10006420
 double MoonLongitudeTerms(double D, double M, double Mp, double F, double E, double E2)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!MoonLongitudeTerms").D(0, D).D(2, M).D(4, Mp).D(6, F).D(8, E).D(10, E2));
     double t1 = (D + D) - M;
     double t2 = (D + D) + Mp;
     double t3 = (D + D) - Mp;
@@ -732,7 +732,7 @@ double MoonLongitudeTerms(double D, double M, double Mp, double F, double E, dou
 // The moon's latitude periodic terms (sum of b, degrees; Meeus ch. 47); transcribed as above.
 // FUNCTION: ENVSIM 0x10006890
 double MoonLatitudeTerms(double D, double M, double Mp, double F, double E, double E2)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!MoonLatitudeTerms").D(0, D).D(2, M).D(4, Mp).D(6, F).D(8, E).D(10, E2));
     double t1 = (D + D) - Mp;
     double t2 = Mp + Mp;
     double t3 = (D + D)
@@ -983,7 +983,7 @@ double EnvDate::JulianDay()
 // The sun's apparent right ascension and the sine of its declination (Meeus ch. 25, low accuracy)
 // FUNCTION: ENVSIM 0x10007660
 static void SunEquatorial(double T, double *ra, double *sinDec)
-{
+{ SH3_ARGLOG(SH3ArgRec("EnvSim!SunEquatorial").D(0, T));
     double T2 = T * T;
     double M = ((T * 35999.05029 + 357.52911) - T2 * 0.0001537) * ENV_DEGD;
     double om = (125.04452f - T * 1934.1362f) * ENV_DEGD;

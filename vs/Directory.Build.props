@@ -92,5 +92,9 @@
          _CRT_SECURE_NO_WARNINGS / _CRT_NONSTDC_NO_WARNINGS: only silence the CRT deprecation warnings (3,278
          lines in WP0), no code change -->
     <SH3CommonDefines>STAB_ENABLED;SH3_PIN_MSC_FULL_VER=$(SH3PinMscFullVer);_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS</SH3CommonDefines>
+    <!-- SH3_ARGLOG: the INSTRUMENTED build of TEST_PLAN.md T2 (record and replay; build_vs.cmd -ArgLog passes
+         /p:SH3ArgLog=true): Kernel\ArgLog.h's recording macro and Kernel's ArgLog.cpp (a conditional item of the
+         project).  Never shipped; without it nothing of the recorder is compiled. -->
+    <SH3CommonDefines Condition="'$(SH3ArgLog)' == 'true'">$(SH3CommonDefines);SH3_ARGLOG</SH3CommonDefines>
   </PropertyGroup>
 </Project>

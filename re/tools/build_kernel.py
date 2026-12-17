@@ -1,4 +1,4 @@
-r"""build_kernel.py OUT [--jobs N] [--no-check] [--original DLL] [--keep-objs] [--no-gwx-collision]:
+r"""build_kernel.py OUT [--jobs N] [--no-check] [--original DLL] [--keep-objs] [--no-gwx-collision] [--arglog]:
 build Kernel.dll from source alone (functional build; docs/dll-rebuild/KERNEL_ASSESSMENT.md section 4.2).
 
 Since 2026-11-21 (package s1a) this is `build_dll.py kernel OUT ...`: the machinery (compile with
@@ -41,11 +41,12 @@ def main(argv):
     # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the stage-2 fixes are the default;
     # --no-stability gives the v1.3 behaviour
     ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
+    ap.add_argument('--arglog', action='store_true', help='the instrumented build of TEST_PLAN T2 (build_dll.py)')
     a = ap.parse_args(argv)
     a.stability = not a.no_stability
     args = [a.recipe, a.out, '--jobs', str(a.jobs)]
     for flag, on in (('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
-                     ('--no-stability', a.no_stability)):
+                     ('--no-stability', a.no_stability), ('--arglog', a.arglog)):
         if on:
             args.append(flag)
     if a.original:

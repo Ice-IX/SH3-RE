@@ -82,11 +82,12 @@ def ftol_obj(outdir):
     return obj
 
 
-def build_images(projects, out, tools_dir=None):
-    """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else %SH3_TOOLS%, else E:\\tools)."""
+def build_images(projects, out, tools_dir=None, arglog=False):
+    """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else %SH3_TOOLS%, else E:\\tools); arglog: the
+    instrumented build of TEST_PLAN T2 (-ArgLog)."""
     tools_dir = tools_dir or os.environ.get('SH3_TOOLS') or r'E:\tools'
     cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out, '-Project',
-           ','.join(projects)]
+           ','.join(projects)] + (['-ArgLog'] if arglog else [])
     r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
     if r.returncode:
         raise SystemExit('build_vs.cmd failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-3000:]))

@@ -4,7 +4,7 @@
 
 #include <math.h>
 #include "KernelImpl.h"
-
+#include "ArgLog.h"
 // Exchanges two floats through integer registers (no x87 load/store).
 static inline void Swap(float &a, float &b)
 {
@@ -41,7 +41,7 @@ void Transform3D::Init(bool rotation, bool translation)
 
 // FUNCTION: KERNEL 0x1000a320
 void Transform3D::Rotate(unsigned int axis, float angle, int mode)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Transform3D::Rotate").T(this, 0, 48).U(0, axis).F(1, angle).U(2, mode));
     static int rotIdx[3][4] = { { 4, 5, 7, 8 }, { 0, 6, 2, 8 }, { 0, 1, 3, 4 } };
     if (axis <= 2) {
         Transform3D r;
@@ -74,7 +74,7 @@ static inline float SafeAsin(float x)
 
 // FUNCTION: KERNEL 0x1000a3f0
 void Transform3D::ToRadAngles(float (&angles)[3], AxisMode mode)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Transform3D::ToRadAngles").T(this, 0, 48).U(1, mode));
     int *ax = axisOrder[mode];
     float &s = m[ax[2]][ax[0]];
     if (fabs(s) > 0.99999) {
@@ -104,7 +104,7 @@ void Transform3D::ToRadAngles(float (&angles)[3], AxisMode mode)
 
 // FUNCTION: KERNEL 0x1000a670
 void Transform3D::SetRotation(float a, float b, float c, AxisMode mode)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Transform3D::SetRotation").F(0, a).F(1, b).F(2, c).U(3, mode));
     float ang[3] = { a, b, c };
     int *ax = axisOrder[mode];
     if (mode > 2) {
@@ -131,7 +131,7 @@ void Transform3D::SetRotation(float a, float b, float c, AxisMode mode)
 
 // FUNCTION: KERNEL 0x1000a850
 void Transform3D::Inverse(Transform3D &out)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Transform3D::Inverse").T(this, 0, 48));
     if (&out != this)
         memcpy(out.m, m, sizeof(m));
     MatrixTranspose(out.m);
@@ -143,7 +143,7 @@ void Transform3D::Inverse(Transform3D &out)
 
 // FUNCTION: KERNEL 0x1000a900
 void MatrixTranspose(float (&m)[3][3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!MatrixTranspose").P(0, m, sizeof(m)));
     Swap(m[0][1], m[1][0]);
     Swap(m[0][2], m[2][0]);
     Swap(m[1][2], m[2][1]);
@@ -151,7 +151,7 @@ void MatrixTranspose(float (&m)[3][3])
 
 // FUNCTION: KERNEL 0x1000a930
 void MatrixProduct(float (&r)[3][3], float (&a)[3][3], float (&b)[3][3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!MatrixProduct").P(1, a, sizeof(a)).P(2, b, sizeof(b)));
     float tmp[3][3];
     float (*p)[3] = (&r == &a || &r == &b) ? tmp : r;
     for (int i = 0; i < 3; i++)
@@ -163,7 +163,7 @@ void MatrixProduct(float (&r)[3][3], float (&a)[3][3], float (&b)[3][3])
 
 // FUNCTION: KERNEL 0x1000a9d0
 void MatrixProductWithTranspose(float (&r)[3][3], float (&a)[3][3], float (&b)[3][3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!MatrixProductWithTranspose").P(1, a, sizeof(a)).P(2, b, sizeof(b)));
     float tmp[3][3];
     float (*p)[3] = (&r == &a || &r == &b) ? tmp : r;
     for (int i = 0; i < 3; i++)
@@ -192,7 +192,7 @@ void GetMatrix(float (&m)[3][3], float (&a)[3], float (&b)[3], GetMatrixMode mod
 
 // FUNCTION: KERNEL 0x1000ab30
 void VectorInverseRotate(float (&r)[3], float (&m)[3][3], float (&v)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!VectorInverseRotate").P(1, m, sizeof(m)).P(2, v, sizeof(v)));
     float x = m[2][0] * v[2] + m[1][0] * v[1] + m[0][0] * v[0];
     float y = m[2][1] * v[2] + m[0][1] * v[0] + m[1][1] * v[1];
     r[2] = m[2][2] * v[2] + m[0][2] * v[0] + m[1][2] * v[1];
@@ -202,7 +202,7 @@ void VectorInverseRotate(float (&r)[3], float (&m)[3][3], float (&v)[3])
 
 // FUNCTION: KERNEL 0x1000ab90
 void VectorInverseTransform(float (&r)[3], Transform3D &tr, float (&v)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!VectorInverseTransform").P(1, &tr, 48).P(2, v, sizeof(v)));
     float x = v[0] - tr.t[0];
     float y = v[1] - tr.t[1];
     float z = v[2] - tr.t[2];
@@ -213,7 +213,7 @@ void VectorInverseTransform(float (&r)[3], Transform3D &tr, float (&v)[3])
 
 // FUNCTION: KERNEL 0x1000abf0
 void VectorialProduct(float (&r)[3], float (&a)[3], float (&b)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!VectorialProduct").P(1, a, sizeof(a)).P(2, b, sizeof(b)));
     float tmp[3];
     float *p = (&r == &a || &r == &b) ? tmp : r;
     p[0] = b[1] * a[2] - b[2] * a[1];
@@ -228,7 +228,7 @@ void VectorialProduct(float (&r)[3], float (&a)[3], float (&b)[3])
 
 // FUNCTION: KERNEL 0x1000ac60
 float Normalize(float (&r)[3], float (&v)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Normalize").P(1, v, sizeof(v)));
     float len = (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     float inv = len != 0.0f ? 1.0f / len : 1e38f;
     r[0] = inv * v[0];
@@ -241,7 +241,7 @@ float Normalize(float (&r)[3], float (&v)[3])
 
 // FUNCTION: KERNEL 0x1000acc0
 void FastNormalize(float (&r)[3], float (&v)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!FastNormalize").P(1, v, sizeof(v)));
     float len2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
     if (len2 > 1e-37f) {
         float inv = FastInvSqrt(len2);
@@ -254,7 +254,7 @@ void FastNormalize(float (&r)[3], float (&v)[3])
 
 // FUNCTION: KERNEL 0x1000ad30
 void GetNormalVector(float (&r)[3], float (&v)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!GetNormalVector").P(1, v, sizeof(v)));
     static int nextAxis[] = { 1, 2, 0, 1 };
     int i = 0;
     if (fabs(v[1]) < fabs(v[0]))
@@ -400,7 +400,7 @@ bool PointInsideEqPolyhedron(Quat *pl, int n, float (&p)[3], float d)
 
 // FUNCTION: KERNEL 0x1000b450
 float PointProjectionOnLine(float (&a)[3], float (&b)[3], float (&p)[3], bool unit)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!PointProjectionOnLine").P(0, a, sizeof(a)).P(1, b, sizeof(b)).P(2, p, sizeof(p)).U(3, unit));
     float d[3];
     d[0] = p[0] - a[0];
     d[1] = p[1] - a[1];
@@ -436,7 +436,7 @@ static inline float DotProduct(float (&a)[3], float (&b)[3])
 
 // FUNCTION: KERNEL 0x1000b580
 void Reflect(float (&r)[3], float (&v)[3], float (&n)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!Reflect").P(1, v, sizeof(v)).P(2, n, sizeof(n)));
     float d = 2 * DotProduct(v, n);
     float t[3];
     t[0] = d * n[0];
@@ -458,7 +458,7 @@ void GetLineFrom2Points(float (&l)[3], float (&a)[3], float (&b)[3])
 
 // FUNCTION: KERNEL 0x1000b610
 void ComputeFaceNormal(Quat &pl, float (&a)[3], float (&b)[3], float (&c)[3], bool normalize)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!ComputeFaceNormal").P(1, a, sizeof(a)).P(2, b, sizeof(b)).P(3, c, sizeof(c)).U(4, normalize));
     float u[3], w[3];
     u[0] = a[0] - b[0];
     u[1] = a[1] - b[1];
@@ -475,7 +475,7 @@ void ComputeFaceNormal(Quat &pl, float (&a)[3], float (&b)[3], float (&c)[3], bo
 
 // FUNCTION: KERNEL 0x1000b6b0
 void QuatToMatrix(Quat &q, float (&m)[3][3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!QuatToMatrix").P(0, &q, 16));
     float x2 = q.x + q.x;
     float xx = x2 * q.x;
     float xy = x2 * q.y;
@@ -510,7 +510,7 @@ static inline float SafeAcos(float x)
 
 // FUNCTION: KERNEL 0x1000b770
 void QuatToVersorAngle(Quat &va, Quat &q)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!QuatToVersorAngle").P(1, &q, 16));
     float s = 1.0f - q.w * q.w;
     s = s < 0.0f ? 0.0f : (float)sqrt(s);
     s = fabs(s) < 1e-5 ? 1.0f : 1.0f / s;
@@ -532,7 +532,7 @@ void VersorAngleToQuat(Quat &q, Quat &va)
 
 // FUNCTION: KERNEL 0x1000b8d0
 void QuatProduct(Quat &r, Quat &a, Quat &b)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!QuatProduct").P(1, &a, 16).P(2, &b, 16));
     Quat tmp;
     Quat *p = (&r == &a || &r == &b) ? &tmp : &r;
     p->x = b.x * a.w + b.z * a.y + b.w * a.x - a.z * b.y;
@@ -550,7 +550,7 @@ void QuatProduct(Quat &r, Quat &a, Quat &b)
 
 // FUNCTION: KERNEL 0x1000b990
 void MatrixToQuat(float (&m)[3][3], Quat &q)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!MatrixToQuat").P(0, m, sizeof(m)));
     float tr = m[1][1] + m[0][0] + m[2][2];
     if (tr > 0.0) {
         float s = (float)sqrt(tr + 1.0f) * 0.5f;
@@ -585,7 +585,7 @@ void MatrixToQuat(float (&m)[3][3], Quat &q)
 
 // FUNCTION: KERNEL 0x1000bac0
 void GetBezierCoefs(Quat &c, float p0, float p1, float t0, float t1)
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!GetBezierCoefs").F(1, p0).F(2, p1).F(3, t0).F(4, t1));
     t1 = 2 * p0 - p1 - p1 + t0 + t1;
     c.z = t1;
     c.y = p1 - p0 - t0 - t1;
@@ -748,7 +748,7 @@ static inline void Line2D(float (&l)[3], float (&a)[3], float (&b)[3])
 
 // FUNCTION: KERNEL 0x1000bd60
 void sBiCubicEvaluator::SetTriangle(float (&p0)[3], float (&p1)[3], float (&p2)[3], float (&n0)[3], float (&n1)[3], float (&n2)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sBiCubicEvaluator::SetTriangle").P(0, p0, 12).P(1, p1, 12).P(2, p2, 12).P(3, n0, 12).P(4, n1, 12).P(5, n2, 12));
     sBiCubicData *d = (sBiCubicData *)this;
     float y0 = p0[1];
     float y1 = p1[1];
@@ -784,7 +784,7 @@ void sBiCubicEvaluator::SetTriangle(float (&p0)[3], float (&p1)[3], float (&p2)[
 
 // FUNCTION: KERNEL 0x1000bf20
 void sBiCubicEvaluator::EvalY(float x, float z, float *y, float (*n)[3])
-{
+{ SH3_ARGLOG(SH3ArgRec("Kernel!sBiCubicEvaluator::EvalY").T(this, 0, 60).F(0, x).F(1, z).P(2, y, 0).P(3, n, 0));
     sBiCubicData *d = (sBiCubicData *)this;
     float s = x * d->s[0] + z * d->s[1] + d->s[2];   // 1.4b keeps s and t
     float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 (rounded)

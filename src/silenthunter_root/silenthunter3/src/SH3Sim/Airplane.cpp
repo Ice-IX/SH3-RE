@@ -8,7 +8,7 @@
 #include <math.h>
 #include "Airplane.h"
 #include "../Stability/Stability.h"
-
+#include "../Kernel/ArgLog.h"
 class unit_AirplaneClass : public unit_ShipClass
 {
 public:
@@ -325,7 +325,7 @@ void unit_Airplane::DrawDebugText(sCamera *cam, int x, int y, char *buf)
 // object's range).   // our name
 // FUNCTION: SH3SIM 0x10004300
 void SimMadV(float *out, const float *base, const float *dir, float k)
-{
+{ SH3_ARGLOG(SH3ArgRec("SH3Sim!SimMadV").P(1, base, 12).P(2, dir, 12).F(3, k));
     out[0] = k * dir[0] + base[0];
     out[1] = k * dir[1] + base[1];
     out[2] = k * dir[2] + base[2];

@@ -202,6 +202,11 @@ def dll_images():
                 img['notes'].add(('pch', rel_src3(cpp), 'compiled without its precompiled header'))
             img['tus'].append({'cpp': cpp, 'gl': gl,
                                'settings': tu_settings(cpp, recipe_defines + list(e['defines']), img['notes'])})
+        # the instrumented build's TUs (TEST_PLAN.md T2: build_vs.cmd -ArgLog sets SH3ArgLog): compiled only then
+        for t in r.get('arglog_tus') or []:
+            cpp = os.path.normpath(os.path.join(r['project'], t))
+            img['tus'].append({'cpp': cpp, 'gl': False, 'condition': "'$(SH3ArgLog)' == 'true'",
+                               'settings': tu_settings(cpp, recipe_defines, img['notes'])})
         for tok in r.get('libs') or []:
             kind, val = lib_name(tok)
             if kind == 'ref':
@@ -422,10 +427,11 @@ def vcxproj(img, names):
     for t in img['tus']:
         relp = os.path.relpath(t['cpp'], pdir)
         md = tu_metadata(t, proj, objdirs.get(t['cpp']))
+        cond = ' Condition="%s"' % esc(t['condition']) if t.get('condition') else ''
         if not md:
-            a('    <ClCompile Include="%s" />' % esc(relp))
+            a('    <ClCompile Include="%s"%s />' % (esc(relp), cond))
             continue
-        a('    <ClCompile Include="%s">' % esc(relp))
+        a('    <ClCompile Include="%s"%s>' % (esc(relp), cond))
         for k, v in md:
             a('      <%s>%s</%s>' % (k, esc(v), k))
         a('    </ClCompile>')
