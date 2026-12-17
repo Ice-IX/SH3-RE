@@ -7,7 +7,7 @@
 #include "SoundList.h"
 #include "SSource.h"
 #include "../Utils/UtilsMisc.h"
-#include "SoundFile.h"
+#include "SoundReaders.h"   // SoundFile.h + COggFile, CMp3File
 
 // EAX manager (eax library, never reconstructed): the slots Sound.cpp calls
 struct IEaxManager

@@ -283,15 +283,8 @@ CASES += [
           lambda rn, ro: returned(rn) and rn['regs']['eax'] == 0 and wint(rn, obj(0) + 0x8008) == 0 and
           wint(rn, obj(0) + 0x800c) == 5)])(pair, f)),
      'fix_spec': 'trigger: Fill with the position past the data keeps nothing and reads anew'},
-    {'name': 'Mp3Stream::Sync', 'image': 'sound', 'ova': 0x100010e0, 'sym': '?Sync@Mp3Stream@@QAEHPAI@Z', 'ret': 'int',
-     'switches': [], 'fixes': ['GE-15'], 'entry': 'GE-15',
-     'off': lambda: _no_fread_intrinsic() or [_mp3(0, 46, MP3_FRAME, 0), _mp3(1, 46, MP3_FRAME, 0), _mp3(3, 46, MP3_FRAME, 0)],
-     'trigger': lambda pair, f: _no_fread_intrinsic() or with_rets({'imp:msvcr71.dll!fread': 0}, lambda: a_trigger([
-         ('2 valid bytes left and the file at its end (fread 0): 1 (end), no header read past the data',
-          *_mp3(44, 46, MP3_FRAME, 0)[:3],
-          lambda rn, ro: returned(rn) and rn['regs']['eax'] == 1 and written(rn, obj(2)) is None and
-          not any(obj(0) + 8 + 46 <= a < obj(0) + 8 + 0x8000 for a, _ in rn['reads']))])(pair, f)),
-     'fix_spec': 'trigger: Sync with fewer than 4 valid bytes refills first and ends (1) at the end of the file'},
+    # (Mp3Stream::Sync, GE-15's other half, had its case here up to 2026-12-17: the function is gone with 1.4b's
+    # mpglib port, the user's decision; dr_mp3 finds the frames in the buffer Fill keeps, Sound/Mp3Stream.cpp)
 ]
 
 

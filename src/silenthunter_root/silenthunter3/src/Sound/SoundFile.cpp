@@ -1,14 +1,16 @@
 // SoundFile.cpp - the sound file readers of Sound.act: the memory file cache (MemoryFileCache,
 // exported through SoundMgr::GetFileCache), the wave reader (the
 // DirectX SDK sample's wave functions, linked after the game TUs), the Ogg Vorbis reader
-// (vorbisfile, the VC6-built library blob) and the MP3 reader (Mp3Stream.cpp's frame reader +
-// mpglib).  Class names other than MemoryFileCache are ours (SoundFile.h); re/archive/docs/sound.md.
+// (vorbisfile; libvorbis 1.3.7 since 2026-12-17, 1.4b had a VC6 build of 1.0) and the MP3 reader
+// (Mp3Stream: the file buffer and, since 2026-12-17, dr_mp3's frame decoder; 1.4b had a port of
+// mpglib).  Class names other than MemoryFileCache are ours (SoundFile.h, SoundReaders.h);
+// re/archive/docs/sound.md.
 #include <windows.h>
 #include <mmsystem.h>
 #include <dsound.h>
 #include "SoundMgr.h"
 #include "SSource.h"
-#include "SoundFile.h"
+#include "SoundReaders.h"     // SoundFile.h + COggFile, CMp3File
 
 // ---- the sound system callback (Sound.cpp's SoundMgr messages) ----
 struct ISoundCallback { virtual void f0() = 0; virtual void f1() = 0; virtual void f2() = 0; virtual void Notify(unsigned int, unsigned int, int) = 0; };
@@ -188,10 +190,6 @@ int COggFile::Read(void *buf, unsigned int n)
 // FUNCTION: SOUND 0x10005ba0
 void CMp3File::FreeBuffers()
 {
-    if (m_pPcm) {
-        EngFree(m_pPcm);
-        m_pPcm = 0;
-    }
     for (int i = 0; i < MP3_BUFFERS; i++) {
         if (m_pBufs[i]) {
             EngFree(m_pBufs[i]);
@@ -213,13 +211,13 @@ void CMp3File::Close()
     m_bEnd = 0;
     m_nTotal = 0;
 }
-// Allocates the ring of PCM buffers (each size + one frame of 0xC00 samples) and the float frame buffer
+// Allocates the ring of PCM buffers (each size + one frame of 0xC00 samples; 1.4b also allocated its decoder's
+// float frame buffer here, dr_mp3 writes 16-bit samples into the ring itself)
 // FUNCTION: SOUND 0x10005c40
 void CMp3File::SetBuffer(int size)
 {
     FreeBuffers();
 
-    m_pPcm = (float *)EngAlloc(0xc00 * sizeof(float), __FILE__, __LINE__);
     m_nDecoded = 0;
     m_nPlayed = 0;
     for (int i = 0; i < m_nBuffers; i++) {
@@ -233,12 +231,12 @@ void CMp3File::SetBuffer(int size)
     m_nWriteBuf = 0;
     m_nReadBuf = 0;
 }
-// Decodes up to 5 frames into the ring (float samples * 32767, saturated to 16 bits); stops when the ring is full
+// Decodes up to 5 frames into the ring; stops when the ring is full.  1.4b: mpglib's float samples * 32767, truncated
+// and saturated to 16 bits; since 2026-12-17 dr_mp3's 16-bit samples (rounded, saturated), written into the ring
 // FUNCTION: SOUND 0x10005d00
 void CMp3File::Decode()
 {
-    unsigned char *frame;
-    int samples, size, done;
+    int done;
     if (!m_bOpen || m_bEnd || !m_pBufs[m_nWriteBuf])
         return;
     for (int i = 0; i < 5; i++) {
@@ -248,20 +246,9 @@ void CMp3File::Decode()
                 return;
             m_nWriteBuf = (short)next;
         }
-        if (m_stream.NextFrame(&frame, &samples, &size, m_hdr, 1)
-            || m_mp.DecodeMP3(frame, size, m_pPcm, 0xc00, &done)) {
+        if (m_stream.DecodeFrame(m_pBufs[m_nWriteBuf] + m_nFill[m_nWriteBuf], &done)) {     // (at most 2 * 1152 <= 0xC00 samples)
             m_bEnd = 1;
             return;
-        }
-        short *out = m_pBufs[m_nWriteBuf] + m_nFill[m_nWriteBuf];
-        for (int j = 0; j < done; j++) {
-            int v = (int)(m_pPcm[j] * 32767.0f);
-            if (v > 0x7fff)
-                out[j] = 0x7fff;
-            else if (v < -0x8000)
-                out[j] = -0x8000;
-            else
-                out[j] = (short)v;
         }
         m_nFill[m_nWriteBuf] += done;
         m_nPlayed += done;
@@ -274,10 +261,7 @@ int CMp3File::Read(void *buf, unsigned int n)
     if (!m_bOpen)
         return 0;
     if (!buf) {
-        fseek(m_stream.m_pFile, 0, SEEK_SET);
-        m_stream.m_nRead = 0;
-        m_stream.m_nPos = 0;
-        m_stream.m_nLen = 0;
+        m_stream.Rewind();          // 1.4b: the file and the counters only (its decoder kept its state)
         m_bEnd = 0;
         m_nPlayed = 0;
         for (int i = 0; i < MP3_BUFFERS; i++)
@@ -512,8 +496,8 @@ void COggFile::SetBuffer(int size)
 // FUNCTION: SOUND 0x10006750
 CMp3File::CMp3File(int buffers)
 {
-    // m_stream: Mp3Stream's constructor runs first (member initialisation)
-    m_mp.InitMP3();
+    // m_stream: Mp3Stream's constructor runs first (member initialisation); 1.4b initialised its decoder here
+    // (mpstr::InitMP3), dr_mp3's is reset by Mp3Stream::Probe (Open)
     for (int i = 0; i < MP3_BUFFERS; i++) {
         m_pBufs[i] = 0;
         m_nBufSize[i] = 0;
@@ -522,26 +506,29 @@ CMp3File::CMp3File(int buffers)
     m_nReadBuf = 0;
     m_nWriteBuf = 0;
     m_bEnd = 0;
-    m_pPcm = 0;
     m_nTotal = 0;
     m_nBuffers = buffers;
 }
 
-static const int s_mp3Rates[9] = { 44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000 };  // 0x1001ec84  MPEG sample rates (Hz) by mpglib's sampling_frequency index
-
-// Opens an MP3: the first frame header gives the channel count (hdr[0]) and the rate index (hdr[7]); output is 16-bit PCM
+// Opens an MP3: the first frame header gives the channel count and the rate; output is 16-bit PCM.  1.4b read the
+// header with mpglib's decode_header (channels hdr[0], the rate by index hdr[7] from its table s_mp3Rates 0x1001ec84)
+// and opened even a file without a frame (with the header buffer's stale contents); since 2026-12-17 such a file
+// does not open (dr_mp3 finds no frame: no channel count, no rate)
 // FUNCTION: SOUND 0x10006810
 bool CMp3File::Open(char *file)
 {
-    unsigned char *frame;
-    int samples, size;
+    int channels, rate;
     if (m_bOpen)
         Close();
     m_bOpen = m_stream.Open(file) == 0;
     if (!m_bOpen)
         return false;
-    m_stream.NextFrame(&frame, &samples, &size, m_hdr, 0);
-    InitWaveFormat((WAVEFORMATEX *)&m_wFormatTag, (unsigned short)m_hdr[0], s_mp3Rates[m_hdr[7]], 16);
+    if (m_stream.Probe(&channels, &rate)) {
+        m_stream.Close();
+        m_bOpen = false;
+        return false;
+    }
+    InitWaveFormat((WAVEFORMATEX *)&m_wFormatTag, (unsigned short)channels, rate, 16);
     m_nSize = m_nAvgBytesPerSec * 17;
     m_nTotal = 0;
     return true;
@@ -552,7 +539,6 @@ bool CMp3File::Open(char *file)
 CMp3File::~CMp3File()
 {
     FreeBuffers();
-    m_mp.ExitMP3();
     m_stream.Close();
 }
 

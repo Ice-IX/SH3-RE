@@ -30,14 +30,12 @@ X87 = ('fsin', 'fcos', 'fsincos', 'fptan', 'fpatan', 'fyl2x', 'fyl2xp1', 'f2xm1'
 _STATIC_CRT = ("the static UCRT's own log10 (libucrt log10_impl / 87tran / common.obj), which its printf float "
                "formatting uses (cvt.obj, cfout.obj); in the /MT images only (Intro.dll, StateMachine.dll), /MD images "
                "have it inside ucrtbase.dll")
-_VORBIS = ("libvorbis 1.0 (sound_vorbis.lib, vs\\thirdparty\\build_third_party.py, the 3a flags): audio decoding "
-           "only, outside the math library's scope (STAGE3_PLAN 3b, step 1)")
 ALLOWED = {f: _STATIC_CRT for f in ('$$000000', '__check_range_exit', '__fFEXP', '__fFLN', '__ffexpm1',
                                      '__log10_default', '__twoToTOS')}
-ALLOWED.update({f: _VORBIS for f in ('__vorbis_window', '__vp_psy_init', '_dradfg', '_drfti1', '_floor0_inverse2',
-                                     '_floor0_look', '_mdct_init', '_setup_tone_curves')})
+# (libvorbis had an exception here up to 2026-12-17: 1.0 built with the 3a flags.  1.3.7 is built /arch:SSE2 with
+# sh3_math.h forced in, as the images are: vs\thirdparty\build_third_party.py)
 # CRT imports that may stay: (image, name): why
-ALLOWED_IMPORTS = {('sound.act', '_CIpow'): _VORBIS}
+ALLOWED_IMPORTS = {}
 # static UCRT math objects that may be linked into a /MT image: the printf log10 above and powhlp.obj (a helper of the
 # CRT's x87 exception handling, 87except.obj; not pow itself)
 ALLOWED_STATIC = {'log10_impl.obj', 'log10_pentium4.obj', 'log10_sse2_precise.obj', 'log10_tables.obj', 'powhlp.obj'}
@@ -116,8 +114,8 @@ def main(argv):
         bad += status != 'ok'
         print('%-22s %-5s lm_*: %-3d CRT math imports: %-3d x87 transcendentals: %-3d%s' % (
             f, status, len(lm), len(imp_all), len(hits),
-            ' (allowed: %s)' % ', '.join(sorted({'libvorbis' if ALLOWED[h[0]] is _VORBIS else 'static CRT'
-                                                 for h in hits if h[0] in ALLOWED})) if len(unexplained) < len(hits)
+            ' (allowed: %s)' % ', '.join(sorted({'static CRT' for h in hits if h[0] in ALLOWED}))
+            if len(unexplained) < len(hits)
             else ''))
         for n in imp:
             print('    import %s' % n)

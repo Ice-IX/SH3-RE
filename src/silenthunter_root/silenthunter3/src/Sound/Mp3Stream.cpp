@@ -1,10 +1,7 @@
-// Mp3Stream.cpp - the MP3 frame reader of Sound.act (0x10001000-0x10001670, the first game TU in link order).  The TU has no __FILE__ (no EngAlloc), so its name is not attested.  It reads an MP3 file through a 32 KB buffer and finds the frames for mpglib (decode_header, the C library linked after the game TUs).  The exported implicit members of SSource.h's classes (operator=, copy constructors, ...) are first emitted here, as are CSoundFile::GetDecoded/GetPlayed.  re/archive/docs/sound.md.
+// Mp3Stream.cpp - the MP3 frame reader of Sound.act (0x10001000-0x10001670, the first game TU in link order).  The TU has no __FILE__ (no EngAlloc), so its name is not attested.  It reads an MP3 file through a 32 KB buffer; 1.4b found the frames here (Sync 0x100010e0, NextFrame 0x100011d0, with its mpglib port's decode_header) for that decoder, which the user replaced by dr_mp3 on 2026-12-17: Probe / DecodeFrame / Rewind below (ours) give the buffer to dr_mp3's frame decoder (DrMp3.cpp).  The exported implicit members of SSource.h's classes (operator=, copy constructors, ...) are first emitted here, as are CSoundFile::GetDecoded/GetPlayed.  re/archive/docs/sound.md.
 #include "../Stability/Stability.h"
 #include <stdio.h>
 #include <string.h>
-
-struct frame;
-extern "C" int decode_header(int *fr, unsigned long head);     // mpglib, 0x100091f0
 
 #include "Mp3Stream.h"   // Mp3Stream
 
@@ -35,23 +32,6 @@ int Mp3Stream::Fill()
     return 0;
 }
 
-// FUNCTION: SOUND 0x100010e0
-int Mp3Stream::Sync(unsigned int *head)
-{   STAB_DO(if (m_nPos + 4 > m_nLen) { if (Fill()) return 1; if (m_nPos + 4 > m_nLen) return 1; })     // GE-15: the first read was not bounded by the valid data
-    unsigned int h = (m_buf[m_nPos] << 24) | (m_buf[m_nPos + 1] << 16) | (m_buf[m_nPos + 2] << 8) | m_buf[m_nPos + 3];
-    while ((h & 0xFFE00000) != 0xFFE00000) {
-        m_nPos++;
-        if (m_nLen < m_nPos + 4) {
-            int r = Fill();
-            if (r)
-                return r;
-        }
-        h = (h << 8) | m_buf[m_nPos + 3];
-    }
-    *head = h;
-    return 0;
-}
-
 // FUNCTION: SOUND 0x10001170
 Mp3Stream::Mp3Stream()
 {
@@ -73,42 +53,69 @@ void Mp3Stream::Close()
     m_nRead = 0;
 }
 
-// FUNCTION: SOUND 0x100011d0
-int Mp3Stream::NextFrame(unsigned char **frame, int *samples, int *size, int *hdr, int advance)
+// ---- ours (2026-12-17): dr_mp3's frame decoder on the buffer ----
+// dr_mp3 syncs on a frame only when the next ones follow it (drmp3d_match_frame: up to 10 frames), so the buffer is
+// refilled while less than this is left, until the file ends
+#define MP3_LOOKAHEAD 0x4000
+
+int Mp3Stream::Probe(int *channels, int *rate)
 {
-    int r;
-    if (m_nPos + 4 > m_nLen) {
-        r = Fill();
-        if (r)
-            return r;
-        if (m_nPos + 4 > m_nLen)
-            return 1;
-    }
-    unsigned int head;
-next:
+    drmp3dec_frame_info info;
+    m_bEof = 0;
+    drmp3dec_init(&m_dec);
     for (;;) {
-        r = Sync(&head);
-        if (r)
-            return r;
-        if (decode_header(hdr, head))
-            break;
-        m_nPos++;
-        goto next;
-    }
-    int n = hdr[15] + 4;
-    if (m_nPos + n > m_nLen) {
-        r = Fill();
-        if (r)
-            return r;
-        if (m_nPos + n > m_nLen)
+        if (!m_bEof && m_nLen - m_nPos < MP3_LOOKAHEAD && Fill())
+            m_bEof = 1;
+        if (m_nPos >= m_nLen)
             return 1;
+        info.frame_bytes = 0;
+        drmp3dec_decode_frame(&m_dec, m_buf + m_nPos, (int)(m_nLen - m_nPos), 0, &info);
+        if (info.frame_bytes && info.layer) {       // a frame (its header read only): nothing consumed
+            *channels = info.channels;
+            *rate = info.sample_rate;
+            drmp3dec_init(&m_dec);                  // (a layer 3 header pass fills the bit reservoir)
+            return 0;
+        }
+        if (m_bEof)
+            return 1;
+        m_nPos += info.frame_bytes ? info.frame_bytes : m_nLen - m_nPos;     // no frame in what is buffered
     }
-    *frame = m_buf + m_nPos;
-    *samples = hdr[4] == 3 ? 0xC00 : 0x480;
-    *size = n;
-    if (advance)
-        m_nPos += n;
-    return 0;
+}
+
+int Mp3Stream::DecodeFrame(short *pcm, int *samples)
+{
+    drmp3dec_frame_info info;
+    for (;;) {
+        if (!m_bEof && m_nLen - m_nPos < MP3_LOOKAHEAD && Fill())
+            m_bEof = 1;
+        if (m_nPos >= m_nLen)
+            return 1;
+        info.frame_bytes = 0;
+        info.channels = 0;
+        int n = drmp3dec_decode_frame(&m_dec, m_buf + m_nPos, (int)(m_nLen - m_nPos), pcm, &info);
+        if (!info.frame_bytes) {                    // no frame in what is buffered
+            if (m_bEof)
+                return 1;
+            m_nPos = m_nLen;
+            continue;
+        }
+        m_nPos += info.frame_bytes;
+        if (n > 0) {
+            *samples = n * info.channels;
+            return 0;
+        }
+        // skipped: data that is no frame, or a frame without output (its bit reservoir is not there)
+    }
+}
+
+void Mp3Stream::Rewind()
+{
+    fseek(m_pFile, 0, SEEK_SET);
+    m_nRead = 0;
+    m_nPos = 0;
+    m_nLen = 0;
+    m_bEof = 0;
+    drmp3dec_init(&m_dec);
 }
 
 // SSource.h (its exported implicit members are listed below)

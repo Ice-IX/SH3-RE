@@ -18,7 +18,7 @@
 // cvttsd2si (out of range: 0x80000000, the x64 result), (__int64) the CRT's __dtol3 (the same results as here). The
 // helpers below are still called for a value on the x87 stack: (int) of a call that returns there, such as
 // (int)floor(x) (sh3.exe CommunityPatches / PageBarracks, EnvSim SEnvMgr, SH3Collisions StaticObject), and from the
-// x87 code of libvorbis (Sound.act). Those keep VC7.1's results.
+// same casts in libvorbis 1.3.7 (Sound.act; its rint() is floor(x + 0.5f)). Those keep VC7.1's results.
 //
 // The conversion: set the x87 rounding control to "chop" for one fistp, then restore the caller's control
 // word. That is exact for every input (truncation does not depend on the precision control) and gives the

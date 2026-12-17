@@ -5,9 +5,6 @@
     <Filter Include="Sound">
       <UniqueIdentifier>{1265DBA2-6E65-5D45-8BA0-6D78332ECF39}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Sound\mpglib">
-      <UniqueIdentifier>{A2B2E110-2A73-5E43-99B9-C56A05B11B7C}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\Mp3Stream.cpp">
@@ -43,26 +40,8 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\Wave.c">
       <Filter>Sound</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\common.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\dct64.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\decode.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\interface.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\layer2.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\layer3.cpp">
-      <Filter>Sound\mpglib</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\tabinit.cpp">
-      <Filter>Sound\mpglib</Filter>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\DrMp3.cpp">
+      <Filter>Sound</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
