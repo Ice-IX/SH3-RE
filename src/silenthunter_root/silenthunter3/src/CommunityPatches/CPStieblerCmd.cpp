@@ -260,7 +260,7 @@ void SurrenderPatrolReport(char* line)
     ResetSurrenderPage();
     if (line)
         strcpy(line, kAbandoning);
-    g_cps.stiebler.surrenderDead = (unsigned short)CountSurrenderExcluded();    // the patch's g_63f021 count
+    g_cps.stiebler.surrenderDead = (unsigned short)CountSurrenderExcluded();    // the patch's count (its global at 0x63f021)
     stiebler::ShowOK(0, stiebler::MenuString(566));     // "Scuttling charges set! ..."
 }
 

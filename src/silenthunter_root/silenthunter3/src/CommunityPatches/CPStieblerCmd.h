@@ -45,7 +45,7 @@ namespace stiebler
 {
 // ---- game accessors shared by CPStieblerCmd.cpp / CPPatrolGrid.cpp (defined in CPStieblerCmd.cpp); each
 // tolerates missing objects (0 / no effect)
-void* MissionUnits();                       // g_pSim->m_7ec, the CMisUnitsConfig
+void* MissionUnits();                       // g_pSim->m_units, the CMisUnitsConfig
 void* Career();                             // g_pSim->m_career, the CGameInfo
 int   GameYear();                           // g_pSim->m_time.wYear
 const char* MenuString(int id);             // GetMenuString(id) (0 when the string does not exist)

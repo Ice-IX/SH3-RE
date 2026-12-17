@@ -94,7 +94,7 @@ extern Quat g_White;                                                            
 #include "../../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                                          // 0x55408c (PageNetClassament.cpp)
 
-// ---- mission log message lists (CGameSim::m_7ec + 0x27c8 / 0x27d8, Mission).
+// ---- mission log message lists (CGameSim::m_units + 0x27c8 / 0x27d8, Mission).
 // The two lists are CLogbook objects (../GameShared.h, Mission/Logging.h): m_nCount +0x04,
 // m_pFirst +0x0c, GetEntry 0x4b7e20 (Logging.cpp).  Their entries are read through the
 // CLogText (Mission/Logging.h; the casts are code-neutral).  The former CLogList

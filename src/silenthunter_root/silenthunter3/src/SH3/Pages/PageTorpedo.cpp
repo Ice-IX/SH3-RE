@@ -182,7 +182,7 @@ CPageTorpedo::~CPageTorpedo()
 void CPageTorpedo::SaveScrollOrigin()
 {
     int i;
-    m_1f8 = FindByID(0x40000003, 0, false);
+    m_pGoButton = FindByID(0x40000003, 0, false);
     m_pBoatImage = (MenuStatBmpArray*)FindByID(0x40000002, 0, false);
     for (i = 0; i < 5; i++) {
         m_pTowerAndGuns[i] = FindByID(0x40000015 + i, 0, false);
@@ -192,7 +192,7 @@ void CPageTorpedo::SaveScrollOrigin()
         m_pTowerAndGuns[i] = FindByID(0x4000001b + i, 0, false);
         m_pTowerAndGuns[i]->m_state = 0;
     }
-    m_36c = FindByID(0x40000001, 0, false);
+    m_pBackground = FindByID(0x40000001, 0, false);
     m_pInfoText = (MenuScrollText*)FindByID(0x40010001, 0, false);
     if (m_pInfoText) {
         m_pInfoText->m_state = 0;
@@ -297,7 +297,7 @@ void CPageTorpedo::UpdateRoom()
     m_infoSlot = -1;
     m_infoGroup = -1;
     m_bDragTube = true;
-    m_70c = true;
+    m_unused_70c = true;
     for (i = 0; i < 12; i++) {
         int ver = g_subVersion;     // a loop-body local
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
@@ -982,9 +982,9 @@ void CPageTorpedo::ResetAlpha()
         return;
     }
     STAB_DO(if (m_pAutoReloadBox) m_pAutoReloadBox->m_state = 0) STAB_ORIG(m_pAutoReloadBox->m_state = 0)   // GA-15
-    STAB_DO(if (m_1f8) m_1f8->m_state = 0) STAB_ORIG(m_1f8->m_state = 0)   // GA-15
+    STAB_DO(if (m_pGoButton) m_pGoButton->m_state = 0) STAB_ORIG(m_pGoButton->m_state = 0)   // GA-15
     STAB_DO(if (m_pBoatImage) m_pBoatImage->m_state = 0) STAB_ORIG(m_pBoatImage->m_state = 0)   // GA-15
-    STAB_DO(if (m_36c) m_36c->m_state = 0) STAB_ORIG(m_36c->m_state = 0)   // GA-15
+    STAB_DO(if (m_pBackground) m_pBackground->m_state = 0) STAB_ORIG(m_pBackground->m_state = 0)   // GA-15
     UpdateRoom();
     UpdateUpgrades();
     if ((unsigned)m_boatCfgIdx >= 12)   // C9b: no room (no [SUBMARINE_AMMO] entry for the boat)
@@ -1013,9 +1013,9 @@ void CPageTorpedo::OnOpen()
     STAB_DO(if (m_pAutoReloadBox) m_pAutoReloadBox->m_checked = true) STAB_ORIG(m_pAutoReloadBox->m_checked = true)   // GA-15
     m_bAutoReload = true;
     STAB_DO(if (m_pAutoReloadBox) m_pAutoReloadBox->m_state = 1) STAB_ORIG(m_pAutoReloadBox->m_state = 1)   // GA-15
-    STAB_DO(if (m_1f8) m_1f8->m_state = 1) STAB_ORIG(m_1f8->m_state = 1)   // GA-15
+    STAB_DO(if (m_pGoButton) m_pGoButton->m_state = 1) STAB_ORIG(m_pGoButton->m_state = 1)   // GA-15
     STAB_DO(if (m_pBoatImage) m_pBoatImage->m_state = 1) STAB_ORIG(m_pBoatImage->m_state = 1)   // GA-15
-    STAB_DO(if (m_36c) m_36c->m_state = 1) STAB_ORIG(m_36c->m_state = 1)   // GA-15
+    STAB_DO(if (m_pBackground) m_pBackground->m_state = 1) STAB_ORIG(m_pBackground->m_state = 1)   // GA-15
     STAB_DO(if (m_pBoatImage) m_pBoatImage->m_current = g_CampaignMode) STAB_ORIG(m_pBoatImage->m_current = g_CampaignMode)   // GA-15
     LoadLayout();
     m_pFocusFrame->m_state = 0;
@@ -1134,9 +1134,9 @@ void CPageTorpedo::HideButtons()
 inline void TorpFoldPin(bool b) { if (b) g_subVersion = 0; } inline bool TorpInGame() { return g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive(); } inline bool TorpNetMode() { return g_gameMode == 6 || g_gameMode == 7 || g_gameMode == 4 || g_gameMode == 5; }  // TorpFoldPin(false): no code.  TorpInGame / TorpNetMode: predicates used only by Action
 // Per frame at sea: binds the room in network games, updates the tube lamps, every internal
 // position, every external container (with its transfer timer) and every tube (fore tubes
-// while m_14 > 0, else aft), lets the room run its auto reload (unless the career flag
+// while m_vPos[2] > 0, else aft), lets the room run its auto reload (unless the career flag
 // m_bSurfaced is set), and puts the fore / aft tubes on their placeholder frames while the room's
-// m_50 is set and the group's m_14 value is above 0.6 (meaning not identified).
+// m_bMaster is set and the bank's *m_pDamage value is above 0.6.
 // The menu animation is frozen while game time is stopped.
 // FUNCTION: SH3 0x0040de40
 void CPageTorpedo::Action(float dt)
@@ -1993,7 +1993,7 @@ void CPageTorpedo::Refresh()
     m_pInfoCaption->m_state = 0;
     m_pSelFrame->m_state = 0;
     m_bDragTube = true;
-    m_70c = true;
+    m_unused_70c = true;
     m_dragIdx = -1;
     m_dragGroup = -1;
     m_infoSlot = -1;

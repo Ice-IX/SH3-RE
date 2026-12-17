@@ -11,7 +11,7 @@
 //  * category ("cat", 0..11): a station / compartment with its own record range g_CrewRanges[cat]
 //    (bridge, engine rooms, torpedo rooms, quarters 6 and 7, deck gun 9, flak 10, damage control 11).
 //  * grade 0..8: 0..2 seamen, 3..5 petty officers, 6..8 officers.
-//  * m_50 morale and m_54 fatigue are 0..1 fractions; kind 0 = fit for duty, kind 1 / 2 = wounded
+//  * m_morale and m_fatigue are 0..1 fractions; kind 0 = fit for duty, kind 1 / 2 = wounded
 //    (the "HealthStatus" field; exact meaning of 1 and 2 not confirmed).
 //  * "watch": the crew of a category; officers are attached to categories through OfficerSlot().
 // Many members and functions keep their address names (m_<offset>, g_<address>): their meaning is
@@ -20,7 +20,7 @@
 #define SH3_PAGEBARRACKS_TU
 #include "PageBarracks.h"
 #include "PageFore.h"         // CPageFore (0x62000000): m_title
-bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByWatch = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
+bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByWatch = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern of 0x547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
 #include "CareerUtils.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
 #include "../../CommunityPatches/CPHsieCrew.h"
@@ -41,7 +41,7 @@ bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByW
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
 #include "../../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units)
-#include "PageEventCamera.h"             // CPageEventCamera (m_127)
+#include "PageEventCamera.h"             // CPageEventCamera (m_bShowInset)
 #include "../../Sim/Cannon.h"            // wpn_Cannon (the player boat's guns: UpdateCrew)
 #include "../../Mission/MisSelection.h"  // SelNode, g_FullSelNodes (the damage zones: UpdateCrew)
 #include "../../SH3Collisions/SH3ZonesCtrl.h"   // CZoneState
@@ -89,7 +89,7 @@ void StabDoubleClickConsumed();              // A3-G1-10 (SH3/input.cpp)
 #define PB_POOL_ICON_OK(j) (!STAB_FIX(FixPoolListBounds) || (j) < 32)
 #define PB_POOL_REC(i) STAB_SEL(StabClamp((i), 0, 120), (i))
 
-// SH3A-54 (B, FixMedalHitPoints): the hit point bonus of the two medals the award adds to m_a0
+// SH3A-54 (B, FixMedalHitPoints): the hit point bonus of the two medals the award adds to m_hitPoints
 // (Message: k == 1 -> list[5] == 1, +0x1d9934; k == 4 -> list[10] == 6, +0x1d9930), recomputed from
 // the medals held, so nothing new is stored (crew-file format unchanged).
 inline float MedalHpBonus(const SCrewRec& r)
@@ -1729,8 +1729,8 @@ void CPageBarracks::AddFatigue2(int i, int j, bool a, bool b)
 }
 
 // Whether crew slot i is highlighted on the qualification view (career m_bQualView set): view tab
-// m_nQualTab 0 = promotion candidates (m_d0), 1 = the medal / award chosen in m_nSelMedal (quals[]),
-// 2 = the course chosen in m_nSelCourse (m_da[]).  HasQualAt is the same test for a record index.
+// m_nQualTab 0 = promotion candidates (m_prom), 1 = the medal / award chosen in m_nSelMedal (quals[]),
+// 2 = the course chosen in m_nSelCourse (m_qualFlag[]).  HasQualAt is the same test for a record index.
 inline bool CPageBarracks::HasQual(int i)
 {
     if (!CareerB()->m_bQualView)
@@ -2516,7 +2516,7 @@ void CPageBarracks::PlaceQualButton(int i)
 }
 
 // Gives crew record i the starting values of its grade: fatigue g_crewFatigueMin (the minimum),
-// morale g_crewMoraleMax (the maximum) and m_a0 from g_crewHp.
+// morale g_crewMoraleMax (the maximum) and m_hitPoints from g_crewHp.
 // FUNCTION: SH3 0x0041add0
 void CPageBarracks::ResetCrewStats(int i)
 {
@@ -2716,7 +2716,7 @@ void CPageBarracks::UpdateCrewRanges()
 
 // Shows the promotion marks of the qualification page: officers (frame 6) and crew (14 for
 // grades 0..2, 13 for 3..5) whose experience reaches the next grade's threshold and who may be
-// promoted (m_d0), within the campaign mode's crew limits.  (name from the declaration)
+// promoted (m_prom), within the campaign mode's crew limits.  (name from the declaration)
 // FUNCTION: SH3 0x0041b510
 void CPageBarracks::ShowQualPage()
 { SCrewRec* crew = g_crew;
@@ -2800,7 +2800,7 @@ void CPageBarracks::Refresh()
         g_pGame->LoadAllSlotModels();
         sRuntimeInstance* cam = g_pGame->m_children->sRuntimeInstance::FindByID(0x23000000, 0, 0);
         if (cam)
-            ((CPageEventCamera*)cam)->m_127 = m_27f8;
+            ((CPageEventCamera*)cam)->m_bShowInset = m_27f8;
     } else if (g_pGame->m_sim->m_gameInfo->m_bQualView) {
         m_pQualTabs[0]->Check();
         m_nQualTab = 0;
@@ -3519,7 +3519,7 @@ void CPageBarracks::UpdateOfficer(int i)
     }
 }
 
-// Takes crew member i out of service for good: kind 2, morale and fatigue 0, m_a0 = -1, rest
+// Takes crew member i out of service for good: kind 2, morale and fatigue 0, m_hitPoints = -1, rest
 // mark cleared, the counter m_nLost (mirrored in g_crewLostCount) incremented, and his 3D figure detached
 // from the boat's dummy slots (command room CH slots for category 2, RA slots for category 1,
 // the UZO / deck slots for categories 0, 9, 10).  Most likely the "killed" path (inferred).
@@ -3549,14 +3549,14 @@ void CPageBarracks::RefreshCrew(int i)
                 g_pGame->DetachSlotUZO(k);
 }
 
-// Loses crew member i outright (RefreshCrew) unless he is already lost (health m_a0 < 0); a
-// wounded member (m_a0 exactly 0) also leaves the wounded counter m_nWounded / g_crewWoundedCount.
+// Loses crew member i outright (RefreshCrew) unless he is already lost (health m_hitPoints < 0); a
+// wounded member (m_hitPoints exactly 0) also leaves the wounded counter m_nWounded / g_crewWoundedCount.
 // FUNCTION: SH3 0x0041da30
 void CPageBarracks::RefreshCrewIfDue(int i)
 {
     SCrewRec* crew = g_crew;
     if (crew[i].id != -1) {
-        if (STAB_FIX(FixWoundedCounter)) {   // A3-G1-15 (B): a wounded man (kind 1) leaves the wounded counter whatever his health; a healing one has m_a0 >= 1
+        if (STAB_FIX(FixWoundedCounter)) {   // A3-G1-15 (B): a wounded man (kind 1) leaves the wounded counter whatever his health; a healing one has m_hitPoints >= 1
             if (crew[i].m_healthStatus == 1) {
                 g_crewWoundedCount = --m_nWounded;
                 RefreshCrew(i);
@@ -5544,7 +5544,7 @@ void CPageBarracks::ShowCrewIcons(int idx, int a, int b)
     m_pSlotFigures[14]->m_state = 0;
 }
 
-// One hit on crew member i: his health counter m_a0 (initialised per grade from g_crewHp)
+// One hit on crew member i: his health counter m_hitPoints (initialised per grade from g_crewHp)
 // drops by 1.  Reaching (-1, 0] wounds a fit member (kind 1, wounded counter m_nWounded / g_crewWoundedCount +1,
 // fatigue set to the grade maximum); at -1 or below he is lost (RefreshCrew, wounded -1).
 // FUNCTION: SH3 0x00427af0
@@ -5637,7 +5637,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     while (n > 0.0f) {
         if (count == 0)
             return;
-        if (StabOn()) {         // SH3A-40 / A2-EXE-11: no member left with m_a0 >= 0: the original drew forever; otherwise the same draws
+        if (StabOn()) {         // SH3A-40 / A2-EXE-11: no member left with m_hitPoints >= 0: the original drew forever; otherwise the same draws
             int q = 0;
             while (q < count && g_crew[list[q]].m_hitPoints < 0.0f)
                 q++;
@@ -6496,7 +6496,7 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
     *out = 0;
 }
 
-// Per-tick update of a damaged equipment item (its damage value at item->m_a4): copies it to
+// Per-tick update of a damaged equipment item (its damage value at *item->m_pBoundDamage): copies it to
 // g_gaugeRecord2, accumulates repair work time, repairs it, updates the gauge and colour, and posts
 // the "damaged" (0x279) / "destroyed" (0x27a, at 0.99) log entries once each (m_bDamagedLogged / m_bDestroyedLogged).
 // FUNCTION: SH3 0x0042a3e0
@@ -9685,7 +9685,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
 // End-of-patrol crew reset (in port): the extra crew of records 111..120 is moved to the
 // quarters 6, 7 or categories 5, 3, 4; the damage control officer (post 11) takes a free post;
 // every surviving member is restored (fatigue to the grade minimum, morale to the maximum,
-// health full, WasWounded m_5c = he was wounded, fit again) and the lost (kind 2) are removed
+// health full, WasWounded m_wasWounded = he was wounded, fit again) and the lost (kind 2) are removed
 // from the rank counters.  The casualty counters are reset.  (name invented)
 // FUNCTION: SH3 0x00435300
 void CPageBarracks::ResetCrewState()
@@ -10875,8 +10875,8 @@ void CPageBarracks::ResetAlpha()
         m_13f8[2]->m_state = 1;
         sRuntimeInstance* cam = g_pGame->m_children->sRuntimeInstance::FindByID(0x23000000, 0, 0);
         if (cam) {
-            m_27f8 = ((CPageEventCamera*)cam)->m_127;
-            ((CPageEventCamera*)cam)->m_127 = 0;
+            m_27f8 = ((CPageEventCamera*)cam)->m_bShowInset;
+            ((CPageEventCamera*)cam)->m_bShowInset = 0;
         }
         SendGameMessage(0x3f000000, 0xaaaa1001, 0xef, 0xff, 0);
         goto done;

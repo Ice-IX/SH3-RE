@@ -2006,7 +2006,7 @@ FS_SYM = '?FillSession@CNetSettings@@QAEXPAUCNetSessionDesc@@@Z'
 
 
 def _fs(mission, m25=b'Srv', lan=b'Host'):
-    """CNetSettings obj(0): m_serverName +4, m_25 +0x25, m_maxPlayers +0x3d '8', m_lanName +0x149; no session game
+    """CNetSettings obj(0): m_serverName +4, m_password +0x25, m_maxPlayers +0x3d '8', m_lanName +0x149; no session game
     (GetRuntimeClass answers 0: the LAN name); g_LastMission; the description obj(1) (0x1a0 bytes of 0x55, then
     0x77: past it)."""
     ov = {obj(0) + 4: b'Name\0', obj(0) + 0x25: m25 + b'\0', obj(0) + 0x3d: b'8\0', obj(0) + 0x149: lan + b'\0',
@@ -2035,7 +2035,7 @@ def _fs_check(r, desc):
 
 
 acase2('CNetSettings::FillSession', 'sh3exe', 0x00409ab0, FS_SYM, 'void', 'SH3A-04', _fs_normal,
-       trig([('a last mission path of 100 characters, m_25 of 30 and a LAN name of 40: each cut to its field and '
+       trig([('a last mission path of 100 characters, m_password of 30 and a LAN name of 40: each cut to its field and '
               'terminated, nothing past the description', _fs(b'p' * 100, b'q' * 30, b'r' * 40),
               lambda r, o: _fs_check(r, '') and written(r, obj(1) + 0x133, 0x40) == b'p' * 63 + b'\0' and
               written(r, obj(1) + 0x173, 0x11) == b'r' * 16 + b'\0' and

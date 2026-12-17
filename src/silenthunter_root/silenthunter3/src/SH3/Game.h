@@ -153,7 +153,7 @@ public:
     CIniFile m_menuIni;                 // +0x670  data/menu/menu_%d_%d.ini
     int m_texEval;                      // +0x79c  result of the per-frame Tex.Eval()
     unsigned m_returnPage;              // +0x7a0  0x63000000 (page id) the page LeaveGame returns to; the career pages set it
-    bool m_7a4;                         // +0x7a4  flag of the last slot request (passed to CGameSim::IsInRange)
+    bool m_bSlotRangeCareer;            // +0x7a4  RequestSlot's flag (OnSlotEvent clears it), passed as CGameSim::IsInRange's `career` (the mission's range instead of the sea's)
 };
 
 extern CGame* g_pGame;      // 0x5449b0

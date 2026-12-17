@@ -330,9 +330,9 @@ void CPageNetSync::Action(float dt)
             p->m_announced = true;
             STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(0xbcc), "s", StabSLen(p->m_name), p->m_name)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0xbcc), p))   // UI-12 (p: its m_name at +0)
             AddLine(buf, 20.0f);
-            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_units)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (m_1b8[32])
-            if (unit && unit->m_bc) {
-                CSyncCtl* ctl = (CSyncCtl*)utl::FindCtl(unit->m_bc, 0x3420f55b, false);
+            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_units)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (CMisUnitsConfig::m_pPlayers[32])
+            if (unit && unit->m_pObject) {
+                CSyncCtl* ctl = (CSyncCtl*)utl::FindCtl(unit->m_pObject, 0x3420f55b, false);
                 if (ctl)
                     ctl->Slot16();
             }

@@ -114,8 +114,8 @@ CGameInput::CGameInput()
     m_pressX = 0;
     m_wheel = 0;
     m_captureLocked = false;
-    m_871 = false;
-    m_872 = false;
+    m_unused_871 = false;
+    m_unused_872 = false;
 }
 
 // FUNCTION: SH3 0x004011a0

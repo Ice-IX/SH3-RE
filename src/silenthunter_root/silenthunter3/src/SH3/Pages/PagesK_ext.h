@@ -56,7 +56,7 @@ bool CheckCareerStart();                // 0x4447f0
 void UpdateCareerDate();                // 0x442a80
 void ReloadCareerState();               // 0x43eca0
 void UpdateCareerRank();                // 0x440f10
-class CPageBarracks { public:           // the barracks page 0x67000000 (also CGame::m_100): the two members of PageBarracks.h's class these pages call
+class CPageBarracks { public:           // the barracks page 0x67000000 (also CGame::m_barracks): the two members of PageBarracks.h's class these pages call
     void ResetCrewState();              // 0x435300
     void ReloadOfficerFaces();          // 0x435950
 };

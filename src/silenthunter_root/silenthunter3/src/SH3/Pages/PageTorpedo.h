@@ -92,7 +92,7 @@ public:
     int m_roomCounts[3];        // +0xc4  external total, fore room + fore tubes, aft room + aft tubes
     int m_nForeInternal;        // +0xd0  (page +0x1d8)  fore internal + extra positions
     int m_nAftInternal;         // +0xd4  (page +0x1dc)  aft internal positions
-    int m_d8;                   // +0xd8
+    int m_unused_d8;            // +0xd8  (page +0x1e0)  nothing reads or writes it (all modules; the class functions)
     int m_nAftExternal;         // +0xdc  (page +0x1e4)  aft external containers
     int m_nAftTubes;            // +0xe0  aft tubes
     int m_nForeTubes;           // +0xe4  fore tubes
@@ -147,7 +147,7 @@ public:
     void SetSlotText(MenuStatBmpArray* item, int slot, int textId, int unused, bool loaded, bool empty,
                      bool hasTorp, amun_Torpedo* info);       // 0x40daf0
 
-    MenuItem* m_1f8;            // +0x1f8  0x40000003
+    MenuItem* m_pGoButton;      // +0x1f8  0x40000003  Name=Go (32 x 32), shown with the boat image in port
     sRuntimeInstance* m_pUboatPage; // +0x1fc  game object 0x07000000
     MenuStatBmpArray* m_pBoatImage; // +0x200  0x40000002
     MenuScrollText* m_pInfoText; // +0x204  0x40010001
@@ -165,7 +165,7 @@ public:
     MenuItem* m_pSelFrame;      // +0x360  0x40000004 frame around the slot shown in the info box (ShowInfo)
     MenuItem* m_pDragImage;     // +0x364  0x40000005 the dragged torpedo (ShowDragAt)
     MenuItem* m_pFocusFrame;    // +0x368  0x40000006 frame around the slot under the mouse (FOCUS_RECEIVED)
-    MenuItem* m_36c;            // +0x36c  0x40000001
+    MenuItem* m_pBackground;    // +0x36c  0x40000001  Name=Bkgnd, shown with the boat image in port
     char m_slotText[18][0x32];  // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
     char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_slotText[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
     bool m_bDragging;           // +0x6f4  a drag is in progress
@@ -174,7 +174,7 @@ public:
     bool m_bDragTube;           // +0x700  the dragged item is a tube
     int m_infoSlot;             // +0x704  slot shown in the info box
     int m_infoGroup;            // +0x708  its group
-    bool m_70c;                 // +0x70c
+    bool m_unused_70c;          // +0x70c  set to true by the ctor and Refresh, never read
     float m_pos1[12][2];        // +0x710  home positions of m_pExtTorp
     float m_pos2[23][2];        // +0x770  home positions of m_pForeTorp
     float m_pos3[4][2];         // +0x828  home positions of m_pAftTorp

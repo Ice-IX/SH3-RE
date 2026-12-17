@@ -792,7 +792,7 @@ inline void SaveScrollOrigins(MenuItem* item)
 }
 
 // Section names of the menu ini ([Fonts] Fonts=n, Font0..): the TU's .rdata 0x51dc48-0x51dde8 (nothing references the int table).
-extern const char s_szMenuEditor[] = "Menu Editor"; static const char s_szFontsSection[] = "Fonts"; extern const char s_szMainGroups[] = "Main groups and pages"; extern const char s_szSettings[] = "Settings"; extern const int s_51dc80[10] = { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 };   // 0x51dc48, 0x51dc54, 0x51dc5c, 0x51dc74, 0x51dc80
+extern const char s_szMenuEditor[] = "Menu Editor"; static const char s_szFontsSection[] = "Fonts"; extern const char s_szMainGroups[] = "Main groups and pages"; extern const char s_szSettings[] = "Settings"; extern const int s_netOptionStrIds[10] = { 3061, 3062, 2302, 2303, 2304, 2305, 3243, 3244, 3245, 0 };   // 0x51dc48, 0x51dc54, 0x51dc5c, 0x51dc74, 0x51dc80
 
 // Loads the menu fonts: the built-in list, or the [Fonts] list of the menu ini.
 // FUNCTION: SH3 0x00402e20
@@ -904,9 +904,9 @@ int CGame::Message(int kind, unsigned int obj, unsigned int)
         break;
     case 2:
         if (m_sim->m_gameInfo->m_coningTower == 8)
-            AttachToSlots((sRefTarget*)obj, 14, g_SlotsUZO14, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_7a4) ? g_NamesUZOR14 : g_NamesUZO14);
+            AttachToSlots((sRefTarget*)obj, 14, g_SlotsUZO14, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_bSlotRangeCareer) ? g_NamesUZOR14 : g_NamesUZO14);
         else
-            AttachToSlots((sRefTarget*)obj, 12, g_SlotsUZO12_p, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_7a4) ? g_NamesUZOR12 : g_NamesUZO12);
+            AttachToSlots((sRefTarget*)obj, 12, g_SlotsUZO12_p, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_bSlotRangeCareer) ? g_NamesUZOR12 : g_NamesUZO12);
         break;
     }
     return 0;
@@ -917,7 +917,7 @@ int CGame::Message(int kind, unsigned int obj, unsigned int)
 // FUNCTION: SH3 0x004033c0
 bool CGame::RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, int, int mode, bool flag)
 {
-    m_7a4 = flag;
+    m_bSlotRangeCareer = flag;
     if (slots[index].dummy.Get())
         return true;
     switch (mode) {
@@ -1046,7 +1046,7 @@ void CGame::OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester,
         return;
     switch (event) {
     case 6:
-        m_7a4 = false;
+        m_bSlotRangeCareer = false;
         if (!slots[index].dummy.Get()) {
             requester->Request(this, 0, 1);
             if (!slots[index].dummy.Get())
@@ -1054,7 +1054,7 @@ void CGame::OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester,
         }
         break;
     case 2:
-        m_7a4 = false;
+        m_bSlotRangeCareer = false;
         if (!slots[index].dummy.Get()) {
             requester->Request(this, 1, 1);
             if (!slots[index].dummy.Get())
@@ -1063,7 +1063,7 @@ void CGame::OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester,
         break;
     case 12:
     case 14:
-        m_7a4 = false;
+        m_bSlotRangeCareer = false;
         if (!slots[index].dummy.Get()) {
             requester->Request(this, 2, 1);
             if (!slots[index].dummy.Get())
@@ -2226,7 +2226,7 @@ inline bool CNetSettings::Serialize(CNetStream* s)
     s->SerializeByte(&m_options[2]);
     s->SerializeByte(&m_options[3]);
     s->SerializeByte(&m_options[4]);
-    return s->SerializeString(m_missionFile);   // GB-03: the host's option bytes are kept as sent (m_40[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
+    return s->SerializeString(m_missionFile);   // GB-03: the host's option bytes are kept as sent (m_options[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
 }
 
 // ---------------------------------------------------------------- menu page registry

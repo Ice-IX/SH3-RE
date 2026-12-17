@@ -96,7 +96,7 @@ void CPageCaptainLog::SaveScrollOrigin()
 extern char g_PlayerName[];             // 0x5f5f60
 void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* item, char* buffer,
                  int* pages);                                                           // 0x449a20
-// The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_7ec +0x27b8.
+// The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_units +0x27b8.
 inline CLogbook* MissionLogCL() { return &g_pGame->m_sim->m_units->m_log0; }
 
 // Loads the mission log (in game) or the career log (Log_%d.cfg) and lays out its first page.
