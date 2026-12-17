@@ -3004,7 +3004,7 @@ CASES.append({'name': 'CFontBase::ComputeLines', 'image': 'sh3exe', 'ova': 0x005
 # --------------------------------------------------------------------------- sh3.exe: CPageBarracks::PoolPageUp (FixPoolListBounds, SH3A-47)
 POOL_DATA = ((0x0056f320, '?g_CrewPools@@3PAUCCrewPool@@A'), (0x005fd918, '?g_CrewPoolSel@@3HA'))
 POOL_ICON = lambda i: obj(0x10 + i)     # noqa: E731  m_pPoolOfficerIcons[32] at +0x614
-POOL_BADGE = lambda i: obj(0x40 + i)    # noqa: E731  m_694[12] (grade badges) at +0x694, right after the icons
+POOL_BADGE = lambda i: obj(0x40 + i)    # noqa: E731  m_pPoolEntryMarks[12] (grade badges) at +0x694, right after the icons
 POOL_VT, POOL_TXT_VT = obj(0x70), obj(0x71)
 
 
@@ -3054,7 +3054,7 @@ def _pool_on(pair, f):
         st = [wint(r, POOL_BADGE(i) + 0x8c) for i in hidden]
         out.append(('the pool list scrolled to %d: icon indices 32.. are not touched; badges %s hidden (state %s), '
                     'no badge moved as an icon (%d MoveTo calls on badges; 1.4b: m_pPoolOfficerIcons[32..] '
-                    'is m_694[])' % (scroll, hidden, st, len(badge_moved)),
+                    'is m_pPoolEntryMarks[])' % (scroll, hidden, st, len(badge_moved)),
                     returned(r) and not badge_moved and all(s == 0 for s in st) and len(moved) == 12 - len(hidden)))
     return out
 
