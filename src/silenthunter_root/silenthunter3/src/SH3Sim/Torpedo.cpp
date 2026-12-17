@@ -118,10 +118,10 @@ amun_TorpedoClass::amun_TorpedoClass()
             "The torpedo's type.", (void *)offsetof(amun_Torpedo, m_nType), 4,
         new CCopyProp("depth", "float", "Default torpedo's depth [m].", (void *)offsetof(amun_Torpedo, m_fDepth), 4,
         new CCopyProp("max_dive_angle", "float", "The torpedo's max dive angle [deg].", (void *)offsetof(amun_Torpedo, m_fMaxDiveAngle), 4,
-        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)offsetof(amun_Torpedo, m_pSpeeds), (void *)offsetof(amun_Torpedo, m_nSpeeds), 8,
+        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)offsetof(amun_Torpedo, m_pSpeeds), (void *)offsetof(amun_Torpedo, m_nSpeeds), sizeof(STorpSpeed),
             new CGroupProp("", "", 0,
-                new CCopyProp("speed", "float", "The torpedo's speed [kt].", 0, 4,
-                new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)4, 4, 0)), 0),
+                new CCopyProp("speed", "float", "The torpedo's speed [kt].", (void *)offsetof(STorpSpeed, m_fSpeed), 4,
+                new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)offsetof(STorpSpeed, m_fRange), 4, 0)), 0),
         new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)offsetof(amun_Torpedo, m_fMaxTurnAngle), 4,
         new CGroupProp("Detonating", "Torpedo's detonating settings.", 0,
             new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)offsetof(amun_Torpedo, m_fImpulse), 4,
@@ -136,6 +136,9 @@ amun_TorpedoClass::amun_TorpedoClass()
             new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)offsetof(amun_Torpedo, m_pAboveExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
+ENG_ASSERT_SIZE(STorpSpeed, 0x8);
+ENG_ASSERT_OFFSET(STorpSpeed, m_fSpeed, 0x0);
+ENG_ASSERT_OFFSET(STorpSpeed, m_fRange, 0x4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fImpulse, 0xe4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_pSplash, 0xd0);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_pDud, 0xd4);

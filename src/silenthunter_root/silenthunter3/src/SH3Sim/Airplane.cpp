@@ -19,9 +19,9 @@ public:
                 new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)offsetof(unit_Airplane, m_fDrag), 4,
                 new CArrayProp("Left", "Visual front left wing objects.", (void *)offsetof(unit_Airplane, m_Wings), 2, 4,
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Right", "Visual front right wing objects.", (void *)0x378, 2, 4,
+                new CArrayProp("Right", "Visual front right wing objects.", (void *)offsetof(unit_Airplane, m_Wings[1].m_pObjects), 2, 4,
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Back", "Visual back wing objects.", (void *)0x3A4, 2, 4,
+                new CArrayProp("Back", "Visual back wing objects.", (void *)offsetof(unit_Airplane, m_Wings[2].m_pObjects), 2, 4,
                     new CAllocStrProp("", "", 0, 0), 0)))), 0));
     }
     virtual unsigned int GetClassID() { return AIRPLANE_CLASSID; }

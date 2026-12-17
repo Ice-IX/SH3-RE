@@ -54,17 +54,17 @@ unit_ShipClass::unit_ShipClass()
 {
     ExportClass("unit_Ship", "Ship Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("Propulsion", "Propulsion settings.", 0,
-            new CListProp("Propellers", "Visual propeller objects.", (void *)offsetof(unit_Ship, m_pRecs), (void *)offsetof(unit_Ship, m_nRecs), 32,
-                new CAllocStrProp("", "", (char **)0x10,0),
-            new CCopyProp("max_speed", "float", "Ship's max speed [kt].", (void *)0x318, 4,
+            new CListProp("Propellers", "Visual propeller objects.", (void *)offsetof(unit_Ship, m_pRecs), (void *)offsetof(unit_Ship, m_nRecs), sizeof(SShipRec),
+                new CAllocStrProp("", "", (char **)offsetof(SShipRec, m_pProp),0),
+            new CCopyProp("max_speed", "float", "Ship's max speed [kt].", (void *)offsetof(unit_Ship, m_Engine.m_fMaxSpeed), 4,
             new CCopyProp("max_force", "float", "Engine's max force [Tons].", (void *)offsetof(unit_Ship, m_nMaxForce), 4,
-            new CCopyProp("eng_power", "float", "Engine's max power [bhp].", (void *)0x310, 4,
-            new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)0x314, 4,0))))),
+            new CCopyProp("eng_power", "float", "Engine's max power [bhp].", (void *)offsetof(unit_Ship, m_Engine.m_fEngPower), 4,
+            new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)offsetof(unit_Ship, m_Engine.m_fEngRpm), 4,0))))),
         new CGroupProp("Rudders", "Rudders settings.", 0,
-            new CArrayProp("Objects", "Visual rudder objects.", (void *)0x2D4, 2, 4,
+            new CArrayProp("Objects", "Visual rudder objects.", (void *)offsetof(unit_Ship, m_Rudders.m_pObjects), 2, 4,
                 new CAllocStrProp("", "", 0,0),
-            new CCopyProp("drag", "float", "Rudders' efficiency coeficient.", (void *)0x2E8, 4,
-            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)0x2EC, 4,0))),0)));
+            new CCopyProp("drag", "float", "Rudders' efficiency coeficient.", (void *)offsetof(unit_Ship, m_Rudders.m_f08[3]), 4,
+            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Ship, m_Rudders.m_f08[4]), 4,0))),0)));
     // obj_Hydro's "drag" groups of the Surfaced/Submerged settings keep only their first two entries
     for (CProperty *p = m_pProps->m_pChild->m_pChild; p; p = p->m_pNext) {
         if (!strcmp(p->m_pszName, "Surfaced") || !strcmp(p->m_pszName, "Submerged")) {
@@ -77,6 +77,13 @@ unit_ShipClass::unit_ShipClass()
         }
     }
 }
+ENG_ASSERT_SIZE(SShipRec, 0x20);
+ENG_ASSERT_OFFSET(SShipRec, m_pProp, 0x10);
+ENG_ASSERT_OFFSET(unit_Ship, m_Engine.m_fMaxSpeed, 0x318);
+ENG_ASSERT_OFFSET(unit_Ship, m_Engine.m_fEngPower, 0x310);
+ENG_ASSERT_OFFSET(unit_Ship, m_Engine.m_fEngRpm, 0x314);
+ENG_ASSERT_OFFSET(unit_Ship, m_Rudders.m_pObjects, 0x2d4);
+ENG_ASSERT_OFFSET(unit_Ship, m_Rudders.m_f08, 0x2dc);
 ENG_ASSERT_OFFSET(unit_Ship, m_pRecs, 0x320);
 ENG_ASSERT_OFFSET(unit_Ship, m_nRecs, 0x324);
 ENG_ASSERT_OFFSET(unit_Ship, m_nMaxForce, 0x32c);

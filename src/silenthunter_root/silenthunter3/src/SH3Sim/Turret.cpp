@@ -47,15 +47,15 @@ obj_TurretClass::obj_TurretClass()
         new CGroupProp("Traverse", "Traverse restrictions.", 0,
             new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_nTravMin), 4,
             new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fTravMax), 4,
-            new CCopyProp("speed", "float", "[deg/s].", (void *)0xE4, 4,
+            new CCopyProp("speed", "float", "[deg/s].", (void *)offsetof(obj_Turret, m_Yaw.m_fSpeed), 4,
             new CAllocStrProp("anm_train", "", (char **)offsetof(obj_Turret, m_pObj104),
-            new CAllocStrProp("anm_human", "", (char **)0x108,0))))),
+            new CAllocStrProp("anm_human", "", (char **)offsetof(obj_Turret, m_pObj104[1]),0))))),
         new CGroupProp("Elevation", "Elevation restrictions.", 0,
             new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMin), 4,
             new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMax), 4,
-            new CCopyProp("speed", "float", "[deg/s].", (void *)0x100, 4,
+            new CCopyProp("speed", "float", "[deg/s].", (void *)offsetof(obj_Turret, m_Pitch.m_fSpeed), 4,
             new CAllocStrProp("anm_barel", "", (char **)offsetof(obj_Turret, m_pObj10C),
-            new CAllocStrProp("anm_human", "", (char **)0x110,0))))),
+            new CAllocStrProp("anm_human", "", (char **)offsetof(obj_Turret, m_pObj10C[1]),0))))),
         new CListProp("Fire", "Fire restrictions.", (void *)offsetof(obj_Turret, m_pRecs), (void *)offsetof(obj_Turret, m_nRecs), 16,
             new CGroupProp("", "", 0,
                 new CCopyProp("trav_min", "float?=0", "[deg].", 0, 4,
@@ -63,6 +63,8 @@ obj_TurretClass::obj_TurretClass()
                 new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)0x8, 4,
                 new CCopyProp("elev_max", "float?=90", "[deg].", (void *)0xC, 4,0)))),0),0)))))));
 }
+ENG_ASSERT_OFFSET(obj_Turret, m_Yaw.m_fSpeed, 0xe4);
+ENG_ASSERT_OFFSET(obj_Turret, m_Pitch.m_fSpeed, 0x100);
 ENG_ASSERT_OFFSET(obj_Turret, m_bShowRestr, 0xac);
 ENG_ASSERT_OFFSET(obj_Turret, m_fRestrDist, 0xb0);
 ENG_ASSERT_OFFSET(obj_Turret, m_nTravMin, 0xbc);

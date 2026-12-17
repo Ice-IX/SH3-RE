@@ -45,19 +45,24 @@ obj_HydroClass::obj_HydroClass()
         new CCopyProp("put_on_water", "bool", "Put the hydro object on the water at the surfaced draught.", (void *)offsetof(obj_Hydro, m_bPutOnWater), 1,
         new CGroupProp("Surfaced", "The object's surfaced parameters.", 0,
             new CCopyProp("displacement", "float", "The object's displacement [Tons]. If 0 then the object's mass is taken.", (void *)offsetof(obj_Hydro, m_Coef), 4,
-            new CCopyProp("draught", "float", "The object's draught [m]. If 0, then it is taken from the object's global position.", (void *)0x198, 4,
+            new CCopyProp("draught", "float", "The object's draught [m]. If 0, then it is taken from the object's global position.", (void *)offsetof(obj_Hydro, m_Coef[0].m_fDraught), 4,
             new CGroupProp("drag", "The object's drag (water resistance) coefs [F=C*v^2].", 0,
-                new CCopyProp("LR", "float", "The object's left-right drag coef.", (void *)0x19C, 4,
-                new CCopyProp("UD", "float", "The object's up-down drag coef.", (void *)0x1A0, 4,
-                new CCopyProp("FR", "float", "The object's front-rear drag coef.", (void *)0x1A4, 4,0))),0))),
+                new CCopyProp("LR", "float", "The object's left-right drag coef.", (void *)offsetof(obj_Hydro, m_Coef[0].m_fDragSide), 4,
+                new CCopyProp("UD", "float", "The object's up-down drag coef.", (void *)offsetof(obj_Hydro, m_Coef[0].m_fDragVert), 4,
+                new CCopyProp("FR", "float", "The object's front-rear drag coef.", (void *)offsetof(obj_Hydro, m_Coef[0].m_fDragLong), 4,0))),0))),
         new CGroupProp("Submerged", "The object's submerged parameters.", 0,
-            new CCopyProp("displacement", "float", "The object's displacement [Tons]. If 0 then it is automaticaly computed.", (void *)0x1A8, 4,
-            new CCopyProp("draught", "float", "The object's draught [m]. If 0, then the geometric bounding box height is taken.", (void *)0x1AC, 4,
+            new CCopyProp("displacement", "float", "The object's displacement [Tons]. If 0 then it is automaticaly computed.", (void *)offsetof(obj_Hydro, m_Coef[1].m_fDisplacement), 4,
+            new CCopyProp("draught", "float", "The object's draught [m]. If 0, then the geometric bounding box height is taken.", (void *)offsetof(obj_Hydro, m_Coef[1].m_fDraught), 4,
             new CGroupProp("drag", "The object's drag (water resistance) coefs [F=C*v^2].", 0,
-                new CCopyProp("LR", "float", "The object's left-right drag coef.", (void *)0x1B0, 4,
-                new CCopyProp("UD", "float", "The object's up-down drag coef.", (void *)0x1B4, 4,
-                new CCopyProp("FR", "float", "The object's front-rear drag coef.", (void *)0x1B8, 4,0))),0))),0))))))));
+                new CCopyProp("LR", "float", "The object's left-right drag coef.", (void *)offsetof(obj_Hydro, m_Coef[1].m_fDragSide), 4,
+                new CCopyProp("UD", "float", "The object's up-down drag coef.", (void *)offsetof(obj_Hydro, m_Coef[1].m_fDragVert), 4,
+                new CCopyProp("FR", "float", "The object's front-rear drag coef.", (void *)offsetof(obj_Hydro, m_Coef[1].m_fDragLong), 4,0))),0))),0))))))));
 }
+ENG_ASSERT_OFFSET(SHydroCoef, m_fDraught, 0x4);
+ENG_ASSERT_OFFSET(SHydroCoef, m_fDragSide, 0x8);
+ENG_ASSERT_OFFSET(SHydroCoef, m_fDragVert, 0xc);
+ENG_ASSERT_OFFSET(SHydroCoef, m_fDragLong, 0x10);
+ENG_ASSERT_OFFSET(SHydroCoef, m_fDisplacement, 0x0);
 ENG_ASSERT_OFFSET(obj_Hydro, m_bShowParams, 0x178);
 ENG_ASSERT_OFFSET(obj_Hydro, m_bShowGC, 0x179);
 ENG_ASSERT_OFFSET(obj_Hydro, m_bShowDraught, 0x17a);

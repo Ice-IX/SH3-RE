@@ -51,27 +51,37 @@ unit_SubmarineClass::unit_SubmarineClass()
         new CGroupProp("Front_diveplane", "Front diveplane settings.", 0,
             new CArrayProp("Objects", "Visual front diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes), 2, 4,
                 new CAllocStrProp("", "", 0,0),
-            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)0x3D0, 4,
-            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)0x3D4, 4,0))),
+            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[0].m_f08[3]), 4,
+            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)offsetof(unit_Submarine, m_Planes[0].m_f08[4]), 4,0))),
         new CGroupProp("Rear_diveplane", "Rear diveplane settings.", 0,
-            new CArrayProp("Objects", "Visual rear diveplane objects.", (void *)0x3E8, 2, 4,
+            new CArrayProp("Objects", "Visual rear diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes[1].m_pObjects), 2, 4,
                 new CAllocStrProp("", "", 0,0),
-            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)0x3FC, 4,
-            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)0x400, 4,0))),
+            new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[1].m_f08[3]), 4,
+            new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Submarine, m_Planes[1].m_f08[4]), 4,0))),
         new CGroupProp("E_propulsion", "Electric propulsion settings.", 0,
-            new CCopyProp("max_speed", "float", "Max submerged speed [kt].", (void *)0x388, 4,
-            new CCopyProp("eng_power", "float", "Engine's max power [shp].", (void *)0x380, 4,
-            new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)0x384, 4,0))),
+            new CCopyProp("max_speed", "float", "Max submerged speed [kt].", (void *)offsetof(unit_Submarine, m_Motors.m_fMaxSpeed), 4,
+            new CCopyProp("eng_power", "float", "Engine's max power [shp].", (void *)offsetof(unit_Submarine, m_Motors.m_fEngPower), 4,
+            new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)offsetof(unit_Submarine, m_Motors.m_fEngRpm), 4,0))),
         new CGroupProp("Ranges", "Range settings.", 0,
             new CGroupProp("Surfaced", "Surfaced range.", 0,
-                new CCopyProp("miles", "float", "Surfaced max range [miles].", (void *)0x358, 4,
-                new CCopyProp("knots", "float", "Surfaced speed for the given range [kt].", (void *)0x360, 4,0)),
+                new CCopyProp("miles", "float", "Surfaced max range [miles].", (void *)offsetof(unit_Submarine, m_Fuel.m_f0), 4,
+                new CCopyProp("knots", "float", "Surfaced speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Fuel.m_f8), 4,0)),
             new CGroupProp("Submerged", "Submerged range.", 0,
-                new CCopyProp("miles", "float", "Submerged max range [miles].", (void *)0x398, 4,
-                new CCopyProp("knots", "float", "Submerged speed for the given range [kt].", (void *)0x3A0, 4,0)),0)),
+                new CCopyProp("miles", "float", "Submerged max range [miles].", (void *)offsetof(unit_Submarine, m_Battery.m_f0), 4,
+                new CCopyProp("knots", "float", "Submerged speed for the given range [kt].", (void *)offsetof(unit_Submarine, m_Battery.m_f8), 4,0)),0)),
         new CGroupProp("Ballast", "Ballast tanks settings.", 0,
-            new CCopyProp("ManBT_flood_speed", "float", "Max main ballast tanks flood  speed [l/s].", (void *)0x420, 4,0),0))))));
+            new CCopyProp("ManBT_flood_speed", "float", "Max main ballast tanks flood  speed [l/s].", (void *)offsetof(unit_Submarine, m_MainBallast.m_fRate), 4,0),0))))));
 }
+ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fMaxSpeed, 0x388);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fEngPower, 0x380);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Motors.m_fEngRpm, 0x384);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_f0, 0x358);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Fuel.m_f8, 0x360);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_f0, 0x398);
+ENG_ASSERT_OFFSET(unit_Submarine, m_Battery.m_f8, 0x3a0);
+ENG_ASSERT_OFFSET(unit_Submarine, m_MainBallast.m_fRate, 0x420);
+ENG_ASSERT_OFFSET(SAirWing, m_pObjects, 0x0);
+ENG_ASSERT_OFFSET(SAirWing, m_f08, 0x8);
 ENG_ASSERT_OFFSET(unit_Submarine, m_Planes, 0x3bc);
 
 // FUNCTION: SH3SIM 0x100091f0
