@@ -4,6 +4,7 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/NOTICE
 !/docs/
 !/build.ps1
 !/build.cmd

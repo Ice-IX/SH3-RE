@@ -1,0 +1,30 @@
+NOTICE
+
+1. LGPL code in this repository's history
+
+   The commits from 50ca9637 (2026-11-25, "Stage 1: every game DLL and plugin built from source") up to, but not
+   including, 6e09148b (2026-12-17, "third_party: ... LAME 3.96.1 removed") contain the folder
+
+       src/silenthunter_root/silenthunter3/src/Sound/mpglib/
+
+   (common.cpp, decode.cpp, dct64.cpp, interface.cpp, layer2.cpp, layer3.cpp, tabinit.cpp, mpglib.h and
+   LICENSE-NOTES.md). Those files are a reconstruction of Sound.act's MP3 decoder, a port of mpglib, and are
+   therefore a derivative of mpglib: Copyright (C) Michael Hipp and the contributors to mpglib and the LAME
+   project. In those commits, those files are licensed under the GNU Lesser General Public License, version 2
+   or (at your option) any later version, as LAME 3.96.1's mpglib is:
+
+       https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html (LGPL version 2)
+       https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html (LGPL version 2.1)
+
+   This applies only to that folder in those commits. Since 6e09148b (merged into SH3-Modernization in
+   c3c7da5d) the folder is gone; Sound.act decodes MP3 with dr_mp3 (MIT No Attribution), which is not kept in
+   this repository either. No LAME source code was ever committed: the build took its excerpts from the
+   release archive at build time.
+
+2. Third-party code in the built images
+
+   The images this project builds contain third-party libraries (libogg, libvorbis, dr_mp3 and, in the VS2022
+   build, musl's math functions). None of their code is in this repository: the build downloads the release
+   archives and checks them by SHA-256 (re/tools/data/third_party.json, docs/BUILDING.md). Their licence
+   notices are in dist/THIRD_PARTY_NOTICES.txt, which the builds copy next to sh3.exe; ship that file with every
+   binary build.

@@ -15,7 +15,8 @@ continues on SH3-Premodernization-Precrashfix).
     /SECTION:.rsrc,R
  4. checks: the exports are CP_GetInterface (with the community patches), SH3_StabilityEnabled and
     SH3_StabilitySwitch; the imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
-Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: SH3_TOOLS,
+Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and copies of dist\communitypatches.ini and
+dist\THIRD_PARTY_NOTICES.txt.  Environment: SH3_TOOLS,
 SH3_UBI (toolpaths.py); SH3MATCH_TMP is set to OUT\tmp if unset.  --reuse keeps existing objects (link iteration).
 """
 import json
@@ -140,6 +141,8 @@ def main(argv):
     import shutil
     shutil.copyfile(os.path.join(os.path.dirname(os.path.dirname(HERE)), 'dist', 'communitypatches.ini'),
                     os.path.join(out, 'communitypatches.ini'))   # the options (dist\communitypatches.ini)
+    shutil.copyfile(os.path.join(os.path.dirname(os.path.dirname(HERE)), 'dist', 'THIRD_PARTY_NOTICES.txt'),
+                    os.path.join(out, 'THIRD_PARTY_NOTICES.txt'))   # the third-party licence notices (ship with it)
     for x in ('sh3.lib', 'sh3.exp'):
         if os.path.exists(os.path.join(out, x)):
             os.remove(os.path.join(out, x))

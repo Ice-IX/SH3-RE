@@ -22,3 +22,6 @@ Our code that touches the libraries: `SoundReaders.h` (the readers' declarations
 `SoundFile.cpp` (COggFile, CMp3File), `Mp3Stream.cpp` (frame buffering for dr_mp3), `DrMp3.cpp` (the
 `DR_MP3_IMPLEMENTATION` TU). VS2022 x86 forces `vs/thirdparty/vorbis/vorbis_ftoi_sse2.h` into libvorbis so that
 its float-to-int rounding uses SSE2 instead of x87 assembly.
+
+Licence notices for binary copies: `dist/THIRD_PARTY_NOTICES.txt` (copied next to sh3.exe by every build). The mpglib
+port that this replaced is LGPL-derived and remains only in older commits: see `NOTICE` at the repository root.

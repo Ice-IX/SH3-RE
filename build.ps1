@@ -565,7 +565,7 @@ Say "sh3.exe: $exe"
 Say "SHA-256: $h"
 $ini = Join-Path $Out 'communitypatches.ini'
 if (Test-Path $ini) { Say "communitypatches.ini: $ini - copy it next to sh3.exe (the options; [Stability] Enabled=0 turns the stage-2 fixes off)" }
-$copy = @('sh3.exe', 'communitypatches.ini')
+$copy = @('sh3.exe', 'communitypatches.ini', 'THIRD_PARTY_NOTICES.txt')
 if ($BuildKernel) {
     $kdll = Join-Path $Out 'Kernel.dll'
     $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()

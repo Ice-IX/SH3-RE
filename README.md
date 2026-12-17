@@ -133,3 +133,6 @@ team. Bugs in it are ours, not theirs.
   your own legal copy of Silent Hunter III 1.4b (and of GWX, for the GWX setup).
 * The project does **no DRM work** of any kind; `sh3.dll` (StarForce's `protect.dll`) is out of scope.
 * Use at your own risk, on a copy of your game folder.
+* **Third-party notices:** `NOTICE` (an LGPL-licensed folder in older commits of the history) and
+  `dist/THIRD_PARTY_NOTICES.txt` (the licences of the libraries in the built images; the builds copy it next to
+  `sh3.exe`: ship it with every build).
