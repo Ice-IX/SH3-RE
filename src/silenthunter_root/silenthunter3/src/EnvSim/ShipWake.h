@@ -26,13 +26,13 @@ struct ShipWakeKey { char m_szTexture[0x14]; };    // "LayerAnimation" element, 
 struct ShipWakeSpeed                // an element of the "Speed" list, 0x34 bytes
 {
     float   m_fShipSpeed;           // +0x00 "ShipSpeed"
-    float   m_f4[4];                // +0x04
+    float   m_unused_4[4];          // +0x04  no property loads it and nothing reads it (all modules checked)
     float   m_vLayerSpeed[4][2];    // +0x14 "Layer1TextureSpeed".."Layer4TextureSpeed"
 };
 
 struct ShipWakeVertex               // 0x20 bytes
 {
-    float   x, z, _unk_0x8[2];
+    float   x, z, m_unused_8[2];    // m_unused_8: zeroed when a vertex pair is emitted, nothing reads it
     float   age, u0, u1, alpha;     // +0x10; u0/u1: the texture U range
 };
 
@@ -64,7 +64,7 @@ public:
     bool    m_bEmitting;                  // +0x9C
     float   m_fMinHeight;           // +0xA0  "MinHeight"
     float   m_fMaxHeight;           // +0xA4  "MaxHeight"
-    float   m_fa8;                  // +0xA8
+    float   m_unused_A8;            // +0xA8  0.25 (ctor), copied; nothing reads it (all modules checked)
     bool    m_bEmit;                  // +0xAC
     sRuntimeInstance *m_pRoot;      // +0xB0  the game root (class GAMEROOT_CLASSID)
     float   m_fOpacity;                  // +0xB4

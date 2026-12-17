@@ -92,7 +92,7 @@ struct EnvNetWeather
     float m_vRainCam[4];            // +0x50
     float m_vRainWind[5];           // +0x60
     int   m_nCloudsChange;          // +0x74
-    float m_fClouds70, m_fCloudsRainDarkening; // +0x78
+    float m_fCloudsFogG, m_fCloudsRainDarkening; // +0x78
     int   m_nCloudsCurrent;         // +0x80
     float m_fCloudsScrollU, m_fCloudsScrollV;   // +0x84
     bool  m_bCloudsChanging;        // +0x8C

@@ -88,9 +88,9 @@ Clouds::Clouds(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderContro
     m_fScrollAngle = 0;
     m_fSunLightScale = 0.3f;
     m_fTilingFactor = 1.0f;
-    m_f70 = 0;
-    m_f74 = 0.9f;
-    m_f78 = 0.95f;
+    m_fFogG = 0;
+    m_fFogA = 0.9f;
+    m_fFogB = 0.95f;
     m_fRainDarkening = 0.5f;
     m_bChanging = false;
     m_nFromWeather = 0;
@@ -133,7 +133,7 @@ Clouds::Clouds(Clouds &o) : sRenderController(o)
     m_nTimeScale = o.m_nTimeScale;
     m_vWindDir[0] = o.m_vWindDir[0]; m_vWindDir[1] = o.m_vWindDir[1];
     m_fWindSpeed = o.m_fWindSpeed; m_fWindHeading = o.m_fWindHeading; m_nChangeToWeather = o.m_nChangeToWeather;
-    m_fTilingFactor = o.m_fTilingFactor; m_f70 = o.m_f70; m_f74 = o.m_f74; m_f78 = o.m_f78; m_fRainDarkening = o.m_fRainDarkening;
+    m_fTilingFactor = o.m_fTilingFactor; m_fFogG = o.m_fFogG; m_fFogA = o.m_fFogA; m_fFogB = o.m_fFogB; m_fRainDarkening = o.m_fRainDarkening;
     m_nCurrentWeather = o.m_nCurrentWeather;
     memcpy(m_szTransitionTexture, o.m_szTransitionTexture, sizeof(m_szTransitionTexture));
     memcpy(m_szTextures, o.m_szTextures, sizeof(m_szTextures));
@@ -358,10 +358,10 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         v[5][1] = tex.m[1][1];
         v[5][2] = tex.m[1][2];
         v[5][3] = tex.t[1];
-        float r = m_f78 - m_f74;
+        float r = m_fFogB - m_fFogA;
         v[8][0] = 1.0f / (r * obj->geometry->radius);
-        v[8][1] = m_f78 / r;
-        v[8][2] = m_f70;
+        v[8][1] = m_fFogB / r;
+        v[8][2] = m_fFogG;
         v[8][3] = m_fRainDarkening;
         VectorInverseRotate(*(float (*)[3])v[9], obj->world.m, m_vDir48);
         v[9][3] = 1.0f;

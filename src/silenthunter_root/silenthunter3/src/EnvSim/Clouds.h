@@ -51,9 +51,9 @@ public:
     float   m_fWindHeading;         // +0x64  degrees
     int     m_nChangeToWeather;     // +0x68  "ChangeToWeather"
     float   m_fTilingFactor;        // +0x6C  "CloudsTilingFactor"
-    float   m_f70;                  // +0x70
-    float   m_f74;                  // +0x74  0.9
-    float   m_f78;                  // +0x78  0.95
+    float   m_fFogG;                // +0x70  the fog's G term (SEnvMgr: FogTable::GetG; the net copy); the shader's v[8].z
+    float   m_fFogA;                // +0x74  0.9; the fog's A term (FogTable::GetAB)
+    float   m_fFogB;                // +0x78  0.95; the fog's B term (FogTable::GetAB); the shader's v[8].y = B / (B - A)
     float   m_fRainDarkening;       // +0x7C  0.5: the rain darkening (0..0.5, c8.w)
     int     m_nCurrentWeather;      // +0x80  "CurrentWeather"
     char    m_szTransitionTexture[0x20];    // +0x84  "CloudsTransitionTextureName"
