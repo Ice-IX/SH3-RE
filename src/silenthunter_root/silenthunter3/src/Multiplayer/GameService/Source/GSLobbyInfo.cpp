@@ -16,21 +16,21 @@ CGSLobbyInfo::~CGSLobbyInfo()
 // FUNCTION: MULTIPLAYER 0x100442b0
 void CGSLobbyInfo::Clear()
 {
-    m_n1C = 0;
+    m_unused_1c = 0;
     m_nId = 0;
     SetName("");
     GSClearString(m_Host);
-    m_b30 = false;
+    m_unused_30 = false;
     GSClearString(m_Addr);
     m_nPort = 0;
-    m_n44 = 0;
-    m_b48 = false;
-    m_b49 = false;
-    m_n4A = 0;
+    m_unused_44 = 0;
+    m_unused_48 = false;
+    m_unused_49 = false;
+    m_unused_4a = 0;
     m_nMaxPlayers = 0;
     m_nMaxSpectators = 0;
-    m_n54 = 0;
-    m_n58 = 0;
+    m_nSessionNewArg3 = 0;
+    m_nSessionNewArg4 = 0;
     GSClearString(m_Key);
     m_bLocked = false;
     m_bPassword = false;
@@ -39,14 +39,14 @@ void CGSLobbyInfo::Clear()
     GSClearString(m_Game);
     GSClearString(m_Info);
     GSClearString(m_Pass);
-    m_n12C = 0;
-    m_n130 = 0;
+    m_unused_12c = 0;
+    m_unused_130 = 0;
     for (int i = 0; i < 8; i++) {
         m_Entries[i].m_nId = 0;
         m_Entries[i].m_bFlag = false;
         GSClearString(m_Entries[i].m_Name);
     }
-    m_n1D4 = 0;
+    m_unused_1d4 = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x10044380

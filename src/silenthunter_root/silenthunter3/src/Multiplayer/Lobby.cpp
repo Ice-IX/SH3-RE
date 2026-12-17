@@ -82,7 +82,7 @@ void CLobby::OnSessionUpdate(SGSSessionInfo *info)
 }
 
 // FUNCTION: MULTIPLAYER 0x10007990
-void CLobby::OnSessionPlayers(int id, int ping)   // ping: the session's m_n4C (the library: players; C9)
+void CLobby::OnSessionPlayers(int id, int ping)   // ping: the session's m_nPing (the library: players; C9)
 {
     for (int i = 0; i < m_nSessions; i++) {
         if (m_Sessions[i]->m_nId == id) {

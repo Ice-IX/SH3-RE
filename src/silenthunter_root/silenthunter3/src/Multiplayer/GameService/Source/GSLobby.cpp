@@ -114,7 +114,7 @@ void CGSLobby::NotifyUpdate(CGSSession *s)
 void CGSLobby::NotifyPlayers(CGSSession *s)
 {
     if (m_bNotify && m_pCallback)
-        m_pCallback->OnSessionPlayers(s->m_nId, s->m_n4C);
+        m_pCallback->OnSessionPlayers(s->m_nId, s->m_nPing);
 }
 
 // FUNCTION: MULTIPLAYER 0x10041ff0

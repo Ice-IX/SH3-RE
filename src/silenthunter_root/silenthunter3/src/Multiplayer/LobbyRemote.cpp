@@ -284,16 +284,16 @@ SRemoteSession::SRemoteSession(int port)
     m_nLobby = 0;
     m_nId = 0;
     strcpy(m_szVersion, "SH3PC1.4");
-    m_nC0 = 0;
-    m_nC4 = 0;
-    m_szC8[0] = 0;
+    m_unused_c0 = 0;
+    m_unused_c4 = 0;
+    m_unused_c8[0] = 0;
     m_szName[0] = 0;
     m_szAddr[0] = 0;
     m_szAltAddr[0] = 0;
     m_szPassword[0] = 0;
     *(int *)&m_fPingTimer = 0;
     strcpy(m_szInfo, "2.0");
-    m_n12C = 1;
+    m_unused_12c = 1;
     m_nPing = -1;
     m_Game.m_nPort = port;
 }
@@ -511,9 +511,9 @@ void CLobbyRemote::OnSession(int lobby, int id, short type, char *name, int e, c
     if (rs.m_Game.m_nMode >= 2)
         rs.m_Game.m_nMode = 0;
     rs.m_nMaxPlayers = maxPlayers;
-    rs.m_nC0 = c0;
+    rs.m_unused_c0 = c0;
     rs.m_nPlayers = players;
-    rs.m_nC4 = c4;
+    rs.m_unused_c4 = c4;
     STAB_SEL(StabCopy(rs.m_szAddr, addr, sizeof rs.m_szAddr), strcpy(rs.m_szAddr, addr));    // MP-117
     STAB_SEL(StabCopy(rs.m_szAltAddr, altAddr, sizeof rs.m_szAltAddr), strcpy(rs.m_szAltAddr, altAddr));    // MP-117
     SendPing(&rs);

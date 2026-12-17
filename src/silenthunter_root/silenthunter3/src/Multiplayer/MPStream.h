@@ -40,7 +40,7 @@ public:
         error = true;
     }
     ~CMPStream() {}
-    int m_n1C, m_n20;           // the 8 bytes the original's stream locals take after +0x1C
+    int _pad_1C, _pad_20;       // the 8 bytes the original's stream locals take after +0x1C (never accessed)
     bool SerializeShort(short *v);                  // 0x10001d10
     bool SerializeByte(unsigned char *v);           // 0x10003870
     bool WriteInt(unsigned int v);                  // 0x1000a3f0

@@ -11,7 +11,7 @@ public:
     int m_nKey[8];              // +0x04: the positions in the eight key streams
     int m_nSave[8];             // +0x24: saved positions (mode 1)
     int m_nPerm;                // +0x44: the position in s_PermIndex
-    int m_n48;                  // +0x48
+    int m_unused_48;                  // +0x48
     char m_Pad[0x200];          // +0x4C (filler: the cipher's code does not use it)
 
     CSimpleCrypt();                                         // 0x10041100

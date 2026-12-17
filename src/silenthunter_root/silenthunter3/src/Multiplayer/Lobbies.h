@@ -58,8 +58,8 @@ struct SLanSession
     int  m_nPing;                       // +0x04
     char m_Name[0x21];                  // +0x08
     char _pad29[3];
-    int  m_n2C;                         // +0x2C
-    int  m_n30;                         // +0x30
+    int  m_unused_2c;                   // +0x2C CLobbyLan::OnSession's f and g; never read
+    int  m_unused_30;                   // +0x30
 };
 
 typedef std::vector<SLanSession> CLanSessionVector;

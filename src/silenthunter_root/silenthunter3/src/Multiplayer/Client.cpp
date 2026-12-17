@@ -438,9 +438,9 @@ void CClient::OnRegister(unsigned short id, char *session, unsigned int c, unsig
     STAB_SEL(StabCopy(m_Players[0].m_Name, name, sizeof m_Players[0].m_Name), strcpy(m_Players[0].m_Name, name));    // MP-117
     STAB_SEL(StabCopy(m_Session.m_Name, session, sizeof m_Session.m_Name), strcpy(m_Session.m_Name, session));    // MP-117
     m_Session.Unpack();
-    m_Session.m_n1A8 = c;
-    m_Session.m_n1AC = d;
-    m_Session.m_n1B0 = e;
+    m_Session.m_nMaxPlayers = c;
+    m_Session.m_nMaxSpectators = d;
+    m_Session.m_bP2P = e;
     m_bChanged = 1;
 }
 
@@ -454,7 +454,7 @@ void CClient::OnReceive_NewPlayer(unsigned short id, char *name, bool a)
     m_Players[m_nPlayers].Reset();
     m_Players[m_nPlayers].m_nId = id;
     STAB_SEL(StabCopy(m_Players[m_nPlayers].m_Name, name, sizeof m_Players[m_nPlayers].m_Name), strcpy(m_Players[m_nPlayers].m_Name, name));    // MP-117
-    m_Players[m_nPlayers].m_n18 = 0;
+    m_Players[m_nPlayers].m_unused_18 = 0;
     m_nPlayers++;
     m_bChanged = 1;
 }

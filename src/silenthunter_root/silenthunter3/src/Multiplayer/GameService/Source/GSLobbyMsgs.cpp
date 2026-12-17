@@ -62,10 +62,10 @@ short CGSLinkHandler::GetSessionNew(CGSLinkMsg *msg, CGSLobbyInfo *info)
     r = msg->GetText(2, info->m_Host, sizeof(info->m_Host));
     if (r < 0)
         return r;
-    r = msg->GetInt(3, &info->m_n54);
+    r = msg->GetInt(3, &info->m_nSessionNewArg3);
     if (r < 0)
         return r;
-    r = msg->GetInt(4, &info->m_n58);
+    r = msg->GetInt(4, &info->m_nSessionNewArg4);
     if (r < 0)
         return r;
     r = msg->GetInt(5, &info->m_nMaxPlayers);

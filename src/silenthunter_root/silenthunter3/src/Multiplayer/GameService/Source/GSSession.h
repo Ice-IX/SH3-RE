@@ -32,7 +32,8 @@ struct SGSSessionInfo
     char             m_Addr[0x10];          // +0x29  the master's name
     char             m_Host[0x10];          // +0x39
     unsigned short   m_nPort;               // +0x4A
-    int              m_n4C;                 // +0x4C  (the LAN lobby's ping; GSLobby passes it as OnSessionPlayers' count)
+    int              m_nPing;               // +0x4C  the lobbies store the ping (GameLobbyLan, GameLobbyRemote), SessionInfo
+                                            //        reads it as one; GSLobby passes it as OnSessionPlayers' count
     unsigned int     m_nMaxPlayers;         // +0x50
     unsigned int     m_nMaxSpectators;      // +0x54
     unsigned int     m_nCountA;             // +0x58  the player count
@@ -74,7 +75,7 @@ class CGSSessionList
 {
 public:
     int        m_nCount;                    // +0x04
-    int        m_n8;                        // +0x08
+    int        m_nNextId;                   // +0x08 1 by the constructor; the lobbies take a new session's id from it (++)
     CGSSession m_Sessions[GS_SESSIONS];     // +0x0C
 
     CGSSessionList();

@@ -14,7 +14,7 @@ struct SPlayerId
     unsigned char m_nSlot;      // +0x02 index in the start-of-game player list (set by StartGame)
     char  m_Name[0x11];         // +0x03 player name
     int   m_nPing;              // +0x14 as reported by the library
-    int   m_n18;                // +0x18
+    int   m_unused_18;          // +0x18 cleared and serialized only
     int   m_bMaster;            // +0x1C this player hosts the session
 
     SPlayerId();                                            // 0x1000a790

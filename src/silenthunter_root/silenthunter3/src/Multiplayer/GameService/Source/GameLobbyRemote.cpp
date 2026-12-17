@@ -198,7 +198,7 @@ short GameLobbyRemote::OnSessionNew(CGSLinkMsg *msg)
         NotifyUpdate(s);
         return 0;
     }
-    int id = list->m_n8++;
+    int id = list->m_nNextId++;
     m_Session.m_nId = id;
     GSLog("Session New(%s:%d) > %s\n", addr->GetString(), addr->GetPort(), m_Session.m_Name);
     NotifyNew(&m_Session);
@@ -353,7 +353,7 @@ short GameLobbyRemote::OnPingReply(CGSLinkMsg *msg)
     for (int i = 0; i < n; i++) {
         CGSSession *s = m_List.Get(i);
         if (s) {
-            s->m_n4C = ping;
+            s->m_nPing = ping;
             NotifyPlayers(s);
         }
     }

@@ -174,21 +174,21 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
         if (m_Session.m_nRevision != s->m_nRevision) {
             GSClearString(m_Session.m_Key);
             m_Session.m_nId = s->m_nId;
-            m_Session.m_n4C = ping;
+            m_Session.m_nPing = ping;
             GSLog("Session Update(%s:%d) > %s\n", from, m_From.GetPort(), m_Session.m_Name);
             s->Copy(&m_Session);
             NotifyUpdate(s);
         } else {
-            s->m_n4C = ping;
+            s->m_nPing = ping;
             NotifyPlayers(s);
         }
         s->m_nLastSeen = time;
         return 0;
     }
     GSClearString(m_Session.m_Key);
-    int id = list->m_n8++;
+    int id = list->m_nNextId++;
     m_Session.m_nId = id;
-    m_Session.m_n4C = ping;
+    m_Session.m_nPing = ping;
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;
     GSLog("Session New(%s:%d) > %s\n", from, m_From.GetPort(), m_Session.m_Name);
     m_Session.m_nLastSeen = time;

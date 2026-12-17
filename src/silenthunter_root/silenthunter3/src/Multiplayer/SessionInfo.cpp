@@ -19,7 +19,7 @@ void SPlayerId::Reset()
     m_nSlot = 0;
     m_Name[0] = 0;
     m_nPing = 0;
-    m_n18 = 0;
+    m_unused_18 = 0;
     m_bMaster = 0;
 }
 
@@ -30,7 +30,7 @@ SPlayerId::SPlayerId()
     m_nSlot = 0;
     m_Name[0] = 0;
     m_nPing = 0;
-    m_n18 = 0;
+    m_unused_18 = 0;
     m_bMaster = 0;
 }
 
@@ -42,7 +42,7 @@ void SPlayerId::Serialize(CMPStream *s)
     s->SerializeByte(&m_nSlot);
     s->SerializeInt(&m_bMaster);
     s->SerializeInt(&m_nPing);
-    s->SerializeInt(&m_n18);
+    s->SerializeInt(&m_unused_18);
     STAB_DO(if (!s->writing && s->Check(1) && s->buffer[s->pos] >= sizeof m_Name) s->error = true) s->SerializeString(m_Name);    // MP-103: a name longer than m_Name[0x11] fails the stream
 }
 
@@ -100,7 +100,7 @@ short CSession::Set(SGSSessionInfo *info)
     strcpy(m_Game, info->m_Addr);
     strcpy(m_Info, info->m_Game);
     m_nPort = info->m_nPort;
-    m_nPing = info->m_n4C;
+    m_nPing = info->m_nPing;
     m_bStarted = info->m_bLocked;
     m_bLocked = info->m_bPassword;
     m_nFlags = info->m_nCountA;
@@ -119,11 +119,11 @@ void CSessionDesc::Clear()
     memset(m_Packed, 0, sizeof(m_Packed));
     memset(m_Text, 0, sizeof(m_Text));
     memset(m_Title, 0, sizeof(m_Title));
-    m_n1A4 = 0;
-    m_n1A8 = 0;
-    m_n1AC = 0;
-    m_n1B0 = 0;
-    m_n1B4 = 0;
+    m_unused_1a4 = 0;
+    m_nMaxPlayers = 0;
+    m_nMaxSpectators = 0;
+    m_bP2P = 0;
+    m_unused_1b4 = 0;
     m_nState = 0;
     m_nStartTime = 0;
 }

@@ -32,10 +32,10 @@ struct SRemoteSession
     int   m_nId;                        // +0x078 library session id
     char  m_szVersion[0x21];            // +0x07C game version string ("SH3PC1.4")
     char  m_szInfo[0x23];               // +0x09D info string (default "2.0")
-    int   m_nC0;                        // +0x0C0
-    int   m_nC4;                        // +0x0C4
-    char  m_szC8[0x64];                 // +0x0C8
-    int   m_n12C;                       // +0x12C
+    int   m_unused_c0;                  // +0x0C0 OnSession's argument after maxPlayers; never read
+    int   m_unused_c4;                  // +0x0C4 OnSession's argument after players; never read
+    char  m_unused_c8[0x64];            // +0x0C8 cleared by the constructor only
+    int   m_unused_12c;                 // +0x12C set 1 by the constructor only
     char  m_szAddr[0x81];               // +0x130 host address (pinged)
     char  m_szAltAddr[0x83];            // +0x1B1 host's alternate address (pinged too)
     int   m_nPing;                      // +0x234 last round trip in ms, -1 = none yet

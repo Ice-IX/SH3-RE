@@ -173,7 +173,7 @@ void CSimpleCrypt::Reset()
     for (int j = 0; j < 8; j++)
         m_nSave[j] = 0;
     m_nPerm = 0;
-    m_n48 = 0;
+    m_unused_48 = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x100409b0
