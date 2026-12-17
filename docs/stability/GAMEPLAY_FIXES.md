@@ -185,6 +185,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [AI-03](#ai-03) | A ship you hit before saving that sinks only after you load the save is credited to nobody (the fix adds entries to the in-mission save) | confirmed by reading the source and the original binary; not yet tried in the game; changes saves | `[Stability] FixSaveLastAttacker` | 0 |
 | [TD-09](#td-09) | A damaged in-mission save or a malicious multiplayer peer can overrun the stack through the map tools' name | confirmed in the original binary (test round decision 9, 2026-12-16) | `[Stability] FixMapToolsNameRead` | 1 |
 | [TD-10](#td-10) | Multiplayer: a ship's ordered shaft speeds do not reach a machine whose copy of the order message holds fewer shafts | confirmed in the original binary (test round decision 10, 2026-12-16) | `[Stability] FixShipCmdShafts` | 1 |
+| [FA-sim-1](#fa-sim-1) | Career radio messages: a line without a text shows the end of an earlier, longer line | confirmed in the original binary (test round decision 11, 2026-12-16) | `[Stability] FixRadioLineNoText` | 1 |
 
 ## Implementation notes (2026-11-27)
 
@@ -2566,4 +2567,15 @@ Four bugs of the original game that the test rounds 1-3 found (docs/modernizatio
 - **Side effects / risks:** Multiplayer only. What is sent does not change, so a 1.4b sender (or a build with the switch off) works with a fixed receiver. Saves: nothing written changes.
 - **Switch:** `[Stability] FixShipCmdShafts`, default 1 (the user's decision, 2026-12-16). 1 = the fix, 0 = the original behaviour.
 - **Developer notes:** SH3Sim/SimMessages.cpp sShipCmdMsg::Serialize, StabShipCmdShafts. Tests: run_t7_fixa.py case "sShipCmdMsg::Serialize (TD-10)" (off = the emulated 1.4b reader and writer; on: a receiver with count 0 reads the 2 shafts of a framed 17-byte message); src/tests/formats/test_fmt_msgstream.cpp still checks the 1.4b form (the format programs are built without the fixes).
+
+<a id="fa-sim-1"></a>
+### FA-sim-1: Career radio messages: a line without a text shows the end of an earlier, longer line
+
+- **Verdict:** confirmed in the original binary (sh3.exe CRadioMessageList::Load 0x4c8940; the emulated original gives the second of the lines `1940 5 3 12 0 100 0 Same date, later in the file` and `1941 1 1 0 0 100 0` the text at g_szRadioLine+25, "later in the file").
+- **Where it shows:** Career radio messages (data/Campaigns/Campaign/messages_*.txt), only for a line of 7 numbers without a text after a longer line. The stock (de, en), GWX (de, en, fr) and OneAlex (en) files have no such line (checked 2026-12-16); a mod's file can.
+- **Today (bugged):** The search for the text (the 8th token) does not stop at the end of the line: it runs past the line's newline and its terminating zero into what is left of an earlier, longer line in the 64 KB line buffer, and the message shows that leftover. When nothing is left over (the buffer holds zeros there) 1.4b finds no text and skips the line.
+- **With the fix:** The search stops at the line's terminating zero: such a line has no text and is skipped, as 1.4b skips it when nothing is left over.
+- **Side effects / risks:** Only lines without a text change (they are no longer shown with a stray text). Saves: no effect. Multiplayer: no effect.
+- **Switch:** `[Stability] FixRadioLineNoText`, default 1 (the user's decision, 2026-12-16). 1 = the fix, 0 = the original behaviour.
+- **Developer notes:** Mission/CampaignRadioMessages.cpp CRadioMessageList::Load, the token loop. Tests: src/tests/Stability/test_fixa_radio.cpp (native, both toolchains: off takes the leftover, on skips the line) and run_t7_fixa.py case "CRadioMessageList::Load leftover text (FA-sim-1)" (off = the emulated 1.4b; on: no message for the line).
 
