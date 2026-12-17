@@ -704,11 +704,12 @@ inline const char* InfoName(SPlatformInfo* info)
 // message of another build (another vftable address; on x64 another size of the whole block) then gives the sample's
 // position a foreign vftable.  The fix writes each sample field by field in exactly that x86 memory form (0x40 bytes
 // per sample, little-endian as the raw block):
-//   +00 m_hour (2)  +02 m_minute (2)  +04 m_time (4)  +08 the vftable slot: written as 0, ignored on load (the object
-//   keeps its own)  +0c m_pos.m_lTypeID (4)  +10 m_pos.m_dX (8)  +18 m_pos.m_dZ (8)  +20 m_pos.m_fY (4)  +24 padding
+//   +00 m_hour (2)  +02 m_minute (2)  +04 m_time (4)  +08 the vftable slot: on x86 the object's own vftable pointer
+//   as 1.4b writes it (so a save written with the fix loads as today with the fix off), on x64 0; ignored on load
+//   (the object keeps its own)  +0c m_pos.m_lTypeID (4)  +10 m_pos.m_dX (8)  +18 m_pos.m_dZ (8)  +20 m_pos.m_fY (4)  +24 padding
 //   (written as 0, ignored)  +28 m_dir[3] (12)  +34 m_fHeading (4)  +38 m_fSpeed (4)  +3c padding (0, ignored)
 // so an x86 build reads 1.4b's block (apart from the two padding words, which 1.4b fills with whatever the memory
-// held, nothing differs but the vftable slot) and an x64 build writes and reads the same bytes.  A block cut short by
+// held, the bytes are 1.4b's) and an x64 build reads them (it writes 0 into the vftable slot).  A block cut short by
 // the end of the stream leaves the samples as they were (1.4b fills them byte by byte up to the end).  The x64 build
 // has no raw form to fall back to (its ContactSample is 0x48 bytes): there the field form is used whatever the switch.
 static const unsigned int kStabSampleBytes = 0x40;
@@ -720,6 +721,9 @@ static void StabPackSample(const ContactSample& c, unsigned char* b)
     memcpy(b + 0x00, &c.m_hour, 2);
     memcpy(b + 0x02, &c.m_minute, 2);
     memcpy(b + 0x04, &t, 4);
+#ifndef _WIN64
+    memcpy(b + 0x08, &c.m_pos, 4);      // the vftable slot: the object's own pointer, as 1.4b (x64: left 0)
+#endif
     memcpy(b + 0x0c, &id, 4);
     memcpy(b + 0x10, &c.m_pos.m_dX, 8);
     memcpy(b + 0x18, &c.m_pos.m_dZ, 8);

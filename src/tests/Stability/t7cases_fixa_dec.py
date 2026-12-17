@@ -304,7 +304,7 @@ def _uc_teeth(pair):
 def _zero_slots(block):
     b = bytearray(block)
     for k in range(3):
-        for o in (0x08, 0x24, 0x3c):
+        for o in (0x24, 0x3c):
             b[0x40 * k + o:0x40 * k + o + 4] = bytes(4)
     return bytes(b)
 
@@ -312,15 +312,15 @@ def _zero_slots(block):
 def _uc_on(pair, f):
     _uc_setup(pair)
     out = []
-    # writing: the block is 1.4b's but for the vftable slot and the two paddings of each sample (0)
+    # writing: the block is 1.4b's (the vftable slot too: the object's own pointer) but for the two paddings (0)
     rg, a, ov = _uc(1)
     ro = pair.run_orig(f, rg, a, ov)
     rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
     bo = bytes((written(ro, obj(3) + i, 1) or b'?')[0] for i in range(2, 2 + 0xc0))
     bn = bytes((written(rn, obj(3) + i, 1) or b'?')[0] for i in range(2, 2 + 0xc0))
     tail = lambda r: [written(r, obj(3) + i, 1) for i in range(2 + 0xc0, 2 + 0xc0 + 0x40)]
-    out.append(('writing: the 0xc0-byte block equals 1.4b\'s with the vftable slot and paddings 0 (1.4b writes the '
-                'vftable %s)' % bo[8:12].hex(), returned(rn) and bo == _uc_samples() and bn == _zero_slots(bo)
+    out.append(('writing: the 0xc0-byte block equals 1.4b\'s, the vftable slot too (%s), the paddings 0'
+                % bo[8:12].hex(), returned(rn) and bo == _uc_samples() and bn == _zero_slots(bo)
                 and tail(rn) == tail(ro) and written(rn, obj(2) + 0xc) == written(ro, obj(2) + 0xc)))
     # reading: the fields of the block, the object's own vftable kept (1.4b copies the stored one)
     own = P(0x00c0ffee)
@@ -356,6 +356,6 @@ CASES += [
      'switches': ['FixContactSampleFields'], 'fixes': [], 'entry': 'TD-13', 'off': _uc_off, 'teeth_cases': _uc_teeth,
      'own_reads': UC_IAT,
      'on': _uc_on,
-     'fix_spec': 'on: the samples are written field by field in 1.4b\'s 0xc0-byte x86 form, the vftable slot and the '
-                 'paddings 0; a load reads the fields and keeps the object\'s vftable'},
+     'fix_spec': 'on: the samples are written field by field in 1.4b\'s 0xc0-byte x86 form (the vftable slot as '
+                 '1.4b writes it), the paddings 0; a load reads the fields and keeps the object\'s vftable'},
 ]
