@@ -46,6 +46,10 @@ class Recipes(unittest.TestCase):
                 p = os.path.join(r['project'], e['cpp'])
                 self.assertTrue(os.path.exists(p), '%s: %s missing' % (k, p))
                 listed.add(os.path.normcase(os.path.normpath(p)))
+            for cpp in r.get('arglog_tus', ()):        # T2: compiled only into the instrumented (--arglog) build
+                p = os.path.join(r['project'], cpp)
+                self.assertTrue(os.path.exists(p), '%s: %s missing' % (k, p))
+                listed.add(os.path.normcase(os.path.normpath(p)))
             if not os.path.isdir(r['project']):
                 continue
             for root, dirs, files in os.walk(r['project']):
