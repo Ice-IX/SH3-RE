@@ -64,35 +64,35 @@ wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
     ExportClass("wpn_SubTorpedoSys", "wpn_SubTorpedoSys Render Controller.", (RuntimeCategory)1000,
         new CCopyProp("auto_open", "bool", "Automatically open the tube doors before torpedo launch.", (void *)offsetof(wpn_SubTorpedoSys, m_bAutoOpen), 1,
         new CCopyProp("eject_time", "float", "Torpedo evacuating time [s].", (void *)offsetof(wpn_SubTorpedoSys, m_fEjectTime), 4,
-        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)offsetof(wpn_SubTorpedoSys, m_nEjectEffect),
+        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)offsetof(wpn_SubTorpedoSys, m_pEjectEffect),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
-        new CListProp("Tubes", "The submarine's torpedo tubes.", (void *)offsetof(wpn_SubTorpedoSys, m_pTubes), (void *)offsetof(wpn_SubTorpedoSys, m_nTubes), 56,
+        new CListProp("Tubes", "The submarine's torpedo tubes.", (void *)offsetof(wpn_SubTorpedoSys, m_pTubes), (void *)offsetof(wpn_SubTorpedoSys, m_nTubes), sizeof(STorpTube),
             new CGroupProp("", "", 0,
-                new CAllocStrProp("door", "The tube's door.", (char **)0x18,
-                new CAllocStrProp("ext_door", "The tube's external door, if any.", (char **)0x1C,
-                new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The initial tube's torpedo type.", 0, 4,0))),0),
+                new CAllocStrProp("door", "The tube's door.", (char **)offsetof(STorpTube, m_p18),
+                new CAllocStrProp("ext_door", "The tube's external door, if any.", (char **)offsetof(STorpTube, m_p1C),
+                new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The initial tube's torpedo type.", (void *)offsetof(STorpTube, m_pTorpedo), sizeof(int),0))),0),
         new CGroupProp("Rooms", "The torpedo rooms settings", 0,
             new CGroupProp("Fore", "The fore torpedo room settings", 0,
-                new CListProp("Storage", "The fore torpedo storage.", (void *)0xB8, (void *)0xB4, 4,
-                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
-                new CCopyProp("load_time", "float", "Tube load time [min].", (void *)0xBC, 4,0)),
+                new CListProp("Storage", "The fore torpedo storage.", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[0].m_p4), (void *)offsetof(wpn_SubTorpedoSys, m_Banks[0].m_nSlots), sizeof(amun_Torpedo *),
+                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, sizeof(int),0),
+                new CCopyProp("load_time", "float", "Tube load time [min].", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[0].m_fLoadTime), 4,0)),
             new CGroupProp("Aft", "The aft torpedo room settings", 0,
-                new CListProp("Storage", "The aft torpedo storage.", (void *)0xD8, (void *)0xD4, 4,
-                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
-                new CCopyProp("load_time", "float", "Tube load time [min].", (void *)0xDC, 4,0)),0)),
+                new CListProp("Storage", "The aft torpedo storage.", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[1].m_p4), (void *)offsetof(wpn_SubTorpedoSys, m_Banks[1].m_nSlots), sizeof(amun_Torpedo *),
+                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, sizeof(int),0),
+                new CCopyProp("load_time", "float", "Tube load time [min].", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[1].m_fLoadTime), 4,0)),0)),
         new CGroupProp("External", "The external torpedo storage settings", 0,
             new CGroupProp("Fore", "The fore external torpedo storage settings", 0,
-                new CListProp("Storage", "The fore external torpedo storage.", (void *)0xF8, (void *)0xF4, 4,
-                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
-                new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)0xC0, 4,0)),
+                new CListProp("Storage", "The fore external torpedo storage.", (void *)offsetof(wpn_SubTorpedoSys, m_Pairs[0].m_p4), (void *)offsetof(wpn_SubTorpedoSys, m_Pairs[0].m_nPlaces), sizeof(amun_Torpedo *),
+                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, sizeof(int),0),
+                new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[0].m_fTransferTime), 4,0)),
             new CGroupProp("Aft", "The aft external torpedo storage settings", 0,
-                new CListProp("Storage", "The aft external torpedo storage.", (void *)0x104, (void *)0x100, 4,
-                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
-                new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)0xE0, 4,0)),0)),0)))))));
+                new CListProp("Storage", "The aft external torpedo storage.", (void *)offsetof(wpn_SubTorpedoSys, m_Pairs[1].m_p4), (void *)offsetof(wpn_SubTorpedoSys, m_Pairs[1].m_nPlaces), sizeof(amun_Torpedo *),
+                    new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, sizeof(int),0),
+                new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)offsetof(wpn_SubTorpedoSys, m_Banks[1].m_fTransferTime), 4,0)),0)),0)))))));
 }
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_bAutoOpen, 0x140);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_fEjectTime, 0x144);
-ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nEjectEffect, 0x13c);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_pEjectEffect, 0x13c);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_pTubes, 0xac);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nTubes, 0xb0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
@@ -105,22 +105,22 @@ ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nTubes, 0xb0);
 wpn_SubTorpedoSys::wpn_SubTorpedoSys(wpn_SubTorpedoSys &other) : CSimAttached(other)
 {
     m_nTubes = other.m_nTubes;
-    m_pTubes = (STorpTube *)SimDupBlock(other.m_pTubes, m_nTubes * 0x38);
+    m_pTubes = (STorpTube *)SimDupBlock(other.m_pTubes, m_nTubes * sizeof(STorpTube));
     int j;
     for (j = 0; j < 2; j++) {
         m_Banks[j] = other.m_Banks[j];
-        m_Banks[j].m_p4 = (char *)SimDupBlock(m_Banks[j].m_p4, m_Banks[j].m_nSlots * 4);
+        m_Banks[j].m_p4 = (char *)SimDupBlock(m_Banks[j].m_p4, m_Banks[j].m_nSlots * sizeof(amun_Torpedo *));
     }
     for (j = 0; j < 2; j++) {
         m_Pairs[j] = other.m_Pairs[j];
-        m_Pairs[j].m_p4 = (char *)SimDupBlock(m_Pairs[j].m_p4, m_Pairs[j].m_nPlaces * 4);
+        m_Pairs[j].m_p4 = (char *)SimDupBlock(m_Pairs[j].m_p4, m_Pairs[j].m_nPlaces * sizeof(amun_Torpedo *));
         if (m_Pairs[j].m_nPlaces) {
             m_Pairs[j].m_p8 = (char *)EngAlloc(m_Pairs[j].m_nPlaces * 4, 0, 0);
             memset(m_Pairs[j].m_p8, 0, m_Pairs[j].m_nPlaces * 4);
         }
     }
     memcpy(m_n10C, other.m_n10C, 0x30);
-    m_nEjectEffect = other.m_nEjectEffect;
+    m_pEjectEffect = other.m_pEjectEffect;
     m_bAutoOpen = other.m_bAutoOpen;
     m_bAutoReload = other.m_bAutoReload;
     m_bUnlimited = other.m_bUnlimited;
@@ -219,10 +219,10 @@ int wpn_SubTorpedoSys::Init()
     for (int i = 0; i < m_nTubes; i++) {
         STorpTube *t = &m_pTubes[i];
         t->m_pBlocked = &s_bSimTubeFree;
-        t->m_n20[0] = 0;
-        t->m_n04[4] = 0;
-        t->m_n04[3] = 0;
-        t->m_n04[2] = 0;
+        t->m_pRoom = 0;
+        t->m_n0C[2] = 0;
+        t->m_n0C[1] = 0;
+        t->m_n0C[0] = 0;
         for (int k = 0; k < 2; k++) {
             sObject *o = SimFindNamed((sObject *)target, (&t->m_p18)[k]);
             (&t->m_p18)[k] = 0;
@@ -246,19 +246,19 @@ int wpn_SubTorpedoSys::Init()
                     t->m_pBlocked = &((sController *)t->m_p18)->running;
             }
         }
-        int type = (int)t->m_pTorpedo;
+        int type = TorpTypeOf(t->m_pTorpedo);       // (the "torpedo" property's type)
         if (type >= 0 && type < 11)
             LoadTube(t, g_apSimTorpedoes[type]);
         else {
-            t->m_n20[1] = 0;
+            t->m_pNext = 0;
             t->m_pTorpedo = 0;
         }
-        t->m_n20[2] = 0;
-        t->m_n20[4] = 0;
-        t->m_n20[5] = 0;
+        t->m_n28[0] = 0;
+        t->m_n28[2] = 0;
+        t->m_n28[3] = 0;
     }
     int n[4] = { m_Banks[0].m_nSlots, m_Banks[1].m_nSlots, m_Pairs[0].m_nPlaces, m_Pairs[1].m_nPlaces };
-    int *a[4] = { (int *)m_Banks[0].m_p4, (int *)m_Banks[1].m_p4, (int *)m_Pairs[0].m_p4, (int *)m_Pairs[1].m_p4 };
+    amun_Torpedo **a[4] = { m_Banks[0].m_ppSlots, m_Banks[1].m_ppSlots, m_Pairs[0].m_ppTypes, m_Pairs[1].m_ppTypes };
     float *tm[4] = { &(&m_Banks[0])->m_fLoadTime, &(&m_Banks[1])->m_fLoadTime, &(&m_Banks[0])->m_fTransferTime,
                      &(&m_Banks[1])->m_fTransferTime };
     for (unsigned int k = 0; k < 4; k++) {
@@ -266,8 +266,8 @@ int wpn_SubTorpedoSys::Init()
         if (m_pSettings && m_pSettings->m_bSwitch[11])
             *tm[k] *= 6.0f;
         for (int j = 0; j < n[k]; j++) {
-            int ty = a[k][j];
-            a[k][j] = ty >= 0 && ty < 11 ? (int)g_apSimTorpedoes[ty] : 0;
+            int ty = TorpTypeOf(a[k][j]);       // the type the property / the port page wrote, into its prototype
+            a[k][j] = ty >= 0 && ty < 11 ? g_apSimTorpedoes[ty] : 0;
         }
     }
     float &fore = m_fLimit[0], &aft = m_fLimit[1];   // the tube limits
@@ -315,7 +315,7 @@ int wpn_SubTorpedoSys::StartTransfer(int side, int k)
             if (*f == 0) {
                 int room = 0;
                 for (int j = 0; j < m_Banks[side].m_nSlots; j++)
-                    if (!((int *)m_Banks[side].m_p4)[j])
+                    if (!m_Banks[side].m_ppSlots[j])
                         room++;
                 for (int i = 0; i < m_nTubes; i++) {
                     STorpTube *t = &m_pTubes[i];
@@ -374,7 +374,7 @@ void wpn_SubTorpedoSys::LoadTube(STorpTube *t, amun_Torpedo *type)
         SimSet3(o->local.t, t->m_vPos[0], t->m_vPos[1],
             t->m_vPos[2] - (STAB_SEL(o->geometry ? o->geometry->bboxMax[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMax[2] : 0.0f), o->geometry->bboxMax[2]) + 0.1f) * s);   // SIM-115: root without geometry
         o->local.flag = true;
-        t->m_n20[1] = (int)type;
+        t->m_pNext = type;
         t->m_pTorpedo = (CSimController *)SimFindCtl(o, 0x2F39AE75, 0);
         STAB_DO(if (t->m_pTorpedo) t->m_pTorpedo->Stop()) STAB_ORIG(t->m_pTorpedo->Stop())   // SIM-115: no torpedo controller (empty tube)
     }
@@ -476,13 +476,13 @@ int wpn_SubTorpedoSys::ReloadTube(int i, int k)
 }
 
 // The tube's torpedo back into the first free storage place of the bank.
-inline void SimTubeStore(STorpTube *t, int n, int *a)
+inline void SimTubeStore(STorpTube *t, int n, amun_Torpedo **a)
 {
     for (int j = 0; j < n && t->m_pTorpedo; j++)
         if (!a[j]) {
-            a[j] = t->m_n20[1];
+            a[j] = t->m_pNext;
             ((sRefTarget *)t->m_pTorpedo->target)->DeleteMe();
-            t->m_n20[1] = 0;
+            t->m_pNext = 0;
             t->m_pTorpedo = 0;
         }
 }
@@ -501,7 +501,7 @@ int wpn_SubTorpedoSys::UnloadTube(int i)
         return 13;
     int side = TUBE_STERN(t);
     int n = m_Banks[side].m_nSlots;
-    int *a = (int *)m_Banks[side].m_p4;
+    amun_Torpedo **a = m_Banks[side].m_ppSlots;
     int room = 0;
     for (int j = 0; j < n; j++)
         if (!a[j])
@@ -655,22 +655,22 @@ void wpn_SubTorpedoSys::Reload(float dt)
 {
     m_nPending ^= 1;
     for (int side = 0; side < 2; side++) {
-        if (!m_Banks[side].m_nLoadingTube) {
+        if (!m_Banks[side].m_pLoadingTube) {
             if (m_bAutoReload)
                 for (int i = 0; i < m_nTubes; i++) {
                     STorpTube *t = &m_pTubes[i];
                     if (!t->m_pTorpedo && TUBE_STERN(t) == side)
                         ReloadTube(i, -1);
                 }
-            for (int i = 0; i < m_nTubes && !m_Banks[side].m_nLoadingTube; i++) {
+            for (int i = 0; i < m_nTubes && !m_Banks[side].m_pLoadingTube; i++) {
                 STorpTube *t = &m_pTubes[i];
                 if (t->m_fLoad != 0 && TUBE_STERN(t) == side)
-                    m_Banks[side].m_nLoadingTube = (int)t;
+                    m_Banks[side].m_pLoadingTube = t;
             }
         }
-        if (m_Banks[side].m_nLoadingTube) {
+        if (m_Banks[side].m_pLoadingTube) {
             m_nPending |= 1;
-            STorpTube *t = (STorpTube *)m_Banks[side].m_nLoadingTube;
+            STorpTube *t = m_Banks[side].m_pLoadingTube;
             if (*t->m_pBlocked)
                 continue;
             if (m_bMaster && *m_Banks[side].m_pDamage > 0.6f)
@@ -692,8 +692,8 @@ void wpn_SubTorpedoSys::Reload(float dt)
 #endif
                 t->m_fLoad = 0;
                 if (!t->m_bLoading)
-                    SimTubeStore(t, m_Banks[side].m_nSlots, (int *)m_Banks[side].m_p4);
-                m_Banks[side].m_nLoadingTube = 0;
+                    SimTubeStore(t, m_Banks[side].m_nSlots, m_Banks[side].m_ppSlots);
+                m_Banks[side].m_pLoadingTube = 0;
             }
         } else {
             int best = -1;
@@ -725,11 +725,11 @@ void wpn_SubTorpedoSys::Reload(float dt)
             if (*f <= 0) {
 #endif
                 *f = 0;
-                int n = m_Banks[side].m_nSlots; int *a = (int *)m_Banks[side].m_p4;
+                int n = m_Banks[side].m_nSlots; amun_Torpedo **a = m_Banks[side].m_ppSlots;
                 for (int j = 0; j < n; j++)
                     if (!a[j]) {
-                        a[j] = ((int *)m_Pairs[side].m_p4)[best];
-                        ((int *)m_Pairs[side].m_p4)[best] = 0;
+                        a[j] = m_Pairs[side].m_ppTypes[best];
+                        m_Pairs[side].m_ppTypes[best] = 0;
                     }
             }
         }
@@ -752,7 +752,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
         if (m_bMaster && *t->m_pBlocked)
             continue;
         sObject *o = (sObject *)t->m_pTorpedo->target;
-        if (t->m_n20[4] == 0x3F800000) {     // 1.0f: the launch starts
+        if (t->m_n28[2] == 0x3F800000) {     // m_fLaunch 1.0f: the launch starts
             float *wait = &(&m_Banks[TUBE_STERN(t)])->m_fLaunchWait;
             if (*wait != 0)
                 continue;
@@ -761,7 +761,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
             float s = t->m_vPos[2] < 0 ? -1.0f : 1.0f;
             ((amun_Torpedo *)t->m_pTorpedo)->m_vLocalVel[2] =
                 (float)fabs((o->local.t[2] - t->m_vPos[2]) * s + STAB_SEL(o->geometry ? o->geometry->bboxMin[2] : (o->child && o->child->geometry ? o->child->geometry->bboxMin[2] : 0.0f), o->geometry->bboxMin[2])) / m_fEjectTime * 2;   // SIM-115
-            sObject *fx = (sObject *)m_nEjectEffect;
+            sObject *fx = m_pEjectEffect;
             if (fx) {
                 float p[3] = { t->m_vPos[0], t->m_vPos[1], t->m_vPos[2] + 0.04f };
                 sObject *e = SimSpawn(fx, (sObject *)target, p);
@@ -915,7 +915,7 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
         *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle = f->m_n44;
         *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fF8 = f->m_n48;
         ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(w->m_Link.m_pTarget);
-        *(float *)&t->m_n20[4] = 1.0f;
+        t->m_fLaunch = 1.0f;
         w->m_nPending |= 2;
         w->m_Banks[t->m_vPos[2] < 0].m_n1C = 0;
         float dt = GetDefaultMessenger()->GetTime() - f->m_TimePosted;
@@ -986,7 +986,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
                     d->Action(5.0f);
             }
             SimSerIntI(s, &u);                      // the next type
-            t->m_n20[1] = (int)SimTorpedoOf(u);
+            t->m_pNext = SimTorpedoOf(u);
         } else {
             int type = t->m_pTorpedo ? ((amun_Torpedo *)t->m_pTorpedo)->m_nType : -1;
             SimSerIntI(s, &type);
@@ -995,14 +995,14 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
                 SimSerIntI(s, &n);
                 SimWriteFloats(s, ((amun_Torpedo *)t->m_pTorpedo)->m_vLocalVel, 3);
             }
-            SimSerByteI(s, &t->m_n04[0]);
-            int next = t->m_n20[1] ? ((amun_Torpedo *)t->m_n20[1])->m_nType : -1;
+            SimSerByteI(s, &t->m_bOpen);
+            int next = t->m_pNext ? t->m_pNext->m_nType : -1;
             SimSerIntI(s, &next);
         }
-        SimSerIntI(s, &t->m_n20[2]);
-        SimSerByteI(s, &t->m_n20[3]);
-        SimSerIntI(s, &t->m_n20[4]);
-        SimSerIntI(s, &t->m_n20[5]);
+        SimSerIntI(s, &t->m_fLoad);
+        SimSerByteI(s, &t->m_bLoading);
+        SimSerIntI(s, &t->m_fLaunch);
+        SimSerIntI(s, &t->m_fGyro);
     }
     for (int b = 0; b < 2; b++) {
         STorpBank *k = &w->m_Banks[b];
@@ -1019,11 +1019,11 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
         }
         if (!s->writing) {
             SimSerIntI(s, &u);                      // the tube being loaded
-            k->m_nLoadingTube = STAB_SEL(u < 0 || u >= w->m_nTubes ? 0 : (int)&w->m_pTubes[u], u < 0 ? 0 : (int)&w->m_pTubes[u]);   // SIM-106
+            k->m_pLoadingTube = STAB_SEL(u < 0 || u >= w->m_nTubes ? 0 : &w->m_pTubes[u], u < 0 ? 0 : &w->m_pTubes[u]);   // SIM-106
         } else {
             int idx;
             for (idx = w->m_nTubes - 1; idx >= 0; idx--)
-                if (k->m_nLoadingTube == (int)&w->m_pTubes[idx])
+                if (k->m_pLoadingTube == &w->m_pTubes[idx])
                     break;
             SimSerIntI(s, &idx);
         }

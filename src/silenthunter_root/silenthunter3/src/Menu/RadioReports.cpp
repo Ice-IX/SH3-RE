@@ -295,7 +295,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
             if (w->m_Banks[i].m_ppSlots[j])
                 torpedoes++;
         for (j = 0; j < w->m_Pairs[i].m_nPlaces; j++)
-            if (((int*)w->m_Pairs[i].m_p4)[j])
+            if (w->m_Pairs[i].m_ppTypes[j])
                 torpedoes++;
     }
     for (int k = 0; k < w->m_nTubes; k++)

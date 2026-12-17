@@ -1,10 +1,10 @@
 r"""layout/run_tests.py: TEST_PLAN.md T5 "x64 layout" -- the sizes and offsets of every structure that is saved to disk,
 sent on the network or shared across a DLL / mod boundary, as a table of the x86 build checked on every run, and the
 same headers compiled for x64 (VS2022 x64 cl only) so stage 3c sees what moves.  Plus the two known x64 blockers'
-tests (test_x64_blockers.cpp: SubTorpedoSys keeps pointers and torpedo types in int fields; GetPlayerPlatformValue
-returns a pointer as an int), which pass on x86 and state what must hold on x64.
+tests (test_x64_blockers.cpp: SubTorpedoSys kept pointers and torpedo types in int fields; GetPlayerPlatformValue
+returned a pointer as an int; both fixed with typed members / a char * return), on x86 and x64.
 
-Usage: python run_tests.py [--vs2022] [--write]
+Usage: python run_tests.py [--vs2022] [--write] | --status
   * the rows: every ENG_ASSERT_SIZE / ENG_ASSERT_OFFSET of the boundary headers (HEADERS) and the EXTRA rows (saved
     or shared structures without an assertion in their header; the x86 value from the header's documented offsets);
   * a probe program per header (the assertions compiled out, every row printed as sizeof / offsetof) built by the
@@ -14,7 +14,8 @@ Usage: python run_tests.py [--vs2022] [--write]
     a header that does not compile for x64 is 'n/c' with the first error in the log.  An x64 value that differs from
     the committed table fails (regenerate with --write when 3c changes a layout on purpose); an x86 / x64 difference
     in a saved or shared structure is reported (it is what 3c must resolve), not a failure;
-  * --write: (re)writes LAYOUT_TABLE.tsv from this run (x86 from this toolchain, x64 from --vs2022).
+  * --write: (re)writes LAYOUT_TABLE.tsv from this run (x86 from this toolchain, x64 from --vs2022);
+  * --status: writes src/tests/invariants/status/layout.tsv from LAYOUT_TABLE.tsv and NOTES (no build).
 """
 import os
 import re
@@ -74,14 +75,21 @@ EXTRA = [
         # stream); TD-13 (FixContactSampleFields) writes the same 0xc0-byte x86 form field by field
         ('ContactSample', '', 0x40), ('ContactSample', 'm_time', 0x04), ('ContactSample', 'm_pos', 0x08),
         ('ContactSample', 'm_dir', 0x28), ('ContactSample', 'm_fHeading', 0x34), ('ContactSample', 'm_fSpeed', 0x38)]),
-    ('Sim/SubTorpedoSys.h', [], 'x64-blocker', [
+    ('Sim/SubTorpedoSys.h', [], 'dll', [
+        # SH3Sim's torpedo room, read and written by sh3.exe (the torpedo page, the TDC, the orders); its state is
+        # saved field by field (CSimSubTorpedoNet::SerializeState: types and tube indices, no pointer).  The x64
+        # blockers (pointers and torpedo types kept in ints) are typed members now: test_x64_blockers.cpp
         ('STorpTube', '', 0x38), ('STorpTube', 'm_n04', 0x04), ('STorpTube', 'm_pBlocked', 0x08),
-        ('STorpTube', 'm_vPos', 0x0c), ('STorpTube', 'm_n20', 0x20), ('STorpTube', 'm_pRoom', 0x20),
-        ('STorpTube', 'm_pNext', 0x24), ('STorpTube', 'm_fLoad', 0x28), ('STorpTube', 'm_fLaunch', 0x30),
-        ('STorpBank', '', 0x20), ('STorpBank', 'm_pCrew', 0x10), ('STorpBank', 'm_nLoadingTube', 0x18),
-        ('STorpPair', '', 0x0c), ('wpn_SubTorpedoSys', '', 0x14c), ('wpn_SubTorpedoSys', 'm_pTubes', 0xac),
+        ('STorpTube', 'm_vPos', 0x0c), ('STorpTube', 'm_n0C', 0x0c), ('STorpTube', 'm_p18', 0x18),
+        ('STorpTube', 'm_pRoom', 0x20), ('STorpTube', 'm_pNext', 0x24), ('STorpTube', 'm_fLoad', 0x28),
+        ('STorpTube', 'm_n28', 0x28), ('STorpTube', 'm_fLaunch', 0x30), ('STorpTube', 'm_fGyro', 0x34),
+        ('STorpBank', '', 0x20), ('STorpBank', 'm_ppSlots', 0x04), ('STorpBank', 'm_fLoadTime', 0x08),
+        ('STorpBank', 'm_pCrew', 0x10), ('STorpBank', 'm_pLoadingTube', 0x18), ('STorpBank', 'm_fLaunchWait', 0x1c),
+        ('STorpPair', '', 0x0c), ('STorpPair', 'm_ppTypes', 0x04), ('STorpPair', 'm_pfProgress', 0x08),
+        ('wpn_SubTorpedoSys', '', 0x14c), ('wpn_SubTorpedoSys', 'm_pTubes', 0xac),
         ('wpn_SubTorpedoSys', 'm_Banks', 0xb4), ('wpn_SubTorpedoSys', 'm_Pairs', 0xf4),
-        ('wpn_SubTorpedoSys', 'm_n10C', 0x10c), ('wpn_SubTorpedoSys', 'm_nPending', 0x148)]),
+        ('wpn_SubTorpedoSys', 'm_n10C', 0x10c), ('wpn_SubTorpedoSys', 'm_pEjectEffect', 0x13c),
+        ('wpn_SubTorpedoSys', 'm_nPending', 0x148)]),
     ('CommunityPatches/CPInterface.h', [], 'mod', [
         # the exe <-> plugin interface (asserted by size in the header; the offsets are H.sie's .pdata layout)
         ('CPPluginOptions', '', 0x64), ('CPLiveState', '', 0x2000), ('CPLiveState', 'sh3simTorpedoes', 0x004),
@@ -221,8 +229,8 @@ def read_table():
 
 
 def run_blockers(use_vs):
-    """test_x64_blockers.cpp (x86; with --vs2022 also x64, informational) and the GetPlayerPlatformValue program
-    (the real Mission/MisUnitsConfig.cpp, through the formats runner's stub linker)."""
+    """test_x64_blockers.cpp (x86; with --vs2022 also x64: both must pass) and the GetPlayerPlatformValue program
+    (the real Mission/MisUnitsConfig.cpp, through the formats runner's stub linker; x86)."""
     bad = 0
     out = os.path.join(HERE, 'build', 'vs2022' if use_vs else 'vc71')
     os.makedirs(out, exist_ok=True)
@@ -232,16 +240,11 @@ def run_blockers(use_vs):
         ok, err = build_probe(src, exe, arch, out)
         if not ok:
             print('test_x64_blockers (%s): BUILD FAILED: %s' % (arch, err))
-            bad += arch != 'x64'
+            bad += 1
             continue
-        r = subprocess.run([exe] + (['--x64'] if arch == 'x64' else []), capture_output=True, text=True,
-                           errors='replace')
+        r = subprocess.run([exe], capture_output=True, text=True, errors='replace')
         sys.stdout.write(r.stdout)
-        if arch == 'x64':
-            print('test_x64_blockers (x64): exit status %d (informational: the blockers are fixed in stage 3c)'
-                  % r.returncode)
-        else:
-            bad += r.returncode != 0
+        bad += r.returncode != 0
     # the real GetPlayerPlatformValue (x86 only: sh3.exe's TUs do not compile for x64 yet)
     sys.path.insert(0, os.path.join(TESTS, 'formats'))
     import importlib.util
@@ -256,7 +259,114 @@ def run_blockers(use_vs):
     return bad
 
 
+# ---------------------------------------------------------------------------------------------- status/layout.tsv
+# `--status` writes src/tests/invariants/status/layout.tsv from LAYOUT_TABLE.tsv: one row per structure, `test` when
+# its x86 rows are checked on both toolchains and its x64 rows are in the table (an x64 change fails the --vs2022
+# run), `open` while x64 does not compile it or when NOTES marks a decision for the user (USER:).  TEST_PLAN T5: a
+# saved / network / mod structure whose x64 layout differs is a finding; the note says whether the difference reaches
+# a file or a peer (most saved structures are serialised field by field: the offsets stay in memory).
+STATUS = os.path.join(TESTS, 'invariants', 'status', 'layout.tsv')
+_FIELDS = 'serialised field by field, so the in-memory offsets do not reach the file: x86 <-> x64 saves unaffected'
+NOTES = {
+    'CPLiveState': 'exe <-> plugin block (in-process: both sides are one architecture) at H.sie\'s x86 offsets with '
+                   'pointers inside (sh3simTorpedoes +0x004, guiDials +0x008, wolfpackTargets +0x174): on x64 every '
+                   'later field moves by 8 (by 0x10 after wolfpackTargets) and the block is 0x2010; nothing reads the '
+                   'fixed addresses since v1.3 and it is never saved.  Recommendation for 3c: keep the field order, '
+                   'drop the fixed-offset padding on x64 (or move the pointers behind the ints); the header\'s size '
+                   'check (ENG_ASSERT_SIZE) is x86\'s',
+    'CPInterface': 'exe <-> plugin interface (in-process; `size` is the exe\'s sizeof, the plugin refuses a smaller '
+                   'one): two pointers, 0x18 bytes on x64; consistent within one architecture, never saved',
+    'CPPluginOptions': 'exe <-> plugin options (ints and floats only): the same on x64',
+    'CGameSim': 'H.sie\'s / Stiebler\'s binary patches read it at x86 offsets (x86 sh3.exe only: they cannot apply '
+                'to an x64 exe; our native plugins use this header); in memory only, never saved',
+    'CSceneLoader': 'as CGameSim (mod readers on x86 only); in memory only',
+    'CGameInfo': 'the .isf is CGameInfo::Serialize (gameinfo.cpp), every value one by one (big-endian ints / floats, '
+                 'strings): ' + _FIELDS + '; on x64 the members move from m_msgTemplates (+0xec: the message lists\' '
+                 'vftable and head pointers) on',
+    'CMsgRecord': 'the crew reports\' ini (CMsgList::Save / Load, key by key): ' + _FIELDS + ' (x64: sAutoList\'s '
+                  'vftable and next pointers)',
+    'CPageBarracks': 'the barracks\' instant save is CPageNetObject::Serialize (PageBarracks.cpp), value by value: '
+                     + _FIELDS + '; the page object itself is never written (x64: the control pointers)',
+    'SReplayStream': 'the replay / save log\'s in-memory stream state; the file is written value by value, '
+                     'big-endian (Replay.cpp): x86 <-> x64 logs unaffected',
+    'CReplayWriter': 'as SReplayStream: in memory only',
+    'SCrewRec': 'crew record (crew file fields; H.sie / Stiebler record-1 store): the same on x64',
+    'SSaveDate': '<save>.dte: five ints written raw: the same on x64',
+    'CMessage': 'MessageNet\'s message base: the framing (Message.cpp: dest, header, type, id) and every body are '
+                'serialised value by value; the object layout is not on the wire or in a save',
+    'ContactSample': 'USER: 1.4b writes it RAW into saves and network messages (sUnitContact::Serialize: '
+                     'SerializeBlock of ContactSample[3], 0xc0 bytes, sh3.exe 0x4b3c41/0x4b3c48, incl. CEarthCoords\' '
+                     'vftable pointer at +0x08 of each sample); since TD-13 (FixContactSampleFields, default 1; always '
+                     'on x64) the samples are written field by field in the same 0xc0-byte x86 form (vftable slot: the '
+                     'object\'s own pointer on x86, 0 on x64; ignored on load), so x64 (0x48-byte samples) writes and '
+                     'reads the x86 form.  Left for a decision: an x86 build with FixContactSampleFields=0 reads the '
+                     'block raw and takes the x64 save\'s 0 as the vftable pointer of every sample (a crash at the first '
+                     'virtual call; a save of another x86 build gives a foreign pointer today).  Recommendation: x86 '
+                     'reads the field form whatever the switch (the switch only chooses the writer), or the snapshot '
+                     'save system (3b) replaces the block',
+    'STorpTube': 'x64 blocker fixed (CLEANUP_WORKPLAN 6.13): the door flag pointer, compartment and next torpedo type '
+                 'are typed members (were int slots m_n04[1], m_n20[0..1]); the initial type in m_pTorpedo is read '
+                 'with TorpTypeOf; the same x86 code (v1_compare) and layout; layout/test_x64_blockers.cpp on x86 '
+                 '(both toolchains) and x64; saved value by value (CSimSubTorpedoNet::SerializeState: types, tube '
+                 'indices, no pointer)',
+    'STorpBank': 'x64 blocker fixed: m_pLoadingTube is a STorpTube * (was the int m_nLoadingTube), the storage places '
+                 'are read as amun_Torpedo ** (were int *) and their element size in the .sim property is '
+                 'sizeof(amun_Torpedo *); test_x64_blockers.cpp; saved as types and a tube index',
+    'STorpPair': 'the reserve\'s places are amun_Torpedo ** (were read as int * by Reload and RadioReports); '
+                 'test_x64_blockers.cpp; saved as types',
+    'wpn_SubTorpedoSys': 'm_pEjectEffect is an sObject * (was the int m_nEjectEffect holding the property\'s object); '
+                         'the .sim properties\' offsets are offsetof (were x86 constants); test_x64_blockers.cpp',
+}
+EXTRA_STATUS = [
+    ('GetPlayerPlatformValue (Mission/MisUnitsConfig.cpp)', 'test', 'layout/test_x64_platformvalue.cpp',
+     'x64 blocker fixed (CLEANUP_WORKPLAN 6.13): returns the interior name as a char * (was an int; game/scene.cpp:681 '
+     'no longer casts it back); the same x86 code (v1_compare); the real function linked (x86 only: the formats '
+     'runner\'s stub linker is x86\'s; MisUnitsConfig.cpp and scene.cpp compile for x64 with the x86 layout asserts '
+     'off)'),
+]
+
+
+def write_status():
+    tab = read_table()
+    structs = {}
+    for (header, t, m), p in tab.items():
+        structs.setdefault((header, t), []).append((m, p[3], p[4], p[5]))
+    lines = ['id\tstatus\twhere\tnote']
+    for (header, t) in sorted(structs, key=lambda k: (k[0].lower(), k[1].lower())):
+        rows = structs[(header, t)]
+        cat = rows[0][3]
+        size = [r for r in rows if not r[0]]
+        x86 = size[0][1] if size else '-'
+        nc = [r for r in rows if r[2] == 'n/c']
+        moved = sorted([r for r in rows if r[0] and r[2] != r[1] and r[2] != 'n/c'], key=lambda r: int(r[1], 16))
+        note = NOTES.get(t, '')
+        tail = '[%s] x86 size %s, %d row(s) checked by the probe on both toolchains; ' % (cat, x86, len(rows))
+        if nc:
+            tail += 'x64: not compiled'
+            status = 'open'
+        else:
+            x64 = size[0][2] if size else '-'
+            tail += 'x64 size %s' % x64
+            if moved:
+                tail += ', %d field(s) move: %s' % (len(moved), ', '.join('%s %s->%s' % (r[0], r[1], r[2]) for r in moved))
+            elif x64 == x86:
+                tail += ', no field moves'
+            if x64 != x86 or moved:
+                tail += ' (pointers / vftable pointers: 8 bytes on x64)'
+            status = 'open' if note.startswith('USER:') else 'test'
+        lines.append('%s (%s)\t%s\tlayout/run_tests.py, LAYOUT_TABLE.tsv\t%s' % (
+            t, header, status, (note + '; ' if note else '') + tail))
+    for row in EXTRA_STATUS:
+        lines.append('\t'.join(row))
+    with open(STATUS, 'w', newline='\n', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    print('wrote %s (%d rows)' % (STATUS, len(lines) - 1))
+
+
 def main(argv):
+    if '--status' in argv:
+        write_status()
+        return 0
     use_vs = '--vs2022' in argv
     write = '--write' in argv
     out = os.path.join(HERE, 'build', 'vs2022' if use_vs else 'vc71')

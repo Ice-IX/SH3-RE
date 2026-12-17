@@ -680,7 +680,7 @@ void CPageTorpedo::InitRoom()
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_slotType[12 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21: the slot left empty instead of quitting the game (the message stays)
         }
-        ((int*)m_pTorpSys->m_Banks[0].m_ppSlots)[i] = m_slotType[12 + i];
+        m_pTorpSys->m_Banks[0].m_ppSlots[i] = TorpTypeSlot(m_slotType[12 + i]);   // a type until the room's Init (TorpTypeOf)
         if (i < g_pGame->m_sim->m_gameInfo->m_tubeCounts[2])
             g_pGame->m_sim->m_gameInfo->m_foreResIntern[i] = m_slotType[12 + i];
         else
@@ -695,7 +695,7 @@ void CPageTorpedo::InitRoom()
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_slotType[37 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_pTorpSys->m_Banks[1].m_ppSlots)[i] = m_slotType[37 + i];
+        m_pTorpSys->m_Banks[1].m_ppSlots[i] = TorpTypeSlot(m_slotType[37 + i]);
         g_pGame->m_sim->m_gameInfo->m_aftResIntern[i] = m_slotType[37 + i];
     }
 
@@ -707,7 +707,7 @@ void CPageTorpedo::InitRoom()
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_slotType[4 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_pTorpSys->m_Pairs[0].m_ppTypes)[i] = m_slotType[4 + i];
+        m_pTorpSys->m_Pairs[0].m_ppTypes[i] = TorpTypeSlot(m_slotType[4 + i]);
         g_pGame->m_sim->m_gameInfo->m_foreResExtern[i] = m_slotType[4 + i];
     }
 
@@ -719,7 +719,7 @@ void CPageTorpedo::InitRoom()
             MessageBoxA(0, buf, "Engine Message", 0);
             STAB_DO(m_slotType[i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
-        ((int*)m_pTorpSys->m_Pairs[1].m_ppTypes)[i] = m_slotType[i];
+        m_pTorpSys->m_Pairs[1].m_ppTypes[i] = TorpTypeSlot(m_slotType[i]);
         g_pGame->m_sim->m_gameInfo->m_aftResExtern[i] = m_slotType[i];
     }
 

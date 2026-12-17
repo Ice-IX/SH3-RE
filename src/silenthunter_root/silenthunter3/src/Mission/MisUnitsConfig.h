@@ -46,7 +46,7 @@ public:
     void ApplyPlayerNames();                        // 0x4b90d0
     char* GetUnitTexture(CUnit* unit, char* key, int* index);  // 0x4b9260
     void RegisterUsedNames();                       // 0x4b95f0
-    int GetPlayerPlatformValue();                   // 0x4b8d60
+    char* GetPlayerPlatformValue();                 // 0x4b8d60  the player platform's interior class name (0: none)
     int GetPlayerSlot(CUnit* unit);                 // 0x4b8d90
     CIniFile* GetPlayerSettings(CUnit* unit);       // 0x4b8da0 (MisUnitsConfig.cpp, after GetPlayerSlot)
     void Reset();                                   // 0x4b9a70

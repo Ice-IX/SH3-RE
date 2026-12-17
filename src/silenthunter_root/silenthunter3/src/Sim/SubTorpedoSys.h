@@ -2,6 +2,7 @@
 // SH3Sim/SubTorpedoSys.cpp (cleanup C5) for sh3.exe's torpedo orders.  The file name is ours.
 #ifndef SIM_SUBTORPEDOSYS_H
 #define SIM_SUBTORPEDOSYS_H
+#include <stddef.h>   // intptr_t
 #include <string.h>
 #include "SimAttached.h"
 class amun_Torpedo;   // Torpedo.h
@@ -9,26 +10,37 @@ class amun_Torpedo;   // Torpedo.h
 #define SUBTORPEDOSYS_CLASSID   0x372026E5
 
 
-// A tube (0x38 bytes).
-// The named members overlay the int arrays the copy, the save and the loader use.
+// A torpedo type (0..10; -1 or 0 in an empty place) where a pointer will be: the .sim's "torpedo" properties
+// (CCopyProp, 4 bytes at the start of the field) and the port page (CPageTorpedo::InitRoom) write the type into a
+// tube's m_pTorpedo and into the storage places; Init turns it into the loaded torpedo / the type's prototype
+// (g_apSimTorpedoes[type]).  The type is the low 32 bits of the field (all of it on x86; on x64 the property
+// writes only those).   // our names (were (int) casts of the pointer fields, an x64 blocker: CLEANUP_WORKPLAN 6.13)
+inline int TorpTypeOf(const void *field) { return (int)(intptr_t)field; }
+inline amun_Torpedo *TorpTypeSlot(int type) { return (amun_Torpedo *)(intptr_t)type; }
+
+// A tube (0x38 bytes on x86).
+// The int views (m_n04, m_n0C, m_n28) are of the non-pointer fields the code zeroes, saves and compares as dwords.
 struct STorpTube
 {
-    CSimController *m_pTorpedo;             // +0x00  the torpedo in the tube (an amun_Torpedo)
+    CSimController *m_pTorpedo;             // +0x00  the torpedo in the tube (an amun_Torpedo); before Init the initial type (TorpTypeOf)
     union {
-        int    m_n04[5];
+        int    m_n04;
         struct {
             bool   m_bOpen;                 // +0x04  the door is open
             char   _05[3];
-            bool  *m_pBlocked;              // +0x08  -> a "blocked" flag (the door's controller running; s_bSimTubeFree without one)
-            float  m_vPos[3];               // +0x0C  the tube's position (m_vPos[2] < 0: a stern tube)
         };
     };
-    char  *m_p18, *m_p1C;                   // +0x18  owned by the original instance
+    bool  *m_pBlocked;                      // +0x08  -> a "blocked" flag (the door's controller running; s_bSimTubeFree without one)
     union {
-        int    m_n20[6];
+        int    m_n0C[3];
+        float  m_vPos[3];                   // +0x0C  the tube's position (m_vPos[2] < 0: a stern tube)
+    };
+    char  *m_p18, *m_p1C;                   // +0x18  owned by the original instance
+    CSimAttached *m_pRoom;                  // +0x20  its compartment
+    amun_Torpedo *m_pNext;                  // +0x24  the torpedo type it holds or loads
+    union {
+        int    m_n28[4];
         struct {
-            CSimAttached *m_pRoom;          // +0x20  its compartment
-            amun_Torpedo *m_pNext;          // +0x24  the torpedo type it holds or loads
             float  m_fLoad;                 // +0x28  the load / unload progress (0 = done)
             bool   m_bLoading;              // +0x2C  loading (else unloading)
             char   _2d[3];
@@ -39,8 +51,9 @@ struct STorpTube
 };
 
 // A tube bank (bow, stern; 0x20 bytes).
-// A torpedo room: m_nSlots/m_p4 the storage places (torpedo prototypes, 0 = empty), then the load and
-// transfer times, crew factor, damage value, the tube being loaded and the launch interval.
+// A torpedo room: m_nSlots/m_p4 the storage places (torpedo prototypes, 0 = empty; torpedo types before Init,
+// TorpTypeOf), then the load and transfer times, crew factor, damage value, the tube being loaded and the launch
+// interval.
 struct STorpBank
 {
     int    m_nSlots;
@@ -49,12 +62,13 @@ struct STorpBank
     union { int m_nC; float m_fTransferTime; };        // +0x0C
     float *m_pCrew;                         // g_fSim108 (the crew factor)
     float *m_pDamage;                       // g_fSimNullRef (the room's damage)
-    int    m_nLoadingTube;                  // +0x18  the tube being loaded
+    STorpTube *m_pLoadingTube;              // +0x18  the tube being loaded (0: none)
     union { int m_n1C; float m_fLaunchWait; };         // +0x1C  the launch interval left
 };
 
 // 12 bytes.
-// An external reserve: m_nPlaces places, m_p4 the stored types, m_p8 each place's transfer progress
+// An external reserve: m_nPlaces places, m_p4 the stored types (prototypes; types before Init, TorpTypeOf), m_p8
+// each place's transfer progress
 // (1 = just started, counts down to 0 when the torpedo is inside).
 struct STorpPair
 {
@@ -80,7 +94,7 @@ public:
         int    m_n124[6];
         struct { float m_fGyro[2], m_fRunTime[2], m_fLimit[2]; };     // +0x124  TDC output per side: gyro angle, run time; the fore/aft launch points
     };
-    int        m_nEjectEffect;              // +0x13C  "eject_effect" prototype
+    sObject   *m_pEjectEffect;              // +0x13C  "eject_effect" prototype
     bool       m_bAutoOpen, m_bAutoReload, m_bUnlimited; // +0x140  "auto_open"; automatic reload; unlimited torpedoes
     float      m_fEjectTime;                // +0x144  1.2: "eject_time" (s)
     int        m_nPending;                  // +0x148  pending work: bit 0 reload/transfer, bit 1 launch
@@ -100,7 +114,7 @@ public:
         m_bAutoReload = true;
         m_fTorpSpeed = 15.4499807f;
         m_fDepth = 4.0f;
-        m_nEjectEffect = 0;
+        m_pEjectEffect = 0;
         m_bUnlimited = false;
         m_fEjectTime = 1.2f;
         m_nPending = 0;

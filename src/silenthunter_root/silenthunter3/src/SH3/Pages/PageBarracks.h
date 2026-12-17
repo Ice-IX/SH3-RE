@@ -500,4 +500,4 @@ ENG_ASSERT_OFFSET(CPageBarracks, m_bWoundedMsgDue, 0x3709);
 ENG_ASSERT_OFFSET(CPageBarracks, m_bElectricCrewMsgDue, 0x370a);
 ENG_ASSERT_OFFSET(CPageBarracks, m_bDieselCrewMsgDue, 0x370b);
 
-typedef char CPageBarracks_size_check[sizeof(CPageBarracks) == 0x370c ? 1 : -1];   // == MENU_PAGE_CLASS size (MenuPages.h)
+ENG_ASSERT_SIZE(CPageBarracks, 0x370c);   // == MENU_PAGE_CLASS size (MenuPages.h)

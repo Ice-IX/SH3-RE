@@ -2466,6 +2466,20 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
     pointer, as its int (callers test it for nonzero). Generally,
     every offset literal left after C5 (macros, raw reads, property offsets not yet `offsetof`) is wrong on x64
     for a class with pointers before it: 3c needs them all gone or checked.
+    **Done (2026-12-16, tests5/x64_block):** STorpTube's m_pBlocked / m_pRoom / m_pNext and STorpBank's
+    m_pLoadingTube are typed members (the float fields keep dword views m_n04 / m_n0C / m_n28 for the int
+    zeroing, saving and the 1.0f compare); the storage places are `amun_Torpedo **` (a torpedo type before Init:
+    TorpTypeOf / TorpTypeSlot, also in PageTorpedo's InitRoom; RadioReports reads the reserve typed); the same kind
+    found on the way: wpn_SubTorpedoSys::m_pEjectEffect (was the int m_nEjectEffect holding the property's object)
+    and the .sim properties' offsets / element sizes (now offsetof / sizeof). GetPlayerPlatformValue returns
+    `char *` (scene.cpp lost its cast). x86: the same layout (asserts, LAYOUT_TABLE.tsv) and code: V1 of every
+    VS2022 image: one function register-swapped (CRadioReports::SendPatrolReport's vectorised count), the rest
+    identical; VC7.1 sh3.exe / SH3Sim.act: stack-slot / register permutations only (CRadioReports::OnPatrolEnd,
+    CGameInfo::QueueMessage, CPageNavalAcademy::Message, CPageVideosettings::Message, obj_TurretClass's ctor). The
+    saved form is unchanged (SerializeState writes types and tube indices). Tests: layout/test_x64_blockers.cpp
+    (x86 both toolchains + x64), layout/test_x64_platformvalue.cpp. Left: CSimSubTorpedoNet::SerializeState's
+    `int &u = *(int *)&s0` (1.4b's stale-value quirk in the stream argument's slot) aliases the low half of a
+    pointer on x64 (works, not faithful to anything there).
 14. Kernel Load.cpp, cEngAnswer::Answer's texture-layer chunk (C4701, found in C8): with a layer index >=
     NumTMU - 1 it writes `pendingTex != 0` through an unset pointer; 1.4b writes to the address equal to the layer
     number (0x1000847a: esi = sub, then mov [esi], edx), a near-null write. It needs a device with very few
