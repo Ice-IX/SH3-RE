@@ -289,9 +289,10 @@ CASES = [
     C('cmdr_AIFight::ShareContact', 'SH3Sim!cmdr_AIFight::ShareContact', '?ShareContact@cmdr_AIFight@@UAEXXZ', 0x10017e80, 'vtable'),
     C('cmdr_AIHumanSub::Init', 'SH3Sim!cmdr_AIHumanSub::Init', '?Init@cmdr_AIHumanSub@@UAEHXZ', 0x10018ea0, 'name'),
     C('cmdr_AIShip::AvoidCollisions', 'SH3Sim!cmdr_AIShip::AvoidCollisions', '?AvoidCollisions@cmdr_AIShip@@UAEXXZ', 0x1001d110, 'manual',
-      known='FNSIM-3: restore 1.4b\'s float rounding of the terrain probe point (px, pz spilled to float at '
-            '0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain '
-            'height lookup differ in the low bits, or overflow to inf only in 1.4b)?'),
+      timeout_ok='the list of nearby units (the scene\'s vf 0x44, a stub returning generated memory) can be cyclic: '
+                 'its loop (1.4b 0x1001d7f0-0x1001d830) then never ends, on both sides alike',
+      note='the terrain probe point px, pz rounded to float as 1.4b (0x1001d88e / 0x1001d8b5 / 0x1001d8d0; FNSIM-3, '
+           'restored 2026-12-16, TEST_DECISIONS item 15)'),
     C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual',
       fields=[('ecx', 0xf8, struct.pack('<I', 0x31000000)),                # m_nShip
               ('abs', 0x31000324, struct.pack('<I', 2)),                   # its m_nRecs 2

@@ -609,6 +609,11 @@ def site_pushes(side, ret, path=None):
                               or ins[pro].mnemonic == 'mov' and ins[pro].op_str in ('ebp, esp',)):
         # (and esp, -8: an aligned frame - push ebp; mov ebp, esp; and esp, 0xfffffff8; sub esp, 0x84)
         pro += 1
+    # (an aligned frame's push ebp / mov ebp, esp is no save of ebp as a register: the function may push ebp again
+    # after the frame and use it as a general register - cmdr_AIShip::AvoidCollisions 1.4b: push ebp; mov ebp, esp;
+    # and esp, -8; sub esp, 0x78; fld ...; push ebx; push ebp; push esi; ... - so that push is a save, no argument)
+    frame = {j for j in range(len(ins) - 1) if ins[j].mnemonic == 'push' and ins[j].op_str == 'ebp' and
+             ins[j + 1].mnemonic == 'mov' and ins[j + 1].op_str == 'ebp, esp'}
     targets = set()
     for x in ins[:k]:
         if x.mnemonic.startswith('j') and x.op_str.startswith('0x'):
@@ -646,8 +651,9 @@ def site_pushes(side, ret, path=None):
             # value: MSVC saves callee-saved registers before their first use; one read before it, or never
             # popped, is an LTCG input - a this in esi, a class id in ebx - and may be pushed as an argument)
             if not (x.op_str in ('ebx', 'esi', 'edi', 'ebp') and
-                    not any(y.mnemonic == 'push' and y.op_str == x.op_str for y in ins[:j]) and (
-                    not any(x.op_str in y.op_str for y in ins[:j]) and
+                    not any(y.mnemonic == 'push' and y.op_str == x.op_str for i, y in enumerate(ins[:j])
+                            if i not in frame) and (
+                    not any(x.op_str in y.op_str for i, y in enumerate(ins[:j]) if i not in frame and i - 1 not in frame) and
                     any(y.mnemonic == 'pop' and y.op_str == x.op_str for y in ins[j + 1:]) or
                     nxt is not None and nxt.mnemonic == 'mov' and nxt.op_str.startswith(x.op_str + ',') or
                     overwritten_after(ins[j + 1:k], x.op_str) or
