@@ -1,9 +1,10 @@
-r"""build_third_party.py --out <dir> [--root <third-party root>] [--search <dir>]... [--verify-only]
+r"""build_third_party.py --out <dir> [--root <third-party root>] [--search <dir>]... [--verify-only] [--if-stale]
 
-Sound.act's third-party static libraries for the VS2022 x86 build (stage 3a, WP1): libvorbis 1.0 + vorbisfile
-(`sound_vorbis.lib`) and libogg 1.0 (`sound_ogg.lib`), compiled with the pinned VS2022 toolset
+Sound.act's third-party static libraries for the VS2022 x86 build (stage 3a, WP1; updated 2026-12-17): libvorbis
+1.3.7 + vorbisfile (`sound_vorbis.lib`) and libogg 1.3.6 (`sound_ogg.lib`), compiled with the pinned VS2022 toolset
 (vs\vs_toolset.py: vswhere + the pin of vs\Directory.Build.props) from the same verified release sources as the VC7.1
-build.
+build.  The manifest's test-only libraries (libvorbis / libogg 1.0, the reference of src\tests\Sound\run_ogg_compare.py)
+are not built here.
 
 Sources: re\tools\third_party.py and its manifest re\tools\data\third_party.json are the one description of the
 packages (archive names, URLs, SHA-256 of each archive and of every source file) and of the libraries (sources,
@@ -12,10 +13,17 @@ includes, defines, flags).  This script does not repeat them:
      missing one is extracted from its archive in <root>\_downloads or found below a --search folder (by size and
      SHA-256).  It never downloads (no network); a missing archive is reported with its URL, size and SHA-256.
   2. Each manifest library is compiled with VS2022's cl: the manifest's flags and defines (`/nologo /c /O2 /MD /W2`,
-     `WIN32 NDEBUG _MBCS _LIB _WIN32`) plus the 3a float model `/arch:IA32 /fp:precise /Qfast_transcendentals`
-     (STAGE3A_WORKPLAN decision 5), and archived with VS2022's lib.exe.
-LAME 3.96.1 (mpglib tables and DCTs) is not a library: Sound's own mpglib\*.cpp include the derived excerpts below
-<root>\lame-3.96.1\derived, which step 1 writes and verifies too (Sound's include path `tp:lame-3.96.1/derived`).
+     `WIN32 NDEBUG _MBCS _LIB _WIN32`) plus the images' float model `/arch:SSE2 /fp:precise` (STAGE3_PLAN 3b, the
+     SSE2 float policy; no /Qfast_transcendentals), and archived with VS2022's lib.exe.  libvorbis's sources get
+     vorbis\vorbis_ftoi_sse2.h forced in (FORCED_INCLUDES): its lib/os.h would convert samples with x87 inline asm
+     on 32-bit MSVC; the header makes it take its own SSE2 conversion (the x64 one) without changing the sources.
+     They also get vs\shared\sh3_math.h, as every TU of the images: sin / cos / exp / log / pow / atan go to our
+     math library (sh3libm), so vs\\check_math.py needs no libvorbis exception.
+  3. A stamp `<out>\third_party.stamp` records what the libraries were built from (the manifest's library and
+     package entries, the flags, the forced headers' bytes); --if-stale (build_vs.ps1's setup) does nothing when
+     the stamp matches, the libraries exist and the packages verify, so an update of the manifest rebuilds them.
+dr_mp3 (Sound.act's MP3 decoder, one header) is not a library: Sound's Mp3Decode.cpp includes it from
+<root>\dr_mp3-0.7.4\dr_mp3, which step 1 copies and verifies too.
 
 Root: --root, else %SH3_THIRD_PARTY%, else <repo>\third_party (third_party.py's rule).
 """
@@ -32,7 +40,52 @@ import third_party  # noqa: E402
 sys.path.insert(0, os.path.dirname(HERE))
 import vs_toolset  # noqa: E402
 
-FLOAT_FLAGS = ['/arch:IA32', '/fp:precise', '/Qfast_transcendentals']
+FLOAT_FLAGS = ['/arch:SSE2', '/fp:precise']
+# forced includes per library (ours): libvorbis's transcendental calls (window, floor and lookup tables) go to our
+# math library as the images' do (sh3_math.h; Sound.act links sh3libm.lib); vorbis_ftoi_sse2.h: x86 only, nothing on x64
+FORCED_INCLUDES = {'sound_vorbis': [os.path.join(REPO, 'vs', 'shared', 'sh3_math.h'),
+                                    os.path.join(HERE, 'vorbis', 'vorbis_ftoi_sse2.h')]}
+STAMP = 'third_party.stamp'
+
+
+def build_libs(m=None):
+    """{name: lib} of the manifest libraries this script builds (not the test-only ones)."""
+    m = m or third_party.manifest()
+    return {n: lib for n, lib in m['libs'].items() if not lib.get('test_only')}
+
+
+def stamp_text():
+    """What the libraries depend on, as one SHA-256: the library and package entries, the flags, the forced headers."""
+    import hashlib
+    import json
+    m = third_party.manifest()
+    libs = build_libs(m)
+    pkgs = sorted({lib['package'] for lib in libs.values()} |
+                  {i[1:].split('/', 1)[0] for lib in libs.values() for i in lib.get('includes', []) if i.startswith('@')})
+    h = hashlib.sha256(json.dumps([libs, {p: m['packages'][p] for p in pkgs}, FLOAT_FLAGS], sort_keys=True).encode())
+    for name in sorted(FORCED_INCLUDES):
+        for f in FORCED_INCLUDES[name]:
+            h.update(open(f, 'rb').read())
+    return h.hexdigest()
+
+
+def needed_packages():
+    """The packages Sound.act's VS2022 build reads: the libraries' and dr_mp3."""
+    libs = build_libs()
+    return sorted({lib['package'] for lib in libs.values()} | {'dr_mp3-0.7.4'} |
+                  {i[1:].split('/', 1)[0] for lib in libs.values() for i in lib.get('includes', []) if i.startswith('@')})
+
+
+def up_to_date(out, root=None):
+    """True when <out> holds every library, built from what the manifest names now, and the packages verify."""
+    try:
+        if open(os.path.join(out, STAMP)).read().strip() != stamp_text():
+            return False
+    except OSError:
+        return False
+    if not all(os.path.isfile(os.path.join(out, n + '.lib')) for n in build_libs()):
+        return False
+    return not third_party.verify(needed_packages(), root)
 
 
 def vs_env():
@@ -46,9 +99,8 @@ def vs_env():
 def build(out, root=None, log=print):
     cl, lib_exe, env, ver, sdk = vs_env()
     log('toolset %s, Windows SDK %s' % (ver, sdk))
-    m = third_party.manifest()
     outs = []
-    for name, lib in m['libs'].items():
+    for name, lib in build_libs().items():
         src = third_party.package_dir(lib['package'], root)
         incs = []
         for i in lib.get('includes', []):
@@ -65,7 +117,8 @@ def build(out, root=None, log=print):
         for s in lib['sources']:
             obj = os.path.join(objdir, os.path.splitext(os.path.basename(s))[0] + '.obj')
             cmd = [cl] + lib['flags'].split() + FLOAT_FLAGS + ['/D' + d for d in lib.get('defines', [])] + \
-                  ['/I' + i for i in incs] + ['/Fo' + obj, os.path.join(src, s.replace('/', os.sep))]
+                  ['/I' + i for i in incs] + ['/FI' + f for f in FORCED_INCLUDES.get(name, [])] + \
+                  ['/Fo' + obj, os.path.join(src, s.replace('/', os.sep))]
             r = subprocess.run(cmd, cwd=objdir, env=env, capture_output=True, text=True, errors='replace')
             if r.returncode:
                 raise RuntimeError('compile failed: %s\n%s' % (s, r.stdout + r.stderr))
@@ -77,6 +130,8 @@ def build(out, root=None, log=print):
             raise RuntimeError('lib failed: %s\n%s' % (name, r.stdout + r.stderr))
         log('  %s: %d sources -> %s' % (name, len(objs), out_lib))
         outs.append(out_lib)
+    with open(os.path.join(out, STAMP), 'w', newline='\n') as f:
+        f.write(stamp_text() + '\n')
     return outs
 
 
@@ -87,9 +142,15 @@ def main(argv):
     ap.add_argument('--search', action='append', default=[],
                     help='a folder to look for missing release archives below (by size and SHA-256)')
     ap.add_argument('--verify-only', action='store_true', help='only make sure the verified trees are there')
+    ap.add_argument('--if-stale', action='store_true',
+                    help='do nothing when --out holds the libraries built from the current manifest')
     a = ap.parse_args(argv)
+    if a.if_stale and a.out and up_to_date(os.path.abspath(a.out), a.root):
+        print('third-party libraries up to date: %s' % os.path.abspath(a.out))
+        return 0
     try:
-        bad = third_party.extract(a.root, None, [os.path.abspath(s) for s in a.search], allow_download=False)
+        bad = third_party.extract(a.root, None, [os.path.abspath(s) for s in a.search], allow_download=False,
+                                  packages=needed_packages())
         if bad:
             for pkg, why in bad:
                 print('%s: %s' % (pkg, why))

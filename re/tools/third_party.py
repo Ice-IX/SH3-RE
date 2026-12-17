@@ -1,34 +1,31 @@
 r"""third_party.py [verify | extract | hashes] [--root DIR] [--downloads DIR]:
-the public third-party sources the functional DLL builds compile (Sound.act's libogg / libvorbis, decision
-Q10 b, and the LGPL parts of LAME 3.96.1's mpglib; docs/dll-rebuild/P11.md).  Nothing of them is in the
-repository: the manifest
+the public third-party sources the builds compile: Sound.act's libogg 1.3.6 / libvorbis 1.3.7 (decision Q10 b,
+updated 2026-12-17) and dr_mp3 (its MP3 decoder since 2026-12-17), musl's libm (the VS2022 build's sh3libm), and
+libogg 1.0 / libvorbis 1.0, which only src\tests\Sound\run_ogg_compare.py builds (the reference the update was
+compared with).  Nothing of them is in the repository: the manifest
 re/tools/data/third_party.json names each release archive (file name, URL, SHA-256), the folder it
 extracts to, and the SHA-256 of every source / header file a build reads; and the static libraries the
 recipes link (`tp:NAME` library tokens of dll_recipes.py): which package's sources, compiled with which
 flags / defines / include folders.
 
 Root (the extracted packages): --root, else the environment variable SH3_THIRD_PARTY, else
-<SH3_ROOT>\third_party (git-ignored).  Layout: <root>\<package>\<archive's top folder>\...
+<SH3_ROOT>\third_party (git-ignored).  Layout: <root>\<package>\<archive's top folder>\...  A build.json
+include `tp:<package>/<folder>` names a folder below the root (toolpaths.tool_path).
 
-Derived files (a package's `derived`): verbatim line ranges of the package's verified files, written to
-<root>\<package>\<derived dir>\... and checked against their own SHA-256.  They let our TUs include parts
-of a file (LAME's mpglib tables and DCTs) without a copy of them in the repository; the manifest holds
-only file names, line numbers and hashes.  A build.json include `tp:<package>/<folder>` names such a
-folder (toolpaths.tool_path).
+A package of type `file` (dr_mp3) is one source file, not an archive: its download is the file itself (pinned to
+a commit, by size and SHA-256), and `extract` copies it to <root>\<package>\<dir>\<file>.
 
-  verify    every manifest file of every package below the root has its recorded SHA-256, and so has every
-            derived file (exit 1 if not)
+  verify    every manifest file of every package below the root has its recorded SHA-256 (exit 1 if not)
   extract   for a fresh clone (build.ps1's setup): each archive from --downloads (default <root>\_downloads)
             is checked against its SHA-256 and extracted into <root>\<package> (tar members with absolute
-            paths or `..` are refused; nothing in the archive is run); the derived files are written; then
-            `verify`.  An archive missing there is first looked for below each --search DIR (recursive,
+            paths or `..` are refused; nothing in the archive is run); then `verify`.  An archive missing there is first looked for below each --search DIR (recursive,
             by size and SHA-256, any file name) and copied into --downloads; with --download, one still
             missing is fetched from the manifest's URL (checked by SHA-256 before it is used).  If an
             archive cannot be had, the error names its URL, size and SHA-256 and where to put it (the
             manual fallback).  A package whose tree already verifies is left alone.
   hashes    print the manifest's `files` maps recomputed from the extracted trees (maintenance only)
   --package NAME (repeatable): verify / extract only these packages (build.ps1: Sound.act's three; the
-            VS2022 build's musl is not needed there)
+            VS2022 build's musl and the test-only reference packages are not needed there)
 
 Library use: build_lib(name, objdir, out_lib) compiles one manifest library (after verifying its
 package) with the VC7.1 cl and archives it with `link /LIB`; build_dll.py calls it for `tp:NAME` tokens.
@@ -87,38 +84,7 @@ def verify(packages=None, root=None):
                 bad.append((pkg, 'missing %s' % rel))
             elif sha256(p) != h:
                 bad.append((pkg, 'SHA-256 differs: %s' % rel))
-        der = m.get('derived')
-        if der:
-            for rel, spec in der['files'].items():
-                p = os.path.join(root_dir(root), pkg, der['dir'], rel.replace('/', os.sep))
-                if not os.path.isfile(p):
-                    bad.append((pkg, 'derived file missing (run extract): %s' % rel))
-                elif sha256(p) != spec['sha256']:
-                    bad.append((pkg, 'derived file SHA-256 differs: %s' % rel))
     return bad
-
-
-def derive(pkg, root=None):
-    """Write the package's derived files: line ranges [first, last] (1-based, inclusive) of its verified
-    files, bytes unchanged.  Returns the paths written."""
-    m = manifest()['packages'][pkg]
-    der = m.get('derived')
-    if not der:
-        return []
-    src = package_dir(pkg, root)
-    out = []
-    for rel, spec in der['files'].items():
-        frm = spec['from']
-        if frm not in m['files'] or sha256(os.path.join(src, frm.replace('/', os.sep))) != m['files'][frm]:
-            raise RuntimeError('%s: derived %s: source %s does not verify' % (pkg, rel, frm))
-        lines = open(os.path.join(src, frm.replace('/', os.sep)), 'rb').read().splitlines(True)
-        data = b''.join(b''.join(lines[a - 1:b]) for a, b in spec['lines'])
-        p = os.path.join(root_dir(root), pkg, der['dir'], rel.replace('/', os.sep))
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, 'wb') as f:
-            f.write(data)
-        out.append(p)
-    return out
 
 
 def _safe_members(tf, dest):
@@ -234,10 +200,14 @@ def extract(root=None, downloads=None, search=(), allow_download=False, log=prin
         if sha256(arc) != m['sha256']:
             raise RuntimeError('%s: archive SHA-256 differs: %s' % (pkg, arc))
         os.makedirs(dest, exist_ok=True)
+        if m.get('type') == 'file':         # a single source file (dr_mp3.h): copied, not unpacked
+            import shutil
+            os.makedirs(os.path.join(dest, m['dir']), exist_ok=True)
+            shutil.copyfile(arc, os.path.join(dest, m['dir'], m['file']))
+            continue
         with tarfile.open(arc, 'r:*') as tf:
             kw = {'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}     # Python 3.12+: also refuse odd modes
             tf.extractall(dest, members=list(_safe_members(tf, dest)), **kw)
-        derive(pkg, root)
     return verify(packages, root=root)
 
 

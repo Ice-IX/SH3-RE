@@ -23,7 +23,8 @@
                         and what they reference
 .PARAMETER Target       Build (default), Rebuild, Clean, or Validate (load and check every project, compile nothing)
 .PARAMETER Setup        run the setup steps even when their outputs exist: D3DX (verifies), binkw32.lib, musl and
-                        libvorbis / libogg (rebuilt into <Out>\obj\thirdparty)
+                        libvorbis 1.3.7 / libogg 1.3.6 (rebuilt into <Out>\obj\thirdparty; without -Setup they are
+                        rebuilt when the third-party manifest changed)
 .PARAMETER NoSetup      never run the setup hook
 .PARAMETER DxSdkExe     DXSDK_Jun10.exe for the setup hook (default: found in -Installers, else the hook's default)
 .PARAMETER Installers   a folder searched for DXSDK_Jun10.exe and the third-party archives
@@ -164,10 +165,12 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
         & $Python @hargs
         if ($LASTEXITCODE) { Say "WARNING: binkw32.lib failed (exit $LASTEXITCODE); movietex.act will report it missing" }
     }
-    $tpLibs = @('sound_vorbis.lib', 'sound_ogg.lib') | ForEach-Object { Join-Path $tpLibDir $_ }
-    if ($wantTp -and ($Setup -or ($tpLibs | Where-Object { -not (Test-Path -LiteralPath $_) }))) {
+    # libvorbis 1.3.7 / libogg 1.3.6 (and dr_mp3's header): built when missing or made from another manifest entry
+    # (--if-stale: the script's stamp; -Setup rebuilds them)
+    if ($wantTp) {
         $tpRoot = if ($ThirdParty) { $ThirdParty } elseif ($env:SH3_THIRD_PARTY) { $env:SH3_THIRD_PARTY } else { Join-Path $Tools 'third_party' }
         $hargs = @((Join-Path $Repo 'vs\thirdparty\build_third_party.py'), '--out', $tpLibDir, '--root', $tpRoot)
+        if (-not $Setup) { $hargs += '--if-stale' }
         if ($Installers) { $hargs += @('--search', $Installers) }
         Say "setup: $Python $($hargs -join ' ')"
         & $Python @hargs
@@ -177,7 +180,7 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
     # verified archive (in <ThirdParty>\_downloads or below -Installers; never downloaded), when not extracted yet
     $tpRoot = if ($ThirdParty) { $ThirdParty } elseif ($env:SH3_THIRD_PARTY) { $env:SH3_THIRD_PARTY } else { Join-Path $Tools 'third_party' }
     if ($Setup -or -not (Test-Path -LiteralPath (Join-Path $tpRoot 'musl-1.2.6\musl-1.2.6\COPYRIGHT'))) {
-        $hargs = @((Join-Path $Repo 're\tools\third_party.py'), 'extract', '--root', $tpRoot)
+        $hargs = @((Join-Path $Repo 're\tools\third_party.py'), 'extract', '--root', $tpRoot, '--package', 'musl-1.2.6')
         if ($Installers) { $hargs += @('--search', $Installers) }
         Say "setup: $Python $($hargs -join ' ')"
         & $Python @hargs
