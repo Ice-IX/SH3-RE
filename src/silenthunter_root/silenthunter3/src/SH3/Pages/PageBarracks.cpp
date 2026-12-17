@@ -19,6 +19,7 @@
 #define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // the destructor out of class (defined after the crew-name generator); the class operator delete (::operator delete's code)
 #define SH3_PAGEBARRACKS_TU
 #include "PageBarracks.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByWatch = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order
 #include "CareerUtils.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
@@ -1162,8 +1163,8 @@ void CPageBarracks::ShowPoolPos(int mode)
             m_pPoolCrewIcons[m_nSelPoolSeaman]->m_current = 2;
         SetSlider(g_CrewPools[g_CrewPoolSel].nOfficers, 0);
         for (i = 0; i < 3; i++) {
-            char* r = (char*)&g_CrewPools[sel] + (m_nPoolScroll[0] + i) * sizeof(SCrewRec);
-            sprintf(m_szPoolRows[i], "%s`T240`%.0f", ((SCrewRec*)(r + 0xc))->name, (double)((SCrewRec*)(r + 0xc))->m_renown);
+            SCrewRec* r = &g_CrewPools[sel].e[m_nPoolScroll[0] + i];
+            sprintf(m_szPoolRows[i], "%s`T240`%.0f", r->name, (double)r->m_renown);
             m_pPoolRowNames[i]->m_state = m_nPoolScroll[0] + i < n0;
             m_5ec[i]->SetTextID(g_CrewPools[sel].e[m_nPoolScroll[0] + i].m_grade + 0xa0);
             m_5ec[i]->m_state = m_nPoolScroll[0] + i < n0;
@@ -1182,8 +1183,8 @@ void CPageBarracks::ShowPoolPos(int mode)
             m_pPoolCrewIcons[j]->m_current = 0;
         }
         for (i = 0; i < 3; i++) {
-            char* r = (char*)&g_CrewPools[sel] + (m_nPoolScroll[1] + i) * sizeof(SCrewRec);
-            sprintf(m_szPoolRows[i], "%s`T240`%.0f", ((SCrewRec*)(r + 0x1c8c))->name, (double)((SCrewRec*)(r + 0x1c8c))->m_renown);
+            SCrewRec* r = &g_CrewPools[sel].e[32 + m_nPoolScroll[1] + i];
+            sprintf(m_szPoolRows[i], "%s`T240`%.0f", r->name, (double)r->m_renown);
             m_pPoolRowNames[i]->m_state = m_nPoolScroll[1] + i < nA;
             m_5ec[i]->SetTextID(g_CrewPools[sel].e[32 + m_nPoolScroll[1] + i].m_grade + 0xa0);
             m_5ec[i]->m_state = m_nPoolScroll[1] + i < nA;
@@ -1202,8 +1203,8 @@ void CPageBarracks::ShowPoolPos(int mode)
             m_pPoolCrewIcons[j]->m_current = 2;
         }
         for (i = 0; i < 3; i++) {
-            char* r = (char*)&g_CrewPools[sel] + (m_nPoolScroll[2] + i) * sizeof(SCrewRec);
-            sprintf(m_szPoolRows[i], "%s`T240`%.0f", ((SCrewRec*)(r + 0x3744))->name, (double)((SCrewRec*)(r + 0x3744))->m_renown);
+            SCrewRec* r = &g_CrewPools[sel].e[62 + m_nPoolScroll[2] + i];
+            sprintf(m_szPoolRows[i], "%s`T240`%.0f", r->name, (double)r->m_renown);
             m_pPoolRowNames[i]->m_state = m_nPoolScroll[2] + i < nB;
             m_5ec[i]->SetTextID(g_CrewPools[sel].e[62 + m_nPoolScroll[2] + i].m_grade + 0xa0);
             m_5ec[i]->m_state = m_nPoolScroll[2] + i < nB;
@@ -10593,7 +10594,7 @@ void CPageBarracks::RefreshPage()
         m_pStartDate->m_state = 1;
     m_escPage = 0;
     for (i = 0; i < 200; i++)
-        { char e = *((char*)CareerB() + 0x281510 + g_CampaignMode * 200 + i); g_itemEquipIdx[i] = e >= -1 && e < 0x2c ? e : -1; }   // C9b: a basic.cfg index past g_gaugeRecord2[0x2c]: no item
+        { char e = (char)CareerB()->m_subCrewSlots[g_CampaignMode][i]; g_itemEquipIdx[i] = e >= -1 && e < 0x2c ? e : -1; }   // C9b: a basic.cfg index past g_gaugeRecord2[0x2c]: no item
     m_bElectricCrewMsgDue = true;
     m_bDieselCrewMsgDue = true;
     InitCrewCounts();
@@ -10711,8 +10712,8 @@ void CPageBarracks::RefreshPage()
         bool over = ((bool (*)())IsPlayerHullAboveWater)();
         CareerB()->m_bSurfaced = over;
     }
-    char* ms = (char*)g_pGame->m_sim->m_units;
-    CountCrewGrades((int*)(ms + 0x6c), (int*)(ms + 0x70), (int*)(ms + 0x74));
+    CMisUnitsConfig* ms = g_pGame->m_sim->m_units;
+    CountCrewGrades((int*)&ms->m_nCampaignDay, (int*)&ms->m_nCampaignMonth, (int*)&ms->m_nCampaignYear);
 }
 
 // OnOpen: registers the page's network object (CPageNetObject) and re-initialises it
@@ -10816,7 +10817,7 @@ void CPageBarracks::ResetAlpha()
     m_pPettyFocus->m_state = 0;
     m_pSeamanFocus->m_state = 0;
     Show(true, 0.1f, true);
-    STAB_DO(if (FindGameObjectB(0x62000000)) (*(MenuItem**)((char*)FindGameObjectB(0x62000000) + 0x108))->m_state = 0) STAB_ORIG((*(MenuItem**)((char*)FindGameObjectB(0x62000000) + 0x108))->m_state = 0)   // SH3A-60
+    STAB_DO(if (FindGameObjectB(0x62000000)) ((CPageFore*)FindGameObjectB(0x62000000))->m_title->m_state = 0) STAB_ORIG(((CPageFore*)FindGameObjectB(0x62000000))->m_title->m_state = 0)   // SH3A-60
     m_nSelSeaman = -1;
     m_nSelPoolSeaman = -1;
     m_nSelPetty = -1;
@@ -11108,8 +11109,8 @@ void CPageBarracks::Action(float dt)
                         CareerB()->m_onBoard[i] = i;
         if (g_CampaignMode == 3)
             CareerB()->m_onBoard[20] = 15;
-        char* ms = (char*)g_pGame->m_sim->m_units;
-        CountCrewGrades((int*)(ms + 0x6c), (int*)(ms + 0x70), (int*)(ms + 0x74));
+        CMisUnitsConfig* ms = g_pGame->m_sim->m_units;
+        CountCrewGrades((int*)&ms->m_nCampaignDay, (int*)&ms->m_nCampaignMonth, (int*)&ms->m_nCampaignYear);
         if (CareerB()->m_bSurfaced) {
             ShowOfficerButtons(true);
             FillSailors();

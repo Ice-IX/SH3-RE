@@ -42,6 +42,7 @@ extern const char s_szMenuEditor[]; extern const char s_MenuTypeNames_51dca8[20]
 #include "../game/ConfigureMan.h"
 // The menu loader's SH3 controls: CMenuMovie (m_file), CMenuProgressBar (m_rgb, m_horizontal, m_dir, m_charText).
 #include "Pages/MenuMovie.h"
+#include "Pages/PageGame.h"     // CPageGame (m_pageGame)
 
 // Equipment definitions (another TU, 0xe4 bytes each).
 extern SCrewRec g_crew[];   // 0x5f6238
@@ -504,7 +505,7 @@ void CGame::Update(float dt, bool render)
     MsgNet::GetDefaultMessenger()->Update();
     for (sMaterial* mat = sMaterial::globallist; mat; mat = (sMaterial*)mat->next) {
         mat->Action(dt);
-        ((char*)mat)[0xa6] = 0;
+        mat->_unk_0xa6 = false;
     }
     if (!render) {
         g_Timer.Update(g_Timer.m_running & ~2);
@@ -1501,7 +1502,7 @@ void CGame::HandleEscape()
             } else {
                 m_sim->m_gameInfo->m_reportState = 0x55;
             }
-            ((char*)m_pageGame)[0x10c] = 0;
+            ((CPageGame*)m_pageGame)->m_endCmdSent = false;
             return;
         }
     }

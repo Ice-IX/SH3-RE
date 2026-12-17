@@ -551,7 +551,8 @@ void sAssocTable::Remove(unsigned int k)
     if (p) {
         unsigned int h = KEYHASH(k);
         DeleteVirtual(p);
-        memcpy(p - 1, p + 1, (char *)&bucket[h].data[bucket[h].count--] - (char *)p - 4);
+        Entry *e = (Entry *)((char *)p - offsetof(Entry, value));     // Get returns &entry->value
+        memcpy(e, e + 1, (char *)&bucket[h].data[bucket[h].count--] - (char *)(e + 1));
     }
 }
 

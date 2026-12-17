@@ -5,6 +5,7 @@
 // -> "Page gameplay settings" 0x6e000000), back (0x1800001c, -> career hub).  The edit button
 // (0x18000007) is hidden by SaveScrollOrigin: a developer test path left in the shipped code.
 #include "PagesK_ext.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageCampaign.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
@@ -287,7 +288,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
 // FUNCTION: SH3 0x0046d4a0
 void CPageCampaign::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObjectL(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     char* fmt = g_MenuStrings.GetString(0x7b1);
     STAB_DO(StabFmtCut(m_realismText, sizeof(m_realismText), fmt, "d", 0, GetGameplaySettings()->GetCurrentRealismPercentage())) STAB_ORIG(sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage()))   // UI-12

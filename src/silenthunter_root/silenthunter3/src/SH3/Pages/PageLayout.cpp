@@ -185,7 +185,7 @@ void CPageLayout::OnCrewEvent(int what)
 {
     switch (what) {
     case 2:
-        SendCommand(0x20111, m_nCrewMenuUnit, 0, 0);
+        SendCommand(0x20111, (int)m_nCrewMenuUnit, 0, 0);   // the contact pointer as the command's int argument (x64: 3c)
         break;
     case 3:
         SendCommand(0x200a6, 0, 0, 0);
@@ -795,13 +795,13 @@ void CPageLayout::CloseCrewMenu(int cmd)
 {
     if (SH3Commands::IsContextActive("ModalMsg"))
         SH3Commands::PopContext();
-    STAB_DO(if (m_nCrewMenuUnit && (sUnitContact*)m_nCrewMenuUnit != g_stabCrewPromptContact) m_nCrewMenuUnit = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
+    STAB_DO(if (m_nCrewMenuUnit && m_nCrewMenuUnit != g_stabCrewPromptContact) m_nCrewMenuUnit = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
     STAB_DO(g_stabCrewPromptContact = 0)   // GA-09
     if (m_nCrewMenuUnit) {
-        int cat = GetUnitCategory(*(int*)(m_nCrewMenuUnit + 0xfc));
+        int cat = GetUnitCategory(m_nCrewMenuUnit->m_type);
         MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
         if (always)
-            GetGameplaySettings()->m_nAutoTargeting[cat] = *((bool*)always + 0x100) ? cmd : 0;
+            GetGameplaySettings()->m_nAutoTargeting[cat] = ((MenuCheckBox*)always)->m_checked ? cmd : 0;
         if (cmd)
             OnCrewEvent(cmd);
     }
@@ -1112,8 +1112,8 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
                 // by hand (OnCrewEvent(2) sends the engage order with m_nCrewMenuUnit as the target; the original called it
                 // with m_nCrewMenuUnit == 0, so the gun crew was never ordered)
                 if (STAB_FIX(AutoEngageDefault)) {
-                    int prev = m_nCrewMenuUnit;
-                    m_nCrewMenuUnit = (int)unit;
+                    sUnitContact* prev = m_nCrewMenuUnit;
+                    m_nCrewMenuUnit = unit;
                     OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
                     m_nCrewMenuUnit = prev;
                 } else
@@ -1122,14 +1122,14 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
             }
             if (!SH3Commands::IsContextActive("ModalMsg"))
                 EnterContext("ModalMsg");
-            m_nCrewMenuUnit = (int)unit;
+            m_nCrewMenuUnit = unit;
             STAB_DO(g_stabCrewPromptContact = (sUnitContact*)unit)   // GA-09: watched by ~sUnitContact
             m_pCrewMenuBox->ResetAlpha();
             m_pCrewMenuText->SetTextID(m_nCrewMenuTextID + cat);
             g_MenuInput.ShowSystemCursor(false);
             MenuItem* always = FindByID(0x3f340005, m_pCrewMenuBox, true);
             if (always)
-                *((bool*)always + 0x100) = GetGameplaySettings()->m_nAutoTargeting[cat] != 0;
+                ((MenuCheckBox*)always)->m_checked = GetGameplaySettings()->m_nAutoTargeting[cat] != 0;
             return true; }
     }
     return true;

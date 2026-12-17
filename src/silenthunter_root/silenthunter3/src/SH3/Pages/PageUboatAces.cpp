@@ -158,7 +158,7 @@ void CPageUboatAces::ResetAlpha()
     char* month = g_MenuStrings.GetString(m);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
     FillList();
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     Show(true, 0, true);
 }
 

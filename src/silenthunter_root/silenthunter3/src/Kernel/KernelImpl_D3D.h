@@ -25,7 +25,7 @@ extern D3DPRESENT_PARAMETERS  PresentParams;    // 0x100685c4 (14 dwords, zeroed
                                                 // Object.cpp's ScreenWidth/ScreenHeight are its
                                                 // BackBufferWidth/Height)
 extern D3DDISPLAYMODE         DesktopMode;      // 0x10077334 (.Format = 0x10077340, Load.cpp's
-                                                // D3DAdapterFormat)
+                                                // NewTexture's adapter format)
 extern D3DCAPS9               DeviceCaps;       // 0x100773d8
 // floor(log2(n)) through the float exponent (0x10010ac0; TEXMGR calls it)
 int Log2(int n);

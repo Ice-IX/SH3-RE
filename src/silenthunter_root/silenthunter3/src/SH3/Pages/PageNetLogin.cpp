@@ -2,6 +2,7 @@
 // TU name reconstructed; code 0x486970-0x486eaf, .rdata 0x5259e4-0x525abf.  Part of sh3.exe.
 #include "PagesG_ext.h"
 #include "PageNetLogin.h"
+#include "NetSessionInfo.h"   // CNetSessionInfo (SetLogin's session)
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486970
 CPageNetLogin::CPageNetLogin(MenuItem* parent, const char* name)
@@ -57,7 +58,7 @@ void CPageNetLogin::SetLogin(char* session)
     if (m_login)
         state->FreeLogin(m_login);
     m_login = state->NewLogin();
-    m_login->m_session = *(int*)(session + 0x1a4);
+    m_login->m_session = ((CNetSessionInfo*)session)->m_id;
     strcpy(m_login->m_name, g_pGame->m_net.m_lanName);
     m_login->m_password[0] = 0;
 }

@@ -10,6 +10,7 @@
 // TU and class names reconstructed.  The TU starts with the inline members of its list node
 // classes (0x456eb0-0x457024, vtables 0x522044.. at the start of its .rdata).
 #include "PagesD_ext.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageUboat.h"
 #include <io.h>
 #include "../../SimData/SimData.h"
@@ -1298,7 +1299,7 @@ void CPageUboat::InstallGun()
         GIU()->m_guns[slot] = e->m_type;
         UpdateGun(slot);
         LoadGunPicture(slot);
-        AdvanceCareerDays(*(int*)((char*)UCareer() + 0x1ffaf4 + slot * 0x440));
+        AdvanceCareerDays(UCareer()->m_gunCfg[slot].m_daysSpent);
         GIU()->m_bAnimateCalendar = true;
         g_PlayerRenown -= UCareer()->m_ammoTypes[e->m_type].m_renown;
         if (slot == 2 && GIU()->m_guns[3] >= -1) {
@@ -2078,18 +2079,20 @@ void CPageUboat::ResetAlpha()
     m_pGunText->m_state = 1;
     m_priceText->m_state = 1;
     SetCampaign(g_CampaignMode, g_subVersion);
+    MenuStatBmpArray** e = m_equip;
     MenuItem** a = m_pctMarkers;
     for (int k = 8; k != 0; k--) {
-        a[-(0xa80 - 0x690) / 4]->m_state = 0;
+        (*e++)->m_state = 0;
         (*a++)->m_state = 0;
     }
     LoadEquipCfg();
     char* s = g_MenuStrings.GetString(0x77f);
     char* fmt = g_MenuStrings.GetString(0x50);
-    STAB_DO(char* a_ = (char*)UCareer() + 0x236341; char* c_ = (char*)UCareer() + 0x23632e; StabFmtCut(m_szBoatTitle, sizeof(m_szBoatTitle), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_szBoatTitle, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e))   // UI-12
+    // the boat type: the player class name past its "SSType" prefix (m_subClassName + 6, e.g. "VIIB")
+    STAB_DO(char* a_ = UCareer()->m_subUnitName; char* c_ = UCareer()->m_subClassName + 6; StabFmtCut(m_szBoatTitle, sizeof(m_szBoatTitle), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_szBoatTitle, fmt, UCareer()->m_subUnitName, s, UCareer()->m_subClassName + 6))   // UI-12
     m_list2->m_158 = true;
     m_list->m_158 = true;
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     Show(true, 0, true);
 }
 
@@ -2112,7 +2115,8 @@ void CPageUboat::Action(float dt)
                 s0f, g_MenuStrings.GetString(flot));
         char* s = g_MenuStrings.GetString(0x77f);
         char* fmt = g_MenuStrings.GetString(0x50);
-        STAB_DO(char* a_ = (char*)UCareer() + 0x236341; char* c_ = (char*)UCareer() + 0x23632e; StabFmtCut(m_szBoatTitle, sizeof(m_szBoatTitle), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_szBoatTitle, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e))   // UI-12
+        // the boat type: the player class name past its "SSType" prefix (m_subClassName + 6, e.g. "VIIB")
+        STAB_DO(char* a_ = UCareer()->m_subUnitName; char* c_ = UCareer()->m_subClassName + 6; StabFmtCut(m_szBoatTitle, sizeof(m_szBoatTitle), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_szBoatTitle, fmt, UCareer()->m_subUnitName, s, UCareer()->m_subClassName + 6))   // UI-12
         int m = g_startMonth + 0x2b2;
         char* month = g_MenuStrings.GetString(m);
         sprintf(m_szDate, "%s %d, %d", month, g_startDay, g_startYear);

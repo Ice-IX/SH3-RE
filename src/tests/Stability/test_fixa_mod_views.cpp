@@ -110,10 +110,10 @@ int main()
         c->viewLeft = 0.0f; c->viewTop = 0.0f; c->viewRight = 1.0f; c->viewBottom = 1.0f;
         c->scaleX = 1.0f + k; c->scaleY = 1.0f;
         for (int i = 0; i < kEnterFields; i++)
-            MODCAMI(c, kEnterOff[i]) = 1000 * (k + 1) + i;      // the fields the bracket saves (raw words)
+            EnterWord(c, i) = 1000 * (k + 1) + i;      // the fields the bracket saves (raw words)
     }
     Mod_ViewEnterLayout(x);
-    int xv = MODCAMI(x, kCamVpR);
+    int xv = EnterWord(x, 2);
     CHECK(xv != 1000 + 2);                                  // entered: the layout-pixel viewport
     Mod_ViewEnterLayout(y);
     Mod_ViewEnterLayout(x);                                 // nested: the saved view kept
@@ -121,15 +121,15 @@ int main()
     LeaveLayout(y);
     bool okx = true, oky = true;
     for (int i = 0; i < kEnterFields; i++) {
-        okx = okx && MODCAMI(x, kEnterOff[i]) == 1000 + i;
-        oky = oky && MODCAMI(y, kEnterOff[i]) == 2000 + i;
+        okx = okx && EnterWord(x, i) == 1000 + i;
+        oky = oky && EnterWord(y, i) == 2000 + i;
     }
     CHECK(okx && oky);
     // a camera the plugin restored itself (its fields changed after Enter): left as the plugin set it
     Mod_ViewEnterLayout(x);
-    MODCAMI(x, kCamVpL) = 77;
+    x->viewportLeft = 77;
     LeaveLayout(x);
-    CHECK(MODCAMI(x, kCamVpL) == 77);
+    CHECK(x->viewportLeft == 77);
     printf("test_fixa_mod_views: %d failure(s)\n", s_fail);
     return s_fail != 0;
 }

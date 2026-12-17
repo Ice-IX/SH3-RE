@@ -901,13 +901,12 @@ void FlushPrimitives()
     }
 }
 
-struct sUV { float u, v; };
+// a texture stage's u, v (sPoint::tex / sPrimVertex::tex), copied as one
+struct sTexPair { float u, v; };
 
 // ---------------------------------------------------------------------------
 // Materials
 // ---------------------------------------------------------------------------
-#define MATF(m, type, off)  (*(type *)((char *)(m) + (off)))
-
 // Makes a material current for drawing: flushes pending immediate primitives, then sets the
 // material's colours, blending, alpha test, culling, texture stages (textures, combiners,
 // addressing, filtering, texture-coordinate generation) on the device, sending only changed
@@ -924,7 +923,7 @@ void ActivateMaterial(sMaterial *m, bool)
             bPrimPending = false;
         }
         IDirect3DPixelShader9 *ps = 0;
-        sPixelShader *s = MATF(m, sPixelShader *, 0xa0);
+        sPixelShader *s = static_cast<sPixelShader *>(m->pixelShader);
         if (sMaterial::PSMode == 1 || !s)
             s = sMaterial::pGlobalPixelShader;
         if (s) {
@@ -958,7 +957,7 @@ void ActivateMaterial(sMaterial *m, bool)
             } else
                 mask = 0xc03ff000c03ffi64;
             if (m->textures[i])
-                env = MATF(m, unsigned __int64, 0x60 + i * 8);
+                env = *(unsigned __int64 *)m->_unk_0x60[i];     // the stage's two dwords as one 64-bit state
             else
                 env = 0xc6000800c6i64;
             SetStageState(i, m, env, mask);
@@ -976,11 +975,11 @@ void ActivateMaterial(sMaterial *m, bool)
                 changed = true;
                 MatColor = m->color;
             }
-            if (MATF(m, float, 0x44) != MatSpecular ||
-                (MATF(m, float, 0x44) > 0.01f && ((MATF(m, unsigned int, 0x3c) ^ MatSpecColor) & 0xffffff00))) {
-                MatSpecColor = MATF(m, unsigned int, 0x3c);
+            if (m->specular != MatSpecular ||
+                (m->specular > 0.01f && ((m->specColor ^ MatSpecColor) & 0xffffff00))) {
+                MatSpecColor = m->specColor;
                 ColorToVector(MatSpecColor, *(float (*)[3])&TmpColor, false);
-                MatSpecular = MATF(m, float, 0x44);
+                MatSpecular = m->specular;
                 float k = MatSpecular * (1.0f / 255);
                 TmpColor.r *= k;
                 TmpColor.g *= k;
@@ -992,20 +991,20 @@ void ActivateMaterial(sMaterial *m, bool)
                     Material.Power = MatPower * 128.0f;
                 changed = true;
             }
-            if (MATF(m, float, 0x48) != MatPower) {
-                MatPower = MATF(m, float, 0x48);
+            if (m->power != MatPower) {
+                MatPower = m->power;
                 Material.Power = MatPower * 128.0f;
                 changed = true;
             }
-            if (MatSpecular > 0.01f && bLocalViewer != ((MATF(m, unsigned int, 0x3c) & 0xff) == 1)) {
+            if (MatSpecular > 0.01f && bLocalViewer != ((m->specColor & 0xff) == 1)) {
                 bLocalViewer = !bLocalViewer;
                 pD3DDevice->SetRenderState(D3DRS_LOCALVIEWER, bLocalViewer);
             }
-            if (MATF(m, float, 0x4c) != MatEmissive ||
-                (MATF(m, float, 0x4c) > 0.01f && ((MATF(m, unsigned int, 0x40) ^ MatEmisColor) & 0xffffff00))) {
-                MatEmisColor = MATF(m, unsigned int, 0x40);
+            if (m->_unk_0x4c != MatEmissive ||
+                (m->_unk_0x4c > 0.01f && ((m->selfColor ^ MatEmisColor) & 0xffffff00))) {
+                MatEmisColor = m->selfColor;
                 ColorToVector(MatEmisColor, *(float (*)[3])&TmpColor, false);
-                MatEmissive = MATF(m, float, 0x4c);
+                MatEmissive = m->_unk_0x4c;
                 float k = MatEmissive * (1.0f / 255);
                 TmpColor.r *= k;
                 TmpColor.g *= k;
@@ -1982,15 +1981,12 @@ void sCamera::SetDepthBufferBias(float bias, float slope)
 
 static sMaterial LineMaterial(0xfffffffe, 0, 0, 0, 0, 0, 0, 0);   // 0x10077ad0
 
-#define CAMF(type, off)     (*(type *)((char *)this + (off)))
-#define CAM_MATERIAL        CAMF(sMaterial *, 0x1d0)
-
 // A textured (or plain) rectangle in screen coordinates: two triangles of the batcher.
 // FUNCTION: KERNEL 0x100146b0
 void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, float g, float b, float a,
                          float u, float v, float du, float dv)
 {
-    sMaterial *m = CAM_MATERIAL;
+    sMaterial *m = drawMaterial;
     if (!m || (!m->textures[0] && (w == -1.0f || h == -1.0f)))
         return;
     if (abs(cPendingFlush) != 4 || bNoFlush)
@@ -2001,7 +1997,7 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
     }
     if (cPendingFlush < 0)
         BeginDB(m);
-    sTexture *t = CAM_MATERIAL->textures[0];
+    sTexture *t = drawMaterial->textures[0];
     if (t) {
         if (w <= 0)
             w = (float)t->width * du;
@@ -2011,7 +2007,7 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
     if (zNear * 1.0015f > z)
         z = zNear * 1.0015f;
     float sx = z * scaleX;
-    float sy = z * CAMF(float, 0xe8);
+    float sy = z * aspect;
     Quat c;
     c.x = r;
     c.y = g;
@@ -2019,15 +2015,15 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
     float px = x - 1.0f + x;
     y = y + y + 1.0f;
     float rc[4];          // x0, y0, x1, y1 of the quad
-    rc[0] = (px * CAMF(float, 0x100) - 1.0f - centerX) * sx;
-    rc[1] = (y * CAMF(float, 0x104) - 1.0f - centerY) * sy;
-    rc[2] = ((w + w + px) * CAMF(float, 0x100) - 1.0f - centerX) * sx;
-    rc[3] = ((y - (h + h)) * CAMF(float, 0x104) - 1.0f - centerY) * sy;
-    c.w = a * CAM_MATERIAL->colorQ.w;
-    if (!CAM_MATERIAL->textures[0]) {
-        c.x = r * CAM_MATERIAL->colorQ.x;
-        c.y = g * CAM_MATERIAL->colorQ.y;
-        c.z = b * CAM_MATERIAL->colorQ.z;
+    rc[0] = (px * pixelX - 1.0f - centerX) * sx;
+    rc[1] = (y * pixelY - 1.0f - centerY) * sy;
+    rc[2] = ((w + w + px) * pixelX - 1.0f - centerX) * sx;
+    rc[3] = ((y - (h + h)) * pixelY - 1.0f - centerY) * sy;
+    c.w = a * drawMaterial->colorQ.w;
+    if (!drawMaterial->textures[0]) {
+        c.x = r * drawMaterial->colorQ.x;
+        c.y = g * drawMaterial->colorQ.y;
+        c.z = b * drawMaterial->colorQ.z;
     }
     unsigned int col = QuatToColor(c);
     Vtx.diffuse = col << 24 | col >> 8;
@@ -2063,7 +2059,7 @@ void sCamera::DrawBitmap(float x, float y, float w, float h, float z, float r, f
 void sCamera::DrawPrimitive(sPoint **pts, bool screen)
 {
     if (cPendingFlush < 0)
-        BeginDB(CAM_MATERIAL);
+        BeginDB(drawMaterial);
     int n = 0;
     if (bNoFlush) {
         if (pts[0]) {
@@ -2086,15 +2082,15 @@ void sCamera::DrawPrimitive(sPoint **pts, bool screen)
         unsigned int col = QuatToColor(*(Quat *)&pts[i]->r);
         Vtx.diffuse = col << 24 | col >> 8;
         for (int k = 0; k < nActiveStages; k++) {
-            ((sUV *)Vtx.tex)[k] = ((sUV *)&pts[i]->u)[k];
+            *(sTexPair *)Vtx.tex[k] = *(sTexPair *)pts[i]->tex[k];   // the stage's u, v as one 8-byte copy
         }
         if (screen) {
             float z = zNear * 1.0015f;
             if (!(z > pts[i]->z))
                 z = pts[i]->z;
-            float t = (pts[i]->y + 0.5f) * CAMF(float, 0x104);
-            float y = ((t + t - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
-            t = (pts[i]->x - 0.5f) * CAMF(float, 0x100);
+            float t = (pts[i]->y + 0.5f) * pixelY;
+            float y = ((t + t - 1.0f) - centerY) * aspect * z;
+            t = (pts[i]->x - 0.5f) * pixelX;
             Vtx.pos[0] = ((t + t - 1.0f) - centerX) * scaleX * z;
             Vtx.pos[1] = y;
             Vtx.pos[2] = z;
@@ -2201,8 +2197,8 @@ void sCamera::LineTo2D(float x, float y, unsigned int color)
 {
     float z = zNear * 1.0015f;
     if (!bNoFlush) {
-        float py = (((LineY + 1.0f + LineY + 1.0f) * CAMF(float, 0x104) - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
-        Vtx.pos[0] = (((LineX + LineX) * CAMF(float, 0x100) - 1.0f) - centerX) * scaleX * z;
+        float py = (((LineY + 1.0f + LineY + 1.0f) * pixelY - 1.0f) - centerY) * aspect * z;
+        Vtx.pos[0] = (((LineX + LineX) * pixelX - 1.0f) - centerX) * scaleX * z;
         Vtx.pos[1] = py;
         Vtx.pos[2] = z;
         ((sPrimVertex *)PrimLock)[PrimCount++] = Vtx;
@@ -2211,8 +2207,8 @@ void sCamera::LineTo2D(float x, float y, unsigned int color)
     }
     if (color)
         Vtx.diffuse = color << 24 | color >> 8;
-    float py = (((y + 1.0f + y + 1.0f) * CAMF(float, 0x104) - 1.0f) - centerY) * CAMF(float, 0xe8) * z;
-    Vtx.pos[0] = (((x + x) * CAMF(float, 0x100) - 1.0f) - centerX) * scaleX * z;
+    float py = (((y + 1.0f + y + 1.0f) * pixelY - 1.0f) - centerY) * aspect * z;
+    Vtx.pos[0] = (((x + x) * pixelX - 1.0f) - centerX) * scaleX * z;
     Vtx.pos[1] = py;
     Vtx.pos[2] = z;
     ((sPrimVertex *)PrimLock)[PrimCount++] = Vtx;
@@ -2280,11 +2276,11 @@ void sCamera::SetRenderTarget(sTexture *t, int level, int face, float x, float y
         SavedHeight = PresentParams.BackBufferHeight;
         PresentParams.BackBufferWidth = t->width;
         PresentParams.BackBufferHeight = t->height;
-        SavedParams[0] = CAMF(float, 0xb4);
-        SavedParams[1] = CAMF(float, 0xb8);
-        SavedParams[2] = CAMF(float, 0xbc);
-        SavedParams[3] = CAMF(float, 0xc0);
-        SavedParams[4] = CAMF(float, 0xec);
+        SavedParams[0] = viewLeft;
+        SavedParams[1] = viewTop;
+        SavedParams[2] = viewRight;
+        SavedParams[3] = viewBottom;
+        SavedParams[4] = scaleY;
         SetParameters(x, y, w, h, zFar, zNear, scaleX, aspect, centerX, centerY);
         SavedCamera = activeCamera;
         SetActive();

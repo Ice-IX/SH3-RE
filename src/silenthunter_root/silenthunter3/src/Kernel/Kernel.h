@@ -142,11 +142,20 @@ struct sPoint
 {
     float x, y, z;               // +0x00
     float r, g, b, a;            // +0x0C  1,1,1,1
-    float u, v;                  // +0x1C  0,0
-    float su, sv;                // +0x24  1,1
-    float _unk_0x2c[4];          // +0x2C  0
+    union {
+        struct {
+            float u, v;          // +0x1C  0,0
+            float su, sv;        // +0x24  1,1
+            float _unk_0x2c[4];  // +0x2C  0
+        };
+        float tex[4][2];         // +0x1C  per texture stage its u, v (sCamera::DrawPrimitive, 0x10014b90, copies
+                                 //        the first nActiveStages pairs into the vertex)
+    };
 };
 ENG_ASSERT_SIZE(sPoint, 0x3C);
+ENG_ASSERT_OFFSET(sPoint, u, 0x1C);
+ENG_ASSERT_OFFSET(sPoint, tex, 0x1C);
+ENG_ASSERT_OFFSET(sPoint, _unk_0x2c, 0x2C);
 
 // 3x3 rotation + translation + "dirty"/identity flag.  Size 0x34
 // (sObject embeds two of them at +0x38 and +0x6c).
@@ -1901,6 +1910,20 @@ struct KERNEL_API gliGenericImage
     ~gliGenericImage();
 };
 #endif
+
+// The head of a scene file's controller chunk (cEngAnswer::Answer type 10; game/scene.cpp's CSceneLoader reads it
+// when nothing was created): the controller's ID, its owner's ID (0: a free controller), a flag (nonzero: a clone of
+// the global prototype with the controller's ID), then the runtime class name.
+struct sControllerChunk
+{
+    unsigned int id[2];         // +0x00
+    unsigned int ownerId[2];    // +0x08
+    unsigned char clone;        // +0x10
+    char className[1];          // +0x11  zero-terminated, as long as the chunk
+};
+ENG_ASSERT_OFFSET(sControllerChunk, ownerId, 0x08);
+ENG_ASSERT_OFFSET(sControllerChunk, clone, 0x10);
+ENG_ASSERT_OFFSET(sControllerChunk, className, 0x11);
 
 #if !defined(KERNEL_EXPORTS) || !defined(KERNEL_NO_ANSWER)  // seen first by Load.cpp
 // The network "answer" server used by the editor connection and its client (cServer/cServer.cpp).

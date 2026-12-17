@@ -8,6 +8,7 @@
 // Crop<i>) for the pictures; each exam is a sub-folder <prefix><name> holding <name>.mis (the
 // exam mission) and <name>.wmv (the video).  Back returns to "Page Naval_Academy" (0x0b000000).
 #include "PagesK_ext.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageAcademy.h"
 #include <io.h>
 #include <shellapi.h>
@@ -307,7 +308,7 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
 void CPageAcademy::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObjectL(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     m_pCourseList->Clear();
     g_pGame->m_returnPage = 0x19000000;

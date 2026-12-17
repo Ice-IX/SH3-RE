@@ -113,7 +113,7 @@ void CPageAwards::ResetAlpha()
     int m = g_startMonth + 0x2b2;
     char* month = g_MenuStrings.GetString(m);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
-    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;   // the PCH inline: defers ResetAlpha behind ??_G as in sh3.exe
+    ((CPageFore*)FindGameObjectL(0x62000000))->m_title->m_state = 0;   // the PCH inline: defers ResetAlpha behind ??_G as in sh3.exe
     Show(true, 0.2f, true);
 }
 

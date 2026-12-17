@@ -732,7 +732,7 @@ MenuItem::MenuItem(MenuItem& from, MenuItem* parent)
                 c->CloneItem(this);
                 if (c == src->m_children)
                     break;
-                c = (MenuItem*)((char*)c->pprev - 4);
+                c = (MenuItem*)((char*)c->pprev - offsetof(sAutoList, next));   // pprev is &previous->next
             } while (c);
             break;
         }

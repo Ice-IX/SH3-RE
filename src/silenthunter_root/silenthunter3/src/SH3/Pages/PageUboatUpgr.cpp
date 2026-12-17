@@ -62,7 +62,7 @@ int CPageUboatUpgr::Message(int msg, unsigned int id, unsigned int p)
 // FUNCTION: SH3 0x00472f20
 void CPageUboatUpgr::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     MenuPage::ResetAlpha();
     Show(true, 0, true);

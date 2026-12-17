@@ -24,7 +24,7 @@ void CPageLogs::SaveScrollOrigin()
 {
     for (int i = 0; i < 6; i++) {
         m_buttons[i] = (MenuControl*)FindByID(0x06000001 + i, NULL, false);
-        *(int*)((char*)m_buttons[i] + 0x100) = -1;
+        ((MenuStatBmpArray*)m_buttons[i])->m_current = -1;
     }
     m_120 = FindByID(0x06000008, NULL, false);
     m_backButton = FindByID(0x06000007, NULL, false);
@@ -105,7 +105,7 @@ void CPageLogs::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     g_pGame->m_returnPage = 0x06000000;
-    (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
+    ((CPageFore*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_title->m_state = 0;
     if (g_pGame->m_sim->m_gameInfo->m_crtPort == -1) {
         m_buttons[2]->m_focusable = 0;
         m_buttons[4]->m_focusable = 0;

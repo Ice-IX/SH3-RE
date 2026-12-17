@@ -14,6 +14,7 @@
 #define MOD_UI_SPAN_Y(cam, v)               v
 #endif
 #include "../../Sim/Turret.h"         // obj_Turret: the manned gun
+#include "../../camera/GameCameras.h"   // CCamUserData (the camera tags)
 static const float s_fTwo = 2.0f;   // our name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
 class CPageDeckgun : public MenuPage {
 public:
@@ -35,14 +36,14 @@ public:
     bool m_reset;                   // +0x12c
 };
 
-// Finds the object of a hierarchy with a tagged controller (class 0x7fd490ee) of the id.
+// Finds the object of a hierarchy with a camera tag (camera/GameCameras.h: CCamUserData) of the camera type id.
 // FUNCTION: SH3 0x00477c30
 sObject* FindTaggedObject(sObject* obj, int id)
 {
     if (!obj)
         return 0;
     for (sRuntimeInstance* c = obj->subObjects; c; c = (sRuntimeInstance*)c->next) {
-        if (c->IsKindOf(0x7fd490ee) && *(int*)((char*)c + 0x40) == id)
+        if (c->IsKindOf(CAMUSERDATA_CLASSID) && ((CCamUserData*)c)->m_nCamera == id)
             return obj;
     }
     for (sObject* child = obj->child; child; child = child->sibling) {

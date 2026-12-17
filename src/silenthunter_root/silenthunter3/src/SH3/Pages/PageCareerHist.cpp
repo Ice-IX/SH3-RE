@@ -209,7 +209,7 @@ void CPageCareerHist::ResetAlpha()
     FillText();
     char* month = g_MenuStrings.GetString(g_startMonth + 0x2b2);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     Show(true, 0, true);
 }
 

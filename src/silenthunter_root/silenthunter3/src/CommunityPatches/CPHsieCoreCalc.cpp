@@ -8,8 +8,10 @@
 // Only CRT functions sh3.exe already imports are used (floor; pow compiles to the imported _CIpow).
 #ifdef CP_ENABLED
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 #include "CPHsieCore.h"
+#include "CPInterface.h"            // CPLiveState: the per-scene part of the live state
 
 namespace cp
 {
@@ -162,7 +164,7 @@ void ResetSceneState(CommunityPatchState* s, void* pdata)
     memset(&s->hsie, 0, sizeof(s->hsie));
     memset(&s->stiebler, 0, sizeof(s->stiebler));
     if (pdata)
-        memset((char*)pdata + 0x100, 0, 0x1f00 - 0x100);
+        memset(((CPLiveState*)pdata)->_sceneStart, 0, offsetof(CPLiveState, _sceneEnd) - offsetof(CPLiveState, _sceneStart));
 }
 
 } // namespace core

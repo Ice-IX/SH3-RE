@@ -4,6 +4,7 @@
 #include "../../Stability/StabFile.h"      // A3-FIX-01: the save set (StabSaveSetUsesTmp, StabDiscardSaveSet)
 #include "PagesK_ext.h"
 #include "PageSaveInGame.h"
+#include "PageGame.h"         // CPageGame (CGame::m_pageGame)
 #include "CareerUtils.h"
 #include "../MPMaster.h"
 #include <io.h>
@@ -201,7 +202,7 @@ void CPageSaveInGame::QuitGame()
         } else {
             g_pGame->m_sim->m_gameInfo->m_reportState = 0x55;
         }
-        ((char*)g_pGame->m_pageGame)[0x10c] = 0;
+        ((CPageGame*)g_pGame->m_pageGame)->m_endCmdSent = false;
     }
     Refresh();
     if (SH3Commands::IsContextActive("ModalMsg"))

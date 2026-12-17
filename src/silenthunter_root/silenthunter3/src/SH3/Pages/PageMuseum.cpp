@@ -13,6 +13,7 @@
 // is not settled.
 #include "PagesI_ext.h"
 #include "PageMuseum.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 CIniFile g_MuseumIni;   // 0x5472f0 (.bss 0x130): $E 0x51b2a0 = CIniFile(0, false) + atexit(0x51c8a0), XCU 0x53b178
 // FUNCTION: SH3 0x00467000
 CPageMuseum::CPageMuseum(MenuItem* parent, const char* name)
@@ -487,7 +488,7 @@ void CPageMuseum::ResetAlpha()
     s->m_nLocalSlot = 0;
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
-    (*(MenuItem**)((char*)FindGameObjectMU(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObjectMU(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     ShowGamePage(0xf0000000, false, 0);
     ShowGamePage(0x60000000, false, 0);
@@ -497,7 +498,7 @@ void CPageMuseum::ResetAlpha()
     if (lib) {
         sRuntimeInstance* o = ((sRuntimeInstance*)lib->renderControllers)->FindByID(0, 0x3b180ecd, 3);
         if (o)
-            *((bool*)o + 0x3c) = false;
+            ((sController*)o)->running = false;
     }
     LoadSides();
     m_curSide = 0;

@@ -423,7 +423,7 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
         STAB_DO(StabFmt(log, sizeof(log), g_MenuStrings.GetString(0x105f), "", 0)) STAB_ORIG(sprintf(log, g_MenuStrings.GetString(0x105f)))   // UI-12
         sim->m_gameInfo->PostLogMessage(log, 3, sim, 1, false, 0);
         if (sound)
-            SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, ((unsigned*)entry)[5], 0);
+            SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, (unsigned)entry->m_pszText, 0);   // the text pointer as the message's int argument (an x64 issue: 3c)
         delete[] msg;
     }
 }
