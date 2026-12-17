@@ -161,6 +161,16 @@ SH3/Pages/PageBarracks.h	CPageBarracks	m_szExp	0x1170	0x1560	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_szPatrols	0x11a2	0x1592	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_szRenown	0x11d4	0x15c4	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_szStartDate	0x3a0	0x428	save
+SH3Collisions/RayHit.h	SRayHit		0x60	0x88	dll
+SH3Collisions/RayHit.h	SRayHit	m_pBody	0x58	0x78	dll
+SH3Collisions/RayHit.h	SRayHit	m_pColObj	0x5c	0x80	dll
+SH3Collisions/RayHit.h	SRayHit	m_pHit	0x40	0x48	dll
+SH3Collisions/RayHit.h	SRayHit	m_pObject	0x3c	0x40	dll
+SH3Collisions/RayHit.h	SRayHit	m_pSource	0x44	0x50	dll
+SH3Collisions/RayHit.h	SRayHit	m_pZone	0x50	0x68	dll
+SH3Collisions/RayHit.h	SRayHit	m_pZoneType	0x54	0x70	dll
+SH3Collisions/ShipDamageState.h	CShipDamageState	m_pColObject	0x4c	0x80	mod
+Sim/SimUnit.h	SSimFound	m_p	0x0	0x0	dll
 Sim/SubTorpedoSys.h	STorpBank		0x20	0x38	dll
 Sim/SubTorpedoSys.h	STorpBank	m_fLaunchWait	0x1c	0x30	dll
 Sim/SubTorpedoSys.h	STorpBank	m_fLoadTime	0x8	0x10	dll
@@ -225,6 +235,7 @@ SimData/SimData.h	CSimData	m_roster	0x94	0xe8	dll
 SimData/SimData.h	CTrigger	m_bTriggered	0x1c	0x34	dll
 SimData/SimData.h	CTypeID		0x8	0x10	dll
 SimData/SimData.h	CUnit		0xc8	0x118	dll
+SimData/SimData.h	CUnit	m_ID	0x3c	0x58	dll
 SimData/SimData.h	CUnit	m_bSpawned	0x48	0x70	dll
 SimData/SimData.h	CUnit	m_dReportTimer	0x90	0xd8	dll
 SimData/SimData.h	CUnit	m_eType	0x4c	0x78	dll
