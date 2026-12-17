@@ -235,7 +235,7 @@ class sFireTubeMsg : public CSimMsg
 {
     SIMMSG_COMMON(sFireTubeMsg, 0x979, 7)
     bool m_nTube, m_nTorpType;      // +0x38  the tube index (a byte), the torpedo's type
-    int  m_n3C, m_n40, m_n44, m_n48; // +0x3C
+    int  m_nSpeedBits, m_nDepthBits, m_nGyroBits, m_nRunTimeBits; // +0x3C  (floats) the torpedo's set speed, depth, gyro angle and run time left (wpn_SubTorpedoSys's launch)
     sFireTubeMsg(bool);   // 0x10025e50
 };
 
@@ -265,10 +265,10 @@ class sTorpedoPosMsg : public CSimTargetMsg
 {
     SIMMSG_COMMON(sTorpedoPosMsg, 0x97D, 5)
     CEarthCoords m_Pos;             // +0x40
-    float m_v60[2];                 // +0x60
-    float m_f68;                    // +0x68
-    float m_v6C[2];                 // +0x6C
-    float m_v74[3];                 // +0x74
+    float m_vPitchYaw[2];           // +0x60  the torpedo's pitch and yaw
+    float m_fDistRun;               // +0x68  its distance run (amun_Torpedo::m_vRun[2])
+    float m_vTurnGyro[2];           // +0x6C  its turn rate and gyro angle
+    float m_vLocalVel[3];           // +0x74  its velocity in its own frame
     sTorpedoPosMsg(bool);   // 0x100260d0
 };
 
@@ -290,9 +290,9 @@ class sContactMsg : public CSimMsg
 {
     SIMMSG_COMMON(sContactMsg, 0x981, 5)
     SSimID m_Unit;                  // +0x38  the contact's net ID
-    int    m_n3C;                   // +0x3C
-    float  m_f40, m_f44;            // +0x40
-    int    m_n48[4];                // +0x48
+    int    m_nNotify;               // +0x3C  the target point's m_pNotify (link slot / flags word)
+    float  m_fUnseenTime, m_fRange; // +0x40  the target point's m_fUnseenTime and m_fRange
+    int    m_anRateBits[4];         // +0x48  the target point's detection rates (m_afRate, as ints)
     sContactMsg(bool);   // 0x10026340
 };
 

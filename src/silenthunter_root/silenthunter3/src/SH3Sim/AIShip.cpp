@@ -104,8 +104,8 @@ class CAIShipPosBase : public CAIShipOrder
 {
 public:
     float  m_fX, m_fY, m_fZ;                // +0x10  a position
-    bool   m_b1C;                           // +0x1C
-    CAIShipPosBase() { m_fX = m_fY = m_fZ = 0; m_b1C = false; }
+    bool   m_unused_1C;                     // +0x1C  set false by the ctor; nothing reads it (all modules checked)
+    CAIShipPosBase() { m_fX = m_fY = m_fZ = 0; m_unused_1C = false; }
 };
 
 class CAIShipPos : public CAIShipPosBase    // 0x20 bytes, vftable 0x10036d60

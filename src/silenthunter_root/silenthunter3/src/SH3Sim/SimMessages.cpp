@@ -264,7 +264,7 @@ sFireTubeMsg::sFireTubeMsg(bool)
     m_Flags |= 0x100;
     m_nTorpType = false;
     m_nTube = false;
-    m_n3C = m_n40 = m_n44 = m_n48 = 0;
+    m_nSpeedBits = m_nDepthBits = m_nGyroBits = m_nRunTimeBits = 0;
 }
 
 // FUNCTION: SH3SIM 0x10025f10
@@ -294,10 +294,10 @@ void sFireTubeMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_TimePosted);
     SimSerByte(s, (unsigned char *)&m_nTube);
     SimSerByte(s, (unsigned char *)&m_nTorpType);
-    SimSerInt(s, &m_n3C);
-    SimSerInt(s, &m_n40);
-    SimSerInt(s, &m_n44);
-    SimSerInt(s, &m_n48);
+    SimSerInt(s, &m_nSpeedBits);
+    SimSerInt(s, &m_nDepthBits);
+    SimSerInt(s, &m_nGyroBits);
+    SimSerInt(s, &m_nRunTimeBits);
 }
 
 void sEndFireTubeMsg::Serialize(CMsgStream *s)
@@ -340,25 +340,25 @@ void sTorpedoPosMsg::Serialize(CMsgStream *s)
     SimSerDouble(s, &m_Pos.m_dZ);
     SimSerDouble(s, &m_Pos.m_dX);
     SimSerInt(s, &m_Pos.m_fY);
-    SimSerInt(s, &m_v60[0]);
-    SimSerInt(s, &m_v60[1]);
-    SimSerInt(s, &m_f68);
-    SimSerInt(s, &m_v6C[0]);
-    SimSerInt(s, &m_v6C[1]);
+    SimSerInt(s, &m_vPitchYaw[0]);
+    SimSerInt(s, &m_vPitchYaw[1]);
+    SimSerInt(s, &m_fDistRun);
+    SimSerInt(s, &m_vTurnGyro[0]);
+    SimSerInt(s, &m_vTurnGyro[1]);
     if (s->writing)
-        SimWriteFloats(s, m_v74, 3);
+        SimWriteFloats(s, m_vLocalVel, 3);
     else
-        SimReadFloats(s, m_v74, 3);
+        SimReadFloats(s, m_vLocalVel, 3);
 }
 
 // FUNCTION: SH3SIM 0x100260d0
 sTorpedoPosMsg::sTorpedoPosMsg(bool)
 {
     m_bNeedsStart = false;
-    m_v60[0] = m_v60[1] = 0;
-    m_f68 = 0;
-    m_v6C[0] = m_v6C[1] = 0;
-    m_v74[0] = m_v74[1] = m_v74[2] = 0;
+    m_vPitchYaw[0] = m_vPitchYaw[1] = 0;
+    m_fDistRun = 0;
+    m_vTurnGyro[0] = m_vTurnGyro[1] = 0;
+    m_vLocalVel[0] = m_vLocalVel[1] = m_vLocalVel[2] = 0;
 }
 
 // FUNCTION: SH3SIM 0x100262b0
@@ -385,10 +385,10 @@ void sExtensiblePosMsg::Serialize(CMsgStream *s)
 // FUNCTION: SH3SIM 0x10026340
 sContactMsg::sContactMsg(bool)
 {
-    m_n3C = 0;
-    m_f40 = 0;
-    m_f44 = 0;
-    memset(m_n48, 0, sizeof(m_n48));
+    m_nNotify = 0;
+    m_fUnseenTime = 0;
+    m_fRange = 0;
+    memset(m_anRateBits, 0, sizeof(m_anRateBits));
 }
 
 // FUNCTION: SH3SIM 0x10026390
@@ -398,13 +398,13 @@ void sContactMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_TimePosted);
     SimSerShort(s, &m_Unit.id);
     SimSerByte(s, &m_Unit.machine);
-    SimSerInt(s, &m_n3C);
-    SimSerInt(s, &m_f40);
-    SimSerInt(s, &m_f44);
+    SimSerInt(s, &m_nNotify);
+    SimSerInt(s, &m_fUnseenTime);
+    SimSerInt(s, &m_fRange);
     if (s->writing)
-        SimWriteFloats(s, (float *)m_n48, 4);
+        SimWriteFloats(s, (float *)m_anRateBits, 4);
     else
-        SimReadFloats(s, (float *)m_n48, 4);
+        SimReadFloats(s, (float *)m_anRateBits, 4);
 }
 
 // FUNCTION: SH3SIM 0x100270b0

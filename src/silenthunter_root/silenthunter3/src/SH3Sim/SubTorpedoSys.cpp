@@ -863,10 +863,10 @@ int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
         *(char *)&f->m_nTube = (char)p1;     // A3-SIM-01 (0x1002b7fd)
         amun_Torpedo *t = (amun_Torpedo *)((wpn_SubTorpedoSys *)m_pCtl)->m_pTubes[(char)p1].m_pTorpedo;
         *(char *)&f->m_nTorpType = (char)t->m_nType;
-        f->m_n3C = *(int *)&t->m_vRun[0];
-        f->m_n40 = *(int *)&t->m_fDepth;
-        f->m_n44 = *(int *)&t->m_fGyroAngle;
-        f->m_n48 = *(int *)&t->m_fRunTimeLeft;
+        f->m_nSpeedBits = *(int *)&t->m_vRun[0];
+        f->m_nDepthBits = *(int *)&t->m_fDepth;
+        f->m_nGyroBits = *(int *)&t->m_fGyroAngle;
+        f->m_nRunTimeBits = *(int *)&t->m_fRunTimeLeft;
         SSimID id = m_ID;
         SIDNet &to = f->m_To;
         to.id = id.id;
@@ -910,10 +910,10 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
         w->SetTubeTorpedo(t, *(signed char *)&f->m_nTorpType);
         STAB_RETV(!t->m_pTorpedo, 1) Send((sRefTarget *)t->m_pTorpedo, 1, 0);   // SIM-106: no torpedo of that type
         amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
-        *(int *)&tp->m_vRun[0] = f->m_n3C;
-        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fDepth = f->m_n40;
-        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle = f->m_n44;
-        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fRunTimeLeft = f->m_n48;
+        *(int *)&tp->m_vRun[0] = f->m_nSpeedBits;
+        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fDepth = f->m_nDepthBits;
+        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fGyroAngle = f->m_nGyroBits;
+        *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fRunTimeLeft = f->m_nRunTimeBits;
         ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(w->m_Link.m_pTarget);
         t->m_fLaunch = 1.0f;
         w->m_nPending |= 2;
