@@ -95,9 +95,13 @@ RECIPES = {
         'layout': 'kernel',
         # the original's object (= link) order (re/archive/layouts/kernel.py TUS)
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
-                   'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
+                   'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp',
+                   # [Stability] FixLateBindingIndex (KRN-71): /GL as well (compiled plain, its copies of the Kernel
+                   # header inlines changed LTCG's register convention of the sTexture constructor)
+                   'LateBindIndex.cpp'],
         'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp',
-                      'RandLog.cpp'],   # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+                      'RandLog.cpp',    # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+                      'LoadTimes.cpp'],     # [Debug] LoadTimeLog / LateBindingCheck (docs/stability/LOAD_TIMES.md)
         # the instrumented build only (build_dll.py --arglog, build_vs.cmd -ArgLog; TEST_PLAN.md T2): the recorder of
         # ArgLog.h's SH3_ARGLOG ([Debug] ArgLog=N)
         'arglog_tus': ['ArgLog.cpp'],

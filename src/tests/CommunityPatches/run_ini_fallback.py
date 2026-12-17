@@ -5,7 +5,7 @@ The specification is generated from the shipped dist/communitypatches.ini (inisp
 its type, range and "GWX: x, vanilla: y" / "default x"), so a new key without a reader below fails the run.  The
 readers (ini_fallback.cpp, the harness) are the game's own code: CommunityPatches::Load ([General] [HSie] [Stiebler]
 [Tycho] [Misc]), Stability.cpp ([Stability]), Modernization.cpp + ModCalc.cpp ([Display]), StateDump.cpp, MsgLog.h,
-SimIdLog.h, RandLog.cpp ([Debug]); FtolLog (vs\shared\ftol_compat.cpp) black-box, VS2022 only.
+SimIdLog.h, RandLog.cpp, Kernel/LoadTimes.cpp ([Debug]); FtolLog (vs\shared\ftol_compat.cpp) black-box, VS2022 only.
 
 Cases, one file each with every key (General.Enabled in files of its own, since 0 turns the other sections off):
   nofile    no communitypatches.ini: the "vanilla" value
@@ -49,7 +49,7 @@ CP_SECTIONS = ('General', 'HSie', 'Stiebler', 'Tycho', 'Misc')
 DEBUG_READERS = {
     'StateDump': ['statedump'], 'StateDumpSeconds': ['statedump'], 'StateDumpPause': ['statedump'],
     'CommandLog': ['statedump'], 'MessageLog': ['messagenet', 'simdata'], 'RandomLog': ['kernel'],
-    'FtolLog': ['ftol'],
+    'FtolLog': ['ftol'], 'LoadTimeLog': ['loadtimes'], 'LateBindingCheck': ['loadtimes'],
 }
 # readers whose documentation states what an out-of-range value does (clamped); the others may clamp or keep the
 # default (both are accepted, the result is printed)
@@ -138,6 +138,8 @@ def generate(out):
         '@EXTRACTED_SIMIDLOG@': extract(os.path.join(SRC, 'SimData', 'SimIdLog.h'), r'^static void SimIdLogOpen\(\)'),
         '@EXTRACTED_RANDLOG@': extract(os.path.join(SRC, 'Kernel', 'RandLog.cpp'), r'^static void Open\(\)',
                                        ('Open()', 'RandLogOpen()')),
+        '@EXTRACTED_LOADTIMES@': extract(os.path.join(SRC, 'Kernel', 'LoadTimes.cpp'),
+                                         r'^static void LtReadSettings\(\)'),
     }
     for a, b in sub.items():
         if a not in tpl:

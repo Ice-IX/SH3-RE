@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include "KernelImpl.h"
+#include "LoadTimes.h"            // [Debug] LoadTimeLog: every SolveLateBindings call
+
+// [Stability] FixLateBindingIndex (KRN-71, docs/stability/LOAD_TIMES.md): SolveLateBindings's full passes find the
+// bound objects through an index (LateBindIndex.cpp) that returns the object the search returns, instead of a linear
+// search of the world per pending binding
+STAB_SWITCH(FixLateBindingIndex, 0)
 
 sRuntimeClass *sRuntimeClass::list = 0;                 // 0x10077678
 sBind *sRuntimeInstance::bindlist = 0;                  // 0x1007767c
@@ -173,6 +179,10 @@ void sRuntimeInstance::Bind(unsigned int *id, sRuntimeInstance **target, sRuntim
 // FUNCTION: KERNEL 0x10018720
 void sRuntimeInstance::SolveLateBindings(bool once)
 {
+    if (g_krnLtOn || (!once && STAB_FIX(FixLateBindingIndex))) {    // KRN-71 / [Debug] LoadTimeLog: the same
+        KrnSolveLateBindings(once, STAB_FIX(FixLateBindingIndex));    // pass with the index / counted (LateBindIndex.cpp)
+        return;
+    }
     sBind **pp = &bindlist;
     while (*pp) {
         sBind *b = *pp;

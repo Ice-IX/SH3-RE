@@ -8,6 +8,7 @@
 // 0x44ccc0, ResetAlpha 0x44ce80, Draw 0x44d470 and the IGamePause-like slots 32..35.
 #include "PageGame.h"
 #include "../../Stability/Stability.h"
+#include "../../Stability/LoadTimeHooks.h"   // [Debug] LoadTimeLog: the load and its phases (LT_*)
 bool StateDumpEnabled(); void StateDumpLoadBegin(int mode); void StateDumpLoadEnd(int mode);   // [Debug] StateDump (Stability/StateDump.h; declared here, on a line that was empty, so no line moves)
 // FUNCTION: SH3 0x0044bf30
 inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
@@ -389,12 +390,16 @@ void CPageGame::LoadGame()
     CLoadingPage* loading = new CLoadingPage(g_pGame, "Page loading");
     if (loading)
         loading->Start(g_LastMission);
+    LT_PHASE("CGameSim::LoadScene");
     g_pGame->m_sim->LoadScene();
+    LT_PHASE_END();
+    LT_PHASE("torpedo room, sound, the first simulation step");
     if (g_gameMode != 4 && g_gameMode != 5 && g_gameMode != 6 && g_gameMode != 7)
         g_pGame->InitTorpedoRoom();
     if (g_pGame->m_sound)
         g_pGame->m_sound->Action(0);
     g_pGame->m_sim->Action(0);
+    LT_PHASE_END();
     if (g_gameMode != 4 && g_gameMode != 5 && g_gameMode != 6 && g_gameMode != 7) {
         ResetCampaignState();
         g_pGame->InitShellGuns();
@@ -419,6 +424,7 @@ void CPageGame::LoadGame()
 // FUNCTION: SH3 0x0044ce80
 void CPageGame::ResetAlpha()
 {
+    LT_LOAD_BEGIN(0, GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : -1);   // [Debug] LoadTimeLog
     if (StateDumpEnabled()) StateDumpLoadBegin(GetMultiplayerMaster()->GetMode()); if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
     switch (STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : 0, GetMultiplayerMaster()->GetMode())) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (mode 0)
@@ -448,8 +454,11 @@ void CPageGame::ResetAlpha()
     GetTimeComprManager()->Init();
     g_pGame->m_sim->m_gameInfo->RegisterIDs();
     IDManager()->Trace(">>>>> Call LoadGame", 0xff);
+    LT_PHASE("CPageGame::LoadGame");
     LoadGame();
+    LT_PHASE_END();
     IDManager()->Trace(">>>>> After LoadGame", 0xff);
+    LT_PHASE("overlays, CGame::EnterGame, the first pages");
     new CGuiDials(g_pGame->m_sim);
     new CUnitList;
     new CUnitPicker;
@@ -471,7 +480,10 @@ void CPageGame::ResetAlpha()
         }
     }
     IDManager()->Trace(">>>>> After ActivatePage", 0xff);
+    LT_PHASE_END();
+    LT_PHASE("map views (Maps.cfg)");
     CreateMapViews("data/menu/cfg/Maps.cfg", g_pGame->m_sim->m_terrain->m_maps);
+    LT_PHASE_END();
     IDManager()->Trace(">>>>> After LoadTerrainMaps", 0xff);
     if (session && session->GetMode() == 1)
         session->_v14();
@@ -494,7 +506,9 @@ void CPageGame::ResetAlpha()
     session = GetMultiplayerMaster();
     if (STAB_SEL(session && session->GetMode() == 3, session->GetMode() == 3)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ClearLastAttackers();    // AI-03: no record of an earlier load
+        LT_PHASE("in-mission save: message log replay (.sav) and .isf (Multiplayer command 0xcb)");
         session->GetState()->Command(0xcb, 0);
+        LT_PHASE_END();
         // AI-03 (FixSaveLastAttacker): the ships' last attackers that the save's .isf carried go back into
         // their collision controllers, before any commander can run its damage check (no frame has run; the
         // release below books nothing, OnUnitDestroyed returns at the kill bit).
@@ -507,6 +521,7 @@ void CPageGame::ResetAlpha()
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_controlRoom ? 12 : 9, 0, 0, 0);
     m_cmdPageMgr = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
+    LT_LOAD_READY();                // [Debug] LoadTimeLog: the load ends at the next frame
 }
 
 // Renders the 3D world (and the multiplayer name labels) unless the current command page is

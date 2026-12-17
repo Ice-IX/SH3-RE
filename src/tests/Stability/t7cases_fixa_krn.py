@@ -529,7 +529,28 @@ def _found_by_id(nmat):
 WORLDID = [('fixa:worldID', 0x100680d0, 0x1006b120)]     # (Load.cpp's static worldID: the root sector's ID)
 
 
+def _our_worldid(pair):
+    """Ours from our build's code (new Kernel data moves it; the address above is the fallback): the one `push imm32`
+    of cEngAnswer::Answer that points at {1, 1} in our image (AddVisibleSectorID(worldID, false))."""
+    import capstone
+    from capstone import x86 as CX
+    new = pair.new
+    va = new.by_name['?Answer@cEngAnswer@@UAEHHHH@Z']
+    b = new.image_bytes[va - new.lo:new.extent(va) - new.lo]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    hits = set()
+    for i in md.disasm(b, va):
+        if i.mnemonic == 'push' and i.operands and i.operands[0].type == CX.X86_OP_IMM:
+            a = i.operands[0].imm & 0xffffffff
+            if new.in_image(a) and new.image_bytes[a - new.lo:a - new.lo + 8] == bytes.fromhex('0100000001000000'):
+                hits.add(a)
+    if len(hits) == 1:
+        WORLDID[:] = [(WORLDID[0][0], WORLDID[0][1], hits.pop())]
+
+
 def _ans_cases(pair):
+    _our_worldid(pair)
     name_statics(pair, WORLDID)
     n = [1, 2, 1, 0, 0, 0]
     return [c + (_upd(ANS_RETS, {FINDBYID: _found_by_id(k)}),) for c, k in zip(ANS_OK, n)]

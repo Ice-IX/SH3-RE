@@ -30,6 +30,7 @@ CPageMuseum::CPageMuseum(MenuItem* parent, const char* name)
     m_subs = true;
 }
 #include "../../Stability/Stability.h"
+#include "../../Stability/LoadTimeHooks.h"   // [Debug] LoadTimeLog: the museum's loads (LT_*)
 #include "../../sh3commands/SH3Commands.h"   // CGame::m_panel
 // FUNCTION: SH3 0x00467080
 void CPageMuseum::SaveScrollOrigin()
@@ -365,6 +366,7 @@ inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false
 // FUNCTION: SH3 0x00467b40
 void CPageMuseum::ShowUnit()
 {
+    LtLoadGuard ltLoad("museum unit (CPageMuseum::ShowUnit)");     // [Debug] LoadTimeLog: a load of its own, or a phase
     CSimData* lib = g_pGame->m_sim->m_simData;
     CCountry* side = m_sides[m_curSide]; STAB_RET(m_unit < 0 || m_unit >= side->m_rosters[m_category].m_size)   // SH3B-16: a side without units in the selected list
     CClassRoster* unit = (CClassRoster*)side->m_rosters[m_category].m_data[m_unit];
@@ -447,7 +449,10 @@ void CPageMuseum::Setup3DView()
     g_subVersion = 0;
     g_startYear = 1939;
     SetCampaignDate(0);
+    LT_PHASE("CGameSim::LoadMuseumScene");
     g_pGame->m_sim->LoadMuseumScene();
+    LT_PHASE_END();
+    LT_PHASE("torpedo room, sound, the first simulation step, cameras");
     g_pGame->InitTorpedoRoom();
     if (g_pGame->m_sound)
         g_pGame->m_sound->Action(0);
@@ -461,6 +466,7 @@ void CPageMuseum::Setup3DView()
         loading->Finish();
         delete loading;
     }
+    LT_PHASE_END();
 }
 
 // Years from the unit's date (yyyymmdd, at least 1939) to 1945.
@@ -481,6 +487,7 @@ void CPageMuseum::FillYears()
 // FUNCTION: SH3 0x004680f0
 void CPageMuseum::ResetAlpha()
 {
+    LT_LOAD_BEGIN("museum", -1);    // [Debug] LoadTimeLog: ends at the next frame
     CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;   // back to one player, slot 0
     s->m_unused_2c24 = 0;
     s->m_nMaxPlayers = 1;
@@ -493,7 +500,9 @@ void CPageMuseum::ResetAlpha()
     ShowGamePage(0xf0000000, false, 0);
     ShowGamePage(0x60000000, false, 0);
     ShowGamePage(0x62000000, false, 0);
+    LT_PHASE("CPageMuseum::Setup3DView");
     Setup3DView();
+    LT_PHASE_END();
     sObject* lib = g_pGame->m_sim->m_player;
     if (lib) {
         sRuntimeInstance* o = ((sRuntimeInstance*)lib->renderControllers)->FindByID(0, 0x3b180ecd, 3);
@@ -519,6 +528,7 @@ void CPageMuseum::ResetAlpha()
     ShowUnit();
     MenuPage::ResetAlpha();
     Show(true, 0, true);
+    LT_LOAD_READY();
 }
 
 // The system mouse cursor is shown only while it is over the 3D view.

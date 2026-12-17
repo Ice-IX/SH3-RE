@@ -13,6 +13,7 @@
 #include <string.h>
 #include "cServer.h"
 #include "../../Stability/Stability.h"
+#include "../LoadTimes.h"           // [Debug] LoadTimeLog: the time of each scene file
 static timeval timeout;          // 0x1006ba38: zero, select() only polls
 
 // Connects (TCP) to `h` (0: this machine) on port p + 5001.
@@ -198,6 +199,16 @@ bool cAnswer::Load(char *file)
     FILE *f = fopen(file, "rb");
     if (!f)
         return false;
+    // [Debug] LoadTimeLog (LoadTimes.h): the file's time, its chunk bytes and the late-binding time of its passes
+    LONGLONG lt0 = 0, ltOuterBind = 0;
+    const char *ltOuter = 0;
+    unsigned int ltBytes = 0;
+    if (g_krnLtOn) {
+        ltOuter = KrnLtSceneEnter(file);
+        ltOuterBind = g_krnLtSceneBind;
+        g_krnLtSceneBind = 0;
+        lt0 = LtNow();
+    }
     if (CheckVersion(f)) {
         unsigned int header[3];
         while (fread(header, 1, sizeof(header), f) == sizeof(header) && header[2] < 15000000) {
@@ -209,6 +220,8 @@ bool cAnswer::Load(char *file)
                 if (!data || fread(data, 1, header[2], f) != header[2])
                     break;
             }
+            if (lt0)
+                ltBytes += 12 + header[2];
             Answer(header[0], header[1], header[2]);
         }
         if (data)
@@ -217,5 +230,11 @@ bool cAnswer::Load(char *file)
         ok = true;
     }
     fclose(f);
+    if (lt0) {
+        LONGLONG bind = g_krnLtSceneBind;
+        KrnLtFile(LT_SCENE, file, ltBytes, LtNow() - lt0, bind);
+        g_krnLtSceneBind = ltOuterBind + bind;
+        KrnLtSceneLeave(ltOuter);
+    }
     return ok;
 }

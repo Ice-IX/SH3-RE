@@ -901,7 +901,11 @@ SIMPLE_KW = {
 
 CASES = [
     D('Kernel!sGeometry::RayIntersect', 'kernel', 0x1000d4e0, '?RayIntersect@sGeometry@@QAEHAAY02M0MPAM_N@Z', n=12,
-      names=[(ENGALLOC, 0x1000c5b0, ENGALLOC)]),     # (the original's EngAlloc is named operator new in its reports)
+      # (ours calls EngFree, which shares its address with operator delete; which of the two names the map lists
+      # first follows the link order, so it is run for real by name: 1.4b inlines it)
+      follow=[(0x10001000, '?EngFree@@YAXPAX@Z')],
+      names=[(ENGALLOC, 0x1000c5b0, ENGALLOC),     # (the original's EngAlloc is named operator new in its reports)
+             ('?allocsize@@3HA', 0x10077518, '?allocsize@@3HA')]),
     D('Kernel!sCamera::SetAlphaFunc', 'kernel', 0x10015630, '?SetAlphaFunc@sCamera@@SAXW4Func@@M@Z', args='i:0:8,f',
       dev=True),
     D('Kernel!sCamera::SetGlobalTransparencyFactor', 'kernel', 0x10012370, '?SetGlobalTransparencyFactor@sCamera@@SAXM@Z',

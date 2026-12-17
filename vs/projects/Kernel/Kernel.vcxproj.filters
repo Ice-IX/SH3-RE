@@ -40,6 +40,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\tga.cpp">
       <Filter>Kernel</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\LateBindIndex.cpp">
+      <Filter>Kernel</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\ActionOrder.cpp">
       <Filter>Kernel</Filter>
     </ClCompile>
@@ -47,6 +50,9 @@
       <Filter>Kernel</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\RandLog.cpp">
+      <Filter>Kernel</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\LoadTimes.cpp">
       <Filter>Kernel</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\ArgLog.cpp">

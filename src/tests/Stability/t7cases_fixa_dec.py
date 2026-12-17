@@ -119,8 +119,16 @@ def _mtr_names(pair):
     raise SystemExit('t7cases_fixa_dec: our s_szMapExt not found in OnReceive')
 
 
+# the CMapTools object: its IMessenger part (ecx) at obj(0) + 4, the vtable at obj(2), Load (slot 0x18) at obj(3) with
+# its pop (thiscall, 3 arguments): with a generated vtable the stub popped nothing and the return went on into the
+# data after s_szMapExt, which depends on the image's layout
+MT_THIS = obj(0) + 4
+MT_OV = {obj(0): struct.pack('<I', obj(2)), obj(2) + 0x18: struct.pack('<I', obj(3))}
+MT_POPS = {obj(3): 12}
+
+
 def _mtr(flag):
-    return (regs(ecx=obj(0)), args(obj(1)), {}, {}, [(None, MT_FLAG, bytes([flag]))])
+    return (regs(ecx=MT_THIS), args(obj(1)), dict(MT_OV), {}, [(None, MT_FLAG, bytes([flag]))])
 
 
 def _mtr_on(pair, f):
@@ -128,8 +136,8 @@ def _mtr_on(pair, f):
     for flag in (1, 0):
         pair.data = [(None, MT_FLAG, bytes([flag]))]
         try:
-            ro = pair.run_orig(f, regs(ecx=obj(0)), args(obj(1)), {})
-            rn = pair.run_new(f, regs(ecx=obj(0)), args(obj(1)), {}, ('FixMapToolsNameRead',), True)
+            ro = pair.run_orig(f, regs(ecx=MT_THIS), args(obj(1)), dict(MT_OV))
+            rn = pair.run_new(f, regs(ecx=MT_THIS), args(obj(1)), dict(MT_OV), ('FixMapToolsNameRead',), True)
         finally:
             pair.data = ()
         flag_va = pair.new.by_name[MT_FLAG]
@@ -146,7 +154,7 @@ def _mtr_on(pair, f):
 CASES += [
     {'name': 'CMapTools::OnReceive (TD-09)', 'image': 'sh3exe', 'ova': 0x004ab070,
      'sym': '?OnReceive@CMapTools@@UAE_NPAVIMessenger@MsgNet@@@Z', 'ret': 'int', 'switches': ['FixMapToolsNameRead'],
-     'fixes': [], 'entry': 'TD-09', 'off': lambda pair: _mtr_names(pair) or [_mtr(0), _mtr(1)],
+     'fixes': [], 'entry': 'TD-09', 'off': lambda pair: _mtr_names(pair) or [_mtr(0), _mtr(1)], 'pops': MT_POPS,
      'teeth_cases': lambda: [_mtr(1)],
      'on': _mtr_on, 'fix_spec': 'on: after a refused name the message loads nothing'},
 ]

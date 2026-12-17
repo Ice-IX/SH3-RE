@@ -10,6 +10,10 @@
 #include "FileManager.h"
 #include <stdio.h>
 #include "../Kernel/Kernel.h"
+#include "../Kernel/LoadTimes.h"       // [Debug] LoadTimeLog: FileRead timed
+// Kernel.dll's table when the log is on, else NULL (read when FileManager.dll initialises; this TU's own copy, so
+// that a test linking this TU alone needs nothing more)
+static const SH3LoadTimes *s_fmLtRead = SH3LoadTimesLog();
 
 // The class definitions emit IsMapListValidIndex (0x10002b50), CFolderManager's copy
 // ctor/operator= (0x10002b70/0x10002ba0), SArchiveFile/SArchive operator=
@@ -155,16 +159,24 @@ unsigned int FileGetSize(char *file)
 int FileRead(char const *file, int offset, int size, char **data)
 {
     SGetFileInfo info;
+    LONGLONG ltT0 = s_fmLtRead ? LtNow() : 0;   // [Debug] LoadTimeLog (Kernel/LoadTimes.h)
     if (!FileGetInfo(file, &info, true))
         return -1;
+    int r;
     switch (info.nType) {
     case 1:
-        return CLocalProto::FileRead(info.szRoot, info.szPath, offset, size, data);
+        r = CLocalProto::FileRead(info.szRoot, info.szPath, offset, size, data);
+        break;
     case 3:
-        return CArchiveProto::FileRead(info.szRoot, info.szPath, offset, size, data);
+        r = CArchiveProto::FileRead(info.szRoot, info.szPath, offset, size, data);
+        break;
     default:
-        return -1;
+        r = -1;
+        break;
     }
+    if (ltT0)
+        s_fmLtRead->File(LT_READ, file, r > 0 ? (unsigned int)r : 0, LtNow() - ltT0, 0);
+    return r;
 }
 
 // FUNCTION: FILEMANAGER 0x10003190

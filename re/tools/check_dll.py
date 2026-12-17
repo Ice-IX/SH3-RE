@@ -53,6 +53,9 @@ ALLOWED_NEW_EXPORTS = {
         # section 11, docs/modernization/RESOLUTION_DESIGN.md "Antialiasing")
         'SetMultiSampling': 'MSAA request (Kernel/MultiSample.cpp)',
         'GetMultiSampling': 'MSAA state (Kernel/MultiSample.cpp)',
+        # Kernel/LoadTimes.cpp: communitypatches.ini [Debug] LoadTimeLog / LateBindingCheck, the table sh3.exe and
+        # FileManager.dll look up with GetProcAddress (docs/stability/LOAD_TIMES.md)
+        'Sh3LoadTimeApi': 'the load-time log table (Kernel/LoadTimes.cpp)',
     },
 }
 
@@ -103,6 +106,15 @@ _RANDLOG = 'RandLog.cpp: [Debug] RandomLog (the ini read, RandomLog.log)'
 ALLOWED_NEW_IMPORTS['kernel'].update({k: _RANDLOG for k in (
     'kernel32.dll!GetModuleFileNameA', 'kernel32.dll!GetPrivateProfileStringA', 'kernel32.dll!VirtualQuery',
     'msvcr71.dll!fflush', 'msvcr71.dll!fprintf', 'msvcr71.dll!setvbuf', 'msvcr71.dll!strrchr')})
+# [Debug] LoadTimeLog / LateBindingCheck (Kernel/LoadTimes.cpp, docs/stability/LOAD_TIMES.md): the records in a private
+# heap, LoadTimes.log written with WriteFile; [Stability] FixLateBindingIndex keeps its index in the same heap
+_LOADTIMES = 'LoadTimes.cpp: [Debug] LoadTimeLog (the private heap, the clock, LoadTimes.log)'
+ALLOWED_NEW_IMPORTS['kernel'].update({k: _LOADTIMES for k in (
+    'kernel32.dll!HeapAlloc', 'kernel32.dll!HeapCreate', 'kernel32.dll!HeapReAlloc', 'kernel32.dll!HeapFree',
+    'kernel32.dll!QueryPerformanceFrequency', 'kernel32.dll!SetFilePointer', 'kernel32.dll!WriteFile',
+    'msvcr71.dll!strncpy', 'msvcr71.dll!_vsnprintf')})
+ALLOWED_NEW_IMPORTS['filemanager'].update({
+    'kernel32.dll!QueryPerformanceCounter': 'IniFile.cpp / FileManager.cpp: [Debug] LoadTimeLog (the clock)'})
 
 # Deliberate import differences, per image: 'dll!name' the original calls that our build does not import,
 # -> why that is the same behaviour.  Every other missing import that the original's code refers to fails.

@@ -339,6 +339,12 @@ ENG_ASSERT_SIZE(CStdFile, 0x518);
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+// [Debug] LoadTimeLog (Kernel/LoadTimes.h; IniFile.cpp): a text file's time from AssignFile to its close.  The
+// close hook is a pointer defined here (selectany, 0), set by IniFile.cpp when the log is on, so that code that
+// includes this view without IniFile.cpp (tests) links as before.
+class CTextFile;
+typedef void (*FmLtTextCloseFn)(CTextFile *t);
+__declspec(selectany) FmLtTextCloseFn g_fmLtTextClose = 0;
 #endif
 // Character classes in m_acType: 0x80 separator (ends a word), 0x10 "callback" char,
 // 8/4 the third/second SetSeparator sets, 1 '\r', 2 end of file (0xff).
@@ -350,7 +356,7 @@ class FILEMANAGER_API CTextFile
 protected:
     virtual void Callback(char) {}
 public:
-    ~CTextFile() { if (m_pFile) fclose(m_pFile); }
+    ~CTextFile() { if (m_pFile) { if (g_fmLtTextClose) g_fmLtTextClose(this); fclose(m_pFile); } }
     char *GetWordNo(int i) { if (i > m_nWords || i <= 0) return 0; return m_apWords[i - 1]; }
     int GetWordsNo() { return m_nWords; }
     int IsWordNo(int i, char *s) { if (i > m_nWords || i <= 0) return 0; return strcmpi(m_apWords[i - 1], s) == 0; }

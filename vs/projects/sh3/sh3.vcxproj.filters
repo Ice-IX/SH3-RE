@@ -502,6 +502,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sensors\SensorParams.cpp">
       <Filter>Sensors</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\LoadTimeHooks.cpp">
+      <Filter>Stability</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\Stability.cpp">
       <Filter>Stability</Filter>
     </ClCompile>
