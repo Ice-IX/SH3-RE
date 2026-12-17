@@ -105,7 +105,7 @@ void CPageLogs::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     g_pGame->m_returnPage = 0x06000000;
-    (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
+    ((CPageFore*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_title->m_state = 0;
     if (g_pGame->m_sim->m_gameInfo->m_crtPort == -1) {
         m_buttons[2]->m_focusable = 0;
         m_buttons[4]->m_focusable = 0;

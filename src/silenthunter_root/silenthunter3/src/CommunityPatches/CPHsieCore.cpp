@@ -140,6 +140,10 @@ HsieSaved* Saved()
     return (HsieSaved*)&g_crew[1];   // H.sie's data over crew record 1 (CommunityPatchState.h)
 }
 
+// C11: left.  + 4 is the ITimeComprManager base's vptr inside Utils' CTimeComprManager (MsgNet::CMessage first, so
+// the interface pointer is the object + 0x24 and its fields follow at + 0x28): the fields are Utils.dll's internals,
+// declared only in Utils/TimeCompr.cpp.  Wrong on x64 (the vptr is 8 bytes): 3c needs CTimeComprManager in a header
+// (or setters on the interface).
 TimeComprState* TimeCompr()
 {
     return (TimeComprState*)((char*)GetTimeComprManager() + 4);

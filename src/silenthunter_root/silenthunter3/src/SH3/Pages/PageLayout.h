@@ -63,7 +63,7 @@ public:
     MenuItem* m_pCrewMenuBox;       // +0x5bc  the crew menu box
     MenuItem* m_pCrewMenuText;      // +0x5c0  0x3f340001 the crew menu prompt (text id m_nCrewMenuTextID + unit category)
     int m_nCrewMenuTextID;          // +0x5c4  its base text id
-    int m_nCrewMenuUnit;            // +0x5c8  the unit (sUnitContact*) the crew menu is open for; target of the engage order
+    sUnitContact* m_nCrewMenuUnit;  // +0x5c8  the unit the crew menu is open for; target of the engage order
     char m_szClock[0x80];           // +0x5cc  "-"; the clock box text: date and local time (UpdateClock)
     unsigned short m_clockMinute;   // +0x64c  minute of the shown clock ('F': none)
     MenuItem* m_pFlashItem;         // +0x650  flashing item

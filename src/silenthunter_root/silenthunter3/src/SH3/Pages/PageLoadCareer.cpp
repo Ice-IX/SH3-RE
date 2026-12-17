@@ -10,6 +10,7 @@
 // Save games live in <user>/data/Cfg/Careers/<player>/<patrol>/<name>.sav with a
 // crew_config_<name>.cfg beside them.
 #include "PagesI_ext.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageLoadCareer.h"
 #include "CareerUtils.h"
 #include "../MPMaster.h"
@@ -387,7 +388,7 @@ void CPageLoadCareer::FillList()
 // FUNCTION: SH3 0x0046a2f0
 void CPageLoadCareer::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObjectI(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObjectI(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     FillList();
     m_list->SetSelection(m_list->m_numItems - 1);

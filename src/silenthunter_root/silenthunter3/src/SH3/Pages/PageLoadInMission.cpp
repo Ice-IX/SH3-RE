@@ -152,7 +152,7 @@ void CPageLoadInMission::LoadList()
 // FUNCTION: SH3 0x004716b0
 void CPageLoadInMission::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     MenuPage::ResetAlpha();
     LoadList();

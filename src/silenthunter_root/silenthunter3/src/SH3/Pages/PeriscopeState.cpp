@@ -10,13 +10,13 @@
 // Returns an int, but the callers test only its low byte (char).
 // True when the sun is above the horizon: the sim's Sun object (CGameSim::m_sun +0x80c, the
 // light named "Sun" that sh3.exe 0x4d6e52 finds and gives its CSunHalo) has a non-negative
-// +0x94 (its height).  Part of sh3.exe.
+// world y (its height; world.t[1], +0x94).  Part of sh3.exe.
 // FUNCTION: SH3 0x00473850
 int IsSunUp()
 {
     if (g_pGame->m_sim) {
-        char* p = (char*)g_pGame->m_sim->m_sun;
-        if (p && *(float*)(p + 0x94) >= 0.0f)
+        sObject* sun = g_pGame->m_sim->m_sun;
+        if (sun && sun->world.t[1] >= 0.0f)
             return 1;
     }
     return 0;

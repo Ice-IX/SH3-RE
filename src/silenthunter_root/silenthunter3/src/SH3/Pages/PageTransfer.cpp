@@ -1,6 +1,7 @@
 // PageTransfer.cpp -- the "Page Transfer" menu page (0x465b30-0x466b70): the flotillas of
 // the current date and the transfer to one of them.  TU and class names reconstructed.
 #include "PagesI_ext.h"
+#include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageTransfer.h"
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00465b30
@@ -165,7 +166,7 @@ void CPageTransfer::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     g_pGame->m_returnPage = 0x15000000;
-    (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
+    ((CPageFore*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_title->m_state = 0;
     m_transfer->m_focusable = 0;
     FillFlotillas();
     char* month = MenuStr(g_startMonth + 0x2b2);

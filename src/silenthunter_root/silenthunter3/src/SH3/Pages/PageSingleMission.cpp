@@ -218,7 +218,7 @@ void CPageSingleMission::ResetAlpha()
     m_units->m_state = 1;
     char* fmt = g_MenuStrings.GetString(0x7b1);
     STAB_DO(StabFmtCut(m_realismText, sizeof(m_realismText), fmt, "d", 0, GetGameplaySettings()->GetCurrentRealismPercentage())) STAB_ORIG(sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage()))   // UI-12
-    (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObjectL(0x62000000))->m_title->m_state = 0;
     m_desc[0] = 0;
     s_bFirst = false;
     s_bLoaded = false;

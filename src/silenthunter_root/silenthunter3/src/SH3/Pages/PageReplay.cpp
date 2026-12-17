@@ -115,7 +115,7 @@ void CPageReplay::LoadList()
 // FUNCTION: SH3 0x00470d30
 void CPageReplay::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     MenuPage::ResetAlpha();
     LoadList();

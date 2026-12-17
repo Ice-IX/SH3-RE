@@ -116,7 +116,9 @@ struct CPLiveState {
                                     //   U-tanker check)
     void* const* guiDials;          // 0x008 NEW: the exe writes &g_pGuiDials (0x5543dc in 1.4b) at start-up;
                                     //   *guiDials + 0x10 = the player's depth gauge (m), what H.sie's SH3Sim read
-    char  _pad00c[0x104 - 0x00c];
+    char  _pad00c[0x100 - 0x00c];
+    char  _sceneStart[0x104 - 0x100];   // 0x100 the per-scene part starts here: 0x100..0x1eff are zeroed at
+                                        //   every scene load (ResetSceneState, H.sie's state_init)
     int   windSpeed;                // 0x104 exe: sea wind m/s, rounded (SH3Sim ship speed)
     char  _pad108[0x110 - 0x108];
     int   extReloadWeatherBlocked;  // 0x110 exe: weather blocks the external reload (SH3Sim)
@@ -139,7 +141,8 @@ struct CPLiveState {
     unsigned char playerSpeedOrder; // 0x1082 exe: 1 = engine order from the player (SH3Sim)
     char  _pad1083[0x108a - 0x1083];
     unsigned char fidoSpeechPending;    // 0x108a exe sets, SH3Sound reads / clears
-    char  _pad108b[0x2000 - 0x108b];
+    char  _pad108b[0x1f00 - 0x108b];
+    char  _sceneEnd[0x2000 - 0x1f00];   // 0x1f00 end of the per-scene part: Stiebler's persistent words (kept)
 };
 #pragma pack(pop)
 ENG_ASSERT_SIZE(CPLiveState, 0x2000);   // (x86; on x64 the pointers before 0x00c move every later field: LAYOUT_TABLE.tsv)

@@ -105,7 +105,7 @@ void CPageNavalAcademy::FillCourseNames()
 // FUNCTION: SH3 0x00466f70
 void CPageNavalAcademy::ResetAlpha()
 {
-    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    ((CPageFore*)FindGameObject(0x62000000))->m_title->m_state = 0;
     m_backHighlight->m_state = 0;
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s %s", g_MenuStrings.GetString(rank), g_PlayerName);
