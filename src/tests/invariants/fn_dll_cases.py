@@ -1370,16 +1370,18 @@ CASES += [
       intrinsics={'imp:kernel.dll!??0sAutoPointer@@QAE@XZ': b'\x8b\xc1\xc3'}),   # (mov eax, ecx: no stub, no call number)
 ]
 CASES += [
-    # (ftol: finding FN-DLL-01, our VC7.1 build keeps a partial sum of the particle velocity in an x87 register
-    # where 1.4b rounds it to float: the positions differ by 1-3 ulp, e.g. 0x3f07ae09 / 0x3f07ae0c)
+    # (exact: FN-DLL-01, until 2026-12-16 our VC7.1 build kept a partial sum of the particle velocity in an x87
+    # register where 1.4b rounds it to float - the positions differed by 1-3 ulp, e.g. 0x3f07ae09 / 0x3f07ae0c -
+    # and the cases had ftol 1e-6; 1.4b's rounding restored, TEST_DECISIONS.md item 16)
     D('Particles!UpdateBitmapParticle', 'particles', 0x10006cb0,
-      '?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+      '?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z'),
     D('Particles!UpdateObjectParticle', 'particles', 0x100079a0,
-      '?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+      '?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z'),
 ]
 CASES += [
-    # (ftol: finding FN-DLL-01, the y / z steps of the birds' positions are not rounded to float as in 1.4b)
-    D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', ftol=1e-4, seed=2),   # (1e-4: a difference of positions near 0)
+    # (exact: FN-DLL-01, until 2026-12-16 the y / z steps of the birds' positions were not rounded to float as in
+    # 1.4b and the case had ftol 1e-4; 1.4b's rounding restored, TEST_DECISIONS.md item 16)
+    D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', seed=2),
 ]
 CASES += [
     # (1.4b's g_pDialValues, 0x1001f308, falls inside g_ConfigureBumpMapClass in its reports' names)

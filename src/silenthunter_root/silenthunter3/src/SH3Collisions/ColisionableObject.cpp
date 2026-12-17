@@ -1210,9 +1210,13 @@ void CMoveConstraint::Constrain(float (&from)[3], float (&to)[3])
         to[1] = from[1] - t[1];
         to[2] = from[2] - t[2];
     } else {
+        // this branch of 1.4b stores t[1] and t[2] as floats before the subtractions (t[0] stays in a register);
+        // `volatile` keeps that rounding under x87 (VC7.1 build), under SSE2 a float is rounded anyway
+        // (TEST_DECISIONS.md item 16, FNSIM-2)
         ScaleVector(t, m_vNormal, d);
+        volatile float t1 = t[1], t2 = t[2];
         to[0] = from[0] - t[0];
-        to[1] = from[1] - t[1]; to[2] = from[2] - t[2];
+        to[1] = from[1] - t1; to[2] = from[2] - t2;
     }
     ScaleVector(m_vNormal, m_vNormal, m_fDepth);
     m_vNormal[0] += to[0];

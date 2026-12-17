@@ -150,12 +150,14 @@ DATA_ALIASES = {
 }
 
 
-def pair_operands(pair, ova, nva):
+def pair_operands(pair, ova, nva, skip=()):
     """Name the statics and code addresses the function under test refers to (its relocated operands) on
     both sides where the names do not pair them: the two disassemblies are aligned by mnemonic (difflib), and
     the relocated dwords of the aligned instructions pair up (the function-local statics of a static object's
     guard flag / atexit destructor, file statics without a map name,  helpers).  An original address
-    that would pair with two of ours is left alone."""
+    that would pair with two of ours is left alone, and so is one in `skip` (a case's pair_skip: an operand
+    inside an array that the alignment would pair with another object of ours; it translates as an offset
+    into its array)."""
     import capstone
     import difflib
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -205,7 +207,7 @@ def pair_operands(pair, ova, nva):
                     not orig.pe.names.get(o) and not new.pe.names.get(one[o]):
                 inner.add(o)
             prev = o
-    for o in sorted(keep - inner):
+    for o in sorted(keep - inner - set(skip)):
         n = one[o]
         onames, nnames = orig.pe.names.get(o, set()), new.pe.names.get(n, set())
         if onames & nnames:
@@ -884,7 +886,7 @@ def prepare(img_dir, name, ncases, other=None):
                            set(c.get('ltcg_this', ())) | LTCG_THIS, c.get('own_members', ()))
     p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
     if c.get('pair_operands', True):
-        pair_operands(p, c['ova'], p.new.by_name[c['sym']])
+        pair_operands(p, c['ova'], p.new.by_name[c['sym']], c.get('pair_skip', ()))
         p.t = ContextTranslator(emucheck.Translator(p.orig, p.new))
     if other == 'ftol=0':
         c, other = dict(c, ftol=0.0), None
@@ -1059,11 +1061,12 @@ def run_one(img_dir, name, ncases, limit=TIME_LIMIT, other=None):
 
 
 # The teeth: the comparison must FAIL where ours is another function (a sibling with the same signature and
-# convention) or where a tolerance a case grants is taken away (CMoveConstraint::Constrain's 1-ulp to[1]).
+# convention).  (Until 2026-12-16 also where a tolerance a case grants is taken away, CMoveConstraint::Constrain's
+# 1-ulp to[1]: that case is exact now, TEST_DECISIONS.md item 16, and no case has a tolerance; 'ftol=0' stays
+# supported below.)
 TEETH = [('CSimController::ToScene', '?ToSceneScaled@CSimController@@QAEXPAMPAVCEarthCoords@@@Z'),
          ('SSub41C::Blow', '?Pump@SSub41C@@QAE_NPAVunit_Submarine@@MM@Z'),
-         ('SimRandom', '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z'),
-         ('CMoveConstraint::Constrain', 'ftol=0')]
+         ('SimRandom', '?SimMulM3@@YAXPAMAAUSSimMat3@@0@Z')]
 
 
 def teeth(img_dir, limit):
