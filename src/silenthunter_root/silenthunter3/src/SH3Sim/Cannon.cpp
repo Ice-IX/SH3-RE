@@ -104,35 +104,41 @@ wpn_CannonClass::wpn_CannonClass()
             new CCopyProp("range", "float", "[m].", (void *)offsetof(wpn_Cannon, m_fMaxRange), 4,
             new CCopyProp("angle", "float", "[deg].", (void *)offsetof(wpn_Cannon, m_f1C0), 4,0)),
         new CGroupProp("ammo_storage", "The cannon's ammo storage.", 0,
-            new CGroupProp("AP", "Armor penetration shells", (void *)offsetof(wpn_Cannon, m_nAmmoStore),
-                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", 0,
+            new CGroupProp("AP", "Armor penetration shells", (void *)offsetof(wpn_Cannon, m_AmmoStore[0]),
+                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", (void *)offsetof(SCannonAmmoStore, m_pShell),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),
-            new CGroupProp("HE", "High explosive shells", (void *)0x140,
-                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", 0,
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SCannonAmmoStore, m_nRounds), 4,0)),
+            new CGroupProp("HE", "High explosive shells", (void *)offsetof(wpn_Cannon, m_AmmoStore[1]),
+                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", (void *)offsetof(SCannonAmmoStore, m_pShell),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),
-            new CGroupProp("AA", "AA shells", (void *)0x148,
-                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", 0,
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SCannonAmmoStore, m_nRounds), 4,0)),
+            new CGroupProp("AA", "AA shells", (void *)offsetof(wpn_Cannon, m_AmmoStore[2]),
+                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", (void *)offsetof(SCannonAmmoStore, m_pShell),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),
-            new CGroupProp("SS", "Star shells", (void *)0x150,
-                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", 0,
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SCannonAmmoStore, m_nRounds), 4,0)),
+            new CGroupProp("SS", "Star shells", (void *)offsetof(wpn_Cannon, m_AmmoStore[3]),
+                new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", (void *)offsetof(SCannonAmmoStore, m_pShell),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0)))),
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SCannonAmmoStore, m_nRounds), 4,0)),0)))),
         new CGroupProp("Fire", "Fire settings.", 0,
             new CInstanceProp("effect", "object", "The cannon's fire effect.", (void *)offsetof(wpn_Cannon, m_nMuzzleFlash),
                 (sRuntimeInstance **)sObject::globallist, 0, 0,
             new CCopyProp("trav_tolerance", "float", "Traverse angle tolerance on fire [deg].", (void *)offsetof(wpn_Cannon, m_fTravTol), 4,
             new CCopyProp("elev_tolerance", "float", "Elevation angle tolerance on fire [deg].", (void *)offsetof(wpn_Cannon, m_fElevTol), 4,
             new CAllocStrProp("barrel", "Visual barrel object.", (char **)offsetof(wpn_Cannon, m_pGunBarrel),
-            new CListProp("Muzzles", "The cannon's muzzles.", (void *)offsetof(wpn_Cannon, m_pAmmo), (void *)offsetof(wpn_Cannon, m_nAmmo), 12,
+            new CListProp("Muzzles", "The cannon's muzzles.", (void *)offsetof(wpn_Cannon, m_pAmmo), (void *)offsetof(wpn_Cannon, m_nAmmo), sizeof(SCannonAmmo),
                 new CGroupProp("", "", 0,
-                    new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
+                    new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", (void *)offsetof(SCannonAmmo, m_vPos), 12,0),0),0))))),0)))))))))));
 }
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fMaxRange, 0x1c8);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_f1C0, 0x1c0);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_AmmoStore, 0x138);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_nAmmoStore, 0x138);
+ENG_ASSERT_SIZE(SCannonAmmoStore, 0x8);
+ENG_ASSERT_OFFSET(SCannonAmmoStore, m_pShell, 0x0);
+ENG_ASSERT_OFFSET(SCannonAmmoStore, m_nRounds, 0x4);
+ENG_ASSERT_SIZE(SCannonAmmo, 0xc);
+ENG_ASSERT_OFFSET(SCannonAmmo, m_vPos, 0x0);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_nMuzzleFlash, 0x194);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fTravTol, 0x1b0);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fElevTol, 0x1b4);
@@ -268,19 +274,19 @@ int wpn_Cannon::Init()
     sGeometry *geom = ((sObject *)m_pGunBarrel)->geometry;
     float y0 = geom ? geom->bboxMax[2] : 0;     // (the barrel's front end)
     for (int i = 0; i < m_nAmmo; i++) {
-        float *m = (float *)&m_pAmmo[i];
+        float *m = m_pAmmo[i].m_vPos;
         m[0] *= 0.1f;
         m[1] *= 0.1f;
         m[2] = m[2] * 0.1f + y0;
     }
-    if (!m_nAmmoStore[0])
-        m_nAmmoStore[1] = 0;
-    if (!m_nAmmoStore[2])
-        m_nAmmoStore[3] = 0;
-    if (!m_nAmmoStore[4])
-        m_nAmmoStore[5] = 0;
-    if (!m_nAmmoStore[6])
-        m_nAmmoStore[7] = 0;
+    if (!m_AmmoStore[0].m_pShell)
+        m_AmmoStore[0].m_nRounds = 0;
+    if (!m_AmmoStore[1].m_pShell)
+        m_AmmoStore[1].m_nRounds = 0;
+    if (!m_AmmoStore[2].m_pShell)
+        m_AmmoStore[2].m_nRounds = 0;
+    if (!m_AmmoStore[3].m_pShell)
+        m_AmmoStore[3].m_nRounds = 0;
     m_List.Link((sAutoList **)(m_nOwnerCtl + 4));
     m_fRecoilDist *= 0.1f;
     m_fTravTol *= 0.017453292f;
@@ -314,8 +320,8 @@ int wpn_Cannon::Init()
                 hi = k;
         }
     }
-    m_nAmmoType = m_nGunType == 1 && m_nAmmoStore[5] ? 2 : 0;
-    int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+    m_nAmmoType = m_nGunType == 1 && m_AmmoStore[2].m_nRounds ? 2 : 0;
+    int amount = m_AmmoStore[m_nAmmoType].m_nRounds;
     m_nClipLeft = amount < m_nClipSize ? amount : m_nClipSize;
     return 0;
 }
@@ -533,7 +539,7 @@ int wpn_Cannon::Fire(int type, int n, float delay, float interval)
     int r = SelectAmmo(type);
     if (r)
         return r;
-    int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+    int amount = m_AmmoStore[m_nAmmoType].m_nRounds;
     m_nRoundsOrdered = n < 0 ? 0 : (n > amount ? amount : n);
     if (!m_nRoundsOrdered)
         return 6;
@@ -642,7 +648,7 @@ void wpn_Cannon::Update(float dt)
         CAN_F(m_nShotWait) -= m_fReloadTime;
     } else {
         if (!m_nClipLeft) {
-            int amount = m_nAmmoStore[m_nAmmoType * 2 + 1];
+            int amount = m_AmmoStore[m_nAmmoType].m_nRounds;
             m_nClipLeft = amount < m_nClipSize ? amount : m_nClipSize;
             if (!m_nClipLeft)
                 return;
@@ -690,7 +696,7 @@ void wpn_Cannon::Update(float dt)
                 v[1] = v[1] * sp + p[1];
                 v[2] = v[2] * sp + p[2];
                 Shoot(m_nNextMuzzle, m_nAmmoType, v, CAN_F(m_n1C4), first);
-                m_nAmmoStore[type * 2 + 1]--;
+                m_AmmoStore[type].m_nRounds--;
                 if (!--m_nClipLeft)
                     m_fReloadLeft = m_fReloadTime;
             }
@@ -759,8 +765,8 @@ float SimRandom(float lo, float hi)
 // FUNCTION: SH3SIM 0x1000dd10
 CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool first)
 {
-    STAB_RETV(barrel < 0 || barrel >= m_nAmmo || (unsigned)type > 3, 0) float *muzzle = (float *)&m_pAmmo[barrel];   // SIM-107: barrel / type from the peer
-    sObject *proto = (sObject *)m_nAmmoStore[type * 2];
+    STAB_RETV(barrel < 0 || barrel >= m_nAmmo || (unsigned)type > 3, 0) float *muzzle = m_pAmmo[barrel].m_vPos;   // SIM-107: barrel / type from the peer
+    sObject *proto = m_AmmoStore[type].m_pShell;
     if (!proto)
         return 0;
     sObject *o = SimSpawn(proto, (sObject *)m_pGunBarrel, muzzle);
@@ -804,14 +810,14 @@ int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x973) {
         *(char *)&m_Fire.m_nAmmoType = (char)p1;
-        float *shell = (float *)p2;
-        m_Fire.m_fSpeed = shell[0xb8 / 4];
+        amun_Shell *shell = (amun_Shell *)p2;
+        m_Fire.m_fSpeed = shell->m_fRange;
         wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
         STAB_RETV(c->m_nNextMuzzle < 0 || c->m_nNextMuzzle >= 8, 1) *(char *)&m_Fire.m_nBarrelMask |= 1 << c->m_nNextMuzzle;   // SIM-107: the message holds 8 barrels
         float *d = (float *)(m_Fire.m_Data + c->m_nNextMuzzle * 12);
-        d[0] = shell[0xc0 / 4];
-        d[1] = shell[0xc4 / 4];
-        d[2] = shell[0xc8 / 4];
+        d[0] = shell->m_vVel[0];
+        d[1] = shell->m_vVel[1];
+        d[2] = shell->m_vVel[2];
         CSimTargetMsg *m = &m_Fire;
         SSimID id = m_ID;
         m->m_To.id = id.id;
@@ -858,7 +864,7 @@ bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x1002ce60 (SimNet.cpp)
 
 // The turret's angles, then the cannon's state: the mode, the four loaded rounds (the second dword
-// of each m_nAmmoStore pair), the timers and counters, the aim point (a geodetic position when it is set,
+// of each m_AmmoStore pair), the timers and counters, the aim point (a geodetic position when it is set,
 // else three zero floats) and the two aim vectors.
 // FUNCTION: SH3SIM 0x10029fe0
 void CSimCannonNet::SerializeState(CMsgStream *s)
@@ -870,7 +876,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     else
         SimReadInt(s, &c->m_nMode);
     for (int i = 0; i < 4; i++)
-        SimSerIntI(s, &c->m_nAmmoStore[i * 2 + 1]);
+        SimSerIntI(s, &c->m_AmmoStore[i].m_nRounds);
     SimSerIntI(s, &c->m_n16C);
     SimSerIntI(s, &c->m_nRecoilOfs);
     SimSerIntI(s, &c->m_nClipLeft);

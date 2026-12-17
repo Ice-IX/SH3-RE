@@ -54,12 +54,12 @@ wpn_KGunClass::wpn_KGunClass()
 {
     ExportClass("wpn_KGun", "KGunCtrl Render Controller.", (RuntimeCategory)1001,
         new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_KGun, m_pBarrel),
-        new CListProp("ammo_storage", "The k-gun's ammo storage.", (void *)offsetof(wpn_KGun, m_pRecs), (void *)offsetof(wpn_KGun, m_nRecs), 8,
+        new CListProp("ammo_storage", "The k-gun's ammo storage.", (void *)offsetof(wpn_KGun, m_pRecs), (void *)offsetof(wpn_KGun, m_nRecs), sizeof(SKGunRec),
             new CGroupProp("", "", 0,
-                new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", 0,
+                new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", (void *)offsetof(SKGunRec, m_pProto),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),
-        new CListProp("ranges", "The k-gun's ranges [m].", (void *)offsetof(wpn_KGun, m_pItems), (void *)offsetof(wpn_KGun, m_nItems), 4,
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SKGunRec, m_nLeft), 4,0)),0),
+        new CListProp("ranges", "The k-gun's ranges [m].", (void *)offsetof(wpn_KGun, m_pItems), (void *)offsetof(wpn_KGun, m_nItems), sizeof(float),
             new CCopyProp("range", "float", "[m].", 0, 4,0),
         new CCopyProp("reload_time", "float", "Time to reload a depth charge [s].", (void *)offsetof(wpn_KGun, m_fReloadTime), 4,
         new CInstanceProp("fire_effect", "object", "The k-gun's fire effect.", (void *)offsetof(wpn_KGun, m_nFireEffect),
@@ -72,6 +72,9 @@ ENG_ASSERT_OFFSET(wpn_KGun, m_pItems, 0xc0);
 ENG_ASSERT_OFFSET(wpn_KGun, m_nItems, 0xbc);
 ENG_ASSERT_OFFSET(wpn_KGun, m_fReloadTime, 0xe4);
 ENG_ASSERT_OFFSET(wpn_KGun, m_nFireEffect, 0xb0);
+ENG_ASSERT_SIZE(SKGunRec, 0x8);
+ENG_ASSERT_OFFSET(SKGunRec, m_pProto, 0x0);
+ENG_ASSERT_OFFSET(SKGunRec, m_nLeft, 0x4);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x10010810
 sRuntimeClass *wpn_KGun::GetRuntimeClass()
@@ -118,18 +121,16 @@ void wpn_KGun::Fire(int rec, int n, float depth, float dist)
     int cnt = m_nItems;
     if (!cnt)
         return;
-#define KGUN_R(k) (((float *)m_pItems)[k])
     int j;
-    for (j = 0; j < m_nItems && dist > KGUN_R(j); j++)
+    for (j = 0; j < m_nItems && dist > m_pItems[j]; j++)
         ;
     float r;
     if (j == 0)
-        r = KGUN_R(0);
+        r = m_pItems[0];
     else if (j == cnt)
-        r = KGUN_R(cnt - 1);
+        r = m_pItems[cnt - 1];
     else
-        r = KGUN_R(j) - dist < dist - KGUN_R(j - 1) ? KGUN_R(j) : KGUN_R(j - 1);
-#undef KGUN_R
+        r = m_pItems[j] - dist < dist - m_pItems[j - 1] ? m_pItems[j] : m_pItems[j - 1];
     if (r == 0)
         return;
     if ((m_fThrowSpeed = (float)sqrt(r * 9.8100004f)) == 0)
@@ -159,7 +160,7 @@ void wpn_KGun::Update(float dt)
         return;
     }
     SKGunRec *r = &m_pRecs[*(int *)&m_fThrowRec];
-    sObject *proto = (sObject *)r->m_nProto;
+    sObject *proto = r->m_pProto;
     if (proto) {
         r->m_nLeft--;
         CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
@@ -270,13 +271,13 @@ int CSimKGunNet::OnNetMessage(CSimMsg *msg)
     sKGunFireMsg *f = (sKGunFireMsg *)msg;
     wpn_KGun *k = (wpn_KGun *)m_pCtl;
     STAB_RETV((signed char)f->m_nRec < 0 || (signed char)f->m_nRec >= k->m_nRecs, 1) SKGunRec *r = &k->m_pRecs[(signed char)f->m_nRec];   // SIM-107: record index from the peer
-    if (r->m_nProto) {
+    if (r->m_pProto) {
         sObject *flash = (sObject *)k->m_nFireEffect;
         if (flash) {
             sObject *o = SimSpawn(flash, (sObject *)k->m_pBarrel, 0);
             o->ChangeParent((sObject *)k->target, true);
         }
-        sObject *proto = (sObject *)r->m_nProto;
+        sObject *proto = r->m_pProto;
         sObject *world = ((sObject *)((CSimController *)k->m_Link.m_pTarget)->target)->parent;
         sObject *d = 0;
         if (proto) {

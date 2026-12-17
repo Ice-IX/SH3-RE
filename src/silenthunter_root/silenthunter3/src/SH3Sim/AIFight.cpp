@@ -663,7 +663,7 @@ void cmdr_AIFight::FireControl()
         CAIPoint *best = 0;
         CAIPoint *p = m_pE8;
         if (p) {
-            int cls = g->m_nGunType == 1 ? 0 : (g->m_nAmmoStore[5] == 0) + 1;
+            int cls = g->m_nGunType == 1 ? 0 : (g->m_AmmoStore[2].m_nRounds == 0) + 1;
             int *prio = g_aAIFirePrio[m_nKind][cls];
             int bestPrio = -1;
             float bestTurn = 3.402823466e+38f;
@@ -704,14 +704,14 @@ void cmdr_AIFight::FireControl()
         bool sub = best->m_nKind == 5;
         int kind;
         if (!sub)
-            kind = g->m_nAmmoStore[1] ? 0 : (g->m_nAmmoStore[3] == 0) + 1;
+            kind = g->m_AmmoStore[0].m_nRounds ? 0 : (g->m_AmmoStore[1].m_nRounds == 0) + 1;
         else if (g->m_nGunType == 0)
             kind = 2;
-        else if (g->m_nAmmoStore[5])
+        else if (g->m_AmmoStore[2].m_nRounds)
             kind = 2;
         else
-            kind = g->m_nAmmoStore[3] != 0;
-        if (!g->m_nAmmoStore[kind * 2 + 1])
+            kind = g->m_AmmoStore[1].m_nRounds != 0;
+        if (!g->m_AmmoStore[kind].m_nRounds)
             continue;
         if (g->m_nAmmoType != kind)
             g->SelectAmmo(kind);
@@ -844,7 +844,7 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
         range = SimRandom(250.0f, 350.0f);
     for (SSimAutoList *it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nC;
-        if (!(g->m_nMode & 2) && g->m_nAmmoStore[7]) {
+        if (!(g->m_nMode & 2) && g->m_AmmoStore[3].m_nRounds) {
             float pitch = g->ElevationFor(dist, range);
             if (g->CanBear(yaw, pitch)) {
                 Assign(g, yaw, pitch, SimFastSqrt(dist * dist + range * range), delay);

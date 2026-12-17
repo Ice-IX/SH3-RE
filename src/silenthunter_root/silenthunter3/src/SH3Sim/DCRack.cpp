@@ -62,15 +62,18 @@ wpn_DCRackClass::wpn_DCRackClass()
 {
     ExportClass("wpn_DCRack", "wpn_DCRack Render Controller.", (RuntimeCategory)1000,
         new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_DCRack, m_pBarrel),
-        new CListProp("ammo_storage", "The cannon's ammo storage.", (void *)offsetof(wpn_DCRack, m_pRecs), (void *)offsetof(wpn_DCRack, m_nRecs), 8,
+        new CListProp("ammo_storage", "The cannon's ammo storage.", (void *)offsetof(wpn_DCRack, m_pRecs), (void *)offsetof(wpn_DCRack, m_nRecs), sizeof(SDCRackRec),
             new CGroupProp("", "", 0,
-                new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", 0,
+                new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", (void *)offsetof(SDCRackRec, m_pProto),
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
-                new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),0)));
+                new CCopyProp("amount", "int", "The shells amount of this type", (void *)offsetof(SDCRackRec, m_nLeft), 4,0)),0),0)));
 }
 ENG_ASSERT_OFFSET(wpn_DCRack, m_pBarrel, 0xb0);
 ENG_ASSERT_OFFSET(wpn_DCRack, m_pRecs, 0xb8);
 ENG_ASSERT_OFFSET(wpn_DCRack, m_nRecs, 0xb4);
+ENG_ASSERT_SIZE(SDCRackRec, 0x8);
+ENG_ASSERT_OFFSET(SDCRackRec, m_pProto, 0x0);
+ENG_ASSERT_OFFSET(SDCRackRec, m_nLeft, 0x4);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x1000edc0
 sRuntimeClass *wpn_DCRack::GetRuntimeClass()
@@ -208,7 +211,7 @@ void wpn_DCRack::Update(float dt)
     if (!((sController *)m_Link.m_pTarget)->target)
         return;
     SDCRackRec *r = &m_pRecs[*(int *)&m_fDropRec];
-    sObject *proto = (sObject *)r->m_nProto;
+    sObject *proto = r->m_pProto;
     if (proto) {
         r->m_nLeft--;
         CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
@@ -328,7 +331,7 @@ int CSimDCRackNet::OnNetMessage(CSimMsg *msg)
             r->Drop(*(signed char *)&((sDCRackFireMsg *)msg)->m_nRec, 1, *(float *)&((sDCRackFireMsg *)msg)->m_nDepth);
             return 1;
         }
-        *((unsigned char *)msg + 8) = 1;
+        msg->m_bStatic = true;
         new SSimWaitMsg((sAutoList **)&m_nWaitList, msg);
         return 1;
     }

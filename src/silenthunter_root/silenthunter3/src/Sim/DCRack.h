@@ -8,10 +8,11 @@
 #define DCRACK_CLASSID          0x36C9E4E5
 
 // A charge record (8 bytes).
-// An "ammo_storage" entry: m_nProto the amun_DepthCharge prototype object, m_nLeft the charges left.
+// An "ammo_storage" entry: m_pProto the amun_DepthCharge prototype object ("type"), m_nLeft the charges left ("amount").
 struct SDCRackRec
 {
-    int m_nProto, m_nLeft;
+    sObject *m_pProto;
+    int      m_nLeft;
 };
 
 // vftable 0x10035678 (27 slots), 0xf4 bytes.

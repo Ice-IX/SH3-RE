@@ -102,6 +102,7 @@ int amun_Shell::Init()
     return 0;
 }
 
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the splash's generators)
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The flight in sub-steps of at most 0.05 s: move, subtract the distance flown from the fuse range
@@ -141,7 +142,7 @@ void amun_Shell::Update(float dt)
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
                 for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next)
                     if (e->IsKindOf(0xB056FA34))
-                        ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f);
+                        ((ParticleGeneratorBase *)e)->m_SizeScale *= SimRandom(1.0f, 1.5f);
                 m_pSplash = 0;
             }
             if (obj->local.t[1] < -0.5f)

@@ -153,6 +153,7 @@ ENG_ASSERT_OFFSET(amun_Torpedo, m_nSpeeds, 0xc4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fMaxTurnAngle, 0xf0);
 #include "../Sim/SimScene.h"         // CGameSim: m_time, m_water
 #include "Hydro.h"                    // obj_Hydro: the hit unit's record (SSimFound::m_p) and commander
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the splash's generators)
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
 STAB_SWITCH(FixDudEffectRepeat, 1)
@@ -335,7 +336,7 @@ void amun_Torpedo::Explode(float *at)
         m_pUnderExpl = SimSpawn(m_pUnderExpl, obj->parent, obj->local.t);
         for (sRuntimeInstance *e = (sRuntimeInstance *)m_pUnderExpl->renderControllers; e; e = (sRuntimeInstance *)e->next) {
             if (e->IsKindOf(0xB056FA34)) {
-                ((float *)e)[0x54 / 4] *= 1.7f;
+                ((ParticleGeneratorBase *)e)->m_SizeScale *= 1.7f;
                 break;
             }
         }
@@ -495,7 +496,7 @@ void amun_Torpedo::Update(float dt)
             for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next) {
                 if (e->IsKindOf(0xB056FA34)) {
                     float k = SimClamp(-SimDot(m_vLocalVel, obj->local.m[1]), 0.1f, 1.5f);
-                    ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f) * k;
+                    ((ParticleGeneratorBase *)e)->m_SizeScale *= SimRandom(1.0f, 1.5f) * k;
                     break;
                 }
             }

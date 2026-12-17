@@ -15,6 +15,7 @@
 #include "Amun.h"
 #include "SimUnit.h"
 #include "SimMath.h"
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the splash's generators)
 
 static amun_DepthChargeClass s_DepthChargeClass;
 
@@ -194,13 +195,13 @@ void amun_DepthCharge::Update(float dt)
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
                 for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next) {
                     if (e->IsKindOf(0xB056FA34)) {
-                        float *f = (float *)e;
-                        f[0x54 / 4] *= SimRandom(0.5f, 1.5f);
-                        Normalize(*(float (*)[3])(f + 0x70 / 4), *(float (*)[3])m_vVel);
-                        f[0x74 / 4] = 0;
-                        f[0x70 / 4] *= 0.5f;
-                        f[0x74 / 4] *= 0.5f;
-                        f[0x78 / 4] *= 0.5f;
+                        ParticleGeneratorBase *f = (ParticleGeneratorBase *)e;
+                        f->m_SizeScale *= SimRandom(0.5f, 1.5f);
+                        Normalize(f->m_GlobalWind, *(float (*)[3])m_vVel);
+                        f->m_GlobalWind[1] = 0;
+                        f->m_GlobalWind[0] *= 0.5f;
+                        f->m_GlobalWind[1] *= 0.5f;
+                        f->m_GlobalWind[2] *= 0.5f;
                         break;
                     }
                 }

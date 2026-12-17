@@ -10,7 +10,8 @@
 // A record (8 bytes).
 struct SKGunRec
 {
-    int m_nProto, m_nLeft;
+    sObject *m_pProto;                      // "type": the amun_DepthCharge prototype object
+    int      m_nLeft;                       // "amount"
 };
 
 // vftable 0x10035a48 (27 slots), 0xec bytes.
@@ -22,7 +23,7 @@ public:
     int       m_nRecs;                      // +0xB4  "ammo_storage": (amun_DepthCharge prototype, charges left)
     SKGunRec *m_pRecs;                      // +0xB8  owned
     int       m_nItems;                     // +0xBC  "ranges" count
-    int      *m_pItems;                     // +0xC0  owned; the throw ranges (floats, m)
+    float    *m_pItems;                     // +0xC0  owned; the throw ranges ("ranges", m)
     SSimAutoList m_List;                    // +0xC4  in the ship's list of K-guns (unit_Ship::m_pKGuns)
     float     m_fDepth;                     // +0xD4  20: the detonation depth set (m, at least 20)
     float     m_fThrowSpeed, m_fChargesLeft, m_fThrowRec; // +0xD8  throw speed (m/s); (int) charges still to throw; (int) the record thrown
@@ -50,7 +51,7 @@ public:
         m_nRecs = other.m_nRecs;
         m_pRecs = (SKGunRec *)SimDupBlock(other.m_pRecs, m_nRecs * 8);
         m_nItems = other.m_nItems;
-        m_pItems = (int *)SimDupBlock(other.m_pItems, m_nItems * 4);
+        m_pItems = (float *)SimDupBlock(other.m_pItems, m_nItems * 4);
         m_fDepth = other.m_fDepth;
         m_fThrowSpeed = 0;
         m_fChargesLeft = m_fThrowRec = 0;

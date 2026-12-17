@@ -490,7 +490,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                     wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
-                                        if ((sObject *)r->m_pRecs[i].m_nProto == (sObject *)a->target)
+                                        if (r->m_pRecs[i].m_pProto == (sObject *)a->target)
                                             break;
                                     if (i < r->m_nRecs)
                                         f = (sObject *)r->m_pBarrel;
@@ -499,7 +499,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                     wpn_KGun *r = (wpn_KGun *)l->m_nC;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
-                                        if ((sObject *)r->m_pRecs[i].m_nProto == (sObject *)a->target)
+                                        if (r->m_pRecs[i].m_pProto == (sObject *)a->target)
                                             break;
                                     if (i < r->m_nRecs)
                                         f = (sObject *)r->m_pBarrel;
