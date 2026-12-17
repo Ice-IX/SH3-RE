@@ -455,12 +455,7 @@ def _mlp_setup(pair, silent=True):
         emucheck.SILENT.discard(SPRINTF)
 
 
-MLP_OWN = []     # (StabFmtNeed's switch table in our sh3.exe: filled in by _mlp_normal, the address moves with the build)
-
-
 def _mlp_normal(pair):
-    from t7cases_fixb_2 import switch_tables
-    MLP_OWN[:] = [(a, a + 0x54) for a in switch_tables(pair, '?StabFmtNeed@@YAIPBD0I@Z')]     # (21 entries)
     _mlp_setup(pair)
     return [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)]
 
