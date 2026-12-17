@@ -911,7 +911,7 @@ static bool CanAttackStab(unit_Submarine* u)
     return !(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f);
 }
 
-// An attack is only ordered while the electric motors (per propeller: "flooding"), the propellers ("damage") and the rudders ("engines") are all below 20% damage (the bound damage values, CSimAttached::m_pA4).
+// An attack is only ordered while the electric motors (per propeller: "flooding"), the propellers ("damage") and the rudders ("engines") are all below 20% damage (the bound damage values, CSimAttached::m_pBoundDamage).
 // FUNCTION: SH3 0x004c1480
 bool CAttackTask::CanAttack()
 {
