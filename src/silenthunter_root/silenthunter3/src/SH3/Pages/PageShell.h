@@ -25,7 +25,7 @@ struct CShellStock {
 // A row of ammunition counters (+0x300, 0x1c bytes): totals of one gun id.
 struct CShellRow {
     int m_count[4];             // +0x00  shells per kind
-    int _10[2];                 // +0x10
+    int m_unused_10[2];         // +0x10  nothing writes them (all modules); 1.4b reads m_gunTotals[0].m_unused_10[0] as m_stocks[6].m_type (Action, 0x4122de: SH3B-39)
     int m_max;                  // +0x18  box size (MaxAmmoPerSlot)
 };
 

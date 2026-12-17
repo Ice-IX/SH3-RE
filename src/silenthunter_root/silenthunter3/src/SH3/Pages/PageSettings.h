@@ -28,6 +28,6 @@ public:
     MenuListBox* m_subLang;         // +0x228  0x6c00000c
     MenuItem* m_soundButton;        // +0x22c  0x6c000024  "Sound settings" (Name=Sound config)
     MenuItem* m_videoButton;        // +0x230  0x6c00000a  "Video settings" (Name=Video config)
-    int _234;
+    int m_unused_234;  // +0x234  nothing reads or writes it (all modules; the class functions)
     int m_lang[3];                  // +0x238  selections (GetLanguage(0..2))
 };

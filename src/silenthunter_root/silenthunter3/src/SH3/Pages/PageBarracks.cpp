@@ -1028,7 +1028,7 @@ void CPageBarracks::BuildQualPage()
         m_pEquipPics[0]->SetBitmapChecked(0, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
         m_pEquipPics[0]->m_state = 1;
     } }
-    // sensor / decoy pictures (m_2830[5]), shown when a crew member can operate them
+    // sensor / decoy pictures (m_pEquipPics[1..5]), shown when a crew member can operate them
     char names[5][30] = { "Hydrophone", "Hydrophone_Rec", "SONAR", "Radar", "Decoy_Launcher" };
     int sub[5] = { 4, 0x2b, 0x29, 6, 0x2a };
     int upg[5] = { 2, 2, 3, 4, 6 };
