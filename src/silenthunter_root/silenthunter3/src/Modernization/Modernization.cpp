@@ -31,8 +31,8 @@ using namespace mod;
 
 // The camera (Kernel.h's sCamera; the hooks get it as void* or sCamera*).
 static inline sCamera* Cam(void* c) { return (sCamera*)c; }
-// The fields the layout entry saves and restores as one dword each (kEnterOff below).
-#define MODCAMI(cam, off)    (*(int*)((char*)(cam) + (off)))
+// The fields the layout entry saves and restores as one dword each (kEnterOff below: their offsetof, so the
+// table follows sCamera's layout on any target).
 enum {
     kCamVpL = offsetof(sCamera, viewportLeft), kCamVpT = offsetof(sCamera, viewportTop),
     kCamVpR = offsetof(sCamera, viewportRight), kCamVpB = offsetof(sCamera, viewportBottom),
@@ -95,6 +95,8 @@ struct ModState
 static const int kEnterOff[] = { kCamVpL, kCamVpT, kCamVpR, kCamVpB, kCamAsp, kCamInvSx, kCamInvAsp, kCamPixX,
                                  kCamPixY, kCamOx, kCamOy };
 enum { kEnterFields = sizeof(kEnterOff) / sizeof(kEnterOff[0]) };
+// sCamera's field kEnterOff[i] as its 32-bit word (the float fields compared and copied bitwise)
+static inline int& EnterWord(void* cam, int i) { return *(int*)((char*)Cam(cam) + kEnterOff[i]); }
 static ModState g;
 
 static ModState::ViewEntry* FindView(void* cam)
@@ -878,7 +880,7 @@ void Mod_ViewEnterLayout(void* cam)
     ModState::LayoutEntry* le = FindLayout(cam);
     if (le) {
         int i;
-        for (i = 0; i < kEnterFields && MODCAMI(cam, kEnterOff[i]) == le->virt[i]; i++)
+        for (i = 0; i < kEnterFields && EnterWord(cam, i) == le->virt[i]; i++)
             ;
         if (i == kEnterFields)
             return;             // a nested Enter: the camera is still in layout pixels, keep the saved view
@@ -904,7 +906,7 @@ void Mod_ViewEnterLayout(void* cam)
     }
     le->cam = cam;
     for (int i = 0; i < kEnterFields; i++)
-        le->saved[i] = MODCAMI(cam, kEnterOff[i]);
+        le->saved[i] = EnterWord(cam, i);
     // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
     // view the scene renders, expressed in layout pixels
     Cam(cam)->viewportLeft = vl;
@@ -919,7 +921,7 @@ void Mod_ViewEnterLayout(void* cam)
     Cam(cam)->centerX = 0.0f;
     Cam(cam)->centerY = 0.0f;
     for (int i = 0; i < kEnterFields; i++)
-        le->virt[i] = MODCAMI(cam, kEnterOff[i]);
+        le->virt[i] = EnterWord(cam, i);
 }
 
 // after the bracket's restore query: if the camera still holds the layout-pixel view, put it back
@@ -930,10 +932,10 @@ static void LeaveLayout(void* cam)
         return;
     le->cam = NULL;
     for (int i = 0; i < kEnterFields; i++)
-        if (MODCAMI(cam, kEnterOff[i]) != le->virt[i])
+        if (EnterWord(cam, i) != le->virt[i])
             return;                                     // restored by the plugin
     for (int i = 0; i < kEnterFields; i++)
-        MODCAMI(cam, kEnterOff[i]) = le->saved[i];
+        EnterWord(cam, i) = le->saved[i];
 }
 
 sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*))

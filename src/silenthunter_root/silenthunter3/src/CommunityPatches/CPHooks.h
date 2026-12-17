@@ -109,7 +109,7 @@ void  SurrenderPatrolReport(char* line);    // WP7, CPStieblerCmd.cpp   stiebler
 // calls this for WP8's (smoke timer, CAM counter).
 void  StieblerSimOnEnterGame();             // WP8, CPStieblerSim.cpp
 // game/gameinfo.cpp (stiebler.air_torpedo_fido)
-const char* FidoHullReportText(const char* text);  // CheckHullReports, after text = SIMSTR(0x25b); returns the text
+const char* FidoHullReportText(const char* text);  // CheckHullReports, after text = sim string 0x25b; returns the text
 void  FidoDamageReportKind(int kind);       // UpdateMonitoring, before CheckDamageReports(kind, ...)
 void  FidoAfterContactsInRange();           // UpdateMonitoring, after CheckContactsInRange
 } // namespace hooks
