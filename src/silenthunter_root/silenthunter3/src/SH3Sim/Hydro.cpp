@@ -36,15 +36,15 @@ obj_HydroClass::obj_HydroClass()
 {
     ExportClass("obj_Hydro", "Hydro controller: controlls an object that can float", (RuntimeCategory)1001,
         new CGroupProp("Debug", "Debug display settings.", 0,
-            new CCopyProp("params", "bool", "Display the object's parameters.", (void *)0x178, 1,
-            new CCopyProp("GC", "bool", "Display the object's gravity center.", (void *)0x179, 1,
-            new CCopyProp("SD", "bool", "Display the object's submerged draught.", (void *)0x17A, 1,0))),
+            new CCopyProp("params", "bool", "Display the object's parameters.", (void *)offsetof(obj_Hydro, m_bShowParams), 1,
+            new CCopyProp("GC", "bool", "Display the object's gravity center.", (void *)offsetof(obj_Hydro, m_bShowGC), 1,
+            new CCopyProp("SD", "bool", "Display the object's submerged draught.", (void *)offsetof(obj_Hydro, m_bShowDraught), 1,0))),
         new CCopyProp("mass", "float", "The object's mass [Tons]. If 0, then the object's surfaced displacement is taken.", (void *)offsetof(obj_Hydro, m_fMassKg), 4,
         new CCopyProp("gc_height", "float", "Gravity center height from the object's bottom [m]. If 0, then the half of geometric bounding box is taken.", (void *)offsetof(obj_Hydro, m_fGCHeight), 4,
         new CCopyProp("fr_ratio", "float", "Gravity center horizontal position [>0]. 1=FRONT, 0.5=MIDDLE, 0=REAR.", (void *)offsetof(obj_Hydro, m_fFrRatio), 4,
         new CCopyProp("put_on_water", "bool", "Put the hydro object on the water at the surfaced draught.", (void *)offsetof(obj_Hydro, m_bPutOnWater), 1,
         new CGroupProp("Surfaced", "The object's surfaced parameters.", 0,
-            new CCopyProp("displacement", "float", "The object's displacement [Tons]. If 0 then the object's mass is taken.", (void *)0x194, 4,
+            new CCopyProp("displacement", "float", "The object's displacement [Tons]. If 0 then the object's mass is taken.", (void *)offsetof(obj_Hydro, m_Coef), 4,
             new CCopyProp("draught", "float", "The object's draught [m]. If 0, then it is taken from the object's global position.", (void *)0x198, 4,
             new CGroupProp("drag", "The object's drag (water resistance) coefs [F=C*v^2].", 0,
                 new CCopyProp("LR", "float", "The object's left-right drag coef.", (void *)0x19C, 4,
@@ -58,6 +58,10 @@ obj_HydroClass::obj_HydroClass()
                 new CCopyProp("UD", "float", "The object's up-down drag coef.", (void *)0x1B4, 4,
                 new CCopyProp("FR", "float", "The object's front-rear drag coef.", (void *)0x1B8, 4,0))),0))),0))))))));
 }
+ENG_ASSERT_OFFSET(obj_Hydro, m_bShowParams, 0x178);
+ENG_ASSERT_OFFSET(obj_Hydro, m_bShowGC, 0x179);
+ENG_ASSERT_OFFSET(obj_Hydro, m_bShowDraught, 0x17a);
+ENG_ASSERT_OFFSET(obj_Hydro, m_Coef, 0x194);
 ENG_ASSERT_OFFSET(obj_Hydro, m_fMassKg, 0x17c);
 ENG_ASSERT_OFFSET(obj_Hydro, m_fGCHeight, 0x180);
 ENG_ASSERT_OFFSET(obj_Hydro, m_fFrRatio, 0x184);

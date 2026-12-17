@@ -54,10 +54,10 @@ unit_ShipClass::unit_ShipClass()
 {
     ExportClass("unit_Ship", "Ship Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("Propulsion", "Propulsion settings.", 0,
-            new CListProp("Propellers", "Visual propeller objects.", (void *)0x320, (void *)0x324, 32,
+            new CListProp("Propellers", "Visual propeller objects.", (void *)offsetof(unit_Ship, m_pRecs), (void *)offsetof(unit_Ship, m_nRecs), 32,
                 new CAllocStrProp("", "", (char **)0x10,0),
             new CCopyProp("max_speed", "float", "Ship's max speed [kt].", (void *)0x318, 4,
-            new CCopyProp("max_force", "float", "Engine's max force [Tons].", (void *)0x32C, 4,
+            new CCopyProp("max_force", "float", "Engine's max force [Tons].", (void *)offsetof(unit_Ship, m_nMaxForce), 4,
             new CCopyProp("eng_power", "float", "Engine's max power [bhp].", (void *)0x310, 4,
             new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)0x314, 4,0))))),
         new CGroupProp("Rudders", "Rudders settings.", 0,
@@ -77,6 +77,9 @@ unit_ShipClass::unit_ShipClass()
         }
     }
 }
+ENG_ASSERT_OFFSET(unit_Ship, m_pRecs, 0x320);
+ENG_ASSERT_OFFSET(unit_Ship, m_nRecs, 0x324);
+ENG_ASSERT_OFFSET(unit_Ship, m_nMaxForce, 0x32c);
 
 unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, owner)
 {

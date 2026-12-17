@@ -16,8 +16,8 @@ public:
     {
         ExportClass("unit_Airplane", "unit_Airplane controller.", (RuntimeCategory)1001,
             new CGroupProp("Wings", "Wings settings.", 0,
-                new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)0x348, 4,
-                new CArrayProp("Left", "Visual front left wing objects.", (void *)0x34C, 2, 4,
+                new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)offsetof(unit_Airplane, m_fDrag), 4,
+                new CArrayProp("Left", "Visual front left wing objects.", (void *)offsetof(unit_Airplane, m_Wings), 2, 4,
                     new CAllocStrProp("", "", 0, 0),
                 new CArrayProp("Right", "Visual front right wing objects.", (void *)0x378, 2, 4,
                     new CAllocStrProp("", "", 0, 0),
@@ -30,6 +30,8 @@ public:
         return new unit_Airplane(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(unit_Airplane, m_fDrag, 0x348);
+ENG_ASSERT_OFFSET(unit_Airplane, m_Wings, 0x34c);
 
 static unit_AirplaneClass s_AirplaneClass;
 

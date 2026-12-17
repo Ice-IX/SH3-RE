@@ -49,7 +49,7 @@ unit_SubmarineClass::unit_SubmarineClass()
 {
     ExportClass("unit_Submarine", "Submarine Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("Front_diveplane", "Front diveplane settings.", 0,
-            new CArrayProp("Objects", "Visual front diveplane objects.", (void *)0x3BC, 2, 4,
+            new CArrayProp("Objects", "Visual front diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes), 2, 4,
                 new CAllocStrProp("", "", 0,0),
             new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)0x3D0, 4,
             new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)0x3D4, 4,0))),
@@ -72,6 +72,7 @@ unit_SubmarineClass::unit_SubmarineClass()
         new CGroupProp("Ballast", "Ballast tanks settings.", 0,
             new CCopyProp("ManBT_flood_speed", "float", "Max main ballast tanks flood  speed [l/s].", (void *)0x420, 4,0),0))))));
 }
+ENG_ASSERT_OFFSET(unit_Submarine, m_Planes, 0x3bc);
 
 // FUNCTION: SH3SIM 0x100091f0
 sRuntimeClass *unit_Submarine::GetRuntimeClass()

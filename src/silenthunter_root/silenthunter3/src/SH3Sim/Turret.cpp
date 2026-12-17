@@ -40,21 +40,21 @@ obj_TurretClass::obj_TurretClass()
 {
     ExportClass("obj_Turret", "obj_Turret Controller.", (RuntimeCategory)1002,
         new CGroupProp("Debug", "Debug display settings.", 0,
-            new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)0xAC, 1,
-            new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)0xB0, 4,0)),
+            new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)offsetof(obj_Turret, m_bShowRestr), 1,
+            new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)offsetof(obj_Turret, m_fRestrDist), 4,0)),
         new CAllocStrProp("Train", "Visual train object.", (char **)offsetof(obj_Turret, m_pTrain),
         new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(obj_Turret, m_pBarrel),
         new CGroupProp("Traverse", "Traverse restrictions.", 0,
-            new CCopyProp("min", "float", "[deg].", (void *)0xBC, 4,
-            new CCopyProp("max", "float", "[deg].", (void *)0xC0, 4,
+            new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_nTravMin), 4,
+            new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fTravMax), 4,
             new CCopyProp("speed", "float", "[deg/s].", (void *)0xE4, 4,
-            new CAllocStrProp("anm_train", "", (char **)0x104,
+            new CAllocStrProp("anm_train", "", (char **)offsetof(obj_Turret, m_pObj104),
             new CAllocStrProp("anm_human", "", (char **)0x108,0))))),
         new CGroupProp("Elevation", "Elevation restrictions.", 0,
-            new CCopyProp("min", "float", "[deg].", (void *)0xC4, 4,
-            new CCopyProp("max", "float", "[deg].", (void *)0xC8, 4,
+            new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMin), 4,
+            new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMax), 4,
             new CCopyProp("speed", "float", "[deg/s].", (void *)0x100, 4,
-            new CAllocStrProp("anm_barel", "", (char **)0x10C,
+            new CAllocStrProp("anm_barel", "", (char **)offsetof(obj_Turret, m_pObj10C),
             new CAllocStrProp("anm_human", "", (char **)0x110,0))))),
         new CListProp("Fire", "Fire restrictions.", (void *)offsetof(obj_Turret, m_pRecs), (void *)offsetof(obj_Turret, m_nRecs), 16,
             new CGroupProp("", "", 0,
@@ -63,6 +63,14 @@ obj_TurretClass::obj_TurretClass()
                 new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)0x8, 4,
                 new CCopyProp("elev_max", "float?=90", "[deg].", (void *)0xC, 4,0)))),0),0)))))));
 }
+ENG_ASSERT_OFFSET(obj_Turret, m_bShowRestr, 0xac);
+ENG_ASSERT_OFFSET(obj_Turret, m_fRestrDist, 0xb0);
+ENG_ASSERT_OFFSET(obj_Turret, m_nTravMin, 0xbc);
+ENG_ASSERT_OFFSET(obj_Turret, m_fTravMax, 0xc0);
+ENG_ASSERT_OFFSET(obj_Turret, m_pObj104, 0x104);
+ENG_ASSERT_OFFSET(obj_Turret, m_fElevMin, 0xc4);
+ENG_ASSERT_OFFSET(obj_Turret, m_fElevMax, 0xc8);
+ENG_ASSERT_OFFSET(obj_Turret, m_pObj10C, 0x10c);
 ENG_ASSERT_OFFSET(obj_Turret, m_pTrain, 0xb4);
 ENG_ASSERT_OFFSET(obj_Turret, m_pBarrel, 0xb8);
 ENG_ASSERT_OFFSET(obj_Turret, m_pRecs, 0x114);

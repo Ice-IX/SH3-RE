@@ -137,15 +137,20 @@ sRuntimeInstance *FakeActionCtl::Clone() { return new FakeActionCtl(*this); }
 FakeActionCtlClass::FakeActionCtlClass()
 {
     ExportClass("FakeActionCtl", "FakeActionCtl Action Controller.", (RuntimeCategory)1000,
-        new CListProp("Inputs", "The arc's input conditions.", (void *)offsetof(FakeActionCtl, m_pInputs), (void *)offsetof(FakeActionCtl, m_nInputs), 0x88,
+        new CListProp("Inputs", "The arc's input conditions.", (void *)offsetof(FakeActionCtl, m_pInputs), (void *)offsetof(FakeActionCtl, m_nInputs), sizeof(SFakeInput),
             new CGroupProp("", "", (void *)0,
-                new CCopyProp("Key", "input", "Keyboard code to activate input", (void *)0, 4,
-                new CCopyProp("EventType", "enum {KeyStill, KeyDown, KeyUp}", "<Still> means condition is true when key is pressed. <KeyDown> is true only once at key down.", (void *)0x84, 4,
-                new CStrProp("InputName", "Name of the arc's condition input", (void *)4, 0x40,
-                new CStrProp("ParamName", "Param of the arc's condition input", (void *)0x44, 0x40, 0)))),
+                new CCopyProp("Key", "input", "Keyboard code to activate input", (void *)offsetof(SFakeInput, m_nKey), 4,
+                new CCopyProp("EventType", "enum {KeyStill, KeyDown, KeyUp}", "<Still> means condition is true when key is pressed. <KeyDown> is true only once at key down.", (void *)offsetof(SFakeInput, m_nEventType), 4,
+                new CStrProp("InputName", "Name of the arc's condition input", (void *)offsetof(SFakeInput, m_szName), 0x40,
+                new CStrProp("ParamName", "Param of the arc's condition input", (void *)offsetof(SFakeInput, m_szParam), 0x40, 0)))),
                 0),
             0));
 }
+ENG_ASSERT_SIZE(SFakeInput, 0x88);
+ENG_ASSERT_OFFSET(SFakeInput, m_nKey, 0x0);
+ENG_ASSERT_OFFSET(SFakeInput, m_nEventType, 0x84);
+ENG_ASSERT_OFFSET(SFakeInput, m_szName, 0x4);
+ENG_ASSERT_OFFSET(SFakeInput, m_szParam, 0x44);
 ENG_ASSERT_OFFSET(FakeActionCtl, m_pInputs, 0x4c);
 ENG_ASSERT_OFFSET(FakeActionCtl, m_nInputs, 0x48);
 FakeActionCtlClass g_FakeActionCtlClass;

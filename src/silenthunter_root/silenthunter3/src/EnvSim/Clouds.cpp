@@ -46,21 +46,30 @@ int g_nDaysInMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };   /
 CloudsClass::CloudsClass()
 {
     ExportClass("Clouds", "Clouds Render Controller.", (RuntimeCategory)1001, new(__FILE__, __LINE__) CGroupProp("Wind", "Wind direction and speed", 0,
-        new(__FILE__, __LINE__) CCopyProp("CurrentWeather", "enum{ClearSky,Overcast,Rain}", "The current weather", (void *)0x80, 4,
-        new(__FILE__, __LINE__) CCopyProp("ChangeToWeather", "enum{ClearSky,Overcast,Rain}", "The upcoming weather. If different from CurrentWeather, a transition between the two weather types is made", (void *)0x68, 4,
-        new(__FILE__, __LINE__) CStrProp("CloudsTransitionTextureName", "The texture used for blending between two different cloud textures", (void *)0x84, 0x20,
-        new(__FILE__, __LINE__) CCopyProp("CloudsTilingFactor", "float", "The clouds textures are tiled by this factor", (void *)0x6C, 4,
-        new(__FILE__, __LINE__) CCopyProp("SunLightScale", "float", "The sun light on clouds is multiplied with this value", (void *)0x108, 4, 0))))),
+        new(__FILE__, __LINE__) CCopyProp("CurrentWeather", "enum{ClearSky,Overcast,Rain}", "The current weather", (void *)offsetof(Clouds, m_nCurrentWeather), 4,
+        new(__FILE__, __LINE__) CCopyProp("ChangeToWeather", "enum{ClearSky,Overcast,Rain}", "The upcoming weather. If different from CurrentWeather, a transition between the two weather types is made", (void *)offsetof(Clouds, m_nChangeToWeather), 4,
+        new(__FILE__, __LINE__) CStrProp("CloudsTransitionTextureName", "The texture used for blending between two different cloud textures", (void *)offsetof(Clouds, m_szTransitionTexture), 0x20,
+        new(__FILE__, __LINE__) CCopyProp("CloudsTilingFactor", "float", "The clouds textures are tiled by this factor", (void *)offsetof(Clouds, m_fTilingFactor), 4,
+        new(__FILE__, __LINE__) CCopyProp("SunLightScale", "float", "The sun light on clouds is multiplied with this value", (void *)offsetof(Clouds, m_fSunLightScale), 4, 0))))),
 
         new(__FILE__, __LINE__) CArrayProp("CloudTextures", "Textures for different weather conditions", (void *)offsetof(Clouds, m_szTextures), 3, 0x20,
             new(__FILE__, __LINE__) CStrProp("CloudTextureName", "The cloud texture name for this weather type", 0, 0x20, 0),
 
-        new(__FILE__, __LINE__) CArrayProp("SceneParameters", "SceneParameters", (void *)offsetof(Clouds, m_scene), 3, 0xC,
+        new(__FILE__, __LINE__) CArrayProp("SceneParameters", "SceneParameters", (void *)offsetof(Clouds, m_scene), 3, sizeof(CloudsSceneParams),
             new(__FILE__, __LINE__) CGroupProp("SceneParameters", "SceneParameters", 0,
-                new(__FILE__, __LINE__) CCopyProp("CloudsReflection", "float", "0 .. 1 The clouds reflection alpha", 0, 4,
-                new(__FILE__, __LINE__) CCopyProp("GlobalFresnel", "float", "Fresnel is multiplied with this coef", (void *)0x8, 4,
-                new(__FILE__, __LINE__) CCopyProp("GlobalReflectionIntensity", "float", "Reflection is multiplied with this coef", (void *)0x4, 4, 0))), 0), 0))));
+                new(__FILE__, __LINE__) CCopyProp("CloudsReflection", "float", "0 .. 1 The clouds reflection alpha", (void *)offsetof(CloudsSceneParams, m_fReflection), 4,
+                new(__FILE__, __LINE__) CCopyProp("GlobalFresnel", "float", "Fresnel is multiplied with this coef", (void *)offsetof(CloudsSceneParams, m_fFresnel), 4,
+                new(__FILE__, __LINE__) CCopyProp("GlobalReflectionIntensity", "float", "Reflection is multiplied with this coef", (void *)offsetof(CloudsSceneParams, m_fReflectionIntensity), 4, 0))), 0), 0))));
 }
+ENG_ASSERT_SIZE(CloudsSceneParams, 0xc);
+ENG_ASSERT_OFFSET(CloudsSceneParams, m_fReflection, 0x0);
+ENG_ASSERT_OFFSET(CloudsSceneParams, m_fFresnel, 0x8);
+ENG_ASSERT_OFFSET(CloudsSceneParams, m_fReflectionIntensity, 0x4);
+ENG_ASSERT_OFFSET(Clouds, m_nCurrentWeather, 0x80);
+ENG_ASSERT_OFFSET(Clouds, m_nChangeToWeather, 0x68);
+ENG_ASSERT_OFFSET(Clouds, m_szTransitionTexture, 0x84);
+ENG_ASSERT_OFFSET(Clouds, m_fTilingFactor, 0x6c);
+ENG_ASSERT_OFFSET(Clouds, m_fSunLightScale, 0x108);
 ENG_ASSERT_OFFSET(Clouds, m_szTextures, 0xa4);
 ENG_ASSERT_OFFSET(Clouds, m_scene, 0x110);
 CloudsClass g_CloudsClass;

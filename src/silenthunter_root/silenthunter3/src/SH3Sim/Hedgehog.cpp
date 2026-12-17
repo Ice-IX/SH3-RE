@@ -55,15 +55,17 @@ wpn_HedgehogClass::wpn_HedgehogClass()
 {
     ExportClass("wpn_Hedgehog", "wpn_Hedgehog Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("ammo_storage", "The hedgehog's ammo storage.", 0,
-            new CInstanceProp("bomb", "object->amun_DepthCharge", "The bomb's type.", (void *)0xAC,
+            new CInstanceProp("bomb", "object->amun_DepthCharge", "The bomb's type.", (void *)offsetof(wpn_Hedgehog, m_nBombProto),
                 (sRuntimeInstance **)sObject::globallist, 0, 0,
-            new CCopyProp("launches", "int", "The availabele number of launches", (void *)0xB4, 4,0)),
+            new CCopyProp("launches", "int", "The availabele number of launches", (void *)offsetof(wpn_Hedgehog, m_nLaunches), 4,0)),
         new CInstanceProp("fire_effect", "object", "The hedgehog's fire effect.", (void *)offsetof(wpn_Hedgehog, m_nFireEffect),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
         new CCopyProp("max_range", "float", "The maximum range of launches", (void *)offsetof(wpn_Hedgehog, m_fMaxRange), 4,
         new CCopyProp("diameter", "float", "The circular pattern diameter", (void *)offsetof(wpn_Hedgehog, m_fDiameter), 4,
         new CCopyProp("reload_time", "float", "Time to reload a depth charge [s].", (void *)offsetof(wpn_Hedgehog, m_fReloadTime), 4,0))))));
 }
+ENG_ASSERT_OFFSET(wpn_Hedgehog, m_nBombProto, 0xac);
+ENG_ASSERT_OFFSET(wpn_Hedgehog, m_nLaunches, 0xb4);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_nFireEffect, 0xb0);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_fMaxRange, 0xb8);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_fDiameter, 0xbc);

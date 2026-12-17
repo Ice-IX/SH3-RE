@@ -101,10 +101,10 @@ wpn_CannonClass::wpn_CannonClass()
         new CCopyProp("reload_time", "float", "Time to reload a clip [s].", (void *)offsetof(wpn_Cannon, m_fReloadTime), 4,
         new CAllocStrProp("anm_reload", "Reload animation", (char **)offsetof(wpn_Cannon, m_pReloadAnim),
         new CGroupProp("Range", "Cannon's range at an elevation angle", 0,
-            new CCopyProp("range", "float", "[m].", (void *)0x1C8, 4,
-            new CCopyProp("angle", "float", "[deg].", (void *)0x1C0, 4,0)),
+            new CCopyProp("range", "float", "[m].", (void *)offsetof(wpn_Cannon, m_fMaxRange), 4,
+            new CCopyProp("angle", "float", "[deg].", (void *)offsetof(wpn_Cannon, m_f1C0), 4,0)),
         new CGroupProp("ammo_storage", "The cannon's ammo storage.", 0,
-            new CGroupProp("AP", "Armor penetration shells", (void *)0x138,
+            new CGroupProp("AP", "Armor penetration shells", (void *)offsetof(wpn_Cannon, m_nAmmoStore),
                 new CInstanceProp("shell", "object->amun_Shell", "The shell's type.", 0,
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),
@@ -121,15 +121,24 @@ wpn_CannonClass::wpn_CannonClass()
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0)))),
         new CGroupProp("Fire", "Fire settings.", 0,
-            new CInstanceProp("effect", "object", "The cannon's fire effect.", (void *)0x194,
+            new CInstanceProp("effect", "object", "The cannon's fire effect.", (void *)offsetof(wpn_Cannon, m_nMuzzleFlash),
                 (sRuntimeInstance **)sObject::globallist, 0, 0,
-            new CCopyProp("trav_tolerance", "float", "Traverse angle tolerance on fire [deg].", (void *)0x1B0, 4,
-            new CCopyProp("elev_tolerance", "float", "Elevation angle tolerance on fire [deg].", (void *)0x1B4, 4,
-            new CAllocStrProp("barrel", "Visual barrel object.", (char **)0x158,
-            new CListProp("Muzzles", "The cannon's muzzles.", (void *)0x190, (void *)0x18C, 12,
+            new CCopyProp("trav_tolerance", "float", "Traverse angle tolerance on fire [deg].", (void *)offsetof(wpn_Cannon, m_fTravTol), 4,
+            new CCopyProp("elev_tolerance", "float", "Elevation angle tolerance on fire [deg].", (void *)offsetof(wpn_Cannon, m_fElevTol), 4,
+            new CAllocStrProp("barrel", "Visual barrel object.", (char **)offsetof(wpn_Cannon, m_pGunBarrel),
+            new CListProp("Muzzles", "The cannon's muzzles.", (void *)offsetof(wpn_Cannon, m_pAmmo), (void *)offsetof(wpn_Cannon, m_nAmmo), 12,
                 new CGroupProp("", "", 0,
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
 }
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fMaxRange, 0x1c8);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_f1C0, 0x1c0);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_nAmmoStore, 0x138);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_nMuzzleFlash, 0x194);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fTravTol, 0x1b0);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_fElevTol, 0x1b4);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_pGunBarrel, 0x158);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_pAmmo, 0x190);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_nAmmo, 0x18c);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_nGunType, 0x134);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fShellSpeed, 0x1bc);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fRecoilTime, 0x168);

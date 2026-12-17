@@ -124,18 +124,24 @@ amun_TorpedoClass::amun_TorpedoClass()
                 new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)4, 4, 0)), 0),
         new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)offsetof(amun_Torpedo, m_fMaxTurnAngle), 4,
         new CGroupProp("Detonating", "Torpedo's detonating settings.", 0,
-            new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)0xE4, 4,
-            new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)0xD0,
+            new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)offsetof(amun_Torpedo, m_fImpulse), 4,
+            new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)offsetof(amun_Torpedo, m_pSplash),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("dud_effect", "object", "Dud torpedo effect.", (void *)0xD4,
+            new CInstanceProp("dud_effect", "object", "Dud torpedo effect.", (void *)offsetof(amun_Torpedo, m_pDud),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)0xD8,
+            new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)offsetof(amun_Torpedo, m_pWaterExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)0xDC,
+            new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)offsetof(amun_Torpedo, m_pUnderExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xE0,
+            new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)offsetof(amun_Torpedo, m_pAboveExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
+ENG_ASSERT_OFFSET(amun_Torpedo, m_fImpulse, 0xe4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pSplash, 0xd0);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pDud, 0xd4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pWaterExpl, 0xd8);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pUnderExpl, 0xdc);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pAboveExpl, 0xe0);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_nType, 0xa8);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fDepth, 0xbc);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fMaxDiveAngle, 0xc0);

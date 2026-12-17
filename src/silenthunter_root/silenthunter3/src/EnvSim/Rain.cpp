@@ -21,11 +21,11 @@ RainClass::RainClass()
 {
     ExportClass("Rain", "Rain Render Controller.", (RuntimeCategory)1001,
     new(__FILE__, __LINE__) CGroupProp("RandomWind", "Random wind parameters", 0,
-    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMin", "float", "The minimum time after which the random wind changes", (void *)0x40, 4, 
-    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMax", "float", "The maximum time after which the random wind changes", (void *)0x44, 4, 
-    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedMax", "float", "The maximum intensity of the random wind", (void *)0x48, 4, 
-    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedVariationSpeed", "float", "The speed of intensity change for random wind", (void *)0x4C, 4, 
-    new(__FILE__, __LINE__) CCopyProp("RandomWindHeadingVariationSpeed", "float", "The speed of heading change for random wind", (void *)0x50, 4, 0))))), 
+    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMin", "float", "The minimum time after which the random wind changes", (void *)offsetof(Rain, m_fChangeTimeMin), 4, 
+    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMax", "float", "The maximum time after which the random wind changes", (void *)offsetof(Rain, m_fChangeTimeMax), 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedMax", "float", "The maximum intensity of the random wind", (void *)offsetof(Rain, m_fRandomWindSpeedMax), 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedVariationSpeed", "float", "The speed of intensity change for random wind", (void *)offsetof(Rain, m_fWindSpeedVariation), 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindHeadingVariationSpeed", "float", "The speed of heading change for random wind", (void *)offsetof(Rain, m_fWindHeadingVariation), 4, 0))))), 
 
     new(__FILE__, __LINE__) CCopyProp("DropsNumber", "int", "Total number of rain drops", (void *)offsetof(Rain, m_nDrops), 4, 
     new(__FILE__, __LINE__) CCopyProp("FallSpeed", "float", "Rain drop fall speed", (void *)offsetof(Rain, m_fFallSpeed), 4, 
@@ -37,6 +37,11 @@ RainClass::RainClass()
     new(__FILE__, __LINE__) CCopyProp("TailColor", "color", "The color of the end of the drop", (void *)offsetof(Rain, m_dwTailColor), 4, 
     new(__FILE__, __LINE__) CCopyProp("TailAlpha", "float", "The alpha of the end of the drop", (void *)offsetof(Rain, m_fTailAlpha), 4, 0)))))))))));
 }
+ENG_ASSERT_OFFSET(Rain, m_fChangeTimeMin, 0x40);
+ENG_ASSERT_OFFSET(Rain, m_fChangeTimeMax, 0x44);
+ENG_ASSERT_OFFSET(Rain, m_fRandomWindSpeedMax, 0x48);
+ENG_ASSERT_OFFSET(Rain, m_fWindSpeedVariation, 0x4c);
+ENG_ASSERT_OFFSET(Rain, m_fWindHeadingVariation, 0x50);
 ENG_ASSERT_OFFSET(Rain, m_nDrops, 0x58);
 ENG_ASSERT_OFFSET(Rain, m_fFallSpeed, 0x54);
 ENG_ASSERT_OFFSET(Rain, m_fIntensityChangeSpeed, 0x7c);

@@ -4,6 +4,7 @@
 #include "GlobalWind.h"
 #include <math.h>
 #include "../Stability/Stability.h"
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (WINDRECEIVER_CLASSID): m_GlobalWind
 
 STAB_SWITCH(FixGlobalWindOnEffects, 1)
 
@@ -42,9 +43,9 @@ void GlobalWind::Action(float dt)
         // generators 0x2D4176A5 / 0x39EEEBA5 derive from it, m_GlobalWind at +0x70); the original compares the
         // exact class id with the base class's, which no generator has, so smoke and fire never get the wind
         if (STAB_FIX_SEL(FixGlobalWindOnEffects, ctl->IsKindOf(WINDRECEIVER_CLASSID), ctl->GetClassID() == WINDRECEIVER_CLASSID)) {
-            ((float *)ctl)[0x70 / 4] = s_vWind[0];
-            ((float *)ctl)[0x74 / 4] = s_vWind[1];
-            ((float *)ctl)[0x78 / 4] = s_vWind[2];
+            ((ParticleGeneratorBase *)ctl)->m_GlobalWind[0] = s_vWind[0];
+            ((ParticleGeneratorBase *)ctl)->m_GlobalWind[1] = s_vWind[1];
+            ((ParticleGeneratorBase *)ctl)->m_GlobalWind[2] = s_vWind[2];
         }
     }
 }

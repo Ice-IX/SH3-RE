@@ -26,8 +26,8 @@ public:
             new CInstanceProp("explosion", "object", "Ship hit explosion effect.", (void *)offsetof(amun_Shell, m_pExplosion),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
             new CGroupProp("Detonation", "Shell's detonation settings", 0,
-                new CCopyProp("range", "float", "Shell's detonation range [m].", (void *)0xB8, 4,
-                new CInstanceProp("effect", "object", "Shell's detonation effect.", (void *)0xB4,
+                new CCopyProp("range", "float", "Shell's detonation range [m].", (void *)offsetof(amun_Shell, m_fRange), 4,
+                new CInstanceProp("effect", "object", "Shell's detonation effect.", (void *)offsetof(amun_Shell, m_pEffect),
                     (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)), 0)))));
     }
     virtual unsigned int GetClassID() { return SHELL_CLASSID; }
@@ -36,6 +36,8 @@ public:
         return new amun_Shell(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(amun_Shell, m_fRange, 0xb8);
+ENG_ASSERT_OFFSET(amun_Shell, m_pEffect, 0xb4);
 ENG_ASSERT_OFFSET(amun_Shell, m_pTrace, 0xa8);
 ENG_ASSERT_OFFSET(amun_Shell, m_pSplash, 0xac);
 ENG_ASSERT_OFFSET(amun_Shell, m_pExplosion, 0xb0);
