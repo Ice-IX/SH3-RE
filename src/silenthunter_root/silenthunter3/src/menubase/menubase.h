@@ -183,7 +183,7 @@ public:
 struct MenuMoveController : sVectorController {
     int m_doneMsg;          // +0x5c
     MenuMoveController(int msg) : sVectorController(0) { m_doneMsg = msg; }
-    MenuItem* Item() { return (MenuItem*)((char*)target - 0x78); }
+    MenuItem* Item() { return (MenuItem*)((char*)target - offsetof(MenuItem, m_x)); }   // target is &item->m_x
     virtual void Action(float t);
     virtual void Stop();
 };

@@ -158,7 +158,7 @@ void CPagePatrolHist::ShowPatrol(int index)
         }
     }
     sprintf(medals + strlen(medals), "\n");
-    if (*(bool*)((char*)&PH_PAT + 0x6dd0)) {
+    if (PH_PAT.m_changedRank) {
 
         // A3-G1-05 (B, FixPatrolReportRank): the rank this patrol's promotion gave (EvolvePlayerRank stores it in
         // the patrol's career record), not the rank the player has now

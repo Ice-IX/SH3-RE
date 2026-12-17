@@ -24,7 +24,7 @@ void CPageLogs::SaveScrollOrigin()
 {
     for (int i = 0; i < 6; i++) {
         m_buttons[i] = (MenuControl*)FindByID(0x06000001 + i, NULL, false);
-        *(int*)((char*)m_buttons[i] + 0x100) = -1;
+        ((MenuStatBmpArray*)m_buttons[i])->m_current = -1;
     }
     m_120 = FindByID(0x06000008, NULL, false);
     m_backButton = FindByID(0x06000007, NULL, false);

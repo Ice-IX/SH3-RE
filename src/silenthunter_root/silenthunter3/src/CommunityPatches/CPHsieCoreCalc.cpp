@@ -8,6 +8,7 @@
 // Only CRT functions sh3.exe already imports are used (floor; pow compiles to the imported _CIpow).
 #ifdef CP_ENABLED
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 #include "CPHsieCore.h"
 #include "CPInterface.h"            // CPLiveState: the per-scene part of the live state
