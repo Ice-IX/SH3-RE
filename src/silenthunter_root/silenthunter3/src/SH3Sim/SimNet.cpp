@@ -329,13 +329,13 @@ void CSimNetCtl::Serialize(CMsgStream *s)
 // FUNCTION: SH3SIM 0x1002d580
 void CSimManNet::Refresh()
 {
-    m_n84 = 0;
+    m_nSaveNext = 0;
 }
 
 // FUNCTION: SH3SIM 0x1002d590
 int CSimManNet::InstantSave(IMessenger *messenger, char const *const file, char const *const name)
 {
-    m_n84 = (int)m_pCtl->m_pGame->m_loader->World()->child;
+    m_nSaveNext = (int)m_pCtl->m_pGame->m_loader->World()->child;
     return CSimNetCtl::InstantSave(messenger, file, name);
 }
 
@@ -366,15 +366,15 @@ inline sObject *SimSpawnAmmo(sObject *proto, sObject *world)
 }
 
 // The flying ammunition of the world (shells and depth charges), one sized block per round:
-// written from the world's child m_n84 on (set by InstantSave) until the message is nearly full
+// written from the world's child m_nSaveNext on (set by InstantSave) until the message is nearly full
 // (flag 0x800: continued in the next message); read back as copies of the registered prototypes.
 // FUNCTION: SH3SIM 0x1002d5e0
 void CSimManNet::SerializeState(CMsgStream *s)
 {
     if (s->writing) {
         unsigned int start = SimBlockBeginI(s);
-        for (; m_n84; m_n84 = (int)((sObject *)m_n84)->sibling) {
-            CSimAmmo *c = (CSimAmmo *)SimFindCtlHere((sObject *)m_n84, SIMCONTROLLER_CLASSID);
+        for (; m_nSaveNext; m_nSaveNext = (int)((sObject *)m_nSaveNext)->sibling) {
+            CSimAmmo *c = (CSimAmmo *)SimFindCtlHere((sObject *)m_nSaveNext, SIMCONTROLLER_CLASSID);
             if (c && c->m_bStarted && !c->m_pNet) {
                 if (s->size - s->pos < 0x96) {
                     SetFlags(0x800);
@@ -486,7 +486,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                 sObject *f = 0;
                                 SSimAutoList *l;
                                 for (l = ((unit_Ship *)u)->m_pRacks; l && !f; l = (SSimAutoList *)l->next) {
-                                    wpn_DCRack *r = (wpn_DCRack *)l->m_nC;
+                                    wpn_DCRack *r = (wpn_DCRack *)l->m_nMember;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
                                         if (r->m_pRecs[i].m_pProto == (sObject *)a->target)
@@ -495,7 +495,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                                         f = (sObject *)r->m_pBarrel;
                                 }
                                 for (l = ((unit_Ship *)u)->m_pKGuns; l && !f; l = (SSimAutoList *)l->next) {
-                                    wpn_KGun *r = (wpn_KGun *)l->m_nC;
+                                    wpn_KGun *r = (wpn_KGun *)l->m_nMember;
                                     int i;
                                     for (i = 0; i < r->m_nRecs; i++)
                                         if (r->m_pRecs[i].m_pProto == (sObject *)a->target)

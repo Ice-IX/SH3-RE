@@ -182,8 +182,8 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
         h->m_selTarget->m_pObject = (sObject*)sub->target;
     }
     for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get44980(); e; e = (SSimAutoList*)e->next) {
-        if (((sController*)e->m_nC) != sub && ((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {   // sh3.exe 0x4b4340 compares with sub, not player
-            sObject* obj = (sObject*)((sController*)e->m_nC)->target;
+        if (((sController*)e->m_nMember) != sub && ((sController*)e->m_nMember)->IsKindOf(0x2dd99997)) {   // sh3.exe 0x4b4340 compares with sub, not player
+            sObject* obj = (sObject*)((sController*)e->m_nMember)->target;
             if (obj) {
                 CUnitInstance* oh = STAB_SEL(obj->subObjects ? (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
                 if (!oh->m_selTarget)
@@ -499,7 +499,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         Normalize(dir, dir);
     }
     for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get45988(); e; e = (SSimAutoList*)e->next) {
-        cmdr_AIUnit* eo = (cmdr_AIUnit*)e->m_nC;
+        cmdr_AIUnit* eo = (cmdr_AIUnit*)e->m_nMember;
         if (!eo)
             continue;
         CUnit* unit = eo->m_pRecord;
@@ -574,8 +574,8 @@ void CSubTargeting::Update(float dt)
                                         own->m_fHeading, range, own->m_nSide);
     m_nDestroyed = m_pMission->m_destroyed.m_nCount;
     for (SSimAutoList* e = (SSimAutoList*)m_pSelection->m_pView->Get44980(); e; e = (SSimAutoList*)e->next) {
-        if (((sController*)e->m_nC)->IsKindOf(0x2dd99997)) {
-            sObject* node = (sObject*)((sController*)e->m_nC)->target;
+        if (((sController*)e->m_nMember)->IsKindOf(0x2dd99997)) {
+            sObject* node = (sObject*)((sController*)e->m_nMember)->target;
             if (node) {
                 CUnitInstance* h = STAB_SEL(node->subObjects ? (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (CUnitInstance*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
                 if (!h->m_selTarget) {

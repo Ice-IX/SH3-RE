@@ -107,7 +107,7 @@ void SetComponentsFlag0(unit_Ship* u)
     if (!u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 0)
             c->SetMode(c->m_nMode | 1);
     }
@@ -119,7 +119,7 @@ void ClearComponentsFlag0(unit_Ship* u)
     if (!u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 0)
             c->SetMode(c->m_nMode & ~1);
     }
@@ -131,7 +131,7 @@ bool HasDeckGun(unit_Ship* u)
     if (!u)
         return false;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 0 && (c->m_nMode & 1))
             return true;
     }
@@ -144,7 +144,7 @@ void SetComponentsFlag1(unit_Ship* u)
     if (!u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 1)
             c->SetMode(c->m_nMode | 1);
     }
@@ -156,7 +156,7 @@ void ClearComponentsFlag1(unit_Ship* u)
     if (!u)
         return;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 1)
             c->SetMode(c->m_nMode & ~1);
     }
@@ -168,7 +168,7 @@ bool HasAAGun(unit_Ship* u)
     if (!u)
         return false;
     for (SSimAutoList* n = u->m_pWeapons; n; n = (SSimAutoList*)n->next) {
-        wpn_Cannon* c = (wpn_Cannon*)n->m_nC;
+        wpn_Cannon* c = (wpn_Cannon*)n->m_nMember;
         if (c->m_nGunType == 1 && (c->m_nMode & 1))
             return true;
     }

@@ -76,7 +76,7 @@ void amun_AcousticTorpedo::Steer(float dt)
             float best = 0.1f;
             float side = 0;
             for (SSimAutoList *e = (SSimAutoList *)s_p44980; e; e = (SSimAutoList *)e->next) {
-                unit_Ship *u = (unit_Ship *)e->m_nC;
+                unit_Ship *u = (unit_Ship *)e->m_nMember;
                 if (!u->IsKindOf(SHIP_CLASSID))
                     continue;
                 if (u->m_Frame.t[1] - u->m_fGCHeight > 0)

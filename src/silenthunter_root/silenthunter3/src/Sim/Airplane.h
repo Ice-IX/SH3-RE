@@ -18,7 +18,7 @@ public:
     float    m_fDrag;                       // +0x348  "drag": wings' efficiency coefficient
     SAirWing m_Wings[3];                    // +0x34C  left, right, back
     int      m_nBombs;                      // +0x3D0  bombs in the bay (amun_Bomb::Init / Release)
-    SSimAutoList *m_pBombs;                 // +0x3D4  the bomb bay: the bombs' amun_Bomb::m_List (m_nC the bomb); the
+    SSimAutoList *m_pBombs;                 // +0x3D4  the bomb bay: the bombs' amun_Bomb::m_List (m_nMember the bomb); the
                                             //         first bomb's back link is cleared when the airplane dies
     union {
         int  m_n3D8;                        // +0x3D8  (Message 2's p2: the bits)

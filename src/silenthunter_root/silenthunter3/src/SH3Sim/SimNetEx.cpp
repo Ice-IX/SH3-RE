@@ -262,13 +262,13 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
     CSimAIUnitNet:: SerializeState(s);
     cmdr_AIFight *f = (cmdr_AIFight *)m_pCtl;
     SimSerByte(s, (unsigned char *)&f->m_bTargetInRange);
-    SimSerByte(s, (unsigned char *)&f->m_bDD);
-    SimSerInt(s, &f->m_nE0);
-    SimSerInt(s, &f->m_nE4);
+    SimSerByte(s, (unsigned char *)&f->m_bContactsScanned);
+    SimSerInt(s, &f->m_nScanPeriodBits);
+    SimSerInt(s, &f->m_nSinceScanBits);
     if (s->writing) {
         unsigned int start = s->pos;
         SimPutInt(s, 0);
-        for (CAIPoint *p = f->m_pE8; p; p = (CAIPoint *)p->next) {
+        for (CAIPoint *p = f->m_pContacts; p; p = (CAIPoint *)p->next) {
             SSimID id;
             CSimController *c = (CSimController *)p->m_Link.m_pTarget;
             if (c && c->m_pNet) {
@@ -291,19 +291,19 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
                     }
                 }
             }
-            SimPutInt(s, p->m_nC);
-            SimPutInt(s, p->m_n10);
-            SimPutInt(s, (unsigned int)p->m_p14);
+            SimPutInt(s, p->m_nLevel);
+            SimPutInt(s, p->m_nUnseenTimeBits);
+            SimPutInt(s, (unsigned int)p->m_pNotify);
             SimPutInt(s, p->m_nLastFlags);
             SimPutInt(s, p->m_nKind);
             SimWriteFloats(s, p->m_afRate, 4);
-            SimSerPosD(s, m_pCtl, &p->m_f74);
-            SimWriteFloats(s, &p->m_f80, 3);
-            SimWriteFloats(s, &p->m_f8C, 3);
-            SimPutInt(s, p->m_n98);
-            SimPutInt(s, p->m_n9C);
-            SimPutInt(s, p->m_nA0);
-            SimPutInt(s, p->m_nA4);
+            SimSerPosD(s, m_pCtl, &p->m_fPosX);
+            SimWriteFloats(s, &p->m_fDirX, 3);
+            SimWriteFloats(s, &p->m_fHeadX, 3);
+            SimPutInt(s, p->m_nDistBits);
+            SimPutInt(s, p->m_nSpeedBits);
+            SimPutInt(s, p->m_nRangeBits);
+            SimPutInt(s, p->m_nAngleBits);
         }
         // the length patched in as 1.4b does: the position set back to the block's start, a put
         // (which sets the error flag when there is no room), the position restored
@@ -344,22 +344,22 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
                     }
                 }
             }
-            SimGetIntI(s, &p->m_nC);
-            SimGetIntI(s, &p->m_n10);
-            SimGetIntI(s, &p->m_p14);
+            SimGetIntI(s, &p->m_nLevel);
+            SimGetIntI(s, &p->m_nUnseenTimeBits);
+            SimGetIntI(s, &p->m_pNotify);
             SimGetIntI(s, &p->m_nLastFlags);
             SimGetIntI(s, &p->m_nKind);
             SimReadFloats(s, p->m_afRate, 4);
-            SimSerPosD(s, m_pCtl, &p->m_f74);
-            SimReadFloats(s, &p->m_f80, 3);
-            SimReadFloats(s, &p->m_f8C, 3);
-            SimGetIntI(s, &p->m_n98);
-            SimGetIntI(s, &p->m_n9C);
-            SimGetIntI(s, &p->m_nA0);
-            SimGetIntI(s, &p->m_nA4);
-            p->m_n10 = 0;
+            SimSerPosD(s, m_pCtl, &p->m_fPosX);
+            SimReadFloats(s, &p->m_fDirX, 3);
+            SimReadFloats(s, &p->m_fHeadX, 3);
+            SimGetIntI(s, &p->m_nDistBits);
+            SimGetIntI(s, &p->m_nSpeedBits);
+            SimGetIntI(s, &p->m_nRangeBits);
+            SimGetIntI(s, &p->m_nAngleBits);
+            p->m_nUnseenTimeBits = 0;
             p->Remove();
-            p->Link((sAutoList **)&f->m_pE8);
+            p->Link((sAutoList **)&f->m_pContacts);
         }
     }
 }
@@ -371,12 +371,12 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0x981) {
         CAIPoint *p = (CAIPoint *)p1;
-        if (p && *(float *)&p->m_n70 != 0)
-            m_n84 = 6;
+        if (p && *(float *)&p->m_nRateBits3 != 0)
+            m_nContactSends = 6;
         else
             p = 0;
-        if (m_n84 > 0) {
-            m_n84--;
+        if (m_nContactSends > 0) {
+            m_nContactSends--;
             sContactMsg *m = new sContactMsg(false);
             CSimController *c;
             if (p && (c = (CSimController *)p->m_Link.m_pTarget) != 0 && c->m_pNet) {
@@ -386,11 +386,11 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
                 m->m_Unit.id = 0xFFFF;
                 m->m_Unit.machine = 0xFF;
             }
-            m->m_n3C = p ? (int)p->m_p14 : 0;
-            m->m_f40 = p ? *(float *)&p->m_n10 : 0;
-            m->m_f44 = p ? *(float *)&p->m_nA0 : 0;
+            m->m_n3C = p ? (int)p->m_pNotify : 0;
+            m->m_f40 = p ? *(float *)&p->m_nUnseenTimeBits : 0;
+            m->m_f44 = p ? *(float *)&p->m_nRangeBits : 0;
             if (p)
-                memcpy(m->m_n48, &p->m_n64, sizeof(m->m_n48));
+                memcpy(m->m_n48, &p->m_nRateBits0, sizeof(m->m_n48));
             else
                 memset(m->m_n48, 0, sizeof(m->m_n48));
             SSimID id = m_ID;
@@ -419,14 +419,14 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
                 c = n->m_pCtl;
         }
         ((CAIPoint *)a->m_nTargetPoint)->SetUnit(c);
-        ((CAIPoint *)a->m_nTargetPoint)->m_p14 = (void *)m->m_n3C;
-        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_n10 = m->m_f40;
-        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nA0 = m->m_f44;
+        ((CAIPoint *)a->m_nTargetPoint)->m_pNotify = (void *)m->m_n3C;
+        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nUnseenTimeBits = m->m_f40;
+        *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nRangeBits = m->m_f44;
         CAIPoint *p = (CAIPoint *)a->m_nTargetPoint;
-        p->m_n64 = m->m_n48[0];
-        p->m_n68 = m->m_n48[1];
-        p->m_n6C = m->m_n48[2];
-        p->m_n70 = m->m_n48[3];
+        p->m_nRateBits0 = m->m_n48[0];
+        p->m_nRateBits1 = m->m_n48[1];
+        p->m_nRateBits2 = m->m_n48[2];
+        p->m_nRateBits3 = m->m_n48[3];
         return 1;
     }
     return CSimNetCtl::OnNetMessage(msg);

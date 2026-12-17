@@ -33,7 +33,7 @@ void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m);
 class CSimUnitNet : public CSimNetCtl
 {
 public:
-    int        m_n84;                       // +0x84
+    int        m_unused_84;                 // +0x84  nothing reads or writes it (all modules checked; the ctor does not set it)
     sObjPosMsg m_Pos;                       // +0x88  the position message (period 4 s; 5 s for ships)
     float      m_vPosCorr[3];               // +0x110 remote copy: position correction still to blend in (m)
     float      m_vRotCorr[3];               // +0x11C remote copy: rotation correction (angles, rad)

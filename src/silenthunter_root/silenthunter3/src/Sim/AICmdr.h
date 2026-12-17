@@ -35,8 +35,8 @@ class wpn_Cannon;
 struct SSimArmament
 {
     int           m_nLight;                 // +0x00  (float) an extra light on the unit, added by unit_Ship::GetLight and fading (ComputeForces)
-    SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nC: a wpn_Cannon)
-    SSimAutoList *m_pLights;                // +0x08  the searchlights (m_nC: a wpn_Searchlight)
+    SSimAutoList *m_pWeapons;               // +0x04  the guns (m_nMember: a wpn_Cannon)
+    SSimAutoList *m_pLights;                // +0x08  the searchlights (m_nMember: a wpn_Searchlight)
     obj_Sensor   *m_apSensors[4];           // +0x0C
     SSimArmament() { m_nLight = 0; m_pWeapons = m_pLights = 0; memset(m_apSensors, 0, sizeof(m_apSensors)); }
 };
@@ -99,10 +99,10 @@ public:
 class CSimAIShipNet : public CSimAIFightNet
 {
 public:
-    int m_n84;                              // +0x84
+    int m_nContactSends;                    // +0x84  the sContactMsg sends left (SendNetMessage: 6 while the target point has a type-3 rate, one per call)
 
-    CSimAIShipNet(CSimController *ctl) : CSimAIFightNet(ctl) { m_n84 = 0; }
-    virtual void Refresh() { m_n84 = 0; SimAIAfterLoadRefresh(m_pCtl); }   // 16 (0x1002d580; 1.4b's override does not call the base).  AI-01: restart on master
+    CSimAIShipNet(CSimController *ctl) : CSimAIFightNet(ctl) { m_nContactSends = 0; }
+    virtual void Refresh() { m_nContactSends = 0; SimAIAfterLoadRefresh(m_pCtl); }   // 16 (0x1002d580; 1.4b's override does not call the base).  AI-01: restart on master
     virtual unsigned int GetClassID() { return SIMAISHIPNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAISHIPNET_CLASSID || CSimAIFightNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10025400
@@ -114,35 +114,35 @@ public:
 class CAIPoint : public sAutoList
 {
 public:
-    int      m_nC;                          // +0x0C
-    union { int m_n10; float m_fUnseenTime; }; // +0x10  time since the last sighting
-    union { void *m_p14; unsigned int m_nFlags; unsigned char m_cFlags; };  // +0x14  the link's notify slot; bits 0-3: seen by sensor type, 0x10 lost, 0x20 new (sh3.exe reads the low byte)
+    int      m_nLevel;                      // +0x0C  the contact level SimAIState(m_nFlags) (AIFight.cpp): 3 seen by sensor type 0/3, 2 by type 1/2, 1 lost, 0 none
+    union { int m_nUnseenTimeBits; float m_fUnseenTime; }; // +0x10  time since the last sighting (the int view: the net copy, SimNetEx.cpp)
+    union { void *m_pNotify; unsigned int m_nFlags; unsigned char m_cFlags; };  // +0x14  the link's notify slot (m_Link.m_ppNotify, ctor); bits 0-3: seen by sensor type, 0x10 lost, 0x20 new (sh3.exe reads the low byte)
     int      m_nLastFlags;                  // +0x18  the flags of the last pass
     int      m_nKind;                       // +0x1C  the unit's kind
     CSimLink m_Link;                        // +0x20
     union {
-        struct { int m_n64, m_n68, m_n6C, m_n70; };
+        struct { int m_nRateBits0, m_nRateBits1, m_nRateBits2, m_nRateBits3; };   // the int views (net copy, sContactMsg)
         float m_afRate[4];                  // +0x64  detection rate per sensor type
     };
-    float    m_f74, m_f78, m_f7C;           // +0x74  a position
-    float    m_f80, m_f84, m_f88;           // +0x80
-    float    m_f8C, m_f90, m_f94;           // +0x8C
-    union { int m_n98; float m_fDist; };    // +0x98
-    union { int m_n9C; float m_fSpeed; };   // +0x9C  along +0x8C
-    union { int m_nA0; float m_fRange; };   // +0xA0
-    union { int m_nA4; float m_fAngle; };   // +0xA4  bearing in the own frame
+    float    m_fPosX, m_fPosY, m_fPosZ;     // +0x74  the contact's position (Detect: its frame's t; dead-reckoned by Scan's caller 0x10017a30)
+    float    m_fDirX, m_fDirY, m_fDirZ;     // +0x80  the unit direction from the own unit to the contact (Detect, Scan: normalized pos - own)
+    float    m_fHeadX, m_fHeadY, m_fHeadZ;  // +0x8C  the contact's heading (Detect: its frame's z axis)
+    union { int m_nDistBits; float m_fDist; };    // +0x98  (the int views: the net copy and CopyFrom)
+    union { int m_nSpeedBits; float m_fSpeed; };   // +0x9C  along +0x8C
+    union { int m_nRangeBits; float m_fRange; };   // +0xA0
+    union { int m_nAngleBits; float m_fAngle; };   // +0xA4  bearing in the own frame
 
     CAIPoint(sAutoList **list);
     virtual ~CAIPoint() { Reset(); }
     void Reset();
     inline void Clear()                                             // Reset's body (inlined in cmdr_AIFight::Scan)
     {
-        m_nC = 0;
-        m_n10 = 0;
-        m_p14 = (void *)(m_nLastFlags = 0);
+        m_nLevel = 0;
+        m_nUnseenTimeBits = 0;
+        m_pNotify = (void *)(m_nLastFlags = 0);
         m_nKind = 0;
         SimUnlink(&m_Link);
-        memset(&m_n64, 0, 16);
+        memset(&m_nRateBits0, 0, 16);
     }
     CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (our name)
     float MaxRate();                                                       // 0x10016710 (our name)
@@ -153,17 +153,17 @@ public:
 class cmdr_AIUnit : public CSimLinked
 {
 public:
-    bool          m_b9C;                    // +0x9C
+    bool          m_unused_9C;              // +0x9C  set false by both ctors and copied; nothing reads it (all modules checked)
     int           m_nScanMark;              // +0xA0  scan marker: the fight commander that already holds this unit as a contact
     CUnit        *m_pRecord;                // +0xA4  the unit's mission record (its SSimFound::m_p)
     int           m_nKind;                  // +0xA8  from the group type (SimAIKind, AIUnit.cpp: 0..6)
-    SSimAutoList  m_List;                   // +0xAC  m_nC: this; in the list of all commanders (s_p45988)
+    SSimAutoList  m_List;                   // +0xAC  m_nMember: this; in the list of all commanders (s_p45988)
     float         m_fSkill;                 // +0xBC  1; the crew skill factor 0.2..1.0
     float         m_fTerrainHeight;         // +0xC0  -500; the terrain height under the unit (m, negative: sea floor)
-    int           m_nC4;
+    int           _pad_C4;                  // +0xC4  alignment of m_dHostile; nothing reads or writes it
     double        m_dHostile;               // +0xC8  seconds left (a neutral's attacker counts as hostile meanwhile)
     int           m_nAttackers;             // +0xD0  the number of ships attacking this unit (cmdr_AIShip::ChooseTarget)
-    int           m_nD4;
+    int           _pad_D4;                  // +0xD4  tail padding to 0xd8 (8-byte aligned); nothing reads or writes it
 
     cmdr_AIUnit(sRuntimeInstance **list, sObject *owner);                  // 0x1001de30
     cmdr_AIUnit(cmdr_AIUnit &other);                                       // 0x1001df00
@@ -207,13 +207,13 @@ class cmdr_AIFight : public cmdr_AIUnit
 public:
     SSimArmament *m_pArmament;              // +0xD8  the unit's +0x178 interface
     bool      m_bTargetInRange;             // +0xDC  a target in a sensor's range
-    bool      m_bDD;                        // +0xDD  1
-    union { int m_nE0; float m_fScanPeriod; }; // +0xE0  the scan period
-    union { int m_nE4; float m_fSinceScan; }; // +0xE4  the time since the last scan
-    CAIPoint *m_pE8;                        // +0xE8  list
-    CAIPoint *m_pEC;                        // +0xEC  list
-    union { int m_nF0; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
-    float     m_fF4;                        // +0xF4  a timer
+    bool      m_bContactsScanned;           // +0xDD  1; false at each Update, then Scan: a scan pass ran with contacts held before or after (ShareContact and FireControl run only then)
+    union { int m_nScanPeriodBits; float m_fScanPeriod; }; // +0xE0  the scan period
+    union { int m_nSinceScanBits; float m_fSinceScan; }; // +0xE4  the time since the last scan
+    CAIPoint *m_pContacts;                  // +0xE8  the contact list (Scan, Activate; sh3.exe's sensors page and ShellCounter read it)
+    CAIPoint *m_pFreePoints;                // +0xEC  the free points NewPoint reuses (Scan moves dropped contacts here)
+    union { int m_nUnitsAddr; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
+    float     m_fEngageWait;                // +0xF4  Engage refuses while nonzero; CountDownTimer runs it to 0 (1.4b never sets it nonzero: only 0 stores)
 
     obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pArmament's sensor of a type, or 0
     cmdr_AIFight(sRuntimeInstance **list, sObject *owner);                 // AIFight.cpp (inlined in 1.4b)
@@ -229,7 +229,7 @@ public:
     {
         cmdr_AIUnit::Update(dt);
         if (running) {
-            m_bDD = false;
+            m_bContactsScanned = false;
             Scan(dt);
             ShareContact();
             FireControl();
@@ -240,9 +240,9 @@ public:
     virtual void Leave(int p);                                             // 26 0x10016d20
     virtual CAIPoint *NewPoint()                                           // 28
     {
-        if (!m_pEC)
-            return new CAIPoint((sAutoList **)&m_pEC);
-        return m_pEC;
+        if (!m_pFreePoints)
+            return new CAIPoint((sAutoList **)&m_pFreePoints);
+        return m_pFreePoints;
     }
     virtual void ClearPoints();                                            // 29 0x100179d0
     virtual void Scan(float dt);                                           // 30 0x10017a30
@@ -299,16 +299,16 @@ public:
     CSimCountLink m_Target;                 // +0x100 the target unit, counted as one attacker of it
     int           m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (Scan); nonzero: evading
     sVirtual     *m_pOrders;                // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
-    SSimAutoList  m_List2;                  // +0x150  m_nC: this; the entry in the followed group's members
+    SSimAutoList  m_List2;                  // +0x150  m_nMember: this; the entry in the followed group's members
     sVirtual     *m_pLedGroups;             // +0x160  owned; the groups this ship leads (CAIShipGroup)
     CAIShipGroup *m_pFollowGroup;           // +0x164  the group this ship follows
     float         m_fMaxDCDepth;            // +0x168  100 (500 from 1942 on): the deepest depth charge setting (m)
-    float         m_fStationSide, m_f170, m_fStationAlong; // +0x16C  the station offset to the formation leader (side, -, along the course)
+    float         m_fStationSide, m_fStationUp, m_fStationAlong; // +0x16C  the station offset to the formation leader (side, up, along the course)
     float         m_fHeadingX, m_fHeadingY, m_fHeadingZ; // +0x178  the ship's heading vector
-    int           m_n184;                   // +0x184
-    union { int m_n188; float m_fNextDamageCheck; }; // +0x188  the time to the next CheckDamage
-    int           m_n18C, m_n190;           // +0x18C
-    int           m_n194;
+    int           m_nStationDistBits;       // +0x184 (float) the distance to the station, SimAIShipKeep's result (Navigate); the leader choice weighs it
+    union { int m_nNextDamageCheckBits; float m_fNextDamageCheck; }; // +0x188  the time to the next CheckDamage
+    int           m_nDamageBits, m_nFloodBits; // +0x18C (floats) CheckDamage's rudder/propeller/flood damage sum and the weighted flooding
+    int           _pad_194;                 // +0x194 tail padding to 0x198 (8-byte aligned); nothing reads or writes it
 
     cmdr_AIShip(sRuntimeInstance **list, sObject *owner);                  // 0x100193b0
     cmdr_AIShip(cmdr_AIShip &other);                                       // 0x100194e0

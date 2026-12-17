@@ -1050,7 +1050,7 @@ CASES += [
 # The base Init answers 0; the unit (cmdr_AIShip: m_Link.m_pTarget +0x84; cmdr_AIHumanSub: m_nShip +0xF8; vtable
 # UNIT_VT, IsKindOf slot 2) is not of the class, so Init fails (1) and the engine deletes the commander.  m_pArmament
 # +0xD8 (m_pWeapons +0x04: list nodes obj(3) -> obj(4), member +0x0C): the weapon obj(5) reads the skill through
-# m_pA8 +0xA8 = &this->m_fSkill (+0xBC), obj(6) through another value obj(7).  m_pGame +0x48: its game info 0.
+# m_pCrewFactor +0xA8 = &this->m_fSkill (+0xBC), obj(6) through another value obj(7).  m_pGame +0x48: its game info 0.
 UNIT_VT = obj(20)
 
 

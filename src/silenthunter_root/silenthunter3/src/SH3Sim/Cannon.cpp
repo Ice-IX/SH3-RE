@@ -14,7 +14,7 @@
 // - firing: salvos ordered by the AI (Fire: ammo type, rounds, first delay, interval), fired only
 //   when the gun bears inside its fire sectors and within "trav_tolerance"/"elev_tolerance" of
 //   the ordered angles; clips of "clip_size" rounds with "reload_time" between clips (the reload
-//   runs slower with *m_pA8 < 1, by its use the crew efficiency); four ammunition kinds AP, HE, AA,
+//   runs slower with *m_pCrewFactor < 1, by its use the crew efficiency); four ammunition kinds AP, HE, AA,
 //   star shells, each a shell prototype and a count;
 // - effects: muzzle flash, barrel recoil, tracer at most every 0.5 s, the reload animation;
 // - network: the master reports each shot (message 0x973) and the clients fire the same rounds.
@@ -158,7 +158,7 @@ STAB_SWITCH(FixNetMultiBarrelShots, 1)
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
     m_nOwnerCtl = 0;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_nGunType = other.m_nGunType;
     memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
     m_pGunBarrel = other.m_pGunBarrel;
@@ -332,7 +332,7 @@ int wpn_Cannon::SetTargetPoint(float *a, float *b)
 {
     if (m_nMode & 2)
         return 2;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -369,7 +369,7 @@ int wpn_Cannon::OrderYaw(float d)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -382,7 +382,7 @@ int wpn_Cannon::OrderPitch(float d)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -514,7 +514,7 @@ int wpn_Cannon::SelectAmmo(int type)
 {
     if (!(m_nMode & 1))
         return 1;
-    if (*m_pA8 == 0)
+    if (*m_pCrewFactor == 0)
         return 4;
     if (*m_pBoundDamage >= 0.6f)
         return 7;
@@ -576,7 +576,7 @@ void wpn_Cannon::Update(float dt)
         return;
     CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;
     sObject *uo = (sObject *)u->target;
-    if (m_nMode == 1 && *m_pA8 != 0 && !(*m_pBoundDamage >= 0.6f) && (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0)) {
+    if (m_nMode == 1 && *m_pCrewFactor != 0 && !(*m_pBoundDamage >= 0.6f) && (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0)) {
         float d[3];
         d[0] = m_vTarget[0] + m_vAimOffset[0];
         d[1] = m_vTarget[1] + m_vAimOffset[1];
@@ -639,7 +639,7 @@ void wpn_Cannon::Update(float dt)
             m_nRoundsOrdered = 0;
         if (*m_pBoundDamage >= 0.6f)     // (NaN damage carries on, as in 1.4b)
             return;
-        m_fReloadLeft -= dt * *m_pA8;
+        m_fReloadLeft -= dt * *m_pCrewFactor;
         if (!(m_fReloadLeft <= 0))
             return;
         m_fReloadLeft = 0;

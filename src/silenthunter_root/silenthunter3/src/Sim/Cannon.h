@@ -62,7 +62,7 @@ public:
     wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
         m_nOwnerCtl = 0;
-        m_List.m_nC = (int)this;
+        m_List.m_nMember = (int)this;
         m_fElevMin = -4.0f;
         m_fElevMax = 45.0f;
         m_nGunType = 0;

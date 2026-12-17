@@ -22,11 +22,11 @@ public:
         m_pBeam = 0;
         m_nTargetPos = 0;
         m_vSweep[0] = m_vSweep[1] = m_vSweep[2] = 0;
-        m_List.m_nC = (int)this;
+        m_List.m_nMember = (int)this;
     }
     wpn_Searchlight(wpn_Searchlight &other) : obj_Turret(other)
     {
-        m_List.m_nC = (int)this;
+        m_List.m_nMember = (int)this;
         m_nOwnerCtl = 0;
         m_pBeam = other.m_pBeam;
         m_nTargetPos = 0;

@@ -19,7 +19,7 @@
 #include "scene.h"
 
 // The unit's fight commander (SH3Sim's cmdr_AIFight, found by its class id): its sensors (m_pArmament, obj_Sensor) and
-// its contacts (m_pE8, CAIPoint list).
+// its contacts (m_pContacts, CAIPoint list).
 #include "../Sim/AICmdr.h"
 #include "../Sim/Sensor.h"
 

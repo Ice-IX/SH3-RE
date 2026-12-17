@@ -153,7 +153,7 @@ class amun_Bomb : public amun_DepthCharge
 {
 public:
     float        m_fDelay;                  // +0xF0  seconds to the release, < 0 once released
-    SSimAutoList m_List;                    // +0xF4  in the airplane's bomb bay; m_nC: this
+    SSimAutoList m_List;                    // +0xF4  in the airplane's bomb bay; m_nMember: this
 
     amun_Bomb(sRuntimeInstance **list, sObject *owner) : amun_DepthCharge(list, owner) { m_fDelay = 0; }
     amun_Bomb(amun_Bomb &other) : amun_DepthCharge(other) { m_fDelay = other.m_fDelay; }

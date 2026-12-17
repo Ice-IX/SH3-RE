@@ -23,14 +23,14 @@ public:
     CSimAttached **m_ppSelf;                // +0x9C  the owner's slot pointing at this part; cleared by the destructor
     int            m_nBound;                // +0xA0  "bound": when the part object dies the controller survives as destroyed (DeleteMe)
     float         *m_pBoundDamage;          // +0xA4  a value of the bound controller (the damage), or g_fSimNullRef (0)
-    float         *m_pA8;                   // +0xA8  g_fSim108 (1.0)
+    float         *m_pCrewFactor;           // +0xA8  the crew efficiency factor: g_fSim108 (1.0), the commander's m_fSkill (cmdr_AIFight::Init) or a career skill (sh3.exe's PageBarracks); the weapons reload at this rate, 0 stops them
 
     CSimAttached(sRuntimeInstance **list, sObject *owner) : CSimLinked(list, owner)
     {
         m_ppSelf = 0;
         m_nBound = 0;
         m_pBoundDamage = &g_fSimNullRef;
-        m_pA8 = &g_fSim108;
+        m_pCrewFactor = &g_fSim108;
     }
     CSimAttached(CSimAttached &other);                                     // 0x1002e4e0
     CSimAttached(sObject *host, CSimAttached **self, sObject *obj, int bound);   // 0x1002e570: attach to obj (or host), register in *self

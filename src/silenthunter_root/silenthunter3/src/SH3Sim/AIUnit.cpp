@@ -38,23 +38,23 @@ static cmdr_AIUnitClass s_AIUnitClass;
 cmdr_AIUnit::cmdr_AIUnit(sRuntimeInstance **list, sObject *owner) : CSimLinked(list, owner)
 {
     m_dHostile = 0;
-    m_b9C = false;
+    m_unused_9C = false;
     m_nScanMark = 0;
     m_pRecord = 0;
     m_nKind = 0;
     m_nAttackers = 0;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_fSkill = 1.0f;
     m_fTerrainHeight = -500.0f;
 }
 
 cmdr_AIUnit::cmdr_AIUnit(cmdr_AIUnit &other) : CSimLinked(other)
 {
-    m_b9C = other.m_b9C;
+    m_unused_9C = other.m_unused_9C;
     m_nScanMark = 0;
     m_pRecord = 0;
     m_nKind = other.m_nKind;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_fSkill = other.m_fSkill;
     m_fTerrainHeight = -500.0f;
     m_dHostile = other.m_dHostile;

@@ -110,12 +110,12 @@ void cmdr_AIAirplane::Navigate(float dt)
 {
     CAIPoint *t = (CAIPoint *)m_nTargetPoint;
     CSimUnit *u = (CSimUnit *)m_nShip;
-    if (t && t->m_p14 && AP(u)->m_pBombs) {
+    if (t && t->m_pNotify && AP(u)->m_pBombs) {
         float range = AP(u)->m_Engine.m_fMaxSpeed * 25.0f;
         CSimUnit *tu = (CSimUnit *)((CSimLinked *)t->m_Link.m_pTarget)->m_Link.m_pTarget;
         float hmax = (float)tan(0.26179937f) * range;
         float d[3];
-        SimSub3(d, u->m_Frame.t, &t->m_f74);
+        SimSub3(d, u->m_Frame.t, &t->m_fPosX);
         d[1] = 0;
         float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
         float pos[3];
@@ -128,24 +128,24 @@ void cmdr_AIAirplane::Navigate(float dt)
                 ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else if (dot > 0 && dist < range) {
             t = (CAIPoint *)m_nTargetPoint;
-            pos[0] = d[0] * range * 1.1f + t->m_f74;
+            pos[0] = d[0] * range * 1.1f + t->m_fPosX;
             pos[1] = hmax;
-            pos[2] = d[2] * range * 1.1f + t->m_f7C;
+            pos[2] = d[2] * range * 1.1f + t->m_fPosZ;
         } else if (range * 0.5f > dist) {
             float k = AP(u)->m_pBombs ? u->m_Frame.t[1] * 0.025f : dist * 0.0033333334f;
             t = (CAIPoint *)m_nTargetPoint;
             k = (m_fSkill + 0.2f) * t->m_fSpeed * k;
             k = k + k;
-            pos[0] = k * t->m_f8C + t->m_f74;
-            pos[1] = t->m_f78 + tu->m_vBoxMax[1] - (float)tan(0.026179938f) * dist;
-            pos[2] = k * t->m_f94 + t->m_f7C;
+            pos[0] = k * t->m_fHeadX + t->m_fPosX;
+            pos[1] = t->m_fPosY + tu->m_vBoxMax[1] - (float)tan(0.026179938f) * dist;
+            pos[2] = k * t->m_fHeadZ + t->m_fPosZ;
             if (AP(u)->m_n340)
                 ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
         } else {
             t = (CAIPoint *)m_nTargetPoint;
-            pos[0] = t->m_f74;
+            pos[0] = t->m_fPosX;
             pos[1] = hmax;
-            pos[2] = t->m_f7C;
+            pos[2] = t->m_fPosZ;
         }
         if (m_bLevelBomber) {
             CUnit *g = AP(m_nShip)->m_p;
@@ -158,11 +158,11 @@ void cmdr_AIAirplane::Navigate(float dt)
         u->Message(2, (unsigned int)pos, *(unsigned int *)&sp);
         AP(u)->m_fMinHeight = m_fMinHeight > 50.0f ? m_fMinHeight : 50.0f;
         t = (CAIPoint *)m_nTargetPoint;
-        float ty = t->m_f78 > 0 ? t->m_f78 : 0;
+        float ty = t->m_fPosY > 0 ? t->m_fPosY : 0;
         t = (CAIPoint *)m_nTargetPoint;
-        d[0] = t->m_f74 - u->m_Frame.t[0];
+        d[0] = t->m_fPosX - u->m_Frame.t[0];
         d[1] = ty - u->m_Frame.t[1];
-        d[2] = t->m_f7C - u->m_Frame.t[2];
+        d[2] = t->m_fPosZ - u->m_Frame.t[2];
         float fwd = d[0] * u->m_Frame.r.m[0][2] + d[2] * u->m_Frame.r.m[2][2];
         if (fwd > 1.0f && d[1] < -20.0f) {
             bool level = m_bLevelBomber;
@@ -179,7 +179,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                         float step = SimMax(40.0f / v, 0.25f);
                         while (AP(u)->m_pBombs) {
                             dt = SimMax(SimRandExp() * step, 0.25f) + dt;
-                            ((amun_Bomb *)AP(u)->m_pBombs->m_nC)->Release(dt);
+                            ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(dt);
                         }
                     }
                 } else {
@@ -187,7 +187,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                     if (k > 0.1f && k < tol) {
                         float e = SimRandExp();
                         if (e < SimMin(v / k, 4.0f) * dt)
-                            ((amun_Bomb *)AP(u)->m_pBombs->m_nC)->Release(0);
+                            ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(0);
                     }
                 }
             }

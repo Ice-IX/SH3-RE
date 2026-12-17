@@ -421,7 +421,7 @@ int amun_Torpedo::Init()
     m_vFC[2] = 0;
     m_vFC[0] = sp->m_fSpeed * 0.051499933f;
     m_vFC[1] = sp->m_fRange * 0.1f;
-    m_List.m_nC = (int)this;
+    m_List.m_nMember = (int)this;
     m_fTurnRate = m_vFC[0] / m_fTurnRadius;
     m_List.Link((sAutoList **)&CSimController::s_p44984);
     return 0;

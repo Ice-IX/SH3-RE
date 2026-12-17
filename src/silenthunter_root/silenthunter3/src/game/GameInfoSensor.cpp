@@ -153,7 +153,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
         m_found = true;
     }
     CAIPoint *d;
-    for (d = m_sensors->m_pE8; d; d = (CAIPoint *)d->next)
+    for (d = m_sensors->m_pContacts; d; d = (CAIPoint *)d->next)
         if (d->m_Link.m_pTarget && ((sController *)d->m_Link.m_pTarget)->target == m_sim->m_player)
             break;
     if (!d)
