@@ -11,11 +11,15 @@ ConfigureBumpMapClass::ConfigureBumpMapClass()
 // Inverse, UTangent) with the BumpMap defaults.  This TU only stores them; which code reads
 // the four sets (presumably when the crew models' BumpMap controllers are set up) is not part
 // of this plugin and not known here.
-        new(__FILE__, __LINE__) CGroupProp("Body", "Bump map parameters for body", 0, BumpParamsProps(0x18),
-        new(__FILE__, __LINE__) CGroupProp("Head", "Bump map parameters for head", 0, BumpParamsProps(0x48),
-        new(__FILE__, __LINE__) CGroupProp("Eyes", "Bump map parameters for eyes", 0, BumpParamsProps(0x78),
-        new(__FILE__, __LINE__) CGroupProp("Helm", "Bump map parameters for helmet", 0, BumpParamsProps(0xA8), 0)))));
+        new(__FILE__, __LINE__) CGroupProp("Body", "Bump map parameters for body", 0, BumpParamsProps((int)offsetof(ConfigureBumpMap, m_Body)),
+        new(__FILE__, __LINE__) CGroupProp("Head", "Bump map parameters for head", 0, BumpParamsProps((int)offsetof(ConfigureBumpMap, m_Head)),
+        new(__FILE__, __LINE__) CGroupProp("Eyes", "Bump map parameters for eyes", 0, BumpParamsProps((int)offsetof(ConfigureBumpMap, m_Eyes)),
+        new(__FILE__, __LINE__) CGroupProp("Helm", "Bump map parameters for helmet", 0, BumpParamsProps((int)offsetof(ConfigureBumpMap, m_Helm)), 0)))));
 }
+ENG_ASSERT_OFFSET(ConfigureBumpMap, m_Body, 0x18);
+ENG_ASSERT_OFFSET(ConfigureBumpMap, m_Head, 0x48);
+ENG_ASSERT_OFFSET(ConfigureBumpMap, m_Eyes, 0x78);
+ENG_ASSERT_OFFSET(ConfigureBumpMap, m_Helm, 0xa8);
 ConfigureBumpMapClass g_ConfigureBumpMapClass;
 
 // FUNCTION: SH3CONTROLLERS 0x100052e0

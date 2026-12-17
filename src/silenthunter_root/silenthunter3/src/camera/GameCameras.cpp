@@ -43,9 +43,11 @@ CCamUserDataCfg::Base::RuntimeClass::RuntimeClass()
     static char szName[64];
     sprintf(szName, "%sCfg", name);
     sprintf(szInfo, "Parameters configurator for %s", name);
-    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0xA4, 4, 0));
-    m_pProps->m_pChild->m_pOffset = (void *)0x50;
+    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)offsetof(CCamUserDataCfg, m_nOccurrence), 4, 0));
+    m_pProps->m_pChild->m_pOffset = (void *)offsetof(CCamUserDataCfg, m_Data);
 }
+ENG_ASSERT_OFFSET(CCamUserDataCfg, m_nOccurrence, 0xa4);
+ENG_ASSERT_OFFSET(CCamUserDataCfg, m_Data, 0x50);
 template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
                         // (VC7.1 took the line(s) above as the definition): define it here, in the same place

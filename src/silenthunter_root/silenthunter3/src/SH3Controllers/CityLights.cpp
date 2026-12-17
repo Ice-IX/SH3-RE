@@ -15,9 +15,11 @@ CityLightsClass::CityLightsClass()
 // Category 1004: the controller sits on a material (the lit-windows texture of a harbour/city).
 // The material's alpha = 255 * (L - DayIntensity) / (NightIntensity - DayIntensity), clamped to
 // 0..255, where L = 0.3 R + 0.6 G + 0.1 B of the scene light's colour: full lights at night.
-        new(__FILE__, __LINE__) CCopyProp("NightIntensity", "float", "Light intensity for maximum city lights (0..1)", (void *)0x70, 4,
-        new(__FILE__, __LINE__) CCopyProp("DayIntensity", "float", "Light intensity for no city lights (0..1)", (void *)0x74, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("NightIntensity", "float", "Light intensity for maximum city lights (0..1)", (void *)offsetof(CityLights, m_fNight), 4,
+        new(__FILE__, __LINE__) CCopyProp("DayIntensity", "float", "Light intensity for no city lights (0..1)", (void *)offsetof(CityLights, m_fDay), 4, 0)));
 }
+ENG_ASSERT_OFFSET(CityLights, m_fNight, 0x70);
+ENG_ASSERT_OFFSET(CityLights, m_fDay, 0x74);
 CityLightsClass g_CityLightsClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10004b60

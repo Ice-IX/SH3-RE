@@ -62,17 +62,28 @@ CProperty *BumpParamsProps(int ofs)
 // specular term into colour 1) and the pixel shader (dot3 of normal map and light vector,
 // mixed between front and back light); the light colours come from the properties or from
 // the camera's lights.  Vertex colours and dynamic lighting are disabled while it is active.
-        new(__FILE__, __LINE__) CCopyProp("LightDirection", "struct{float HrzAngle; float VerAngle;}", "Parallel light direction in global space (spherical polar coordinates, angles in degrees)", (void *)ofs, 8,
-        new(__FILE__, __LINE__) CCopyProp("AmbientColor", "color", "Ambient light color", (void *)(ofs + 0x0C), 4,
-        new(__FILE__, __LINE__) CCopyProp("AmbientScale", "float", "Ambient light color scale", (void *)(ofs + 0x14), 4,
-        new(__FILE__, __LINE__) CCopyProp("ParallelColor", "color", "Parallel light color", (void *)(ofs + 0x10), 4,
-        new(__FILE__, __LINE__) CCopyProp("ParallelScale", "float", "Parallel light color scale", (void *)(ofs + 0x18), 4,
-        new(__FILE__, __LINE__) CCopyProp("SpecularColor", "float", "Specular intensity", (void *)(ofs + 0x20), 4,
-        new(__FILE__, __LINE__) CCopyProp("SpecularExponent", "float", "Specular exponent (glosiness)", (void *)(ofs + 0x1C), 4,
-        new(__FILE__, __LINE__) CCopyProp("BackLightFactor", "float", "Parallel backlight coefficient, multiplied with parallel frontlight color", (void *)(ofs + 0x24), 4,
-        new(__FILE__, __LINE__) CCopyProp("Inverse", "bool", "Inverse bump height", (void *)(ofs + 0x2C), 1,
-        new(__FILE__, __LINE__) CCopyProp("UTangent", "bool", "Use <u> or <v> tangent vector", (void *)(ofs + 0x2D), 1, 0))))))))));
+        new(__FILE__, __LINE__) CCopyProp("LightDirection", "struct{float HrzAngle; float VerAngle;}", "Parallel light direction in global space (spherical polar coordinates, angles in degrees)", (void *)(ofs + offsetof(BumpParams, m_fHrzAngle)), 8,
+        new(__FILE__, __LINE__) CCopyProp("AmbientColor", "color", "Ambient light color", (void *)(ofs + offsetof(BumpParams, m_AmbientColor)), 4,
+        new(__FILE__, __LINE__) CCopyProp("AmbientScale", "float", "Ambient light color scale", (void *)(ofs + offsetof(BumpParams, m_fAmbientScale)), 4,
+        new(__FILE__, __LINE__) CCopyProp("ParallelColor", "color", "Parallel light color", (void *)(ofs + offsetof(BumpParams, m_ParallelColor)), 4,
+        new(__FILE__, __LINE__) CCopyProp("ParallelScale", "float", "Parallel light color scale", (void *)(ofs + offsetof(BumpParams, m_fParallelScale)), 4,
+        new(__FILE__, __LINE__) CCopyProp("SpecularColor", "float", "Specular intensity", (void *)(ofs + offsetof(BumpParams, m_fSpecularColor)), 4,
+        new(__FILE__, __LINE__) CCopyProp("SpecularExponent", "float", "Specular exponent (glosiness)", (void *)(ofs + offsetof(BumpParams, m_fSpecularExp)), 4,
+        new(__FILE__, __LINE__) CCopyProp("BackLightFactor", "float", "Parallel backlight coefficient, multiplied with parallel frontlight color", (void *)(ofs + offsetof(BumpParams, m_fBackLight)), 4,
+        new(__FILE__, __LINE__) CCopyProp("Inverse", "bool", "Inverse bump height", (void *)(ofs + offsetof(BumpParams, m_bInverse)), 1,
+        new(__FILE__, __LINE__) CCopyProp("UTangent", "bool", "Use <u> or <v> tangent vector", (void *)(ofs + offsetof(BumpParams, m_bUTangent)), 1, 0))))))))));
 }
+ENG_ASSERT_OFFSET(BumpParams, m_fHrzAngle, 0x0);
+ENG_ASSERT_OFFSET(BumpParams, m_AmbientColor, 0x0c);
+ENG_ASSERT_OFFSET(BumpParams, m_fAmbientScale, 0x14);
+ENG_ASSERT_OFFSET(BumpParams, m_ParallelColor, 0x10);
+ENG_ASSERT_OFFSET(BumpParams, m_fParallelScale, 0x18);
+ENG_ASSERT_OFFSET(BumpParams, m_fSpecularColor, 0x20);
+ENG_ASSERT_OFFSET(BumpParams, m_fSpecularExp, 0x1c);
+ENG_ASSERT_OFFSET(BumpParams, m_fBackLight, 0x24);
+ENG_ASSERT_OFFSET(BumpParams, m_bInverse, 0x2c);
+ENG_ASSERT_OFFSET(BumpParams, m_bUTangent, 0x2d);
+ENG_ASSERT_OFFSET(BumpMap, m_Params, 0x40);   // BumpMapClass: BumpParamsProps(offsetof(BumpMap, m_Params))
 
 BumpMapClass g_BumpMapClass;
 

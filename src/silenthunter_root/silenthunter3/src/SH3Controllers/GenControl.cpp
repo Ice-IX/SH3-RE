@@ -17,9 +17,11 @@ DataTypeClass::DataTypeClass()
 //   GenInvisibleControl  handles the object becoming invisible (e.g. a destroyed unit part)
 // GenSpeedControl scales the generator's velocity / weight / size / opacity scales and its local
 // wind by the generator's speed (m_Velocity); the others set m_bStopped, m_fAge and m_RunMode.
-        new(__FILE__, __LINE__) CStrProp("type", "Data type.", (void *)0x18, 0x20,
-        new(__FILE__, __LINE__) CStrProp("applies_on", "The kind of object that the effect applies on.", (void *)0x38, 0x20, 0)));
+        new(__FILE__, __LINE__) CStrProp("type", "Data type.", (void *)offsetof(DataTypeUD, m_Type), 0x20,
+        new(__FILE__, __LINE__) CStrProp("applies_on", "The kind of object that the effect applies on.", (void *)offsetof(DataTypeUD, m_AppliesOn), 0x20, 0)));
 }
+ENG_ASSERT_OFFSET(DataTypeUD, m_Type, 0x18);
+ENG_ASSERT_OFFSET(DataTypeUD, m_AppliesOn, 0x38);
 DataTypeClass g_DataTypeClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10009400
@@ -41,9 +43,11 @@ GenHeightControlClass::GenHeightControlClass()
 // effect) and the generators run only while that height lies within [Min, Max]
 // (defaults 0 and 1).  Typical use: exhaust or spray that must stop when the emitter is
 // under water or too high.
-        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)0x48, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)offsetof(GenHeightControl, m_fMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)offsetof(GenHeightControl, m_fMax), 4, 0)));
 }
+ENG_ASSERT_OFFSET(GenHeightControl, m_fMin, 0x44);
+ENG_ASSERT_OFFSET(GenHeightControl, m_fMax, 0x48);
 GenHeightControlClass g_GenHeightControl;
 
 // FUNCTION: SH3CONTROLLERS 0x10009590
@@ -105,9 +109,11 @@ GenInvisibleControlClass::GenInvisibleControlClass()
 //   make_global    (default on): the object is moved up to the outermost ancestor of kind 9
 //                  and made visible again, so the smoke/fire it emits stays in the world
 //                  after the part it was attached to has gone
-        new(__FILE__, __LINE__) CCopyProp("stop_particles", "bool", "Stop particle generators when owner object is invisible.", (void *)0x40, 1,
-        new(__FILE__, __LINE__) CCopyProp("make_global", "bool", "Make global the owner object when it is invisible.", (void *)0x41, 1, 0)));
+        new(__FILE__, __LINE__) CCopyProp("stop_particles", "bool", "Stop particle generators when owner object is invisible.", (void *)offsetof(GenInvisibleControl, m_bStopParticles), 1,
+        new(__FILE__, __LINE__) CCopyProp("make_global", "bool", "Make global the owner object when it is invisible.", (void *)offsetof(GenInvisibleControl, m_bMakeGlobal), 1, 0)));
 }
+ENG_ASSERT_OFFSET(GenInvisibleControl, m_bStopParticles, 0x40);
+ENG_ASSERT_OFFSET(GenInvisibleControl, m_bMakeGlobal, 0x41);
 GenInvisibleControlClass g_GenInvisibleControlClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10009830

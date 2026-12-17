@@ -17,8 +17,9 @@ typedef TConfiguratorCtl<CShellUserData, (int)SHELLUSERDATA_CFG_CLASSID, CRuntim
 // FUNCTION: SH3CONTROLLERS 0x10010590
 CRuntimeShellUserData::CRuntimeShellUserData()
 {
-    ExportClass("ShellUserData", "Shell User Data.", (RuntimeCategory)1002, new(__FILE__, __LINE__) CCopyProp("GunPos", "enum{Gun_None=-1, Gun_DeckGun, Gun_PortGun, Gun_StarbGun, Gun_MainFlak, Gun_MainFlak1, Gun_MainFlak2}", "ShellManager will be linked by this object", (void *)0x40, 4, 0));
+    ExportClass("ShellUserData", "Shell User Data.", (RuntimeCategory)1002, new(__FILE__, __LINE__) CCopyProp("GunPos", "enum{Gun_None=-1, Gun_DeckGun, Gun_PortGun, Gun_StarbGun, Gun_MainFlak, Gun_MainFlak1, Gun_MainFlak2}", "ShellManager will be linked by this object", (void *)offsetof(CShellUserData, m_nGunPos), 4, 0));
 }
+ENG_ASSERT_OFFSET(CShellUserData, m_nGunPos, 0x40);
 CRuntimeShellUserData g_ShellUserDataClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10010640
@@ -31,9 +32,11 @@ ShellUserDataCfg::Base::RuntimeClass::RuntimeClass()
     static char szInfo[128];
     static char szName[64];
     sprintf(szName, "%sCfg", name); sprintf(szInfo, "Parameters configurator for %s", name);
-    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0x94, 4, 0));
-    m_pProps->m_pChild->m_pOffset = (void *)0x50;
+    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)offsetof(ShellUserDataCfg, m_nOccurrence), 4, 0));
+    m_pProps->m_pChild->m_pOffset = (void *)offsetof(ShellUserDataCfg, m_Data);
 }
+ENG_ASSERT_OFFSET(ShellUserDataCfg, m_nOccurrence, 0x94);
+ENG_ASSERT_OFFSET(ShellUserDataCfg, m_Data, 0x50);
 template <> ShellUserDataCfg::Base::RuntimeClass ShellUserDataCfg::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
 template <> ShellUserDataCfg::Base::RuntimeClass ShellUserDataCfg::Base::rtClass{};

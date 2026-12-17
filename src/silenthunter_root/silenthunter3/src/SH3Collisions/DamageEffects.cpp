@@ -77,22 +77,8 @@ DamageEffectsClass g_DamageEffectsClass;        // 0x100203c4
 static sRuntimeClass *s_pHydroClass;            // 0x10020390
 static sRuntimeClass *s_pColObjectClass;        // 0x10020394
 
-// The explosion record of Explode (.bss 0x100203e0).
-struct SExplosionHit
-{
-    float m_vPoint[3];
-    char  _pad0C[0x3C - 0x0C];
-    void *m_pObject;                // +0x3C
-    void *m_pHit;                   // +0x40
-    void *m_pSource;                // +0x44
-    int   m_n48;                    // +0x48
-    int   m_n4C;                    // +0x4C
-    int   m_pZone;                  // +0x50
-    int   m_n54;                    // +0x54
-    int   m_pBody;                  // +0x58
-    int   m_pColObj;                // +0x5C
-};
-static SExplosionHit s_ExplosionHit;
+// The explosion record of Explode (.bss 0x100203e0): an SRayHit (RayHit.h; was the SExplosionHit view).
+static SRayHit s_ExplosionHit;
 
 // The context of the linked zones' damage (Flood).
 struct SLinkCtx
@@ -199,12 +185,12 @@ void DamageEffects::Explode(CZone *zone)
     p[2] = c[2];
     TransformPoint(p, &((sObject *)target)->world.m[0][0], p);
     s_ExplosionHit.m_pSource = 0;
-    s_ExplosionHit.m_pColObj = (int)col;
+    s_ExplosionHit.m_pColObj = col;
     s_ExplosionHit.m_pZone = 0;
     s_ExplosionHit.m_pBody = 0;
-    s_ExplosionHit.m_pObject = ct;
-    s_ExplosionHit.m_pHit = target;
-    s_ExplosionHit.m_n54 = 0;
+    s_ExplosionHit.m_pObject = (sObject *)ct;
+    s_ExplosionHit.m_pHit = (sObject *)target;
+    s_ExplosionHit.m_pZoneType = 0;
     s_ExplosionHit.m_vPoint[0] = p[0];
     s_ExplosionHit.m_vPoint[1] = p[1];
     s_ExplosionHit.m_vPoint[2] = p[2];

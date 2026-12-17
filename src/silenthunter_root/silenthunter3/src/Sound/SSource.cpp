@@ -53,11 +53,12 @@ public:
     SoundSourceClass()
     {
         ExportClass("SoundSource", "Sound controller", (RuntimeCategory)1000,
-            new(__FILE__, __LINE__) CStrProp("Name", "The name of the sound controller (reference to a name)", (void *)0x40, 0x100,
+            new(__FILE__, __LINE__) CStrProp("Name", "The name of the sound controller (reference to a name)", (void *)offsetof(SoundSourceCtl, SoundInfo::name), 0x100,
             new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)offsetof(SoundSourceCtl, m_szIdentifier), 0x20, 0)));
     }
 };
 ENG_ASSERT_OFFSET(SoundSourceCtl, m_szIdentifier, 0x270);
+ENG_ASSERT_OFFSET(SoundSourceCtl, SoundInfo::name, 0x40);
 SoundSourceClass g_SourceClass;
 SoundInfoProp g_SoundInfoProp;      // 0x1003300c (name is ours); the record layout of the sound library file
 // FUNCTION: SOUND 0x100074c0
@@ -65,24 +66,40 @@ SoundInfoProp::SoundInfoProp()
 {
 // The property tree of one SoundInfo record: offsets are SoundInfo's, sizes in bytes
     m_pProp = new(__FILE__, __LINE__) CGroupProp("SoundInfo", "SoundInfo structure", (void *)0,
-        new(__FILE__, __LINE__) CStrProp("Name", "", (void *)0x0, 0x100,
-        new(__FILE__, __LINE__) CStrProp("WaveName", "", (void *)0x100, 0x100,
-        new(__FILE__, __LINE__) CCopyProp("IsFolder", "bool", "", (void *)0x200, 1,
-        new(__FILE__, __LINE__) CCopyProp("Loop", "bool", "", (void *)0x202, 1,
-        new(__FILE__, __LINE__) CCopyProp("Play", "bool", "", (void *)0x203, 1,
-        new(__FILE__, __LINE__) CCopyProp("Volume", "float", "", (void *)0x208, 4,
-        new(__FILE__, __LINE__) CCopyProp("VolumeVar", "float", "", (void *)0x220, 4,
-        new(__FILE__, __LINE__) CCopyProp("Pitch", "float", "", (void *)0x20C, 4,
-        new(__FILE__, __LINE__) CCopyProp("PitchVar", "float", "", (void *)0x21C, 4,
-        new(__FILE__, __LINE__) CCopyProp("Is3D", "bool", "", (void *)0x201, 1,
-        new(__FILE__, __LINE__) CCopyProp("DopplerFactor", "float", "", (void *)0x210, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinRadius", "float", "", (void *)0x214, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxRadius", "float", "", (void *)0x218, 4,
-        new(__FILE__, __LINE__) CCopyProp("Category", "enum{MUSIC, MENU, AMBIENT, SPEECH, FXMAIN, FXSECONDARY, FX3, FX4, FX5, FX6}", "", (void *)0x224, 4,
-        new(__FILE__, __LINE__) CCopyProp("Priority", "int", "", (void *)0x228, 4,
-        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "", (void *)0x204, 4,
+        new(__FILE__, __LINE__) CStrProp("Name", "", (void *)offsetof(SoundInfo, name), 0x100,
+        new(__FILE__, __LINE__) CStrProp("WaveName", "", (void *)offsetof(SoundInfo, waveName), 0x100,
+        new(__FILE__, __LINE__) CCopyProp("IsFolder", "bool", "", (void *)offsetof(SoundInfo, isFolder), 1,
+        new(__FILE__, __LINE__) CCopyProp("Loop", "bool", "", (void *)offsetof(SoundInfo, loop), 1,
+        new(__FILE__, __LINE__) CCopyProp("Play", "bool", "", (void *)offsetof(SoundInfo, play), 1,
+        new(__FILE__, __LINE__) CCopyProp("Volume", "float", "", (void *)offsetof(SoundInfo, volume), 4,
+        new(__FILE__, __LINE__) CCopyProp("VolumeVar", "float", "", (void *)offsetof(SoundInfo, volumeVar), 4,
+        new(__FILE__, __LINE__) CCopyProp("Pitch", "float", "", (void *)offsetof(SoundInfo, pitch), 4,
+        new(__FILE__, __LINE__) CCopyProp("PitchVar", "float", "", (void *)offsetof(SoundInfo, pitchVar), 4,
+        new(__FILE__, __LINE__) CCopyProp("Is3D", "bool", "", (void *)offsetof(SoundInfo, is3D), 1,
+        new(__FILE__, __LINE__) CCopyProp("DopplerFactor", "float", "", (void *)offsetof(SoundInfo, doppler), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinRadius", "float", "", (void *)offsetof(SoundInfo, minRadius), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxRadius", "float", "", (void *)offsetof(SoundInfo, maxRadius), 4,
+        new(__FILE__, __LINE__) CCopyProp("Category", "enum{MUSIC, MENU, AMBIENT, SPEECH, FXMAIN, FXSECONDARY, FX3, FX4, FX5, FX6}", "", (void *)offsetof(SoundInfo, category), 4,
+        new(__FILE__, __LINE__) CCopyProp("Priority", "int", "", (void *)offsetof(SoundInfo, priority), 4,
+        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "", (void *)offsetof(SoundInfo, delay), 4,
         0)))))))))))))))), 0);
 }
+ENG_ASSERT_OFFSET(SoundInfo, name, 0x0);
+ENG_ASSERT_OFFSET(SoundInfo, waveName, 0x100);
+ENG_ASSERT_OFFSET(SoundInfo, isFolder, 0x200);
+ENG_ASSERT_OFFSET(SoundInfo, loop, 0x202);
+ENG_ASSERT_OFFSET(SoundInfo, play, 0x203);
+ENG_ASSERT_OFFSET(SoundInfo, volume, 0x208);
+ENG_ASSERT_OFFSET(SoundInfo, volumeVar, 0x220);
+ENG_ASSERT_OFFSET(SoundInfo, pitch, 0x20c);
+ENG_ASSERT_OFFSET(SoundInfo, pitchVar, 0x21c);
+ENG_ASSERT_OFFSET(SoundInfo, is3D, 0x201);
+ENG_ASSERT_OFFSET(SoundInfo, doppler, 0x210);
+ENG_ASSERT_OFFSET(SoundInfo, minRadius, 0x214);
+ENG_ASSERT_OFFSET(SoundInfo, maxRadius, 0x218);
+ENG_ASSERT_OFFSET(SoundInfo, category, 0x224);
+ENG_ASSERT_OFFSET(SoundInfo, priority, 0x228);
+ENG_ASSERT_OFFSET(SoundInfo, delay, 0x204);
 
 // FUNCTION: SOUND 0x100079c0
 SoundInfoProp::~SoundInfoProp()

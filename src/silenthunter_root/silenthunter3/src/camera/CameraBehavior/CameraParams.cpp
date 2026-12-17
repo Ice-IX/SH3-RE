@@ -11,9 +11,11 @@ template <>
 CameraParamsCfg::Base::RuntimeClass::RuntimeClass()
 {
     static char szInfo[128]; static char szName[64]; sprintf(szName, "%sCfg", name); sprintf(szInfo, "Parameters configurator for %s", name);
-    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0xD8, 4, 0));
-    m_pProps->m_pChild->m_pOffset = (void *)0x50;
+    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)offsetof(CameraParamsCfg, m_nOccurrence), 4, 0));
+    m_pProps->m_pChild->m_pOffset = (void *)offsetof(CameraParamsCfg, m_Data);
 }
+ENG_ASSERT_OFFSET(CameraParamsCfg, m_nOccurrence, 0xd8);
+ENG_ASSERT_OFFSET(CameraParamsCfg, m_Data, 0x50);
 template <> CameraParamsCfg::Base::RuntimeClass CameraParamsCfg::Base::rtClass CAMERAPARAMS_RTCLASS_INIT;
 
 // CameraParams: while its camera is active, the scene camera uses this view angle (full
@@ -24,17 +26,23 @@ template <> CameraParamsCfg::Base::RuntimeClass CameraParamsCfg::Base::rtClass C
 CRuntimeCameraParams::CRuntimeCameraParams()
 {
     ExportClass("CameraParams", "CameraParams Action Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("AngularAngle", "float?=39", "The angular angle [deg]", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("ClipDistance", "float?=0.8", "The clipping distance [m]", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("FarDistance", "float?=10000", "The maximum distance on Z axis [m]", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("FreeMode", "bool", "Receive action if game in pause mode", (void *)0x4C, 1,
-        new(__FILE__, __LINE__) CCopyProp("Environment", "enum { Cam_Type_Interior = 1, Cam_Type_Periscope, Cam_Type_Exterior}", "Use to specify the interior", (void *)0x50, 4,
+        new(__FILE__, __LINE__) CCopyProp("AngularAngle", "float?=39", "The angular angle [deg]", (void *)offsetof(CCameraParams, m_fAngle), 4,
+        new(__FILE__, __LINE__) CCopyProp("ClipDistance", "float?=0.8", "The clipping distance [m]", (void *)offsetof(CCameraParams, m_fClip), 4,
+        new(__FILE__, __LINE__) CCopyProp("FarDistance", "float?=10000", "The maximum distance on Z axis [m]", (void *)offsetof(CCameraParams, m_fFar), 4,
+        new(__FILE__, __LINE__) CCopyProp("FreeMode", "bool", "Receive action if game in pause mode", (void *)offsetof(CCameraParams, m_bFreeMode), 1,
+        new(__FILE__, __LINE__) CCopyProp("Environment", "enum { Cam_Type_Interior = 1, Cam_Type_Periscope, Cam_Type_Exterior}", "Use to specify the interior", (void *)offsetof(CCameraParams, m_nEnvironment), 4,
         new(__FILE__, __LINE__) CGroupProp("Viewport", "Normalized viewport coordinates", 0,
-            new(__FILE__, __LINE__) CCopyProp("Left", "float", "Left", (void *)0x54, 4,
-            new(__FILE__, __LINE__) CCopyProp("Right", "float", "Right", (void *)0x58, 4,
-            new(__FILE__, __LINE__) CCopyProp("Top", "float", "Top", (void *)0x5C, 4,
-            new(__FILE__, __LINE__) CCopyProp("Bottom", "float", "Bottom", (void *)0x60, 4, 0)))), 0)))))));
+            new(__FILE__, __LINE__) CCopyProp("Left", "float", "Left", (void *)offsetof(CCameraParams, m_Viewport[0]), 4,
+            new(__FILE__, __LINE__) CCopyProp("Right", "float", "Right", (void *)offsetof(CCameraParams, m_Viewport[1]), 4,
+            new(__FILE__, __LINE__) CCopyProp("Top", "float", "Top", (void *)offsetof(CCameraParams, m_Viewport[2]), 4,
+            new(__FILE__, __LINE__) CCopyProp("Bottom", "float", "Bottom", (void *)offsetof(CCameraParams, m_Viewport[3]), 4, 0)))), 0)))))));
 }
+ENG_ASSERT_OFFSET(CCameraParams, m_fAngle, 0x40);
+ENG_ASSERT_OFFSET(CCameraParams, m_fClip, 0x44);
+ENG_ASSERT_OFFSET(CCameraParams, m_fFar, 0x48);
+ENG_ASSERT_OFFSET(CCameraParams, m_bFreeMode, 0x4c);
+ENG_ASSERT_OFFSET(CCameraParams, m_nEnvironment, 0x50);
+ENG_ASSERT_OFFSET(CCameraParams, m_Viewport, 0x54);   // [0..3] +0x54..+0x60 (VC7.1 takes no subscript here)
 CRuntimeCameraParams g_CameraParamsClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10002e60

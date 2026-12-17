@@ -16,9 +16,11 @@ sRuntimeInstance *SoundProxyStopClass::CreateInstance(sRuntimeInstance **list, u
 SoundProxyStopClass::SoundProxyStopClass()
 {
     ExportClass("SoundProxyStop", "SoundProxyStop Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CStrProp("SoundIdentifier", "Sound identifier to control", (void *)0x40, 0x40,
-        new(__FILE__, __LINE__) CCopyProp("Category", "int", "Category", (void *)0x90, 4, NULL)));
+        new(__FILE__, __LINE__) CStrProp("SoundIdentifier", "Sound identifier to control", (void *)offsetof(SdProxyStop, m_szIdent), 0x40,
+        new(__FILE__, __LINE__) CCopyProp("Category", "int", "Category", (void *)offsetof(SdProxyStop, m_nCategory), 4, NULL)));
 }
+ENG_ASSERT_OFFSET(SdProxyStop, m_szIdent, 0x40);
+ENG_ASSERT_OFFSET(SdProxyStop, m_nCategory, 0x90);
 SoundProxyStopClass g_SoundProxyStopClass;
 // (the controller is short-lived: it removes itself 0.2 s after registering, or at once after stopping its sound)
 // FUNCTION: SH3SOUND 0x10005310

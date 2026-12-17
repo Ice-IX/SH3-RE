@@ -27,16 +27,22 @@ template <> RadarViewBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("RadarView", "RadarView Render Controller.", (RuntimeCategory)1001,
         new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CRadarView, m_TgaFile), 0x104,
-        new(__FILE__, __LINE__) CCopyProp("Tex_dim", "int", "Radar texture dimension (power of 2)", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("Border", "int", "Radar border (will not be drawn anything in this area)", (void *)0x4C, 4,
+        new(__FILE__, __LINE__) CCopyProp("Tex_dim", "int", "Radar texture dimension (power of 2)", (void *)offsetof(CRadarView, m_nTexDim), 4,
+        new(__FILE__, __LINE__) CCopyProp("Border", "int", "Radar border (will not be drawn anything in this area)", (void *)offsetof(CRadarView, m_nBorder), 4,
         new(__FILE__, __LINE__) CGroupProp("RangeDim", "Range dimension (in meters)", 0,
-            new(__FILE__, __LINE__) CCopyProp("RangeSteps", "int", "Range steps", (void *)0x50, 4,
-            new(__FILE__, __LINE__) CListProp("Ranges", "Ranges list", (void *)0x58, (void *)0x54, 8,
+            new(__FILE__, __LINE__) CCopyProp("RangeSteps", "int", "Range steps", (void *)offsetof(CRadarView, m_nRangeSteps), 4,
+            new(__FILE__, __LINE__) CListProp("Ranges", "Ranges list", (void *)offsetof(CRadarView, m_pRanges), (void *)offsetof(CRadarView, m_nRanges), 8,
                 new(__FILE__, __LINE__) CCopyProp("Range", "struct{int Min; int Step;}", "Minimum range and step", 0, 8, 0),
                 0)),
 
-        new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)0x60, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)offsetof(CRadarView, m_fLogFactor), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(CRadarView, m_nTexDim, 0x48);
+ENG_ASSERT_OFFSET(CRadarView, m_nBorder, 0x4c);
+ENG_ASSERT_OFFSET(CRadarView, m_nRangeSteps, 0x50);
+ENG_ASSERT_OFFSET(CRadarView, m_pRanges, 0x58);
+ENG_ASSERT_OFFSET(CRadarView, m_nRanges, 0x54);
+ENG_ASSERT_OFFSET(CRadarView, m_fLogFactor, 0x60);
 ENG_ASSERT_OFFSET(CRadarView, m_TgaFile, 0x6c);
 template <> RadarViewBase::RuntimeClass RadarViewBase::rtClass SH3CTL_RTCLASS_INIT;
 

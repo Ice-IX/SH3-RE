@@ -22,10 +22,10 @@ CausticsClass::CausticsClass()
 // into it.  The texture is put on texture stage 2 of every material that has no texture there,
 // for as long as the owner (CreateInstance's id0) answers Message(10) with non-zero (presumably
 // "the camera is under water"; not verified).
-        new(__FILE__, __LINE__) CCopyProp("ScaleX", "float", "Scale on local X axis", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("ScaleY", "float", "Scale on local Y axis", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("OffsetY", "float", "Offset on local X axis", (void *)0x6C, 4,
-        new(__FILE__, __LINE__) CCopyProp("ScaleZ", "float", "Scale on local Z axis", (void *)0x4C, 4,
+        new(__FILE__, __LINE__) CCopyProp("ScaleX", "float", "Scale on local X axis", (void *)offsetof(Caustics, m_Tr.m[0][0]), 4,
+        new(__FILE__, __LINE__) CCopyProp("ScaleY", "float", "Scale on local Y axis", (void *)offsetof(Caustics, m_Tr.m[1][1]), 4,
+        new(__FILE__, __LINE__) CCopyProp("OffsetY", "float", "Offset on local X axis", (void *)offsetof(Caustics, m_Tr.t[1]), 4,
+        new(__FILE__, __LINE__) CCopyProp("ScaleZ", "float", "Scale on local Z axis", (void *)offsetof(Caustics, m_Tr.m[0][2]), 4,
         new(__FILE__, __LINE__) CCopyProp("FPS", "float", "Animation frames / second", (void *)offsetof(Caustics, m_fFPS), 4, 0))))));
     m_pData = 0;
     m_fTime = 0;
@@ -47,6 +47,7 @@ CausticsClass::CausticsClass()
         delete img;
     }
 }
+ENG_ASSERT_OFFSET(Caustics, m_Tr, 0x44);   // m[0][0] +0x44, m[0][2] +0x4c, m[1][1] +0x54, t[1] +0x6c (Transform3D; VC7.1 takes no subscript here)
 ENG_ASSERT_OFFSET(Caustics, m_fFPS, 0x78);
 CausticsClass g_CausticsClass;
 

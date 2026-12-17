@@ -21,16 +21,20 @@ CRuntimeRestrictedRotation::CRuntimeRestrictedRotation()
 {
     ExportClass("RestrictedRotation", "RestrictedRotation Action Controller.", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CGroupProp("Azimunth", "The azimuth parameters", 0,
-            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)0x70, 4,
-            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)0x74, 4, 0)),
+            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)offsetof(CRestrictedRotation, m_fAzMin), 4,
+            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)offsetof(CRestrictedRotation, m_fAzMax), 4, 0)),
 
         new(__FILE__, __LINE__) CGroupProp("Elevation", "The elevation parameters", 0,
-            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)0x84, 4,
-            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)0x88, 4, 0)),
+            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)offsetof(CRestrictedRotation, m_fElMin), 4,
+            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)offsetof(CRestrictedRotation, m_fElMax), 4, 0)),
 
         new(__FILE__, __LINE__) CCopyProp("Tight", "bool", "The object tight with parent. False means it keeps world Y axe", (void *)offsetof(CRestrictedRotation, m_bTight), 1,
         new(__FILE__, __LINE__) CCopyProp("Targetable", "bool", "The object can look at a target", (void *)offsetof(CRestrictedRotation, m_bTargetable), 1, 0)))));
 }
+ENG_ASSERT_OFFSET(CRestrictedRotation, m_fAzMin, 0x70);
+ENG_ASSERT_OFFSET(CRestrictedRotation, m_fAzMax, 0x74);
+ENG_ASSERT_OFFSET(CRestrictedRotation, m_fElMin, 0x84);
+ENG_ASSERT_OFFSET(CRestrictedRotation, m_fElMax, 0x88);
 ENG_ASSERT_OFFSET(CRestrictedRotation, m_bTight, 0x99);
 ENG_ASSERT_OFFSET(CRestrictedRotation, m_bTargetable, 0x98);
 CRuntimeRestrictedRotation g_RestrictedRotationClass;

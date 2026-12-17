@@ -103,6 +103,22 @@ EXTRA = [
     ('Multiplayer/Replay.h', [], 'save', [
         # the replay / save log's stream state (the file itself is written field by field, big-endian)
         ('SReplayStream', '', 0x24), ('SReplayStream', 'error', 0x18), ('CReplayWriter', 'm_bClosed', 0x8134)]),
+    ('SH3Collisions/RayHit.h', [], 'dll', [
+        # SH3Collisions' hit record, also read by SH3Sim's ammunition (Trace, OnHitTarget); DamageEffects' explosion
+        # record is one too (cleanup C11: was the SExplosionHit view with the pointers in ints)
+        ('SRayHit', '', 0x60), ('SRayHit', 'm_pObject', 0x3c), ('SRayHit', 'm_pHit', 0x40), ('SRayHit', 'm_pSource', 0x44),
+        ('SRayHit', 'm_pZone', 0x50), ('SRayHit', 'm_pZoneType', 0x54), ('SRayHit', 'm_pBody', 0x58),
+        ('SRayHit', 'm_pColObj', 0x5c)]),
+    ('Sim/SimUnit.h', [], 'dll', [
+        # SIMMSG_QUERYKIND's SSimFound answer (SH3Sim's units), read by SH3Collisions' ApplyDamage and sh3.exe's PageGame;
+        # its CUnit's network id (SimData) is the attacker id (cleanup C11: was *(short *)(*r + 0x3C))
+        ('SSimFound', 'm_p', 0x00)]),
+    ('SimData/SimData.h', [], 'dll', [
+        ('CUnit', 'm_ID', 0x3c)]),   # (as above: the attacker id SH3Collisions reads; SimData.h asserts no CUnit offset there)
+    ('SH3Collisions/ShipDamageState.h', [], 'mod', [
+        # the player's ColisionableObject as the community patches reach it (CPCollisions.cpp; CPPlayerHull.h and
+        # CPHsieCrew.cpp read the same +0x4c of the world's first controller)
+        ('CShipDamageState', 'm_pColObject', 0x4c)]),
 ]
 
 # per-header defines: the assertions of movietex.h's CAnimatedTexture are inside its DLL-only part

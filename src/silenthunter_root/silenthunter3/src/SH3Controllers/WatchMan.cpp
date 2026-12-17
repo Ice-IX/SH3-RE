@@ -104,9 +104,11 @@ void WatchMan::RotateToTarget()
 WatchOfficerClass::WatchOfficerClass()
 {
     ExportClass("WatchOfficer", "WatchOfficer Action Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) EffInstanceProp("SocleUZO", "object", "The socle of the UZO from the ship", (void *)0x44, (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new(__FILE__, __LINE__) EffInstanceProp("SpeakingTrumpet", "object", "The speaking trumpet", (void *)0x48, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)));
+        new(__FILE__, __LINE__) EffInstanceProp("SocleUZO", "object", "The socle of the UZO from the ship", (void *)offsetof(WatchOfficer, m_pSocleUZO), (sRuntimeInstance **)&sObject::globallist, 0, 0,
+        new(__FILE__, __LINE__) EffInstanceProp("SpeakingTrumpet", "object", "The speaking trumpet", (void *)offsetof(WatchOfficer, m_pSpeakingTrumpet), (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)));
 }
+ENG_ASSERT_OFFSET(WatchOfficer, m_pSocleUZO, 0x44);
+ENG_ASSERT_OFFSET(WatchOfficer, m_pSpeakingTrumpet, 0x48);
 WatchOfficerClass g_WatchOfficer;
 
 // FUNCTION: SH3CONTROLLERS 0x100126a0
