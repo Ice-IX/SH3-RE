@@ -646,7 +646,7 @@ void cmdr_AIFight::FireControl()
     for (it = m_pUnits; it; it = next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nMember;
         next = (SSimAutoList *)it->next;
-        if (!g->m_nRoundsOrdered && AIG_F(g->m_n16C) == 0) {
+        if (!g->m_nRoundsOrdered && AIG_F(g->m_nRecoilBits) == 0) {
             g->m_bDropOutOfSector = true;
             g->m_List.Remove();
             g->m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
@@ -812,7 +812,7 @@ void cmdr_AIFight::FireControl()
 
 // Find a gun that bears on pos (world, metres) and engage it; not while a timer runs (+0xF4) or
 // near a light source (a flare, class 0xF, within 100 m).
-// In game terms a star shell (illumination round): the gun must have star shells (m_n154), the
+// In game terms a star shell (illumination round): the gun must have star shells (m_AmmoStore[3]), the
 // burst height `range` is random 250-350 m when not given, and the fuse is the slant distance.
 // FUNCTION: SH3SIM 0x10018af0
 bool cmdr_AIFight::Engage(float *pos, float delay, float range)

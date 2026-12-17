@@ -207,7 +207,7 @@ void CMenu::Update()
     // Propulsion_standard / _recharge (0x87 / 0x88), Silent running on / off (0x8c / 0x8d),
     // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, m_pParts[5])
 
-    int active = (own->m_Motors.m_n20 == 2 || own->m_Motors.m_n24 == 2) ? 1 : 0;
+    int active = (own->m_Motors.m_nMode[0] == 2 || own->m_Motors.m_nMode[1] == 2) ? 1 : 0;
     int color = 1;
     if (own->m_pRecs->m_pOwner != &own->m_Engine) {
         color = 0;

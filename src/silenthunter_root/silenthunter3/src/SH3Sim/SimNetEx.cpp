@@ -111,8 +111,8 @@ void CSimBombNet::SerializeState(CMsgStream *s)
 void CSimTorpedoNet::Refresh()
 {
     SimNetSetup(&m_Pos, 5.0f, this);
-    m_v110[0] = m_v110[1] = m_v110[2] = 0;
-    m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
+    m_vPosCorr[0] = m_vPosCorr[1] = m_vPosCorr[2] = 0;
+    m_vRotCorr[0] = m_vRotCorr[1] = m_vRotCorr[2] = 0;
 }
 
 // ---------------------------------------------------------------- stream helpers
@@ -534,10 +534,10 @@ void CSimTorpedoNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &t->m_fTurnRadius);
     SimSerInt(s, &t->m_fMaxTurnAngle);
     SimSerInt(s, &t->m_fGyroAngle);
-    SimSerInt(s, &t->m_fF8);
-    SimSerInt(s, &t->m_vFC[0]);
-    SimSerInt(s, &t->m_vFC[1]);
-    SimSerInt(s, &t->m_vFC[2]);
+    SimSerInt(s, &t->m_fRunTimeLeft);
+    SimSerInt(s, &t->m_vRun[0]);
+    SimSerInt(s, &t->m_vRun[1]);
+    SimSerInt(s, &t->m_vRun[2]);
     SimSerInt(s, &t->m_fYaw);
     SimSerInt(s, &t->m_fPitch);
     SimSerInt(s, &t->m_fTurnRate);
@@ -584,7 +584,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
             t->ToSceneScaled(p, &m_Pos.m_Pos);
             t->m_fPitch = m_Pos.m_v60[0];
             t->m_fYaw = m_Pos.m_v60[1];
-            t->m_vFC[2] = m_Pos.m_f68;
+            t->m_vRun[2] = m_Pos.m_f68;
             t->m_fTurnRate = m_Pos.m_v6C[0];
             t->m_fGyroAngle = m_Pos.m_v6C[1];
             if (m_Pos.m_v74[2] == 0 && t->m_vLocalVel[2] != 0)
@@ -595,12 +595,12 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
             float dt = GetDefaultMessenger()->GetTime() - m_Pos.m_TimePosted;
             if (dt > 0.0005f)
                 t->Update(dt);
-            m_v110[0] = p[0] - old[0];
-            m_v110[1] = p[1] - old[1];
-            m_v110[2] = p[2] - old[2];
-            m_v11C[0] = t->m_fPitch - old[3];
-            m_v11C[2] = 0;
-            m_v11C[1] = t->m_fYaw - old[4];
+            m_vPosCorr[0] = p[0] - old[0];
+            m_vPosCorr[1] = p[1] - old[1];
+            m_vPosCorr[2] = p[2] - old[2];
+            m_vRotCorr[0] = t->m_fPitch - old[3];
+            m_vRotCorr[2] = 0;
+            m_vRotCorr[1] = t->m_fYaw - old[4];
             p[0] = old[0];
             p[2] = old[2];
             p[1] = old[1];
@@ -625,7 +625,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
 bool __stdcall SimNetDue(CSimMsg *m, float dt);
 
 // The torpedo's replication follows the units' pattern (CSimUnitNet, SimNet.cpp) with the
-// torpedo's own state: position, its two rotation angles (m_fPitch, m_fYaw), m_vFC[2], and the
+// torpedo's own state: position, its two rotation angles (m_fPitch, m_fYaw), m_vRun[2], and the
 // values m_fTurnRate / m_fGyroAngle whose change triggers a burst of three resends; the remote copy blends corrections in over about a second.
 // The explosion is a separate message so every machine explodes the torpedo at the master's
 // point; a dud flag change seen in the position message makes the copy a dud too.
@@ -641,7 +641,7 @@ void CSimTorpedoNet::Action(float dt)
             t->FromSceneScaled(&m_Pos.m_Pos, obj->local.t);
             m_Pos.m_v60[0] = t->m_fPitch;
             m_Pos.m_v60[1] = t->m_fYaw;
-            m_Pos.m_f68 = t->m_vFC[2];
+            m_Pos.m_f68 = t->m_vRun[2];
             m_Pos.m_v6C[0] = t->m_fTurnRate;
             m_Pos.m_v6C[1] = t->m_fGyroAngle;
             m_Pos.m_v74[0] = t->m_vLocalVel[0];
@@ -656,22 +656,22 @@ void CSimTorpedoNet::Action(float dt)
     }
     float k = dt < 1.0f ? dt : 1.0f;
     float d[3];
-    d[0] = k * m_v110[0];
-    d[1] = k * m_v110[1];
-    d[2] = k * m_v110[2];
-    m_v110[0] -= d[0];
-    m_v110[1] -= d[1];
-    m_v110[2] -= d[2];
+    d[0] = k * m_vPosCorr[0];
+    d[1] = k * m_vPosCorr[1];
+    d[2] = k * m_vPosCorr[2];
+    m_vPosCorr[0] -= d[0];
+    m_vPosCorr[1] -= d[1];
+    m_vPosCorr[2] -= d[2];
     obj->local.t[0] += d[0];
     obj->local.t[1] += d[1];
     obj->local.t[2] += d[2];
     k = dt < 1.0f ? dt : 1.0f;
-    d[0] = k * m_v11C[0];
-    d[1] = k * m_v11C[1];
-    d[2] = k * m_v11C[2];
-    m_v11C[0] -= d[0];
-    m_v11C[1] -= d[1];
-    m_v11C[2] -= d[2];
+    d[0] = k * m_vRotCorr[0];
+    d[1] = k * m_vRotCorr[1];
+    d[2] = k * m_vRotCorr[2];
+    m_vRotCorr[0] -= d[0];
+    m_vRotCorr[1] -= d[1];
+    m_vRotCorr[2] -= d[2];
     t->m_fYaw += d[1];
     t->m_fPitch += d[0];
     obj->local.SetRotation(t->m_fPitch, t->m_fYaw, 0, (AxisMode)2);

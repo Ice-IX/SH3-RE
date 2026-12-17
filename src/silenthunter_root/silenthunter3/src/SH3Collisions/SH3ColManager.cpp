@@ -844,7 +844,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
     for (sAutoList *n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
         CSimAmmo *src = (CSimAmmo *)source;  // (the shot: its link target is the unit that fired it)
-        if (!col || (src && !src->m_b9C && src->m_Link.m_pTarget && (void *)src->m_Link.m_pTarget == (void *)col->m_pBody))
+        if (!col || (src && !src->m_bCanHitLauncher && src->m_Link.m_pTarget && (void *)src->m_Link.m_pTarget == (void *)col->m_pBody))
             continue;
         sObject *obj = (sObject *)col->target;
         float lp[3];

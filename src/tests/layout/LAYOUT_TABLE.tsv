@@ -199,10 +199,10 @@ Sim/SubTorpedoSys.h	STorpTube		0x38	0x58	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fGyro	0x34	0x54	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fLaunch	0x30	0x50	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fLoad	0x28	0x48	dll
-Sim/SubTorpedoSys.h	STorpTube	m_n04	0x4	0x8	dll
-Sim/SubTorpedoSys.h	STorpTube	m_n0C	0xc	0x18	dll
-Sim/SubTorpedoSys.h	STorpTube	m_n28	0x28	0x48	dll
-Sim/SubTorpedoSys.h	STorpTube	m_p18	0x18	0x28	dll
+Sim/SubTorpedoSys.h	STorpTube	m_nOpenWord	0x4	0x8	dll
+Sim/SubTorpedoSys.h	STorpTube	m_anPosBits	0xc	0x18	dll
+Sim/SubTorpedoSys.h	STorpTube	m_anLoadBits	0x28	0x48	dll
+Sim/SubTorpedoSys.h	STorpTube	m_pDoor	0x18	0x28	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pBlocked	0x8	0x10	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pNext	0x24	0x40	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pRoom	0x20	0x38	dll
@@ -210,7 +210,7 @@ Sim/SubTorpedoSys.h	STorpTube	m_vPos	0xc	0x18	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys		0x14c	0x228	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Banks	0xb4	0x140	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Pairs	0xf4	0x1b0	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_n10C	0x10c	0x1e0	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_anTdcInBits	0x10c	0x1e0	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_nPending	0x148	0x220	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pEjectEffect	0x13c	0x210	dll
 Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pTubes	0xac	0x130	dll

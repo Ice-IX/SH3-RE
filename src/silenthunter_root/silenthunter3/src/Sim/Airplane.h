@@ -21,7 +21,7 @@ public:
     SSimAutoList *m_pBombs;                 // +0x3D4  the bomb bay: the bombs' amun_Bomb::m_List (m_nMember the bomb); the
                                             //         first bomb's back link is cleared when the airplane dies
     union {
-        int  m_n3D8;                        // +0x3D8  (Message 2's p2: the bits)
+        int  m_nOrderSpeedBits;                        // +0x3D8  (Message 2's p2: the bits)
         float m_fOrderSpeed;                //         ordered speed (m/s); 0 = autopilot off
     };
     float    m_fMinHeight;                  // +0x3DC  minimum height to keep (m)
@@ -35,7 +35,7 @@ public:
         memset(m_Wings, 0, sizeof(m_Wings));
         m_nBombs = 0;
         m_pBombs = 0;
-        m_n3D8 = 0;
+        m_nOrderSpeedBits = 0;
         m_fMinHeight = 10.0f;
         m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
     }
@@ -45,7 +45,7 @@ public:
         memcpy(m_Wings, other.m_Wings, sizeof(m_Wings));
         m_nBombs = 0;
         m_pBombs = 0;
-        m_n3D8 = other.m_n3D8;
+        m_nOrderSpeedBits = other.m_nOrderSpeedBits;
         m_fMinHeight = other.m_fMinHeight;
         m_vTarget[0] = other.m_vTarget[0];
         m_vTarget[1] = other.m_vTarget[1];

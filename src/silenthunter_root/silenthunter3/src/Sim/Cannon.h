@@ -36,7 +36,7 @@ public:
     char    *m_pGunBarrel;                  // +0x158  owned; the "barrel" object (name, then the sObject)
     float    m_vBarrelRest[3];              // +0x15C  the barrel's rest position
     float    m_fRecoilTime;                 // +0x168  0.5: "recoil_time" (s)
-    union { int m_n16C; float m_fRecoil; }; // +0x16C  (float) the recoil countdown
+    union { int m_nRecoilBits; float m_fRecoil; }; // +0x16C  (float) the recoil countdown
     float    m_fRecoilDist;                 // +0x170  0.3: "recoil_dist" (m; scene units after Init)
     int      m_nRecoilOfs;                  // +0x174  (float) the current recoil offset
     int      m_nClipSize;                   // +0x178  1: "clip_size"
@@ -47,12 +47,12 @@ public:
     int      m_nAmmo;                       // +0x18C  "Muzzles" count
     SCannonAmmo *m_pAmmo;                   // +0x190  owned; the muzzle positions (m; scene units after Init)
     int      m_nMuzzleFlash;                // +0x194  "Fire/effect": the muzzle flash prototype
-    bool     m_b198, m_bDropOutOfSector;    // +0x198  m_bDropOutOfSector: drop the salvo order when the target leaves the fire sectors
+    bool     m_unused_198, m_bDropOutOfSector;    // +0x198  m_unused_198: set false by both ctors and copied, nothing reads it (all modules checked); m_bDropOutOfSector: drop the salvo order when the target leaves the fire sectors
     int      m_nRoundsOrdered, m_nAmmoType, m_nNextMuzzle, m_nShotInterval, m_nShotWait; // +0x19C  rounds still ordered, ammo type, next muzzle, (float) shot interval, (float) interval countdown
     float    m_fTravTol, m_fElevTol;        // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
     int      m_nTracerWait;                 // +0x1B8  (float) the tracer throttle: +0.5 s per traced shot
-    float    m_fShellSpeed, m_f1C0;         // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the drag coefficient
-    union { int m_n1C4; float m_fFuze; };   // +0x1C4  the fuse distance given to the shells (SetFuze; 0 = none)
+    float    m_fShellSpeed, m_fDrag;        // +0x1BC  700, 45: "shell_speed" (m/s), "Range/angle" (deg); after Init the speed in units/s and the shells' drag coefficient (Init solves it from the angle and max range; Shoot gives it to the shell)
+    union { int m_nFuzeBits; float m_fFuze; };   // +0x1C4  the fuse distance given to the shells (SetFuze; 0 = none)
     float    m_fMaxRange;                   // +0x1C8  "Range/range" (m)
     float    m_vTarget[3], m_vTargetVel[3], m_vAimOffset[3]; // +0x1CC  the target point (m, world), its velocity, an aim offset
 
@@ -69,7 +69,7 @@ public:
         memset(m_nAmmoStore, 0, sizeof(m_nAmmoStore));
         m_pGunBarrel = 0;
         m_fRecoilTime = 0.5f;
-        m_n16C = 0;
+        m_nRecoilBits = 0;
         m_fRecoilDist = 0.3f;
         m_nRecoilOfs = 0;
         m_nClipLeft = 0;
@@ -87,12 +87,12 @@ public:
         m_nShotWait = 0;
         m_nShotInterval = 0;
         m_fTravTol = m_fElevTol = 1.0f;
-        m_n1C4 = 0;
+        m_nFuzeBits = 0;
         m_fMaxRange = 0;
-        m_b198 = false;
+        m_unused_198 = false;
         m_nTracerWait = 0;
         m_fShellSpeed = 700.0f;
-        m_f1C0 = 45.0f;
+        m_fDrag = 45.0f;
         m_bDropOutOfSector = true;
         m_vTarget[0] = m_vTarget[1] = m_vTarget[2] = 0;
         m_vTargetVel[0] = m_vTargetVel[1] = m_vTargetVel[2] = 0;
@@ -117,7 +117,7 @@ public:
     virtual float ElevationFor(float dist, float height);                          // 0x1000d6c0 (elevation for a target)
     virtual float RangeAt(float elev);                                        // 0x1000d9b0 (range at an elevation)
     virtual int SelectAmmo(int type);                                     // 0x1000dc10
-    virtual void SetFuze(float t) { *(float *)&m_n1C4 = t; }              // 36 0x1000c370 (the AA rounds' fuse distance)
+    virtual void SetFuze(float t) { *(float *)&m_nFuzeBits = t; }              // 36 0x1000c370 (the AA rounds' fuse distance)
     virtual int Fire(int type, int n, float delay, float interval);        // 37 0x1000dca0
 };
 

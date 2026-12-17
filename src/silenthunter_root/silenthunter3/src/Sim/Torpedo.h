@@ -23,11 +23,11 @@
 class CSimTorpedoNet : public CSimAmmoNet
 {
 public:
-    int            m_n84;                   // +0x84
+    int            m_unused_84;             // +0x84  nothing reads or writes it (all modules checked; the ctor does not set it)
     sTorpedoPosMsg m_Pos;                   // +0x88
-    int            m_n108, m_n10C;          // +0x108
-    float          m_v110[3];               // +0x110
-    float          m_v11C[3];               // +0x11C
+    int            m_unused_108, m_unused_10C;  // +0x108 nothing reads or writes them (as m_unused_84)
+    float          m_vPosCorr[3];           // +0x110 remote copy: position correction still to blend in (as CSimUnitNet's; OnNetMessage sets, Action blends)
+    float          m_vRotCorr[3];           // +0x11C remote copy: rotation correction (pitch, yaw, 0; as m_vPosCorr)
 
     CSimTorpedoNet(CSimController *ctl) : CSimAmmoNet(ctl), m_Pos(false) { Refresh(); }
     virtual unsigned int GetClassID() { return SIMTORPEDONET_CLASSID; }
@@ -54,7 +54,7 @@ struct STorpSpeed
 // state); the fields are described at its ctor in Torpedo.cpp.
 struct STorpSteer
 {
-    float m_fArmDist, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20;
+    float m_fArmDist, m_fDudCos1, m_fDudChance1, m_fDudCos2, m_fDudChance2, m_fDudCos3, m_fDudChance3, m_fDudCos4, m_fDudChance4;   // the (cos, chance) pairs: Torpedo.cpp's ctor
     bool  m_bMagnetic;
     int   m_nMaxSignal;
     float m_fPrematureRate;
@@ -83,8 +83,8 @@ public:
     float         m_fTurnRadius;            // +0xEC  95: the turn radius (m; scene units after Init)
     float         m_fMaxTurnAngle;          // +0xF0  "max_turn_angle" 135 (95 before May 1941): the gyro angle limit
     float         m_fGyroAngle;             // +0xF4  the gyro angle (radians); after Init the absolute course to steer
-    float         m_fF8;                    // +0xF8  a timer counted down to 0 each sub-step (use not identified)
-    float         m_vFC[3];                 // +0xFC  set speed (units/s; 0 = engine stopped), range, distance run (units)
+    float         m_fRunTimeLeft;           // +0xF8  the TDC run time at launch (wpn_SubTorpedoSys: m_fRunTime of the side), counted down to 0 each sub-step; sh3.exe's TargetRange shows it
+    float         m_vRun[3];                // +0xFC  set speed (units/s; 0 = engine stopped), range, distance run (units)
     float         m_fYaw, m_fPitch;         // +0x108 heading (yaw) and pitch (radians)
     float         m_fTurnRate;              // +0x110 turn rate (rad/s): speed / turn radius
     float         m_vLocalVel[3];           // +0x114 velocity in the torpedo's own frame (units/s)

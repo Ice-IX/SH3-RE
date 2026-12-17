@@ -69,7 +69,7 @@ int amun_AcousticTorpedo::Init()
 // FUNCTION: SH3SIM 0x100236b0
 void amun_AcousticTorpedo::Steer(float dt)
 {
-    if (m_vFC[2] > m_fStraightRun) {
+    if (m_vRun[2] > m_fStraightRun) {
         m_fListenTimer -= dt;
         if (m_fListenTimer <= 0) {
             m_fListenTimer = 2.0f;

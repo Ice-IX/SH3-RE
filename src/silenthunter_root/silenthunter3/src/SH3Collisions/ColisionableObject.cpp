@@ -900,7 +900,7 @@ nozone:
     sAmmoDamageInfo local(*ammo);
     CZoneState *zone = hit->m_pZone;
     if (STAB_SEL(zone && expl && expl->IsKindOf(TORPEDO_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(TORPEDO_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
-        int *own = (int *)expl->m_pA0;
+        int *own = (int *)expl->m_pTargetInfo;
         if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nCategory || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
             if (zone->GetType()->m_fCriticalChance <= FLT_MIN)
                 goto done;

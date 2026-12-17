@@ -56,12 +56,12 @@ public:
     float      m_fMassKg;                   // +0x17C  "mass": tons in the file, kg after Init (0: the surfaced displacement)
     float      m_fGCHeight;                 // +0x180  "gc_height": gravity center above the keel (m)
     float      m_fFrRatio;                  // +0x184  "fr_ratio": gravity center along the hull (1 front, 0.5 middle, 0 rear)
-    union { int m_n188; float m_fLength; }; // +0x188  hull length (m)
-    union { int m_n18C; float m_fBeam; };   // +0x18C  beam (m)
+    union { int m_nLengthBits; float m_fLength; }; // +0x188  hull length (m)
+    union { int m_nBeamBits; float m_fBeam; };   // +0x18C  beam (m)
     bool       m_bPutOnWater;               // +0x190  "put_on_water": start at the surfaced draught
     SHydroCoef m_Coef[2];                   // +0x194
     SSimAutoList m_List;                    // +0x1BC  membership in the global list of floating units (s_p44980)
-    union { int m_n1CC[0x32]; SHydroPoint m_Points[10]; };   // +0x1CC  the hydro points (m_nPoints used)
+    union { int m_anPointsBits[0x32]; SHydroPoint m_Points[10]; };   // +0x1CC  the hydro points (m_nPoints used)
     int        m_nPoints;                   // +0x294  number of hydro points (1, or an even count)
     SHydroWet *m_pWet;                      // +0x298  m_nWet flooding parts
     int        m_nWet;                      // +0x29C
@@ -114,9 +114,11 @@ class unit_Ship;
 struct SAirWing
 {
     char  *m_pObjects[2];                   // +0x00  CArrayProp of CAllocStrProp
-    float  m_f08[5];                        // +0x08
-    float  m_fAngle;                        // +0x1C  radians
-    float  m_f20[3];                        // +0x20
+    float  m_vPos[3];                       // +0x08  the surface's point in the unit's frame (m; Attach: the first object's z, Act: the lever of its force)
+    float  m_fDrag;                         // +0x14  "drag" (props; x the unit's mass after Attach)
+    float  m_fPropFact;                     // +0x18  "prop_fact": the propeller wash factor (Act: x thrust x sine)
+    float  m_fAngle;                        // +0x1C  the ordered angle (radians)
+    float  m_fCurAngle, m_fSin, m_fCos;     // +0x20  the current angle (Act moves it towards the ordered m_fAngle) and its sine and cosine (the rotating parts' bound values)
 
     void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp)   // our name
     void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp)   // our name
@@ -127,7 +129,7 @@ struct SShip300
     float *m_pOn, *m_pDamage;               // +0x00  bound game values: engine on (non-zero = running), engine damage
     void  *m_pRpmRatios, *m_pPropDamage;    // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
     float  m_fEngPower, m_fEngRpm, m_fMaxSpeed; // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
-    union { int m_n1C; float m_fDrag; };    // +0x1C  drag coefficient at which full power gives max_speed
+    union { int m_nDragBits; float m_fDrag; };    // +0x1C  drag coefficient at which full power gives max_speed
     void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp)   // our name
     ~SShip300()
     {
@@ -166,7 +168,7 @@ public:
     SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
                                             //         (their m_List; m_nMember the weapon)
     float     m_fRefPower;                  // +0x33C  reference power for GetNoise (W; default 2,238,000 = 3000 hp)
-    int       m_n340, m_n344;               // +0x340  controllers found in Init (classes 0x2FF3EF98 on the target, 0x37C60C06 of the game; roles unknown)
+    int       m_nSoundCtl, m_nEventCamera;  // +0x340  controllers found in Init: the unit's sound controller (SdShipCtl 0x2FF3EF98 on the target; unit_Submarine 0x2F93727A, unit_Airplane SdAirplane 0x39D3571B: engine messages 4/5/6), the game's event camera (EVENTCAMERA_CLASSID 0x37C60C06: launch and hedgehog events)
 
     unit_Ship(sRuntimeInstance **list, sObject *owner);                    // 0x10006bc0
     unit_Ship(unit_Ship &other);                                           // 0x10006d00

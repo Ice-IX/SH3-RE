@@ -26,7 +26,7 @@
 // The torpedo a CGameInfoTorpedo is attached to (its target): SH3Sim's amun_Torpedo, whose network side is a
 // CSimNetCtl (m_pNet; m_pCtl the torpedo again on another machine).
 #include "../Sim/Torpedo.h"
-// The block amun_Torpedo::m_pA0 owns (CSimAmmo, type not identified): the two pointers TargetRange tests.
+// The block amun_Torpedo::m_pTargetInfo owns (CSimAmmo, type not identified): the two pointers TargetRange tests.
 struct STorpA0 { void *m_0; void *m_4; void *m_8; };
 
 // The MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream.

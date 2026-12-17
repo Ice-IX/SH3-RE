@@ -124,8 +124,8 @@ void cmdr_AIAirplane::Navigate(float dt)
             pos[1] = u->m_Frame.t[1];
             pos[0] = u->m_Frame.r.m[0][2] * 100.0f + u->m_Frame.t[0];
             pos[2] = u->m_Frame.r.m[2][2] * 100.0f + u->m_Frame.t[2];
-            if (AP(u)->m_n340)
-                ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
+            if (AP(u)->m_nSoundCtl)
+                ((sVirtual *)AP(u)->m_nSoundCtl)->Message(0x177C9549, 0, 0);
         } else if (dot > 0 && dist < range) {
             t = (CAIPoint *)m_nTargetPoint;
             pos[0] = d[0] * range * 1.1f + t->m_fPosX;
@@ -139,8 +139,8 @@ void cmdr_AIAirplane::Navigate(float dt)
             pos[0] = k * t->m_fHeadX + t->m_fPosX;
             pos[1] = t->m_fPosY + tu->m_vBoxMax[1] - (float)tan(0.026179938f) * dist;
             pos[2] = k * t->m_fHeadZ + t->m_fPosZ;
-            if (AP(u)->m_n340)
-                ((sVirtual *)AP(u)->m_n340)->Message(0x177C9549, 0, 0);
+            if (AP(u)->m_nSoundCtl)
+                ((sVirtual *)AP(u)->m_nSoundCtl)->Message(0x177C9549, 0, 0);
         } else {
             t = (CAIPoint *)m_nTargetPoint;
             pos[0] = t->m_fPosX;
@@ -256,6 +256,6 @@ void cmdr_AIAirplane::CheckDamage()
     f = 0;
     u->Message(2, 0, *(unsigned int *)&f);
     if (SimPartDamage(PS(u)->m_Wings[2].m_pObjects[0]) > 0.9f)
-        PS(u)->m_Wings[0].m_f08[2] = PS(u)->m_Wings[1].m_f08[2] = -0.5f;
+        PS(u)->m_Wings[0].m_vPos[2] = PS(u)->m_Wings[1].m_vPos[2] = -0.5f;
     Leave(0);
 }

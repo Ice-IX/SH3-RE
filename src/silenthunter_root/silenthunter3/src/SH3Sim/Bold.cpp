@@ -47,16 +47,16 @@ CSimAmmo::CSimAmmo(sRuntimeInstance **list, sObject *owner) : CSimController(lis
             break;
         }
     }
-    m_b9C = false;
-    m_pA0 = 0;
+    m_bCanHitLauncher = false;
+    m_pTargetInfo = 0;
 }
 
 // FUNCTION: SH3SIM 0x1001e830 ??0CSimAmmo@@QAE@AAV0@@Z
 CSimAmmo::CSimAmmo(CSimAmmo &other) : CSimController(other)
 {
     m_nSlot = other.m_nSlot;
-    m_b9C = other.m_b9C;
-    m_pA0 = 0;
+    m_bCanHitLauncher = other.m_bCanHitLauncher;
+    m_pTargetInfo = 0;
 }
 
 // The common hit reaction: tells the hit unit's (master copy's) target interface that this round

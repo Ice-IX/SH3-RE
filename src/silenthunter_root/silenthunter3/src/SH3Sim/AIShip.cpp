@@ -1473,7 +1473,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             if (!*(int *)&w->m_fSalvosOrdered) {
                 if (w->m_nLaunches && w->m_fMaxRange - 30.0f < along && along < w->m_fMaxRange + 30.0f) {
                     w->Fire(1, 0, 0);
-                    sVirtual *net = (sVirtual *)AIShipOf(me->m_nShip)->m_n344;
+                    sVirtual *net = (sVirtual *)AIShipOf(me->m_nShip)->m_nEventCamera;
                     if (net)
                         net->Message(0x11, (unsigned int)me->target, (unsigned int)me->target);
                 }

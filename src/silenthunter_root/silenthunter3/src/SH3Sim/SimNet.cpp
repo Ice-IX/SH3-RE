@@ -160,7 +160,7 @@ void SimSerLink(CMsgStream *s, CSimController *c)
                 ctl->m_Link.Set(n->m_pCtl);
         }
     }
-    SimSerByte(s, (unsigned char *)&ctl->m_b9C);
+    SimSerByte(s, (unsigned char *)&ctl->m_bCanHitLauncher);
 }
 
 // Switches the network sides of obj's whole sub-tree on (create 1) or off (0) with this
@@ -691,7 +691,7 @@ void CSimShipNet::Action(float dt)
     CSimHydroNet:: Action(dt);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
-        if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_f20[0]) > 0.052359875f
+        if (fabs(m_Cmd.m_fOrder - u->m_Rudders.m_fCurAngle) > 0.052359875f
             || fabs(*(float *)&m_Cmd.m_Data[0] - u->m_pRecs[0].m_fRate) > 1.0471975f
             || u->m_pRecs[0].m_bDeclutched != (m_Cmd.m_nDeclutch & 1))
             m_Pos.m_nBurst = m_Cmd.m_nBurst = 6;
@@ -767,9 +767,9 @@ void CSimShipNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_fMassKg);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
-    SimSerInt(s, &u->m_Rudders.m_f20[0]);
-    SimSerInt(s, &u->m_Rudders.m_f20[1]);
-    SimSerInt(s, &u->m_Rudders.m_f20[2]);
+    SimSerInt(s, &u->m_Rudders.m_fCurAngle);
+    SimSerInt(s, &u->m_Rudders.m_fSin);
+    SimSerInt(s, &u->m_Rudders.m_fCos);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_nLight);
@@ -847,18 +847,18 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     CSimHydroNet:: SerializeState(s);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_Rudders.m_fAngle);
-    SimSerInt(s, &u->m_Rudders.m_f20[0]);
-    SimSerInt(s, &u->m_Rudders.m_f20[1]);
-    SimSerInt(s, &u->m_Rudders.m_f20[2]);
+    SimSerInt(s, &u->m_Rudders.m_fCurAngle);
+    SimSerInt(s, &u->m_Rudders.m_fSin);
+    SimSerInt(s, &u->m_Rudders.m_fCos);
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerShipRec(s, u, i);
     SimSerIntI(s, &u->m_nLight);
     SAirWing *w = ((unit_Airplane *)u)->m_Wings;
     for (int j = 0; j < 3; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
-        SimSerIntI(s, &w[j].m_f20[0]);
-        SimSerIntI(s, &w[j].m_f20[1]);
-        SimSerIntI(s, &w[j].m_f20[2]);
+        SimSerIntI(s, &w[j].m_fCurAngle);
+        SimSerIntI(s, &w[j].m_fSin);
+        SimSerIntI(s, &w[j].m_fCos);
     }
     unit_Airplane *a = (unit_Airplane *)u;
     SimSerIntI(s, &a->m_fOrderSpeed);
@@ -932,15 +932,15 @@ void CSimSubNet::SerializeState(CMsgStream *s)
     for (int i = 0; i < u->m_nRecs; i++)
         SimSerIntI(s, &u->m_Motors.m_nMode[i]);     // the propellers' engine modes
     unit_Ship *sh = u;
-    if (sh->m_pRecs && sh->m_n340)
-        ((sVirtual *)sh->m_n340)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
+    if (sh->m_pRecs && sh->m_nSoundCtl)
+        ((sVirtual *)sh->m_nSoundCtl)->Message(6, sh->m_pRecs->m_pOwner != &sh->m_Engine, 0);   // (message 6, p1: the propellers run on the motors, not the diesels)
     SimSerDouble(s, &u->m_Battery.m_dLeft);
     SAirWing *w = u->m_Planes;
     for (int j = 0; j < 2; j++) {
         SimSerIntI(s, &w[j].m_fAngle);
-        SimSerIntI(s, &w[j].m_f20[0]);
-        SimSerIntI(s, &w[j].m_f20[1]);
-        SimSerIntI(s, &w[j].m_f20[2]);
+        SimSerIntI(s, &w[j].m_fCurAngle);
+        SimSerIntI(s, &w[j].m_fSin);
+        SimSerIntI(s, &w[j].m_fCos);
     }
     SimSerIntI(s, &u->m_fPlanesFold);
     SimSerIntI(s, &u->m_fOrderedDepth);
@@ -962,11 +962,11 @@ void CSimSubNet::SerializeState(CMsgStream *s)
         return;
     SimSerDoubleI(s, &u->m_Fuel.m_dCapacity);
     SimSerDoubleI(s, &u->m_Battery.m_dCapacity);
-    SimSerIntI(s, &u->m_Engine.m_n1C);
+    SimSerIntI(s, &u->m_Engine.m_nDragBits);
     SimSerIntI(s, &u->m_Engine.m_fEngPower);
     SimSerIntI(s, &u->m_Engine.m_fEngRpm);
     SimSerIntI(s, &u->m_Engine.m_fMaxSpeed);
-    SimSerIntI(s, &u->m_Motors.m_n1C);
+    SimSerIntI(s, &u->m_Motors.m_nDragBits);
     SimSerIntI(s, &u->m_Motors.m_fEngPower);
     SimSerIntI(s, &u->m_Motors.m_fEngRpm);
     SimSerIntI(s, &u->m_Motors.m_fMaxSpeed);

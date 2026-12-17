@@ -61,8 +61,8 @@ class CSimAmmo : public CSimController
 {
 public:
     CSimLink      m_Link;                   // +0x58
-    bool          m_b9C;                    // +0x9C
-    void         *m_pA0;                    // +0xA0  owned
+    bool          m_bCanHitLauncher;        // +0x9C  false: the rays skip the unit that fired it (SH3ColManager); torpedoes set it
+    void         *m_pTargetInfo;            // +0xA0  owned; a torpedo's aimed target (sh3.exe's SubCmd: STorpedoTarget, zone category and object ID; the critical-hit check and the hit counters read it)
     unsigned int  m_nSlot;                  // +0xA4  index into s_ap44988
 
     CSimAmmo(sRuntimeInstance **list, sObject *owner);                     // 0x1001e760
@@ -71,8 +71,8 @@ public:
     {
         if (m_pRoot == this && STAB_SEL(m_nSlot < SIMAMMO_SLOTS, true))     // SIM-110: a root created with the table full has no slot (m_nSlot == 1024): s_ap44988[1024] is past the table
             s_ap44988[m_nSlot] = 0;
-        if (m_pA0)
-            EngFree(m_pA0);
+        if (m_pTargetInfo)
+            EngFree(m_pTargetInfo);
     }
     virtual unsigned int GetClassID();                                     // 0x1001e710
     virtual bool IsKindOf(unsigned int id);                                // 0x1001e720
