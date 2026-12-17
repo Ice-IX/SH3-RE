@@ -918,11 +918,11 @@ done:
     hit->m_pAmmo = ammo;
     if (STAB_SEL(net && expl, net)) {   // COL-02: a plain AmmoDamageInfo with m_n34 != 1 and no shooter
         if (expl->m_Link.m_pTarget) {
-            int *r = (int *)expl->m_Link.m_pTarget->Message(0x9B191BF3, 0x4B911073, 0);
-            if (!r || !*r)
+            SSimFound *r = (SSimFound *)expl->m_Link.m_pTarget->Message(0x9B191BF3, 0x4B911073, 0);   // SIMMSG_QUERYKIND: the shooter's SSimFound
+            if (!r || !r->m_p)
                 m_nAttacker = -1;
             else
-                m_nAttacker = *(short *)(*r + 0x3C);
+                m_nAttacker = (short)r->m_p->m_ID.id;   // its CUnit's network id (CUnit +0x3C)
         }
         if (m_pDamageMsg && !m_ID.IsNil()) {
             m_pDamageMsg->m_nSeed = Random32();
@@ -948,6 +948,7 @@ done:
     return 1;
     }
 }
+ENG_ASSERT_OFFSET(CUnit, m_ID, 0x3c);   // the attacker id read above
 
 // The network messages of a ship (multiplayer): 0x4D ship died (sink with the sender's seed),
 // 0x4E object destroyed (remove it), 0x4F ship broke (break at the given point), 0x50 ammunition
