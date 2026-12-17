@@ -23,9 +23,13 @@ were not measured again since. This branch is stage 3 of the roadmap
 * **Stage 3b, in progress.**
   * Done: SSE2 floating point in every image with our own math library (sh3libm, from musl 1.2.6);
     `double` intermediates where a test showed a change from 1.4b.
-  * Done: the cleanup (C0-C10) of the byte-matching devices, the address-named fields turned into members,
+  * Done: the cleanup (C0-C10) of the byte-matching devices, most fixed-offset accesses turned into members,
     one declaration per class, and the matching tools moved to `re/archive/` ([cleanup/CLEANUP_WORKPLAN.md](cleanup/CLEANUP_WORKPLAN.md)).
     Open: the in-game check of the crew screens after C6 (the crew data rebuilt as one object).
+    Left on purpose (counts: `python src/tests/cleanup/inventory.py`): 331 property-table offsets still literal
+    (relative to elements or sub-objects without a named type yet), 37 offset macros in Kernel, 12 foreign-object
+    macros / raw reads, 6 view structs; each needs a type decision or changed code. All must be gone or checked
+    before x64 (3c). 1,774 members have placeholder names (m_x1C ...): at the right offset, meaning not yet known.
   * Done (2026-12-17): `Sound.act` uses libogg 1.3.6 / libvorbis 1.3.7 and dr_mp3 0.7.4 instead of 1.4b's
     libogg / libvorbis 1.0 and mpglib port ("Out of scope" below still calls the decoders a library that cannot
     be rebuilt); src/silenthunter_root/silenthunter3/src/Sound/THIRD_PARTY.md.

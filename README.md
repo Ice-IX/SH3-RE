@@ -25,7 +25,7 @@ x86_64 ([docs/modernization/STAGE3_PLAN.md](docs/modernization/STAGE3_PLAN.md)).
   point; the transcendental functions come from our own math library built from musl
   ([docs/modernization/STAGE3A_WORKPLAN.md](docs/modernization/STAGE3A_WORKPLAN.md)).
 * **The cleanup** of what only served to make the 2003 compiler reproduce the original bytes: emission-order
-  and linker devices, address-named fields turned into members, one declaration per class, the matching
+  and linker devices, most fixed-offset accesses turned into named members, one declaration per class, the matching
   tools moved to `re/archive/` ([docs/cleanup/CLEANUP_WORKPLAN.md](docs/cleanup/CLEANUP_WORKPLAN.md)).
 * **The fixes of the original game** ([docs/stability/](docs/stability/README.md)), set in the `[Stability]`
   section of `communitypatches.ini`:
