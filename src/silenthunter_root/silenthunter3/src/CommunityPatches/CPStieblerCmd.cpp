@@ -36,6 +36,7 @@ extern CRadioReports* g_pRadioReports;      // 0x55408c
 extern CMenuInput g_MenuInput;              // 0x565560
 #include "../game/CrewRec.h"             // SCrewRec, g_crew
 #include "../SH3Collisions/ShipDamageState.h"   // CShipDamageState (PlayerHull)
+#include "../Utils/TimeComprManager.h"           // CTimeComprManager (core::TimeCompr)
 
 namespace
 {
@@ -207,8 +208,8 @@ void MinimumTCEnforce()
     bool gate = g_cp.stiebler.fixMinimumTCGate ? g_cp.stiebler.minimumTC : g_cp.stiebler.reduceShipSighted;
     if (!gate || g_cps.stiebler.minimumTCOn != 1 || !GetTimeComprManager())
         return;
-    core::TimeComprState* t = core::TimeCompr();
-    stiebler::MinimumTCOf(&t->compr, &t->prevMax, &t->max, g_cp.stiebler.minimumTCValue);
+    CTimeComprManager* t = core::TimeCompr();
+    stiebler::MinimumTCOf(&t->m_fCompr, &t->m_fPrevMax, &t->m_fMax, g_cp.stiebler.minimumTCValue);
 }
 
 // Stiebler 4C: the abandon countdown (in the patch in the MenuStaticText::Draw cave 0x638428, on the minute

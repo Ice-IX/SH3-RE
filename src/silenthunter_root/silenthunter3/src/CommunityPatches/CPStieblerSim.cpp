@@ -17,6 +17,7 @@
 #include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
+#include "../Utils/TimeComprManager.h"   // CTimeComprManager (core::TimeCompr)
 #include "CPStieblerSim.h"
 #include "../game/gameinfo_decls.h"             // CGameSim (g_pSim), CGameInfo
 #include "../SimData/SimData.h"           // CMission
@@ -168,7 +169,7 @@ const char* SmokeOnHorizonFormat(const char* fmt, int stringId)
         return fmt;
     if (!byId && !stiebler::SmokeTextMatches(fmt))
         return fmt;
-    core::TimeCompr()->compr = 1.0f;            // the requested TC (the limit is not touched)
+    core::TimeCompr()->m_fCompr = 1.0f;            // the requested TC (the limit is not touched)
     g_cps.stiebler.smokeLastKey = g_cps.stiebler.smokeNowKey;
     return stiebler::kSmokeFormat;
 }
@@ -195,7 +196,7 @@ const char* FidoHullReportText(const char* text)
     g_cps.stiebler.fidoActive = 1;
     // our SH3Sound.act reads and clears the speech request (Stiebler: 0x63f08a)
     CP_SHARED.fidoSpeechPending = 1;
-    core::TimeCompr()->compr = 1.0f;
+    core::TimeCompr()->m_fCompr = 1.0f;
     g_cps.stiebler.fidoStartMinute = (unsigned short)core::MinuteOfDay();
     return "Incoming Torpedo!!";
 }

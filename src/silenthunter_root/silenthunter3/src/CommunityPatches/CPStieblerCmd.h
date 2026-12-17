@@ -58,7 +58,7 @@ void  BdURadio(const char* text);
 // ---- pure computations (no game data; unit-tested in src/tests/CommunityPatches)
 // CPStieblerCmdCalc.cpp -------------------------------------------------- stiebler.minimum_tc
 // Stiebler 4C 0x6389c1: when the requested TC is below minTC, the requested TC, the limit and the previous
-// limit are all set to minTC (fields as cp::core::TimeComprState); true = changed.
+// limit are all set to minTC (CTimeComprManager m_fCompr / m_fPrevMax / m_fMax); true = changed.
 bool  MinimumTCOf(float* compr, float* prevMax, float* max, float minTC);
 // stiebler.surrender
 // The 10-minute test of the patch on the 16-bit minute of day: (int16)(now - minutes) > (int16)start.

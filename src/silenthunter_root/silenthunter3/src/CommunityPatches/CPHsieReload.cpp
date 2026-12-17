@@ -14,6 +14,7 @@
 #include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
+#include "../Utils/TimeComprManager.h"   // CTimeComprManager (core::TimeCompr)
 #include "CPHsieSensors.h"
 
 namespace
@@ -53,7 +54,7 @@ void HsieExternalReload()
     // the state (H.sie: 0x63e140) and SH3Sim's event (0x63e144) are in CP_SHARED because our SH3Sim reads /
     // writes them
     hsie::ExtReloadOut o = hsie::ExtReloadStepOf(&CP_SHARED.extReloadAbort, CP_SHARED.extTransferState,
-                                                 &s.extDiveRequest, &s.extDiveWait, core::TimeCompr()->prevCompr,
+                                                 &s.extDiveRequest, &s.extDiveWait, core::TimeCompr()->m_fPrevCompr,
                                                  Random32Value);
     if (o.cap)
         core::CapTelegraph(g_cp.hsie.extReloadSpeedCap);

@@ -13,6 +13,7 @@
 #include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
+#include "../Utils/TimeComprManager.h"   // CTimeComprManager (core::TimeCompr)
 #include "CPHsieCrew.h"
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
@@ -123,7 +124,7 @@ bool BarracksOxygenTick(float* air, int mode, int crew)
     if (msg == 4817) {
         core::Report(0, 4817, 0.0f);        // "Oxygen too low. Using oxygen supply."
         if (resetTC && GetTimeComprManager())
-            core::TimeCompr()->compr = 1.0f;
+            core::TimeCompr()->m_fCompr = 1.0f;
     } else if (msg == 4815)
         core::Report(0, 4815, pct);         // "Oxygen: %02.0f Percent."
     return true;

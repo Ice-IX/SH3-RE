@@ -16,6 +16,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieSensors.h"
+#include "../Utils/TimeComprManager.h"   // CTimeComprManager (core::TimeCompr)
 
 // ---- game data the features read (declared as the game's own headers do) ----
 extern bool g_bDieselsInUse;                       // 0x547080 (SH3/Pages/PageBarracks.cpp): the diesel-room watch layout (surface, diesels in use)
@@ -109,13 +110,13 @@ void HsieDieselDamage()
     if (!o.dieselDamageFix)
         return;
     CommunityPatchState::Hsie& s = g_cps.hsie;
-    core::TimeComprState* tc = core::TimeCompr();
+    CTimeComprManager* tc = core::TimeCompr();
     if (g_bDieselsInUse) {
         if (Bits(s.curTel) == 0x3f800000u && Bits(s.prevTel) != 0x3f800000u)
             core::Report(0, 4894, 0.0f);                    // LI: flank acknowledged
         unit_Submarine* sub = Sub();
         float** e = sub ? (float**)sub->m_Engine.m_pPropDamage : 0;     // the engine's per-propeller damage values (the two diesels)
-        if (Bits(tc->compr) == Bits(s.lastTC) && !(g_pGuiDials->m_values[2] + g_pGuiDials->m_values[3] < 0.0f)
+        if (Bits(tc->m_fCompr) == Bits(s.lastTC) && !(g_pGuiDials->m_values[2] + g_pGuiDials->m_values[3] < 0.0f)
             && e && e[0] && e[1]) {
             hsie::DieselParams p;
             p.pdso = o.dieselPdso;
@@ -128,20 +129,20 @@ void HsieDieselDamage()
             hsie::DieselCountOf(*e[0], *e[1], &damaged, &destroyed);
             double prob = hsie::DieselProbabilityOf(s.curTel, damaged, p);
             if (prob > p.threshold) {
-                prob = hsie::DieselPerRealSecondOf(prob, tc->compr);
+                prob = hsie::DieselPerRealSecondOf(prob, tc->m_fCompr);
                 if (core::RandomFloat(0.0f, 1.0f) < prob && destroyed < 2) {
                     bool coin = hsie::DieselTieOf(*e[0], *e[1], destroyed) && core::RandomChance(0.5f);
                     float* hit = e[hsie::DieselEngineOf(*e[0], *e[1], destroyed, coin)];
                     float add = damaged == 0 ? core::RandomFloat(0.01f, 0.59f) : core::RandomFloat(0.3f, 1.0f);
                     *hit = hsie::DieselDamageOf(*hit, add);
-                    tc->compr = 1.0f;                       // the patch writes the manager's field directly
+                    tc->m_fCompr = 1.0f;                       // the patch writes the manager's field directly
                     if (Bits(*hit) != 0x3f800000u)
                         core::Report(0, 4893, 0.0f);        // LI: cut the power or risk a breakdown
                 }
             }
         }
     }
-    s.lastTC = tc->compr;
+    s.lastTC = tc->m_fCompr;
 }
 
 // H.sie V16B1: hsie.hydrophone_fix, the deafness state (dispatcher 0x635212)
@@ -178,10 +179,10 @@ void HsieFogWarning()
     int msg = hsie::FogWarningOf(fog, g_cps.hsie.fogPrev, core::Depth(), core::BoatClass());
     if (msg) {
         core::Report(5, msg, 0.0f);                         // 4818 fog sighted / 4814 fog has cleared
-        core::TimeComprState* tc = core::TimeCompr();
+        CTimeComprManager* tc = core::TimeCompr();
         float capped;
-        if (hsie::TCCapOf(tc->compr, g_cp.hsie.fogWarningMaxTC, &capped))
-            tc->compr = capped;
+        if (hsie::TCCapOf(tc->m_fCompr, g_cp.hsie.fogWarningMaxTC, &capped))
+            tc->m_fCompr = capped;
     }
     g_cps.hsie.fogPrev = fog;
 }

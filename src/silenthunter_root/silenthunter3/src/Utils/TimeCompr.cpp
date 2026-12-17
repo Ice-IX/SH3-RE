@@ -7,11 +7,10 @@
 #include <list>
 #include "../MessageNet/IMessageNet.h"
 #include "UtilsInterfaces.h"
+#include "TimeComprManager.h"   // CTimeComprManager (C11: its own header, for the patches in sh3.exe)
 
 #define COMPR_MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define COMPR_MAX(a, b) (((a) > (b)) ? (a) : (b))
-
-#define NUM_COMPR 15
 
 // The MessageNet stream helpers as Utils.dll's headers had them (inline; see
 // SH3/Pages/NetSettings.h for sh3.exe's copies).
@@ -59,59 +58,6 @@ static SComprName const s_ComprNames[NUM_COMPR] = {
     { 4, "3DRender" }, { 5, "LandProximity" }, { 6, "CriticalDamage" }, { 7, "CrewEfficiency" },
     { 8, "HunterState" }, { 9, "PrayState" }, { 10, "RadioReport" }, { 11, "EnemyDetected" },
     { 12, "AirEnemyDetected" }, { 13, "CharacterAnim" }, { 14, "Maximum" },
-};
-
-// MsgNet::SIDNet as Utils.dll's header had it (inline constructor; IMessageNet.h's client view
-// declares it noinline, which would call the import).
-struct SComprID
-{
-    unsigned short id;
-    unsigned char  machine;
-
-    SComprID() { id = 0xFFFF; machine = 0xFF; }
-};
-
-class CTimeComprManager : public MsgNet::CMessage, public ITimeComprManager
-{
-public:
-    float m_fPrevCompr;             // +0x28  compression of the last Update
-    float m_fCompr;                 // +0x2C  requested compression
-    float m_fPrevMax;               // +0x30  limit of the last Update
-    float m_fMax;                   // +0x34  current limit (lowest limit of this frame's causes)
-    float m_aCompr[NUM_COMPR];      // +0x38  limit per cause (time factor; 1.0 by default)
-    float m_fFrameTime;             // +0x74  set by sh3.exe each frame (SetFrameTime); unit not visible here
-    SComprID m_ID;                  // +0x78
-
-    std::list<ITimeComprListener *> m_listeners;                             // +0x7C
-
-    CTimeComprManager(bool bStatic);
-    virtual ~CTimeComprManager()
-    {
-        m_listeners.clear();
-    }
-
-    // MsgNet::IBaseObject
-    virtual unsigned short GetObjectType() { return 0xead6; }
-    virtual MsgNet::SIDNet &GetID() { return *(MsgNet::SIDNet *)&m_ID; }
-    // MsgNet::IMessage
-    virtual unsigned int GetPhysicalDest() { return 1; }
-    virtual void Serialize(MsgNet::CMsgStream *stream);
-    virtual bool OnReceive(MsgNet::IMessenger *messenger);
-
-    // ITimeComprManager
-    virtual void Init();
-    virtual void Release();
-    virtual char const *GetComprName(int index);
-    virtual void SetCompr(int index, float value);
-    virtual float GetCompr(int index);
-    virtual void DoCommand(int cmd, float value);
-    virtual void SetTimeCompr(int mode, float factor);
-    virtual int IsLimited();
-    virtual void SetFrameTime(int t);
-    virtual float GetFrameTime();
-    virtual void EndFrame();
-    virtual void AddListener(int listener);
-    virtual void RemoveListener(int listener);
 };
 
 static CTimeComprManager s_TimeComprManager(true);
@@ -222,7 +168,6 @@ float CTimeComprManager::GetFrameTime()
 {
     return m_fFrameTime;
 }
-
 
 inline bool CComprStream::WriteInt(unsigned int v)
 {

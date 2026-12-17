@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include "../Kernel/Kernel.h"               // Random32
 #include "../Utils/Utils.h"                 // GetTimeComprManager
+#include "../Utils/TimeComprManager.h"      // CTimeComprManager (TimeCompr)
 #include "../Menu/Gui/GuiDials.h"
 #include "CommunityPatches.h"
 #include "CPShared.h"
@@ -140,13 +141,11 @@ HsieSaved* Saved()
     return (HsieSaved*)&g_crew[1];   // H.sie's data over crew record 1 (CommunityPatchState.h)
 }
 
-// C11: left.  + 4 is the ITimeComprManager base's vptr inside Utils' CTimeComprManager (MsgNet::CMessage first, so
-// the interface pointer is the object + 0x24 and its fields follow at + 0x28): the fields are Utils.dll's internals,
-// declared only in Utils/TimeCompr.cpp.  Wrong on x64 (the vptr is 8 bytes): 3c needs CTimeComprManager in a header
-// (or setters on the interface).
-TimeComprState* TimeCompr()
+// Utils.dll's static CTimeComprManager behind its ITimeComprManager interface (the second base: the cast
+// adjusts the pointer back to the object; the compiler adds a null check, never taken: the manager is static).
+CTimeComprManager* TimeCompr()
 {
-    return (TimeComprState*)((char*)GetTimeComprManager() + 4);
+    return static_cast<CTimeComprManager*>(GetTimeComprManager());
 }
 
 } // namespace core

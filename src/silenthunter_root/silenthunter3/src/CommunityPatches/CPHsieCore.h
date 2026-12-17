@@ -14,6 +14,8 @@
 #ifdef CP_ENABLED
 class unit_Submarine;   // Sim/Submarine.h
 
+class CTimeComprManager;   // Utils/TimeComprManager.h
+
 namespace cp
 {
 namespace core
@@ -81,15 +83,9 @@ float    Depth();                           // g_pGuiDials->m_values[0]: keel de
 int      BoatClass();                       // g_CampaignMode: 0 II, 1 VII, 2 IX, 3 XXI
 HsieSaved* Saved();                         // H.sie's persistent fields in g_crew[1]
 
-// The time-compression manager's fields (Utils CTimeComprManager +0x28..+0x34 = ITimeComprManager + 4):
-// the interface has no setters for them and the patches write them directly.
-struct TimeComprState {
-    float prevCompr;                        // +0x04 the TC in effect (GetTimeCompr(0x12))
-    float compr;                            // +0x08 requested TC
-    float prevMax;                          // +0x0c limit of the last update
-    float max;                              // +0x10 current limit
-};
-TimeComprState* TimeCompr();
+// The time-compression manager (Utils/TimeComprManager.h): the interface has no setters for its
+// compression fields (m_fPrevCompr, m_fCompr, m_fPrevMax, m_fMax) and the patches write them directly.
+CTimeComprManager* TimeCompr();
 } // namespace core
 } // namespace cp
 #endif
