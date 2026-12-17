@@ -45,6 +45,7 @@ sByteController (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dl
 sCamera (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x1dc, 3 row(s) checked by the probe on both toolchains; x64 size 0x278, 2 field(s) move: zNear 0xe0->0x11c, worldObject 0x108->0x148 (pointers / vftable pointers: 8 bytes on x64)
 sConicLight (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0xec, 1 row(s) checked by the probe on both toolchains; x64 size 0x128 (pointers / vftable pointers: 8 bytes on x64)
 sController (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x40, 1 row(s) checked by the probe on both toolchains; x64 size 0x68 (pointers / vftable pointers: 8 bytes on x64)
+sControllerChunk (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size -, 3 row(s) checked by the probe on both toolchains; x64 size -, no field moves
 sFloatArrayController (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x6c, 1 row(s) checked by the probe on both toolchains; x64 size 0xa0 (pointers / vftable pointers: 8 bytes on x64)
 sFloatController (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x5c, 1 row(s) checked by the probe on both toolchains; x64 size 0x90 (pointers / vftable pointers: 8 bytes on x64)
 sGeometry (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0xac, 4 row(s) checked by the probe on both toolchains; x64 size 0x110, 3 field(s) move: faceFlags 0x58->0x98, radius 0x94->0xec, texCoordDim 0xa7->0x10b (pointers / vftable pointers: 8 bytes on x64)
@@ -57,7 +58,7 @@ sObject (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 s
 sOcclusionQuery (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x30, 1 row(s) checked by the probe on both toolchains; x64 size 0x58 (pointers / vftable pointers: 8 bytes on x64)
 sParallelLight (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0xe4, 1 row(s) checked by the probe on both toolchains; x64 size 0x120 (pointers / vftable pointers: 8 bytes on x64)
 sPixelShader (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x3c, 1 row(s) checked by the probe on both toolchains; x64 size 0x70 (pointers / vftable pointers: 8 bytes on x64)
-sPoint (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x3c, 1 row(s) checked by the probe on both toolchains; x64 size 0x3c, no field moves
+sPoint (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x3c, 4 row(s) checked by the probe on both toolchains; x64 size 0x3c, no field moves
 sPointSpriteGeometry (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0xc8, 1 row(s) checked by the probe on both toolchains; x64 size 0x130 (pointers / vftable pointers: 8 bytes on x64)
 sQuatController (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x60, 1 row(s) checked by the probe on both toolchains; x64 size 0x98 (pointers / vftable pointers: 8 bytes on x64)
 sRefTarget (Kernel/Kernel.h)	test	layout/run_tests.py, LAYOUT_TABLE.tsv	[dll] x86 size 0x28, 1 row(s) checked by the probe on both toolchains; x64 size 0x48 (pointers / vftable pointers: 8 bytes on x64)

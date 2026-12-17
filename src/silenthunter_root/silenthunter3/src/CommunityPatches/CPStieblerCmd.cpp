@@ -35,6 +35,7 @@ extern CRadioReports* g_pRadioReports;      // 0x55408c
 #include "../menubase/menuruntime.h"     // CMenuInput (m_modal)
 extern CMenuInput g_MenuInput;              // 0x565560
 #include "../game/CrewRec.h"             // SCrewRec, g_crew
+#include "../SH3Collisions/ShipDamageState.h"   // CShipDamageState (PlayerHull)
 
 namespace
 {

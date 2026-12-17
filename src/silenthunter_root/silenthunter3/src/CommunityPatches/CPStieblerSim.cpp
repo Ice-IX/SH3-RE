@@ -31,6 +31,7 @@ extern CGame* g_pGame;                      // 0x5449b0 (SH3/Game.h)
 extern sUnitContact* g_pContactList;        // 0x554694 (Mission/MisContacts.h)
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)
 int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun is above the horizon
+#include "../SH3Collisions/ShipDamageState.h"   // CShipDamageState (PlayerHull)
 
 namespace
 {

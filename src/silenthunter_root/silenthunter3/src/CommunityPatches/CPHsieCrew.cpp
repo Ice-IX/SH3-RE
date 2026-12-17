@@ -29,6 +29,7 @@ class InOutCmd;
 #include "../Sim/Submarine.h"             // unit_Submarine (the fuel)
 #include "../Sim/SubTorpedoSys.h"         // wpn_SubTorpedoSys (the torpedo store)
 #include "../SH3Collisions/ColisionableObject.h"   // ColisionableObject (the hull's hit points)
+#include "../SH3Collisions/ShipDamageState.h"     // CShipDamageState::m_pColObject (the hull)
 
 namespace
 {
@@ -240,11 +241,11 @@ void UTankerContinueMission()
             sub->m_Fuel.m_dLeft = crew::UTankerFuelOf(sub->m_Fuel.m_dLeft, sub->m_Fuel.m_dCapacity,
                                                      g_cp.hsie.uTankerFuelFraction);
             // the second store: the hull's hit points (full m_fHitPoints, remaining m_fMaxHitPoints) of the
-            // ColisionableObject at +0x4c of the world root sector's first controller (CPPlayerHull.h says why)
+            // ColisionableObject of the world root sector's first controller, the ShipDamageState (CPPlayerHull.h says why)
             CSceneLoader* l = g_pSim ? g_pSim->m_loader : 0;
             sSector* root = l ? l->root : 0;
             sController* c = root ? root->controllers : 0;
-            ColisionableObject* o = c ? At<ColisionableObject*>(c, 0x4c) : 0;   // C11: left, see CPPlayerHull.h
+            ColisionableObject* o = c ? static_cast<CShipDamageState*>(c)->m_pColObject : 0;
             unsigned r16 = core::Random(16);
             if (o)
                 o->m_fMaxHitPoints = crew::UTankerStoreOf(o->m_fMaxHitPoints, o->m_fHitPoints, r16);
