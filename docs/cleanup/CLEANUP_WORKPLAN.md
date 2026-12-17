@@ -2548,3 +2548,14 @@ The user's decisions (2026-12-17, on Claude's assessment):
 Proof as in C1-C10 (section 1, src/tests/cleanup/README.md): V1 per commit (code identical, or codegen-only /
 NaN-only differences listed), compare_image on the 28 images, the VC7.1 compile of every changed TU and of the
 headers' includers, run_all on both toolchains per merge; one V3 with the user at the end.
+
+**State (2026-12-17):** done in three branches (tests7/offsets_kernel, _sim, _ctl; merges 55536a8d, e5e4e5cf,
+616d50af) and three follow-ups (68df5db8 the player hull by CShipDamageState::m_pColObject, 688aacef the time
+compression manager in Utils/TimeComprManager.h, 08cd53d5 the inventory excludes the five real view classes).
+Every C11 inventory row is 0. Accepted V1 differences (each listed in its commit): NaN-only, wpn_Cannon::Update and
+amun_Torpedo::Update (the old vf42 site in unit_Submarine came out identical); codegen-only, line immediates,
+branch displacements, COM call forms in Kernel, register order in three sh3.exe pages, the time compression
+manager's downcast null check. run_all both toolchains 80/80; compare_image 28/28. Open: the V3 with the user.
+Left, not offsets: pointers kept in ints outside the changed fields (listed in the branch reports; 3c), the
+float-in-int fields of wpn_Cannon (AIG_F / CAN_F), EnvSim's ENV_OBJROOT (a pointer-type view of
+sObject::currentSector), and the int view m_nAmmoStore that sh3.exe reads (must move to m_AmmoStore for x64).
