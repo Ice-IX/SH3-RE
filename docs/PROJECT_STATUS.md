@@ -10,7 +10,9 @@ ends in tag `v1.3`); its numbers are that line's and were not measured again for
   functionally equal ([dll-rebuild/DLL_OVERVIEW.md](dll-rebuild/DLL_OVERVIEW.md)). This includes `Intro.dll`
   (27 functions), which the note below the per-image table still calls "not reconstructed", `Sound.act`'s
   Ogg Vorbis / MP3 decoders (compiled from the public library releases; "Out of scope" below still calls them
-  a library that cannot be rebuilt) and `Multiplayer.act`, whose ubi.com lobby is a stub.
+  a library that cannot be rebuilt; since 2026-12-17 libogg 1.3.6 / libvorbis 1.3.7 and dr_mp3 0.7.4 instead of
+  1.4b's 1.0 releases and mpglib port, src/silenthunter_root/silenthunter3/src/Sound/THIRD_PARTY.md) and
+  `Multiplayer.act`, whose ubi.com lobby is a stub.
 * **This branch builds functional images only** (`build.cmd`, [BUILDING.md](BUILDING.md)): the byte-identical
   `sh3.exe` and the GWX-compatible mode ended with tag `v1.3`. On top of the reconstruction it carries the
   stage-2 fixes ([stability/](stability/README.md)), the community patches with their plugin-side features in

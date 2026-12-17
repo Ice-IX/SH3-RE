@@ -5051,6 +5051,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** in Sync, `if (m_nPos + 4 > m_nLen) { if (Fill()) return 1; if (m_nPos + 4 > m_nLen) return 1; }` before the first read; in Fill, `if (m_nPos > m_nLen) m_nPos = m_nLen;`. Valid streams decode identically.
 - **Test:** native unit test feeding Mp3Stream a crafted file (valid frames, then 0xFF padding across the 32 KB boundary).
 - **Notes:** Re-check 2026-11-30 (original binaries): Sync 0x100010e0 reads [m_nPos+8..+0xb] with no bound; Fill 0x1000106f `sub ecx,eax` (m_nLen - m_nPos) goes into memmove unchecked. The bytes past m_buf[0x8000] are m_nPos itself (+0x8008): no read leaves the object.
+- **Update 2026-12-17:** the user replaced the mpglib port by dr_mp3: `Sync` / `NextFrame` no longer exist (dr_mp3 finds the frames in the buffer `Fill` keeps, `Mp3Stream::Probe` / `DecodeFrame`). The `Fill` half of the fix stays (with its T7 case); the `Sync` half and its T7 case are retired. `src/tests/Sound/run_mp3_compare.py` feeds truncated and corrupted MP3s to the new reader (no crash, no hang).
 
 <a id="ge-21"></a>
 ### GE-21: OptimizeIndices records face numbers as 16-bit values

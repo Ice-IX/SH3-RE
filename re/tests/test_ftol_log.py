@@ -78,7 +78,7 @@ def built(tmp_path_factory):
     for name, text in (('main.cpp', MAIN), ('dll.cpp', DLL)):
         with open(os.path.join(out, name), 'w', newline='\n') as f:
             f.write(text)
-    # x87 code (the helper's callers: /arch:IA32 code such as libvorbis, and (int) of a value returned on the x87
+    # x87 code (the helper's callers: /arch:IA32 code, and (int) of a value returned on the x87
     # stack, e.g. (int)floor(x), in the SSE2 images); toolchain_check.h is left out (it allows /arch:SSE2 only)
     common = [t['cl'], '/nologo', '/O2', '/fp:precise', '/MD', '/EHsc', '/std:c++17', '/arch:IA32']
     ftol = os.path.join(VS, 'shared', 'ftol_compat.cpp')

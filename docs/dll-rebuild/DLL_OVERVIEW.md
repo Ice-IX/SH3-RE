@@ -237,16 +237,19 @@ P8, P9 / P9b / P9c, P10 (SH3Sim), P11 (Sound), P12 (Multiplayer), P13 (Intro) an
 | image | functions | MATCH | FUNC-EQ | DIFF left | package |
 |---|---|---|---|---|---|
 | SH3Sim.act | 999 | 731 | 267 | 0 | P8 (77), P9 / P9b / P9c (83), P10 (108); SimWriteInt by review |
-| Sound.act | 264 | 214 | 50 | 0 | P11; libogg 1.0 / libvorbis 1.0 / LAME 3.96.1 excerpts at build time |
+| Sound.act | 264 | 214 | 50 | 0 | P11; at build time libogg 1.0 / libvorbis 1.0 / LAME 3.96.1 excerpts, since 2026-12-17 libogg 1.3.6 / libvorbis 1.3.7 / dr_mp3 (the mpglib port is gone: these counts are P11's) |
 | Multiplayer.act | 1,134 | 1,119 | 15 | 0 | P12; ubi.com SDK = graceful stub, LAN kept |
 | Intro.dll | 27 | 27 | 0 | 0 | P13 (the DirectX 9 SDK VMR9 Windowless sample, cut down) |
 | SH3Collisions.act | 543 | 433 | 110 | 0 | callcheck: ~DamageEffects now MATCH |
 | **all 27 images** | **7,300** | **6,594** | **705** | **0** | 27 / 27 built, 27 PASS (SH3Sim's 1 MISSING, SimWriteInt, counted in its 999) |
 
-**Third-party code** (user decisions, QUESTIONS Q10 and 2026-11-24): libogg 1.0 and libvorbis 1.0 (BSD) and
-seven unchanged excerpts of LAME 3.96.1's mpglib (LGPL) are NOT in the repository. re/tools/third_party.py
-verifies the downloaded archives against re/tools/data/third_party.json (archive and per-file SHA-256) and
-extracts them (docs/BUILDING.md, "Sound.act from source"). No GPL code is used.
+**Third-party code** (user decisions, QUESTIONS Q10, 2026-11-24 and 2026-12-17): libogg 1.3.6 and libvorbis 1.3.7
+(BSD) and dr_mp3 0.7.4 (MIT-0) are NOT in the repository. re/tools/third_party.py verifies the downloaded archives
+against re/tools/data/third_party.json (archive and per-file SHA-256) and extracts them (docs/BUILDING.md,
+"Third-party source archives"; Sound/THIRD_PARTY.md). Up to 2026-12-17 the build used libogg 1.0 / libvorbis 1.0 (as
+1.4b) and seven unchanged excerpts of LAME 3.96.1's mpglib (LGPL) for the rebuilt mpglib port; the user replaced the
+port by dr_mp3 and updated the Xiph libraries (src/tests/Sound/run_mp3_compare.py and run_ogg_compare.py compare
+the new decoders with 1.4b's). No GPL or LGPL code is used.
 
 **Real behaviour differences fixed in wave 2** (each in its package doc), among them: SH3Sim's acoustic torpedo
 had no homing at all (vftable slot 29 missing); the AI escorts called the K-gun with 3 arguments where it takes
@@ -311,7 +314,7 @@ that changes no shared header has no order constraint.
 | P8 | SH3Sim units: Sim, Airplane, CostalDefense, Hydro, Ship, Submarine, SimUnit, Extensible, Funnel, Sensor, SimLabel | 77 / ~35 KB | owns `Sim/*.h`; LTCG (ltcgmatch; one inline budget: KERNEL_ASSESSMENT.md 9.2) |
 | P9 | SH3Sim weapons: BoldsLauncher, Cannon, DCRack, Hedgehog, KGun, Searchlight, SubTorpedoSys, Turret, Bold, Bomb, DepthCharge, Shell, Torpedo, LuTorpedo, FaTorpedo, AcousticTorpedo | 82 / ~50 KB | native plan: Reload |
 | P10 | SH3Sim AI + net: AIAirplane, AICostalDefense, AIFight, AIHumanSub, AIShip, AIUnit, SimMessages, SimNet, SimNetEx | 103 / ~48 KB (+ the inlined MISSING) | native plan: Detect / vf41-42; SimNetEx 24 of 28 DIFF |
-| P11 | Sound: libogg / libvorbis / mpglib from their public sources (Q10 b), the EAX glue and wave reader | 41 + the libraries | the version must be identified first |
+| P11 | Sound: libogg / libvorbis / mpglib from their public sources (Q10 b), the EAX glue and wave reader | 41 + the libraries | the version must be identified first (2026-12-17: mpglib replaced by dr_mp3, libogg / libvorbis updated to 1.3.6 / 1.3.7) |
 | P12 | Multiplayer: the ubi.com online part as a graceful stub keeping LAN (Q10 c), the 39 undefined names | 15 + stub | |
 | P13 | Intro.dll from scratch | whole DLL | independent |
 

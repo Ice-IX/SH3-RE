@@ -104,8 +104,8 @@ def compile_one(cpp, out_obj, gl, defines=(), pch=None, pch_file=None):
 def compile_all(recipe, objdir, jobs, reuse=False):
     """[object path] in link order (PCH creators compiled first, then the rest, `jobs` at a time)."""
     entries = dll_recipes.tu_entries(recipe)
-    # a build.json include `tp:<package>/<folder>` (third_party.py's derived files, e.g. Sound's LAME mpglib
-    # excerpts): the package must verify first, else a clear error instead of a missing-header compile error
+    # a build.json include `tp:<package>/<folder>` (a folder of an extracted package, e.g. Sound's libvorbis / dr_mp3
+    # headers): the package must verify first, else a clear error instead of a missing-header compile error
     import buildlib
     tp_pkgs = set()
     for e, gl in entries:
