@@ -25,52 +25,65 @@ ShipWakeClass::ShipWakeClass()
     new(__FILE__, __LINE__) CGroupProp("LeftVertex", "The left vertex(viewed form above) params", 0,
 
 
-    new(__FILE__, __LINE__) CCopyProp("StartPosition", "struct{float X;float Z;}", "Initial relative position", (void *)0x5C, 8, 0), 
+    new(__FILE__, __LINE__) CCopyProp("StartPosition", "struct{float X;float Z;}", "Initial relative position", (void *)offsetof(ShipWake, m_start.left.m_vStartPosition), 8, 0), 
 
     new(__FILE__, __LINE__) CGroupProp("RightVertex", "The right vertex(viewed form above) params", 0,
 
 
-    new(__FILE__, __LINE__) CCopyProp("StartPosition", "struct{float X;float Z;}", "Initial relative position", (void *)0x6C, 8, 0), 0)), 
+    new(__FILE__, __LINE__) CCopyProp("StartPosition", "struct{float X;float Z;}", "Initial relative position", (void *)offsetof(ShipWake, m_start.right.m_vStartPosition), 8, 0), 0)), 
 
 
-    new(__FILE__, __LINE__) CListProp("Speed", "", (void *)offsetof(ShipWake, m_pSpeeds), (void *)offsetof(ShipWake, m_nSpeeds), 0x34,
+    new(__FILE__, __LINE__) CListProp("Speed", "", (void *)offsetof(ShipWake, m_pSpeeds), (void *)offsetof(ShipWake, m_nSpeeds), sizeof(ShipWakeSpeed),
     new(__FILE__, __LINE__) CGroupProp("Speed", "VertexSpeed", 0,
-    new(__FILE__, __LINE__) CCopyProp("ShipSpeed", "float?=0", "", 0, 4, 
+    new(__FILE__, __LINE__) CCopyProp("ShipSpeed", "float?=0", "", (void *)offsetof(ShipWakeSpeed, m_fShipSpeed), 4, 
 
-    new(__FILE__, __LINE__) CCopyProp("Layer1TextureSpeed", "struct{float X;float Z;}", "", (void *)0x14, 8, 
-    new(__FILE__, __LINE__) CCopyProp("Layer2TextureSpeed", "struct{float X;float Z;}", "", (void *)0x1C, 8, 
-    new(__FILE__, __LINE__) CCopyProp("Layer3TextureSpeed", "struct{float X;float Z;}", "", (void *)0x24, 8, 
-    new(__FILE__, __LINE__) CCopyProp("Layer4TextureSpeed", "struct{float X;float Z;}", "", (void *)0x2C, 8, 0))))), 0), 
+    new(__FILE__, __LINE__) CCopyProp("Layer1TextureSpeed", "struct{float X;float Z;}", "", (void *)offsetof(ShipWakeSpeed, m_vLayerSpeed[0]), 8, 
+    new(__FILE__, __LINE__) CCopyProp("Layer2TextureSpeed", "struct{float X;float Z;}", "", (void *)offsetof(ShipWakeSpeed, m_vLayerSpeed[1]), 8, 
+    new(__FILE__, __LINE__) CCopyProp("Layer3TextureSpeed", "struct{float X;float Z;}", "", (void *)offsetof(ShipWakeSpeed, m_vLayerSpeed[2]), 8, 
+    new(__FILE__, __LINE__) CCopyProp("Layer4TextureSpeed", "struct{float X;float Z;}", "", (void *)offsetof(ShipWakeSpeed, m_vLayerSpeed[3]), 8, 0))))), 0), 
 
 
     new(__FILE__, __LINE__) CStrProp("WakeTextureName", "The texture used for boat wake shape", (void *)offsetof(ShipWake, m_szWakeTexture), 0x20, 
     new(__FILE__, __LINE__) CCopyProp("Layer1TextureSize", "float", "The distance in meters covered by the layer 1 foam texture", (void *)offsetof(ShipWake, m_fLayerTextureSize), 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer2TextureSize", "float", "The distance in meters covered by the layer 2 foam texture", (void *)0x128, 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer3TextureSize", "float", "The distance in meters covered by the layer 3 foam texture", (void *)0x12C, 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer4TextureSize", "float", "The distance in meters covered by the layer 4 foam texture", (void *)0x130, 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer2TextureSize", "float", "The distance in meters covered by the layer 2 foam texture", (void *)offsetof(ShipWake, m_fLayerTextureSize[1]), 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer3TextureSize", "float", "The distance in meters covered by the layer 3 foam texture", (void *)offsetof(ShipWake, m_fLayerTextureSize[2]), 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer4TextureSize", "float", "The distance in meters covered by the layer 4 foam texture", (void *)offsetof(ShipWake, m_fLayerTextureSize[3]), 4, 
     new(__FILE__, __LINE__) CGroupProp("Height", "", 0,
-    new(__FILE__, __LINE__) CCopyProp("MinHeight", "float", "If the object Y is under this minimum height the wake is not generated", (void *)0xA0, 4, 
-    new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "If the object Y is under this minimum height the wake is not generated", (void *)0xA4, 4, 
-    new(__FILE__, __LINE__) CCopyProp("FadeInSpeed", "float", "Wake trasparency goes from 0 to 1 with this speed when the wake starts showing", (void *)0xB8, 4, 
-    new(__FILE__, __LINE__) CCopyProp("FadeOutSpeed", "float", "", (void *)0xBC, 4, 0)))), 
+    new(__FILE__, __LINE__) CCopyProp("MinHeight", "float", "If the object Y is under this minimum height the wake is not generated", (void *)offsetof(ShipWake, m_fMinHeight), 4, 
+    new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "If the object Y is under this minimum height the wake is not generated", (void *)offsetof(ShipWake, m_fMaxHeight), 4, 
+    new(__FILE__, __LINE__) CCopyProp("FadeInSpeed", "float", "Wake trasparency goes from 0 to 1 with this speed when the wake starts showing", (void *)offsetof(ShipWake, m_fFadeInSpeed), 4, 
+    new(__FILE__, __LINE__) CCopyProp("FadeOutSpeed", "float", "", (void *)offsetof(ShipWake, m_fFadeOutSpeed), 4, 0)))), 
 
     new(__FILE__, __LINE__) CGroupProp("GlobalTransparency", "The transparency of foam depending on ship speed", 0,
-    new(__FILE__, __LINE__) CCopyProp("MinOpacitySpeed", "float", "Under this speed the foam is not visible (opacity is 0)", (void *)0x114, 4, 
-    new(__FILE__, __LINE__) CCopyProp("FullOpacitySpeed", "float", "Over this speed the foam has full opacity", (void *)0x118, 4, 0)), 
+    new(__FILE__, __LINE__) CCopyProp("MinOpacitySpeed", "float", "Under this speed the foam is not visible (opacity is 0)", (void *)offsetof(ShipWake, m_fMinOpacitySpeed), 4, 
+    new(__FILE__, __LINE__) CCopyProp("FullOpacitySpeed", "float", "Over this speed the foam has full opacity", (void *)offsetof(ShipWake, m_fFullOpacitySpeed), 4, 0)), 
 
-    new(__FILE__, __LINE__) CListProp("LayerAnimation", "Texture keys", (void *)offsetof(ShipWake, m_pKeys), (void *)offsetof(ShipWake, m_nKeys), 0x14,
-    new(__FILE__, __LINE__) CStrProp("TextureName", "Texture key", 0, 0x14, 0), 
+    new(__FILE__, __LINE__) CListProp("LayerAnimation", "Texture keys", (void *)offsetof(ShipWake, m_pKeys), (void *)offsetof(ShipWake, m_nKeys), sizeof(ShipWakeKey),
+    new(__FILE__, __LINE__) CStrProp("TextureName", "Texture key", (void *)offsetof(ShipWakeKey, m_szTexture), 0x14, 0), 
 
     new(__FILE__, __LINE__) CCopyProp("Layer1Speed", "float", "Number of texture keys per second", (void *)offsetof(ShipWake, m_fLayerSpeed), 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer2Speed", "float", "Number of texture keys per second", (void *)0x144, 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer3Speed", "float", "Number of texture keys per second", (void *)0x148, 4, 
-    new(__FILE__, __LINE__) CCopyProp("Layer4Speed", "float", "Number of texture keys per second", (void *)0x14C, 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer2Speed", "float", "Number of texture keys per second", (void *)offsetof(ShipWake, m_fLayerSpeed[1]), 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer3Speed", "float", "Number of texture keys per second", (void *)offsetof(ShipWake, m_fLayerSpeed[2]), 4, 
+    new(__FILE__, __LINE__) CCopyProp("Layer4Speed", "float", "Number of texture keys per second", (void *)offsetof(ShipWake, m_fLayerSpeed[3]), 4, 
 
     new(__FILE__, __LINE__) CCopyProp("DisplayLayer1", "bool", "Hide one layer(for debug)", (void *)offsetof(ShipWake, m_bDisplayLayer), 1, 
-    new(__FILE__, __LINE__) CCopyProp("DisplayLayer2", "bool", "Hide one layer(for debug)", (void *)0x161, 1, 
-    new(__FILE__, __LINE__) CCopyProp("DisplayLayer3", "bool", "Hide one layer(for debug)", (void *)0x162, 1, 
-    new(__FILE__, __LINE__) CCopyProp("DisplayLayer4", "bool", "Hide one layer(for debug)", (void *)0x163, 1, 0))))))))))))))))))))))));
+    new(__FILE__, __LINE__) CCopyProp("DisplayLayer2", "bool", "Hide one layer(for debug)", (void *)offsetof(ShipWake, m_bDisplayLayer[1]), 1, 
+    new(__FILE__, __LINE__) CCopyProp("DisplayLayer3", "bool", "Hide one layer(for debug)", (void *)offsetof(ShipWake, m_bDisplayLayer[2]), 1, 
+    new(__FILE__, __LINE__) CCopyProp("DisplayLayer4", "bool", "Hide one layer(for debug)", (void *)offsetof(ShipWake, m_bDisplayLayer[3]), 1, 0))))))))))))))))))))))));
 }
+ENG_ASSERT_OFFSET(ShipWake, m_start.left.m_vStartPosition, 0x5c);
+ENG_ASSERT_OFFSET(ShipWake, m_start.right.m_vStartPosition, 0x6c);
+ENG_ASSERT_SIZE(ShipWakeSpeed, 0x34);
+ENG_ASSERT_OFFSET(ShipWakeSpeed, m_fShipSpeed, 0x0);
+ENG_ASSERT_OFFSET(ShipWakeSpeed, m_vLayerSpeed, 0x14);
+ENG_ASSERT_SIZE(ShipWakeKey, 0x14);
+ENG_ASSERT_OFFSET(ShipWakeKey, m_szTexture, 0x0);
+ENG_ASSERT_OFFSET(ShipWake, m_fMinHeight, 0xa0);
+ENG_ASSERT_OFFSET(ShipWake, m_fMaxHeight, 0xa4);
+ENG_ASSERT_OFFSET(ShipWake, m_fFadeInSpeed, 0xb8);
+ENG_ASSERT_OFFSET(ShipWake, m_fFadeOutSpeed, 0xbc);
+ENG_ASSERT_OFFSET(ShipWake, m_fMinOpacitySpeed, 0x114);
+ENG_ASSERT_OFFSET(ShipWake, m_fFullOpacitySpeed, 0x118);
 ENG_ASSERT_OFFSET(ShipWake, m_bUseDummyForwardDirection, 0x168);
 ENG_ASSERT_OFFSET(ShipWake, m_fTotalWakeTime, 0x16c);
 ENG_ASSERT_OFFSET(ShipWake, m_nMaxWakeQuads, 0x170);

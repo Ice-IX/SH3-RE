@@ -14,9 +14,11 @@ STAB_SWITCH(FixSpraySpeedRamp, 1)
 FastGenHeightControlClass::FastGenHeightControlClass()
 {
     ExportClass("FastGenHeightControl", "Starts/Stops the ParticleGenerators depending on the height.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)0x48, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)offsetof(FastGenHeightControl, m_fMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)offsetof(FastGenHeightControl, m_fMax), 4, 0)));
 }
+ENG_ASSERT_OFFSET(FastGenHeightControl, m_fMin, 0x44);
+ENG_ASSERT_OFFSET(FastGenHeightControl, m_fMax, 0x48);
 FastGenHeightControlClass g_FastGenHeightClass;
 
 // FUNCTION: ENVSIM 0x10003fe0
@@ -40,7 +42,7 @@ void FastGenHeightControl::Action(float dt)
     if (!m_bInit) {
         for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->renderControllers; ctl; ctl = (sRuntimeInstance *)ctl->next)
             if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
-                ((bool *)ctl)[0x8D] = true;
+                ((FastParticleGenerator *)ctl)->m_bStopped = true;
         m_bInit = true;
         return;
     }
@@ -49,7 +51,7 @@ void FastGenHeightControl::Action(float dt)
     m_bStopped = pos[1] < m_fMin || pos[1] > m_fMax;
     for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->renderControllers; ctl; ctl = (sRuntimeInstance *)ctl->next)
         if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
-            ((bool *)ctl)[0x8D] = m_bStopped;
+            ((FastParticleGenerator *)ctl)->m_bStopped = m_bStopped;
 }
 // FUNCTION: ENVSIM 0x10004030
 FastGenSpeedControlClass::FastGenSpeedControlClass()
@@ -58,16 +60,24 @@ FastGenSpeedControlClass::FastGenSpeedControlClass()
         new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)offsetof(FastGenSpeedControl, m_fMin), 4,
         new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)offsetof(FastGenSpeedControl, m_fMax), 4,
         new(__FILE__, __LINE__) CGroupProp("MinParameters", "Global scale coefficients for all subparticles", 0,
-            new(__FILE__, __LINE__) CCopyProp("VelocityScale", "float", "Velocity scale", (void *)0x54, 4,
-            new(__FILE__, __LINE__) CCopyProp("WeightScale", "float?=0.5", "Weight scale", (void *)0x58, 4,
-            new(__FILE__, __LINE__) CCopyProp("SizeScale", "float?=0.5", "Size scale", (void *)0x5C, 4,
-            new(__FILE__, __LINE__) CCopyProp("OpacityScale", "float?=0.5", "Opacity scale", (void *)0x60, 4,
-            new(__FILE__, __LINE__) CCopyProp("LifeScale", "float?=0.5", "Life scale", (void *)0x64, 4,
-            new(__FILE__, __LINE__) CCopyProp("DensityScale", "float?=0.5", "Density scale", (void *)0x68, 4,
-            new(__FILE__, __LINE__) CCopyProp("LocalWind", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space", (void *)0x6C, 0xC,
-            new(__FILE__, __LINE__) CCopyProp("LocalWind2", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space for the second generator (hack)", (void *)0x78, 0xC, 0)))))))),
+            new(__FILE__, __LINE__) CCopyProp("VelocityScale", "float", "Velocity scale", (void *)offsetof(FastGenSpeedControl, m_Params.velocity), 4,
+            new(__FILE__, __LINE__) CCopyProp("WeightScale", "float?=0.5", "Weight scale", (void *)offsetof(FastGenSpeedControl, m_Params.weight), 4,
+            new(__FILE__, __LINE__) CCopyProp("SizeScale", "float?=0.5", "Size scale", (void *)offsetof(FastGenSpeedControl, m_Params.size), 4,
+            new(__FILE__, __LINE__) CCopyProp("OpacityScale", "float?=0.5", "Opacity scale", (void *)offsetof(FastGenSpeedControl, m_Params.opacity), 4,
+            new(__FILE__, __LINE__) CCopyProp("LifeScale", "float?=0.5", "Life scale", (void *)offsetof(FastGenSpeedControl, m_Params.life), 4,
+            new(__FILE__, __LINE__) CCopyProp("DensityScale", "float?=0.5", "Density scale", (void *)offsetof(FastGenSpeedControl, m_Params.density), 4,
+            new(__FILE__, __LINE__) CCopyProp("LocalWind", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space", (void *)offsetof(FastGenSpeedControl, m_Params.wind), 0xC,
+            new(__FILE__, __LINE__) CCopyProp("LocalWind2", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space for the second generator (hack)", (void *)offsetof(FastGenSpeedControl, m_vWind2), 0xC, 0)))))))),
         0))));
 }
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.velocity, 0x54);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.weight, 0x58);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.size, 0x5c);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.opacity, 0x60);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.life, 0x64);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.density, 0x68);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_Params.wind, 0x6c);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_vWind2, 0x78);
 ENG_ASSERT_OFFSET(FastGenSpeedControl, m_fMin, 0x44);
 ENG_ASSERT_OFFSET(FastGenSpeedControl, m_fMax, 0x48);
 FastGenSpeedControlClass g_FastGenSpeedControlClass;

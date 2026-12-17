@@ -16,12 +16,12 @@ public:
     {
         ExportClass("unit_Airplane", "unit_Airplane controller.", (RuntimeCategory)1001,
             new CGroupProp("Wings", "Wings settings.", 0,
-                new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)0x348, 4,
-                new CArrayProp("Left", "Visual front left wing objects.", (void *)0x34C, 2, 4,
+                new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)offsetof(unit_Airplane, m_fDrag), 4,
+                new CArrayProp("Left", "Visual front left wing objects.", (void *)offsetof(unit_Airplane, m_Wings), 2, 4,
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Right", "Visual front right wing objects.", (void *)0x378, 2, 4,
+                new CArrayProp("Right", "Visual front right wing objects.", (void *)offsetof(unit_Airplane, m_Wings[1].m_pObjects), 2, 4,
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Back", "Visual back wing objects.", (void *)0x3A4, 2, 4,
+                new CArrayProp("Back", "Visual back wing objects.", (void *)offsetof(unit_Airplane, m_Wings[2].m_pObjects), 2, 4,
                     new CAllocStrProp("", "", 0, 0), 0)))), 0));
     }
     virtual unsigned int GetClassID() { return AIRPLANE_CLASSID; }
@@ -30,6 +30,8 @@ public:
         return new unit_Airplane(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(unit_Airplane, m_fDrag, 0x348);
+ENG_ASSERT_OFFSET(unit_Airplane, m_Wings, 0x34c);
 
 static unit_AirplaneClass s_AirplaneClass;
 
@@ -135,7 +137,7 @@ int unit_Airplane::Init()
     m_n340 = (int)SimFindCtlHere((sObject *)target, 0x39D3571B);
     float tn = (float)tan(0.08726646f);
     float v = m_Engine.m_fMaxSpeed;
-    float cd = (*(float *)&m_Engine.m_n1C - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;
+    float cd = (m_Engine.m_fDrag - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;
     m_Coef[1].m_fDragLong = cd;
     m_Coef[0].m_fDragLong = cd * 0.1f;
     m_Coef[0].m_fDragVert = m_Coef[0].m_fDragLong * 10.0f;

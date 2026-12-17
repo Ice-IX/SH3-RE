@@ -1765,83 +1765,147 @@ EnvSimClass::EnvSimClass()
 {
     ExportClass("EnvSim", "EnvSim Render Controller.", (RuntimeCategory)1001,
     new CGroupProp("Debug", "Debug setings", 0,
-    new CCopyProp("ShowInfo", "bool", "Show debug info", (void *)0x538, 1, 0), 
-    new CCopyProp("UseCotrollersWeatherData", "bool", "If true get weather info from controllers, if false use mission info.", (void *)0xA0, 1, 
-    new CCopyProp("UpdateTime", "float", "Update sky from time to time (in seconds)", (void *)0xB8, 4, 
+    new CCopyProp("ShowInfo", "bool", "Show debug info", (void *)offsetof(EnvSim, m_bShowInfo), 1, 0), 
+    new CCopyProp("UseCotrollersWeatherData", "bool", "If true get weather info from controllers, if false use mission info.", (void *)offsetof(EnvSim, m_mgr.m_bUseControllersWeatherData), 1, 
+    new CCopyProp("UpdateTime", "float", "Update sky from time to time (in seconds)", (void *)offsetof(EnvSim, m_mgr.m_fUpdateTime), 4, 
     new CGroupProp("Horizon", "Horizon setings", 0,
-    new CCopyProp("OverHorizon", "float", "Angle (in deg) over the horizon when a celestial object will start to set or end to rise", (void *)0x12C, 4, 
-    new CCopyProp("UnderHorizon", "float", "Angle (in deg) under the horizon when a celestial object will start to rise or end to set", (void *)0x130, 4, 
-    new CCopyProp("LightOverHorizon", "float", "Percent of the sun light decreasing over the horizon", (void *)0x134, 4, 
-    new CCopyProp("SunAltitudeAngleScale", "float", "0 .. 1 The angle between the sun and the horizon is multiplied with this value", (void *)0x110, 4, 
-    new CCopyProp("SunReflectAngle", "float", "0 .. 90 The angle between the sun reflect light and horizontal plane", (void *)0x114, 4, 
-    new CCopyProp("MaxUnderwaterSunLightAngle", "float", "0 .. 90 The maximum angle between the sun and horizontal plane during night", (void *)0x118, 4, 
-    new CCopyProp("SunHaloStartFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo starts to fade", (void *)0x138, 4, 
-    new CCopyProp("SunHaloEndFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo becomes invisible", (void *)0x13C, 4, 
-    new CCopyProp("SunHaloReflectionStartFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo starts to fade", (void *)0x140, 4, 
-    new CCopyProp("SunHaloReflectionFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo becomes invisible", (void *)0x144, 4, 0)))))))))), 
+    new CCopyProp("OverHorizon", "float", "Angle (in deg) over the horizon when a celestial object will start to set or end to rise", (void *)offsetof(EnvSim, m_mgr.m_fOverHorizon), 4, 
+    new CCopyProp("UnderHorizon", "float", "Angle (in deg) under the horizon when a celestial object will start to rise or end to set", (void *)offsetof(EnvSim, m_mgr.m_fUnderHorizon), 4, 
+    new CCopyProp("LightOverHorizon", "float", "Percent of the sun light decreasing over the horizon", (void *)offsetof(EnvSim, m_mgr.m_fLightOverHorizon), 4, 
+    new CCopyProp("SunAltitudeAngleScale", "float", "0 .. 1 The angle between the sun and the horizon is multiplied with this value", (void *)offsetof(EnvSim, m_mgr.m_fSunAltitudeAngleScale), 4, 
+    new CCopyProp("SunReflectAngle", "float", "0 .. 90 The angle between the sun reflect light and horizontal plane", (void *)offsetof(EnvSim, m_mgr.m_fSunReflectAngle), 4, 
+    new CCopyProp("MaxUnderwaterSunLightAngle", "float", "0 .. 90 The maximum angle between the sun and horizontal plane during night", (void *)offsetof(EnvSim, m_mgr.m_fMaxUnderwaterSunLightAngle), 4, 
+    new CCopyProp("SunHaloStartFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo starts to fade", (void *)offsetof(EnvSim, m_mgr.m_fSunHaloStartFade), 4, 
+    new CCopyProp("SunHaloEndFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo becomes invisible", (void *)offsetof(EnvSim, m_mgr.m_fSunHaloEndFade), 4, 
+    new CCopyProp("SunHaloReflectionStartFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo starts to fade", (void *)offsetof(EnvSim, m_mgr.m_fSunHaloReflectionStartFade), 4, 
+    new CCopyProp("SunHaloReflectionFade", "float", "-90 .. 90 The angle between the sun and the horizon where the halo becomes invisible", (void *)offsetof(EnvSim, m_mgr.m_fSunHaloReflectionFade), 4, 0)))))))))), 
     new CGroupProp("SkyObjRadius", "Celestial objects radius (distance) relative to camera position", 0,
-    new CCopyProp("SunRadius", "float", "Sun radius (in meters)", (void *)0x104, 4, 
-    new CCopyProp("MoonRadius", "float", "Moon radius (in meters)", (void *)0x108, 4, 
-    new CCopyProp("StarsRadius", "float", "Stars radius (in meters)", (void *)0x10C, 4, 0))), 
+    new CCopyProp("SunRadius", "float", "Sun radius (in meters)", (void *)offsetof(EnvSim, m_mgr.m_fSunRadius), 4, 
+    new CCopyProp("MoonRadius", "float", "Moon radius (in meters)", (void *)offsetof(EnvSim, m_mgr.m_fMoonRadius), 4, 
+    new CCopyProp("StarsRadius", "float", "Stars radius (in meters)", (void *)offsetof(EnvSim, m_mgr.m_fStarsRadius), 4, 0))), 
     new CGroupProp("Wind", "Wind direction and speed", 0,
-    new CCopyProp("StartWindSpeed", "float", "Wind speed (in meters/second)", (void *)0x40C, 4, 
-    new CCopyProp("StartWindHeading", "float", "0 - 360, 0 = North", (void *)0x408, 4, 
-    new CCopyProp("EndWindSpeed", "float", "Wind speed (in meters/second)", (void *)0x414, 4, 
-    new CCopyProp("EndWindHeading", "float", "0 - 360, 0 = North", (void *)0x410, 4, 
-    new CCopyProp("WindHeadingChangeSpeed", "float", "The current wind heading changes to the target heading with this speed", (void *)0x3F0, 4, 
-    new CCopyProp("WindSpeedChangeSpeed", "float", "The current wind speed changes to the target wind speed with this speed", (void *)0x3F4, 4, 
-    new CArrayProp("WavesProperties", "The waves properties for different wind speeds", (void *)0x1E4, 4, 0x3C,
+    new CCopyProp("StartWindSpeed", "float", "Wind speed (in meters/second)", (void *)offsetof(EnvSim, m_mgr.m_fStartWindSpeed), 4, 
+    new CCopyProp("StartWindHeading", "float", "0 - 360, 0 = North", (void *)offsetof(EnvSim, m_mgr.m_fStartWindHeading), 4, 
+    new CCopyProp("EndWindSpeed", "float", "Wind speed (in meters/second)", (void *)offsetof(EnvSim, m_mgr.m_fEndWindSpeed), 4, 
+    new CCopyProp("EndWindHeading", "float", "0 - 360, 0 = North", (void *)offsetof(EnvSim, m_mgr.m_fEndWindHeading), 4, 
+    new CCopyProp("WindHeadingChangeSpeed", "float", "The current wind heading changes to the target heading with this speed", (void *)offsetof(EnvSim, m_mgr.m_fWindHeadingChangeSpeed), 4, 
+    new CCopyProp("WindSpeedChangeSpeed", "float", "The current wind speed changes to the target wind speed with this speed", (void *)offsetof(EnvSim, m_mgr.m_fWindSpeedChangeSpeed), 4, 
+    new CArrayProp("WavesProperties", "The waves properties for different wind speeds", (void *)offsetof(EnvSim, m_mgr.m_waves), 4, sizeof(EnvWaveParams),
     new CGroupProp("WavesProperties", "", 0,
-    new CCopyProp("WindSpeed", "float", "The wind speed for these values", 0, 4, 
+    new CCopyProp("WindSpeed", "float", "The wind speed for these values", (void *)offsetof(EnvWaveParams, m_fWindSpeed), 4, 
     new CGroupProp("Scale", "", 0,
-    new CCopyProp("X", "float", "Water Scale on X", (void *)0x4, 4, 
-    new CCopyProp("Y", "float", "Water Scale on Y", (void *)0x8, 4, 
-    new CCopyProp("Z", "float", "Water Scale on Z", (void *)0xC, 4, 
-    new CCopyProp("Normal", "float", "Water Scale on Y", (void *)0x10, 4, 0)))), 
+    new CCopyProp("X", "float", "Water Scale on X", (void *)offsetof(EnvWaveParams, m_vScale[0]), 4, 
+    new CCopyProp("Y", "float", "Water Scale on Y", (void *)offsetof(EnvWaveParams, m_vScale[1]), 4, 
+    new CCopyProp("Z", "float", "Water Scale on Z", (void *)offsetof(EnvWaveParams, m_vScale[2]), 4, 
+    new CCopyProp("Normal", "float", "Water Scale on Y", (void *)offsetof(EnvWaveParams, m_vScale[3]), 4, 0)))), 
     new CGroupProp("BumpScale", "", 0,
-    new CCopyProp("U", "float", "The horizontal scale", (void *)0x14, 4, 
-    new CCopyProp("V", "float", "The height scale", (void *)0x18, 4, 
-    new CCopyProp("Amplitude", "float", "The amplitude scale", (void *)0x1C, 4, 0))), 
-    new CCopyProp("FresnelCoef", "float", "Fresnel Reflection coefficient", (void *)0x20, 4, 
-    new CCopyProp("LargeWavesArmonics", "int", "Supress large waves first armonics", (void *)0x24, 4, 
-    new CCopyProp("LargeWavesCoef", "float", "Large waves supression coefficient", (void *)0x28, 4, 
-    new CCopyProp("SeaSpeed", "float", "The speed of sea waves movement", (void *)0x2C, 4, 
-    new CCopyProp("ReflIntensity", "float", "Reflection intensity (1)", (void *)0x30, 4, 
-    new CCopyProp("ReflBias", "float", "Reflection bias (0)", (void *)0x34, 4, 
-    new CCopyProp("WindCoef", "float", "The wind coef used for surface bump movement speed", (void *)0x38, 4, 0)))))))))), 0), 0))))))), 
+    new CCopyProp("U", "float", "The horizontal scale", (void *)offsetof(EnvWaveParams, m_vBumpScale[0]), 4, 
+    new CCopyProp("V", "float", "The height scale", (void *)offsetof(EnvWaveParams, m_vBumpScale[1]), 4, 
+    new CCopyProp("Amplitude", "float", "The amplitude scale", (void *)offsetof(EnvWaveParams, m_vBumpScale[2]), 4, 0))), 
+    new CCopyProp("FresnelCoef", "float", "Fresnel Reflection coefficient", (void *)offsetof(EnvWaveParams, m_fFresnelCoef), 4, 
+    new CCopyProp("LargeWavesArmonics", "int", "Supress large waves first armonics", (void *)offsetof(EnvWaveParams, m_nLargeWavesArmonics), 4, 
+    new CCopyProp("LargeWavesCoef", "float", "Large waves supression coefficient", (void *)offsetof(EnvWaveParams, m_fLargeWavesCoef), 4, 
+    new CCopyProp("SeaSpeed", "float", "The speed of sea waves movement", (void *)offsetof(EnvWaveParams, m_fSeaSpeed), 4, 
+    new CCopyProp("ReflIntensity", "float", "Reflection intensity (1)", (void *)offsetof(EnvWaveParams, m_fReflIntensity), 4, 
+    new CCopyProp("ReflBias", "float", "Reflection bias (0)", (void *)offsetof(EnvWaveParams, m_fReflBias), 4, 
+    new CCopyProp("WindCoef", "float", "The wind coef used for surface bump movement speed", (void *)offsetof(EnvWaveParams, m_fWindCoef), 4, 0)))))))))), 0), 0))))))), 
     new CGroupProp("Fog", "Fog parameters", 0,
-    new CCopyProp("StartFog", "enum{FogNone,FogLight,FogMedium,FogHeavy}", "Start fog type 0..4", (void *)0x2F8, 4, 
-    new CCopyProp("EndFog", "enum{FogNone,FogLight,FogMedium,FogHeavy}", "End fog type 0..4", (void *)0x2FC, 4, 
-    new CCopyProp("FogChangeSpeed", "float", "Change speed for fog type", (void *)0x300, 4, 0))), 
-    new CArrayProp("FogDistances", "The fog distances", (void *)0x30C, 4, 0x2C,
+    new CCopyProp("StartFog", "enum{FogNone,FogLight,FogMedium,FogHeavy}", "Start fog type 0..4", (void *)offsetof(EnvSim, m_mgr.m_fog.m_nCurrent), 4, 
+    new CCopyProp("EndFog", "enum{FogNone,FogLight,FogMedium,FogHeavy}", "End fog type 0..4", (void *)offsetof(EnvSim, m_mgr.m_fog.m_nTarget), 4, 
+    new CCopyProp("FogChangeSpeed", "float", "Change speed for fog type", (void *)offsetof(EnvSim, m_mgr.m_fog.m_fSpeed), 4, 0))), 
+    new CArrayProp("FogDistances", "The fog distances", (void *)offsetof(EnvSim, m_mgr.m_fog.m_params), 4, sizeof(FogWeatherParams),
     new CGroupProp("FogDistances", "", 0,
-    new CCopyProp("ObjectsRelativeZMin", "float", "", 0, 4, 
-    new CCopyProp("ObjectsRelativeZMax", "float", "", (void *)0x4, 4, 
-    new CCopyProp("UnderwaterObjectsRelativeZMin", "float", "", (void *)0x8, 4, 
-    new CCopyProp("UnderwaterObjectsRelativeZMax", "float", "", (void *)0xC, 4, 
-    new CCopyProp("CloudsRelativeZMin", "float", "", (void *)0x10, 4, 
-    new CCopyProp("CloudsRelativeZMax", "float", "", (void *)0x14, 4, 
-    new CCopyProp("SkyRelativeZMin", "float", "", (void *)0x18, 4, 
-    new CCopyProp("SkyRelativeZMax", "float", "", (void *)0x1C, 4, 
-    new CCopyProp("SeaRelativeZMin", "float", "", (void *)0x20, 4, 
-    new CCopyProp("SeaRelativeZMax", "float", "", (void *)0x24, 4, 
-    new CCopyProp("YScaleForFog", "float", "The Y(height) component of the vertex position is multiplied with this value before fog distance computation on clouds", (void *)0x28, 4, 0))))))))))), 0), 
+    new CCopyProp("ObjectsRelativeZMin", "float", "", (void *)offsetof(FogWeatherParams, m_fNear), 4, 
+    new CCopyProp("ObjectsRelativeZMax", "float", "", (void *)offsetof(FogWeatherParams, m_fFar), 4, 
+    new CCopyProp("UnderwaterObjectsRelativeZMin", "float", "", (void *)offsetof(FogWeatherParams, m_fDensityMin), 4, 
+    new CCopyProp("UnderwaterObjectsRelativeZMax", "float", "", (void *)offsetof(FogWeatherParams, m_fDensityMax), 4, 
+    new CCopyProp("CloudsRelativeZMin", "float", "", (void *)offsetof(FogWeatherParams, m_fA), 4, 
+    new CCopyProp("CloudsRelativeZMax", "float", "", (void *)offsetof(FogWeatherParams, m_fB), 4, 
+    new CCopyProp("SkyRelativeZMin", "float", "", (void *)offsetof(FogWeatherParams, m_fC), 4, 
+    new CCopyProp("SkyRelativeZMax", "float", "", (void *)offsetof(FogWeatherParams, m_fD), 4, 
+    new CCopyProp("SeaRelativeZMin", "float", "", (void *)offsetof(FogWeatherParams, m_fE), 4, 
+    new CCopyProp("SeaRelativeZMax", "float", "", (void *)offsetof(FogWeatherParams, m_fF), 4, 
+    new CCopyProp("YScaleForFog", "float", "The Y(height) component of the vertex position is multiplied with this value before fog distance computation on clouds", (void *)offsetof(FogWeatherParams, m_fG), 4, 0))))))))))), 0), 
     new CGroupProp("SeaFoam", "Sea foam settings", 0,
-    new CCopyProp("UseSlope", "bool", "If true take into consideration edge angles when computing wave peaks, otherwise consider only relative height", (void *)0x2D4, 1, 
-    new CCopyProp("IncreaseSpeed", "float", "The new foam is generated with this speed", (void *)0x2D8, 4, 
-    new CCopyProp("DecreaseSpeed", "float", "Existing foam is destroyed with this speed", (void *)0x2DC, 4, 
-    new CCopyProp("IncreaseAngleMin", "float", "The wave peak angle where we start to increase the foam quantity", (void *)0x2E0, 4, 
-    new CCopyProp("IncreaseAngleMax", "float", "The wave peak angle where the increase speed is maximum", (void *)0x2E4, 4, 
-    new CCopyProp("TextureScale", "float", "Foam texture scale coeff", (void *)0x2E8, 4, 
-    new CCopyProp("MaskTextureScale", "float", "Foam mask texture scale coeff", (void *)0x2EC, 4, 
-    new CCopyProp("WindSpeed", "float", "WindSpeed", (void *)0x2F4, 4, 
-    new CCopyProp("AnimationSpeed", "float", "AnimationSpeed", (void *)0x2F0, 4, 0))))))))), 
-    new CArrayProp("Sky", "Sky parameters for different sun azimuth angles. The angles start from 90 degrees (zenith) and vary with a 15 degrees step to -90 degrees", (void *)0x148, 0xD, 0xC,
+    new CCopyProp("UseSlope", "bool", "If true take into consideration edge angles when computing wave peaks, otherwise consider only relative height", (void *)offsetof(EnvSim, m_mgr.m_bFoamUseSlope), 1, 
+    new CCopyProp("IncreaseSpeed", "float", "The new foam is generated with this speed", (void *)offsetof(EnvSim, m_mgr.m_fFoamIncreaseSpeed), 4, 
+    new CCopyProp("DecreaseSpeed", "float", "Existing foam is destroyed with this speed", (void *)offsetof(EnvSim, m_mgr.m_fFoamDecreaseSpeed), 4, 
+    new CCopyProp("IncreaseAngleMin", "float", "The wave peak angle where we start to increase the foam quantity", (void *)offsetof(EnvSim, m_mgr.m_fFoamIncreaseAngleMin), 4, 
+    new CCopyProp("IncreaseAngleMax", "float", "The wave peak angle where the increase speed is maximum", (void *)offsetof(EnvSim, m_mgr.m_fFoamIncreaseAngleMax), 4, 
+    new CCopyProp("TextureScale", "float", "Foam texture scale coeff", (void *)offsetof(EnvSim, m_mgr.m_fFoamTextureScale), 4, 
+    new CCopyProp("MaskTextureScale", "float", "Foam mask texture scale coeff", (void *)offsetof(EnvSim, m_mgr.m_fFoamMaskTextureScale), 4, 
+    new CCopyProp("WindSpeed", "float", "WindSpeed", (void *)offsetof(EnvSim, m_mgr.m_fFoamWindSpeed), 4, 
+    new CCopyProp("AnimationSpeed", "float", "AnimationSpeed", (void *)offsetof(EnvSim, m_mgr.m_fFoamAnimationSpeed), 4, 0))))))))), 
+    new CArrayProp("Sky", "Sky parameters for different sun azimuth angles. The angles start from 90 degrees (zenith) and vary with a 15 degrees step to -90 degrees", (void *)offsetof(EnvSim, m_mgr.m_sky), 0xD, sizeof(EnvSkyParams),
     new CGroupProp("", "", 0,
-    new CCopyProp("SunAltitudeAngle", "float", "The sun altitude angle corresponding to following values", 0, 4, 
-    new CCopyProp("SunRelativeSize", "float", "1.0f is normal size, the sun is larger at sunrise/sunset", (void *)0x4, 4, 
-    new CCopyProp("SkyTextureIndex", "int", "Textures are arranged in column major order. -1 means no texture at this position", (void *)0x8, 4, 0))), 0), 0)))))))))));
+    new CCopyProp("SunAltitudeAngle", "float", "The sun altitude angle corresponding to following values", (void *)offsetof(EnvSkyParams, m_fSunAltitudeAngle), 4, 
+    new CCopyProp("SunRelativeSize", "float", "1.0f is normal size, the sun is larger at sunrise/sunset", (void *)offsetof(EnvSkyParams, m_fSunRelativeSize), 4, 
+    new CCopyProp("SkyTextureIndex", "int", "Textures are arranged in column major order. -1 means no texture at this position", (void *)offsetof(EnvSkyParams, m_nSkyTextureIndex), 4, 0))), 0), 0)))))))))));
 }
+ENG_ASSERT_OFFSET(EnvSim, m_bShowInfo, 0x538);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_bUseControllersWeatherData, 0xa0);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fUpdateTime, 0xb8);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fOverHorizon, 0x12c);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fUnderHorizon, 0x130);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fLightOverHorizon, 0x134);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunAltitudeAngleScale, 0x110);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunReflectAngle, 0x114);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fMaxUnderwaterSunLightAngle, 0x118);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunHaloStartFade, 0x138);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunHaloEndFade, 0x13c);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunHaloReflectionStartFade, 0x140);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunHaloReflectionFade, 0x144);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fSunRadius, 0x104);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fMoonRadius, 0x108);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fStarsRadius, 0x10c);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fStartWindSpeed, 0x40c);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fStartWindHeading, 0x408);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fEndWindSpeed, 0x414);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fEndWindHeading, 0x410);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fWindHeadingChangeSpeed, 0x3f0);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fWindSpeedChangeSpeed, 0x3f4);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_waves, 0x1e4);
+ENG_ASSERT_SIZE(EnvWaveParams, 0x3c);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fWindSpeed, 0x0);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_vScale, 0x4);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_vBumpScale, 0x14);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fFresnelCoef, 0x20);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_nLargeWavesArmonics, 0x24);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fLargeWavesCoef, 0x28);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fSeaSpeed, 0x2c);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fReflIntensity, 0x30);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fReflBias, 0x34);
+ENG_ASSERT_OFFSET(EnvWaveParams, m_fWindCoef, 0x38);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fog.m_nCurrent, 0x2f8);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fog.m_nTarget, 0x2fc);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fog.m_fSpeed, 0x300);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fog.m_params, 0x30c);
+ENG_ASSERT_SIZE(FogWeatherParams, 0x2c);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fNear, 0x0);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fFar, 0x4);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fDensityMin, 0x8);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fDensityMax, 0xc);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fA, 0x10);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fB, 0x14);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fC, 0x18);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fD, 0x1c);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fE, 0x20);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fF, 0x24);
+ENG_ASSERT_OFFSET(FogWeatherParams, m_fG, 0x28);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_bFoamUseSlope, 0x2d4);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamIncreaseSpeed, 0x2d8);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamDecreaseSpeed, 0x2dc);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamIncreaseAngleMin, 0x2e0);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamIncreaseAngleMax, 0x2e4);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamTextureScale, 0x2e8);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamMaskTextureScale, 0x2ec);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamWindSpeed, 0x2f4);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_fFoamAnimationSpeed, 0x2f0);
+ENG_ASSERT_OFFSET(EnvSim, m_mgr.m_sky, 0x148);
+ENG_ASSERT_SIZE(EnvSkyParams, 0xc);
+ENG_ASSERT_OFFSET(EnvSkyParams, m_fSunAltitudeAngle, 0x0);
+ENG_ASSERT_OFFSET(EnvSkyParams, m_fSunRelativeSize, 0x4);
+ENG_ASSERT_OFFSET(EnvSkyParams, m_nSkyTextureIndex, 0x8);
 EnvSimClass g_EnvSimClass;
 
 // FUNCTION: ENVSIM 0x1000b230

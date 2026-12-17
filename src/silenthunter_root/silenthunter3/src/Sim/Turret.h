@@ -42,10 +42,10 @@ struct STurretAxis
 };
 
 // A record of the turret's list (16 bytes).
-// A "Fire" sector: trav_min, trav_max, elev_min, elev_max (floats; deg, radians after Init).
+// A "Fire" sector: trav_min, trav_max, elev_min, elev_max (deg, radians after Init).
 struct STurretRec
 {
-    int m_nTravMin, m_nTravMax, m_nElevMin, m_nElevMax;
+    float m_fTravMin, m_fTravMax, m_fElevMin, m_fElevMax;
 };
 
 // vftable 0x10036308 (28 slots), 0x11c bytes.

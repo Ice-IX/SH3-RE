@@ -40,33 +40,48 @@ obj_TurretClass::obj_TurretClass()
 {
     ExportClass("obj_Turret", "obj_Turret Controller.", (RuntimeCategory)1002,
         new CGroupProp("Debug", "Debug display settings.", 0,
-            new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)0xAC, 1,
-            new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)0xB0, 4,0)),
+            new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)offsetof(obj_Turret, m_bShowRestr), 1,
+            new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)offsetof(obj_Turret, m_fRestrDist), 4,0)),
         new CAllocStrProp("Train", "Visual train object.", (char **)offsetof(obj_Turret, m_pTrain),
         new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(obj_Turret, m_pBarrel),
         new CGroupProp("Traverse", "Traverse restrictions.", 0,
-            new CCopyProp("min", "float", "[deg].", (void *)0xBC, 4,
-            new CCopyProp("max", "float", "[deg].", (void *)0xC0, 4,
-            new CCopyProp("speed", "float", "[deg/s].", (void *)0xE4, 4,
-            new CAllocStrProp("anm_train", "", (char **)0x104,
-            new CAllocStrProp("anm_human", "", (char **)0x108,0))))),
+            new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_nTravMin), 4,
+            new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fTravMax), 4,
+            new CCopyProp("speed", "float", "[deg/s].", (void *)offsetof(obj_Turret, m_Yaw.m_fSpeed), 4,
+            new CAllocStrProp("anm_train", "", (char **)offsetof(obj_Turret, m_pObj104),
+            new CAllocStrProp("anm_human", "", (char **)offsetof(obj_Turret, m_pObj104[1]),0))))),
         new CGroupProp("Elevation", "Elevation restrictions.", 0,
-            new CCopyProp("min", "float", "[deg].", (void *)0xC4, 4,
-            new CCopyProp("max", "float", "[deg].", (void *)0xC8, 4,
-            new CCopyProp("speed", "float", "[deg/s].", (void *)0x100, 4,
-            new CAllocStrProp("anm_barel", "", (char **)0x10C,
-            new CAllocStrProp("anm_human", "", (char **)0x110,0))))),
-        new CListProp("Fire", "Fire restrictions.", (void *)offsetof(obj_Turret, m_pRecs), (void *)offsetof(obj_Turret, m_nRecs), 16,
+            new CCopyProp("min", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMin), 4,
+            new CCopyProp("max", "float", "[deg].", (void *)offsetof(obj_Turret, m_fElevMax), 4,
+            new CCopyProp("speed", "float", "[deg/s].", (void *)offsetof(obj_Turret, m_Pitch.m_fSpeed), 4,
+            new CAllocStrProp("anm_barel", "", (char **)offsetof(obj_Turret, m_pObj10C),
+            new CAllocStrProp("anm_human", "", (char **)offsetof(obj_Turret, m_pObj10C[1]),0))))),
+        new CListProp("Fire", "Fire restrictions.", (void *)offsetof(obj_Turret, m_pRecs), (void *)offsetof(obj_Turret, m_nRecs), sizeof(STurretRec),
             new CGroupProp("", "", 0,
-                new CCopyProp("trav_min", "float?=0", "[deg].", 0, 4,
-                new CCopyProp("trav_max", "float?=360", "[deg].", (void *)0x4, 4,
-                new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)0x8, 4,
-                new CCopyProp("elev_max", "float?=90", "[deg].", (void *)0xC, 4,0)))),0),0)))))));
+                new CCopyProp("trav_min", "float?=0", "[deg].", (void *)offsetof(STurretRec, m_fTravMin), 4,
+                new CCopyProp("trav_max", "float?=360", "[deg].", (void *)offsetof(STurretRec, m_fTravMax), 4,
+                new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)offsetof(STurretRec, m_fElevMin), 4,
+                new CCopyProp("elev_max", "float?=90", "[deg].", (void *)offsetof(STurretRec, m_fElevMax), 4,0)))),0),0)))))));
 }
+ENG_ASSERT_OFFSET(obj_Turret, m_Yaw.m_fSpeed, 0xe4);
+ENG_ASSERT_OFFSET(obj_Turret, m_Pitch.m_fSpeed, 0x100);
+ENG_ASSERT_OFFSET(obj_Turret, m_bShowRestr, 0xac);
+ENG_ASSERT_OFFSET(obj_Turret, m_fRestrDist, 0xb0);
+ENG_ASSERT_OFFSET(obj_Turret, m_nTravMin, 0xbc);
+ENG_ASSERT_OFFSET(obj_Turret, m_fTravMax, 0xc0);
+ENG_ASSERT_OFFSET(obj_Turret, m_pObj104, 0x104);
+ENG_ASSERT_OFFSET(obj_Turret, m_fElevMin, 0xc4);
+ENG_ASSERT_OFFSET(obj_Turret, m_fElevMax, 0xc8);
+ENG_ASSERT_OFFSET(obj_Turret, m_pObj10C, 0x10c);
 ENG_ASSERT_OFFSET(obj_Turret, m_pTrain, 0xb4);
 ENG_ASSERT_OFFSET(obj_Turret, m_pBarrel, 0xb8);
 ENG_ASSERT_OFFSET(obj_Turret, m_pRecs, 0x114);
 ENG_ASSERT_OFFSET(obj_Turret, m_nRecs, 0x118);
+ENG_ASSERT_SIZE(STurretRec, 0x10);
+ENG_ASSERT_OFFSET(STurretRec, m_fTravMin, 0x0);
+ENG_ASSERT_OFFSET(STurretRec, m_fTravMax, 0x4);
+ENG_ASSERT_OFFSET(STurretRec, m_fElevMin, 0x8);
+ENG_ASSERT_OFFSET(STurretRec, m_fElevMax, 0xc);
 
 // FUNCTION: SH3SIM 0x100141a0
 obj_Turret::obj_Turret(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)
@@ -302,11 +317,11 @@ int obj_Turret::Init()
     m_Pitch.m_fSpeed *= 0.017453292f;
     TurnPitch(m_Pitch.m_fTarget);
     for (int r = 0; r < m_nRecs; r++) {
-        float *f = (float *)&m_pRecs[r];
-        f[0] = SimClampTo(f[0] * 0.017453292f, 0, 6.2831850f);
-        f[1] = SimClampTo(f[1] * 0.017453292f, 0, 6.2831850f);
-        f[2] = SimClampTo(f[2] * 0.017453292f, -1.5707963f, 1.5707963f);
-        f[3] = SimClampTo(f[3] * 0.017453292f, -1.5707963f, 1.5707963f);
+        STurretRec *f = &m_pRecs[r];
+        f->m_fTravMin = SimClampTo(f->m_fTravMin * 0.017453292f, 0, 6.2831850f);
+        f->m_fTravMax = SimClampTo(f->m_fTravMax * 0.017453292f, 0, 6.2831850f);
+        f->m_fElevMin = SimClampTo(f->m_fElevMin * 0.017453292f, -1.5707963f, 1.5707963f);
+        f->m_fElevMax = SimClampTo(f->m_fElevMax * 0.017453292f, -1.5707963f, 1.5707963f);
     }
     float ya = m_Yaw.m_fAngle - m_Yaw.m_fZero;
     SimWrap(&ya, 0, 6.2831850f);
@@ -343,7 +358,6 @@ int obj_Turret::Init()
     return 0;
 }
 
-#define TREC_F(r, k) (((float *)(r))[k])     // a sector: yaw lo/hi, pitch lo/hi
 
 // Can the mount bear on this direction (yaw/pitch in its own frame, radians)?  Not when disabled,
 // not outside the traverse/elevation limits, and, if "Fire" sectors exist, only inside one.
@@ -363,8 +377,8 @@ bool obj_Turret::CanBear(float yaw, float pitch)
         return true;
     for (int i = 0; i < m_nRecs; i++) {
         STurretRec *r = &m_pRecs[i];
-        if (SimClampAngle(yaw, TREC_F(r, 0), TREC_F(r, 1)) == yaw) {
-            float q = pitch < TREC_F(r, 2) ? TREC_F(r, 2) : (pitch > TREC_F(r, 3) ? TREC_F(r, 3) : pitch);
+        if (SimClampAngle(yaw, r->m_fTravMin, r->m_fTravMax) == yaw) {
+            float q = pitch < r->m_fElevMin ? r->m_fElevMin : (pitch > r->m_fElevMax ? r->m_fElevMax : pitch);
             if (q == pitch)
                 return true;
         }
@@ -379,9 +393,9 @@ bool obj_Turret::IsAimInSector()
     bool ok = m_nRecs == 0;
     for (int i = 0; !ok && i < m_nRecs; i++) {
         STurretRec *r = &m_pRecs[i];
-        if (SimClampAngle(m_Yaw.m_fAngle, TREC_F(r, 0), TREC_F(r, 1)) == m_Yaw.m_fAngle) {
+        if (SimClampAngle(m_Yaw.m_fAngle, r->m_fTravMin, r->m_fTravMax) == m_Yaw.m_fAngle) {
             float p = m_Pitch.m_fAngle;
-            float q = p < TREC_F(r, 2) ? TREC_F(r, 2) : (p > TREC_F(r, 3) ? TREC_F(r, 3) : p);
+            float q = p < r->m_fElevMin ? r->m_fElevMin : (p > r->m_fElevMax ? r->m_fElevMax : p);
             if (q == m_Pitch.m_fAngle)
                 ok = true;
         }

@@ -118,24 +118,33 @@ amun_TorpedoClass::amun_TorpedoClass()
             "The torpedo's type.", (void *)offsetof(amun_Torpedo, m_nType), 4,
         new CCopyProp("depth", "float", "Default torpedo's depth [m].", (void *)offsetof(amun_Torpedo, m_fDepth), 4,
         new CCopyProp("max_dive_angle", "float", "The torpedo's max dive angle [deg].", (void *)offsetof(amun_Torpedo, m_fMaxDiveAngle), 4,
-        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)offsetof(amun_Torpedo, m_pSpeeds), (void *)offsetof(amun_Torpedo, m_nSpeeds), 8,
+        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)offsetof(amun_Torpedo, m_pSpeeds), (void *)offsetof(amun_Torpedo, m_nSpeeds), sizeof(STorpSpeed),
             new CGroupProp("", "", 0,
-                new CCopyProp("speed", "float", "The torpedo's speed [kt].", 0, 4,
-                new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)4, 4, 0)), 0),
+                new CCopyProp("speed", "float", "The torpedo's speed [kt].", (void *)offsetof(STorpSpeed, m_fSpeed), 4,
+                new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)offsetof(STorpSpeed, m_fRange), 4, 0)), 0),
         new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)offsetof(amun_Torpedo, m_fMaxTurnAngle), 4,
         new CGroupProp("Detonating", "Torpedo's detonating settings.", 0,
-            new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)0xE4, 4,
-            new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)0xD0,
+            new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)offsetof(amun_Torpedo, m_fImpulse), 4,
+            new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)offsetof(amun_Torpedo, m_pSplash),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("dud_effect", "object", "Dud torpedo effect.", (void *)0xD4,
+            new CInstanceProp("dud_effect", "object", "Dud torpedo effect.", (void *)offsetof(amun_Torpedo, m_pDud),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)0xD8,
+            new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)offsetof(amun_Torpedo, m_pWaterExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)0xDC,
+            new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)offsetof(amun_Torpedo, m_pUnderExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xE0,
+            new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)offsetof(amun_Torpedo, m_pAboveExpl),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
+ENG_ASSERT_SIZE(STorpSpeed, 0x8);
+ENG_ASSERT_OFFSET(STorpSpeed, m_fSpeed, 0x0);
+ENG_ASSERT_OFFSET(STorpSpeed, m_fRange, 0x4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_fImpulse, 0xe4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pSplash, 0xd0);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pDud, 0xd4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pWaterExpl, 0xd8);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pUnderExpl, 0xdc);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pAboveExpl, 0xe0);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_nType, 0xa8);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fDepth, 0xbc);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fMaxDiveAngle, 0xc0);
@@ -144,6 +153,7 @@ ENG_ASSERT_OFFSET(amun_Torpedo, m_nSpeeds, 0xc4);
 ENG_ASSERT_OFFSET(amun_Torpedo, m_fMaxTurnAngle, 0xf0);
 #include "../Sim/SimScene.h"         // CGameSim: m_time, m_water
 #include "Hydro.h"                    // obj_Hydro: the hit unit's record (SSimFound::m_p) and commander
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the splash's generators)
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
 STAB_SWITCH(FixDudEffectRepeat, 1)
@@ -326,7 +336,7 @@ void amun_Torpedo::Explode(float *at)
         m_pUnderExpl = SimSpawn(m_pUnderExpl, obj->parent, obj->local.t);
         for (sRuntimeInstance *e = (sRuntimeInstance *)m_pUnderExpl->renderControllers; e; e = (sRuntimeInstance *)e->next) {
             if (e->IsKindOf(0xB056FA34)) {
-                ((float *)e)[0x54 / 4] *= 1.7f;
+                ((ParticleGeneratorBase *)e)->m_SizeScale *= 1.7f;
                 break;
             }
         }
@@ -486,7 +496,7 @@ void amun_Torpedo::Update(float dt)
             for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next) {
                 if (e->IsKindOf(0xB056FA34)) {
                     float k = SimClamp(-SimDot(m_vLocalVel, obj->local.m[1]), 0.1f, 1.5f);
-                    ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f) * k;
+                    ((ParticleGeneratorBase *)e)->m_SizeScale *= SimRandom(1.0f, 1.5f) * k;
                     break;
                 }
             }

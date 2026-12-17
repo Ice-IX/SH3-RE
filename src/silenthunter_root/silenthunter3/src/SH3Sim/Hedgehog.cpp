@@ -55,19 +55,22 @@ wpn_HedgehogClass::wpn_HedgehogClass()
 {
     ExportClass("wpn_Hedgehog", "wpn_Hedgehog Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("ammo_storage", "The hedgehog's ammo storage.", 0,
-            new CInstanceProp("bomb", "object->amun_DepthCharge", "The bomb's type.", (void *)0xAC,
+            new CInstanceProp("bomb", "object->amun_DepthCharge", "The bomb's type.", (void *)offsetof(wpn_Hedgehog, m_pBombProto),
                 (sRuntimeInstance **)sObject::globallist, 0, 0,
-            new CCopyProp("launches", "int", "The availabele number of launches", (void *)0xB4, 4,0)),
+            new CCopyProp("launches", "int", "The availabele number of launches", (void *)offsetof(wpn_Hedgehog, m_nLaunches), 4,0)),
         new CInstanceProp("fire_effect", "object", "The hedgehog's fire effect.", (void *)offsetof(wpn_Hedgehog, m_nFireEffect),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
         new CCopyProp("max_range", "float", "The maximum range of launches", (void *)offsetof(wpn_Hedgehog, m_fMaxRange), 4,
         new CCopyProp("diameter", "float", "The circular pattern diameter", (void *)offsetof(wpn_Hedgehog, m_fDiameter), 4,
         new CCopyProp("reload_time", "float", "Time to reload a depth charge [s].", (void *)offsetof(wpn_Hedgehog, m_fReloadTime), 4,0))))));
 }
+ENG_ASSERT_OFFSET(wpn_Hedgehog, m_pBombProto, 0xac);
+ENG_ASSERT_OFFSET(wpn_Hedgehog, m_nLaunches, 0xb4);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_nFireEffect, 0xb0);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_fMaxRange, 0xb8);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_fDiameter, 0xbc);
 ENG_ASSERT_OFFSET(wpn_Hedgehog, m_fReloadTime, 0x130);
+ENG_ASSERT_OFFSET(wpn_Hedgehog, m_pBombs, 0xd0);
 
 // FUNCTION: SH3SIM 0x1000f920
 sRuntimeClass *wpn_Hedgehog::GetRuntimeClass()
@@ -104,16 +107,16 @@ int wpn_Hedgehog::Init()
     lo = (float)sqrt(1.0f - (float)sqrt(1.0f - lo * lo));
     float s = (float)sqrt(2.0);
     m_fRippleTime = (hi - lo) / a * s;
-    if (m_nBombProto && m_nLaunches > 0) {
-        STAB_DO(if (((sObject *)m_nBombProto)->geometry) ((sObject *)m_nBombProto)->geometry->minRenderDim = 1.0f) STAB_ORIG(((sObject *)m_nBombProto)->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
-        SimForAllCtls((sObject *)m_nBombProto, SimStopCtls, 0, 0, true);
+    if (m_pBombProto && m_nLaunches > 0) {
+        STAB_DO(if (m_pBombProto->geometry) m_pBombProto->geometry->minRenderDim = 1.0f) STAB_ORIG(m_pBombProto->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
+        SimForAllCtls(m_pBombProto, SimStopCtls, 0, 0, true);
         LoadSpigots();
     }
     running = false;
     return 0;
 }
 
-// The two charges of a spigot pair, each a copy of the charge object m_nBombProto under the mount.
+// The two charges of a spigot pair, each a copy of the charge object m_pBombProto under the mount.
 inline sObject *SimHedgeClone(sObject *a, sObject *parent)
 {
     sObject *c;
@@ -136,18 +139,18 @@ inline sObject *SimHedgeClone(sObject *a, sObject *parent)
 // FUNCTION: SH3SIM 0x1000fab0
 bool wpn_Hedgehog::LoadSpigots()
 {
-    if (!m_nBombProto || m_nLaunches <= 0)
+    if (!m_pBombProto || m_nLaunches <= 0)
         return false;
     if (m_bMaster && *m_pBoundDamage >= 0.6f)
         return false;
-    float h = -((sObject *)m_nBombProto)->geometry->bboxMin[2];
-    int *slot = m_nBombs;
+    float h = -m_pBombProto->geometry->bboxMin[2];
+    amun_DepthCharge **slot = m_pBombs;
     for (int i = 0; i < 12; i++, slot += 2) {
         if (slot[0] || slot[1])
             continue;
         sObject *o[2];
-        o[0] = SimHedgeClone((sObject *)m_nBombProto, (sObject *)target);
-        o[1] = SimHedgeClone((sObject *)m_nBombProto, (sObject *)target);
+        o[0] = SimHedgeClone(m_pBombProto, (sObject *)target);
+        o[1] = SimHedgeClone(m_pBombProto, (sObject *)target);
         float zoff = ((i >> 1) - 2.5f) * 0.03f;
         float xoff = ((i & 1) + 0.5f) * 0.03f;
         float elev = 0.785398126f;          // 0x3f490fda, 1.4b's 45 deg
@@ -162,7 +165,7 @@ bool wpn_Hedgehog::LoadSpigots()
             elev = (float)atan((v2 - (float)sqrt(disc)) / d);
         float ty = (float)sin(elev) * h;
         float tz = (float)cos(elev) * h + zoff;
-        int *q = slot;
+        amun_DepthCharge **q = slot;
         int n = 0;
         for (int k = -1; k < 3; k += 2, n++) {
             o[n]->local.t[0] = xoff * k;
@@ -170,7 +173,7 @@ bool wpn_Hedgehog::LoadSpigots()
             o[n]->local.t[2] = tz;
             o[n]->local.SetRotation(elev, -(k * yaw), 0, (AxisMode)4);
             o[n]->local.flag = true;
-            *q++ = (int)SimFindCtlHere(o[n], 0x30022BA9);
+            *q++ = (amun_DepthCharge *)SimFindCtlHere(o[n], 0x30022BA9);
         }
     }
     ((sObject *)target)->UpdateMatrix(1);
@@ -180,7 +183,7 @@ bool wpn_Hedgehog::LoadSpigots()
 // FUNCTION: SH3SIM 0x1000fda0
 void wpn_Hedgehog::Fire(int n, float a, float b)
 {
-    if (((sObject *)target)->world.t[1] < 0 || !m_nBombs[0])
+    if (((sObject *)target)->world.t[1] < 0 || !m_pBombs[0])
         return;
     if (m_bMaster && *m_pBoundDamage >= 0.6f)
         return;
@@ -242,13 +245,13 @@ void wpn_Hedgehog::Update(float dt)
             if (m_fRippleTimer < 0)
                 m_fRippleTimer = 0;
             int n = 12;
-            int *slot = m_nBombs;
+            amun_DepthCharge **slot = m_pBombs;
             for (; n > 0 && n * m_fRippleTime >= m_fRippleTimer * 12.0f; n--, slot += 2) {
                 if (!slot[0])
                     continue;
-                int *q = slot;
+                amun_DepthCharge **q = slot;
                 for (int k = 2; k; k--, q++) {
-                    amun_DepthCharge *c = (amun_DepthCharge *)*q; STAB_DO(if (!c) continue)   // SIM-117: half a pair
+                    amun_DepthCharge *c = *q; STAB_DO(if (!c) continue)   // SIM-117: half a pair
                     SimForAllCtls((sObject *)c->target, SimRunCtls, 0, 0, true);
                     ((sObject *)c->target)->ChangeParent(uo->parent, true);
                     float (&m)[3][3] = ((sObject *)c->target)->local.m;
@@ -357,7 +360,7 @@ void CSimHedgehogNet::SerializeState(CMsgStream *s)
         unsigned int bits = 0;
         for (int i = 0; i < 24; i++) {
             bits <<= 1;
-            if (w->m_nBombs[i])
+            if (w->m_pBombs[i])
                 bits |= 1;
         }
         SimPutInt(s, bits);
@@ -365,13 +368,13 @@ void CSimHedgehogNet::SerializeState(CMsgStream *s)
         int bits;
         SimReadInt(s, &bits);
         for (int i = 23; i >= 0; i--) {
-            if (!(bits & 1) && w->m_nBombs[i]) {
-                sObject *o = (sObject *)((CSimController *)w->m_nBombs[i])->target;
+            if (!(bits & 1) && w->m_pBombs[i]) {
+                sObject *o = (sObject *)w->m_pBombs[i]->target;
                 if (o->parent)
                     o->parent->RemoveChild(o, false, true);
                 else
                     o->DeleteMe();
-                w->m_nBombs[i] = 0;
+                w->m_pBombs[i] = 0;
             }
             bits >>= 1;
         }

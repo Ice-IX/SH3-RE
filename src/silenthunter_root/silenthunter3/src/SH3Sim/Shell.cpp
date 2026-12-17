@@ -26,8 +26,8 @@ public:
             new CInstanceProp("explosion", "object", "Ship hit explosion effect.", (void *)offsetof(amun_Shell, m_pExplosion),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
             new CGroupProp("Detonation", "Shell's detonation settings", 0,
-                new CCopyProp("range", "float", "Shell's detonation range [m].", (void *)0xB8, 4,
-                new CInstanceProp("effect", "object", "Shell's detonation effect.", (void *)0xB4,
+                new CCopyProp("range", "float", "Shell's detonation range [m].", (void *)offsetof(amun_Shell, m_fRange), 4,
+                new CInstanceProp("effect", "object", "Shell's detonation effect.", (void *)offsetof(amun_Shell, m_pEffect),
                     (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)), 0)))));
     }
     virtual unsigned int GetClassID() { return SHELL_CLASSID; }
@@ -36,6 +36,8 @@ public:
         return new amun_Shell(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(amun_Shell, m_fRange, 0xb8);
+ENG_ASSERT_OFFSET(amun_Shell, m_pEffect, 0xb4);
 ENG_ASSERT_OFFSET(amun_Shell, m_pTrace, 0xa8);
 ENG_ASSERT_OFFSET(amun_Shell, m_pSplash, 0xac);
 ENG_ASSERT_OFFSET(amun_Shell, m_pExplosion, 0xb0);
@@ -100,6 +102,7 @@ int amun_Shell::Init()
     return 0;
 }
 
+#include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (the splash's generators)
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The flight in sub-steps of at most 0.05 s: move, subtract the distance flown from the fuse range
@@ -139,7 +142,7 @@ void amun_Shell::Update(float dt)
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
                 for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->renderControllers; e; e = (sRuntimeInstance *)e->next)
                     if (e->IsKindOf(0xB056FA34))
-                        ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f);
+                        ((ParticleGeneratorBase *)e)->m_SizeScale *= SimRandom(1.0f, 1.5f);
                 m_pSplash = 0;
             }
             if (obj->local.t[1] < -0.5f)

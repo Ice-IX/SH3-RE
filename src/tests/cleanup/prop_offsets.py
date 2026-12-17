@@ -105,6 +105,8 @@ def walk(s, node, base, out):
             out.append(((a + lead, a + lead + len(t)), v, base, cls, m.group(1)))
             if cls == 'CGroupProp':
                 group_off = v
+        elif cls == 'CGroupProp' and t == '0':
+            group_off = 0                       # a bare 0: the group's children are relative to the owner too
     for k, kid in kids:
         if k == next_i:
             walk(s, kid, base, out)

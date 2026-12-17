@@ -8,10 +8,17 @@ class CSimAmmo;   // Amun.h
 
 #define CANNON_CLASSID          0x3657B05F
 
-// A shell record of the ammunition list (12 bytes).
+// A muzzle of the "Muzzles" list (12 bytes): "position" (m; scene units after Init).
 struct SCannonAmmo
 {
-    int m_n0, m_n4, m_n8;
+    float m_vPos[3];
+};
+
+// An "ammo_storage" group (AP, HE, AA, SS; 8 bytes on x86): the shell prototype and the rounds left.
+struct SCannonAmmoStore
+{
+    sObject *m_pShell;                      // +0x00  "shell" (an amun_Shell object)
+    int      m_nRounds;                     // +0x04  "amount"
 };
 
 // vftable 0x100350a0 (38 slots), 0x1f0 bytes.
@@ -22,7 +29,10 @@ public:
     int      m_nOwnerCtl;                   // +0x12C  the owner's controller found by Init; its first float is set to 1 on each shot (meaning not identified)
     int      m_nMode;                       // +0x130  mode flags (SetMode): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
     int      m_nGunType;                    // +0x134  "type": 0 Cannon, 1 AAGun
-    int      m_nAmmoStore[8];               // +0x138  ammo_storage: (shell prototype, rounds left) for AP, HE, AA, SS
+    union {                                 // +0x138  "ammo_storage" for AP, HE, AA, SS
+        SCannonAmmoStore m_AmmoStore[4];
+        int  m_nAmmoStore[8];               //         sh3.exe's view of the same: the rounds at [2k + 1] (x86 layout)
+    };
     char    *m_pGunBarrel;                  // +0x158  owned; the "barrel" object (name, then the sObject)
     float    m_vBarrelRest[3];              // +0x15C  the barrel's rest position
     float    m_fRecoilTime;                 // +0x168  0.5: "recoil_time" (s)
