@@ -20,7 +20,7 @@ void COrdnanceUnit::Init()
     m_nEntryTime = 0;
     m_nExitDate = 19451231;
     m_nExitTime = 0;
-    m_n70 = 0;
+    m_unused_70 = 0;
     m_bIn3D = false;
     m_fDensity = 0;
     m_fHeightMin = 0;
@@ -96,7 +96,7 @@ COrdnanceUnit::COrdnanceUnit(EUnitType type, char *country, char *cls, char *nam
     m_fY = y;
     m_fHeading = heading;
     m_fRandomRadius = 0;
-    m_n70 = 0;
+    m_unused_70 = 0;
     m_bIn3D = false;
     m_fDensity = density;
     m_fHeightMin = hmin;

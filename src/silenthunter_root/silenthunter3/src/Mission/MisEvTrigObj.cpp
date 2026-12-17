@@ -262,8 +262,8 @@ void CMisUnitsConfig::ResolveEventTriggers()
 // FUNCTION: SH3 0x004b5640
 void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CGameSim* sim)
 {
-    if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_b45) {
-        g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_b45, 0, 0);
+    if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_bCritical) {
+        g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_bCritical, 0, 0);
         ev->m_bDone = true;
         GetTimeComprManager()->SetTimeCompr(1, 1.0f);
     }

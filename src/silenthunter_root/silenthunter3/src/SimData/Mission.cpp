@@ -148,8 +148,8 @@ CTrigTime::CTrigTime()
     : CTrigger(0, (ETrigger)1)
 {
     m_nTime = 0;
-    m_n28 = 0;
-    m_n24 = 0;
+    m_unused_28 = 0;
+    m_unused_24 = 0;
 }
 
 // FUNCTION: SIMDATA 0x10006750

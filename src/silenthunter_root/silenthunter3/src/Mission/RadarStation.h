@@ -27,7 +27,7 @@ public:
     IRadarFont* m_pFont;                       // +24 the screen's font (Update: SetFont); 0 from the ctor, SH3 Game.cpp
                                                //     stores menu font 15 here after creating the object
     float m_fDirection;                        // +28
-    bool m_b2c;                                // +2c
+    bool m_unused_2c;                          // +2c only set false (the constructor, Operate with the radar off); never read
     bool m_bAutoSweep;                         // +2d sweep on its own (else turned by SetDirection)
     int m_nRadar;                              // +30 the radar's index in m_pSensors (FindRadar)
 

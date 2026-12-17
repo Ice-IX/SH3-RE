@@ -168,9 +168,9 @@ FILEMANAGER_API void SetSaveLoadFile(char *);
 class FILEMANAGER_API CCfgCrypt
 {
 public:
-    int  m_i1;              // +0x04  position in m_acV1 (0..28)
-    int  m_i2;              // +0x08  position in m_acV2 (0..38)
-    int  m_i3;              // +0x0C  position in m_acV3 (0..40)
+    int  m_nPosV1;              // +0x04  position in m_acV1 (0..28)
+    int  m_nPosV2;              // +0x08  position in m_acV2 (0..38)
+    int  m_nPosV3;              // +0x0C  position in m_acV3 (0..40)
     char m_cLast;           // +0x10  previous cipher byte (CharCombineE/D chaining)
     // (no explicit padding: the implicit copy ctor/operator= copy exactly these fields)
 
@@ -194,9 +194,9 @@ public:
 protected:
 #ifdef FILEMANAGER_EXPORTS
     // key streams of 29, 39 and 41 bytes (0x10002730/50/70)
-    unsigned char GetB1() { unsigned char b = m_acV1[m_i1]; if (++m_i1 >= 29) m_i1 = 0; return b; }
-    unsigned char GetB2() { unsigned char b = m_acV2[m_i2]; if (++m_i2 >= 39) m_i2 = 0; return b; }
-    unsigned char GetB3() { unsigned char b = m_acV3[m_i3]; if (++m_i3 >= 41) m_i3 = 0; return b; }
+    unsigned char GetB1() { unsigned char b = m_acV1[m_nPosV1]; if (++m_nPosV1 >= 29) m_nPosV1 = 0; return b; }
+    unsigned char GetB2() { unsigned char b = m_acV2[m_nPosV2]; if (++m_nPosV2 >= 39) m_nPosV2 = 0; return b; }
+    unsigned char GetB3() { unsigned char b = m_acV3[m_nPosV3]; if (++m_nPosV3 >= 41) m_nPosV3 = 0; return b; }
 #else
     unsigned char GetB1();
     unsigned char GetB2();

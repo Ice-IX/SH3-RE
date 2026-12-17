@@ -864,8 +864,8 @@ CTrigTime::CTrigTime(CTrigTime *o)
     : CTrigger(o)
 {
     m_nTime = o->m_nTime;
-    m_n28 = o->m_n28;
-    m_n24 = o->m_n24;
+    m_unused_28 = o->m_unused_28;
+    m_unused_24 = o->m_unused_24;
 }
 
 // FUNCTION: SIMDATA 0x10002f20
