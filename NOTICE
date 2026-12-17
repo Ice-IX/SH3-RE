@@ -8,8 +8,8 @@ NOTICE
        src/silenthunter_root/silenthunter3/src/Sound/mpglib/
 
    (common.cpp, decode.cpp, dct64.cpp, interface.cpp, layer2.cpp, layer3.cpp, tabinit.cpp, mpglib.h and
-   LICENSE-NOTES.md). Those files are a reconstruction of Sound.act's MP3 decoder, a port of mpglib, and are
-   therefore a derivative of mpglib: Copyright (C) Michael Hipp and the contributors to mpglib and the LAME
+   LICENSE-NOTES.md). Those files are a reconstruction of Sound.act's MP3 decoder, a port of mpglib, and
+   therefore may be a derivative of mpglib: Copyright (C) Michael Hipp and the contributors to mpglib and the LAME
    project. In those commits, those files are licensed under the GNU Lesser General Public License, version 2
    or (at your option) any later version, as LAME 3.96.1's mpglib is:
 
