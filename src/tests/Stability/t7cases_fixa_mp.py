@@ -120,7 +120,7 @@ def _pid_bytes(name, nlen=None, pid=0x1234):
 
 
 def _spid(name, nlen=None):
-    """SPlayerId::Serialize(s): m_nId +0, m_nSlot +2, m_Name[0x11] +3, m_nPing +0x14, m_n18 +0x18, m_bMaster +0x1C;
+    """SPlayerId::Serialize(s): m_nId +0, m_nSlot +2, m_Name[0x11] +3, m_nPing +0x14, m_unused_18 +0x18, m_bMaster +0x1C;
     the record obj(0) is followed by a guard (obj(0) + 0x20..0x60)."""
     ov = _stream(_pid_bytes(name, nlen) + bytes(64))
     ov[obj(0)] = b'\x5a' * 0x60
@@ -1419,7 +1419,7 @@ def _strchr(on):
 
 
 def _parse(desc, scanned=3):
-    """CPageRecord::Parse(): m_szDesc +0x21 (desc), m_sz133[0x40] +0x133, m_szHostName[0x10] +0x173, m_n18C +0x18C,
+    """CPageRecord::Parse(): m_szDesc +0x21 (desc), m_szDescText[0x40] +0x133, m_szHostName[0x10] +0x173, m_nDescNumber +0x18C,
     m_nGameMode +0x194, m_nGameType +0x198; sscanf answers `scanned` (it writes nothing: the inputs that reach the
     member writes are the on / trigger checks)."""
     this = obj(0)

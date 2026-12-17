@@ -33,7 +33,7 @@ static void FillPlayer(SPlayerId *p, int pass)
     p->m_nId = (unsigned short)(Rand8() | Rand8() << 8);
     p->m_nSlot = Rand8();
     p->m_nPing = (int)(Rand8() | Rand8() << 8 | Rand8() << 16 | Rand8() << 24);
-    p->m_n18 = (int)(Rand8() | Rand8() << 8);
+    p->m_unused_18 = (int)(Rand8() | Rand8() << 8);
     p->m_bMaster = Rand8() & 1;
     int n = (pass * 3 + Rand8()) % 17;                       // 0..16 characters: the name field holds 0x11 bytes
     for (int i = 0; i < n; i++)

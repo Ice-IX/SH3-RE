@@ -38,13 +38,13 @@ int test_fm_cfgcrypt()
 
     // key streams have periods 29, 39 and 41
     CTestCrypt c;
-    if (c.m_i1 || c.m_i2 || c.m_i3 || c.m_cLast)
+    if (c.m_nPosV1 || c.m_nPosV2 || c.m_nPosV3 || c.m_cLast)
         FAIL();
     unsigned char s1[29], s2[39], s3[41];
     for (i = 0; i < 29; i++) s1[i] = c.B1();
     for (i = 0; i < 39; i++) s2[i] = c.B2();
     for (i = 0; i < 41; i++) s3[i] = c.B3();
-    if (c.m_i1 || c.m_i2 || c.m_i3)
+    if (c.m_nPosV1 || c.m_nPosV2 || c.m_nPosV3)
         FAIL();
     for (i = 0; i < 29; i++) if (c.B1() != s1[i]) FAIL();
     for (i = 0; i < 39; i++) if (c.B2() != s2[i]) FAIL();
