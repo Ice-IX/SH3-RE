@@ -2631,10 +2631,19 @@ def _pick(hovered=0):
 ZOOMCAM = 's_stabZoomCam (UnitPicker.cpp)'
 
 
+PICK_SYM = '?Pick@CUnitPicker@@QAEPAVFocusable3DObj@@PAUsCamera@@HH_N@Z'
+PICK_OWN = [(0x0057be00, 0x0057be04)]     # s_stabZoomCam: a pending zoom-out, ours only (set by _pick_zoomcam)
+
+
 def _pick_zoomcam(pair):
-    """s_stabZoomCam: the static our Pick reads at 0x57be00 (no map name)."""
+    """s_stabZoomCam: the static our Pick clears (`mov dword ptr [s_stabZoomCam], 0`, the first such store; no map
+    name), taken from our build's code (0x57be00 in an older build)."""
+    import t7cases_fixb as F
+    z = F.our_code_statics(pair, PICK_SYM, 'zeroed')
+    a = z[0] if z else 0x0057be00
+    PICK_OWN[:] = [(a, a + 4)]
     for k in range(4):
-        pair.new.by_name[ZOOMCAM + str(k)] = 0x0057be00 + k
+        pair.new.by_name[ZOOMCAM + str(k)] = a + k
 
 
 def _queries(r):
@@ -2656,7 +2665,7 @@ acase('CUnitPicker::Pick', 'sh3exe', 0x004a2ec0, '?Pick@CUnitPicker@@QAEPAVFocus
                                  _pick_zoomcam(pair), [_pick(), _pick(obj(3))])[-1], _pick_on,
       'trigger: with no zoom-out pending the camera object is not queried each frame', module=MOD,
       switches=['FixCrewHoverZoom'], pops={obj(0x23) + 0x800 + 16 * 3: 12}, own_statics=[ZOOMCAM + str(k) for k in range(4)],
-      own_reads=[(0x0057be00, 0x0057be04)])     # (s_stabZoomCam: a pending zoom-out, ours only)
+      own_reads=PICK_OWN)     # (s_stabZoomCam: a pending zoom-out, ours only)
 
 
 # --------------------------------------------------------------------------- SH3B-11: the patrol report's equipment name

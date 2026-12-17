@@ -2817,8 +2817,36 @@ CASES.append({'name': 'CSensorData::~CSensorData', 'image': 'sh3controllers', 'o
 
 # --------------------------------------------------------------------------- Utils: utl::IntersectSphereMesh (FixDegenerateCollisionFaces, GE-16)
 ISM_GETDIST = '?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z'
-ISM_STATICS = ((0x1000fd58, 0x1000fd78, 'FIXB_S_X'), (0x1000ed58, 0x1000ed78, 'FIXB_S_Y'),
-               (0x1000dd58, 0x1000dd78, 'FIXB_S_Z'))     # s_x / s_y / s_z[1024] (static, unnamed in both maps)
+ISM_STATICS = [(0x1000fd58, 0x1000fd78, 'FIXB_S_X'), (0x1000ed58, 0x1000ed78, 'FIXB_S_Y'),
+               (0x1000dd58, 0x1000dd78, 'FIXB_S_Z')]     # s_x / s_y / s_z[1024] (static, unnamed in both maps)
+# (the second address, ours, is only a fallback: _ism_names takes it from our build's code, see our_code_statics)
+
+
+def our_code_statics(pair, sym, kind, n=0x800):
+    """Our function sym's unnamed statics, found in its code (a layout change of our build moves them):
+    kind 'indexed' = the [disp + reg*scale] operands without a base register (static arrays), 'zeroed' = the
+    destinations of `mov dword ptr [imm32], 0`, 'byteset' = of `mov byte ptr [imm32], imm8`; in code order, once each."""
+    import capstone
+    from capstone import x86 as CX
+    va = pair.new.by_name[sym]
+    b = pair.new.image_bytes[va - pair.new.lo:va - pair.new.lo + min(n, pair.new.extent(va) - va)]
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = []
+    for i in md.disasm(b, va):
+        ops = i.operands
+        if not ops or ops[0].type != CX.X86_OP_MEM:
+            continue
+        m, a = ops[0].mem, ops[0].mem.disp & 0xffffffff
+        if kind == 'indexed':
+            hit = m.base == 0 and m.index != 0 and pair.new.in_image(a)
+        else:
+            hit = (i.mnemonic == 'mov' and m.base == 0 and m.index == 0 and len(ops) == 2 and
+                   ops[1].type == CX.X86_OP_IMM and ops[0].size == (4 if kind == 'zeroed' else 1) and
+                   (kind != 'zeroed' or ops[1].imm == 0))
+        if hit and a not in out:
+            out.append(a)
+    return out
 ISM_VERTS = ((0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0))
 ISM_FACES = {'good': ((0, 1, 2), (0, 0, 1, 0)), 'good2': ((1, 3, 2), (0, 0, 1, 0)),
              'line': ((0, 1, 1), (0, 0, 1, 0)),           # zero area (two corners the same)
@@ -2827,6 +2855,9 @@ ISM_FACES = {'good': ((0, 1, 2), (0, 0, 1, 0)), 'good2': ((1, 3, 2), (0, 0, 1, 0
 
 def _ism_names(pair):
     import emucheck
+    ours_ = our_code_statics(pair, '?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z', 'indexed')
+    if len(ours_) >= 3:     # the loop writes s_x, s_y, s_z in that order (Utils/Geometry.cpp), as [i*4 + array - 4]
+        ISM_STATICS[:] = [(ova, nva + 4, nm) for (ova, _, nm), nva in zip(ISM_STATICS, ours_)]   # (1.4b: fd54 -> fd58)
     for ova, nva, nm in ISM_STATICS:
         pair.orig.pe.add_name(ova, nm)
         pair.new.pe.add_name(nva, nm)

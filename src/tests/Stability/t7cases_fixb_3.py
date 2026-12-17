@@ -421,10 +421,18 @@ from t7cases_fixb import SPRINTF, SPRINTF_PLAIN  # noqa: E402
 from t7cases_fixb import _grow_alloc  # noqa: E402
 
 
+MLP_OWN = [(0x0049451c, 0x00494570)]     # StabFmtNeed's switch table (jump table + byte index table, 0x54 bytes)
+
+
 def _mlp_setup(pair, silent=True):
     """sprintf runs as SPRINTF_PLAIN (the format copied, '%%' -> '%') on both sides; silent for the normal inputs
-    (1.4b prints into m_label, ours into a stack buffer then copies: the same label)"""
+    (1.4b prints into m_label, ours into a stack buffer then copies: the same label).  MLP_OWN: StabFmtNeed's switch
+    table, from our build's code (its `jmp [reg*4 + table]`; 0x49451c in an older build)."""
     import emucheck
+    import t7cases_fixb as F
+    t = F.our_code_statics(pair, '?StabFmtNeed@@YAIPBD0I@Z', 'indexed')
+    if t:
+        MLP_OWN[:] = [(t[-1], t[-1] + 0x54)]
     name_func(pair, 0x004ab2b0, '??0CMapPoint@@QAE@PAPAUsAutoList@@NNM@Z')
     name_func(pair, 0x004ca800, '?GetString@CMenuStrings@@UAEPADH@Z')
     name_func(pair, 0x005296c4, '??_7CMapLabelPoint@@6B@')
@@ -465,7 +473,7 @@ acase('CMapLabelPoint::CMapLabelPoint (UI-23)', 'sh3exe', 0x004ac6d0,
       '??0CMapLabelPoint@@QAE@PAPAUsAutoList@@NNM@Z', 'ptr', 'UI-23',
       lambda pair: (_mlp_setup(pair), [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)])[1], _mlp_trigger,
       'Enabled=1: the map label (20 bytes) is printed through a checked format and cut to fit', module=MOD,
-      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=[(0x0049451c, 0x00494570)])     # (its switch table)
+      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=MLP_OWN)     # (its switch table)
 
 
 # --------------------------------------------------------------------------- sh3.exe: the crew's nearest-enemy picks (MIS-66)

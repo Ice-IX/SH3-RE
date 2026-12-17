@@ -696,7 +696,8 @@ bcase('CPageLayout::UpdateClock', 'sh3exe', 0x0047d160, UC_SYM, 'void', 'FixHudC
 # --------------------------------------------------------------------------- sh3.exe: CPageUboat::InitBoat (KeepPrePatrolPurchases, A3-G1-38)
 IB_SYM = '?InitBoat@CPageUboat@@QAEXXZ'
 IB_GI = obj(0x200)
-IB_LOADED = 0x0056ecc0     # ours: PageUboat.cpp's static s_stabBoatLoaded (set by InitBoatLoaded, the LoadCareer path)
+IB_LOADED = 0x0056ecc0     # ours: PageUboat.cpp's static s_stabBoatLoaded (set by InitBoatLoaded, the LoadCareer path;
+IB_OWN = [(IB_LOADED, IB_LOADED + 1)]     # _ib_setup takes its address from our build's InitBoatLoaded)
 IB_GLOBALS = [(0x005f6040, '?g_subVersion@@3HA'), CMODE]
 IB_RESETS = ('ResetCrewSlots@CPageUboat', 'ResetEquipDefaults@CPageUboat', 'ResetGuns@CPageUboat')
 
@@ -712,6 +713,12 @@ def _ib(patrol, loaded):
 
 
 def _ib_setup(pair):
+    global IB_LOADED
+    import t7cases_fixb as F
+    s = F.our_code_statics(pair, '?InitBoatLoaded@CPageUboat@@QAEXXZ', 'byteset')    # mov byte ptr [s_stabBoatLoaded], 1
+    if s:
+        IB_LOADED = s[0]
+        IB_OWN[:] = [(IB_LOADED, IB_LOADED + 1)]
     name_globals(pair, IB_GLOBALS)
     P3.name_callees3(pair, 0x0045f1f0, IB_SYM)
 
@@ -737,7 +744,7 @@ def _ib_on(pair, f):
 bcase('CPageUboat::InitBoat', 'sh3exe', 0x0045f1f0, IB_SYM, 'void', 'KeepPrePatrolPurchases', 'A3-G1-38',
       lambda pair: (_ib_setup(pair), [_ib(p, l) for p in (0, 1, -1) for l in (0, 1)])[1], _ib_on,
       'purchases made before the first patrol survive reloading the career (no reset to the year\'s defaults)',
-      own_reads=[(IB_LOADED, IB_LOADED + 1)],
+      own_reads=IB_OWN,
       partial='InitBoat with s_stabBoatLoaded as InitBoatLoaded sets it; the LoadCareer callers not run')
 
 
