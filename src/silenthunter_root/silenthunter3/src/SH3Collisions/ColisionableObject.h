@@ -254,9 +254,9 @@ public:
     int         m_nSinkFrames;      // +0x1B4
     float       m_fSinkTime;        // +0x1B8
     bool        m_bCenterValid;     // +0x1BC
-    bool        m_b1BD;             // +0x1BD
-    int         m_n1C0;             // +0x1C0
-    bool        m_b1C4;             // +0x1C4
+    bool        m_unused_1BD;       // +0x1BD set false by both ctors, copied; nothing reads it (all modules checked)
+    int         m_unused_1C0;       // +0x1C0 set 0 by both ctors; nothing reads it
+    bool        m_unused_1C4;       // +0x1C4 set false by both ctors; nothing reads it
     float       m_fDist2;           // +0x1C8
 
     ColisionableObject(sRuntimeInstance **list, sObject *owner);

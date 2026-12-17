@@ -40,7 +40,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // The three bytes of a zone in a CDamageMessage.
 struct SZoneNet
 {
-    unsigned char m_nLevel, m_n1, m_nFlood;
+    unsigned char m_nLevel, m_unused_1, m_nFlood;   // m_unused_1: neither serialized (CDamageMessage) nor read by Apply
     void Apply(CZoneState *z);
 };
 
@@ -159,7 +159,7 @@ void DamageEffects::Explode(CZone *zone)
     SCargoType *cargo = &g_pZonesProps->m_pCargo[(STAB_ZONETYPE(g_pZonesProps->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
     float size[3];
     zone->GetSize(size);
-    s_Info.m_n34 = 1;
+    s_Info.m_nExplosive = 1;
     s_Info.m_fAP = 100.0f;
     float ef = size[2] * size[1] * size[0] * 1000.0f; ef *= cargo->m_fFactor; s_Info.m_fEF = ef * 0.5f;
     s_Info.m_fMinEF = s_Info.m_fEF * 0.6f;

@@ -20,8 +20,8 @@ struct SRayHit
     sObject    *m_pObject;          // +0x3C
     sObject    *m_pHit;             // +0x40
     void       *m_pSource;          // +0x44
-    union { int m_n48; void *m_pAmmo; };        // +0x48  the ammunition
-    union { int m_n4C; float m_fDamage; };      // +0x4C  the damage of the hit
+    union { int m_nAmmoAddr; void *m_pAmmo; };        // +0x48  the ammunition
+    union { int m_nDamageBits; float m_fDamage; };      // +0x4C  the damage of the hit
     CZoneState *m_pZone;            // +0x50
     CZoneType  *m_pZoneType;        // +0x54
     CSimUnit *m_pBody;            // +0x58

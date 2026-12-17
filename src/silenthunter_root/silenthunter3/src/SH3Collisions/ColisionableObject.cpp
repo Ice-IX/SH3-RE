@@ -859,7 +859,7 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     CSimAmmo *expl = (CSimAmmo *)expl_;
     ammo->Randomize();
-    if (ammo->m_n34 == 1)
+    if (ammo->m_nExplosive == 1)
         net = false;
     sObject *obj = (sObject *)target;
     CZonesProps *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
@@ -916,7 +916,7 @@ nozone:
     }
 done:
     hit->m_pAmmo = ammo;
-    if (STAB_SEL(net && expl, net)) {   // COL-02: a plain AmmoDamageInfo with m_n34 != 1 and no shooter
+    if (STAB_SEL(net && expl, net)) {   // COL-02: a plain AmmoDamageInfo with m_nExplosive != 1 and no shooter
         if (expl->m_Link.m_pTarget) {
             SSimFound *r = (SSimFound *)expl->m_Link.m_pTarget->Message(0x9B191BF3, 0x4B911073, 0);   // SIMMSG_QUERYKIND: the shooter's SSimFound
             if (!r || !r->m_p)
@@ -1086,9 +1086,9 @@ ColisionableObject::ColisionableObject(sRuntimeInstance **list, sObject *owner) 
     m_Saved.Init(true, true);
     m_pListeners = new CHitListeners;
     m_Flags = 4;
-    m_n1C0 = 0;
-    m_b1BD = false;
-    m_b1C4 = false;
+    m_unused_1C0 = 0;
+    m_unused_1BD = false;
+    m_unused_1C4 = false;
     m_fDist2 = 0;
     m_fBreakZ = 0;
     m_vBreak[2] = m_vBreak[1] = m_vBreak[0] = 0;
@@ -1135,9 +1135,9 @@ ColisionableObject::ColisionableObject(ColisionableObject &other) : sRenderContr
     m_Local.Init(true, true);
     m_Saved.Init(true, true);
     m_pListeners = new CHitListeners;
-    m_b1BD = false;
-    m_n1C0 = 0;
-    m_b1C4 = false;
+    m_unused_1BD = false;
+    m_unused_1C0 = 0;
+    m_unused_1C4 = false;
     m_fDist2 = 0;
     m_fBreakZ = 0;
     m_Flags = 4;
@@ -1149,7 +1149,7 @@ ColisionableObject::ColisionableObject(ColisionableObject &other) : sRenderContr
     m_bCenterValid = false;
     m_pColMgr = 0;
     m_pZonesProps = other.m_pZonesProps;
-    m_b1BD = other.m_b1BD;
+    m_unused_1BD = other.m_unused_1BD;
 }
 
 // FUNCTION: SH3COLLISIONS 0x10004fa0
