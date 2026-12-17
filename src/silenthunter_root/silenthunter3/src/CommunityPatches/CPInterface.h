@@ -16,6 +16,16 @@
 #define CP_INTERFACE_EXPORT  "CP_GetInterface"
 #define CP_INTERFACE_VERSION 1
 
+// The size checks below: Kernel.h's ENG_STATIC_ASSERT (repeated here: plain C / C++), which the layout probe
+// (src/tests/layout) defines empty to read the sizes another target gives.
+#ifndef ENG_STATIC_ASSERT
+#define ENG_CAT2_(a, b) a##b
+#define ENG_CAT_(a, b) ENG_CAT2_(a, b)
+#define ENG_STATIC_ASSERT(cond) typedef char ENG_CAT_(eng_static_assert_, __LINE__)[(cond) ? 1 : -1]
+#define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
+#define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
+#endif
+
 #pragma pack(push, 4)
 // The plugin-side options: the communitypatches.ini keys marked "(plugin)", as the exe parsed them (ini
 // missing: all off, as vanilla).  Read-only for the plugins; valid for the whole run.  A switch is 0 or 1.
@@ -91,7 +101,7 @@ struct CPPluginOptions {
     int   foggyStormsCalmWindMax;           // [Stiebler] FoggyStormsCalmWindMax (m/s; variant 1; 0..15)
     int   foggyStormsRerollWindMax;         // [Stiebler] FoggyStormsRerollWindMax (m/s; variant 1; 0..15)
 };
-typedef char CPPluginOptionsSize[sizeof(CPPluginOptions) == 0x64 ? 1 : -1];
+ENG_ASSERT_SIZE(CPPluginOptions, 0x64);
 #pragma pack(pop)
 
 // The live state the exe and the plugins exchange (the exe reaches it as CP_SHARED, CPShared.h).  Its
@@ -132,7 +142,7 @@ struct CPLiveState {
     char  _pad108b[0x2000 - 0x108b];
 };
 #pragma pack(pop)
-typedef char CPLiveStateSize[sizeof(CPLiveState) == 0x2000 ? 1 : -1];
+ENG_ASSERT_SIZE(CPLiveState, 0x2000);   // (x86; on x64 the pointers before 0x00c move every later field: LAYOUT_TABLE.tsv)
 
 struct CPInterface {
     unsigned version;                       // CP_INTERFACE_VERSION

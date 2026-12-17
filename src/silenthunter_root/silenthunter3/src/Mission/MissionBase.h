@@ -24,7 +24,7 @@
 // Placement new for in-place construction (no <new>: sh3.exe has no placement delete).
 #ifndef __PLACEMENT_NEW_INLINE
 #define __PLACEMENT_NEW_INLINE
-inline void *__cdecl operator new(unsigned int, void *p) { return p; }
+inline void *__cdecl operator new(size_t, void *p) { return p; }   // (size_t = unsigned int on x86; x64 requires size_t)
 #endif
 
 #endif // MISSIONBASE_H
