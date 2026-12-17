@@ -36,9 +36,9 @@ KINDS = [
     # CRadarView (SH3Controllers/RadarView.h, an exported name)
     ('C5', '...View / ...V structs', r'^\s*(?:struct|class)\s+(?!(?:CMapView|CAttackMapView|CNavMapView|CPeriscopeView|CRadarView)\b)\w+(?:View|V)\b(?!\s*;)', 'lines'),
     ('C9', 'placeholder members (m_xNN, m_NNN, _unk)', r'\bm_(?:x[0-9a-fA-F]+|[0-9a-f]{2,4}|unk\w*)\b|\b_unk\w*', 'matches'),
-    # C12: the same placeholders with a type prefix (m_n1C, m_fA8, m_pContacts: named after the offset).  A few hits are real
+    # C12: the same placeholders with a type prefix (m_n1C, m_fA8, m_pE8: named after the offset).  A few hits are real
     # names (m_p1 / m_p2, the two points of a segment): C12 keeps those and lists them.
-    ('C12', 'typed placeholder members (m_n1C, m_fA8, m_pContacts ...)', r'\bm_(?:n|f|p|b|d|w|s|v|sz|psz|by|u|i|c|h|l|dw)(?=[0-9A-Fa-f]*[0-9])[0-9A-Fa-f]{1,4}\b', 'matches'),
+    ('C12', 'typed placeholder members (m_n1C, m_fA8, m_pE8 ...)', r'\bm_(?:n|f|p|b|d|w|s|v|sz|psz|by|u|i|c|h|l|dw)(?=[0-9A-Fa-f]*[0-9])[0-9A-Fa-f]{1,4}\b', 'matches'),
     ('C9', 'address-named globals (g_ / s_ + hex)', r'\b[gs]_[0-9a-f]{6}\b', 'matches'),
     ('C9b', '#if _MSC_VER >= 1900 blocks', r'^\s*#\s*(?:el)?if\b.*_MSC_VER\s*>=?\s*19\d\d', 'lines'),
     ('C9b', 'SH3_STL_PAD uses', r'\bSH3_STL_PAD\b', 'matches'),

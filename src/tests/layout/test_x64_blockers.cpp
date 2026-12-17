@@ -9,7 +9,7 @@
 //      fields / int * reads: m_n04[1], m_n20[0..1], m_nLoadingTube, (int *)m_p4, m_nEjectEffect);
 //   2. x86: every offset and size is 1.4b's (STorpTube 0x38, STorpBank 0x20, STorpPair 0xc, wpn_SubTorpedoSys 0x14c;
 //      the code's raw offsets, the .sim properties' and sh3.exe's readers depend on them); x64: no field overlaps
-//      the next one, and the dword views (m_n04, m_n0C, m_n28: zeroed, saved and compared as ints) overlay the
+//      the next one, and the dword views (m_nOpenWord, m_anPosBits, m_anLoadBits: zeroed, saved and compared as ints) overlay the
 //      fields they stand for;
 //   3. a pointer stored the way the code stores it comes back whole: LoadTube's m_pNext, Reload's m_pLoadingTube,
 //      SimTubeStore's place, with a pointer above 4 GB on x64 (VirtualAlloc MEM_TOP_DOWN);
@@ -75,13 +75,13 @@ static void TestLayout()
 #if !defined(_WIN64)
     // x86: 1.4b's layout
     CHECK(sizeof(STorpTube) == 0x38);
-    CHECK(offsetof(STorpTube, m_n04) == 0x04 && offsetof(STorpTube, m_bOpen) == 0x04);
+    CHECK(offsetof(STorpTube, m_nOpenWord) == 0x04 && offsetof(STorpTube, m_bOpen) == 0x04);
     CHECK(offsetof(STorpTube, m_pBlocked) == 0x08);
-    CHECK(offsetof(STorpTube, m_vPos) == 0x0c && offsetof(STorpTube, m_n0C) == 0x0c);
-    CHECK(offsetof(STorpTube, m_p18) == 0x18 && offsetof(STorpTube, m_p1C) == 0x1c);
+    CHECK(offsetof(STorpTube, m_vPos) == 0x0c && offsetof(STorpTube, m_anPosBits) == 0x0c);
+    CHECK(offsetof(STorpTube, m_pDoor) == 0x18 && offsetof(STorpTube, m_pExtDoor) == 0x1c);
     CHECK(offsetof(STorpTube, m_pRoom) == 0x20);
     CHECK(offsetof(STorpTube, m_pNext) == 0x24);
-    CHECK(offsetof(STorpTube, m_fLoad) == 0x28 && offsetof(STorpTube, m_n28) == 0x28);
+    CHECK(offsetof(STorpTube, m_fLoad) == 0x28 && offsetof(STorpTube, m_anLoadBits) == 0x28);
     CHECK(offsetof(STorpTube, m_bLoading) == 0x2c);
     CHECK(offsetof(STorpTube, m_fLaunch) == 0x30 && offsetof(STorpTube, m_fGyro) == 0x34);
     CHECK(sizeof(STorpBank) == 0x20 && offsetof(STorpBank, m_ppSlots) == 0x04 && offsetof(STorpBank, m_pCrew) == 0x10);
@@ -96,25 +96,25 @@ static void TestLayout()
     CHECK(offsetof(STorpTube, m_bOpen) >= sizeof(void *));
     CHECK(offsetof(STorpTube, m_pBlocked) >= offsetof(STorpTube, m_bOpen) + 4);
     CHECK(offsetof(STorpTube, m_vPos) >= offsetof(STorpTube, m_pBlocked) + sizeof(bool *));
-    CHECK(offsetof(STorpTube, m_p18) >= offsetof(STorpTube, m_vPos) + 3 * sizeof(float));
-    CHECK(offsetof(STorpTube, m_pRoom) >= offsetof(STorpTube, m_p1C) + sizeof(char *));
+    CHECK(offsetof(STorpTube, m_pDoor) >= offsetof(STorpTube, m_vPos) + 3 * sizeof(float));
+    CHECK(offsetof(STorpTube, m_pRoom) >= offsetof(STorpTube, m_pExtDoor) + sizeof(char *));
     CHECK(offsetof(STorpTube, m_pNext) >= offsetof(STorpTube, m_pRoom) + sizeof(void *));
     CHECK(offsetof(STorpTube, m_fLoad) >= offsetof(STorpTube, m_pNext) + sizeof(void *));
     CHECK(offsetof(STorpBank, m_pLoadingTube) >= offsetof(STorpBank, m_pDamage) + sizeof(float *));
     CHECK(offsetof(STorpBank, m_fLaunchWait) >= offsetof(STorpBank, m_pLoadingTube) + sizeof(STorpTube *));
-    // the dword views: m_n04 = the door flag's dword, m_n0C[0..2] = m_vPos, m_n28[0..3] = m_fLoad, m_bLoading's
-    // dword, m_fLaunch, m_fGyro (Init zeroes them, SerializeState saves them, Launch compares m_n28[2] with 1.0f)
-    CHECK(offsetof(STorpTube, m_n04) == offsetof(STorpTube, m_bOpen));
-    CHECK(offsetof(STorpTube, m_n0C) == offsetof(STorpTube, m_vPos));
-    CHECK(offsetof(STorpTube, m_n28) + 0 * sizeof(int) == offsetof(STorpTube, m_fLoad));
-    CHECK(offsetof(STorpTube, m_n28) + 1 * sizeof(int) == offsetof(STorpTube, m_bLoading));
-    CHECK(offsetof(STorpTube, m_n28) + 2 * sizeof(int) == offsetof(STorpTube, m_fLaunch));
-    CHECK(offsetof(STorpTube, m_n28) + 3 * sizeof(int) == offsetof(STorpTube, m_fGyro));
+    // the dword views: m_nOpenWord = the door flag's dword, m_anPosBits[0..2] = m_vPos, m_anLoadBits[0..3] = m_fLoad, m_bLoading's
+    // dword, m_fLaunch, m_fGyro (Init zeroes them, SerializeState saves them, Launch compares m_anLoadBits[2] with 1.0f)
+    CHECK(offsetof(STorpTube, m_nOpenWord) == offsetof(STorpTube, m_bOpen));
+    CHECK(offsetof(STorpTube, m_anPosBits) == offsetof(STorpTube, m_vPos));
+    CHECK(offsetof(STorpTube, m_anLoadBits) + 0 * sizeof(int) == offsetof(STorpTube, m_fLoad));
+    CHECK(offsetof(STorpTube, m_anLoadBits) + 1 * sizeof(int) == offsetof(STorpTube, m_bLoading));
+    CHECK(offsetof(STorpTube, m_anLoadBits) + 2 * sizeof(int) == offsetof(STorpTube, m_fLaunch));
+    CHECK(offsetof(STorpTube, m_anLoadBits) + 3 * sizeof(int) == offsetof(STorpTube, m_fGyro));
     STorpTube t;
     memset(&t, 0, sizeof t);
     t.m_fLaunch = 1.0f;
-    CHECK(t.m_n28[2] == 0x3F800000);                // Launch: `m_n28[2] == 0x3F800000` is m_fLaunch == 1.0f
-    t.m_n0C[2] = 0x40000000;
+    CHECK(t.m_anLoadBits[2] == 0x3F800000);                // Launch: `m_anLoadBits[2] == 0x3F800000` is m_fLaunch == 1.0f
+    t.m_anPosBits[2] = 0x40000000;
     CHECK(t.m_vPos[2] == 2.0f);
 }
 

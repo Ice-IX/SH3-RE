@@ -4,7 +4,7 @@
 MACRO is `NAME(T, off)` (the type is the first argument, e.g. PB_AT) or `NAME=T(off)` (a fixed type, e.g.
 SUB_F=float).  The macro must read `*(T *)((char *)this + off)`.  The members come from cl's layout of CLASS in the
 TU (/d1reportSingleClassLayout: base classes included, the TU's own #if branches), recursing into members of class
-type (`m_358.m_p14`, `m_Planes[1].m_vPos[2]`); their types from the declarations in HEADER (or the TU).  For every
+type (`m_358.m_p14`, `m_Planes[1].m_f08[3]`); their types from the declarations in HEADER (or the TU).  For every
 use whose offset is one hexadecimal literal:
 
 * a member at exactly that offset with type T: the use becomes its name (the first element of an array);
