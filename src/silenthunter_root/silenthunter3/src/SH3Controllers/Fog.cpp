@@ -37,10 +37,13 @@ FogParametersClass::FogParametersClass()
 //    is drawn (BeforeRender saves sCamera::fogtype and sets fog type 0, keeping colour and
 //    range) and restores the saved type afterwards; i.e. objects under it are drawn unfogged.
 //    The saved type is one static, so Fog objects must not be nested.
-        new(__FILE__, __LINE__) CCopyProp("NearDistance", "float", "Near distance in meters", (void *)0x18, 4,
-        new(__FILE__, __LINE__) CCopyProp("FarDistance", "float", "Far distance in meters", (void *)0x1C, 4,
-        new(__FILE__, __LINE__) CCopyProp("Color", "color", "Fog color", (void *)0x20, 4, 0))));
+        new(__FILE__, __LINE__) CCopyProp("NearDistance", "float", "Near distance in meters", (void *)offsetof(FogParameters, m_Params.nearDist), 4,
+        new(__FILE__, __LINE__) CCopyProp("FarDistance", "float", "Far distance in meters", (void *)offsetof(FogParameters, m_Params.farDist), 4,
+        new(__FILE__, __LINE__) CCopyProp("Color", "color", "Fog color", (void *)offsetof(FogParameters, m_Params.color), 4, 0))));
 }
+ENG_ASSERT_OFFSET(FogParameters, m_Params.nearDist, 0x18);
+ENG_ASSERT_OFFSET(FogParameters, m_Params.farDist, 0x1c);
+ENG_ASSERT_OFFSET(FogParameters, m_Params.color, 0x20);
 FogParametersClass g_FogParametersClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10008cb0

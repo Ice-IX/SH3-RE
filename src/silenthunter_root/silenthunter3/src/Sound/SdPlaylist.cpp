@@ -19,14 +19,21 @@ SdPlaylistClass::SdPlaylistClass()
 {
     ExportClass("SoundPlaylist", "Playlist Render Controller.", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)offsetof(SdPlaylist, m_szName), 0x100,
-        new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)0x14c, 0x20,
-        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { SINGLE, SEQUENCE, SHUFFLE }", "Play mode", (void *)0x16c, 4,
-        new(__FILE__, __LINE__) CCopyProp("Preload", "bool", "Preload all", (void *)0x44, 1,
-        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "Delay between items", (void *)0x170, 4,
-        new(__FILE__, __LINE__) CCopyProp("RandomDelay", "float", "A random delay is added", (void *)0x174, 4,
-        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x184, (void *)0x178, 0x100,
+        new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)offsetof(SdPlaylist, m_szIdent), 0x20,
+        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { SINGLE, SEQUENCE, SHUFFLE }", "Play mode", (void *)offsetof(SdPlaylist, m_nPlayMode), 4,
+        new(__FILE__, __LINE__) CCopyProp("Preload", "bool", "Preload all", (void *)offsetof(SdPlaylist, m_bPreload), 1,
+        new(__FILE__, __LINE__) CCopyProp("Delay", "float", "Delay between items", (void *)offsetof(SdPlaylist, m_fDelay), 4,
+        new(__FILE__, __LINE__) CCopyProp("RandomDelay", "float", "A random delay is added", (void *)offsetof(SdPlaylist, m_fRandomDelay), 4,
+        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)offsetof(SdPlaylist, m_pFiles), (void *)offsetof(SdPlaylist, m_nFiles), 0x100,
         new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0))))))));
 }
+ENG_ASSERT_OFFSET(SdPlaylist, m_szIdent, 0x14c);
+ENG_ASSERT_OFFSET(SdPlaylist, m_nPlayMode, 0x16c);
+ENG_ASSERT_OFFSET(SdPlaylist, m_bPreload, 0x44);
+ENG_ASSERT_OFFSET(SdPlaylist, m_fDelay, 0x170);
+ENG_ASSERT_OFFSET(SdPlaylist, m_fRandomDelay, 0x174);
+ENG_ASSERT_OFFSET(SdPlaylist, m_pFiles, 0x184);
+ENG_ASSERT_OFFSET(SdPlaylist, m_nFiles, 0x178);
 ENG_ASSERT_OFFSET(SdPlaylist, m_szName, 0x4c);
 SdPlaylistClass g_SdPlaylistClass;
 sHolderList *g_pPlaylists = 0;

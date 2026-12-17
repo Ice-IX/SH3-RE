@@ -10,9 +10,11 @@ AxisRotationCfg::Base::RuntimeClass::RuntimeClass()
     static char szInfo[128];
     static char szName[64];
     sprintf(szName, "%sCfg", name); sprintf(szInfo, "Parameters configurator for %s", name);
-    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0x118, 4, 0));
-    m_pProps->m_pChild->m_pOffset = (void *)0x50;
+    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)offsetof(AxisRotationCfg, m_nOccurrence), 4, 0));
+    m_pProps->m_pChild->m_pOffset = (void *)offsetof(AxisRotationCfg, m_Data);
 }
+ENG_ASSERT_OFFSET(AxisRotationCfg, m_nOccurrence, 0x118);
+ENG_ASSERT_OFFSET(AxisRotationCfg, m_Data, 0x50);
 template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass AXISROTATION_RTCLASS_INIT;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixAxisRotationReset, 1)    // GD-12
@@ -23,11 +25,13 @@ CRuntimeAxisRotation::CRuntimeAxisRotation()
         new(__FILE__, __LINE__) CCopyProp("RotationInertia", "float", "The inertia of rotation", (void *)offsetof(CAxisRotation, m_fInertia), 4,
         new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of circle to move around [m]", (void *)offsetof(CAxisRotation, m_fRadius), 4,
         new(__FILE__, __LINE__) CGroupProp("Angles", "The minimum and maximum angles. Specify [0, 0] for unrestricted rotation", 0,
-            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)0x50, 4,
-            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)0x54, 4, 0)),
+            new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)offsetof(CAxisRotation, m_fMin), 4,
+            new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)offsetof(CAxisRotation, m_fMax), 4, 0)),
 
         new(__FILE__, __LINE__) CCopyProp("Axe", "enum{X=0, Y=1, Z=2}", "The local axe to rotate around", (void *)offsetof(CAxisRotation, m_nAxe), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(CAxisRotation, m_fMin, 0x50);
+ENG_ASSERT_OFFSET(CAxisRotation, m_fMax, 0x54);
 ENG_ASSERT_OFFSET(CAxisRotation, m_fSpeed, 0x44);
 ENG_ASSERT_OFFSET(CAxisRotation, m_fInertia, 0x48);
 ENG_ASSERT_OFFSET(CAxisRotation, m_fRadius, 0x4c);

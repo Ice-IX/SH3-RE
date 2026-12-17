@@ -43,7 +43,7 @@ CProperty *BumpParamsProps(int ofs);   // the property list of a BumpParams at o
 class BumpMapClass : public CRuntimeProps
 {
 public:
-    BumpMapClass() { ExportClass("BumpMap", "BumpMap Action Controller. Texture0 must be a RGB Normal_map. Texture1 is the regular texture. Disables vertex color and dynamic lighting", (RuntimeCategory)1001, BumpParamsProps(0x40)); }
+    BumpMapClass() { ExportClass("BumpMap", "BumpMap Action Controller. Texture0 must be a RGB Normal_map. Texture1 is the regular texture. Disables vertex color and dynamic lighting", (RuntimeCategory)1001, BumpParamsProps((int)offsetof(BumpMap, m_Params))); }
     virtual unsigned int GetClassID() { return BUMPMAP_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
     { return new(__FILE__, __LINE__) BumpMap(list, id); }

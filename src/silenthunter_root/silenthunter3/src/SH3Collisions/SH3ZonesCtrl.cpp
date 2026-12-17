@@ -506,22 +506,39 @@ CZone *CZonesMesh::RayIntersect(float *org, float *dir, float *dist, float *poin
 CZonesCtrlClass::CZonesCtrlClass()
 {
     ExportClass("SH3ZonesCtrl", "SH3ZonesCtrl User Data.", (RuntimeCategory)0x3EA,
-        new CAllocListProp("Spheres", "Spherical zones list", (void *)0x50, (void *)0x58, 0x2C, AllocSpheres,
+        new CAllocListProp("Spheres", "Spherical zones list", (void *)offsetof(CZonesCtrl, m_Mesh.m_pSpheres), (void *)offsetof(CZonesCtrl, m_Mesh.m_nSpheres), sizeof(CSphereZone), AllocSpheres,
             new CGroupProp(0, 0, 0,
-                new CCopyProp("Center", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)0x1C, 0xC,
-                new CCopyProp("Radius", "float", "The radius of the sphere in meters", (void *)0x28, 4,
-                new CCopyProp("Type", "int?=0", "The type of zone", (void *)8, 4,
-                new CCopyProp("Collision", "bool", "The zone is used for collision model", (void *)0xC, 1,
-                new CCopyProp("ArmorLevel", "float?=-1", "The armor level of zone: -1 means it has armor of general category", (void *)0x10, 4,
-                new CInstanceProp("LinkTo", "object", "Other object linked to zone.", (void *)0x14, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0),
-        new CAllocListProp("Boxes", "Boxes zones list", (void *)0x54, (void *)0x5C, 0x34, AllocBoxes,
+                new CCopyProp("Center", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)offsetof(CSphereZone, m_vCenter), 0xC,
+                new CCopyProp("Radius", "float", "The radius of the sphere in meters", (void *)offsetof(CSphereZone, m_fRadius), 4,
+                new CCopyProp("Type", "int?=0", "The type of zone", (void *)offsetof(CSphereZone, m_nType), 4,
+                new CCopyProp("Collision", "bool", "The zone is used for collision model", (void *)offsetof(CSphereZone, m_bCollision), 1,
+                new CCopyProp("ArmorLevel", "float?=-1", "The armor level of zone: -1 means it has armor of general category", (void *)offsetof(CSphereZone, m_fArmor), 4,
+                new CInstanceProp("LinkTo", "object", "Other object linked to zone.", (void *)offsetof(CSphereZone, m_pLinkTo), (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0),
+        new CAllocListProp("Boxes", "Boxes zones list", (void *)offsetof(CZonesCtrl, m_Mesh.m_pBoxes), (void *)offsetof(CZonesCtrl, m_Mesh.m_nBoxes), sizeof(CBoxZone), AllocBoxes,
             new CGroupProp(0, 0, 0,
-                new CCopyProp("Min", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)0x1C, 0xC,
-                new CCopyProp("Max", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)0x28, 0xC,
-                new CCopyProp("Type", "int?=0", "The type of zone", (void *)8, 4,
-                new CCopyProp("ArmorLevel", "float?=-1", "The armor level of zone: -1 means it has armor of general category", (void *)0x10, 4,
-                new CInstanceProp("LinkTo", "object", "Other object linked to zone.", (void *)0x14, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0))))), 0), 0)));
+                new CCopyProp("Min", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)offsetof(CBoxZone, m_vMin), 0xC,
+                new CCopyProp("Max", "struct{float x=0;float y=0;float z=0;}", "Sphere's center relative to the parent", (void *)offsetof(CBoxZone, m_vMax), 0xC,
+                new CCopyProp("Type", "int?=0", "The type of zone", (void *)offsetof(CBoxZone, m_nType), 4,
+                new CCopyProp("ArmorLevel", "float?=-1", "The armor level of zone: -1 means it has armor of general category", (void *)offsetof(CBoxZone, m_fArmor), 4,
+                new CInstanceProp("LinkTo", "object", "Other object linked to zone.", (void *)offsetof(CBoxZone, m_pLinkTo), (sRuntimeInstance **)&sObject::globallist, 0, 0, 0))))), 0), 0)));
 }
+ENG_ASSERT_OFFSET(CZonesCtrl, m_Mesh.m_pSpheres, 0x50);
+ENG_ASSERT_OFFSET(CZonesCtrl, m_Mesh.m_nSpheres, 0x58);
+ENG_ASSERT_OFFSET(CZonesCtrl, m_Mesh.m_pBoxes, 0x54);
+ENG_ASSERT_OFFSET(CZonesCtrl, m_Mesh.m_nBoxes, 0x5c);
+ENG_ASSERT_SIZE(CSphereZone, 0x2c);
+ENG_ASSERT_SIZE(CBoxZone, 0x34);
+ENG_ASSERT_OFFSET(CSphereZone, m_vCenter, 0x1c);
+ENG_ASSERT_OFFSET(CSphereZone, m_fRadius, 0x28);
+ENG_ASSERT_OFFSET(CSphereZone, m_nType, 0x8);
+ENG_ASSERT_OFFSET(CSphereZone, m_bCollision, 0xc);
+ENG_ASSERT_OFFSET(CSphereZone, m_fArmor, 0x10);
+ENG_ASSERT_OFFSET(CSphereZone, m_pLinkTo, 0x14);
+ENG_ASSERT_OFFSET(CBoxZone, m_vMin, 0x1c);
+ENG_ASSERT_OFFSET(CBoxZone, m_vMax, 0x28);
+ENG_ASSERT_OFFSET(CBoxZone, m_nType, 0x8);
+ENG_ASSERT_OFFSET(CBoxZone, m_fArmor, 0x10);
+ENG_ASSERT_OFFSET(CBoxZone, m_pLinkTo, 0x14);
 
 // FUNCTION: SH3COLLISIONS 0x1000f6f0
 void CZoneCollector::Report(CZone *zone)

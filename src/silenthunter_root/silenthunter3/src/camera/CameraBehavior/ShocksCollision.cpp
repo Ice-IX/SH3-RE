@@ -214,8 +214,9 @@ CRuntimeMechShocksPendulum g_MechShocksPendulumClass;
 CRuntimeMechShocksPendulum::CRuntimeMechShocksPendulum()
 {
     ExportClass("MechShocksPendulum", "Apply shocks on interior camera when collision & hits occured", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Coef", "float", "The coeficient to apply on the shocks", (void *)0x8C, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("Coef", "float", "The coeficient to apply on the shocks", (void *)offsetof(CMechShocksPendulum, m_fCoef), 4, 0));
 }
+ENG_ASSERT_OFFSET(CMechShocksPendulum, m_fCoef, 0x8c);
 
 
 // FUNCTION: CAMERABEHAVIOR 0x100098f0

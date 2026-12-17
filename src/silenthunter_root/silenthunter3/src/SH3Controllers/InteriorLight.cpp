@@ -16,7 +16,7 @@ InteriorLightClass::InteriorLightClass()
 // bumps sCamera::dLightState (the engine's light-list change counter) whenever it moves; it
 // goes back when the light loses its parent and deletes itself when the light is gone.
         new(__FILE__, __LINE__) CCopyProp("DayLightColor", "color", "Day light color", (void *)offsetof(InteriorLight, m_nColor), 4,
-        new(__FILE__, __LINE__) CCopyProp("NightLightColor", "color", "Night light color", (void *)0x48, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("NightLightColor", "color", "Night light color", (void *)offsetof(InteriorLight, m_nColor[1]), 4, 0)));
 }
 ENG_ASSERT_OFFSET(InteriorLight, m_nColor, 0x44);
 InteriorLightClass g_InteriorLightClass;

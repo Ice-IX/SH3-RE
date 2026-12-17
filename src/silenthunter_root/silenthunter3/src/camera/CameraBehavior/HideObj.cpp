@@ -14,10 +14,12 @@
 CRuntimeHideObj::CRuntimeHideObj()
 {
     ExportClass("HideObj", "Hide this object (with its subhierarchy) if the active camera is in the cameras list", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CListProp("CamerasList", "List of cameras (right click -> add new entry)", (void *)0x44, (void *)0x40, 4,
+        new(__FILE__, __LINE__) CListProp("CamerasList", "List of cameras (right click -> add new entry)", (void *)offsetof(CHideObj, m_pCams), (void *)offsetof(CHideObj, m_nCams), 4,
         new(__FILE__, __LINE__) CCopyProp("Camera", "enum{Cam_None=-1, Cam_CommandRoomFree, Cam_Free, Cam_Periscope, Cam_InteriorFore, Cam_InteriorAft, Cam_ConningDeck, Cam_Binocular, Cam_DeckGun, Cam_RadioSonarRoom, Cam_FlakGun, Cam_A01Gun, Cam_A02Gun, Cam_NavigatorView, Cam_WeaponsOffView, Cam_ObjectView, Cam_ConningTower, Cam_ConningPeriscope, Cam_DeckGunZoom, Cam_UZO, Cam_RadioRoomFree, Cam_ConningTowerFree, Cam_HelmsmanView, Cam_HydrophoneView, Cam_RadioView, Cam_CaptainsBed, Cam_WatchView, Cam_Museum, Cam_ObsPeriscope}",
                                           "Hide when this camera is active", (void *)0, 4, 0), 0));
 }
+ENG_ASSERT_OFFSET(CHideObj, m_pCams, 0x44);
+ENG_ASSERT_OFFSET(CHideObj, m_nCams, 0x40);
 CRuntimeHideObj g_HideObjClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10007830
@@ -63,9 +65,11 @@ HideObjCfg::Base::RuntimeClass::RuntimeClass()
 {
     static char szInfo[128]; static char szName[64];
     sprintf(szName, "%sCfg", name); sprintf(szInfo, "Parameters configurator for %s", name);
-    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0x9C, 4, 0));
-    m_pProps->m_pChild->m_pOffset = (void *)0x50;
+    ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)offsetof(HideObjCfg, m_nOccurrence), 4, 0));
+    m_pProps->m_pChild->m_pOffset = (void *)offsetof(HideObjCfg, m_Data);
 }
+ENG_ASSERT_OFFSET(HideObjCfg, m_nOccurrence, 0x9c);
+ENG_ASSERT_OFFSET(HideObjCfg, m_Data, 0x50);
 template <> HideObjCfg::Base::RuntimeClass HideObjCfg::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
                         // (VC7.1 took the line(s) above as the definition): define it here, in the same place

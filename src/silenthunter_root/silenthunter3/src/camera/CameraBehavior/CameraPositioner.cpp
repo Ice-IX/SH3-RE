@@ -18,13 +18,18 @@
 CRuntimeCameraPositioner::CRuntimeCameraPositioner()
 {
     ExportClass("CameraPositioner", "CameraPositioner allows one to specify the position of a virtual camera when activate", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CListProp("VirtualCameras", "List of objects belonging to virtual cameras to get pos from", (void *)offsetof(CCameraPositioner, m_pEntries), (void *)offsetof(CCameraPositioner, m_nEntries), 0xC,
+        new(__FILE__, __LINE__) CListProp("VirtualCameras", "List of objects belonging to virtual cameras to get pos from", (void *)offsetof(CCameraPositioner, m_pEntries), (void *)offsetof(CCameraPositioner, m_nEntries), sizeof(CPosEntry),
         new(__FILE__, __LINE__) CGroupProp("Instance", "One object to follow", 0,
-        new(__FILE__, __LINE__) CInstanceProp("Object", "object", "Object to get coordinates from", (void *)0, (sRuntimeInstance **)sObject::globallist, 0, 0,
-        new(__FILE__, __LINE__) CCopyProp("Translation", "struct {bool X; bool Y; bool Z;}", "Follow object's global translation", (void *)4, 3,
-        new(__FILE__, __LINE__) CCopyProp("Rotation", "struct {bool X; bool Y; bool Z;}", "Follow object's global rotation", (void *)7, 3,
-        new(__FILE__, __LINE__) CCopyProp("Always", "bool", "Always apply this positon", (void *)0xA, 1, 0)))), 0), 0));
+        new(__FILE__, __LINE__) CInstanceProp("Object", "object", "Object to get coordinates from", (void *)offsetof(CPosEntry, obj), (sRuntimeInstance **)sObject::globallist, 0, 0,
+        new(__FILE__, __LINE__) CCopyProp("Translation", "struct {bool X; bool Y; bool Z;}", "Follow object's global translation", (void *)offsetof(CPosEntry, trans), 3,
+        new(__FILE__, __LINE__) CCopyProp("Rotation", "struct {bool X; bool Y; bool Z;}", "Follow object's global rotation", (void *)offsetof(CPosEntry, rot), 3,
+        new(__FILE__, __LINE__) CCopyProp("Always", "bool", "Always apply this positon", (void *)offsetof(CPosEntry, always), 1, 0)))), 0), 0));
 }
+ENG_ASSERT_SIZE(CPosEntry, 0xc);
+ENG_ASSERT_OFFSET(CPosEntry, obj, 0x0);
+ENG_ASSERT_OFFSET(CPosEntry, trans, 0x4);
+ENG_ASSERT_OFFSET(CPosEntry, rot, 0x7);
+ENG_ASSERT_OFFSET(CPosEntry, always, 0xa);
 ENG_ASSERT_OFFSET(CCameraPositioner, m_pEntries, 0x40);
 ENG_ASSERT_OFFSET(CCameraPositioner, m_nEntries, 0x44);
 CRuntimeCameraPositioner g_CameraPositionerClass;

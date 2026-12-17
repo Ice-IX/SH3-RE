@@ -32,12 +32,14 @@ inline float WrapAngle(float a, float d)
 
 // The {Min, Max} group of a sector list element (Bearing list)
 inline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
-    new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
-    new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
+    new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, (void *)offsetof(SensorSector, Min), 4,
+    new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)offsetof(SensorSector, Max), 4, 0)), 0); }
 // the same group for the Elevation list
 inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
-    new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
-    new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
+    new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, (void *)offsetof(SensorSector, Min), 4,
+    new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)offsetof(SensorSector, Max), 4, 0)), 0); }
+ENG_ASSERT_OFFSET(SensorSector, Min, 0x0);
+ENG_ASSERT_OFFSET(SensorSector, Max, 0x4);
 // "SensorData" (render controller on a sensor object of a unit: a radar antenna, a hydrophone,
 // a lookout...): the sensor's parameters, read by the game's sensor simulation, and the sweep
 // of its bearing.  Properties (as named in the editor; units as stated there):
@@ -63,28 +65,46 @@ inline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) 
 template <> SensorDataBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("SensorData", "CSensorData Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("PreciseRange", "float", "Precise Range (in meters)", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum Range (in meters)", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinHeight", "float", "Minimum Detection Height (in meters)", (void *)0x58, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "Maximum Detection Height (in meters)", (void *)0x5C, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinSensorHeight", "float", "Minimum Sensor Working Height (in meters)", (void *)0x60, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxSensorHeight", "float", "Maximum Sensor Working Height (in meters)", (void *)0x64, 4,
-        new(__FILE__, __LINE__) CCopyProp("Surface", "float", "Standard Detectable Surface At Maximum Range (in square meters)", (void *)0x68, 4,
-        new(__FILE__, __LINE__) CCopyProp("RPMDetLevel", "float", "Detection Level As Percentage Of Maximum RPM (between 0 and 1)", (void *)0x6C, 4,
-        new(__FILE__, __LINE__) CCopyProp("SweepPeriod", "float", "Full Sweep Period (in seconds)", (void *)0x70, 4,
-        new(__FILE__, __LINE__) CCopyProp("SweepArc", "float", "Sweep Arc (in degrees, 0 if sensor do not needs a sweep arc)", (void *)0x74, 4,
-        new(__FILE__, __LINE__) CCopyProp("ProbInsideArc", "float", "Detection Probability Inside The Sweep Arc (0-1)", (void *)0x78, 4,
-        new(__FILE__, __LINE__) CCopyProp("Revolving", "bool", "Sensor 3D Object Revolving When Sweeping", (void *)0x7C, 1,
-        new(__FILE__, __LINE__) CCopyProp("SkipSweep", "bool", "When Sweeping Sensor Skip Invalid Sectors", (void *)0x7D, 1,
+        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)offsetof(CSensorData, m_nSensorType), 4,
+        new(__FILE__, __LINE__) CCopyProp("PreciseRange", "float", "Precise Range (in meters)", (void *)offsetof(CSensorData, m_fPreciseRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum Range (in meters)", (void *)offsetof(CSensorData, m_fMaxRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinHeight", "float", "Minimum Detection Height (in meters)", (void *)offsetof(CSensorData, m_fMinHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "Maximum Detection Height (in meters)", (void *)offsetof(CSensorData, m_fMaxHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinSensorHeight", "float", "Minimum Sensor Working Height (in meters)", (void *)offsetof(CSensorData, m_fMinSensorHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxSensorHeight", "float", "Maximum Sensor Working Height (in meters)", (void *)offsetof(CSensorData, m_fMaxSensorHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("Surface", "float", "Standard Detectable Surface At Maximum Range (in square meters)", (void *)offsetof(CSensorData, m_fSurface), 4,
+        new(__FILE__, __LINE__) CCopyProp("RPMDetLevel", "float", "Detection Level As Percentage Of Maximum RPM (between 0 and 1)", (void *)offsetof(CSensorData, m_fRPMDetLevel), 4,
+        new(__FILE__, __LINE__) CCopyProp("SweepPeriod", "float", "Full Sweep Period (in seconds)", (void *)offsetof(CSensorData, m_fSweepPeriod), 4,
+        new(__FILE__, __LINE__) CCopyProp("SweepArc", "float", "Sweep Arc (in degrees, 0 if sensor do not needs a sweep arc)", (void *)offsetof(CSensorData, m_fSweepArc), 4,
+        new(__FILE__, __LINE__) CCopyProp("ProbInsideArc", "float", "Detection Probability Inside The Sweep Arc (0-1)", (void *)offsetof(CSensorData, m_fProbInsideArc), 4,
+        new(__FILE__, __LINE__) CCopyProp("Revolving", "bool", "Sensor 3D Object Revolving When Sweeping", (void *)offsetof(CSensorData, m_bRevolving), 1,
+        new(__FILE__, __LINE__) CCopyProp("SkipSweep", "bool", "When Sweeping Sensor Skip Invalid Sectors", (void *)offsetof(CSensorData, m_bSkipSweep), 1,
 
-        new(__FILE__, __LINE__) CListProp("Bearing", "Bearing sectors.", (void *)0x9C, (void *)0xA0, 8,
+        new(__FILE__, __LINE__) CListProp("Bearing", "Bearing sectors.", (void *)offsetof(CSensorData, m_pBearing), (void *)offsetof(CSensorData, m_nBearing), 8,
             SectorGroup("BearingMin", "Minimum Bearing (in degrees 0-360)", "BearingMax", "Maximum Bearing (in degrees 0-360)"),
 
-        new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)0xA4, (void *)0xA8, 8,
+        new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)offsetof(CSensorData, m_pElevation), (void *)offsetof(CSensorData, m_nElevation), 8,
             SectorGroup86("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
             0)))))))))))))))));
 }
+ENG_ASSERT_OFFSET(CSensorData, m_nSensorType, 0x48);
+ENG_ASSERT_OFFSET(CSensorData, m_fPreciseRange, 0x50);
+ENG_ASSERT_OFFSET(CSensorData, m_fMaxRange, 0x54);
+ENG_ASSERT_OFFSET(CSensorData, m_fMinHeight, 0x58);
+ENG_ASSERT_OFFSET(CSensorData, m_fMaxHeight, 0x5c);
+ENG_ASSERT_OFFSET(CSensorData, m_fMinSensorHeight, 0x60);
+ENG_ASSERT_OFFSET(CSensorData, m_fMaxSensorHeight, 0x64);
+ENG_ASSERT_OFFSET(CSensorData, m_fSurface, 0x68);
+ENG_ASSERT_OFFSET(CSensorData, m_fRPMDetLevel, 0x6c);
+ENG_ASSERT_OFFSET(CSensorData, m_fSweepPeriod, 0x70);
+ENG_ASSERT_OFFSET(CSensorData, m_fSweepArc, 0x74);
+ENG_ASSERT_OFFSET(CSensorData, m_fProbInsideArc, 0x78);
+ENG_ASSERT_OFFSET(CSensorData, m_bRevolving, 0x7c);
+ENG_ASSERT_OFFSET(CSensorData, m_bSkipSweep, 0x7d);
+ENG_ASSERT_OFFSET(CSensorData, m_pBearing, 0x9c);
+ENG_ASSERT_OFFSET(CSensorData, m_nBearing, 0xa0);
+ENG_ASSERT_OFFSET(CSensorData, m_pElevation, 0xa4);
+ENG_ASSERT_OFFSET(CSensorData, m_nElevation, 0xa8);
 template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass SH3CTL_RTCLASS_INIT;
 
 // (SensorSector, "BearingMin/Max" / "ElevationMin/Max": SensorData.h)

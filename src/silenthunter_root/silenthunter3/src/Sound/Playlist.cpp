@@ -9,20 +9,33 @@ CPlaylistClass::CPlaylistClass(const char *)
 {
 
     ExportClass("SoundPlaylist2", "Playlist Controller", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (also used to find properties in the library)", (void *)0x40, 0x100,
-        new(__FILE__, __LINE__) CStrProp("Identifier", "Playlist identifier", (void *)0x140, 0x100,
-        new(__FILE__, __LINE__) CStrProp("Directory", "Will load the sound files in the specified directory (leave it blank to be ignored) (insert a path without the trailing '\\')", (void *)0x240, 0x100,
-        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { CPL_SINGLE, CPL_SEQUENCE, CPL_SHUFFLE }", "Play mode", (void *)0x340, 4,
-        new(__FILE__, __LINE__) CCopyProp("Preload", "enum { CPL_NO_PRELOAD, CPL_FULL_PRELOAD }", "Preload files when playlist created", (void *)0x344, 4,
-        new(__FILE__, __LINE__) CCopyProp("PreloadMode", "enum { CPL_IMMEDIATELY, CPL_THREAD, CPL_UPDATE }", "How the files will be preloaded", (void *)0x348, 4,
-        new(__FILE__, __LINE__) CCopyProp("WaitMode", "enum { CPL_FORCE_LOAD, CPL_WAIT_FOR_SONG }", "What to do when song is needed, but it is not avaiable (not loaded yet)", (void *)0x34c, 4,
-        new(__FILE__, __LINE__) CCopyProp("DelayMin", "float", "Delay between playing items - min time", (void *)0x350, 4,
-        new(__FILE__, __LINE__) CCopyProp("DelayMax", "float", "Delay between playing items - max time", (void *)0x354, 4,
-        new(__FILE__, __LINE__) CCopyProp("CanUseEqualizer", "bool", "Set this to 0 if the sounds will never use the equalizer", (void *)0x390, 4,
-        new(__FILE__, __LINE__) CCopyProp("UseEqualizer", "bool", "Set this to 1 if the sounds will use, by default, the equalizer", (void *)0x38c, 4,
-        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x360, (void *)0x364, 0x100,
+        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (also used to find properties in the library)", (void *)offsetof(CPlaylist, m_szName), 0x100,
+        new(__FILE__, __LINE__) CStrProp("Identifier", "Playlist identifier", (void *)offsetof(CPlaylist, m_szIdent), 0x100,
+        new(__FILE__, __LINE__) CStrProp("Directory", "Will load the sound files in the specified directory (leave it blank to be ignored) (insert a path without the trailing '\\')", (void *)offsetof(CPlaylist, m_szDir), 0x100,
+        new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { CPL_SINGLE, CPL_SEQUENCE, CPL_SHUFFLE }", "Play mode", (void *)offsetof(CPlaylist, m_nPlayMode), 4,
+        new(__FILE__, __LINE__) CCopyProp("Preload", "enum { CPL_NO_PRELOAD, CPL_FULL_PRELOAD }", "Preload files when playlist created", (void *)offsetof(CPlaylist, m_nPreload), 4,
+        new(__FILE__, __LINE__) CCopyProp("PreloadMode", "enum { CPL_IMMEDIATELY, CPL_THREAD, CPL_UPDATE }", "How the files will be preloaded", (void *)offsetof(CPlaylist, m_nPreloadMode), 4,
+        new(__FILE__, __LINE__) CCopyProp("WaitMode", "enum { CPL_FORCE_LOAD, CPL_WAIT_FOR_SONG }", "What to do when song is needed, but it is not avaiable (not loaded yet)", (void *)offsetof(CPlaylist, m_nWaitMode), 4,
+        new(__FILE__, __LINE__) CCopyProp("DelayMin", "float", "Delay between playing items - min time", (void *)offsetof(CPlaylist, m_fDelayMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("DelayMax", "float", "Delay between playing items - max time", (void *)offsetof(CPlaylist, m_fDelayMax), 4,
+        new(__FILE__, __LINE__) CCopyProp("CanUseEqualizer", "bool", "Set this to 0 if the sounds will never use the equalizer", (void *)offsetof(CPlaylist, m_bCanUseEq), 4,
+        new(__FILE__, __LINE__) CCopyProp("UseEqualizer", "bool", "Set this to 1 if the sounds will use, by default, the equalizer", (void *)offsetof(CPlaylist, m_bUseEq), 4,
+        new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)offsetof(CPlaylist, m_pFiles), (void *)offsetof(CPlaylist, m_nFiles), 0x100,
         new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0)))))))))))));
 }
+ENG_ASSERT_OFFSET(CPlaylist, m_szName, 0x40);
+ENG_ASSERT_OFFSET(CPlaylist, m_szIdent, 0x140);
+ENG_ASSERT_OFFSET(CPlaylist, m_szDir, 0x240);
+ENG_ASSERT_OFFSET(CPlaylist, m_nPlayMode, 0x340);
+ENG_ASSERT_OFFSET(CPlaylist, m_nPreload, 0x344);
+ENG_ASSERT_OFFSET(CPlaylist, m_nPreloadMode, 0x348);
+ENG_ASSERT_OFFSET(CPlaylist, m_nWaitMode, 0x34c);
+ENG_ASSERT_OFFSET(CPlaylist, m_fDelayMin, 0x350);
+ENG_ASSERT_OFFSET(CPlaylist, m_fDelayMax, 0x354);
+ENG_ASSERT_OFFSET(CPlaylist, m_bCanUseEq, 0x390);
+ENG_ASSERT_OFFSET(CPlaylist, m_bUseEq, 0x38c);
+ENG_ASSERT_OFFSET(CPlaylist, m_pFiles, 0x360);
+ENG_ASSERT_OFFSET(CPlaylist, m_nFiles, 0x364);
 CPlaylistClass g_PlaylistClass("Playlist");
 #include "../Stability/Stability.h"
 // A random value in [lo, hi)

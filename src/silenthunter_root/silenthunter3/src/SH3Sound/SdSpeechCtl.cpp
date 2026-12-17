@@ -14,7 +14,8 @@ public:
     virtual bool IsSpeaking() { return m_pVoice[0] || m_pVoice[1]; }
 };
 // FUNCTION: SH3SOUND 0x10006260
-template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("Speech", "Speech Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CStrProp("BaseFolder", "Folder used as a base for voices", (void *)0x48, 0x100, NULL)); }
+template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("Speech", "Speech Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CStrProp("BaseFolder", "Folder used as a base for voices", (void *)offsetof(SdSpeechCtl, m_szBaseFolder), 0x100, NULL)); }
+ENG_ASSERT_OFFSET(SdSpeechCtl, m_szBaseFolder, 0x48);
 
 // Takes the voice folder from Utils (GetVoiceShortPath) once; frees each voice when it stops playing
 // FUNCTION: SH3SOUND 0x100062d0

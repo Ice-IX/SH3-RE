@@ -16,10 +16,13 @@ EffectChoicesClass::EffectChoicesClass()
 {
     ExportClass("EffectChoices", "Replace the object with another one", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CGroupProp("Water", "Water Condition", 0,
-        new(__FILE__, __LINE__) CCopyProp("Under", "bool", "The condition is true when position is lower than height", (void *)0x48, 1,
-        new(__FILE__, __LINE__) CCopyProp("Height", "float", "Height interaction", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) EffInstanceProp("Alternative", "object", "3D object referrence", (void *)0x44, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0))), 0));
+        new(__FILE__, __LINE__) CCopyProp("Under", "bool", "The condition is true when position is lower than height", (void *)offsetof(EffectChoices, m_bUnder), 1,
+        new(__FILE__, __LINE__) CCopyProp("Height", "float", "Height interaction", (void *)offsetof(EffectChoices, m_fHeight), 4,
+        new(__FILE__, __LINE__) EffInstanceProp("Alternative", "object", "3D object referrence", (void *)offsetof(EffectChoices, m_pAlt), (sRuntimeInstance **)&sObject::globallist, 0, 0, 0))), 0));
 }
+ENG_ASSERT_OFFSET(EffectChoices, m_pAlt, 0x44);
+ENG_ASSERT_OFFSET(EffectChoices, m_bUnder, 0x48);
+ENG_ASSERT_OFFSET(EffectChoices, m_fHeight, 0x4c);
 EffectChoicesClass g_EffectChoicesClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10006260

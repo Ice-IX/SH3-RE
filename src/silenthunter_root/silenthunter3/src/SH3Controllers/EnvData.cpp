@@ -29,9 +29,9 @@ EnvDataClass::EnvDataClass()
         new(__FILE__, __LINE__) CCopyProp("MaxWaveHeight", "float", "Maximum Wave Height (256)", (void *)offsetof(EnvData, m_fMaxWaveHeight), 4,
         new(__FILE__, __LINE__) CCopyProp("param_WindSpeed", "float", "Wind Speed (10)", (void *)offsetof(EnvData, m_fWindSpeed), 4,
         new(__FILE__, __LINE__) CGroupProp("SupressWaves", "Supress large or small waves", 0,
-            new(__FILE__, __LINE__) CCopyProp("SmallWaves", "float", "Supress small waves coefficient (5e-5)", (void *)0x4C, 4,
-            new(__FILE__, __LINE__) CCopyProp("LargeWavesArmonics", "int", "Supress large waves first armonics", (void *)0xAC, 4,
-            new(__FILE__, __LINE__) CCopyProp("LargeWavesCoef", "float", "Large waves supression coefficient (0..1). 0 is maximum supression.", (void *)0xB0, 4, 0))),
+            new(__FILE__, __LINE__) CCopyProp("SmallWaves", "float", "Supress small waves coefficient (5e-5)", (void *)offsetof(EnvData, m_fSmallWaves), 4,
+            new(__FILE__, __LINE__) CCopyProp("LargeWavesArmonics", "int", "Supress large waves first armonics", (void *)offsetof(EnvData, m_nLargeWavesArmonics), 4,
+            new(__FILE__, __LINE__) CCopyProp("LargeWavesCoef", "float", "Large waves supression coefficient (0..1). 0 is maximum supression.", (void *)offsetof(EnvData, m_fLargeWavesCoef), 4, 0))),
 
         new(__FILE__, __LINE__) CCopyProp("SeaSpeed", "float", "Sea speed (0.08)", (void *)offsetof(EnvData, m_fSeaSpeed), 4,
         new(__FILE__, __LINE__) CCopyProp("ChoppyWave", "float", "Choppy Wave factor (0.01)", (void *)offsetof(EnvData, m_fChoppyWave), 4,
@@ -40,12 +40,19 @@ EnvDataClass::EnvDataClass()
         new(__FILE__, __LINE__) CCopyProp("Camera", "struct {float ZMin;float ZMax;float angle;}", "Camera parameters", (void *)offsetof(EnvData, m_fCamZMin), 0xC,
         new(__FILE__, __LINE__) CCopyProp("LodFactor", "float", "Lod factor (1)", (void *)offsetof(EnvData, m_fLodFactor), 4,
         new(__FILE__, __LINE__) CGroupProp("Underwater", "Under water parameters", 0,
-            new(__FILE__, __LINE__) CCopyProp("FresnelCoef", "float", "Fresnel Reflection coefficient under water(3)", (void *)0x74, 4,
-            new(__FILE__, __LINE__) CCopyProp("Fog", "struct {float ZMin;float ZMax;color Color;}", "Under Water Fog parameters", (void *)0x8C, 0xC,
-            new(__FILE__, __LINE__) CCopyProp("UpLight", "struct {color Color;float intensity/*0..1*/;}", "Light near water surface", (void *)0x9C, 8,
-            new(__FILE__, __LINE__) CCopyProp("DownLight", "struct {color Color;float intensity/*0..1*/;}", "Light at water bottom", (void *)0xA4, 8, 0)))),
+            new(__FILE__, __LINE__) CCopyProp("FresnelCoef", "float", "Fresnel Reflection coefficient under water(3)", (void *)offsetof(EnvData, m_fFresnelUW), 4,
+            new(__FILE__, __LINE__) CCopyProp("Fog", "struct {float ZMin;float ZMax;color Color;}", "Under Water Fog parameters", (void *)offsetof(EnvData, m_fUWFogZMin), 0xC,
+            new(__FILE__, __LINE__) CCopyProp("UpLight", "struct {color Color;float intensity/*0..1*/;}", "Light near water surface", (void *)offsetof(EnvData, m_UpLightColor), 8,
+            new(__FILE__, __LINE__) CCopyProp("DownLight", "struct {color Color;float intensity/*0..1*/;}", "Light at water bottom", (void *)offsetof(EnvData, m_DownLightColor), 8, 0)))),
             0)))))))))))))))))))));
 }
+ENG_ASSERT_OFFSET(EnvData, m_fSmallWaves, 0x4c);
+ENG_ASSERT_OFFSET(EnvData, m_nLargeWavesArmonics, 0xac);
+ENG_ASSERT_OFFSET(EnvData, m_fLargeWavesCoef, 0xb0);
+ENG_ASSERT_OFFSET(EnvData, m_fFresnelUW, 0x74);
+ENG_ASSERT_OFFSET(EnvData, m_fUWFogZMin, 0x8c);
+ENG_ASSERT_OFFSET(EnvData, m_UpLightColor, 0x9c);
+ENG_ASSERT_OFFSET(EnvData, m_DownLightColor, 0xa4);
 ENG_ASSERT_OFFSET(EnvData, m_fScaleX, 0x18);
 ENG_ASSERT_OFFSET(EnvData, m_fBumpU, 0x2c);
 ENG_ASSERT_OFFSET(EnvData, m_fEarthRadius, 0x38);
