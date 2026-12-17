@@ -7,7 +7,9 @@ SH3-Premodernization) and one from the stage 3a build (VS2022) after loading the
 
 Line format: <key> <type> <value> [<hex bits>]; types i, u, b, s (discrete: must be equal) and f, d (float,
 double: the hex bits are the value; equal within a tolerance).  '#' lines, "end" and keys matching --ignore
-(default: meta.*) are skipped; an "error ..." line (the dump stopped on an exception) is reported.
+(default: meta.*) are skipped; an "error ..." line (the dump stopped on an exception) is reported.  A key an older
+build wrote under another name is read under its current one (statedump_rules.RENAMES, e.g. boat.sub.m480 ->
+boat.sub.airPressure; WP8_STATEDUMP.md "Renamed keys"), so dumps from before and after a rename compare key by key.
 
 Float rule: |a - b| <= ABS, or |a - b| <= REL * max(|a|, |b|).  Both NaN: equal; infinities: equal only to the
 same infinity.  The first matching rule wins: the --tol rules given (in order), then the built-in ones:
@@ -68,8 +70,9 @@ def unescape(text):
     return ''.join(out)
 
 
-def parse(path):
-    """{key: (type, value, text, line)} in file order, plus the list of error lines."""
+def parse(path, rename=True, renamed=None):
+    """{key: (type, value, text, line)} in file order, plus the list of error lines.  rename: the keys an older build
+    wrote under another name get their current one (statedump_rules.RENAMES); renamed, a list: gets (old, new)."""
     entries, errors, seen = {}, [], {}
     with open(path, encoding='latin-1') as f:
         for no, line in enumerate(f, 1):
@@ -84,6 +87,11 @@ def parse(path):
                 errors.append('%s:%d: malformed line %r' % (path, no, line))
                 continue
             key, typ, rest = parts
+            if rename:
+                new = statedump_rules.rename_key(key)
+                if new != key and renamed is not None:
+                    renamed.append((key, new))
+                key = new
             n = seen.get(key, 0)
             seen[key] = n + 1
             if n:
@@ -197,12 +205,17 @@ def main(argv=None):
     ap.add_argument('--max', type=int, default=0, help='print at most N difference lines')
     ap.add_argument('--no-rules', action='store_true', help='do not check the sanity rules (statedump_rules.py)')
     args = ap.parse_args(argv)
+    ra, rb = [], []
     try:
-        a, ea = parse(args.a)
-        b, eb = parse(args.b) if args.b else ({}, [])
+        a, ea = parse(args.a, renamed=ra)
+        b, eb = parse(args.b, renamed=rb) if args.b else ({}, [])
     except (OSError, ValueError) as e:
         print('cannot read: %s' % e)
         return 2
+    for name, r in (('A', ra), ('B', rb)):
+        if r:
+            print('%s: %d key(s) of an older build renamed (statedump_rules.RENAMES), e.g. %s -> %s'
+                  % (name, len(r), r[0][0], r[0][1]))
     nrules = 0
     if not args.no_rules:
         nrules = check_rules('A', a, limit=args.max) + (check_rules('B', b, limit=args.max) if args.b else 0)

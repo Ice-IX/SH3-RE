@@ -10225,7 +10225,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         else if (!g_pGame->m_sim->m_gameInfo->m_bSurfaced)
             level = 0.0f;
         if (((int*)GetGameplaySettings())[2] != 0 && level < 1.0f) {
-            CP_BARRACKS_O2_TICK(&g_pGame->m_sim->m_gameInfo->m_oxygenUsed, g_CampaignMode, g_pGame->m_sim->m_units->m_nCampaignDay) switch (g_CampaignMode) {
+            CP_BARRACKS_O2_TICK(&g_pGame->m_sim->m_gameInfo->m_oxygenUsed, g_CampaignMode, g_pGame->m_sim->m_units->m_nCrewFit) switch (g_CampaignMode) {
             case 0:
                 g_pGame->m_sim->m_gameInfo->m_oxygenUsed += 0.0055555557f;
                 break;
@@ -10713,7 +10713,7 @@ void CPageBarracks::RefreshPage()
         CareerB()->m_bSurfaced = over;
     }
     CMisUnitsConfig* ms = g_pGame->m_sim->m_units;
-    CountCrewGrades((int*)&ms->m_nCampaignDay, (int*)&ms->m_nCampaignMonth, (int*)&ms->m_nCampaignYear);
+    CountCrewGrades((int*)&ms->m_nCrewFit, (int*)&ms->m_nCrewWounded, (int*)&ms->m_nCrewLost);
 }
 
 // OnOpen: registers the page's network object (CPageNetObject) and re-initialises it
@@ -11110,7 +11110,7 @@ void CPageBarracks::Action(float dt)
         if (g_CampaignMode == 3)
             CareerB()->m_onBoard[20] = 15;
         CMisUnitsConfig* ms = g_pGame->m_sim->m_units;
-        CountCrewGrades((int*)&ms->m_nCampaignDay, (int*)&ms->m_nCampaignMonth, (int*)&ms->m_nCampaignYear);
+        CountCrewGrades((int*)&ms->m_nCrewFit, (int*)&ms->m_nCrewWounded, (int*)&ms->m_nCrewLost);
         if (CareerB()->m_bSurfaced) {
             ShowOfficerButtons(true);
             FillSailors();

@@ -100,7 +100,7 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
 // 1.4b's count, capped at the 8 values m_Data holds.  The writer is unchanged: a 1.4b sender writes the same bytes.
 static int StabShipCmdShafts(CMsgStream *s, int own)
 {
-    unsigned int length = (unsigned int)(size_t)s->_vtbl_or_unk;
+    unsigned int length = s->length;
     if (own > 8)
         own = 8;
     if (s->error || length < 4 + 9 || s->pos < 4 + 9)

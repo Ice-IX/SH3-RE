@@ -333,7 +333,7 @@ void CLobbyRemote::SendPing(SRemoteSession *s)
     st->size = 0x40;
     st->writing = true;
     st->pos = 0;
-    *(int *)(st->_pad_0x11 + 3) = 0;
+    st->nest = 0;
     st->error = false;
     st->WriteBytes("[PING_REQ]", 0xb);
     st->SerializeInt(&s->m_nId);
@@ -386,7 +386,7 @@ void CLobbyRemote::Action(float dt)
             st->size = 0x35;
             st->writing = false;
             st->pos = 0;
-            *(int *)(st->_pad_0x11 + 3) = 0;
+            st->nest = 0;
             st->error = false;
             st->SerializeInt(&id);
             st->SerializeInt((int *)&t);

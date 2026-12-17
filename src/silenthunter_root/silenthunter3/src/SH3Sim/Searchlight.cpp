@@ -67,14 +67,15 @@ void wpn_Searchlight::CreateNet()
     new CSimSearchlightNet(this);
 }
 
+#include "AICmdr.h"      // SSimArmament (m_pArmament)
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The unit, the turret, the beam (hidden until switched on), the unit's light list.
 // FUNCTION: SH3SIM 0x100110c0
 int wpn_Searchlight::Init()
 {
-    m_nOwnerCtl = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
-    if (!m_nOwnerCtl)
+    m_pArmament = (SSimArmament *)FindController(0, 0x2DD74AF8, SIMMSG_IID_178);
+    if (!m_pArmament)
         return 1;
     if (obj_Turret::Init())
         return 1;
@@ -83,7 +84,7 @@ int wpn_Searchlight::Init()
     m_pBeam = (char *)SimFindNamed((sObject *)m_pTrain, m_pBeam);
     if (m_pBeam)
         ((sObject *)m_pBeam)->visible = false;
-    m_List.Link((sAutoList **)(m_nOwnerCtl + 8));
+    m_List.Link((sAutoList **)&m_pArmament->m_pLights);
     running = false;
     return 0;
 }

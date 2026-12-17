@@ -129,7 +129,7 @@ void CLobbyLan::Process(float dt)
             st->size = 0x35;
             st->writing = false;
             st->pos = 0;
-            *(int *)(st->_pad_0x11 + 3) = 0;
+            st->nest = 0;
             st->error = false;
             st->SerializeInt(&id);
             st->SerializeInt(&t);
@@ -138,7 +138,7 @@ void CLobbyLan::Process(float dt)
                 st->size = 0x40;
                 st->writing = true;
                 st->pos = 0;
-                *(int *)(st->_pad_0x11 + 3) = 0;
+                st->nest = 0;
                 st->error = false;
                 st->WriteBytes("[PING_ACK]", 0xb);
                 st->SerializeInt(&id);

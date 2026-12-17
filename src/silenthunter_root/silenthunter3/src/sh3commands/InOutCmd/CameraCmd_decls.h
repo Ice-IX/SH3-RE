@@ -45,7 +45,7 @@ struct CamTargetMsg {
 // The names of e004 and e02b are guesses from the commands that send them.
 #define CAMMSG_LEAVE_VIEW       0xce48e004  // free camera, map / log / crew pages
 #define CAMMSG_SET_TARGET       0xce48e005
-#define CAMMSG_GET_TARGETS      0xce48e009
+#define CAMMSG_GET_ACTIVE       0xce48e009  // the active camera object (CCameraManager::Message, CameraManager 0x10001a00)
 #define CAMMSG_GET_CAMERA       0xce48e00a
 #define CAMMSG_IS_EXTERNAL      0xce48e00c
 #define CAMMSG_TURN_LEFT        0xce48e00f

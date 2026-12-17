@@ -2559,3 +2559,21 @@ manager's downcast null check. run_all both toolchains 80/80; compare_image 28/2
 Left, not offsets: pointers kept in ints outside the changed fields (listed in the branch reports; 3c), the
 float-in-int fields of wpn_Cannon (AIG_F / CAN_F), EnvSim's ENV_OBJROOT (a pointer-type view of
 sObject::currentSector), and the int view m_nAmmoStore that sh3.exe reads (must move to m_AmmoStore for x64).
+
+**C12 phase 2 (2026-12-17, tests7/statedump_members):**
+- StateDump.cpp reads the game objects through their classes: the SdVec view, At<T>() and its k-offset constants are
+  gone, and ../MessageNet/ is on Stability's include path.
+- The six keys named after offsets or placeholders follow the members: env.sim.precipitation / fadeTime,
+  boat.sub.engineMode[0..1] / airPressure, unit.*.hull.damageType.
+- re/tools/statedump_rules.py RENAMES maps the old keys for statedump_compare.py and v3_compare.py
+  (WP8_STATEDUMP.md "Renamed keys").
+- src/tests/cleanup/statedump_emu.py proves the dump identical: 2101 records from the same fields, in the same
+  order.
+- CameraCmd walks sObject::parent from CAMMSG_GET_ACTIVE.
+- A sweep beyond the inventory named:
+  - CMsgStream's length / nest;
+  - wpn_Cannon / wpn_Searchlight's SSimArmament pointer;
+  - CSonarStation::m_pReportContact in MisContacts;
+  - m_Frame.t[1], SIDNet's fields and CGuiDials::m_values[0].
+
+The commits list what the sweep left. V1: StateDump's functions only; compare_image 28/28.

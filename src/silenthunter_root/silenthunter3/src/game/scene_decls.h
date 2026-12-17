@@ -45,7 +45,7 @@ void VecSub(float *out, float *a, float *b);    // 0x449be0 (SH3/Pages/MenuMovie
 // (scene.cpp includes it).
 class CCrewAI;
 
-void CountCrewGrades(int *a, int *b, int *c);   // 0x440180 (SH3/Pages/CareerUtils.h)
+void CountCrewGrades(int *fit, int *wounded, int *lost);   // 0x440180 (SH3/Pages/CareerUtils.h)
 // (s_interiorFiles 0x53d290, the parts of the player's submarine interior, is a function static of CGameSim::LoadScene)
 extern bool g_bSceneDirty;          // 0x566644  forces one update while the time is stopped
 

@@ -112,8 +112,8 @@ When the game (not the editor) loads the zones, zones with no type or with coord
    * EF / t^2 in between, where t runs linearly from 1 to 4, so EF/16 at MaxRadius,
    * then the armor test: in mode 0, EF must be >= 4 * armor; in mode 1, EF must be >= 4 * (armor -
      the randomized AP).
-6. `HitDamage` subtracts the damage from the hull's remaining hit points (`m_fMaxHitPoints`, which
-   holds the remaining hit points despite its name). A direct zone hit adds damage x
+6. `HitDamage` subtracts the damage from the hull's remaining hit points (`m_fHitPointsLeft`).
+   A direct zone hit adds damage x
    (1/HitPoints) to that zone. A shot with a splash radius damages every zone in range
    (`ZoneDamage`) and queues the damage with a delay that grows with distance.
 7. Breaking in two (`CanBreak`):

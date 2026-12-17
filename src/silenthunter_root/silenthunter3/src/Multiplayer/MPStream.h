@@ -12,16 +12,15 @@
 class CMPStream : public MsgNet::CMsgStream
 {
 public:
-    // a stream over a caller's buffer (the stores of the client's StartGame/OnStartGame; the dword at
-    // +0x14 lies in CMsgStream's padding)
+    // a stream over a caller's buffer (the stores of the client's StartGame/OnStartGame)
     CMPStream(void *buf, unsigned int n, bool w)
     {
-        _vtbl_or_unk = 0;
+        length = 0;
         buffer = (unsigned char *)buf;
         size = n;
         writing = w;
         pos = 0;
-        *(int *)(_pad_0x11 + 3) = 0;
+        nest = 0;
         error = false;
     }
     // a stream without a buffer (in the error state until it is set up), and the empty destructor.
@@ -31,12 +30,12 @@ public:
     // 0x1004ddb0).
     CMPStream()
     {
-        _vtbl_or_unk = 0;
+        length = 0;
         buffer = 0;
         size = 0;
         pos = 0;
         writing = false;
-        *(int *)(_pad_0x11 + 3) = 0;
+        nest = 0;
         error = true;
     }
     ~CMPStream() {}

@@ -128,7 +128,7 @@ inline bool LastAttackerSerialize(MsgNet::CMsgStream* s, unsigned int entry, SLa
         s->pos += LASTATTACKER_BODY;
         return true;
     }
-    unsigned int length = (unsigned int)(size_t)s->_vtbl_or_unk;
+    unsigned int length = s->length;
     if (s->error || entry < 4 || length < 4)
         return false;
     unsigned int end = entry - 4 + length;

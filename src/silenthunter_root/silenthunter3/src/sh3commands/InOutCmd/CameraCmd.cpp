@@ -84,16 +84,18 @@ int CameraCmd::SendZoomed(unsigned int msg, unsigned int value, unsigned int p2)
 }
 
 // FUNCTION: SH3 0x00514f90
+// Whether target is the active camera object or one of its ancestors (the sObject parent chain); beyond: some
+// object on the way up to it (or to the root) has render flag 4, the matrix Action does not update.
 bool CameraCmd::IsTargetInList(sRefTarget *target, bool *beyond)
 {
     if (beyond)
         *beyond = false;
     if (target) {
-        for (char *t = (char *)m_camera->Message(CAMMSG_GET_TARGETS, 0, 0); t; t = *(char **)(t + 0x2c)) {
-            if (t == (char *)target)
+        for (sObject *t = (sObject *)m_camera->Message(CAMMSG_GET_ACTIVE, 0, 0); t; t = t->parent) {
+            if (t == target)
                 return true;
             if (beyond)
-                *beyond = *beyond || (*(unsigned char *)(t + 0xb1) & 4);
+                *beyond = *beyond || (t->renderFlags & 4);
         }
     }
     return false;
@@ -396,8 +398,8 @@ int CameraCmd::DoCommand(int cmd, int p1)
     case CMD_Heading_to_view: {
         sRefTarget *own = sim->m_player;
         if (own) {
-            for (char *t = (char *)m_camera->Message(CAMMSG_GET_TARGETS, 0, 0); t; t = *(char **)(t + 0x2c)) {
-                if (t == (char *)own) {
+            for (sObject *t = (sObject *)m_camera->Message(CAMMSG_GET_ACTIVE, 0, 0); t; t = t->parent) {
+                if (t == own) {
                     sCamera::camlist->world.ToRadAngles(angles, (AxisMode)4);
                     float course = -CONTACT_HEADING(g_pOwnContact) - angles[1] * 57.295784f;   // degrees
                     SendCommand(CMD_Set_course | CMDF_CREW, *(int *)&course, 0, 0);

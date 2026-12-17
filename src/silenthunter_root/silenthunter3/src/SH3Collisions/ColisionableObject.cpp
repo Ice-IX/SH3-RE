@@ -247,8 +247,8 @@ bool ColisionableObject::CanBreak(sRuntimeInstance *ammo, float *p, float damage
     sObject *obj = (sObject *)target;
     if (!(damage < 10.0f) && !(p[1] > 0.0f) && !(obj->local.t[1] < -1.0f)) {    // NaN passes (original's tests)
         damage = damage / ((sAmmoDamageInfo *)ammo)->m_fEF * 10.0f;
-        if (m_fMaxHitPoints < 0.0f)
-            damage = (1.0f - m_fMaxHitPoints / m_fHitPoints) * damage;
+        if (m_fHitPointsLeft < 0.0f)
+            damage = (1.0f - m_fHitPointsLeft / m_fHitPoints) * damage;
         sGeometry *g = obj->geometry;
         float d = (float)fabs(p[2] - m_fBreakZ);
         if (!g) {
@@ -359,7 +359,7 @@ void ColisionableObject::Break(float *pos)
             if (col) {
                 ((ColisionableObject *)col)->Reset();
                 ((ColisionableObject *)col)->Action(0);
-                ((ColisionableObject *)col)->m_fMaxHitPoints = 0;
+                ((ColisionableObject *)col)->m_fHitPointsLeft = 0;
             }
         }
     }
@@ -429,7 +429,7 @@ bool ColisionableObject::Start()
                 ColisionableObject *col = (ColisionableObject *)(*(sRuntimeInstance **)&h->renderControllers)->FindByID(0, COLOBJECT_CLASSID, 0);
                 if (!col) {
                     col = (ColisionableObject *)Clone();
-                    col->m_fMaxHitPoints *= 0.5f;
+                    col->m_fHitPointsLeft *= 0.5f;
                     col->m_fHitPoints *= 0.5f;
                     col->Link((sAutoList **)&h->renderControllers);
                     col->Assign(h, 0, 0);
@@ -456,7 +456,7 @@ bool ColisionableObject::Start()
         UpdateZones(obj);
         if (m_pZonesProps)
             SweepZones(obj, CheckZone, this);
-        m_fMaxHitPoints = m_fHitPoints;
+        m_fHitPointsLeft = m_fHitPoints;
         m_nState = 1;
         m_fCrashDepth *= 0.1f;
     }
@@ -594,14 +594,14 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
 // Depths are measured along the ship's up axis from the sea surface and shrink with the damage
 // already taken (ratio = remaining / full hit points): a damaged hull fails shallower.  Damage
 // starts at 80% (zones) or 70% (hull) of that limit and grows linearly up to CrashSpeed hit points
-// per second at the limit (damage type 4 = pressure).  Note that m_fMaxHitPoints holds the
-// *remaining* hit points (the our name is misleading) and m_fHitPoints the full value.
+// per second at the limit (damage type 4 = pressure).  m_fHitPointsLeft holds the
+// remaining hit points and m_fHitPoints the full value.
 // FUNCTION: SH3COLLISIONS 0x10002e70
 float ColisionableObject::CrashDamage(sObject *obj, float dt)
 {
     CZonesCtrl *zones;
-    if (!m_bInvulnerable && (zones = (CZonesCtrl *)m_pZones) != 0 && zones->m_pStates && m_fMaxHitPoints > 0.0f && m_fMaxHitPoints <= m_fHitPoints) {
-        float ratio = m_fMaxHitPoints / m_fHitPoints;
+    if (!m_bInvulnerable && (zones = (CZonesCtrl *)m_pZones) != 0 && zones->m_pStates && m_fHitPointsLeft > 0.0f && m_fHitPointsLeft <= m_fHitPoints) {
+        float ratio = m_fHitPointsLeft / m_fHitPoints;
         float ux = obj->world.m[1][0];
         float uy = obj->world.m[1][1];
         float uz = obj->world.m[1][2];
@@ -639,7 +639,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
             float dmg = (depth - k7) / (k - k7) * m_fCrashSpeed * dt;
             if (dmg > 0.0f) {
                 m_nDamageType = 4;
-                m_fMaxHitPoints -= dmg;
+                m_fHitPointsLeft -= dmg;
                 return 0.0f;
             }
         }
@@ -719,10 +719,10 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         } CPCOL_HULL_END(zones, type)
         if (!(hit->m_fDamage < FLT_MIN)) {     // (NaN counts, as the original)
             m_nDamageType = type;
-            m_fMaxHitPoints -= hit->m_fDamage;
+            m_fHitPointsLeft -= hit->m_fDamage;
         }
     }
-    float total = 0.0f > -m_fMaxHitPoints ? 0.0f : -m_fMaxHitPoints;   // (a max(0, x) macro: one store)
+    float total = 0.0f > -m_fHitPointsLeft ? 0.0f : -m_fHitPointsLeft;   // (a max(0, x) macro: one store)
     if (ammo->m_fMaxRadius > 0.0f) total += ZoneDamage(ammo, hit, hit->m_pObject, type); else {
         CZoneState *z = hit->m_pZone;
         if (z) {
@@ -815,7 +815,7 @@ void ColisionableObject::Action(float dt)
             }
         }
     }
-    if (m_nState == 0 && m_fMaxHitPoints <= 0.0f && m_bBreakable) {
+    if (m_nState == 0 && m_fHitPointsLeft <= 0.0f && m_bBreakable) {
         if (!m_ID.IsNil()) {
             CShipDiedMessage *msg = new CShipDiedMessage(false);
             if (msg) {
@@ -824,7 +824,7 @@ void ColisionableObject::Action(float dt)
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             }
         }
-        m_fMaxHitPoints = 0;
+        m_fHitPointsLeft = 0;
         Sink();
     }
 }
@@ -840,7 +840,7 @@ void ColisionableObject::Serialize(CMsgStream *s)
     }
     CColMsgStream *cs = (CColMsgStream *)s;
     cs->SerializeInt(m_nState);
-    cs->SerializeInt(*(int *)&m_fMaxHitPoints);
+    cs->SerializeInt(*(int *)&m_fHitPointsLeft);
     cs->SerializeInt(*(int *)&m_fSinkTime);
 }
 
@@ -1069,7 +1069,7 @@ ColisionableObject::ColisionableObject(sRuntimeInstance **list, sObject *owner) 
 {
     m_fArmor = 0;
     m_fHitPoints = 120.0f;
-    m_fMaxHitPoints = 120.0f;
+    m_fHitPointsLeft = 120.0f;
     m_fRebound = 0.45f;
     m_fCrashDepth = 300.0f;
     m_fCrashSpeed = 1.0f;
@@ -1118,7 +1118,7 @@ ColisionableObject::ColisionableObject(sRuntimeInstance **list, sObject *owner) 
 ColisionableObject::ColisionableObject(ColisionableObject &other) : sRenderController(other)
 {
     m_fArmor = other.m_fArmor;
-    m_fMaxHitPoints = other.m_fMaxHitPoints;
+    m_fHitPointsLeft = other.m_fHitPointsLeft;
     m_fHitPoints = other.m_fHitPoints;
     m_fRebound = other.m_fRebound;
     m_fCrashDepth = other.m_fCrashDepth;

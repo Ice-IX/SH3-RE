@@ -241,7 +241,7 @@ void UTankerContinueMission()
             // fuel (left, capacity; the Dials fuel gauge)
             sub->m_Fuel.m_dLeft = crew::UTankerFuelOf(sub->m_Fuel.m_dLeft, sub->m_Fuel.m_dCapacity,
                                                      g_cp.hsie.uTankerFuelFraction);
-            // the second store: the hull's hit points (full m_fHitPoints, remaining m_fMaxHitPoints) of the
+            // the second store: the hull's hit points (full m_fHitPoints, remaining m_fHitPointsLeft) of the
             // ColisionableObject of the world root sector's first controller, the ShipDamageState (CPPlayerHull.h says why)
             CSceneLoader* l = g_pSim ? g_pSim->m_loader : 0;
             sSector* root = l ? l->root : 0;
@@ -249,7 +249,7 @@ void UTankerContinueMission()
             ColisionableObject* o = c ? static_cast<CShipDamageState*>(c)->m_pColObject : 0;
             unsigned r16 = core::Random(16);
             if (o)
-                o->m_fMaxHitPoints = crew::UTankerStoreOf(o->m_fMaxHitPoints, o->m_fHitPoints, r16);
+                o->m_fHitPointsLeft = crew::UTankerStoreOf(o->m_fHitPointsLeft, o->m_fHitPoints, r16);
             // torpedoes into the empty slots of the 4-slot store (the fore torpedo room's m_pStorage: +0xb8)
             int added = 0;
             CTDC* tdc = g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;

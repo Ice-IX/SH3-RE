@@ -30,7 +30,7 @@ STAB_SWITCH(FixCollisionCrewReaction, 0)
 // FUNCTION: SH3COLLISIONS 0x10011e90
 bool CShipDamageState::SetHitPoints(int hp)
 {
-    if (m_pColObject && hp < m_nHitPoints && hp >= m_pColObject->m_fMaxHitPoints) {
+    if (m_pColObject && hp < m_nHitPoints && hp >= m_pColObject->m_fHitPointsLeft) {
         m_nHitPoints = hp;
         return true;
     }

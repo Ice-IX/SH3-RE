@@ -70,7 +70,7 @@ WORLD = [
     # env: CGameSim's clock (+0x82c SYSTEMTIME), filled below from the env evidence
     ('env.time.year', None), ('env.time.month', None), ('env.time.day', None), ('env.time.hour', None),
     ('env.time.minute', None), ('env.time.second', None), ('env.time.ms', None),
-    ('env.sim.seconds', None), ('env.sim.hours', None), ('env.sim.m820', None), ('env.sim.m848', None),
+    ('env.sim.seconds', None), ('env.sim.hours', None), ('env.sim.precipitation', None), ('env.sim.fadeTime', None),
     ('env.tc', None),
     ('env.fog.above.start', None), ('env.fog.above.end', None), ('env.fog.above.color', None),
     ('env.fog.under.start', None), ('env.fog.under.end', None), ('env.fog.under.color', None),
@@ -162,17 +162,17 @@ WORLD += [
     ('boat.sub.speed', FIN(note='finite only: signed, no clamp (SH3Sim)')),
     ('boat.sub.fuelCapacity', R('d', lo=0.0, lo_open=True, ev=S + 'Init sets fuel = capacity (0x10009287)')),
     ('boat.sub.fuel', R('d', lo=0.0, ev=S + 'clamped to [0, capacity] at 0x1000a5ad..0x1000a5e1 (cross rule)')),
-    ('boat.sub.state390', R('i', enum={0, 1, 2}, ev=S + 'propeller mode 0 diesel / 1 electric / 2 charging '
-                                                  '(SetChargeMode 0x10009e3e)')),
-    ('boat.sub.state394', R('i', enum={0, 1, 2}, ev=S + 'as state390, the second propeller')),
+    ('boat.sub.engineMode[0]', R('i', enum={0, 1, 2}, ev=S + 'propeller mode 0 diesel / 1 electric / 2 charging '
+                                                        '(SetChargeMode 0x10009e3e)')),
+    ('boat.sub.engineMode[1]', R('i', enum={0, 1, 2}, ev=S + 'as engineMode[0], the second propeller')),
     ('boat.sub.batteryCapacity', R('d', lo=0.0, lo_open=True, ev=S + 'Init sets the charge to the capacity')),
     ('boat.sub.battery', R('d', lo=0.0, ev=S + 'clamped to [0, capacity * (2 - d1 - d2) / 2] at 0x1000a5e7..0x1000a642 '
                                               '(cross rule: <= batteryCapacity)')),
     ('boat.sub.battery1Damage', R('f', lo=0.0, hi=1.0, ev='a CZoneState level; SH3Collisions SetDamage clamps to [0, 1] '
                                                          '(0x1000718f / 0x1000718c)', note='likely')),
     ('boat.sub.battery2Damage', R('f', lo=0.0, hi=1.0, ev='as battery1Damage', note='likely')),
-    ('boat.sub.m480', R('f', lo=0.0, lo_open=True, ev=S + 'air pressure: compressor cap 0x1000b0d8, Blow removes at most '
-                                                         'lim - p (0x1000a690)', note='likely')),
+    ('boat.sub.airPressure', R('f', lo=0.0, lo_open=True, ev=S + 'air pressure: compressor cap 0x1000b0d8, Blow '
+                                                                'removes at most lim - p (0x1000a690)', note='likely')),
 ]
 U = 'unit.*.'
 UT = ('SimData CUnit::Load 0x10017c90 does not validate it; the values the code knows (sh3 0x4676c0, 0x4ba530, '
@@ -233,8 +233,8 @@ WORLD += [
     (U + 'hull.value', R('f', hi=None, ev='remaining hit points: set to the maximum at setup (0x10002919), hits subtract '
                          'without a floor (0x100036c9), sinking sets 0 (0x1000216b) (cross rule: <= hull.max; it can '
                          'go negative)')),
-    (U + 'hull.state', R('i', enum={0, 1, 3, 4}, ev='damage type: ctor 0 (0x10004bcd), HitDamage writes 1 / 3 '
-                         '(0x10003627..0x100036cf), pressure 4 (0x100030cd); SH3Collisions only')),
+    (U + 'hull.damageType', R('i', enum={0, 1, 3, 4}, ev='damage type: ctor 0 (0x10004bcd), HitDamage writes 1 / 3 '
+                              '(0x10003627..0x100036cf), pressure 4 (0x100030cd); SH3Collisions only')),
 ]
 C = 'sh3.exe crew (g_crew 0x5f6238): '
 WORLD += [
@@ -325,6 +325,35 @@ def key_id(key):
         if p.match(key):
             return k
     return None
+
+
+# ------------------------------------------------------------------ renamed keys
+# The keys StateDump.cpp wrote before its offset views became the classes' members (2026-12-17, C12 phase 2), with
+# the key each one has since: the same field, read the same way (docs/modernization/WP8_STATEDUMP.md "Renamed keys").
+# statedump_compare.py's parse() applies the map to every dump it reads, so a dump of an older build compares with
+# a newer one key by key (src/tests/cleanup/v3_compare.py compares through statedump_compare.py).  Old ids follow
+# the KEYS conventions (`unit.*.` = unit.L<i>. or unit.G<g>.<k>.).  An old key never names a field of the new
+# dump: a new key is never an old one.
+RENAMES = {
+    'env.sim.m820': 'env.sim.precipitation',            # CGameSim::m_precipitation (+0x820)
+    'env.sim.m848': 'env.sim.fadeTime',                 # CGameSim::m_fadeTime (+0x848)
+    'boat.sub.state390': 'boat.sub.engineMode[0]',      # unit_Submarine::m_Motors.m_nMode[0] (+0x390)
+    'boat.sub.state394': 'boat.sub.engineMode[1]',      # unit_Submarine::m_Motors.m_nMode[1] (+0x394)
+    'boat.sub.m480': 'boat.sub.airPressure',            # unit_Submarine::m_Air.m_fPressure (+0x480)
+    'unit.*.hull.state': 'unit.*.hull.damageType',      # ColisionableObject::m_nDamageType (+0x170)
+}
+_UNIT = re.compile(r'^(unit\.(?:L\d+|G\d+\.\d+)\.)(.*)$')
+
+
+def rename_key(key):
+    """The current name of a dump key: the key itself, or its new name when an older build wrote it ('#n' kept)."""
+    base, sep, n = key.partition('#')
+    new = RENAMES.get(base)
+    if new is None:
+        m = _UNIT.match(base)
+        new = m and RENAMES.get('unit.*.' + m.group(2))
+        new = new and m.group(1) + new[len('unit.*.'):]
+    return new + sep + n if new else key
 
 
 # ------------------------------------------------------------------ checking a dump

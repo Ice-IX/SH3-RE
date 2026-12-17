@@ -157,7 +157,7 @@ STAB_SWITCH(FixNetMultiBarrelShots, 1)
 // FUNCTION: SH3SIM 0x1000ce40
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
-    m_nOwnerCtl = 0;
+    m_pArmament = 0;
     m_List.m_nMember = (int)this;
     m_nGunType = other.m_nGunType;
     memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
@@ -231,6 +231,7 @@ void wpn_Cannon::CreateNet()
     new CSimCannonNet(this);
 }
 
+#include "AICmdr.h"      // SSimArmament (m_pArmament)
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // Binds the gun to its owner, the reload animation and the barrel; converts the settings; solves
@@ -241,8 +242,8 @@ void wpn_Cannon::CreateNet()
 // FUNCTION: SH3SIM 0x1000d100
 int wpn_Cannon::Init()
 {
-    m_nOwnerCtl = (int)FindController(0, 0x2DD74AF8, 0xBEFC9973);
-    if (!m_nOwnerCtl)
+    m_pArmament = (SSimArmament *)FindController(0, 0x2DD74AF8, SIMMSG_IID_178);
+    if (!m_pArmament)
         return 1;
     // the reload animation: its controller on the named object
     sRuntimeInstance *anm = (sRuntimeInstance *)SimFindNamed((sObject *)target, m_pReloadAnim);
@@ -287,7 +288,7 @@ int wpn_Cannon::Init()
         m_AmmoStore[2].m_nRounds = 0;
     if (!m_AmmoStore[3].m_pShell)
         m_AmmoStore[3].m_nRounds = 0;
-    m_List.Link((sAutoList **)(m_nOwnerCtl + 4));
+    m_List.Link((sAutoList **)&m_pArmament->m_pWeapons);
     m_fRecoilDist *= 0.1f;
     m_fTravTol *= 0.017453292f;
     m_fElevTol *= 0.017453292f;
@@ -774,7 +775,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
     sObject *flash = (sObject *)m_nMuzzleFlash;
     if (flash) {
         SimSpawn(flash, (sObject *)m_pGunBarrel, muzzle);
-        *(float *)m_nOwnerCtl = 1.0f;
+        *(float *)&m_pArmament->m_nLight = 1.0f;
     }
     amun_Shell *sh = (amun_Shell *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_RETV(!sh, 0)   // SIM-115: a shell object without its controller
     sh->m_vVel[0] = dir[0];

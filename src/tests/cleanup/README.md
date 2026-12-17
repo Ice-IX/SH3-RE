@@ -14,6 +14,7 @@ worktree's build folder.
 | `comdat_dups.py build\vs2022\Release\obj > dups.txt` | COMDAT functions with different bodies in the objects of one image (relocations compared by symbol) |
 | `comdat_triage.py build\vs2022\Release\obj dups.txt` | per such function, SAME when every copy reaches the same external calls and data (the module's out-of-line functions expanded; vtables and constants ignored), else DIFF with the difference |
 | `comdat_dis.py OBJ NAME` | one COMDAT function of an object, disassembled, relocations by symbol |
+| `statedump_emu.py BEFORE AFTER` | StateDump's world dump of both sh3.exe builds run in unicorn on one synthetic world (every dword holds its address): every key and the field it read, compared (the BEFORE keys through re/tools/statedump_rules.py RENAMES); the proof for a V1 change in StateDump.cpp |
 | `memacc.py BEFORE AFTER IMAGE V1LOG` | per V1-changed function: the globals it stores to (as often) and reads, before against after (gameinfo.cpp's crew group by offset); with call_seq.py / float_ops.py the proof that a change is codegen-only |
 
 ## The baselines (built in C0, at the commit in `build\cleanup_base\BASE_COMMIT.txt`)

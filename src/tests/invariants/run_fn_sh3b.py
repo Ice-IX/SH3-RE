@@ -2058,7 +2058,8 @@ def _t_dump_unit(pair, ncases, seed):
     class / country quoted and escaped, type, side, commander, player (u == this->player), flags, spawned, in3d,
     grouped, waypoint, rec.x (double) and rec.y (float) bits from the record's fields, and 'obj' false then stops
     when the unit has no 3d object."""
-    sym = _sym_like(pair, r'\?\?RDumpUnit@\?A0x[0-9a-f]+@@QAEXPBXPBDHH@Z$')   # (the anonymous namespace's hash: per build)
+    sym = _sym_like(pair, r'\?\?RDumpUnit@\?A0x[0-9a-f]+@@QAEXPB(X|VCUnit@@)PBDHH@Z$')   # (the namespace hash: per build; u was a
+    # const void * before C12 phase 2, a const CUnit * since)
     this, u, kind, s = OBJ(0), OBJ(1), OBJ(2), OBJ(3)
     out = []
     r = run_ours(pair, sym, [0, kind, 5, 0xffffffff], ecx=this, ov={this: u32(u), kind: b'L\0'})

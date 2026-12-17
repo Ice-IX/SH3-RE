@@ -236,7 +236,7 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
         sGeometry *g = ((sObject *)target)->geometry;
         float top = (g->bboxMax[1] - g->bboxMin[1]) * 10.0f - m_Coef[1].m_fDraught;
         if (top > 0) {
-            float bot = ((float *)&m_Frame)[10] - m_fGCHeight + m_Coef[1].m_fDraught;
+            float bot = m_Frame.t[1] - m_fGCHeight + m_Coef[1].m_fDraught;
             float t = bot + top;
             float a = t < lo ? lo : (t > hi ? hi : t);
             float b = bot < lo ? lo : (bot > hi ? hi : bot);

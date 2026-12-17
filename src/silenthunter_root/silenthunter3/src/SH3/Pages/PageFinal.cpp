@@ -340,14 +340,14 @@ void CPageFinal::FormatStats(char* buf, CGameSim* sim, bool sunk, char* out)
     char* fmt;
     if (sunk) {
         // UI-12: buf is m_text[i] (0x2000 bytes), out m_crewText (0x200), the one caller's buffers (ResetAlpha)
-        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(sim->m_units->m_nCrewByGrade[0], sim->m_units->m_nCrewByGrade[1], sim->m_units->m_nCrewByGrade[2])
+        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(sim->m_units->m_nEndCrew[0], sim->m_units->m_nEndCrew[1], sim->m_units->m_nEndCrew[2])
         fmt = g_MenuStrings.GetString(0x201);
         if (StabOn())   // UI-12
-            StabFmtCut(out, 0x200, fmt, "dddddd", 0, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
-                       CP_FINAL_CREW_H(sim->m_units->m_nCrewByGrade[0]), CP_FINAL_CREW_W(sim->m_units->m_nCrewByGrade[1]), CP_FINAL_CREW_D(sim->m_units->m_nCrewByGrade[2]));
+            StabFmtCut(out, 0x200, fmt, "dddddd", 0, sim->m_units->m_nCrewFit, sim->m_units->m_nCrewWounded, sim->m_units->m_nCrewLost,
+                       CP_FINAL_CREW_H(sim->m_units->m_nEndCrew[0]), CP_FINAL_CREW_W(sim->m_units->m_nEndCrew[1]), CP_FINAL_CREW_D(sim->m_units->m_nEndCrew[2]));
         else
-        sprintf(out, fmt, sim->m_units->m_nCampaignDay, sim->m_units->m_nCampaignMonth, sim->m_units->m_nCampaignYear,
-                CP_FINAL_CREW_H(sim->m_units->m_nCrewByGrade[0]), CP_FINAL_CREW_W(sim->m_units->m_nCrewByGrade[1]), CP_FINAL_CREW_D(sim->m_units->m_nCrewByGrade[2]));
+        sprintf(out, fmt, sim->m_units->m_nCrewFit, sim->m_units->m_nCrewWounded, sim->m_units->m_nCrewLost,
+                CP_FINAL_CREW_H(sim->m_units->m_nEndCrew[0]), CP_FINAL_CREW_W(sim->m_units->m_nEndCrew[1]), CP_FINAL_CREW_D(sim->m_units->m_nEndCrew[2]));
         return;
     }
     fmt = g_MenuStrings.GetString(0x247);
@@ -480,7 +480,7 @@ void CPageFinal::ResetAlpha()
     if (state != 0x52 && state != 0x4d && state != 0x55)
         g_pGame->m_barracks->RefreshAll();
     CMisUnitsConfig* st = g_pGame->m_sim->m_units;
-    CountCrewGrades(&st->m_nCrewByGrade[0], &st->m_nCrewByGrade[1], &st->m_nCrewByGrade[2]); CP_FINAL_DOCK_CHECK(m_button1Text) CP_FINAL_HEADING()
+    CountCrewGrades(&st->m_nEndCrew[0], &st->m_nEndCrew[1], &st->m_nEndCrew[2]); CP_FINAL_DOCK_CHECK(m_button1Text) CP_FINAL_HEADING()
     for (i = 0; i < 2; i++)
         FormatStats(m_text[i], g_pGame->m_sim, !i, m_crewText);
     Show(true, 0, true);

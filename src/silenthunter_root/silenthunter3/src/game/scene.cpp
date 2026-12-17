@@ -657,7 +657,7 @@ void CGameSim::LoadScene()
     FileTimeToSystemTime(&ft, &m_time);
     m_units->Init(seed);
     m_units->ApplyPlayerNames();
-    CountCrewGrades((int *)&m_units->m_nCampaignDay, (int *)&m_units->m_nCampaignMonth, (int *)&m_units->m_nCampaignYear);
+    CountCrewGrades((int *)&m_units->m_nCrewFit, (int *)&m_units->m_nCrewWounded, (int *)&m_units->m_nCrewLost);
 
     // move the world origin by whole water tiles near the player
     float sizeX = m_water.m_sea.m_heightScale * 3.0f;

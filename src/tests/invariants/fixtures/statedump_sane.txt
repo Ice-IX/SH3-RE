@@ -21,8 +21,8 @@ env.time.second i 29
 env.time.ms i 499
 env.sim.seconds f 1 0x3f800000
 env.sim.hours f 1 0x3f800000
-env.sim.m820 f 0.5 0x3f000000
-env.sim.m848 f 1.5 0x3fc00000
+env.sim.precipitation f 0.5 0x3f000000
+env.sim.fadeTime f 1.5 0x3fc00000
 env.tc f 1 0x3f800000
 env.fog.above.start f 0 0x00000000
 env.fog.above.end f 0.5 0x3f000000
@@ -170,13 +170,13 @@ boat.sub.pitch f 0 0x00000000
 boat.sub.speed f 1 0x3f800000
 boat.sub.fuelCapacity d 1000 0x408f400000000000
 boat.sub.fuel d 400 0x4079000000000000
-boat.sub.state390 i 0
-boat.sub.state394 i 0
+boat.sub.engineMode[0] i 0
+boat.sub.engineMode[1] i 0
 boat.sub.batteryCapacity d 500 0x407f400000000000
 boat.sub.battery d 250 0x406f400000000000
 boat.sub.battery1Damage f 0.5 0x3f000000
 boat.sub.battery2Damage f 0.5 0x3f000000
-boat.sub.m480 f 1 0x3f800000
+boat.sub.airPressure f 1 0x3f800000
 unit.L1.present b 0
 unit.L0.name s "x"
 unit.G0.0.name s "x"
@@ -261,7 +261,7 @@ unit.G0.0.speed.vertical d 1 0x3ff0000000000000
 unit.L0.hull.present b 0
 unit.L0.hull.max f 120 0x42f00000
 unit.L0.hull.value f 80 0x42a00000
-unit.L0.hull.state i 0
+unit.L0.hull.damageType i 0
 career.campaignMode i 0
 crew0.name s "x"
 crew1.name s "x"

@@ -1331,18 +1331,18 @@ void CGameInfo::UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, in
     if (!hull)
         return;
     m_hull = hull->m_fHitPoints;
-    if (hull->m_fMaxHitPoints == hull->m_fHitPoints)
+    if (hull->m_fHitPointsLeft == hull->m_fHitPoints)
         ++*cntEq;
-    else if (hull->m_fMaxHitPoints >= g_lastHull)
+    else if (hull->m_fHitPointsLeft >= g_lastHull)
         ++*cntGE;
     else
         ++*cntLT;
-    if (hull->m_fMaxHitPoints <= 0.0f || hull->m_fMaxHitPoints > m_hull) {
+    if (hull->m_fHitPointsLeft <= 0.0f || hull->m_fHitPointsLeft > m_hull) {
         Classify(a, hull->m_nDamageType, out);
         g_lastHull = 0;
         return;
     }
-    g_lastHull = hull->m_fMaxHitPoints;
+    g_lastHull = hull->m_fHitPointsLeft;
 }
 // True once per change of m_nTorpedoesOnTarget (a torpedo lost its target or is gone).
 // FUNCTION: SH3 0x004e1cd0
@@ -5245,7 +5245,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
             sim->m_units->OnUnitDestroyed(ctl->m_p, (sObject *)ctl->target, 0);
         return;
     }
-    if (sim->m_units->m_nCampaignDay - g_crewWoundedCount - g_crewLostCount
+    if (sim->m_units->m_nCrewFit - g_crewWoundedCount - g_crewLostCount
         < g_crewSlotPos[g_CampaignMode][3].y + g_crewSlotPos[g_CampaignMode][2].y * 2) {
         *state = 0x52;
         return;

@@ -45,7 +45,7 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
     if (obj->m_nState == 0 && IsInPlayerRange(zone)) {
         CLocationReachedMsg* msg = new(EngAlloc(sizeof(CLocationReachedMsg), __FILE__, __LINE__)) CLocationReachedMsg(false);
         msg->Init(m_id,obj->m_ID);
-        MsgNet::GetDefaultMessenger()->Post(msg ? (MsgNet::IMessage*)((char*)msg + 4) : 0, 0, 0);
+        MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         obj->m_nState = 1;
     }
 }
@@ -109,7 +109,7 @@ void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
     if (IsInPlayerRange(zone)) {
         CLocationReachedMsg* msg = new(EngAlloc(sizeof(CLocationReachedMsg), __FILE__, __LINE__)) CLocationReachedMsg(false);
         msg->Init(m_id,trig->m_ID);
-        MsgNet::GetDefaultMessenger()->Post(msg ? (MsgNet::IMessage*)((char*)msg + 4) : 0, 0, 0);
+        MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         trig->m_bTriggered = true;
     }
 }

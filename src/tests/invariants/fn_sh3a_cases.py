@@ -1077,10 +1077,10 @@ CASES = [
      'args': 'i:0:120,f'},     # (crew record 0..120)
     {'id': 'sh3!CPageBarracks::UpdateWatch', 'sym': '?UpdateWatch@CPageBarracks@@QAEXH_N@Z', 'site_pops': True,
      'args': 'i:0:3,i:0:1',
-     # CP_BARRACKS_O2_TICK's arguments (CPHooks.h): &m_gameInfo->m_oxygenUsed and m_units->m_nCampaignDay are
+     # CP_BARRACKS_O2_TICK's arguments (CPHooks.h): &m_gameInfo->m_oxygenUsed and m_units->m_nCrewFit are
      # evaluated before the hook returns `off': two reads, no effect
      'known': [r'\+0x7ec(\]\+0x6c)? by the new only'],
-     'note': 'the reads of the community-patch O2 hook\'s arguments (g_pGame->m_sim->m_units->m_nCampaignDay)',
+     'note': 'the reads of the community-patch O2 hook\'s arguments (g_pGame->m_sim->m_units->m_nCrewFit)',
      # input 3: the same two reads, but the generated m_sim (0xd8) makes the emulator name them by another path
      'skip_inputs': [3]},     # (watch mode 0..3)
     {'id': 'sh3!CPageBinocular::Draw', 'sym': '?Draw@CPageBinocular@@UAEXPAX@Z'},

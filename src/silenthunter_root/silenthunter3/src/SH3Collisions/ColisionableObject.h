@@ -226,7 +226,7 @@ public:
     // (+0xA4..+0xAF: CCollisionFx::m_fTimer, the base at +0x74; no own member here, 2026-11-04)
     float       m_fArmor;           // +0xB0  "ArmorLevel" (cm of armor, 0..100 per the editor text)
     float       m_fHitPoints;       // +0xB4  "Hit_Points": the full hit points of the hull
-    float       m_fMaxHitPoints;    // +0xB8  the REMAINING hit points (despite the our name)
+    float       m_fHitPointsLeft;   // +0xB8  the remaining hit points (set to m_fHitPoints at setup, hits subtract)
     float       m_fRebound;         // +0xBC  "Rebound" (0..1, collision restitution)
     float       m_fCrashDepth;      // +0xC0  "CrashDepth" (metres in the data, x0.1 after Start)
     float       m_fCrashSpeed;      // +0xC4  "CrashSpeed" (hit points per second below crash depth)

@@ -73,7 +73,7 @@ extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c (M
 // The mission state is CMisUnitsConfig (CGameSim::m_units; the player unit m_pPlayerUnit, the logs m_log0..3: patrol
 // log, radio log, radio messages, crew remarks), the mission start CMission (CGameSim::m_mission).
 char* FormatDateTime(int date, int time, char* out);           // 0x448c70 (SH3/Pages/MenuUtils)
-void CountCrewGrades(int* officers, int* petty, int* seamen);  // 0x440180 (SH3/Pages/CareerUtils.cpp)
+void CountCrewGrades(int* fit, int* wounded, int* lost);  // 0x440180 (SH3/Pages/CareerUtils.cpp)
 int __cdecl RandomInt(int n);                                   // 0x417f30 (SH3/Pages/PageBarracks.cpp)
 
 // The weather controller of the "Sky" object (interface at +0x40 of the runtime instance).
@@ -221,7 +221,7 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
 // FUNCTION: SH3 0x00490db0
 void CRadioReports::OnPatrolEnd(CGameSim* sim)
 {
-    CountCrewGrades(&sim->m_units->m_nCrewByGrade[0], &sim->m_units->m_nCrewByGrade[1], &sim->m_units->m_nCrewByGrade[2]);
+    CountCrewGrades(&sim->m_units->m_nEndCrew[0], &sim->m_units->m_nEndCrew[1], &sim->m_units->m_nEndCrew[2]);
     long date, time;
     char crew[0x200];
     char line[0x200];
@@ -229,15 +229,15 @@ void CRadioReports::OnPatrolEnd(CGameSim* sim)
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     crew[0] = 0;
     CMisUnitsConfig* ms = sim->m_units;
-    if (ms->m_nCrewByGrade[1] == 0 && ms->m_nCrewByGrade[2] == 0)
+    if (ms->m_nEndCrew[1] == 0 && ms->m_nEndCrew[2] == 0)
         strcpy(crew, "0");
     else {
-        if (sim->m_units->m_nCrewByGrade[1] > 0) {
-            sprintf(line, "%d %s", sim->m_units->m_nCrewByGrade[1], g_MenuStrings.GetString(0x1041));
+        if (sim->m_units->m_nEndCrew[1] > 0) {
+            sprintf(line, "%d %s", sim->m_units->m_nEndCrew[1], g_MenuStrings.GetString(0x1041));
             strcat(crew, line);
         }
-        if (sim->m_units->m_nCrewByGrade[2] > 0) {
-            sprintf(line, "%d %s", sim->m_units->m_nCrewByGrade[2], g_MenuStrings.GetString(0x1042));
+        if (sim->m_units->m_nEndCrew[2] > 0) {
+            sprintf(line, "%d %s", sim->m_units->m_nEndCrew[2], g_MenuStrings.GetString(0x1042));
             if (strlen(crew) > 5)
                 strcat(crew, ", ");
             strcat(crew, line);
