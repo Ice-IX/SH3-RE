@@ -56,6 +56,7 @@ SUITES = [
     ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
     ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),
     ('Kernel MATH inv', r'Kernel\run_math_inv.py', ['@kernel', 'mathinv'], 'tc'),
+    ('Replay T2', r'replay\run_replay.py', ['@kernel', 'replay'], 'tc'),
     ('menubase', r'menubase\run_tests.py', [], 'tc'),
     ('Mission', r'Mission\run_tests.py', [], 'tc'),
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),

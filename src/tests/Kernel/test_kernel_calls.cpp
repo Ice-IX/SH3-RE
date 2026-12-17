@@ -875,7 +875,24 @@ static unsigned int w_Init(void *s, unsigned int *a) { ((Transform3D *)s)->Init(
 static unsigned int w_Rotate(void *s, unsigned int *a) { ((Transform3D *)s)->Rotate(a[0], bf(a[1]), (int)a[2]); return 0; }
 static unsigned int w_ToRadAngles(void *s, unsigned int *a) { ((Transform3D *)s)->ToRadAngles(V3(a[0]), (AxisMode)a[1]); return 0; }
 static unsigned int w_SetRotation(void *s, unsigned int *a) { ((Transform3D *)s)->SetRotation(bf(a[0]), bf(a[1]), bf(a[2]), (AxisMode)a[3]); return 0; }
+#ifndef ARGLOG_TEETH
 static unsigned int w_Inverse(void *s, unsigned int *a) { ((Transform3D *)s)->Inverse(T3D(a[0])); return 0; }
+#else
+// TEST_PLAN T2's teeth (src/tests/replay/run_replay.py builds this copy with /DARGLOG_TEETH): a DELIBERATELY BROKEN
+// Transform3D::Inverse, right while every translation component lies within +-1000 and wrong beyond (the input
+// clamped, as a range-limited table would be).  The generated inputs (+-[0.125, 8)) never reach the bug; an input
+// recorded in play (world positions of thousands of metres) must, so the replay of a recording fails this copy.
+static unsigned int w_Inverse(void *s, unsigned int *a)
+{
+    Transform3D t = *(Transform3D *)s;
+    for (int i = 0; i < 3; i++)
+        t.t[i] = t.t[i] > 1000.0f ? 1000.0f : t.t[i] < -1000.0f ? -1000.0f : t.t[i];
+    if (&T3D(a[0]) == (Transform3D *)s)
+        *(Transform3D *)s = t;
+    t.Inverse(T3D(a[0]));
+    return 0;
+}
+#endif
 static unsigned int w_SetTriangle(void *s, unsigned int *a)
 {
     ((sBiCubicEvaluator *)s)->SetTriangle(V3(a[0]), V3(a[1]), V3(a[2]), V3(a[3]), V3(a[4]), V3(a[5]));
