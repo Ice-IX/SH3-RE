@@ -31,7 +31,8 @@ engine it steps in [missionengine.md](missionengine.md).
 | `m_b28` | true: the target must be inside enemy air cover, false: outside | false |
 | `m_nDistance` | start distance of the players 0/1/2 = 2-3 / 3-5 / 5-6 km (plus the group's radius) | 1 |
 | `m_nEnabled` | number of player boats; 1 = single player, >1 = multiplayer mission, 0 disables the generator | 8 |
-| `m_n34` | *(uncertain)* the players' side; the target side is 2 for 1, else the opposite side | 2 |
+| `m_nPlayerSide` | *(uncertain)* the players' side; the target side is 2 for 1, else the opposite side | 2 |
+| `m_nEscortExperience` | "Escort Experience" low / average / high (strings 0xc94..0xc96); per merchant 2 / 1 / 0 dropped random draws, then crew rating 4 | 1 |
 | `m_szCountry`, `m_szSubClass` | roster country and class of the players' boats | German, SSTypeIIA |
 
 Unit type numbers: 0-13 warships, 100-104 merchants, 200-203 submarines, 300-306 aircraft,
