@@ -16,7 +16,7 @@ images. `buildlib.py` holds the compile and link steps the builds took from them
 | `cltmp.py` | A fixed-length, per-process TMP / TEMP for every cl.exe run and /LTCG link (its length changes c1xx's output). |
 | `cc.py` | The toolchain's include paths and a plain cl compile. |
 | `msiextract.py` | Unpacks the toolchain installers (InstallShield payload, IExpress cabinets, .msi administrative layout, ZIP self-extractors) without running them (build.ps1's setup). |
-| `third_party.py` | Sound.act's third-party sources (libogg, libvorbis, LAME's mpglib tables): verify, extract, hashes (data/third_party.json). |
+| `third_party.py` | Sound.act's third-party sources (libogg 1.3.6, libvorbis 1.3.7, dr_mp3; the 1.0 releases as test references): fetch, verify, extract, hashes (data/third_party.json). |
 | `sh3_icon.py` | Extracts icon group 101 from your own sh3.exe for the build. |
 
 ## VC7.1 builds (build.ps1, docs/BUILDING.md)

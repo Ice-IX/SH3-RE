@@ -195,6 +195,6 @@ def test_vc71_setup_does_not_need_musl():
     names = re.findall(r"'([^']+)'", pk.group(1))
     named = set(names[1::2])
     assert set(names[0::2]) == {'--package'}
-    assert named == {'libogg-1.0', 'libvorbis-1.0', 'lame-3.96.1'}
+    assert named == {'libogg-1.3.6', 'libvorbis-1.3.7', 'dr_mp3-0.7.4'}
     assert named <= set(third_party.manifest()['packages'])
     assert '@pk' in text and '+ $pk' in text

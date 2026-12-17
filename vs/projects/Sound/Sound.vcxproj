@@ -34,7 +34,7 @@
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;SOUND_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SH3ThirdParty)lame-3.96.1\derived;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3ThirdParty)libvorbis-1.3.7\libvorbis-1.3.7\include;$(SH3ThirdParty)libogg-1.3.6\libogg-1.3.6\include;$(SH3ThirdParty)dr_mp3-0.7.4\dr_mp3;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
     </ClCompile>
     <Link>
@@ -43,14 +43,20 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <SH3Require Include="$(SH3ThirdParty)lame-3.96.1\derived">
+    <SH3Require Include="$(SH3ThirdParty)libvorbis-1.3.7\libvorbis-1.3.7\include\vorbis\vorbisfile.h">
+      <Hint>Sound.act's verified third-party sources: python re\tools\third_party.py extract (docs/BUILDING.md "Third-party source archives"), or pass -ThirdParty.</Hint>
+    </SH3Require>
+    <SH3Require Include="$(SH3ThirdParty)libogg-1.3.6\libogg-1.3.6\include\ogg\ogg.h">
+      <Hint>Sound.act's verified third-party sources: python re\tools\third_party.py extract (docs/BUILDING.md "Third-party source archives"), or pass -ThirdParty.</Hint>
+    </SH3Require>
+    <SH3Require Include="$(SH3ThirdParty)dr_mp3-0.7.4\dr_mp3\dr_mp3.h">
       <Hint>Sound.act's verified third-party sources: python re\tools\third_party.py extract (docs/BUILDING.md "Third-party source archives"), or pass -ThirdParty.</Hint>
     </SH3Require>
     <SH3Require Include="$(SH3ThirdPartyLibDir)sound_vorbis.lib">
-      <Hint>libvorbis / libogg built by VS2022: the setup step of build_vs.cmd (python vs\thirdparty\build_third_party.py --out &lt;Out&gt;\obj\thirdparty --root &lt;third_party&gt;).</Hint>
+      <Hint>libvorbis 1.3.7 / libogg 1.3.6 built by VS2022: the setup step of build_vs.cmd (python vs\thirdparty\build_third_party.py --out &lt;Out&gt;\obj\thirdparty --root &lt;third_party&gt;).</Hint>
     </SH3Require>
     <SH3Require Include="$(SH3ThirdPartyLibDir)sound_ogg.lib">
-      <Hint>libvorbis / libogg built by VS2022: the setup step of build_vs.cmd (python vs\thirdparty\build_third_party.py --out &lt;Out&gt;\obj\thirdparty --root &lt;third_party&gt;).</Hint>
+      <Hint>libvorbis 1.3.7 / libogg 1.3.6 built by VS2022: the setup step of build_vs.cmd (python vs\thirdparty\build_third_party.py --out &lt;Out&gt;\obj\thirdparty --root &lt;third_party&gt;).</Hint>
     </SH3Require>
   </ItemGroup>
   <ItemGroup>
@@ -65,13 +71,7 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\SSource.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\SysMain.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\Wave.c" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\common.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\dct64.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\decode.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\interface.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\layer2.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\layer3.cpp" />
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\mpglib\tabinit.cpp" />
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sound\DrMp3.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Kernel\Kernel.vcxproj">

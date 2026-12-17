@@ -599,7 +599,6 @@ SH3Sound!SonarCtl::Action sh3sound 10009250 ?Action@SonarCtl@@UAEXM@Z
 SH3Sound!SonarCtl::BeforeRender sh3sound 100095c0 ?BeforeRender@SonarCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z
 SH3Sound!SonarCtl::Turn sh3sound 10008d40 ?Turn@SonarCtl@@UAEXM_N@Z
 SH3Sound!TransformPoint sh3sound 10007f60 ?TransformPoint@@YAXPAMAAUTransform3D@@0@Z
-Sound!CMp3File::Decode sound 10005d00 ?Decode@CMp3File@@UAEXXZ
 Sound!CPlaylist::Action sound 10002b90 ?Action@CPlaylist@@UAEXM@Z
 Sound!CPlaylist::IsLoaded sound 10001cb0 ?IsLoaded@CPlaylist@@QAEHH@Z
 Sound!CPlaylist::PlayNext sound 10002870 ?PlayNext@CPlaylist@@QAEXM@Z
@@ -610,7 +609,6 @@ Sound!CSSource::SetPitch sound 10005090 ?SetPitch@CSSource@@QAEXM@Z
 Sound!CSSource::SetVolume sound 10005020 ?SetVolume@CSSource@@QAEXM@Z
 Sound!CSoundFile::GetDecoded sound 100015f0 ?GetDecoded@CSoundFile@@QAEMXZ
 Sound!CSoundFile::GetPlayed sound 10001630 ?GetPlayed@CSoundFile@@QAEMXZ
-Sound!III_antialias sound 1000d030 ?III_antialias@@YAXQAY0BC@MPAUgr_info_s@@@Z
 Sound!RandInt sound 10003d10 ?RandInt@@YAHH@Z
 Sound!RandRange sound 10001a90 ?RandRange@@YAMMM@Z
 Sound!SMicrophone::Action sound 100040e0 ?Action@SMicrophone@@UAEXM@Z
@@ -622,14 +620,6 @@ Sound!SoundSourceCtl::ApplyVolume sound 100080d0 ?ApplyVolume@SoundSourceCtl@@QA
 Sound!SoundSourceCtl::Create sound 10007d80 ?Create@SoundSourceCtl@@UAEXPBD_N@Z
 Sound!SoundSourceCtl::Message sound 100081c0 ?Message@SoundSourceCtl@@UAEHHII@Z
 Sound!TransformPoint sound 10003f30 ?TransformPoint@@YAXPAM00@Z
-Sound!dct12 sound 1000d7c0 ?dct12@@YAXPAM0000@Z
-Sound!dct36 sound 1000d220 ?dct36@@YAXPAM0000@Z
-Sound!dct64_1 sound 100094e0 ?dct64_1@@YAXPAM0000@Z
-Sound!get_gain sound 1000bea0 ?get_gain@@YAMPAUgr_info_s@@H@Z
-Sound!init_layer2 sound 1000a390 ?init_layer2@@YAXXZ
-Sound!make_decode_tables sound 1000e510 ?make_decode_tables@@YAXJ@Z
-Sound!mpstr::do_layer3 sound 1000e020 ?do_layer3@mpstr@@QAEHPAMPAH@Z
-Sound!synth_window sound 10009de0 ?synth_window@@YAXPAM00H@Z
 StateMachineCtl!RandomAction::Execute statemachinectl 10003a80 ?Execute@RandomAction@@UAE_NPAXPAD@Z
 StateMachineCtl!SMActionInst::WaitUntilElapsed statemachinectl 100033e0 ?WaitUntilElapsed@SMActionInst@@UAE_NPAD@Z
 Utils!CBSphereFinder::Message utils 10005340 ?Message@CBSphereFinder@@UAEHHII@Z
@@ -830,10 +820,6 @@ SIMPLE_KW = {
     # the geometry's numVertices +0x28 (1.4b clears 3 floats a vertex, 0x1000b300 rep stosd) and numFaces +0x2c
     'SH3Controllers!MeshAnimation::ComputeNormals': {'bounds': [
         (('arg0', 0), lambda k, rng, put: {0x28: P(_mesh_shape(k)[0]), 0x2c: P(_mesh_shape(k)[1])})]},
-    # gr_info (eax: LTCG, 0x1000d030): block_type +0x14 (2: short blocks), mixed_block_flag +0x18, maxb +0x38 (the subbands with
-    # data, at most SBLIMIT 32: the loop 0x1000d060-0x1000d217 runs maxb - 1 times): 0, 1, 32, then 2 .. 31
-    'Sound!III_antialias': {'bounds': [(('eax', 0), lambda k, rng, put: {
-        0x14: P(rng.randrange(4)), 0x18: P(rng.randrange(2)), 0x38: I(2, 31, edges=(0, 1, 32))(k, rng, put)})]},
     'SH3Controllers!EffectChoices::Action': {'bounds': [(('ecx', 0), _choices)], 'pops': {_CHOICES_VT + 0x800: 8}},
     # the strip list's render states go to the D3D device (SetRenderState pops 12: a generated device's stub pops 0)
     # the target's controllers (+0x2c, +0xa0: next +4, 1.4b's walk 0x10012f73-0x10012fa8 ends at a null next)
@@ -1386,7 +1372,6 @@ CASES += [
 ]
 CASES += [
     D('EnvSim!Rain::InitDrops', 'envsim', 0x100057d0, '?InitDrops@Rain@@QAEXXZ', n=3, max_insns=3000000),
-    D('Sound!init_layer3', 'sound', 0x1000acd0, '?init_layer3@@YAXXZ', n=2, max_insns=3000000),
 ]
 
 
@@ -2720,170 +2705,10 @@ CASES += [
 ]
 
 
-# III_i_stereo's tables (static, filled by init_layer3; unnamed on both sides): pow1_1, pow2_1, pow1_2, pow2_2
-# (2 x 16 floats each), tan1_1, tan2_1, tan1_2, tan2_2 (16 floats each), and the constant bandInfo
-# (ours: III_i_stereo's operands (see run_fn_dll.ours): the checkout's path strings move our build's layout)
-IS = '?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z'
-ISTEREO_TABLES = [('pow1_1', 0x100383a8, (IS, 2, 'abs'), 0x100), ('pow2_1', 0x100384a8, (IS, 1, 'abs'), 0x100),
-                  ('pow1_2', 0x100385a8, (IS, 4, 'abs'), 0x100), ('pow2_2', 0x100386a8, (IS, 3, 'abs'), 0x100),
-                  ('tan1_1', 0x100387a8, (IS, 6, 'abs'), 0x80), ('tan2_1', 0x10038828, (IS, 5, 'abs'), 0x80),
-                  ('tan1_2', 0x100388a8, (IS, 8, 'abs'), 0x80), ('tan2_2', 0x10038928, (IS, 7, 'abs'), 0x80)]
-
-
-def istereo_off(pair):
-    """III_i_stereo(xr, scalefac, gr_info, sfreq, ms_stereo, lsf) (both builds: xr in ecx, sfreq in eax,
-    ms_stereo in edx, the others on the stack): xr obj(1) (2 x 576 floats), scalefac obj(2)
-    (39 ints: 0..15, 7 and some negative or > 31), gr_info obj(3) (scalefac_compress +0xc, block_type +0x14 (2 or
-    not), mixed_block_flag +0x18, maxband +0x28, maxbandl +0x34), sfreq 0..8; the tables random per case"""
-    import random
-    out = []
-    for k in range(8):
-        rng = random.Random(4300 + k)
-        r = dict(ZERO_REGS, ecx=obj(1), eax=rng.randrange(9), edx=rng.randrange(2))
-        a = [obj(2), obj(3), (k >> 1) & 1] + [0] * 9
-        ov = {obj(1): b''.join(F(rng.uniform(-1, 1)) for _ in range(1152)),
-              obj(2): b''.join(P(rng.choice((rng.randrange(16), 7, -1 & 0xffffffff, 40))) for _ in range(40)),
-              obj(3) + 0xc: P(rng.randrange(512)) + P(0) + P(2 if k & 1 else rng.randrange(2)) + P(rng.randrange(2)),
-              obj(3) + 0x28: b''.join(P(rng.randrange(3, 13)) for _ in range(3)) + P(rng.randrange(22))}
-        data = [(ova, nm, b''.join(F(rng.uniform(0, 1.5)) for _ in range(n // 4))) for nm, ova, _, n in ISTEREO_TABLES]
-        out.append((r, a, ov, {}, data))
-    return out
-
-
-CASES += [
-    D('Sound!III_i_stereo', 'sound', 0x1000cbd0, '?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z', off=istereo_off,
-      names=[(n, ova, nva) for n, ova, nva, _ in ISTEREO_TABLES] + [('bandInfo', 0x10021b90, (IS, 0, 'abs'))]),
-]
-
-
-# III_dequantize_sample's tables (static; unnamed on both sides): filled by init_layer3 (map, mapend, ispow,
-# gainpow2, shortLimit, longLimit: set per case) or constant (ht, htc, pretab1 / pretab2)
-DQ = '?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z'     # (ours: its operands (see run_fn_dll.ours), the tables' own symbols or the pointers in ht / htc)
-DEQ_TABLES = [('map', 0x10039618, (DQ, 0, 'abs'), 0x6c), ('mapend', 0x100395a8, (DQ, 1, 'abs'), 0x6c),
-              ('ispow', 0x1003d960, (DQ, 6, 'abs'), 8207 * 4), ('gainpow2', 0x1003cd98, (DQ, 19, 'abs'), 378 * 4),
-              ('shortLimit', 0x1003c808, '?shortLimit@@3PAY0O@HA', 9 * 14 * 4),
-              ('longLimit', 0x1003ca00, '?longLimit@@3PAY0BH@HA', 9 * 23 * 4)]
-DEQ_CONST = [('ht', 0x1002b5d0, (DQ, 4, 'abs')), ('htc', 0x10023764, (DQ, 18, 'abs')),
-             ('pretab1', 0x100220a0, (DQ, 27, 'abs')), ('pretab2', 0x100220f8, (DQ, 28, 'abs'))]
-# (the Huffman tables: the pointers of ht[i] (ht's operand: the table) and htc[i] (htc's operand: its first pointer))
-DEQ_CONST += [('htab_%x' % o, o, ('ptr', (DQ, 4, 'abs'), 8 * i + 4)) for o, i in (
-    (0x10022150, 0), (0x10022154, 1), (0x10022164, 2), (0x10022188, 3), (0x100221ac, 5), (0x100221ec, 6),
-    (0x10022230, 7), (0x100222c0, 8), (0x10022350, 9), (0x100223e0, 10), (0x100224e0, 11), (0x100225e0, 12),
-    (0x100226e0, 13), (0x10022ae0, 15), (0x10022ee0, 16), (0x100232e0, 24))]
-DEQ_CONST += [('htab_%x' % o, o, ('ptr', (DQ, 18, 'abs'), 8 * i)) for o, i in ((0x100236e0, 0), (0x10023720, 1))]
-
-
-def dequantize_off(pair):
-    """mpstr::III_dequantize_sample(xr, scf, gr_info, sfreq, part2bits): this (the bit reader: bitbuf +0, bitcnt +4,
-    the frame wordpointer +8 obj(6) (random bytes), inpos / insize +0xc / +0x10, the ring +0x3580, bsrem / bspos
-    +0xb580 / +0xb584; get1bit / getbits run for real), xr obj(1), scf obj(2) (39 small ints), gr_info obj(3)
-    (part2_3_length, big_values, block_type 2 or not, mixed, table_select, regions, preflag, scalefac_scale,
-    count1table_select, subblock_gain, global_gain); the tables: map[s][j] -> obj(5) + 0x1000 j (short: {count,
-    xr offset, window, band} groups, long: {count, band}), mapend after 8 groups, ispow / gainpow2 random,
-    the limits small"""
-    import random
-    out = []
-    for k in range(8):
-        rng = random.Random(4400 + k)
-        r = dict(ZERO_REGS, ecx=THIS)
-        sfreq = rng.randrange(9)
-        a = [obj(1), obj(2), obj(3), sfreq, rng.randrange(0, 60)] + [0] * 7
-        short = k % 2 == 0
-        ov = {THIS: P(rng.randrange(1 << 32)) + P(rng.randrange(33)) + P(obj(6)) + P(0) + P(rng.randrange(100, 700)),
-              THIS + 0x3580: bytes(rng.randrange(256) for _ in range(0x400)),
-              THIS + 0xb580: P(rng.choice((0, 0, 40))) + P(rng.randrange(0x400)),
-              obj(6): bytes(rng.randrange(256) for _ in range(0x400)),
-              obj(1): bytes(4 * 576),
-              obj(2): b''.join(P(rng.randrange(6)) for _ in range(40)),
-              obj(3) + 4: P(rng.randrange(60, 3000)) + P(rng.randrange(0, 289)) + P(rng.randrange(512)) + P(0) +
-              P(2 if short else rng.randrange(2)) + P(rng.randrange(2)) +
-              b''.join(P(rng.randrange(32)) for _ in range(3)),
-              obj(3) + 0x3c: P(rng.randrange(0, 200)) + P(rng.randrange(100, 300)) + P(0) + P(0) +
-              P(rng.randrange(2)) + P(rng.randrange(2)) + P(rng.randrange(2)) + b''.join(P(rng.randrange(8)) for _ in range(3)) +
-              P(rng.randrange(150, 260))}
-        for j in range(2):
-            ov[obj(5) + 0x1000 * j] = b''.join(P(rng.randrange(1, 9)) + P(rng.randrange(0, 560)) + P(rng.choice((0, 1, 2, 3))) +
-                                               P(rng.randrange(13)) for _ in range(8))
-        ov[obj(5) + 0x2000] = b''.join(P(rng.randrange(1, 30)) + P(rng.randrange(22)) for _ in range(30))
-        mp = b''.join(P(obj(5) + 0x1000 * j) for _ in range(9) for j in range(3))
-        me = b''.join(P(obj(5) + 0x1000 * j + 0x80) for _ in range(9) for j in range(3))
-        vals = {'map': mp, 'mapend': me,
-                'ispow': b''.join(F(rng.uniform(0, 100)) for _ in range(8207)),
-                'gainpow2': b''.join(F(rng.uniform(0, 2)) for _ in range(378)),
-                'shortLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 14)),
-                'longLimit': b''.join(P(rng.randrange(32)) for _ in range(9 * 23))}
-        data = [(ova, n, vals[n]) for n, ova, _, _ in DEQ_TABLES]
-        out.append((r, a, ov, {}, data))
-    return out
-
-
-CASES += [
-    D('Sound!mpstr::III_dequantize_sample', 'sound', 0x1000bee0, '?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z',
-      off=dequantize_off, max_insns=2000000,
-      follow=[(0x100093a0, '?get1bit@mpstr@@QAEIXZ'), (0x10009490, '?getbits@mpstr@@QAEII@Z')],
-      names=[(n, ova, nva) for n, ova, nva, _ in DEQ_TABLES] + DEQ_CONST),
-]
-
-
-# II_step_two's tables (unnamed on both sides): muls and the grp tables (filled by init_layer2: set per case), the
-# two static local arrays of grp table pointers (constant)
-# (ours: muls's symbol, II_step_two's operands and the pointers in table_1, see run_fn_dll.ours)
-S2 = '?II_step_two@mpstr@@QAEHPAIQAY13CA@MPAHPAUframe@@H@Z'
-STEP2_TABLES = [('muls', 0x10033020, '?muls@@3PAY0EA@MA', 27 * 64 * 4),
-                ('grp_3tab', 0x10034b20, ('ptr', (S2, 1, 'abs'), 3 * 4), 32 * 3 * 4),
-                ('grp_5tab', 0x10034ca0, ('ptr', (S2, 1, 'abs'), 5 * 4), 128 * 3 * 4),
-                ('grp_9tab', 0x100352a0, ('ptr', (S2, 1, 'abs'), 9 * 4), 1024 * 3 * 4)]
-STEP2_CONST = [('table_1', 0x1002b594, (S2, 1, 'abs')), ('table_2', 0x1002b56c, (S2, 7, 'abs'))]
-
-
-def step_two_off(pair):
-    """mpstr::II_step_two(bit_alloc, fraction, scale, fr, x1): this the bit reader (as III_dequantize_sample's:
-    getbits runs for real over the frame obj(6)), bit_alloc obj(1) (indices below 1 << step), fraction obj(2),
-    scale obj(3) (< 64), fr obj(4) (stereo 1 / 2, jsbound, II_sblimit +0x40 <= 32, alloc +0x44 obj(5): per subband
-    a {step, 0} entry and its (1 << step) - 1 {bits, d} entries: d < 0, or 3 / 5 / 9 with bits that keep the
-    group index in its table), x1 0..2"""
-    import random
-    out = []
-    for k in range(8):
-        rng = random.Random(4500 + k)
-        r = dict(ZERO_REGS, ecx=THIS)
-        stereo = 1 + (k & 1)
-        sbl = rng.randrange(4, 33)
-        js = rng.randrange(0, sbl + 1)
-        alloc, steps = b'', []
-        for _ in range(32):
-            st = rng.randrange(2, 5)
-            steps.append(st)
-            alloc += struct.pack('<hh', st, 0)
-            for _ in range((1 << st) - 1):
-                d = rng.choice((-1, -3, -7, 3, 5, 9))
-                bits = {3: rng.randrange(2, 6), 5: rng.randrange(2, 8), 9: rng.randrange(2, 11)}.get(d, rng.randrange(2, 17))
-                alloc += struct.pack('<hh', bits, d)
-        # (bit_alloc: stereo entries per subband below jsbound, two from there on; each below 1 << step)
-        bita = b''.join(P(rng.randrange(1 << steps[i]) if rng.randrange(4) else 0)
-                        for i in range(32) for _ in range(stereo if i < js else 2))
-        a = [obj(1), obj(2), obj(3), obj(4), rng.randrange(3)] + [0] * 7
-        ov = {THIS: P(rng.randrange(1 << 32)) + P(rng.randrange(33)) + P(obj(6)) + P(0) + P(0x400),
-              THIS + 0xb580: P(0) + P(0),
-              obj(6): bytes(rng.randrange(256) for _ in range(0x400)),
-              obj(1): bita, obj(2): bytes(2 * 4 * 32 * 4),
-              obj(3): b''.join(P(rng.randrange(64)) for _ in range(32 * 6 + 8)),
-              obj(4): P(stereo) + P(js), obj(4) + 0x40: P(sbl) + P(obj(5)), obj(5): alloc}
-        vals = {'muls': b''.join(F(rng.uniform(-2, 2)) for _ in range(27 * 64)),
-                'grp_3tab': b''.join(P(rng.randrange(27)) for _ in range(96)),
-                'grp_5tab': b''.join(P(rng.randrange(27)) for _ in range(384)),
-                'grp_9tab': b''.join(P(rng.randrange(27)) for _ in range(3072))}
-        data = [(ova, n, vals[n]) for n, ova, _, _ in STEP2_TABLES]
-        out.append((r, a, ov, {}, data))
-    return out
-
-
-CASES += [
-    D('Sound!mpstr::II_step_two', 'sound', 0x1000a700, '?II_step_two@mpstr@@QAEHPAIQAY13CA@MPAHPAUframe@@H@Z',
-      off=step_two_off, max_insns=1000000,
-      follow=[(0x100093a0, '?get1bit@mpstr@@QAEIXZ'), (0x10009490, '?getbits@mpstr@@QAEII@Z')],
-      names=[(n, ova, nva) for n, ova, nva, _ in STEP2_TABLES] + STEP2_CONST),
-]
+# (Sound.act's mpglib functions had their cases here up to 2026-12-17: III_i_stereo, III_dequantize_sample,
+# II_step_two and, in the tables above, the DCTs, synthesis, layer 2 / 3 helpers and CMp3File::Decode.  The user
+# replaced the mpglib port by dr_mp3 (2026-12-17); those functions are no longer in our build, and the decoder as a
+# whole is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py.)
 
 
 def playlist_update_off(pair):

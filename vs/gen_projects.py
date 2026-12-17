@@ -235,7 +235,9 @@ def dll_images():
         if key == 'intro':
             img['props']['SH3UsesAtl'] = 'true'
         if key == 'sound':
-            img['require'] += [('$(SH3ThirdParty)lame-3.96.1\\derived', 'THIRDPARTY'),
+            img['require'] += [('$(SH3ThirdParty)libvorbis-1.3.7\\libvorbis-1.3.7\\include\\vorbis\\vorbisfile.h', 'THIRDPARTY'),
+                               ('$(SH3ThirdParty)libogg-1.3.6\\libogg-1.3.6\\include\\ogg\\ogg.h', 'THIRDPARTY'),
+                               ('$(SH3ThirdParty)dr_mp3-0.7.4\\dr_mp3\\dr_mp3.h', 'THIRDPARTY'),
                                ('$(SH3ThirdPartyLibDir)sound_vorbis.lib', 'TPLIBS'),
                                ('$(SH3ThirdPartyLibDir)sound_ogg.lib', 'TPLIBS')]
         if key == 'movietex':
@@ -345,7 +347,7 @@ REQUIRE_HINTS = {
             'or pass -Tools with the folder that has them.',
     'THIRDPARTY': 'Sound.act\'s verified third-party sources: python re\\tools\\third_party.py extract (docs/BUILDING.md '
                   '"Third-party source archives"), or pass -ThirdParty.',
-    'TPLIBS': 'libvorbis / libogg built by VS2022: the setup step of build_vs.cmd (python '
+    'TPLIBS': 'libvorbis 1.3.7 / libogg 1.3.6 built by VS2022: the setup step of build_vs.cmd (python '
               'vs\\thirdparty\\build_third_party.py --out &lt;Out&gt;\\obj\\thirdparty --root &lt;third_party&gt;).',
     'BINK': 'binkw32.lib: the setup step of build_vs.cmd (python vs\\thirdparty\\binkw32\\make_binkw32_lib.py --out '
             '&lt;Out&gt;\\obj\\thirdparty\\binkw32.lib).',

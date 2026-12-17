@@ -143,7 +143,7 @@ The first table (444 rows; the three tables below have 56, 84 and 107 more): mov
 | GE-11 | fixed | P5 | SH3Sound/SdMenu.cpp:65 a NULL CreateSoundSource result is skipped (slot stays NULL) |
 | GE-12 | fixed | P5 | SH3Sound/SdAirplane.cpp:43,54 Clamp maps NaN to lo. kind3a 2026-11-30: Map's early return for a zero segment width is removed: it divides as 1.4b (+-inf, clamped to y2 / y0, 0x1000121f-0x1000122c); only the NaN is caught |
 | GE-13 | fixed | P5 | SH3Sound/SdAmbient.cpp:263 local rain test only with a player unit (owner+0x7F8) |
-| GE-15 | fixed | P5 | Sound/Mp3Stream.cpp:48,60 Fill clamps m_nPos to m_nLen; Sync refills / ends (1) when fewer than 4 valid bytes are left before the first read |
+| GE-15 | fixed | P5 | Sound/Mp3Stream.cpp:48,60 Fill clamps m_nPos to m_nLen; Sync refills / ends (1) when fewer than 4 valid bytes are left before the first read. 2026-12-17: Sync is gone with the mpglib port (dr_mp3 replaces it, the user's decision); Fill's clamp stays, its T7 case too; Sync's case retired |
 | GE-20 | fixed | P5 | Kernel/OTLENG_dx.CPP:2916-2917,3011-3012 a NULL error buffer gives "D3DXAssembleShader failed" |
 | GE-21 | fixed | P5 | Kernel/OTLENG_dx.CPP:2499,2583 OptimizeIndices skipped for a batch of more than 65535 triangles |
 | GE-22 | fixed | P5 | Kernel/OTLENG_dx.CPP:813 stage argument source codes > 4 map to D3DTA_CURRENT (ArgModifier index left: not checked) |

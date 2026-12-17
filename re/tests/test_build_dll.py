@@ -6,8 +6,8 @@ check_dll.py's generic rules (docs/dll-rebuild/DLL_OVERVIEW.md "Build tooling"):
   * build_dll.py drawlib into a private scratch directory (Kernel.dll is built first as its dependency,
     OUT\\deps\\kernel): exit 0, 0 unresolved, check_dll PASS;
   * negative check on a modified copy of OUR DrawLib.dll: a swapped vftable slot fails;
-  * build_dll.py sound (P11) builds from the game TUs, the mpglib / wave reader sources and the verified
-    public libvorbis / libogg sources and passes check_dll (without the third-party sources: a clear error).
+  * build_dll.py sound (P11) builds from the game TUs, the wave reader and the verified public libvorbis 1.3.7 /
+    libogg 1.3.6 / dr_mp3 sources and passes check_dll (without the third-party sources: a clear error).
 
 Run: python -m pytest re/tests/test_build_dll.py
 Environment: RELINK_TMP / RELINK_KEEP (scratch directories, relinktmp.py); SH3_TOOLS etc. via toolpaths.py.
@@ -95,31 +95,81 @@ class Recipes(unittest.TestCase):
                 self.assertIn(lib['package'], m['packages'])
                 for src in lib['sources']:
                     self.assertIn(src, m['packages'][lib['package']]['files'])
-        # Sound's build.json includes LAME's mpglib excerpts (tp:lame-3.96.1/derived): each derived file is a
-        # line range of a hashed file of its package; extracted, every one has its SHA-256
+        # Sound's build.json includes the headers of libvorbis 1.3.7, libogg 1.3.6 and dr_mp3 from the third-party
+        # root (tp:<package>/<folder>), each a manifest package; LAME (mpglib) is gone since 2026-12-17
         import buildlib
         cfg = buildlib.find_build_json(os.path.join(dll_recipes.RECIPES['sound']['project'], 'Sound.cpp'))[1]
-        self.assertIn('tp:lame-3.96.1/derived', cfg['includes'])
-        der = m['packages']['lame-3.96.1']['derived']
-        self.assertEqual(der['dir'], 'derived')
-        for rel, spec in der['files'].items():
-            self.assertIn(spec['from'], m['packages']['lame-3.96.1']['files'])
-            self.assertTrue(all(1 <= a <= b for a, b in spec['lines']), rel)
+        tps = sorted(i[3:].split('/', 1)[0] for i in cfg['includes'] if i.startswith('tp:'))
+        self.assertEqual(tps, ['dr_mp3-0.7.4', 'libogg-1.3.6', 'libvorbis-1.3.7'])
+        for name in tps:
+            self.assertIn(name, m['packages'])
+        self.assertFalse([p for p in m['packages'] if 'lame' in p.lower() or 'mpg' in p.lower()])
+        self.assertFalse(any('derived' in p for p in m['packages'].values()))
+        # dr_mp3 is one file pinned to a commit (no archive): its download is the file, its SHA-256 the file's
+        dr = m['packages']['dr_mp3-0.7.4']
+        self.assertEqual(dr['type'], 'file')
+        self.assertEqual(dr['files'], {dr['file']: dr['sha256']})
+        self.assertRegex(dr['url'], r'/dr_libs/[0-9a-f]{40}/dr_mp3\.h$')
+        # the test-only reference libraries (libvorbis / libogg 1.0) are in no recipe
+        for tok in [t for r in dll_recipes.RECIPES.values() for t in r['libs'] if t.startswith('tp:')]:
+            self.assertFalse(m['libs'][tok[3:]].get('test_only'), tok)
 
-    def test_third_party_derive(self):
-        # derive() writes the line ranges unchanged; verify() then accepts them (needs the LAME archive's
-        # extracted tree, skipped without it)
+    def test_third_party_single_file(self):
+        # a package of type `file` (dr_mp3): extract copies the verified download to <root>\<package>\<dir>\<file>;
+        # a download with other bytes is refused
         import third_party
-        if not os.path.isdir(third_party.package_dir('lame-3.96.1')):
-            self.skipTest('LAME 3.96.1 not extracted')
-        tmp = relinktmp.mkdtemp('tp_derive_')
+        m = third_party.manifest()
+        pk = m['packages']['dr_mp3-0.7.4']
+        have = os.path.join(third_party.root_dir(), '_downloads', pk['archive'])
+        if not os.path.isfile(have):
+            self.skipTest('dr_mp3 is not in <third-party root>\\_downloads')
+        tmp = relinktmp.mkdtemp('tp_file_')
         try:
-            src = third_party.package_dir('lame-3.96.1')
-            dst = os.path.join(tmp, 'lame-3.96.1', 'lame-3.96.1')
-            shutil.copytree(src, dst)
-            third_party.derive('lame-3.96.1', tmp)
-            self.assertEqual(third_party.verify(['lame-3.96.1'], tmp), [])
+            dl = os.path.join(tmp, '_downloads')
+            os.makedirs(dl)
+            shutil.copyfile(have, os.path.join(dl, pk['archive']))
+            self.assertEqual(third_party.extract(tmp, dl, packages=['dr_mp3-0.7.4'], log=lambda s: None), [])
+            self.assertTrue(os.path.isfile(os.path.join(tmp, 'dr_mp3-0.7.4', pk['dir'], pk['file'])))
+            with open(os.path.join(tmp, 'dr_mp3-0.7.4', pk['dir'], pk['file']), 'ab') as f:
+                f.write(b'/* changed */\n')
+            self.assertTrue(third_party.verify(['dr_mp3-0.7.4'], tmp))
+            shutil.rmtree(os.path.join(tmp, 'dr_mp3-0.7.4'))
+            with open(os.path.join(dl, pk['archive']), 'ab') as f:
+                f.write(b' ')
+            with self.assertRaises(RuntimeError):
+                third_party.extract(tmp, dl, packages=['dr_mp3-0.7.4'], log=lambda s: None)
         finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_vs_third_party_download(self):
+        # build_vs.ps1's step (vs\\thirdparty\\build_third_party.py --download): into an empty root, the packages
+        # Sound.act needs (libogg 1.3.6, libvorbis 1.3.7, dr_mp3) are downloaded from their URLs (file:// here: no
+        # network), checked and extracted; without --download it stops with the manual fallback
+        import pathlib
+        import third_party
+        sys.path.insert(0, os.path.join(os.path.dirname(RE), 'vs', 'thirdparty'))
+        import build_third_party
+        have = os.path.join(third_party.root_dir(), '_downloads')
+        real = third_party.manifest()
+        need = build_third_party.needed_packages()
+        self.assertEqual(sorted(need), ['dr_mp3-0.7.4', 'libogg-1.3.6', 'libvorbis-1.3.7'])
+        if not all(os.path.isfile(os.path.join(have, real['packages'][p]['archive'])) for p in need):
+            self.skipTest('the third-party archives are not in <third-party root>\\_downloads')
+        tmp = relinktmp.mkdtemp('tp_vsdl_')
+        saved = third_party.manifest
+        try:
+            m = json.loads(json.dumps(real))
+            for name in need:
+                m['packages'][name]['url'] = pathlib.Path(os.path.join(have, m['packages'][name]['archive'])).as_uri()
+            third_party.manifest = lambda: m
+            root = os.path.join(tmp, 'tp')
+            self.assertEqual(build_third_party.main(['--root', root, '--verify-only']), 1)
+            self.assertEqual(build_third_party.main(['--root', root, '--verify-only', '--download']), 0)
+            self.assertEqual(third_party.verify(need, root), [])
+            self.assertEqual(sorted(os.listdir(os.path.join(root, '_downloads'))),
+                             sorted(m['packages'][p]['archive'] for p in need))
+        finally:
+            third_party.manifest = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_third_party_fetch(self):
@@ -128,10 +178,10 @@ class Recipes(unittest.TestCase):
         # URL: no network) and checked; a failed download names the URL, size, SHA-256 and where to put it
         import pathlib
         import third_party
-        have = os.path.join(toolpaths.ROOT, 'third_party', '_downloads')
+        have = os.path.join(third_party.root_dir(), '_downloads')
         real = third_party.manifest()
         if not all(os.path.isfile(os.path.join(have, p['archive'])) for p in real['packages'].values()):
-            self.skipTest('the third-party archives are not in <root>\\third_party\\_downloads')
+            self.skipTest('the third-party archives are not in <third-party root>\\_downloads')
         tmp = relinktmp.mkdtemp('tp_fetch_')
         saved = third_party.manifest
         try:
@@ -149,8 +199,9 @@ class Recipes(unittest.TestCase):
             with self.assertRaises(RuntimeError) as cm:          # no download allowed: the manual fallback
                 third_party.extract(root, search=[os.path.join(tmp, 'installers')], log=lambda s: None)
             msg = str(cm.exception)
-            self.assertIn(pk['lame-3.96.1']['sha256'], msg)
-            self.assertIn('1,255,629 bytes', msg)
+            self.assertIn(pk['dr_mp3-0.7.4']['sha256'], msg)
+            self.assertIn('198,998 bytes', msg)
+            self.assertIn(pk['libvorbis-1.3.7']['url'], msg)
             self.assertNotIn('libogg-1.0.tar.gz (', msg)        # found below the search folder
             bad = third_party.extract(root, search=[os.path.join(tmp, 'installers')], allow_download=True,
                                       log=lambda s: None)
@@ -263,12 +314,11 @@ class BuildDrawLib(unittest.TestCase):
         self.assertTrue(any(f.startswith('vftable ') for f in res['failures']), res['failures'])
 
     def test_sound_builds_with_third_party(self):
-        # Sound.act from source (P11): the game TUs, Wave.c, mpglib and the verified public libvorbis /
-        # libogg release sources and LAME 3.96.1's mpglib excerpts (third_party.py); without those sources the
-        # build stops with a clear error
+        # Sound.act from source (P11): the game TUs, Wave.c and the verified public libvorbis 1.3.7 / libogg 1.3.6
+        # release sources and dr_mp3 (third_party.py); without those sources the build stops with a clear error
         import third_party
         out = self.sound.stdout + self.sound.stderr
-        if third_party.verify(['libogg-1.0', 'libvorbis-1.0', 'lame-3.96.1']):
+        if third_party.verify(['libogg-1.3.6', 'libvorbis-1.3.7', 'dr_mp3-0.7.4']):
             self.assertNotEqual(self.sound.returncode, 0, out[-3000:])
             self.assertIn('third_party.py extract', out)
             return

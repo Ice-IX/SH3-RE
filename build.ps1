@@ -25,7 +25,7 @@
   5. the other 26 DLLs / plugins (unless -NoDlls or -NoKernel): re\tools\build_all_dlls.py builds them into
      <Out>\dlls\<image>, each checked against the original in your game folder (-GameDir), and copies them
      next to sh3.exe (the game folder keeps every DLL and .act in its root).  Sound.act needs the
-     third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1): the setup finds their archives in
+     third-party sources (libogg 1.3.6, libvorbis 1.3.7, dr_mp3 0.7.4): the setup finds their archives in
      -Installers by SHA-256, else downloads them from re\tools\data\third_party.json's URLs (not with
      -NoDownload), verifies and extracts them into -ThirdParty (re\tools\third_party.py).
 
@@ -280,11 +280,12 @@ function Complete-DllTools {
 function Invoke-ThirdPartySetup {
     # Sound.act's third-party sources: verified in place, else the archives from -Installers (by size and
     # SHA-256) or downloaded from the manifest's URLs, checked, extracted into $ThirdParty (nothing is run)
-    # only Sound.act's packages: the manifest also lists musl, which only the VS2022 build uses
-    $pk = @('--package', 'libogg-1.0', '--package', 'libvorbis-1.0', '--package', 'lame-3.96.1')
+    # only Sound.act's packages: the manifest also lists musl, which only the VS2022 build uses, and libogg / libvorbis
+    # 1.0, which only the OGG comparison test (src\tests\Sound\run_ogg_compare.py) builds
+    $pk = @('--package', 'libogg-1.3.6', '--package', 'libvorbis-1.3.7', '--package', 'dr_mp3-0.7.4')
     & $Python $TpPy verify --root $ThirdParty @pk | Out-Null
     if ($LASTEXITCODE -eq 0) { Say "third-party sources: verified ($ThirdParty)"; return }
-    Say "third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1) -> $ThirdParty"
+    Say "third-party sources (libogg 1.3.6, libvorbis 1.3.7, dr_mp3 0.7.4) -> $ThirdParty"
     $targs = @($TpPy, 'extract', '--root', $ThirdParty, '--downloads', (Join-Path $ThirdParty '_downloads')) + $pk
     if ($Installers -and (Test-Path $Installers)) { $targs += @('--search', $Installers) }
     if (-not $NoDownload) { $targs += '--download' }

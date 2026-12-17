@@ -33,7 +33,7 @@ function (a code symbol of the map, up to the next one) is listed when its disas
 ARITHMETIC (add / sub / mul / div / sqrt / transcendental / scale / prem / round: moves, loads, stores and compares
 alone do not count); the C runtime's library members are left out.  Overloads and the copies of one function in
 several objects of an image are one entry (`image!Class::Name`, the decorated names listed); functions of the
-third-party libraries (THIRD_PARTY_LIBS: D3DX9 in Kernel, libvorbis / libogg in Sound) carry the library's name.  Columns: id,
+third-party libraries (THIRD_PARTY_LIBS: D3DX9 in Kernel, libvorbis / libogg and dr_mp3's TU in Sound) carry the library's name.  Columns: id,
 image, float ops, direct call sites in the image (the ranking without a T2 recording), third-party library (or -), decorated
 names.
 
@@ -181,14 +181,25 @@ def crt_member(obj):
 
 THIRD_PARTY_LIBS = {
     'd3dx9': 'Microsoft D3DX9 static library of the DirectX SDK, linked as the original was; not reconstructed code',
-    'sound_vorbis': 'libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code',
-    'sound_ogg': 'libogg 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code',
+    'sound_vorbis': 'libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, '
+                    'src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code',
+    'sound_ogg': 'libogg 1.3.6 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0); not '
+                 'reconstructed code',
+    'dr_mp3': 'dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act\'s MP3 decoder '
+              'since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b\'s mpglib port and its differentials '
+              'are gone, the decoder is compared with 1.4b\'s by src/tests/Sound/run_mp3_compare.py; not '
+              'reconstructed code',
 }
+# objects of our own TUs that hold only third-party code (an implementation TU of a single-header library):
+# map object name (lower case) -> THIRD_PARTY_LIBS key
+THIRD_PARTY_OBJS = {'drmp3.obj': 'dr_mp3'}
 
 
 def third_party_lib(obj):
-    """The third-party library of a map object name (`lib:member.obj`), or None."""
-    lib = obj.split(':', 1)[0].lower() if ':' in obj else ''
+    """The third-party library of a map object name (`lib:member.obj`, or one of THIRD_PARTY_OBJS), or None."""
+    if ':' not in obj:
+        return THIRD_PARTY_OBJS.get(obj.lower())
+    lib = obj.split(':', 1)[0].lower()
     return lib if lib in THIRD_PARTY_LIBS else None
 
 

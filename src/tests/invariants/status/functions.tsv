@@ -1672,14 +1672,12 @@ SimData!CUnitGroup::OffsetGroupUnitsPos	test	invariants/run_fn_sim.py CUnitGroup
 SimData!CUnitGroup::PivotAroundLeader	test	invariants/run_fn_sim.py CUnitGroup::PivotAroundLeader	emulated against the original 1.4b (0x100186e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!CWaypointList::ComputeTravelTimeToLastWP	test	invariants/run_fn_sim.py CWaypointList::ComputeTravelTimeToLastWP	emulated against the original 1.4b (0x10002bf0): 12 generated inputs equal (VC7.1 build, fixes off)
 SimData!PseudoRandom	test	invariants/run_fn_sim.py PseudoRandom	emulated against the original 1.4b (0x10013840): 12 generated inputs equal (VC7.1 build, fixes off)
-Sound!01class	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!accumulate_fit	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!attenuate_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!bark_noise_hybridmp	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!book_maptype1_quantvals	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!book_unquantize	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!CMp3File::Decode	differential	invariants/run_fn_dll.py Sound!CMp3File::Decode	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!couple_lossless	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!01class	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!accumulate_fit	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!attenuate_curve	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!bark_noise_hybridmp	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!book_maptype1_quantvals	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!book_unquantize	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
 Sound!CPlaylist::Action	differential	invariants/run_fn_dll.py Sound!CPlaylist::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!CPlaylist::IsLoaded	differential	invariants/run_fn_dll.py Sound!CPlaylist::IsLoaded	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!CPlaylist::PlayNext	differential	invariants/run_fn_dll.py Sound!CPlaylist::PlayNext	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1691,55 +1689,54 @@ Sound!CSSource::GetPlayPos	differential	invariants/run_fn_dll.py Sound!CSSource:
 Sound!CSSource::GetPlaySize	differential	invariants/run_fn_dll.py Sound!CSSource::GetPlaySize	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!CSSource::SetPitch	differential	invariants/run_fn_dll.py Sound!CSSource::SetPitch	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!CSSource::SetVolume	differential	invariants/run_fn_dll.py Sound!CSSource::SetVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!dct12	differential	invariants/run_fn_dll.py Sound!dct12	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!dct36	differential	invariants/run_fn_dll.py Sound!dct36	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!dct64_1	differential	invariants/run_fn_dll.py Sound!dct64_1	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!dipole_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!dradf2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!dradf4	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!dradfg	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!drfti1	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!fetch_and_process_packet	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!fit_line	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!floor0_inverse1	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!floor0_look	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!floor0_map_lazy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!floor1_encode	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!floor1_inverse2	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!get_gain	differential	invariants/run_fn_dll.py Sound!get_gain	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!III_antialias	differential	invariants/run_fn_dll.py Sound!III_antialias	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!III_i_stereo	differential	invariants/run_fn_dll.py Sound!III_i_stereo	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!init_layer2	differential	invariants/run_fn_dll.py Sound!init_layer2	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!init_layer3	differential	invariants/run_fn_dll.py Sound!init_layer3	emucheck differential against 1.4b: off = 1.4b: 2 cases, 2 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!inspect_error	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!local_book_besterror	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!make_decode_tables	differential	invariants/run_fn_dll.py Sound!make_decode_tables	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!mapping0_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mapping0_inverse	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_backward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_bitreverse	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_butterfly_16	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_butterfly_32	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_butterfly_8	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_butterfly_first	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_butterfly_generic	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mdct_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!mpstr::do_layer3	differential	invariants/run_fn_dll.py Sound!mpstr::do_layer3	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!mpstr::II_step_two	differential	invariants/run_fn_dll.py Sound!mpstr::II_step_two	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!mpstr::III_dequantize_sample	differential	invariants/run_fn_dll.py Sound!mpstr::III_dequantize_sample	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!ov_read	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!dradf2	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!dradf4	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!dradfg	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!drfti1	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!drmp3_L12_apply_scf_384	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L12_read_scalefactors	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_antialias	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_dct3_9	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_decode_scalefactors	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_huffman	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_imdct12	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_imdct36	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_intensity_stereo_band	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_ldexp_q2	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_midside_stereo	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_pow_43	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3_L3_stereo_process	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3d_DCT_II	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3d_synth	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!drmp3d_synth_pair	reason		dr_mp3 0.7.4 public source (MIT-0; re/tools/third_party.py, hash-verified): Sound.act's MP3 decoder since USER decided 2026-12-17 (mpglib replaced by dr_mp3); 1.4b's mpglib port and its differentials are gone, the decoder is compared with 1.4b's by src/tests/Sound/run_mp3_compare.py; not reconstructed code
+Sound!fetch_and_process_packet	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!fit_line	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!flag_lossless	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!floor0_inverse1	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!floor0_map_lazy_init	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!floor1_inverse2	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!floor1_look	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!inspect_error	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mapping0_forward	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mapping0_inverse	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_backward	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_bitreverse	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_butterfly_16	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_butterfly_32	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_butterfly_8	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_butterfly_first	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_butterfly_generic	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_forward	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!mdct_init	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!noise_normalize	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!ov_read_filter	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
 Sound!RandInt	differential	invariants/run_fn_dll.py Sound!RandInt	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!RandRange	differential	invariants/run_fn_dll.py Sound!RandRange	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!render_line	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!res0_look	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!res1_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!res2_forward	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!round_hypot	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!render_line	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
 Sound!SdPlaylist::Action	differential	invariants/run_fn_dll.py Sound!SdPlaylist::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!seed_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!seed_loop	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!setup_tone_curves	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!seed_curve	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!seed_loop	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!setup_tone_curves	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
 Sound!SMicrophone::Action	differential	invariants/run_fn_dll.py Sound!SMicrophone::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!SMicrophone::Message	differential	invariants/run_fn_dll.py Sound!SMicrophone::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!SoundMgr::GetCatVolume	differential	invariants/run_fn_dll.py Sound!SoundMgr::GetCatVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
@@ -1747,22 +1744,19 @@ Sound!SoundSourceCtl::Action	differential	invariants/run_fn_dll.py Sound!SoundSo
 Sound!SoundSourceCtl::ApplyVolume	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::ApplyVolume	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!SoundSourceCtl::Create	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::Create	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!SoundSourceCtl::Message	differential	invariants/run_fn_dll.py Sound!SoundSourceCtl::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!synth_window	differential	invariants/run_fn_dll.py Sound!synth_window	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Sound!TransformPoint	differential	invariants/run_fn_dll.py Sound!TransformPoint	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
-Sound!vorbis_apply_window	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_book_decodev_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_book_decodevs_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_book_decodevv_add	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_lsp_to_curve	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_synthesis_blockin	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vorbis_window	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_couple	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_noise_normalize	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_noisemask	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_offset_and_mix	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_psy_init	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_remove_floor	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
-Sound!vp_tonemask	reason		libvorbis 1.0 public release source (re/tools/third_party.py, hash-verified); not reconstructed code
+Sound!vorbis_apply_window	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_book_decodev_add	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_book_decodevs_add	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_book_decodevv_add	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_book_init_encode	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_lsp_to_curve	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vorbis_synthesis_blockin	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vp_couple_quantize_normalize	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vp_noisemask	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vp_offset_and_mix	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vp_psy_init	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
+Sound!vp_tonemask	reason		libvorbis 1.3.7 public release source (re/tools/third_party.py, hash-verified; 1.4b: 1.0, src/tests/Sound/run_ogg_compare.py compares the two); not reconstructed code
 StateMachineCtl!RandomAction::Execute	differential	invariants/run_fn_dll.py StateMachineCtl!RandomAction::Execute	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 StateMachineCtl!SMActionInst::WaitUntilElapsed	differential	invariants/run_fn_dll.py StateMachineCtl!SMActionInst::WaitUntilElapsed	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 Utils!CBSphereFinder::Message	differential	invariants/run_fn_dll.py Utils!CBSphereFinder::Message	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different

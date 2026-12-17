@@ -394,7 +394,7 @@ def build(images, img_dir):
     env = dict(os.environ)
     env.setdefault('SH3_CLTMP_ANYLEN', '1')     # functional builds: any TMP length (cltmp.py)
     if 'SH3_THIRD_PARTY' not in env and not os.path.isdir(os.path.join(REPO, 'third_party')):
-        # a worktree: Sound.act's libogg / libvorbis / mpg123 sources from the main checkout (read only)
+        # a worktree: Sound.act's libogg / libvorbis / dr_mp3 sources from the main checkout (read only)
         main = os.path.join(os.path.dirname(os.path.dirname(REPO)), 'third_party')
         if os.path.basename(os.path.dirname(REPO)).lower() == 'build' and os.path.isdir(main):
             env['SH3_THIRD_PARTY'] = main

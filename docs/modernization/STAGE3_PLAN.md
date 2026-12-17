@@ -182,7 +182,17 @@ comparison run, after the cleanup and before 3c. Its parts:
 - **Inline asm** has no x64 form: the x87 rounding helpers (`fld`/`fistp`), the naked functions and the
   community-patch caves get C++ or intrinsic versions with the same rounding (round-to-nearest-even of
   `fistp`, not C's truncation).
-- **libvorbis 1.0 → 1.3.7** (decided 2026-12-08, its own step): 1.0's `lib/os.h` converts samples with MSVC inline
+- **libvorbis 1.0 → 1.3.7** — **done 2026-12-17** (commits 6e09148b, 0917ff42; tests 301d20a2, b0f45ff4):
+  libogg 1.3.6 and libvorbis 1.3.7 pinned (third_party.json, xiph's SHA-256s) and built by both toolchains; the
+  real `vorbisfile.h` (SoundReaders.h; every ov_* call keeps its meaning: ov_open_callbacks, ov_info, ov_pcm_total,
+  ov_read(4096, 0, 2, 1), ov_raw_seek, ov_clear); VS2022 x86 forces `vs\thirdparty\vorbis\vorbis_ftoi_sse2.h`
+  (os.h's SSE2 `vorbis_ftoi`), so libvorbis takes the common flags and check_math has no libvorbis exception. With
+  it the user replaced the mpglib port by dr_mp3 0.7.4 (MIT-0) and LAME 3.96.1 left the build. Comparison
+  (`src\tests\Sound\run_ogg_compare.py`): 20,833 distinct OGGs of Steam, GWX and OneAlex, none rejected by one
+  version and played by the other, equal channels / rate / ov_pcm_total, PCM within 1 LSB; 37 speech files where
+  1.0 returned 91-917 zero samples past ov_pcm_total and 1.3.7 stops there (accepted by the user 2026-12-17: up to ~20 ms less trailing silence; the test allows exactly that pattern). A file with no valid MPEG frame no longer opens (1.4b opened it with stale header data and played up to 9 KB of noise; accepted by the user 2026-12-17).
+  MP3 (`run_mp3_compare.py`, Gramophone1.mp3 against the emulated 1.4b): equal sample count, max 3 LSB.
+  The plan as decided 2026-12-08: 1.0's `lib/os.h` converts samples with MSVC inline
   asm (`fld` / `fistp`) on every `_WIN32` build, so it does not compile for x64; 1.3.7's has an SSE2 path for MSVC
   x64 (`_mm_cvtsd_si32(_mm_load_sd(&f))`), the memory-safety fixes of the 1.3.x releases (mods ship their own
   OGGs), still needs only libogg >= 1.0 (a libogg update optional) and keeps Xiph's BSD-style licence. Its 32-bit

@@ -273,19 +273,16 @@ RECIPES = {
                       defines=['SH3SIM_CP']),
 
     # ------------------------------------------------------------------ Sound.act (P11, Q10 b)
-    # The game TUs, then the wave reader (Wave.c) and the mpglib port (mpglib\, both game-compiled code in
-    # the original: 0x10008ef0-0x1000e804), then libvorbis 1.0 + vorbisfile (tp:sound_vorbis, where the
-    # original's VC6 library sat) and libogg 1.0 (tp:sound_ogg), compiled from the verified public release
-    # sources (third_party.py; docs/dll-rebuild/P11.md).  mpglib's dct64.cpp / layer2.cpp / layer3.cpp include
-    # LAME 3.96.1's tables and DCTs (LGPL) from the third-party folder (Sound\build.json's tp: include).
+    # The game TUs, then the wave reader (Wave.c, game-compiled code in the original at 0x10008ef0, where its
+    # mpglib port followed up to 0x1000e804), dr_mp3 (DrMp3.cpp: the MP3 decoder since 2026-12-17, the user's
+    # decision; dr_mp3.h from the third-party folder, Sound\build.json's tp: include), then libvorbis 1.3.7 +
+    # vorbisfile (tp:sound_vorbis, where the original's VC6 library sat) and libogg 1.3.6 (tp:sound_ogg), compiled
+    # from the verified public release sources (third_party.py; Sound\THIRD_PARTY.md; docs/dll-rebuild/P11.md).
     # There is no EAX library: the EAX property sets are Sound.cpp's.
     'sound': _recipe('sound', 'Sound.act', 'Sound',
                      ['Mp3Stream.cpp', 'Playlist.cpp', 'SdPlaylist.cpp', 'SMicrophone.cpp', 'Sound.cpp',
                       'SoundFile.cpp', 'SoundList.cpp', 'SoundMgr.cpp', 'SSource.cpp', 'SysMain.cpp',
-                      'Wave.c'] +
-                     [os.path.join('mpglib', t) for t in ('common.cpp', 'dct64.cpp',
-                                                          'decode.cpp', 'interface.cpp',
-                                                          'layer2.cpp', 'layer3.cpp', 'tabinit.cpp')],
+                      'Wave.c', 'DrMp3.cpp'],
                      ['dll:Kernel.dll', 'dx:dsound.lib', 'psdk:WinMM.Lib', 'dll:property.dll', 'vc71:kernel32.lib',
                       'psdk:User32.Lib', 'psdk:Ole32.Lib', 'tp:sound_vorbis', 'dll:Utils.dll'] + CRT +
                      ['tp:sound_ogg', 'psdk:Uuid.Lib'],

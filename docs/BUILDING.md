@@ -72,19 +72,27 @@ Where these came from:
 is **not** in the repository, and nothing of them may be committed: the setup gets the archives, checks them
 and every source file in them by SHA-256 against `re/tools/data/third_party.json`, and extracts them into the
 tooling folder (`<tools>\third_party\`, or `-ThirdParty <folder>`). The build reads the sources as data and
-never runs a script, makefile or configure of theirs.
+never runs a script, makefile or configure of theirs. 1.4b shipped libogg 1.0, libvorbis 1.0 and an mpglib port;
+since 2026-12-17 (the user's decisions) the build uses libogg 1.3.6, libvorbis 1.3.7 and dr_mp3.
 
 | Archive | What it is | Size (bytes) | SHA-256 | Licence | URL |
 |---|---|---|---|---|---|
-| `libogg-1.0.tar.gz` | libogg 1.0 (Ogg framing) | 222,625 | `920fa2a0924d66884825d36a2e843de069cfdf1af01945d05da25999bbd6396c` | BSD | `https://downloads.xiph.org/releases/ogg/libogg-1.0.tar.gz` |
-| `libvorbis-1.0.tar.gz` | libvorbis 1.0 + vorbisfile | 749,064 | `8ef7507c22aaddb9d99a4341c5b3e720932541f4b75b08f19fce473f054c620f` | BSD | `https://downloads.xiph.org/releases/vorbis/libvorbis-1.0.tar.gz` |
-| `lame-3.96.1.tar.gz` | LAME 3.96.1: only seven verbatim excerpts of its `mpglib\` (tables, DCTs) are used | 1,255,629 | `f4f093e371c999a2a079607b74582a8ef5c1c3c9b322e3e997a47c1ea2afe2a5` | LGPL 2 or later | `https://downloads.sourceforge.net/project/lame/lame/3.96.1/lame-3.96.1.tar.gz` |
+| `libogg-1.3.6.tar.gz` | libogg 1.3.6 (Ogg framing; `framing.c`, `bitwise.c` are used) | 604,469 | `83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638` | BSD | `https://downloads.xiph.org/releases/ogg/libogg-1.3.6.tar.gz` |
+| `libvorbis-1.3.7.tar.gz` | libvorbis 1.3.7 + vorbisfile (the encoder `vorbisenc.c` is not used) | 1,658,963 | `0e982409a9c3fc82ee06e08205b1355e5c6aa4c36bca58146ef399621b0ce5ab` | BSD | `https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz` |
+| `dr_mp3-0.7.4.h` (saved as `dr_mp3.h`) | dr_mp3 0.7.4, one header (decoder core from minimp3, CC0); only its low-level `drmp3dec_*` API is used | 198,998 | `f5c8020eeebb79877184432efdd2651f24869f5bb8f379d45450fd0aed1ee915` | MIT-0 (MIT No Attribution) | `https://raw.githubusercontent.com/mackron/dr_libs/aec2dd20667f54acfdb66031217df6d240f56c52/dr_mp3.h` (tag `mp3-0.7.4`) |
+
+The xiph hashes are the ones xiph publishes (`SHA256SUMS` next to the archives). Two more archives are pinned in
+the manifest for the tests only, never for a build: `libogg-1.0.tar.gz` (222,625 bytes, SHA-256
+`920fa2a0924d66884825d36a2e843de069cfdf1af01945d05da25999bbd6396c`) and `libvorbis-1.0.tar.gz` (749,064 bytes,
+`8ef7507c22aaddb9d99a4341c5b3e720932541f4b75b08f19fce473f054c620f`), the versions 1.4b linked, which
+`src\tests\Sound\run_ogg_compare.py` decodes the game's OGG files with for comparison
+(`python re\tools\third_party.py extract --package libogg-1.0 --package libvorbis-1.0 --download`).
 
 Put them into the `-Installers` folder (any subfolder, any name: found by size and SHA-256), or let the setup
 download the missing ones from the URLs above (checked by SHA-256; never with `-NoDownload`). If an archive
 can be neither found nor downloaded, the script stops and prints its URL, size, SHA-256 and the folder to put
 it in. Without the archives, `-NoDlls` builds `sh3.exe` and `Kernel.dll` only. Which code comes from where
-and under which licence: `src\...\Sound\mpglib\LICENSE-NOTES.md`.
+and under which licence: `src\...\Sound\THIRD_PARTY.md`.
 
 ### Python
 
@@ -263,7 +271,7 @@ VC7.1 build (WP8): play it in a **copy** of the game folder only.
 * **The June 2010 D3DX files** in `<tools>\dxsdk_jun10\` (`Include\d3dx9*.h`, `Lib\x86\d3dx9.lib`): the setup step
   `vs\setup\dxsdk_jun10.py` extracts them from Microsoft's `DXSDK_Jun10.exe` (read as data, never run). The game
   then needs `d3dx9_43.dll` (DirectX End-User Runtime) on the player's machine.
-* For Sound.act: the verified third-party archives or sources (`<tools>\third_party\`, as for the VC7.1 build); the setup step compiles libvorbis / libogg from them with VS2022 (`vs\thirdparty\build_third_party.py`, offline).
+* For Sound.act: the verified third-party archives or sources (libogg 1.3.6, libvorbis 1.3.7, dr_mp3 0.7.4: the table above; `<tools>\third_party\`, as for the VC7.1 build). The setup step finds them below `-Installers` or in `<tools>\third_party\_downloads\`, else downloads the missing ones from their URLs (checked by size and SHA-256; never with `-NoDownload`), and compiles libvorbis / libogg with VS2022 (`vs\thirdparty\build_third_party.py`, `/arch:SSE2`; libvorbis' x87 `vorbis_ftoi` replaced by its SSE2 form through a forced header, `vs\thirdparty\vorbis\vorbis_ftoi_sse2.h`). It rebuilds them whenever the manifest changes (a stamp next to the libraries).
 * For every image: **musl 1.2.6**, the sources of our math library `sh3libm` (below; the VC7.1 build does not need it). The setup step extracts and verifies them into `<tools>\third_party\musl-1.2.6\` from the archive, found in `<tools>\third_party\_downloads\` or below `-Installers` (never downloaded by `build_vs.cmd`; `python re\tools\third_party.py extract --download` fetches it):
 
   | Archive | What it is | Size (bytes) | SHA-256 | Licence | URL |
@@ -290,8 +298,9 @@ build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3D
 | `-ThirdParty DIR` | The third-party sources: Sound.act's and musl's (default `<Tools>\third_party`). |
 | `-Project A,B` | Build only these projects (and the projects they link against). |
 | `-Target Build/Rebuild/Clean/Validate` | What MSBuild does (default Build). |
-| `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, when Sound is built); and musl's sources into `<ThirdParty>\musl-1.2.6\` (`re\tools\third_party.py extract`). |
+| `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, whenever Sound is built: it does nothing while its stamp is current); and musl's sources into `<ThirdParty>\musl-1.2.6\` (`re\tools\third_party.py extract`). |
 | `-DxSdkExe FILE`, `-Installers DIR` | `DXSDK_Jun10.exe` for the setup step (or a folder to find it and the third-party archives in). |
+| `-NoDownload` | Never download Sound.act's third-party archives (they must be below `-Installers` or in `<ThirdParty>\_downloads\`). |
 | `-Icon FILE` | `sh3.ico` for sh3.exe (`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`); without it sh3.exe has no icon. |
 | `-Jobs N` | Parallel projects (default: all processors; each project also compiles its TUs in parallel). |
 | `-Verbosity`, further `/p:...` arguments | Passed to MSBuild. |
@@ -310,7 +319,7 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 | `vs\props\sh3.common.props` | The settings every image shares: `/arch:SSE2 /fp:precise` (since STAGE3_PLAN 3b), C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, `ftol_compat.cpp` in every image, and the math library: `sh3_math.h` forced into every TU, `sh3libm` built first and linked into every image. |
 | `vs\thirdparty\musl\` | **Our math library**, `sh3libm.lib` (`sh3libm.vcxproj`, written by hand): musl 1.2.6's `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `log`, `log10`, `pow`, compiled unchanged from the verified sources, always `/arch:SSE2 /fp:precise /Gv`, so the x86 library gives the x64 one's results bit for bit. `lm_api.c`: the entry points the game calls (`lm_sin` ... `__cdecl`; the float forms are the double function rounded to float). `include\`: the small headers musl needs under MSVC. `build_sh3libm.py`: the same library for the native tests. |
 | `vs\shared\sh3_math.h` | Forced into every TU after `toolchain_check.h`: sends `sin(...)` ... `pow(...)`, their float and long double forms to `lm_*` (function-like macros: a variable named `log` stays itself; the overloads a TU sees do not change). A hand declaration of one of these functions must write its name as `(__cdecl atan2)` (SimData.h). |
-| `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exceptions (libvorbis in Sound.act, the static CRT's printf `log10`) named. |
+| `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exception (the static CRT's printf `log10`) named; libvorbis has none since 1.3.7 (its math goes to sh3libm through `sh3_math.h`). |
 | `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the `communitypatches.ini` copy. |
 | `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:SSE2` (not x87, not AVX), not `/fp:fast`, C++17. |
 | `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. With `[Debug] FtolLog=1` it logs every `(int)` / `(short)` cast site that gets a value outside the int range, NaN or infinite to `FtolLog.log`; `vs\ftollog_report.py FtolLog.log` lists them by function. |

@@ -104,6 +104,16 @@ def import_lib(dll):
     raise SystemExit('no import library for %s (looked next to it and in obj\\%s\\)' % (dll, stem))
 
 
+# build.json include folders of the VC7.1 toolchain that VS2022 replaces (vs/gen_projects.py DROPPED_INCLUDES)
+DROPPED_INCLUDES = ('vs2003/atlmfc', 'psdk2003/iesdk', 'dxsdk_2003')
+
+
+def vs_include(inc):
+    """False for a build.json include folder VS2022 replaces (the Windows SDK has dsound.h, d3d9.h, ...)."""
+    norm = inc.replace('\\', '/').lower()
+    return not any(frag in norm for frag in DROPPED_INCLUDES)
+
+
 def compile_tu(cpp, proj_dir, cfg, out_obj, extra=()):
     """A project TU compiled by VS2022 the way buildlib.compile_tu compiles it for VC7.1: the build.json flags (less
     what VS2022 no longer knows, plus the 3a flags), the TU's tu_options, defines and includes, cl run in the project
@@ -111,11 +121,14 @@ def compile_tu(cpp, proj_dir, cfg, out_obj, extra=()):
     none).  Raises SystemExit with cl's output on an error."""
     sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
     import buildlib
+    import toolpaths
     rel = os.path.relpath(os.path.abspath(cpp), proj_dir)
     flags, _pch = buildlib.tu_flags(cfg, rel)
     flags = fix_flags(flags)
     for inc in cfg.get('includes', []):
-        flags += ['/I', inc]
+        if not vs_include(inc):
+            continue
+        flags += ['/I', toolpaths.tool_path(inc)]     # tp:<package>/... and SH3_TOOLS, as buildlib
     src = cfg.get('source_prefix', '.\\') + rel
     r = run([cl()] + flags + list(extra) + ['/Fo' + out_obj, src], proj_dir)
     if r.returncode:

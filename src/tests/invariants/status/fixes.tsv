@@ -366,8 +366,6 @@ GE-13	differential	src/tests/Stability/t7cases_fixa_krn.py SdAmbient::Action	Ena
 GE-13	test	src/tests/Stability/t7cases_fixa_krn.py SdAmbient::Action	trigger: no player unit skips the local rain test
 GE-15	differential	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Fill	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
 GE-15	test	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Fill	trigger: Fill with the position past the data keeps nothing and reads anew
-GE-15	differential	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Sync	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
-GE-15	test	src/tests/Stability/t7cases_fixa_krn.py Mp3Stream::Sync	trigger: Sync with fewer than 4 valid bytes refills first and ends (1) at the end of the file
 GE-20	differential	src/tests/Stability/t7cases_fixa_krn.py sVertexProgram::Load	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (run_t7_fixa.py)
 GE-20	test	src/tests/Stability/t7cases_fixa_krn.py sVertexProgram::Load	trigger: a failed assembly without an error buffer gives a fixed text
 GE-21	reason		OTLENG_dx.CPP CreateDrawList: OptimizeIndices skipped for a batch of more than 65535 triangles: the same draw-list build as K-CreateDrawList16 (a geometry of more than 65536 faces, its index buffer created and locked through the device, D3DX OptimizeFaces on the batch); only the device build reaches it
