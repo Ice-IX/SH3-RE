@@ -382,7 +382,7 @@ CTerrain::CTerrain(CGameSim *scene)
     m_maps = new CTerrainMaps("Data/Terrain/TerMaps.cfg", m_tiles, CP_TYCHO(mapRenderLimit, 1024), CP_TYCHO(mapRenderLimit, 1024));
     m_mines = 0;
     m_nets = 0;
-    GetGameplaySettings()->_unk_0x9c = 4500.0f;
+    GetGameplaySettings()->m_fRangeLimit = 4500.0f;
 }
 
 // FUNCTION: SH3 0x00509040

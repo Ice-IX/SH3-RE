@@ -97,7 +97,7 @@ struct SSunkShip
 struct SPatrol
 {
     union {
-        int   m_000[18];            // +0x000
+        int   m_dates[18];          // +0x000  the 18 ints below as one array (ReInitPatrol, ReadPatrolsFile)
         struct {
             int m_patrolNumber;     // +0x000  PatrolNumber
             int m_startYear;        // +0x004  StartYear
@@ -124,7 +124,7 @@ struct SPatrol
     char  m_subName[0x14];          // +0x050  SubName
     char  m_patrolArea[0x0c];       // +0x064  PatrolArea
     union {
-        int   m_070[6];             // +0x070
+        int   m_sunkTotals[6];      // +0x070  the six totals below as one int array (ReInitPatrol clears it)
         struct {
             float m_tonnage;        // +0x070  tonnage sunk (TonnageSunk)
             float m_merchantTonnageSunk;    // +0x074  MerchantTonnageSunk
@@ -182,16 +182,7 @@ struct SCareerFlotilla
 struct SCareer
 {
     union {
-        struct {
-            int    m_000[22];       // +0x000  career counters (0..0x54)
-            int    m_058;           // +0x058
-            int    m_05c;           // +0x05c  (1 after a reset)
-            int    m_060;           // +0x060
-            int    m_064;           // +0x064
-            int    m_068;           // +0x068
-            int    m_06c;           // +0x06c
-            int    m_070;           // +0x070
-        };
+        int    m_counters[22];      // +0x000  CareerNumber .. AuxiliaryCruiserSunk below as one int array (the reset, the loaders)
         struct {
             int    m_careerNumber;          // +0x000  CareerNumber
             int    m_patrols;               // +0x004  Patrols
@@ -229,28 +220,20 @@ struct SCareer
     double m_departurePointLong;    // +0x170  DeparturePointLong
     double m_departurePointLat;     // +0x178  DeparturePointLat
     union {
-        int    m_180;               // +0x180
+        int    m_departurePointHeadingBits; // +0x180  the heading as an int (ReInitCareerRecord clears it, the career
+                                            //         copies move it, CareerUtils reads it through a float cast)
         float  m_departurePointHeading; // +0x180  DeparturePointHeading
     };
-    union {
-        bool   m_184;               // +0x184
-        char   m_portName[0x32];    // +0x184  PortName
-    };
+    char   m_portName[0x32];        // +0x184  PortName
     PAD(0x1b6, 0x1b8);
     int    m_offDead;               // +0x1b8  OffDead
     int    m_poDead;                // +0x1bc  PODead
     int    m_seamenDead;            // +0x1c0  SeamenDead
     int    m_subType;               // +0x1c4  (-1 after a reset) (SubType)
     int    m_subVersion;            // +0x1c8  (-1 after a reset) (SubVersion)
+    char   m_e0[2][0x100];          // +0x1cc  E0%d (E01, E02; "NULL" after a reset)
     union {
-        struct {
-            char   m_1cc[0x100];    // +0x1cc  ("NULL" after a reset)
-            char   m_2cc[0x100];    // +0x2cc  ("NULL" after a reset)
-        };
-        char   m_e0[2][0x100];      // +0x1cc  E0%d (E01, E02)
-    };
-    union {
-        int    m_3cc[19];           // +0x3cc  (-1 after a reset)
+        int    m_boatConfig[19];    // +0x3cc  the 19 keys below as one array (-1 after a reset)
         struct {
             int    m_z01[7];        // +0x3cc  keys Z01 M01 A01 A02 S01 S02 S03
             int    m_upg[10];       // +0x3e8  keys SuperChargerUpg .. RadarCoatingsUpg
@@ -258,13 +241,13 @@ struct SCareer
         };
     };
     union {
-        int    m_418;               // +0x418
+        int    m_renownBits;        // +0x418  Renown as an int (the reset clears it as one)
         float  m_renown;            // +0x418  Renown
     };
     float  m_experience;            // +0x41c  Experience
     int    m_medals[10];            // +0x420  (-1 after a reset; mirrored in g_PlayerMedals) (Medal%d)
     union {
-        int    m_448[7];            // +0x448  (-1 after a reset)
+        int    m_tubeCounts[7];     // +0x448  the seven counts below as one array (-1 after a reset; CGameInfo::m_tubeCounts)
         struct {
             int    m_foreTubes;     // +0x448  ForeTubes
             int    m_aftTubes;      // +0x44c  AftTubes
@@ -351,7 +334,8 @@ struct SConingType
     int   m_idx, m_year, m_month;   // +0x00 "Idx" "Year" "Month"
     int   m_subNb;                  // +0x0c "SubNb"
     struct { int m_type, m_version; } m_subs[20];   // +0x10 "SubType%d" "SubVersion%d"
-    int   m_0b0;                    // +0xb0
+    int   m_unused_b0;              // +0xb0  not read or written by name: sh3.exe's three +0xb0 displacements into
+                                    //        m_coningTypes (0x45ecfd, 0x45f5bc, 0x45f5dd) are m_guns[i - 1], i >= 1
     int   m_guns[6];                // +0xb4 "M01" "A01" "A02" "S01" "S02" "S03" (-100: none)
     PAD(0xcc, 0xd8);
     float m_renown;                 // +0xd8 "Renown"
@@ -442,13 +426,13 @@ public:
     union {
         float  m_compState[12];     // +0x30  per compartment: its efficiency (CPageBarracks::GetSkill; UpdateReports: any
                                     //        < 0.33 drops time compression; PageTorpedo divides reload times by it)
-        int    m_030[11];           // +0x30  0 in the constructor
+        int    m_compStateInts[11]; // +0x30  int view: the constructor zeroes 11 of them as ints
     };
     float      m_radioSkill[3];     // +0x60  the radio operators' skills (CPageBarracks::RadioSkill)
     float      m_sonarSkill[2];     // +0x6c  the sonar operators' skills (CPageBarracks::SonarSkill)
     union {
         float  m_compSkill[12];     // +0x74  per compartment: the skill value GetSkill stores with it (the barracks' bar)
-        int    m_074[11];           // +0x74  0 in the constructor
+        int    m_compSkillInts[11]; // +0x74  int view: the constructor zeroes 11 of them as ints
     };
     CMsgList   m_msgLists[6];       // +0xa4
     CMsgRecord m_msgTemplates[6][100];  // +0xec
@@ -494,7 +478,9 @@ public:
     SCareer   *m_careers[111];      // +0x1d9b28  [career][patrol]
     int        m_nCareerSlots;      // +0x1d9ce4  (Careers.cfg [INIT] Size)
     int        m_curCareer;         // +0x1d9ce8
-    bool       m_1d9cec;            // +0x1d9cec  (true after the constructor)
+    bool       m_bAdvancePortDate;  // +0x1d9cec  UpdatePortDate (0x440d00) moves the port date on only when set: true after the
+                                    //            constructor, a new patrol (PageCampaign, PageCareerNew) and a patrol's end
+                                    //            (PageFinal); cleared by the new-career page (PageCareerMain)
     char       m_patrolArea[10];    // +0x1d9ced  PatrolArea of the current patrol
     bool       m_bAnimateCalendar;  // +0x1d9cf7  the career menu animates the calendar up to the new date (set when days pass)
     float      m_renownReachGridObjCompleted;   // +0x1d9cf8  [RENOWN] "RenownReachGridObjCompleted"
@@ -505,7 +491,7 @@ public:
     float      m_secondRankRenown;              // +0x1d9d14  "SecondRankRenown"
     float      m_endCampaign;                   // +0x1d9d18  "EndCampaign"
     float      m_examLimits[5][4];  // +0x1d9d1c  grade limits of the academy exams
-    int        m_tubeCounts[7];         // +0x1d9d6c  counts of the 7 lists below (copied to SCareer::m_448)
+    int        m_tubeCounts[7];         // +0x1d9d6c  counts of the 7 lists below (copied to SCareer::m_tubeCounts)
     int        m_foreTube[10];        // +0x1d9d88  (SCareer +0x464)
     int        m_aftTubes[2];         // +0x1d9db0  (SCareer +0x48c)
     int        m_foreResIntern[17];        // +0x1d9db8  (SCareer +0x494)
@@ -525,13 +511,16 @@ public:
     int        m_guns[10];          // +0x1d9e68  [PLAYER] "M01" .. "S03" in [1..6] (-100: none)
     union {
         struct {
-            int m_upgrades[12];     // +0x1d9e90  the 10 *Upg keys, then ALB, TAR (SCareer::m_3cc[7..18])
+            int m_upgrades[12];     // +0x1d9e90  the 10 *Upg keys, then ALB, TAR (SCareer::m_boatConfig[7..18])
             int m_emblemType;       // +0x1d9ec0  the boat emblem bought on the boat page (CPageUboat::InstallEquip group 2)
-            int m_1d9ec4;           // +0x1d9ec4
+            int m_unused_1d9ec4;    // +0x1d9ec4  the fourth m_installedEquip slot: set -1 by the constructor, -100 by
+                                    //            ResetEquipDefaults (0x4586fc) and saved; InstallEquip has three groups,
+                                    //            nothing in sh3.exe reads it
         };
         struct {
-            int m_1d9e90[10];       // +0x1d9e90  (Serialize's view)
-            int m_1d9eb8[4];        // +0x1d9eb8
+            int m_upgradeSlots[10]; // +0x1d9e90  m_upgrades[0..9] (Serialize's view)
+            int m_installedEquip[4];    // +0x1d9eb8  per boat page equipment group the installed item (InstallEquip):
+                                        //            [0] [1] the coatings (ALB, TAR), [2] the emblem
         };
     };
     char       m_e0[2][0x100];      // +0x1d9ec8  E01/E02 of the career
@@ -548,7 +537,9 @@ public:
     unsigned int m_lineColors[3];   // +0x1da380  [LINE_COLORS] "ColorSelected", "ColorNotSelectable", "ColorOthers"
     int        m_onBoard[44];       // +0x1da38c  i if crew record i is assigned to a compartment
 
-    bool       m_flags1da43c[0x42]; // +0x1da43c  mission / event flags
+    bool       m_crewFlags[0x42];   // +0x1da43c  saved in three runs (Serialize): [0..10] and [11..21] per compartment
+                                    //            (the barracks' gauge state and checked category), [22..65] per crew
+                                    //            record (CheckDamageStatus counts records on board without it)
     bool       m_reported[6];       // +0x1da47e  flag events already reported (reset per patrol)
     bool       m_bSurfaced;         // +0x1da484  the boat is surfaced (CPageBarracks::UpdateWatch: set on surfacing, cleared on
                                     //            diving; deck cameras, dive sequence, Emergency_surface off)
@@ -583,7 +574,7 @@ public:
     int        m_nTorpedoesOnTargetSeen; // +0x1fea78  m_nTorpedoesOnTarget when last looked at (HullChanged, GetHullMessage)
     int        m_nPlayerShells;     // +0x1fea7c  the player's shells in flight (ShellCounter)
     int        m_bPingedLastTick;   // +0x1fea80  m_bPinged of the previous report tick
-    int        m_1fea84;            // +0x1fea84
+    int        m_unused_1fea84;     // +0x1fea84  only cleared (ResetPatrolState 0x4e1167) and saved (Serialize)
     int        m_enemyContacts;     // +0x1fea88  number of enemy contacts last seen
     bool       m_bPlayerDetected;   // +0x1fea8c  an enemy unit detects the player (CGameInfoMonitoringSensors; per report tick)
     PAD(0x1fea8d, 0x1fea90);
@@ -593,10 +584,10 @@ public:
     int        m_nShotsAtPlayer;    // +0x1fea98  hostile ammunition fired at the player this report tick (ShellCounter)
     int        m_nDepthChargesAtPlayer; // +0x1fea9c  of them, depth charges ("Depth charges in the water!")
     int        m_patrolHits;        // +0x1feaa0  hits on enemy units in the patrol (OnHit)
-    int        m_1feaa4;            // +0x1feaa4
-    int        m_1feaa8;            // +0x1feaa8
-    int        m_1feaac;            // +0x1feaac
-    int        m_1feab0;            // +0x1feab0
+    int        m_unused_1feaa4;     // +0x1feaa4  these four: only cleared by ResetPatrolState (0x4e11d3..0x4e11e5);
+    int        m_unused_1feaa8;     // +0x1feaa8  no other sh3.exe instruction addresses them by displacement
+    int        m_unused_1feaac;     // +0x1feaac
+    int        m_unused_1feab0;     // +0x1feab0
     bool       m_bMayBeDetected;    // +0x1feab4  a new unarmed ship tracks the player ("We may have been detected")
     bool       m_bEngaged;          // +0x1feab5  an armed ship tracks the player ("Enemy ship / aircraft engaging us!")
     PAD(0x1feab6, 0x1feab8);
@@ -647,7 +638,7 @@ public:
     int        m_flotillasByYear[10][11];   // +0x281358  [year - 1939]: year, flotillas starting then (-1)
     unsigned char m_subCrewSlots[4][200];   // +0x281510  basic.cfg [SUBMARINE%d] "%d"
     unit_Submarine *m_playerSub;    // +0x281830  the player boat's controller (sub-object 0x2e7a6593), looked up once per patrol
-    int        m_281834;            // +0x281834
+    int        m_unused_281834;     // +0x281834  only cleared (the constructor 0x4fe177, CPageSettings' 0x45332a)
     bool       m_careerChangePending; // +0x281838  new / deleted career pending (NewCareerSlot, DeleteCurrentCareer; cleared by LoadCareer)
     PAD(0x281839, 0x28183a);
     SIDNet     m_id;                // +0x28183a

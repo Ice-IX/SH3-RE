@@ -618,7 +618,7 @@ void CSiblingSwitch::Action(float dt)
 void CGameSim::LoadScene()
 { CP_SCENE_LOAD()
     unsigned int seed = Random32();
-    m_loader->m_2255 = false;
+    m_loader->m_bNoLights = false;
     g_bLoadErrors = false;
     m_hours = 0.0f;
     m_seconds = 0.0f;
@@ -725,7 +725,7 @@ void CGameSim::LoadScene()
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
     m_crewAI->Start();
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     m_units->RegisterUsedNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
@@ -780,7 +780,7 @@ inline CSceneNode::CSceneNode(sObject *parent) : sObject(parent, 0, 0) { }   // 
 void CGameSim::LoadMuseumScene()
 {
     unsigned int seed = Random32();
-    m_loader->m_2255 = false;
+    m_loader->m_bNoLights = false;
     g_bLoadErrors = false;
     m_hours = 0.0f;
     m_seconds = 0.0f;
@@ -852,7 +852,7 @@ void CGameSim::LoadMuseumScene()
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
     m_crewAI->Start();
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     m_units->RegisterNationNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
@@ -1090,7 +1090,7 @@ void CGameSim::DrawMuseum()
 void CGameSim::LoadObjectLibrary()
 {
     m_loader->m_loadingLibrary = true;
-    m_loader->m_2255 = true;
+    m_loader->m_bNoLights = true;
     CSceneLoader *ld = m_loader;
     g_bLoadErrors = false;
     ld->SetWorld(this);
@@ -1612,7 +1612,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
     }
     case 4:     // object
     {
-        if (sub == 2 && m_2255)
+        if (sub == 2 && m_bNoLights)
         {
             int light = *(int *)(Chunk() + 0x42);
             if (light == 0 || light == 1)

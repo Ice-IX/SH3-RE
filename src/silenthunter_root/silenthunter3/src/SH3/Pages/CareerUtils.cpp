@@ -207,26 +207,26 @@ void StoreTubeConfig()
 {
     int patrol = GIC()->m_curPatrol - 1;
     int career = GIC()->GetCurrentCareer();
-    GIC()->m_careers[career][patrol].m_448[0] = GIC()->m_tubeCounts[0];
-    GIC()->m_careers[career][patrol].m_448[1] = GIC()->m_tubeCounts[1];
-    GIC()->m_careers[career][patrol].m_448[2] = GIC()->m_tubeCounts[2];
-    GIC()->m_careers[career][patrol].m_448[3] = GIC()->m_tubeCounts[3];
-    GIC()->m_careers[career][patrol].m_448[4] = GIC()->m_tubeCounts[4];
-    GIC()->m_careers[career][patrol].m_448[5] = GIC()->m_tubeCounts[5];
-    GIC()->m_careers[career][patrol].m_448[6] = GIC()->m_tubeCounts[6];
-    for (int a = 0; a < GIC()->m_careers[career][patrol].m_448[0]; a++)
+    GIC()->m_careers[career][patrol].m_tubeCounts[0] = GIC()->m_tubeCounts[0];
+    GIC()->m_careers[career][patrol].m_tubeCounts[1] = GIC()->m_tubeCounts[1];
+    GIC()->m_careers[career][patrol].m_tubeCounts[2] = GIC()->m_tubeCounts[2];
+    GIC()->m_careers[career][patrol].m_tubeCounts[3] = GIC()->m_tubeCounts[3];
+    GIC()->m_careers[career][patrol].m_tubeCounts[4] = GIC()->m_tubeCounts[4];
+    GIC()->m_careers[career][patrol].m_tubeCounts[5] = GIC()->m_tubeCounts[5];
+    GIC()->m_careers[career][patrol].m_tubeCounts[6] = GIC()->m_tubeCounts[6];
+    for (int a = 0; a < GIC()->m_careers[career][patrol].m_tubeCounts[0]; a++)
         GIC()->m_careers[career][patrol].m_foreTubeSlot[a] = GIC()->m_foreTube[a];
-    for (int b = 0; b < GIC()->m_careers[career][patrol].m_448[1]; b++)
+    for (int b = 0; b < GIC()->m_careers[career][patrol].m_tubeCounts[1]; b++)
         GIC()->m_careers[career][patrol].m_aftTubesSlot[b] = GIC()->m_aftTubes[b];
-    for (int c = 0; c < GIC()->m_careers[career][patrol].m_448[2]; c++)
+    for (int c = 0; c < GIC()->m_careers[career][patrol].m_tubeCounts[2]; c++)
         GIC()->m_careers[career][patrol].m_foreResInternSlot[c] = GIC()->m_foreResIntern[c];
-    for (int d = 0; d < GIC()->m_careers[career][patrol].m_448[3]; d++)
+    for (int d = 0; d < GIC()->m_careers[career][patrol].m_tubeCounts[3]; d++)
         GIC()->m_careers[career][patrol].m_foreResExternSlot[d] = GIC()->m_foreResExtern[d];
-    for (int e = 0; e < GIC()->m_careers[career][patrol].m_448[4]; e++)
+    for (int e = 0; e < GIC()->m_careers[career][patrol].m_tubeCounts[4]; e++)
         GIC()->m_careers[career][patrol].m_foreResExtraSlot[e] = GIC()->m_foreResExtra[e];
-    for (int f = 0; f < GIC()->m_careers[career][patrol].m_448[5]; f++)
+    for (int f = 0; f < GIC()->m_careers[career][patrol].m_tubeCounts[5]; f++)
         GIC()->m_careers[career][patrol].m_aftResInternSlot[f] = GIC()->m_aftResIntern[f];
-    for (int g = 0; g < GIC()->m_careers[career][patrol].m_448[6]; g++)
+    for (int g = 0; g < GIC()->m_careers[career][patrol].m_tubeCounts[6]; g++)
         GIC()->m_careers[career][patrol].m_aftResExternSlot[g] = GIC()->m_aftResExtern[g];
 }
 
@@ -460,7 +460,7 @@ void ReloadCareerState()
     for (int u = 0; u < 8; u++)
         RECS.m_upg[u] = GIC()->m_upgrades[u];
     for (int v = 10; v < 12; v++)
-        RECS.m_3cc[7 + v] = GIC()->m_upgrades[v];
+        RECS.m_boatConfig[7 + v] = GIC()->m_upgrades[v];
     RECS.m_departurePointLong = GIC()->m_departurePointLong;
     RECS.m_departurePointLat = GIC()->m_departurePointLat;
     RECS.m_departurePointHeading = GIC()->m_departurePointHeading;
@@ -905,7 +905,7 @@ void UpdatePortDate()
 {
     if (g_gameMode == 1 || g_gameMode == 7) {
         int career = GIC()->GetCurrentCareer();
-        if (g_daysAtBase < GIC()->m_nbDaysInBase && GIC()->m_curPatrol && GIC()->m_1d9cec) {
+        if (g_daysAtBase < GIC()->m_nbDaysInBase && GIC()->m_curPatrol && GIC()->m_bAdvancePortDate) {
             long date, time;
             int endDate = (GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endYear * 100 +
                            GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endMonth) * 100 +
@@ -1016,9 +1016,9 @@ void UpdateCareerStatus()
         }
         float heading;
         if (GIC()->m_crtPort == -1)
-            heading = *(float*)&GIC()->m_careers[career][cur - 1].m_180;
+            heading = *(float*)&GIC()->m_careers[career][cur - 1].m_departurePointHeadingBits;
         else
-            heading = *(float*)&GIC()->m_careers[career][cur].m_180;
+            heading = *(float*)&GIC()->m_careers[career][cur].m_departurePointHeadingBits;
         int loc = GIC()->m_patrols[career][cur].m_endLocation;
         char* fmt = g_MenuStrings.GetString(0x2e);
         if (StabOn()) {   // UI-12: a checked format, cut to m_desc[0x200]
@@ -1124,26 +1124,26 @@ void SaveCareer()
     for (int u = 0; u < 8; u++)
         RECS.m_upg[u] = GIC()->m_upgrades[u];
     for (int v = 8; v < 12; v++)
-        RECS.m_3cc[7 + v] = GIC()->m_upgrades[v];
-    RECS.m_448[0] = GIC()->m_tubeCounts[0];
+        RECS.m_boatConfig[7 + v] = GIC()->m_upgrades[v];
+    RECS.m_tubeCounts[0] = GIC()->m_tubeCounts[0];
     for (int a = 0; a < GIC()->m_tubeCounts[0]; a++)
         RECS.m_foreTubeSlot[a] = GIC()->m_foreTube[a];
-    RECS.m_448[1] = GIC()->m_tubeCounts[1];
+    RECS.m_tubeCounts[1] = GIC()->m_tubeCounts[1];
     for (int b = 0; b < GIC()->m_tubeCounts[1]; b++)
         RECS.m_aftTubesSlot[b] = GIC()->m_aftTubes[b];
-    RECS.m_448[2] = GIC()->m_tubeCounts[2];
+    RECS.m_tubeCounts[2] = GIC()->m_tubeCounts[2];
     for (int c = 0; c < GIC()->m_tubeCounts[2]; c++)
         RECS.m_foreResInternSlot[c] = GIC()->m_foreResIntern[c];
-    RECS.m_448[3] = GIC()->m_tubeCounts[3];
+    RECS.m_tubeCounts[3] = GIC()->m_tubeCounts[3];
     for (int d = 0; d < GIC()->m_tubeCounts[3]; d++)
         RECS.m_foreResExternSlot[d] = GIC()->m_foreResExtern[d];
-    RECS.m_448[4] = GIC()->m_tubeCounts[4];
+    RECS.m_tubeCounts[4] = GIC()->m_tubeCounts[4];
     for (int e = 0; e < GIC()->m_tubeCounts[4]; e++)
         RECS.m_foreResExtraSlot[e] = GIC()->m_foreResExtra[e];
-    RECS.m_448[5] = GIC()->m_tubeCounts[5];
+    RECS.m_tubeCounts[5] = GIC()->m_tubeCounts[5];
     for (int f = 0; f < GIC()->m_tubeCounts[5]; f++)
         RECS.m_aftResInternSlot[f] = GIC()->m_aftResIntern[f];
-    RECS.m_448[6] = GIC()->m_tubeCounts[6];
+    RECS.m_tubeCounts[6] = GIC()->m_tubeCounts[6];
     for (int h = 0; h < GIC()->m_tubeCounts[6]; h++)
         RECS.m_aftResExternSlot[h] = GIC()->m_aftResExtern[h];
     for (int k = 0; k < 10; k++)

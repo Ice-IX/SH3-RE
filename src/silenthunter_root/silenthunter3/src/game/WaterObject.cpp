@@ -11,7 +11,7 @@
 // vertices, periodic) is the geometry of this object; Render draws it as a grid of tiles around
 // the camera (tile size 3 * m_sea.m_heightScale by 3 * m_sea.m_scaleZ scene units, heights scaled by
 // m_sea.m_scaleY), picking one of 5 index-buffer LODs per tile from its distance.  The vertex program
-// does the projection, fog, a drop d^2 / (2 * m_5c) with distance (presumably the earth's curvature), the reflection
+// does the projection, fog, a drop d^2 / (2 * m_earthRadius) with distance (presumably the earth's curvature), the reflection
 // texture coordinates; the pixel shader mixes two water colours by the view angle, the bump-
 // mapped reflection texture (RenderReflection: the scene mirrored in y) and, with foam, the
 // foam textures.  ComputeHorizon decides whether the camera is under water and RenderHorizon
@@ -371,7 +371,7 @@ void CWaterObject::RenderTile(sCamera *cam, int x, int z, float lod)
     c[4] = m_sea.m_heightScale;
     c[5] = m_sea.m_scaleY;
     c[6] = m_sea.m_scaleZ;
-    c[7] = m_sea.m_1c;
+    c[7] = m_sea.m_vsC1W;
     for (int l = 1; l <= 5; l++)
     {
         if (l * lod > 1.0f || l == 5)

@@ -85,7 +85,7 @@ GameplaySettings *GetGameplaySettings()
 // FUNCTION: UTILS 0x10001400
 GameplaySettings::GameplaySettings()
 {
-    _unk_0x9c = 6000.0f;
+    m_fRangeLimit = 6000.0f;
 }
 
 // The 17 switches from one section (true/false, missing = false).
@@ -234,11 +234,11 @@ GameplaySettings::~GameplaySettings()
 // FUNCTION: UTILS 0x10001990
 void GameplaySettings::Init()
 {
-    _unk_0x88 = 0;
-    _unk_0x8c = 0;
-    _unk_0x90 = 0;
-    _unk_0x94 = 0;
-    _unk_0x98 = false;
+    m_nLocked0_3 = 0;
+    m_nLocked4_7 = 0;
+    m_nLocked8_11 = 0;
+    m_nLocked12_15 = 0;
+    m_bLocked16 = false;
     char path[1024];
     sprintf(path, "%s/Data/Cfg/%s", GetUserPath(), "GameplaySettings.cfg");
     LoadSettingsPercentages();

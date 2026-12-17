@@ -34,7 +34,7 @@ public:
     float m_heightScale;    // +0x10 despite the name: x size factor of a tile (tile width = 3 * this, scene units)
     float m_scaleY;         // +0x14 EnvData ScaleY: vertical scale of the wave heights (GetHeight, foam, normals' y)
     float m_scaleZ;         // +0x18 EnvData ScaleZ: z size factor of a tile (tile depth = 3 * this)
-    float m_1c;             // +0x1c vertex shader constant c1.w (meaning unknown)
+    float m_vsC1W;          // +0x1c vertex shader constant c1.w (the constructor sets 1; CWaterObject passes it; meaning unknown)
     float m_bumpU;          // +0x20 bump map tiling, x (EnvData BumpU)
     float m_bumpV;          // +0x24 bump map tiling, z (EnvData BumpV)
     float m_normalScale;    // +0x28 normal scaling (normals' y, shader c10.z with m_scaleNormal)

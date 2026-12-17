@@ -448,7 +448,7 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
         float d[3]; sObject *obj = (sObject *)m_pCameraObj->Get();
         if (obj) {
             Sub3(d, PLAYER->local.t, obj->local.t);
-            if (Normalize(d, d) * 10.0f > GetGameplaySettings()->_unk_0x9c - 2000.0f) {
+            if (Normalize(d, d) * 10.0f > GetGameplaySettings()->m_fRangeLimit - 2000.0f) {
                 StartEvent(MSG_EVENT_STOP, 0, 0);
                 break;
             }
@@ -457,7 +457,7 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
         obj = (sObject *)m_pTargetObj->Get();
         if (!obj) return 0;
         Sub3(d, PLAYER->local.t, obj->local.t);
-        if (Normalize(d, d) * 10.0f > GetGameplaySettings()->_unk_0x9c - 2000.0f)
+        if (Normalize(d, d) * 10.0f > GetGameplaySettings()->m_fRangeLimit - 2000.0f)
             StartEvent(MSG_EVENT_STOP, 0, 0);
         break;
     }

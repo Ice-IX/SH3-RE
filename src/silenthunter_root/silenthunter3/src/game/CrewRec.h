@@ -17,7 +17,8 @@ struct SCrewRec
     int   m_patrols;                // +0x40  "Patrols"
     int   m_type;                   // +0x44  "Type"
     int   m_grade;                  // +0x48  "Grad" 0..8
-    bool  m_4c;                     // +0x4c
+    bool  m_bReassigned;            // +0x4c  set when MoveToCategory (0x428140, with update) moves a record below 17;
+                                    //        CPageBarracks::TakeMarked (0x418550) takes the first such fit record
     float m_morale;                 // +0x50  "Morale"
     float m_fatigue;                // +0x54  "Fatigue"
     int   m_healthStatus;           // +0x58  "HealthStatus" (2: not a model)
@@ -29,8 +30,8 @@ struct SCrewRec
     int   m_special;                // +0x78  "SpecialAbility"
     int   m_medalIdx[9];            // +0x7c  "MedalsInx%d"
     float m_hitPoints;              // +0xa0  "HitPoints"
-    int   m_a4;                     // +0xa4
-    int   m_a8;                     // +0xa8
+    int   m_unused_a4;              // +0xa4  these two: no access in our source, no sh3.exe instruction addresses
+    int   m_unused_a8;              // +0xa8  g_crew + 0xa4 / + 0xa8; only whole-record copies move them
     bool  m_needsRest;              // +0xac  the barracks' "needs rest" mark
     PAD(0xad, 0xb0);
     int   m_head;                   // +0xb0  "HeadIdx"

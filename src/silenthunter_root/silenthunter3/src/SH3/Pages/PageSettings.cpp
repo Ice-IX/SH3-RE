@@ -27,7 +27,7 @@ CPageSettings::CPageSettings(MenuItem* parent, const char* name)
     m_escPage = 0x63000000;
     m_closeOnFadeOut = true;
     m_210 = 0;
-    CareerD()->m_281834 = 0;
+    CareerD()->m_unused_281834 = 0;
     if (!g_bMenusFromIni) {
         m_title = CreateMenuText(this, 0x6c000003, "");
         m_title->MoveTo(0, 760.0f, 456.0f, 30.0f, 0);

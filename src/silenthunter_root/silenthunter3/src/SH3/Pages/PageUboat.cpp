@@ -567,28 +567,28 @@ void CPageUboat::FindCrewValue(int* a, int* b, int value)
     *b = -1;
 }
 
-// Sets m_upgrades[10] / [11] (seen as m_1d9eb8[0..1]; GameShared.h names them ALB and TAR,
+// Sets m_upgrades[10] / [11] (seen as m_installedEquip[0..1]; GameShared.h names them ALB and TAR,
 // presumably the Alberich / Tarnmatte hull coatings) to columns 8 and 9 of the year's default row in g_subAmmoCfg, -1 when
-// the default is negative; m_1d9eb8[2..3] become -100.
+// the default is negative; m_installedEquip[2..3] become -100.
 // FUNCTION: SH3 0x00458670
 void CPageUboat::ResetEquipDefaults()
 {
     int cfg = FindRoomCfg(); if (cfg < 0) return;   // SH3B-26 (C9b: always)
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
-    GIU()->m_1d9eb8[0] = -100;
-    GIU()->m_1d9eb8[1] = -100;
-    GIU()->m_1d9eb8[2] = -100;
-    GIU()->m_1d9eb8[3] = -100;
+    GIU()->m_installedEquip[0] = -100;
+    GIU()->m_installedEquip[1] = -100;
+    GIU()->m_installedEquip[2] = -100;
+    GIU()->m_installedEquip[3] = -100;
     int y = StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9);   // SH3B-26 (C9b: always)
     if (g_subAmmoCfg[cfg].m_upgrades[y][8] >= 0)
-        GIU()->m_1d9eb8[0] = g_subAmmoCfg[cfg].m_upgrades[y][8];
+        GIU()->m_installedEquip[0] = g_subAmmoCfg[cfg].m_upgrades[y][8];
     else
-        GIU()->m_1d9eb8[0] = -1;
+        GIU()->m_installedEquip[0] = -1;
     if (g_subAmmoCfg[cfg].m_upgrades[y][9] >= 0)
-        GIU()->m_1d9eb8[1] = g_subAmmoCfg[cfg].m_upgrades[y][9];
+        GIU()->m_installedEquip[1] = g_subAmmoCfg[cfg].m_upgrades[y][9];
     else
-        GIU()->m_1d9eb8[1] = -1;
+        GIU()->m_installedEquip[1] = -1;
 }
 
 // Resets the crew slot table and the equipment of the boat to the defaults of the start year.
@@ -1320,7 +1320,7 @@ void CPageUboat::InstallGun()
     }
 }
 
-// Installs the selected equipment item.  Tab-5 groups only (stored in m_1d9eb8[g]): the two
+// Installs the selected equipment item.  Tab-5 groups only (stored in m_installedEquip[g]): the two
 // coatings (presumably; ALB / TAR) cost m_special[g].m_renown[sel], the emblem (g 2) m_special[2].m_renown[0]; the career clock
 // advances by m_special[g].m_daysSpent.  Already-installed items and too little renown are
 // refused with a message.  (The emblem path is written before the renown test, so the emblem
@@ -1336,7 +1336,7 @@ void CPageUboat::InstallEquip()
     if (sel == -1 || sel >= m_coatingOffers[g].m_count)
         return;
     CUboatEquip* e = m_coatingOffers[g].GetAt(sel);
-    if (e->m_type == GIU()->m_1d9eb8[g]) {
+    if (e->m_type == GIU()->m_installedEquip[g]) {
         g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
         return;
     }
@@ -1367,7 +1367,7 @@ void CPageUboat::InstallEquip()
         }
         g_PlayerRenown -= *cost;
     }
-    GIU()->m_1d9eb8[g] = e->m_type;
+    GIU()->m_installedEquip[g] = e->m_type;
     AdvanceCareerDays(GIU()->m_special[g].m_daysSpent);
     GIU()->m_bAnimateCalendar = true;
     for (int i = 0; i < 8; i++) {
@@ -3418,12 +3418,12 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                 m_list2->Clear();
                 for (int j = 0; j < m_coatingOffers[sel].m_count; j++)
                     m_list2->AddItem(m_coatingOffers[sel].GetAt(j)->m_name);
-                m_list2->SetSelection(sel == 2 && GIU()->m_1d9eb8[2] >= m_coatingOffers[2].m_count ? -1 : GIU()->m_1d9eb8[2]);
-                if (GIU()->m_1d9eb8[sel] < 0)
+                m_list2->SetSelection(sel == 2 && GIU()->m_installedEquip[2] >= m_coatingOffers[2].m_count ? -1 : GIU()->m_installedEquip[2]);
+                if (GIU()->m_installedEquip[sel] < 0)
                     m_list2->m_sel = -1;
-                else if (sel < 2 && STAB_FIX(FixCoatingDisplay)) {   // A3-G1-41 (B, FixCoatingDisplay): the row of the installed coating (m_1d9eb8[sel] is its type id; the row came from the emblem index)
+                else if (sel < 2 && STAB_FIX(FixCoatingDisplay)) {   // A3-G1-41 (B, FixCoatingDisplay): the row of the installed coating (m_installedEquip[sel] is its type id; the row came from the emblem index)
                     for (int j41 = 0; j41 < m_coatingOffers[sel].m_count; j41++)
-                        if (m_coatingOffers[sel].GetAt(j41)->m_type == GIU()->m_1d9eb8[sel]) {
+                        if (m_coatingOffers[sel].GetAt(j41)->m_type == GIU()->m_installedEquip[sel]) {
                             m_list2->SetSelection(j41);
                             break;
                         }

@@ -200,7 +200,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             }
             CAREER->ReInitPatrolsFile(0);
             NewPatrol();
-            CAREER->m_1d9cec = true;
+            CAREER->m_bAdvancePortDate = true;
             strcat(cmd, "Notepad.exe ");
             GetCurrentDirectoryA(MAX_PATH, dir);
             sprintf(path, "\"%s\\data\\cfg\\Careers\\%s\\Patrols.cfg\"", GetUserPath(), g_PlayerName);

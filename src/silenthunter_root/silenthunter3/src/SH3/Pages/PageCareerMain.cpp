@@ -476,7 +476,7 @@ void CPageCareerMain::ResetAlpha()
     UpdateSubType();
     m_list234->SetSelection(g_pGame->m_sim->m_gameInfo->m_flotillaIdx);
     ForeTitle(FindGameObjectC(0x62000000))->m_state = 0;
-    g_pGame->m_sim->m_gameInfo->m_1d9cec = false;
+    g_pGame->m_sim->m_gameInfo->m_bAdvancePortDate = false;
     HideDuplicateFlotillas();
     ((MenuPage*)FindGameObjectC(0x9000000))->m_escPage = 0x6000000;
     Show(true, 0.1f, true);

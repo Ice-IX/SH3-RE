@@ -36,7 +36,7 @@ public:
     int        m_sizeX;         // +0x10 samples per tile row (TT_TILE_SIZE)
     int        m_sizeY;         // +0x14 samples per tile column (TT_TILE_SIZE)
     bool       m_loaded;        // +0x18 cleared by Flush; not set in TerUtils.cpp (meaning not confirmed)
-    char       m_unk19[0x3FF];  // +0x19 unknown
+    char       m_unused_19[0x3FF];  // +0x19 no access in TerUtils.cpp / Terrain.cpp (they use the members above only)
 
     CTerrainTiles(int maxCount);
     ~CTerrainTiles();

@@ -127,7 +127,7 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
                     break;
                 }
             }
-            CareerC()->m_1d9cec = true;
+            CareerC()->m_bAdvancePortDate = true;
             CareerC()->m_bAnimateCalendar = false;
             if (CareerC()->m_careers[career][patrol - 1].m_finished) {
                 g_pMessageBox->ShowOK(0, g_MenuStrings.GetString(0x85));
