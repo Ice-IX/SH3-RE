@@ -226,6 +226,7 @@ const SdSwitch kSwitches[] = {
     {"FixCareerStatusText", 1},
     {"FixCareerSummaryShips", 1}, {"FixCoatingDisplay", 1}, {"FixCollisionBoxRotation", 1},
     {"FixCollisionCrewReaction", 0}, {"FixContactAspectStern", 1}, {"FixContactRangeNoise", 0},
+    {"FixContactSampleFields", 1},
     {"FixCrashDiveAlarm", 1}, {"FixCrewHoverZoom", 1}, {"FixCrewReportTimeout", 1}, {"FixCrewSoundVariant6", 1},
     {"FixCrewSwapCompartment", 1},
     {"FixDamageControlCasualties", 0}, {"FixDangerStateTest", 0}, {"FixDegenerateCollisionFaces", 0},

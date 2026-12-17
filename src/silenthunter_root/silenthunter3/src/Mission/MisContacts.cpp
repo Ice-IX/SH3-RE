@@ -4,6 +4,7 @@
 #define MISCONTACTS_OOL(x) ;  // the CContactsManager controller (MISCONTACTS_OOL: GetObjectType out of class, MisContacts.h).  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp.
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
+STAB_SWITCH(FixContactSampleFields, 1) // TD-13
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
 #include <float.h>
@@ -697,12 +698,83 @@ inline const char* InfoName(SPlatformInfo* info)
 // Network/save form of a contact: samples, the unit's net ID (unit, report or friendly unit),
 // type/flags/side, the platform names of the real and the displayed class, kind, noise,
 // lifetime and whether it is the own-boat contact.
+// TD-13 (B, FixContactSampleFields): 1.4b writes the three samples as one raw block of 0xc0 bytes (0x4b3c35-0x4b3c48:
+// SerializeBlock(this + 0x30, 0xc0), WriteBytes 0x4856b0 / ReadBytes 0x4b36b0), the memory image of ContactSample[3]
+// including CEarthCoords' vftable pointer, and a load writes the stored pointer back into the object.  A save or a
+// message of another build (another vftable address; on x64 another size of the whole block) then gives the sample's
+// position a foreign vftable.  The fix writes each sample field by field in exactly that x86 memory form (0x40 bytes
+// per sample, little-endian as the raw block):
+//   +00 m_hour (2)  +02 m_minute (2)  +04 m_time (4)  +08 the vftable slot: written as 0, ignored on load (the object
+//   keeps its own)  +0c m_pos.m_lTypeID (4)  +10 m_pos.m_dX (8)  +18 m_pos.m_dZ (8)  +20 m_pos.m_fY (4)  +24 padding
+//   (written as 0, ignored)  +28 m_dir[3] (12)  +34 m_fHeading (4)  +38 m_fSpeed (4)  +3c padding (0, ignored)
+// so an x86 build reads 1.4b's block (apart from the two padding words, which 1.4b fills with whatever the memory
+// held, nothing differs but the vftable slot) and an x64 build writes and reads the same bytes.  A block cut short by
+// the end of the stream leaves the samples as they were (1.4b fills them byte by byte up to the end).  The x64 build
+// has no raw form to fall back to (its ContactSample is 0x48 bytes): there the field form is used whatever the switch.
+static const unsigned int kStabSampleBytes = 0x40;
+static void StabPackSample(const ContactSample& c, unsigned char* b)
+{
+    memset(b, 0, kStabSampleBytes);
+    unsigned long t = c.m_time;
+    long id = c.m_pos.m_lTypeID;
+    memcpy(b + 0x00, &c.m_hour, 2);
+    memcpy(b + 0x02, &c.m_minute, 2);
+    memcpy(b + 0x04, &t, 4);
+    memcpy(b + 0x0c, &id, 4);
+    memcpy(b + 0x10, &c.m_pos.m_dX, 8);
+    memcpy(b + 0x18, &c.m_pos.m_dZ, 8);
+    memcpy(b + 0x20, &c.m_pos.m_fY, 4);
+    memcpy(b + 0x28, c.m_dir, 12);
+    memcpy(b + 0x34, &c.m_fHeading, 4);
+    memcpy(b + 0x38, &c.m_fSpeed, 4);
+}
+static void StabUnpackSample(ContactSample& c, const unsigned char* b)
+{
+    unsigned long t = 0;
+    long id = 0;
+    memcpy(&c.m_hour, b + 0x00, 2);
+    memcpy(&c.m_minute, b + 0x02, 2);
+    memcpy(&t, b + 0x04, 4);
+    memcpy(&id, b + 0x0c, 4);
+    c.m_time = t;
+    c.m_pos.m_lTypeID = id;
+    memcpy(&c.m_pos.m_dX, b + 0x10, 8);
+    memcpy(&c.m_pos.m_dZ, b + 0x18, 8);
+    memcpy(&c.m_pos.m_fY, b + 0x20, 4);
+    memcpy(c.m_dir, b + 0x28, 12);
+    memcpy(&c.m_fHeading, b + 0x34, 4);
+    memcpy(&c.m_fSpeed, b + 0x38, 4);
+}
+// The three samples in that form, both directions.  Out of line (noinline): inlined, it changed cl's inlining of the
+// stream helpers in the rest of Serialize (the later 4-byte blocks then read the stream inline, not through ReadBytes).
+static __declspec(noinline) void StabSerializeSamples(CContactArchive* ar, ContactSample* samples)
+{
+    unsigned char b[3 * kStabSampleBytes];
+    int k;
+    if (ar->writing) {
+        for (k = 0; k < 3; k++)
+            StabPackSample(samples[k], b + k * kStabSampleBytes);
+        ar->WriteBytes(b, sizeof(b));
+    } else if (ar->ReadBytes(b, sizeof(b))) {
+        for (k = 0; k < 3; k++)
+            StabUnpackSample(samples[k], b + k * kStabSampleBytes);
+    }
+}
+#ifdef _WIN64
+#define STAB_SAMPLE_FIELDS() true       // (no raw x86 form on x64: see above)
+#else
+#define STAB_SAMPLE_FIELDS() STAB_FIX(FixContactSampleFields)
+#endif
+
 // FUNCTION: SH3 0x004b3c10
 void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 {
     CContactArchive* ar = (CContactArchive*)s;
     ar->Serialize(&m_To);
-    ar->SerializeBlock(m_samples, sizeof(m_samples));
+    if (STAB_SAMPLE_FIELDS())       // TD-13: the samples field by field, in the x86 form of 1.4b's raw block
+        StabSerializeSamples(ar, m_samples);
+    else
+        ar->SerializeBlock(m_samples, sizeof(m_samples));
     ar->SerializeInt(&m_nSamples);
     if (ar->writing) {
         MsgNet::SIDNet id;

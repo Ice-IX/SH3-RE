@@ -70,7 +70,8 @@ EXTRA = [
         ('SCrewRec', 'm_healthStatus', 0x58), ('SCrewRec', 'm_rank', 0x64), ('SCrewRec', 'm_head', 0xb0),
         ('SCrewRec', 'm_medal', 0xd1), ('SCrewRec', 'm_qualFlag', 0xda)]),
     ('Mission/MisContacts.h', [], 'save+net', [
-        # written raw by sUnitContact::Serialize (SerializeBlock: vftable pointer and padding go to the stream)
+        # written raw by 1.4b's sUnitContact::Serialize (SerializeBlock: vftable pointer and padding go to the
+        # stream); TD-13 (FixContactSampleFields) writes the same 0xc0-byte x86 form field by field
         ('ContactSample', '', 0x40), ('ContactSample', 'm_time', 0x04), ('ContactSample', 'm_pos', 0x08),
         ('ContactSample', 'm_dir', 0x28), ('ContactSample', 'm_fHeading', 0x34), ('ContactSample', 'm_fSpeed', 0x38)]),
     ('Sim/SubTorpedoSys.h', [], 'x64-blocker', [

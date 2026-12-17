@@ -228,3 +228,134 @@ CASES += [
 ]
 
 
+# =========================================================================== sh3.exe: sUnitContact::Serialize (TD-13)
+# 1.4b 0x4b3c10, this (ecx) = the contact's IMessage part (the object + 0x10): +0x06 m_To (SIDNet), +0x20 the three
+# ContactSample (0xc0 bytes, raw: SerializeBlock -> WriteBytes 0x4856b0 / ReadBytes 0x4b36b0), +0xe0 m_nSamples,
+# +0xe4 m_pUnit (0 here: the id is nil), +0xe8 m_pSubObj, +0xec m_type, +0xf0 / +0xf4 the flags, +0xf8 m_side,
+# +0xfc m_nSizeClass, +0x100 m_bRemoved, +0x104 / +0x108 m_pInfo / m_pDisplayInfo (0: the names are "", no platform
+# lookup), +0x10c m_kind, +0x110 m_fNoise, +0x114 m_lifetime, +0x118 m_bShowSensors.  The helpers run for real.
+UC_ORIG = [0x409430, 0x409510, 0x409550, 0x409660, 0x4096f0, 0x4100a0, 0x429230, 0x4856b0, 0x485d50, 0x486390, 0x4b36b0]
+UC_OURS = ['?ReadInt@CNetStream@@QAE_NPAX@Z', '?WriteByte@CNetStream@@QAE_NE@Z', '?ReadByte@CNetStream@@QAE_NPAX@Z',
+           '?WriteString@CNetStream@@QAE_NPBD@Z', '?ReadString@CNetStream@@QAE_NPAD@Z',
+           '?SerializeUChar@CNetStream@@QAE_NPAE@Z', '?WriteInt@CNetStream@@QAE_NI@Z', '?WriteBytes@CNetStream@@QAE_NPBXI@Z',
+           '?Serialize@CNetStream@@QAE_NPAUSIDNet@MsgNet@@@Z', '?ReadBytes@CNetStream@@QAE_NPAXI@Z',
+           '?StabPackSample@@YAXABUContactSample@@PAE@Z', '?StabUnpackSample@@YAXAAUContactSample@@PBE@Z',
+           '?StabSerializeSamples@@YAXPAVCNetStream@@PAUContactSample@@@Z']
+UC_OURS.append('?ReadStr@CNetStream@@QAE_NPAD@Z')
+SIDNET_CTOR = 'imp:messagenet.dll!??0SIDNet@MsgNet@@QAE@XZ'
+SIDNET_SETNIL = 'imp:messagenet.dll!?SetNil@SIDNet@MsgNet@@QAEXXZ'
+SIDNET_ISNIL = 'imp:messagenet.dll!?IsNil@SIDNet@MsgNet@@QAE_NXZ'
+SIDNET_SET = bytes.fromhex('66C701FFFF' 'C64102FF' '89C8' 'C3')          # id = 0xFFFF, machine = 0xFF; return this
+SIDNET_TEST = bytes.fromhex('668139FFFF' '7409' '807902FF' '7403' '31C0' 'C3' 'B801000000' 'C3')   # id == 0xFFFF || machine == 0xFF
+UC_IAT = [(0x0051d76c, 0x0051d770), (0x0051d7b4, 0x0051d7b8), (0x0051d7d0, 0x0051d7d4)]   # 1.4b's IAT slots of the three
+UC_VT = 0x00ab0000          # a vftable address the block carries (any value: the writer's build's)
+
+
+def _uc_samples(seed=1):
+    out = b''
+    for k in range(3):
+        s = struct.pack('<HHI', 10 + k, 20 + k, 1000 * (k + 1) + seed) + P(UC_VT) + P(0) + \
+            struct.pack('<ddf', 1.5e6 + k, -2.5e5 * seed, 7.0) + P(0xcdcdcdcd) + \
+            struct.pack('<fffff', 0.5, 0.0, -0.5, 45.0 * k, 12.5) + P(0xcdcdcdcd)
+        out += s
+    return out
+
+
+def _uc_tail():
+    # m_nSamples, the nil id (ffff, machine 0), type, flags, prev flags, side, size class, removed, "", "", kind,
+    # noise, lifetime, show sensors (the reader's stream form)
+    return struct.pack('>I', 3) + b'\xff\xff' + struct.pack('<I', 2) + struct.pack('>II', 5, 1) + \
+        struct.pack('<II', 1, 2) + b'\x00' + b'\x00' + b'\x00' + struct.pack('<I', 1) + struct.pack('>II', 0x3f000000, 300) + b'\x01'
+
+
+def _uc(writing, samples=None, stream_samples=None, size=None):
+    this, s, buf = obj(0), obj(2), obj(3)
+    ov = {this + 0x06: b'\x12\x34\x00', this + 0x20: samples if samples is not None else _uc_samples(),
+          this + 0xe0: P(3) + P(0) + P(0) + P(2) + P(5) + P(1) + P(1) + P(2) + b'\0\0\0\0' + P(0) + P(0) + P(1) +
+          P(0x3f000000) + P(300) + b'\x01'}
+    if writing:
+        ov[buf] = bytes(0x200)
+        ov.update(_stream(s, buf, 0x200 if size is None else size, 1))
+    else:
+        body = b'\x00\x07' + (stream_samples if stream_samples is not None else _uc_samples(2)) + _uc_tail()
+        ov[buf] = body + bytes(16)
+        ov.update(_stream(s, buf, len(body) if size is None else size, 0))
+    return regs(ecx=this), args(s), ov
+
+
+def _uc_setup(pair):
+    import emucheck
+    _follow_more(pair, UC_ORIG, UC_OURS)
+    for n, code in ((SIDNET_CTOR, SIDNET_SET), (SIDNET_SETNIL, SIDNET_SET), (SIDNET_ISNIL, SIDNET_TEST)):
+        emucheck.INTRINSICS[n] = code       # (run_t7_fixa restores emucheck's tables after the case)
+        emucheck.SILENT.add(n)
+
+
+def _uc_off(pair):
+    _uc_setup(pair)
+    return [_uc(1), _uc(0), _uc(1, size=0x40), _uc(0, size=0x50)]
+
+
+def _uc_teeth(pair):
+    _uc_setup(pair)
+    return [_uc(1), _uc(0)]
+
+
+def _zero_slots(block):
+    b = bytearray(block)
+    for k in range(3):
+        for o in (0x08, 0x24, 0x3c):
+            b[0x40 * k + o:0x40 * k + o + 4] = bytes(4)
+    return bytes(b)
+
+
+def _uc_on(pair, f):
+    _uc_setup(pair)
+    out = []
+    # writing: the block is 1.4b's but for the vftable slot and the two paddings of each sample (0)
+    rg, a, ov = _uc(1)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
+    bo = bytes((written(ro, obj(3) + i, 1) or b'?')[0] for i in range(2, 2 + 0xc0))
+    bn = bytes((written(rn, obj(3) + i, 1) or b'?')[0] for i in range(2, 2 + 0xc0))
+    tail = lambda r: [written(r, obj(3) + i, 1) for i in range(2 + 0xc0, 2 + 0xc0 + 0x40)]
+    out.append(('writing: the 0xc0-byte block equals 1.4b\'s with the vftable slot and paddings 0 (1.4b writes the '
+                'vftable %s)' % bo[8:12].hex(), returned(rn) and bo == _uc_samples() and bn == _zero_slots(bo)
+                and tail(rn) == tail(ro) and written(rn, obj(2) + 0xc) == written(ro, obj(2) + 0xc)))
+    # reading: the fields of the block, the object's own vftable kept (1.4b copies the stored one)
+    own = P(0x00c0ffee)
+    mem = bytearray(_uc_samples())
+    for k in range(3):
+        mem[0x40 * k + 8:0x40 * k + 12] = own
+    rg, a, ov = _uc(0, samples=bytes(mem))
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
+    src = _uc_samples(2)
+
+    def final(r, at, n, before):
+        return bytes((written(r, at + i, 1) or before[i:i + 1])[0] for i in range(n))
+    ok = returned(rn)
+    for k in range(3):
+        base, blk = obj(0) + 0x20 + 0x40 * k, 0x40 * k
+        ok = ok and written(ro, base + 8) == P(UC_VT)          # (1.4b: the stored vftable)
+        ok = ok and all(written(rn, base + o + i, 1) is None for o in (0x08, 0x24, 0x3c) for i in range(4))
+        for o, n in ((0, 8), (0xc, 0x18), (0x28, 0x14)):
+            ok = ok and final(rn, base + o, n, bytes(mem[blk + o:blk + o + n])) == src[blk + o:blk + o + n]
+    out.append(('reading: the sample fields read, the object keeps its vftable (1.4b writes the stored %08x)' % UC_VT, ok))
+    # a block cut short by the end of the stream: the samples unchanged
+    rg, a, ov = _uc(0, size=0x50)
+    rn = pair.run_new(f, rg, a, ov, ('FixContactSampleFields',), True)
+    out.append(('reading a block cut short: the samples are left as they were', returned(rn)
+                and all(written(rn, obj(0) + 0x20 + i, 1) is None for i in range(0xc0))))
+    return out
+
+
+CASES += [
+    {'name': 'sUnitContact::Serialize (TD-13)', 'image': 'sh3exe', 'ova': 0x004b3c10,
+     'sym': '?Serialize@sUnitContact@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void',
+     'switches': ['FixContactSampleFields'], 'fixes': [], 'entry': 'TD-13', 'off': _uc_off, 'teeth_cases': _uc_teeth,
+     'own_reads': UC_IAT,
+     'on': _uc_on,
+     'fix_spec': 'on: the samples are written field by field in 1.4b\'s 0xc0-byte x86 form, the vftable slot and the '
+                 'paddings 0; a load reads the fields and keeps the object\'s vftable'},
+]
