@@ -1718,7 +1718,7 @@ CASES += [
     {'name': 'SoundSourceCtl::Action (creation)', 'image': 'sound', 'ova': 0x100084d0,
      'sym': '?Action@SoundSourceCtl@@UAEXM@Z', 'ret': 'void', 'switches': [], 'fixes': ['GE-06'], 'entry': 'GE-06',
      'pops': {obj(4) + 0x800 + 16 * 14: 8},
-     'own_reads': [(obj(0) + 0x2bc, obj(0) + 0x2c0), (0x10033460, 0x10033461)],     # (the fix's m_pSound / g_bSoundOK tests)
+     'own_reads': [(obj(0) + 0x2bc, obj(0) + 0x2c0), ('?g_bSoundOK@@3_NA', 1)],     # (the fix's m_pSound / g_bSoundOK tests; ours by name)
      'off': lambda: [c[:3] + ({}, c[3]) for c in (_ssc_act(), _ssc_act(created=1, sound=obj(5), dt=-1.0),
                                                    _ssc_act(sound=obj(5), dt=-1.0))],
      'trigger': _ssc_act_trigger,
