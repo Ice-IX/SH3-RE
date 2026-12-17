@@ -183,6 +183,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [AI-01](#ai-01) | After loading a save, the ships and aircraft near where the mission or patrol began (career: the home port) sail on blindly, and shore batteries never fire | confirmed by reading the source and the original binary; not yet tried in the game | `[Stability] FixAIAfterLoad` | 1 |
 | [AI-02](#ai-02) | A ship you sank is afloat and under way again when you come back to it (a wreck in shallow water, for example in a harbour): still credited to you, and worth nothing when sunk again | confirmed by reading the source; not yet tried in the game | `[Stability] FixSunkShipsReturn` | 1 |
 | [AI-03](#ai-03) | A ship you hit before saving that sinks only after you load the save is credited to nobody (the fix adds entries to the in-mission save) | confirmed by reading the source and the original binary; not yet tried in the game; changes saves | `[Stability] FixSaveLastAttacker` | 0 |
+| [TD-09](#td-09) | A damaged in-mission save or a malicious multiplayer peer can overrun the stack through the map tools' name | confirmed in the original binary (test round decision 9, 2026-12-16) | `[Stability] FixMapToolsNameRead` | 1 |
 
 ## Implementation notes (2026-11-27)
 
@@ -2538,3 +2539,19 @@ The third audit added 41 switches for bugs of the original game (findings, verif
 | [A3-COL-02](#a3-col-02) | `FixZonesForceMultiplier` | 0 | Option: use the cargo explosion strengths written in Zones.cfg (the original game ignores them) |
 
 Two more results of the third audit concern switches of this document: the default of [COL-78](#col-78) `FixReflectionClipRestore` changed to 0 (A3-SIDE-03), and [A3-COL-02](#a3-col-02) `FixZonesForceMultiplier` is the option on top of a reconstruction correction ([STABILITY_FIXES.md](STABILITY_FIXES.md#a3-col-02)).
+
+## Test round decisions (2026-12-16)
+
+Four bugs of the original game that the test rounds 1-3 found (docs/modernization/TEST_DECISIONS.md, items 9, 10, 11 and 13); the user decided to fix each now, with a switch, default 1. Each was checked in the original binaries; the tests are named in each entry.
+
+<a id="td-09"></a>
+### TD-09: A damaged in-mission save or a malicious multiplayer peer can overrun the stack through the map tools' name
+
+- **Verdict:** confirmed in the original binary (sh3.exe 0x4ac7c0: `sub esp,8`, the name "MapTool" copied into the 8 bytes, then ReadString 0x4096f0 with that buffer, which reads a length byte and up to 255 characters with no bound and appends a zero).
+- **Where it shows:** Only with a damaged in-mission save (the `.isf` holds the map tools' message) or a multiplayer peer that sends a longer name on purpose: the game's own writer always sends "MapTool". Not seen in normal play.
+- **Today (bugged):** A name of 8 characters or more is written past the 8-byte stack buffer into the saved registers and the return address of CMapTools::Serialize: a crash, or a jump to an address taken from the save or the packet.
+- **With the fix:** At most 7 characters are read. A longer name is refused: its characters are skipped (so the rest of the save or packet is read in step, and a stream that ends inside them sets the stream's error flag as 1.4b's read does), nothing is stored, and the message does nothing (CMapTools::OnReceive does not reload the `.map` marks). The stream's error flag is not set for the refused name, because MessageNet keeps it for the rest of the packet and the messages after this one would then be read as garbage.
+- **Side effects / risks:** None in normal play (the name is always "MapTool"). Saves: nothing written changes; a save with a bad name loads without its map marks instead of crashing. Multiplayer: nothing sent changes.
+- **Switch:** `[Stability] FixMapToolsNameRead`, default 1 (the user's decision, 2026-12-16). 1 = the fix, 0 = the original behaviour.
+- **Developer notes:** Menu/MapTools.cpp CMapTools::Serialize (StabReadMapToolsName) and OnReceive (g_stabMapToolsRefused, cleared by OnReceive and by a write). Tests: run_t7_fixa.py case "CMapTools::Serialize (TD-09)" and "CMapTools::OnReceive (TD-09)" (off = the emulated 1.4b on names of 0..7 characters, both directions, and a short stream; on: names of 8, 20 and 255 characters are skipped with the stream in step and nothing written past the buffer, where 1.4b overruns its frame and does not return for 20 and 255; OnReceive of a refused message loads nothing).
+

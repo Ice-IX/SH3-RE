@@ -138,7 +138,8 @@ static void MapToolsForm()
     s.buffer = buf; s.size = 7; s.writing = false;
     m->CMapTools::Serialize(&s);
     CHECK(s.error);
-    // (a string longer than 7 characters is not read here: it would overrun the 8-byte stack buffer, see the report)
+    // (a string longer than 7 characters is not read here: in 1.4b's code, which this build runs, it would overrun the
+    // 8-byte stack buffer; TD-09 / [Stability] FixMapToolsNameRead skips and refuses it: Stability/t7cases_fixa_dec.py)
     printf("CMapTools: the 8-byte form round trips\n");
 }
 
