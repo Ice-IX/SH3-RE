@@ -640,13 +640,12 @@ EMU_SPECS = {
     # the head set goes by value (0x7fb4 bytes, arguments 1 .. 0x1fed), so the pool and the out-pointers are
     # arguments 0x1fee .. 0x1ff6: the generated 12 did not reach them, and the pool pointer was the stack's leftovers.
     # The set: 3 / 4 nations (data/Crew/Head/OFF, POS: Head01..03 / Head01..04) of 1 .. 2 heads; the pool's count
-    # (+0x3c8, the loops 0x41eb60 ..): 1 .. 121, the size of its arrays (SHeadPool: 121 nations, 121 heads).  An
-    # empty pool (0, or every entry -1) refills it through 0x412ae0, which the re/progress report names
-    # FillNamePool and our source FillHeadPool: the call comparison fails on the name alone, so that edge is left out
+    # (+0x3c8, the loops 0x41eb60 ..): 0 .. 121, the size of its arrays (SHeadPool: 121 nations, 121 heads).  An
+    # empty pool (count 0) refills it through 0x412ae0 (FillHeadPool)
     'sh3!PickCrewHead': ('?PickCrewHead@@YAX_NUSHeadSet@@PAUSHeadPool@@PAH333PA_N33@Z', '', '', {'ova': 0x0041eb40,
         'arg_values': {1: [3, 4], 2: [1, 2, 2], 3: [2, 1], 4: [1], 5: [2], 0x1fee: [0x3e540000],
                        **{0x1fef + k: [0x3e7f0000 + 0x10 * k] for k in range(8)}},
-        'overlays': _per_case(_k(0x3e5403c8, [10, 2, 1, 121, 60, 5, 120, 3]))}),
+        'overlays': _per_case(_k(0x3e5403c8, [10, 2, 1, 121, 0, 5, 120, 3]))}),
     # Random32 as code (an LCG in generated memory, the same on both sides): the stub's one value never changed the
     # surname, so a figure using it looped for ever (0x41ea10 .. restarts at figure 0).  The figures (0x5c bytes,
     # surname +0): n 0 .. 31, the callers' figures so far (ShowCrewPage's f[32], f[n] written); surnames of 17 of
