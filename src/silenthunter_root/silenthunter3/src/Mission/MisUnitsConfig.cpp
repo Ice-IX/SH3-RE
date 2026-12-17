@@ -5,12 +5,12 @@
 // Part of sh3.exe (Mission subsystem).  The rest of the class (0x4b9a50-0x4bc2df) is MisUnits.cpp.
 #include "../Stability/Stability.h"
 // FUNCTION: SH3 0x004b8d60
-int CMisUnitsConfig::GetPlayerPlatformValue()
+char* CMisUnitsConfig::GetPlayerPlatformValue()
 {
     if (m_pPlayerUnit) {
         CPlatform* p = g_pSim->m_simData->m_platforms.FindPlatform(m_pPlayerUnit);
         if (p)
-            return (int)p->m_szInterior;    // the interior's name as an int (nonzero: the platform has one)
+            return p->m_szInterior;         // the interior's class name (0: none); 1.4b returned it as an int (an x64 blocker, CLEANUP_WORKPLAN 6.13)
     }
     return 0;
 }

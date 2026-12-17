@@ -678,7 +678,7 @@ void CGameSim::LoadScene()
     }
 
     // the player's submarine interior: <class>_<part> for the three groups of parts
-    char *cls = (char *)m_units->GetPlayerPlatformValue();
+    char *cls = m_units->GetPlayerPlatformValue();
     if (cls)
     {
         char path[0x4c8];
