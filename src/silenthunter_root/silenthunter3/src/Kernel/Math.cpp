@@ -848,9 +848,14 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
     do {
         maxd = 0.0f;
         for (i = 0; i < nv; i++) {
-            float sx = 0.0f;
-            float num = 0.0f;
-            float sz = 0.0f;
+            // 1.4b's roundings (TEST_DECISIONS.md item 19, 2026-12-16): `volatile float` marks the values 1.4b
+            // keeps as float32 stack slots (rounded at each store; the face loop 0x1000c2f2-0x1000c492) - under x87
+            // (the VC7.1 build) VC7.1 would keep them in registers; `double` marks the values 1.4b keeps in x87
+            // registers at 53 bits (fpcw 0x027f: sx and num, faddp st(2) at 0x1000c47e; bz, bx, db and the partial
+            // sums) - under SSE2 (VS2022) a float would be rounded.  So both builds compute what 1.4b computes.
+            double sx = 0.0f;
+            double num = 0.0f;
+            volatile float sz = 0.0f;
             int c;
             for (c = 0; c < 16; c++) {
                 unsigned short face = adj[i][c];
@@ -865,37 +870,39 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
                 }
                 int a = fc[nextCorner[k]];
                 int b = fc[nextCorner[k + 1]];
-                float bz = v[b][2] - v[i][2];
-                float bx = v[i][0] - v[b][0];
-                float db = v[i][2] * v[b][0] - v[i][0] * v[b][2];
-                float az = v[i][2] - v[a][2];
-                float ax = v[a][0] - v[i][0];
-                float da = v[i][0] * v[a][2] - v[i][2] * v[a][0];
-                float ga = ((az * n[b][2] - ax * n[b][0]) + (v[a][1] - v[i][1]) * 24.0f
-                                     - (az * n[a][2] - ax * n[a][0]) * 11.0f) * (1.0f / 14.0f);
-                float gb = ((bx * n[a][0] - bz * n[a][2]) + (v[b][1] - v[i][1]) * 24.0f
-                                     - (bx * n[b][0] - bz * n[b][2]) * 11.0f) * (1.0f / 14.0f);
-                float inv = -1.0f / (v[b][2] * v[a][0] + da + db - v[a][2] * v[b][0]);
-                float tz = (bx * ga + gb * ax) * inv;
-                sx += (gb * az + bz * ga) * inv;
+                typedef double D;   // (0.0714285746f: 1.4b's float 1 / 14, 0x3d924925; VC7.1 folds (D)(1.0f / 14.0f)
+                                    // to the double 1 / 14)
+                D bz = (D)v[b][2] - v[i][2];
+                D bx = (D)v[i][0] - v[b][0];
+                D db = (D)v[i][2] * v[b][0] - (D)v[i][0] * v[b][2];
+                volatile float az = (float)((D)v[i][2] - v[a][2]);
+                volatile float ax = (float)((D)v[a][0] - v[i][0]);
+                volatile float da = (float)((D)v[i][0] * v[a][2] - (D)v[i][2] * v[a][0]);
+                volatile float ga = (float)((((D)az * n[b][2] - (D)ax * n[b][0]) + ((D)v[a][1] - v[i][1]) * 24.0f
+                                     - ((D)az * n[a][2] - (D)ax * n[a][0]) * 11.0f) * (D)0.0714285746f);
+                volatile float gb = (float)(((bx * n[a][0] - bz * n[a][2]) + ((D)v[b][1] - v[i][1]) * 24.0f
+                                     - (bx * n[b][0] - bz * n[b][2]) * 11.0f) * (D)0.0714285746f);
+                volatile float inv = (float)(-1.0f / ((D)v[b][2] * v[a][0] + da + db - (D)v[a][2] * v[b][0]));
+                volatile float tz = (float)((bx * ga + (D)gb * ax) * inv);
+                sx += ((D)gb * az + bz * ga) * inv;
                 num += 1.0f;
                 sz += tz;
             }
             if (c) {
-                float *ni = n[i];   // 1.4b reloads the stored (rounded) n[i] for d
+                volatile float *ni = n[i];   // 1.4b reloads the stored (rounded) n[i] for d
                 float ox = ni[0];
                 float oy = ni[1];
                 float oz = ni[2];
-                float r = 1.0f / num;
+                volatile float r = (float)(1.0f / num);
                 ni[1] = 1.0f;
-                ni[0] = r * sx;
+                ni[0] = (float)(r * sx);
                 ni[2] = sz * r;
-                float ex = ox - ni[0];
-                float ey = oy - ni[1];
-                float ez = oz - ni[2];
-                float d = ez * ez + ex * ex; d += ey * ey;
+                double ex = (double)ox - ni[0];
+                double ey = (double)oy - ni[1];
+                double ez = (double)oz - ni[2];
+                double d = ez * ez + ex * ex; d += ey * ey;
                 if (!(maxd > d))   // NaN-faithful: the original stores on NaN (test ah,41h / je)
-                    maxd = d;
+                    maxd = (float)d;
             }
         }
     } while (maxd > tol2);
