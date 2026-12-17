@@ -152,3 +152,79 @@ CASES += [
 ]
 
 
+# =========================================================================== SH3Sim.act: sShipCmdMsg::Serialize (TD-10)
+# 1.4b 0x10025980, this (ecx) = the message's IMessage part (the object + 4): +0x14 the post time, +0x3C the order,
+# +0x41 the declutch byte (SimSerInt 0x10024450 / SimSerByte 0x100243f0: eax = the stream, ecx / edx = the field), then
+# the signed count byte +0x40 (the object's m_nShafts +0x44, never on the wire) dwords of +0x44.. (m_Data), big-endian.
+# A framed message as CMessenger::Update reads it: the 2-byte header and the 2-byte object id before the body (pos 4),
+# the stream's first member the message length (4 + 9 + 4 n).
+SC_FOLLOW = [(0x10024450, '?SimSerInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z'),
+             (0x100243f0, '?SimSerByte@@YA_NPAUCMsgStream@MsgNet@@PAE@Z'),
+             (0x10024580, '?SimReadInt@@YA_NPAUCMsgStream@MsgNet@@PAX@Z')]
+SC_VALS = [0x3f800000, 0x40000000, 0x40400000, 0x40800000, 0x40a00000, 0x40c00000, 0x40e00000, 0x41000000, 0x41100000]
+
+
+def _sc_body(n, order=0x3f000000):
+    return struct.pack('>II', 1234, order) + b'\x05' + b''.join(struct.pack('>I', v) for v in SC_VALS[:n])
+
+
+def _sc(count, body=b'', writing=0, framed=True, length=None, data=SC_VALS):
+    this, s, buf = obj(0), obj(2), obj(3)
+    pre = b'\x00\x15\x01\x02' if framed else b''
+    raw = pre + body
+    ov = {this + 0x14: P(77), this + 0x3c: P(0x3e800000), this + 0x40: bytes([count & 0xff, 3, 0, 0]),
+          this + 0x44: b''.join(P(v) for v in data[:8]), buf: raw + b'\xee' * 16}
+    if length is None:
+        length = len(raw) if framed else 0
+    ov.update(_stream(s, buf, len(raw) if not writing else 64, writing, pos=len(pre), length=length))
+    return regs(ecx=this), args(s), ov
+
+
+def _sc_off():
+    return [_sc(0, _sc_body(0)), _sc(2, _sc_body(2)), _sc(2, _sc_body(2), framed=False), _sc(0, _sc_body(2)),
+            _sc(2, _sc_body(1)), _sc(1, _sc_body(3)), _sc(2, writing=1), _sc(0, writing=1), _sc(3, writing=1, framed=False)]
+
+
+def _sc_shafts(r):
+    return [written(r, obj(0) + 0x44 + 4 * i) for i in range(9)]
+
+
+def _sc_on(pair, f):
+    out = []
+    for desc, count, n, framed, want in (('count 0, a framed 17-byte message (2 shafts)', 0, 2, True, 2),
+                                         ('count 2, a framed message of 3 shafts', 2, 3, True, 3),
+                                         ('count 0, a framed message of 8 shafts', 0, 8, True, 8),
+                                         ('count 0, an unframed stream (length 0): 1.4b\'s count', 0, 2, False, 0),
+                                         ('count 9, unframed: capped at 8', 9, 9, False, 8)):
+        rg, a, ov = _sc(count, _sc_body(n), framed=framed)
+        ro = pair.run_orig(f, rg, a, ov)
+        rn = pair.run_new(f, rg, a, ov, ('FixShipCmdShafts',), True)
+        got = _sc_shafts(rn)
+        ok = returned(rn) and all(got[i] == P(SC_VALS[i]) for i in range(want)) and \
+            all(g is None for g in got[want:]) and written(rn, obj(2) + 0xc) == P((4 if framed else 0) + 9 + 4 * want)
+        out.append(('%s: %d shaft value(s) read (1.4b reads %d)' % (desc, want, sum(1 for g in _sc_shafts(ro) if g)), ok))
+    # a damaged length (not whole dwords after the 9 bytes): 1.4b's count
+    rg, a, ov = _sc(2, _sc_body(2), length=4 + 9 + 4 * 2 + 1)
+    rn = pair.run_new(f, rg, a, ov, ('FixShipCmdShafts',), True)
+    out.append(('a length that is not 9 + 4 n after the header: 1.4b\'s count (2)', returned(rn)
+                and written(rn, obj(2) + 0xc) == P(4 + 9 + 8)))
+    # the writer is unchanged: 9 + 4 count bytes
+    rg, a, ov = _sc(2, writing=1)
+    ro = pair.run_orig(f, rg, a, ov)
+    rn = pair.run_new(f, rg, a, ov, ('FixShipCmdShafts',), True)
+    out.append(('the writer with the switch on writes what 1.4b writes (17 bytes)',
+                returned(rn) and written(rn, obj(2) + 0xc) == P(4 + 17) == written(ro, obj(2) + 0xc) and
+                all(written(rn, obj(3) + 4 + i, 1) == written(ro, obj(3) + 4 + i, 1) is not None for i in range(17))))
+    return out
+
+
+CASES += [
+    {'name': 'sShipCmdMsg::Serialize (TD-10)', 'image': 'sh3sim', 'ova': 0x10025980,
+     'sym': '?Serialize@sShipCmdMsg@@UAEXPAUCMsgStream@MsgNet@@@Z', 'ret': 'void', 'switches': ['FixShipCmdShafts'],
+     'fixes': [], 'entry': 'TD-10', 'follow': SC_FOLLOW, 'off': _sc_off,
+     'teeth_cases': lambda: [_sc(0, _sc_body(2))], 'on': _sc_on,
+     'fix_spec': 'on: the reader takes the shaft count from the framed message length (0..8 whole dwords after the 9 '
+                 'bytes), else 1.4b\'s count capped at 8; the writer is unchanged'},
+]
+
+
