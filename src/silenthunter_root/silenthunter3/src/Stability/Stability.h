@@ -90,16 +90,7 @@ static inline bool StabUnsafeRelPath(const char *n)
             return true;
     return false;
 }
-static inline int StabIEq(const char *a, const char *b)       // ASCII case-insensitive equality (no CRT call)
-{
-    for (;; a++, b++) {
-        char x = *a >= 'A' && *a <= 'Z' ? *a + 32 : *a, y = *b >= 'A' && *b <= 'Z' ? *b + 32 : *b;
-        if (x != y)
-            return 0;
-        if (!x)
-            return 1;
-    }
-}
+#include "IniValue.h"       // StabIEq, StabSwitchValue, StabUIntValue (the ini value rules)
 static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy cut to n - 1 characters
 {
     unsigned int i = 0;
@@ -177,25 +168,8 @@ static inline char *StabTrimCopy(char *s, char *buf, unsigned int size)
 // exe reads communitypatches.ini next to sh3.exe at each request (Stability.cpp), so a switch also works in code
 // that runs before WinMain (static constructors, e.g. Sensors.cfg's reader).  A switch that moved here from another section is read under its old
 // name when [Stability] lacks it (Stability.cpp kOldNames: IniParserFix <- [Misc] / [GWX] IniNewSectionFix).
-// an ini value as a switch: missing or empty = def; off = "0" alone or followed by a blank or an inline comment
-// ("0 ; off": GetPrivateProfileString keeps the comment), or "off" / "false" / "no" (any case); any other value
-// = on ("00" stays on).  A2-CPK-13
-static inline int StabSwitchValue(const char *v, int def)
-{
-    if (!v || !v[0])
-        return def != 0;
-    if (v[0] == '0' && (v[1] == 0 || v[1] == ' ' || v[1] == '\t' || v[1] == ';'))
-        return 0;
-    char w[8];
-    unsigned int i = 0;
-    for (; i + 1 < sizeof(w) && v[i] && v[i] != ' ' && v[i] != '\t' && v[i] != ';'; i++)
-        w[i] = v[i];
-    w[i] = 0;
-    if (v[i] == 0 || v[i] == ' ' || v[i] == '\t' || v[i] == ';')    // the whole first word fit
-        if (StabIEq(w, "off") || StabIEq(w, "false") || StabIEq(w, "no"))
-            return 0;
-    return 1;
-}
+// an ini value as a switch: StabSwitchValue (IniValue.h): 1/0, on/off, true/false, yes/no (any case, an inline
+// "; comment" ignored); missing, empty or any other value = def.  A2-CPK-13, TEST_DECISIONS.md item 1
 #if defined(STAB_ENABLED) && defined(STAB_EXE)
 extern "C" int __cdecl StabSwitchRead(const char *name, int def);   // Stability.cpp
 #elif defined(STAB_ENABLED)

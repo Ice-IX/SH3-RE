@@ -61,12 +61,15 @@ inline long HashName(char const *s)
     return h;
 }
 
-// Heap copy of a C string (0 for a null pointer).
+// Heap copy of a C string (0 for a null pointer).  The line passed to EngAlloc is the literal 112, the __LINE__
+// of the original header that every copy in 1.4b passes (see the top; SIMDATA 0x1000a519 in
+// CMission::AddUnitsToGroupFromRandomEntry): only the allocation's debug tag, which nothing reads, but the
+// differentials compare it (TEST_DECISIONS.md item 20; this file's own __LINE__ here was 69).
 inline char *StrDup(char const *s)
 {
     if (!s)
         return 0;
-    char *p = (char *)EngAlloc(strlen(s) + 1, __FILE__, __LINE__);
+    char *p = (char *)EngAlloc(strlen(s) + 1, __FILE__, 112);
     strcpy(p, s);
     return p;
 }

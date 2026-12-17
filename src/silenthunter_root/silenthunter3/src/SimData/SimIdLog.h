@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "../Stability/IniValue.h"     // StabSwitchValue
 
 extern "C" void *_ReturnAddress(void);
 #pragma intrinsic(_ReturnAddress)
@@ -37,8 +38,8 @@ static void SimIdLogOpen()
         return;
     strcpy(slash + 1, "communitypatches.ini");
     char v[16];
-    GetPrivateProfileStringA("Debug", "MessageLog", "0", v, sizeof(v), path);
-    if (atoi(v) == 0)
+    GetPrivateProfileStringA("Debug", "MessageLog", "", v, sizeof(v), path);
+    if (!StabSwitchValue(v, 0))         // MessageNet's rules (MsgLog.h): 1/0, on/off, true/false, yes/no
         return;
     strcpy(slash + 1, "SimDataIDs.log");
     s_simIdLogFile = fopen(path, "wb");

@@ -58,7 +58,7 @@ One value per line, in a stable order: `<key> <type> <value> [<hex bits>]`.
 | run | `run.time`, `run.steps`, `run.frames` | game seconds, simulation steps and frames since the end of the load |
 | environment | `env.time.*` (the game's date and time), `env.sim.*` (seconds and hours of the scene clock), `env.tc`, `env.fog.*`, `env.sea.windSpeed` / `windDir[]` (the wind the sea uses) | CGameSim |
 | | `env.mission.*`: fog, clouds, precipitation, wind heading / speed / random, weather interval, sea type | the mission's weather (CMission) |
-| | `mission.*`: date, time, logic timer, campaign day / month / year, server flag | CMisUnitsConfig |
+| | `mission.*`: date, time, logic timer, the crew counts by health `crewFit` / `crewWounded` / `crewLost` (CountCrewGrades, sh3 0x440180, at +0x6c / +0x70 / +0x74; labelled `campaignDay` / `campaignMonth` / `campaignYear` until 2026-12-16, TEST_DECISIONS.md item 8), server flag | CMisUnitsConfig |
 | | `env.envsim.*`: EnvSim.act's own time, date, sun / moon, fog / clouds / precipitation type, the current and target wind, season, position, generator timer | EnvSim's SEnvMgr, found in the scene by its class id |
 | | `env.random.next` | the next value of Kernel's `Random32` (the generator is put back) |
 | player's boat | `boat.pos.*` | the 3D object |

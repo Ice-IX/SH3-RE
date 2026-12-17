@@ -812,14 +812,10 @@ SIMPLE_KW = {
     # a bicubic patch's tessellation (_grid): the vertices (arg0), the faces (arg2: word vertex indices; 1.4b scans
     # them for the largest, 0x1000c070-0x1000c09d) and their number (arg3), the tolerance (arg4) 0.001 .. 0.1 of the
     # smoothing iterations (they run until the largest change is below it: random vertices and faces diverge)
-    # known_finding: on these meshes our normals differ from 1.4b by up to 85 ULP (values near 0) and 6e-8, from the
-    # second smoothing iteration on
-    # (1.4b keeps a per-vertex sum of the face loop 0x1000c2f2-0x1000c492 in st, faddp st(2) at 0x1000c47e; ours
-    # rounds it to a float local each face): exactly the x / z of the normals (arg1, 12 bytes a vertex, at most 20
-    # vertices: _grid), within 128 ULP and 1e-7; any other difference fails
-    'Kernel!sBiCubicEvaluator::ComputeMeshNormals': {'known_finding': {
-        'id': 'ComputeMeshNormals ULP (open: restore 1.4b\'s float rounding?)',
-        'fix': known_findings.float_ulps(1, 12, (0, 8), 20, 128, 1e-7)}, 'bounds': [
+    # (exact: until 2026-12-16 our normals differed from 1.4b by up to 85 ULP (values near 0) and 6e-8 from the
+    # second smoothing iteration on - cleanup C7 had dropped the float32 stack slots of 1.4b's face loop
+    # 0x1000c2f2-0x1000c492 - a known finding; 1.4b's rounding restored, TEST_DECISIONS.md item 19)
+    'Kernel!sBiCubicEvaluator::ComputeMeshNormals': {'bounds': [
         (('arg0',), _grid_arg(0)), (('arg2',), _grid_arg(2)), (('arg3',), _grid_arg(3)),
         (('arg4',), FB(0.001, 0.1))]},
     # numVertices +0x28 (the loop 0x1000d187-0x1000d206; 1.4b reads vertex 0 before it): 1, 2, a box's 8, then to 64
@@ -1370,16 +1366,18 @@ CASES += [
       intrinsics={'imp:kernel.dll!??0sAutoPointer@@QAE@XZ': b'\x8b\xc1\xc3'}),   # (mov eax, ecx: no stub, no call number)
 ]
 CASES += [
-    # (ftol: finding FN-DLL-01, our VC7.1 build keeps a partial sum of the particle velocity in an x87 register
-    # where 1.4b rounds it to float: the positions differ by 1-3 ulp, e.g. 0x3f07ae09 / 0x3f07ae0c)
+    # (exact: FN-DLL-01, until 2026-12-16 our VC7.1 build kept a partial sum of the particle velocity in an x87
+    # register where 1.4b rounds it to float - the positions differed by 1-3 ulp, e.g. 0x3f07ae09 / 0x3f07ae0c -
+    # and the cases had ftol 1e-6; 1.4b's rounding restored, TEST_DECISIONS.md item 16)
     D('Particles!UpdateBitmapParticle', 'particles', 0x10006cb0,
-      '?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+      '?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z'),
     D('Particles!UpdateObjectParticle', 'particles', 0x100079a0,
-      '?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z', ftol=1e-6),
+      '?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z'),
 ]
 CASES += [
-    # (ftol: finding FN-DLL-01, the y / z steps of the birds' positions are not rounded to float as in 1.4b)
-    D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', ftol=1e-4, seed=2),   # (1e-4: a difference of positions near 0)
+    # (exact: FN-DLL-01, until 2026-12-16 the y / z steps of the birds' positions were not rounded to float as in
+    # 1.4b and the case had ftol 1e-4; 1.4b's rounding restored, TEST_DECISIONS.md item 16)
+    D('SH3Controllers!BirdCtrl::Action', 'sh3controllers', 0x10002960, '?Action@BirdCtrl@@UAEXM@Z', seed=2),
 ]
 CASES += [
     # (1.4b's g_pDialValues, 0x1001f308, falls inside g_ConfigureBumpMapClass in its reports' names)

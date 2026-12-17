@@ -166,20 +166,20 @@ void BirdCtrl::UpdateFlock(float dt)
                     float r = u->geometry->radius;
                     // 1.4b's rounding: x, z, the distance, the scaled y / z, k for y / z and the push are
                     // rounded to float; y, the scaled x and k for x are kept in double precision.
-                    float nx = b.pos[0] - p[0];
+                    volatile float nx = b.pos[0] - p[0];
                     double ny = b.pos[1] - p[1];
-                    double nzx = b.pos[2] - p[2]; float nz = (float)nzx;   // z squared as z (double) * z (float)
+                    double nzx = b.pos[2] - p[2]; volatile float nz = (float)nzx;   // z squared as z (double) * z (float)
                     double l2 = nzx * nz + ny * ny; l2 = l2 + nx * nx;
-                    float dist = (float)sqrt(l2);
+                    volatile float dist = (float)sqrt(l2);
                     float r2 = r + r;
                     if (r2 + 0.1f < dist)
                         continue;
                     double inv = 1.0f / dist;
                     double ax = nx * inv;
-                    float sy = (float)(ny * inv), sz = (float)(nz * inv);
+                    volatile float sy = (float)(ny * inv), sz = (float)(nz * inv);
                     double k = (1.0f - dist / r2) * 5.0f;
-                    float kf = (float)k;
-                    float dx = (float)(k * ax), dy = sy * kf, dz = sz * kf;
+                    volatile float kf = (float)k;
+                    volatile float dx = (float)(k * ax), dy = sy * kf, dz = sz * kf;
                     v[0] = dx + v[0]; v[1] = dy + v[1]; v[2] = dz + v[2];
                 }
             }
@@ -188,12 +188,12 @@ void BirdCtrl::UpdateFlock(float dt)
         if (y <= 2.1f) {
             // the sea push n = (0, y, 0) / y times k with 1.4b's rounding (1 / y and k rounded to float,
             // k unrounded for x)
-            float inv = 1.0f / y;
+            volatile float inv = 1.0f / y;
             double n0 = 0.0f * inv;
-            float n1 = b.pos[1] * inv, n2 = (float)n0;
+            volatile float n1 = b.pos[1] * inv, n2 = (float)n0;
             double k = (1.0f - y * 0.5f) * 5.0f;
-            float kf = (float)k;
-            float d0 = (float)(k * n0), d1 = n1 * kf, d2 = n2 * kf;
+            volatile float kf = (float)k;
+            volatile float d0 = (float)(k * n0), d1 = n1 * kf, d2 = n2 * kf;
             v[0] = d0 + v[0]; v[1] = d1 + v[1]; v[2] = d2 + v[2];
         }
         if (b.pos[1] < 0.1f) {
@@ -497,7 +497,7 @@ circle:
         sObject *o = m_pBirdObj[i];
         VecInit(b.dir, o->local.m[0][2], o->local.m[1][2], o->local.m[2][2]);
         // the x step in double precision, the y / z steps rounded to float (1.4b's rounding)
-        double tx = b.dir[0] * step; float ty = b.dir[1] * step, tz = b.dir[2] * step;
+        double tx = b.dir[0] * step; volatile float ty = b.dir[1] * step, tz = b.dir[2] * step;
         b.pos[0] = (float)(tx + b.pos[0]); b.pos[1] = ty + b.pos[1]; b.pos[2] = tz + b.pos[2];
         VecCopy(m_pBirdObj[i]->local.t, b.pos);
         float m[3][3];

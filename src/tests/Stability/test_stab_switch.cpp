@@ -63,7 +63,38 @@ int main()
     CHECK(StabSwitchValue("", 7) == 1);
     CHECK(StabSwitchValue("0", 1) == 0);
     CHECK(StabSwitchValue("1", 0) == 1);
-    CHECK(StabSwitchValue("00", 0) == 1);       // only a lone "0" is off, as for [Stability] Enabled
+    // the documented spellings (communitypatches.ini.md section 1), any case, blanks and an inline comment ignored
+    static const char *const on[] = {"1", "on", "ON", "true", "True", "yes", "YES", " 1", "1 ", "1\t", "1 ; c", "1;c",
+                                     "yes ; comment", "\ttrue  "};
+    static const char *const off[] = {"0", "off", "Off", "false", "FALSE", "no", "No", " 0", "0 ", "0 ; c", "0;c",
+                                      "off ; comment", "\tno  "};
+    for (int i = 0; i < (int)(sizeof(on) / sizeof(on[0])); i++)
+        CHECK(StabSwitchValue(on[i], 0) == 1 && StabSwitchValue(on[i], 1) == 1);
+    for (int i = 0; i < (int)(sizeof(off) / sizeof(off[0])); i++)
+        CHECK(StabSwitchValue(off[i], 0) == 0 && StabSwitchValue(off[i], 1) == 0);
+    // anything else keeps the default (TEST_DECISIONS.md item 1, 2026-12-16; until then any value but an off was on)
+    static const char *const bad[] = {"00", "2", "zzz", "-1", "1.0", "0x1", "1 2", "on off", "yess", "falsefalse",
+                                      "o", " ", " ; comment", ";", "y", "n", "t", "f"};
+    for (int i = 0; i < (int)(sizeof(bad) / sizeof(bad[0])); i++)
+        CHECK(StabSwitchValue(bad[i], 0) == 0 && StabSwitchValue(bad[i], 1) == 1);
+
+    // StabUIntValue: decimal or 0x hex, 32 bits; anything else refused, *out unchanged (items 3 and 4)
+    unsigned int u = 7;
+    CHECK(StabUIntValue("0", &u) && u == 0);
+    CHECK(StabUIntValue("60", &u) && u == 60);
+    CHECK(StabUIntValue(" 60 ; s", &u) && u == 60);
+    CHECK(StabUIntValue("010", &u) && u == 10);
+    CHECK(StabUIntValue("0x1F", &u) && u == 31);
+    CHECK(StabUIntValue("2147483648", &u) && u == 2147483648u);
+    CHECK(StabUIntValue("4294967295", &u) && u == 4294967295u);
+    CHECK(StabUIntValue("0xffffffff", &u) && u == 4294967295u);
+    static const char *const nonint[] = {"", " ", "1.5", "10abc", "-1", "+1", "1 2", "4294967296", "0x100000000",
+                                         "0x", "x1", "zzz", "1e3", "; 5"};
+    for (int i = 0; i < (int)(sizeof(nonint) / sizeof(nonint[0])); i++) {
+        u = 7;
+        CHECK(!StabUIntValue(nonint[i], &u) && u == 7);
+    }
+    CHECK(!StabUIntValue(0, &u) && u == 7);
 
     CHECK(StabOn() == kEnabled);
     CHECK(STAB_FIX(SwOn) == (kEnabled ? 1 : 0));

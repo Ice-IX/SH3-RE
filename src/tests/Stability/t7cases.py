@@ -841,7 +841,8 @@ FINDINGS = {
              'AppendSubAD) reads the neighbouring words of its stack frame; our frame holds the local tables in '
              'another order, so another number is shown (square 0x41, y 30: 1.4b 0x47, ours 0x2c; square 0x47, '
              'y 20: 1.4b 0x44, ours 0x41).  Only the other AppendSubXX functions with local tables can be '
-             'affected the same way (AppendSubAD tested).',
+             'affected the same way (AppendSubAD tested).  USER accepted 2026-12-16 (TEST_DECISIONS.md item 18): '
+             '1.4b reads garbage there too; FixGridSquareNumbers (default on) fixes it.',
 }
 
 

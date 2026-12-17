@@ -50,9 +50,9 @@ mission.time i 1230
 mission.logicTimer f 45.5 0x42360000
 mission.radioSteps i 10
 mission.airSteps i 1
-mission.campaignDay i 121
-mission.campaignMonth i 121
-mission.campaignYear i 121
+mission.crewFit i 121
+mission.crewWounded i 121
+mission.crewLost i 121
 mission.server b 0
 env.envsim b 0
 env.envsim.time f 43200 0x4728c000

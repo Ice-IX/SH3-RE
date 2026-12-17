@@ -79,11 +79,13 @@ def env_rules():
         'mission.radioSteps': R('i', lo=0, hi=20, ev='decremented, reset to 20 (sh3 0x4c95ae / 0x4c95c8)'),
         'mission.airSteps': R('i', lo=0, ev='decremented, reset to AirStrike.cfg\'s Logic Steps Between Air Sessions '
                               '(sh3 0x4bf4ff..0x4bf524)', note='upper bound from data'),
-        'mission.campaignDay': R('i', lo=0, hi=242, ev='NOT a day: CountCrewGrades (sh3 0x440180, called at 0x4bad8e / '
-                                 '0x4d8227) stores the crew counts by health 0 / 1 / 2 at +0x6c / +0x70 / +0x74',
-                                 note='StateDump mislabels the three keys (finding)'),
-        'mission.campaignMonth': R('i', lo=0, hi=242, ev='a crew count (as mission.campaignDay)', note='mislabelled'),
-        'mission.campaignYear': R('i', lo=0, hi=242, ev='a crew count (as mission.campaignDay)', note='mislabelled'),
+        'mission.crewFit': R('i', lo=0, hi=242, ev='CountCrewGrades (sh3 0x440180, called at 0x4bad8e / 0x4d8227) '
+                             'stores the crew counts by health 0 / 1 / 2 at +0x6c / +0x70 / +0x74: the fit men',
+                             note='labelled mission.campaignDay until 2026-12-16 (TEST_DECISIONS item 8)'),
+        'mission.crewWounded': R('i', lo=0, hi=242, ev='a crew count (as mission.crewFit): the wounded',
+                                 note='was mission.campaignMonth'),
+        'mission.crewLost': R('i', lo=0, hi=242, ev='a crew count (as mission.crewFit): the lost',
+                              note='was mission.campaignYear'),
         'env.envsim.time': R('f', lo=0.0, hi=86400.0, ev=N + 'GMT seconds of the day, wrapped when above 86400 '
                              '(UpdateTime 0x10008935)'),
         'env.envsim.date.year': REASON('i', 'not bounded (the mission\'s year)'),

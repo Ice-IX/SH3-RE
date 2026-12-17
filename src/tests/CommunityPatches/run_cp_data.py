@@ -99,7 +99,8 @@ FINDINGS = {
         'OneAlex ships data\\Sound\\Speech\\WaO_K_Smoke_Horizon.ogg (with "_"), but SH3Sound asks for '
         'WaO_K_SmokeHorizon: with SmokeOnHorizon=1 (dist/communitypatches_onealex.ini) the "Ship spotted" line is '
         'replaced by a file that does not exist. OneAlex\'s own SH3Sound.act (identical to GWX\'s, md5 62bd0103...) '
-        'has the same name, so 1.4b + OneAlex\'s DLLs miss it as well: a OneAlex data issue',
+        'has the same name, so 1.4b + OneAlex\'s DLLs miss it as well: a OneAlex data issue (USER decided '
+        '2026-12-16, TEST_DECISIONS.md item 6: out of scope, documented in STATUS.md only)',
 }
 
 

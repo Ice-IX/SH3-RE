@@ -711,7 +711,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             v[1] += wc * g->m_WorldWind[1];
             v[2] += wc * g->m_WorldWind[2];
             v[0] = (float)(ic * g->m_Velocity[0] + a0);
-            float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // (v + ic * vel) - fall with v rounded to float, 1.4b's order
+            volatile float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // (v + ic * vel) - fall with v rounded to float, 1.4b's order (`volatile`: that rounding under x87, the VC7.1 build; TEST_DECISIONS.md item 16, FN-DLL-01)
             v[2] += ic * g->m_Velocity[2];
         }
         p->xf.t[0] += v[0] * dt;
@@ -723,7 +723,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             float s = Random(d->m_Dispersion[0], d->m_Dispersion[1]) * g->m_VelocityScale;
             float rz = Random(-s, s);
             float ry = Random(-s, s);
-            float rx = Random(-s, s);   // rx rounded to float before the add, as in 1.4b
+            volatile float rx = Random(-s, s);   // rx rounded to float before the add, as in 1.4b (`volatile`: under x87, the VC7.1 build; item 16)
             p->dir[0] += rx;
             p->dir[1] += ry;
             p->dir[2] += rz;
@@ -893,7 +893,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         float vs = OverLife(p->age, d->m_Velocity) * p->velocity;
         float wc = d->m_WindCoef;
         float ic = d->m_InertiaCoef;
-        double a0 = p->dir[0] * vs; float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
+        double a0 = p->dir[0] * vs; volatile float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
         a0 += wc * g->m_WorldWind[0]; double b1 = wc * g->m_WorldWind[1] + v1;   // original's roundings (v1, v2
         v[2] = wc * g->m_WorldWind[2] + v2;                                      // in memory); partial sums stay
         v[0] = (float)(ic * g->m_Velocity[0] + a0);                                         // unrounded (x87)

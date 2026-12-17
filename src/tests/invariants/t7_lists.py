@@ -32,16 +32,21 @@ DATA = CP + 'run_cp_data.py'
 LAYOUT = 'src/tests/Modernization/run_layout.py'
 MODCALC = 'src/tests/Modernization/test_mod_calc.cpp'
 
-# the ini findings of run_ini_fallback.py (its FINDINGS), by key
-F1 = 'F1: an invalid value ("zzz", "2") turns the 1/0 switch on (StabSwitchValue); the doc says it keeps the default'
+# the ini findings F1-F5 of run_ini_fallback.py, decided by the user on 2026-12-16 (docs/modernization/
+# TEST_DECISIONS.md items 1-5) and now checked there: the note of those keys' rows (status test)
+F1 = ('F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default '
+      '(StabSwitchValue, Stability/IniValue.h); checked')
 INI_FINDINGS = [
     (r'Stability\..*', F1),
     (r'Debug\.(StateDump|StateDumpPause|FtolLog)', F1),
-    (r'Debug\.MessageLog', F1 + '; F2: SimData reads it with atoi ("on" leaves SimDataIDs.log off)'),
-    (r'Debug\.(StateDumpSeconds|CommandLog)', 'F3: read with atoi: "1.5" gives 1, not the default'),
-    (r'Debug\.RandomLog', 'F3: read with atol; F4: documented 0..4294967295, above 2147483647 VC7.1 turns the log off, '
-                          'VS2022 saturates'),
-    (r'Display\.(AntiAliasing|SunHaloBrightness)', 'F5: out of range keeps the default (RESOLUTION.md: clamped)'),
+    (r'Debug\.MessageLog', F1 + '; F2 (item 2): SimData reads it with StabSwitchValue too ("on" turns SimDataIDs.log '
+                          'on); checked'),
+    (r'Debug\.(StateDumpSeconds|CommandLog)', 'F3 (USER decided 2026-12-16, item 3): a value that is not an unsigned '
+                                             'integer ("1.5", "60abc") keeps the default (StabUIntValue); checked'),
+    (r'Debug\.RandomLog', 'F3, F4 (USER decided 2026-12-16, items 3, 4): a non-integer value keeps the default, read as '
+                          'unsigned 0..4294967295 on both toolchains (StabUIntValue); checked'),
+    (r'Display\.(AntiAliasing|SunHaloBrightness)', 'F5 (USER decided 2026-12-16, item 5): out of range keeps the '
+                                                  'default, as RESOLUTION.md now says; checked'),
 ]
 
 # the module tests that use an ini key beyond the loader (the key name appears in them)
@@ -109,8 +114,10 @@ FEATURES = {
     'stiebler.surrender': (T, CP + 'test_cp_stieblercmd.cpp', 'TestSurrenderRolls / TestSurrenderCrewTest'),
     'stiebler.surrender_option': (T, CP + 'test_cp_stieblercmd.cpp', 'TestSurrenderRolls; strings: run_cp_data.py'),
     'stiebler.smoke_on_horizon': (T, CP + 'test_cp_stiebler_sim.cpp', 'TestSmoke'),
-    'stiebler.smoke_on_horizon_speech': (O, DATA, 'finding: OneAlex ships WaO_K_Smoke_Horizon.ogg, the code asks for '
-                                         'WaO_K_SmokeHorizon (1.4b + OneAlex\'s SH3Sound.act miss it too)'),
+    'stiebler.smoke_on_horizon_speech': (R, DATA, 'USER decided 2026-12-16 (TEST_DECISIONS item 6, FA-3): OneAlex ships '
+                                         'WaO_K_Smoke_Horizon.ogg, the game asks for WaO_K_SmokeHorizon, so the line is '
+                                         'never spoken; a OneAlex bug that 1.4b with OneAlex has too: out of scope, '
+                                         'documented only (STATUS.md)'),
     'stiebler.fido_incoming_torpedo_speech': (T, DATA, 'SoM_K_IncomingTorpedo.ogg present in GWX and OneAlex'),
     'stiebler.silent_running': (T, CP + 'test_cp_stiebler_sim.cpp', 'TestSilentRunning'),
     'stiebler.shallow_water_asdic': (T, CP + 'test_cp_stiebler_sim.cpp', 'TestAsdic'),
@@ -144,7 +151,8 @@ TYCHO_DEFAULT = (T, CP + 'test_cp_tycho.cpp', 'TestVanillaEqualsLiterals / TestS
 
 # the data files the plugins read (or that the features need), id = the file
 DATA_FILES = {
-    'communitypatches.ini': (T, FB, 'every key missing / empty / invalid / out of range; findings F1-F5 on the keys'),
+    'communitypatches.ini': (T, FB, 'every key missing / empty / invalid / out of range; F1-F5 decided 2026-12-16 '
+                                    'and checked'),
     'communitypatches_onealex.ini': (T, CP + 'test_cp_loader.cpp', 'TestOneAlexProfile'),
     'hsie.ini': (T, DATA, 'GWX, OneAlex: Val1..24 without fallback, equal to the profiles'),
     r'data\Menu\en_menu.txt': (T, DATA, 'every string id the patches use, IniParserFix 1 and 0; 4834 missing as '
@@ -155,8 +163,10 @@ DATA_FILES = {
                                   'Request_New_grid, note)'),
     r'data\Campaigns\Campaign\Campaign_SCR.mis': (T, DATA, 'the Wolfpack marker units parked at (-1e7, 7e6); OneAlex '
                                                   'has 36, 12 used (note)'),
-    r'data\Sound\Speech\WaO_K_SmokeHorizon.ogg': (O, DATA, 'finding: missing in OneAlex (it ships '
-                                                  'WaO_K_Smoke_Horizon.ogg); 1.4b with OneAlex\'s own DLLs misses it too'),
+    r'data\Sound\Speech\WaO_K_SmokeHorizon.ogg': (R, DATA, 'USER decided 2026-12-16 (TEST_DECISIONS item 6, FA-3): '
+                                                  'missing in OneAlex (it ships WaO_K_Smoke_Horizon.ogg), 1.4b with '
+                                                  'OneAlex\'s own DLLs misses it too: a OneAlex bug, out of scope, '
+                                                  'documented only (STATUS.md)'),
     r'data\Sound\Speech\SoM_K_IncomingTorpedo.ogg': (T, DATA, 'present in GWX and OneAlex'),
     r'data\Library\AI_Sensors_WP.dat': (R, '-', 'read by the game\'s sim loader, not a plugin (hsie.wolfpack_sensor '
                                         'depends on it)'),
@@ -170,7 +180,7 @@ DATA_FILES = {
 # the modernization: feature -> (status, where, note)
 MS = 'src/tests/Kernel/run_ms_tests.py'
 MOD_FEATURES = {
-    'Display.parse': (T, MODCALC, 'TestParse / TestShippedIni; fallbacks: ' + FB + ' (finding F5)'),
+    'Display.parse': (T, MODCALC, 'TestParse / TestShippedIni; fallbacks: ' + FB + ' (F5 decided, checked)'),
     'Display.Width/Height': (T, MODCALC, 'ResolveSize, limits 640x480..7680x4320'),
     'Display.WindowMode.Borderless': (O, '-', 'window creation and the display-mode switch need a desktop; no test'),
     'Display.WindowMode.Fullscreen': (O, '-', 'exclusive mode change needs a device; no test'),
@@ -192,9 +202,10 @@ MOD_FEATURES = {
     'FOVMode HorPlus / calibrated views': (T, MODCALC, 'TestFullScreenViews (ComputeView, LayoutViewportRect, '
                                            'ViewAspect)'),
     'menu_<W>_<H>.ini selection': (O, '-', 'CGame::LoadMenus path choice (MOD_MENU_INI_PATH); no test'),
-    'MSAA (AntiAliasing)': (T, MS, 'test_ms_query / test_ms_select (our Kernel.dll); finding F5 for 1 and 17'),
+    'MSAA (AntiAliasing)': (T, MS, 'test_ms_query / test_ms_select (our Kernel.dll); F5: 1 and 17 keep the default '
+                                   '(documented, checked by run_ini_fallback.py)'),
     'Sun halo (SunHaloBrightness)': (T, MODCALC, 'parse and clamp; the multiplier MOD_SUN_HALO is one line in '
-                                     'SunHalo.cpp; finding F5 for -1'),
+                                     'SunHalo.cpp; F5: -1 keeps the default (documented, checked)'),
     'Float state (MXCSR, x87 PC)': (T, 're/tests/test_float_state.py', 'DoFrame resets MXCSR; test_float_restore.py'),
     'Ftol compatibility (VS2022)': (T, 're/tests/test_ftol_log.py', 'FtolLog; fallback: ' + FB),
     'VS2022 build (stage 3a)': (T, 're/tests/test_vs_projects.py', 'the projects; run_all --toolchain both'),
@@ -213,7 +224,7 @@ def ini_rows():
         where = [FB] + [CP + n for (i, n) in sorted(found) if i == k.id]
         note = next((t for p, t in INI_FINDINGS if re.match('^(%s)$' % p, k.id)), None)
         if note:
-            rows[k.id] = (O, ', '.join(where), note)
+            rows[k.id] = (T, ', '.join(where), note)
         else:
             rows[k.id] = (T, ', '.join(where), 'missing / empty / invalid / out of range fall back as documented')
     return rows

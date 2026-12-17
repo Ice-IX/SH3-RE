@@ -221,7 +221,8 @@ CASES = [
     C('CBoxZone::Translate', 'SH3Collisions!CBoxZone::Translate', '?Translate@CBoxZone@@UAEXPAM@Z', 0x1000e650, 'name'),
     C('CMoveConstraint::Clear', 'SH3Collisions!CMoveConstraint::Clear', '?Clear@CMoveConstraint@@UAEXPAM@Z', 0x100051f0, 'name'),
     C('CMoveConstraint::Constrain', 'SH3Collisions!CMoveConstraint::Constrain', '?Constrain@CMoveConstraint@@UAEXAAY02M0@Z', 0x100050b0, 'name',
-      ftol=1e-6, note='to[1] of the d < 0 branch within 1 ulp (finding FNSIM-2: 1.4b rounds t[1] to float there, ours keeps it in st)'),
+      note='exact: the d < 0 branch rounds t[1], t[2] to float before to = from - t as 1.4b (FNSIM-2, restored '
+           '2026-12-16, TEST_DECISIONS item 16)'),
     C('ColisionableObject::Action', 'SH3Collisions!ColisionableObject::Action', '?Action@ColisionableObject@@UAEXM@Z', 0x10003a40, 'name'),
     C('ColisionableObject::Message', 'SH3Collisions!ColisionableObject::Message', '?Message@ColisionableObject@@UAEHHII@Z', 0x10002a60, 'name'),
     C('ColisionableObject::Sink', 'SH3Collisions!ColisionableObject::Sink', '?Sink@ColisionableObject@@UAEXXZ', 0x10003100, 'name'),
@@ -259,8 +260,11 @@ CASES = [
     C('SH3ColManager::TerrainCollide', 'SH3Collisions!SH3ColManager::TerrainCollide', '?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z', 0x1000bf20, 'name'),
     C('_SimMan::Update', 'SH3Sim!_SimMan::Update', '?Update@_SimMan@@UAEXM@Z', 0x10001a10, 'name',
       fields=[('ecx', 0x60, bytes([3, 0, 0, 0])), ('ecx', 0x48, struct.pack('<I', 0x31000000))],
-      max_insns=100000, args='k:0x3e000000',
-      note='m_nLights (+0x60) 3, m_pGame (+0x48) a pointer; dt 1/8, its reciprocal exact (finding FNSIM-4: 1.4b rounds 1/dt to float at 0x10001bf6, ours keeps it in st: 1 ulp in s_aWaves for other dt)'),
+      max_insns=100000,
+      # (pair_skip: 1.4b's loop is unrolled 4 times and compares against s_aWavesPrev's end - 0x10, ours against its
+      # end: the operand alignment would pair that address with our s_fWavesTime; it is an offset into the array)
+      pair_skip=(0x10040768,),
+      note='m_nLights (+0x60) 3, m_pGame (+0x48) a pointer; dt generated: 1/dt rounded to float as 1.4b (0x10001bf6; FNSIM-4, restored 2026-12-16, TEST_DECISIONS item 16)'),
     C('amun_AcousticTorpedo::Init', 'SH3Sim!amun_AcousticTorpedo::Init', '?Init@amun_AcousticTorpedo@@UAEHXZ', 0x10023630, 'name'),
     C('amun_AcousticTorpedo::Steer', 'SH3Sim!amun_AcousticTorpedo::Steer', '?Steer@amun_AcousticTorpedo@@UAEXM@Z', 0x100236b0, 'vtable'),
     C('amun_Bold::Init', 'SH3Sim!amun_Bold::Init', '?Init@amun_Bold@@UAEHXZ', 0x1001ecc0, 'name'),
@@ -289,9 +293,10 @@ CASES = [
     C('cmdr_AIFight::ShareContact', 'SH3Sim!cmdr_AIFight::ShareContact', '?ShareContact@cmdr_AIFight@@UAEXXZ', 0x10017e80, 'vtable'),
     C('cmdr_AIHumanSub::Init', 'SH3Sim!cmdr_AIHumanSub::Init', '?Init@cmdr_AIHumanSub@@UAEHXZ', 0x10018ea0, 'name'),
     C('cmdr_AIShip::AvoidCollisions', 'SH3Sim!cmdr_AIShip::AvoidCollisions', '?AvoidCollisions@cmdr_AIShip@@UAEXXZ', 0x1001d110, 'manual',
-      known='FNSIM-3: restore 1.4b\'s float rounding of the terrain probe point (px, pz spilled to float at '
-            '0x1001d88e / 0x1001d8b5 / 0x1001d8d0; ours keeps them in st, so the doubles passed to the terrain '
-            'height lookup differ in the low bits, or overflow to inf only in 1.4b)?'),
+      timeout_ok='the list of nearby units (the scene\'s vf 0x44, a stub returning generated memory) can be cyclic: '
+                 'its loop (1.4b 0x1001d7f0-0x1001d830) then never ends, on both sides alike',
+      note='the terrain probe point px, pz rounded to float as 1.4b (0x1001d88e / 0x1001d8b5 / 0x1001d8d0; FNSIM-3, '
+           'restored 2026-12-16, TEST_DECISIONS item 15)'),
     C('cmdr_AIShip::CheckDamage', 'SH3Sim!cmdr_AIShip::CheckDamage', '?CheckDamage@cmdr_AIShip@@UAEXXZ', 0x1001da20, 'manual',
       fields=[('ecx', 0xf8, struct.pack('<I', 0x31000000)),                # m_nShip
               ('abs', 0x31000324, struct.pack('<I', 2)),                   # its m_nRecs 2

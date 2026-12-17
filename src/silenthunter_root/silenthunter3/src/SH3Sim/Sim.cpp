@@ -443,9 +443,12 @@ void _SimMan::Update(float dt)
     float *p = s_aWavesPrev;
     m_fWaves = 0;
     if (dt != 0 && s_fWavesTime == g->m_water.m_sea.m_cutoff) {   // (m_cutoff: set from the environment, scene.cpp)
-        dt = 1.0f / dt;
+        // 1.4b keeps 1/dt as a float in dt's slot and multiplies by the stored value (0x10001bf6); the volatile
+        // keeps that rounding under x87 (VC7.1 build), under SSE2 a float is rounded anyway (TEST_DECISIONS.md
+        // item 16, FNSIM-4)
+        *(volatile float *)&dt = 1.0f / dt;
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
-            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * dt;
+            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * *(volatile float *)&dt;
             *p = v[1];
             m_fWaves = (float)(m_fWaves + fabs(*p));
         }

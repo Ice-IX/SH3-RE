@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../Stability/IniValue.h"     // StabUIntValue
 
 extern "C" {
 int KrnRandLogOn = 0;
@@ -34,17 +35,19 @@ static void Open()
     if (!slash)
         return;
     strcpy(slash + 1, "communitypatches.ini");
-    char v[24];
+    char v[40];
     GetPrivateProfileStringA("Debug", "RandomLog", "0", v, sizeof(v), path);
-    long max = atol(v);
-    if (max <= 0)
+    // 0..4294967295 on both toolchains; a value that is not an unsigned integer keeps 0, off (StabUIntValue,
+    // TEST_DECISIONS.md items 3 and 4; until 2026-12-16 atol, which VC7.1 wrapped and VS2022 saturated)
+    unsigned int max = 0;
+    if (!StabUIntValue(v, &max) || max == 0)
         return;
     strcpy(slash + 1, "RandomLog.log");
     s_f = fopen(path, "wb");
     if (!s_f)
         return;
     setvbuf(s_f, s_buf, _IOFBF, sizeof(s_buf));
-    s_max = (unsigned int)max;
+    s_max = max;
     KrnRandLogOn = 1;
 }
 

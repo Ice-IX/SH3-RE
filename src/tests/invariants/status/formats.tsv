@@ -57,6 +57,7 @@ FileManager::CIniFile::FileExist	reason		existence check, parses nothing
 FileManager::CIniFile::GetIniFile	test	FileManager/test_fm_ini_roundtrip.cpp	cached CIniFile; same parser
 FileManager::CIniFile::SaveFile	test	FileManager/test_fm_ini_roundtrip.cpp	as SaveFileAs; crypted files too (CfgCrypt)
 FileManager::CIniFile::SaveFileAs	test	FileManager/test_fm_ini_roundtrip.cpp	the writer of parse-save-parse; FINDINGS: a comment with "|" does not survive (4 shipped files); values with [ ] ; = | are not escaped
+FileManager::CIniFile::SaveFileAs	reason		the 1.4b writer quirks of the test's FINDINGS (a comment holding "|" is lost: 4 shipped files; values with [ ] ; = | are not escaped) are kept as 1.4b: USER accepted 2026-12-16 (TEST_DECISIONS.md item 14)
 FileManager::CLocalProto::FileRead	test	FileManager/test_fm_archive.cpp	byte transport, no format
 FileManager::CLocalProto::FileWriteEx	test	FileManager/test_fm_archive.cpp	byte transport, no format
 FileManager::CreateBigFile	test	src/tests/Stability/test_fixa_fmt_bigfile.cpp	CreateBigFile packs a fixture folder (3 files, one in a subfolder, one empty): the .BFI checked byte by byte (count, "<path>\0" + size, _findfirst order), the .BFD the bytes back to back, the working directory restored; no name / the source as output refused
@@ -77,6 +78,7 @@ game::CGameInfo::Init	reason		needs the live game object (g_pGame / CGameInfo / 
 game::CGameInfo::LoadAcademyResults	test	formats/test_fmt_crew.cpp	NavalAcademy.log written and read back
 game::CGameInfo::LoadCareer	reason		Careers_0.cfg / Patrols_0.cfg: needs the live game object (g_pGame / CGameInfo / the career folder); no out-of-game harness yet
 game::CGameInfo::LoadCrewFile	test	formats/test_fmt_crew.cpp	121 records incl. H.sie's record 1; second save byte-identical; clamps NrQual/Grad; FINDINGS: %f precision loss on arbitrary floats; a crew file cut in half loads silently
+game::CGameInfo::LoadCrewFile	reason		the crew floats lose precision through %f (1.4b's writer): kept as 1.4b: USER accepted 2026-12-16 (TEST_DECISIONS.md item 14)
 game::CGameInfo::LoadMessageTemplates	test	FileManager/test_fm_ini_roundtrip.cpp	read-only ini reader: the format is CIniFile; every shipped ini parses twice equal and survives parse-save-parse (972 files); the reader's own key lookups are not exercised
 game::CGameInfo::ReInitCareerFile	reason		needs the live game object (g_pGame / CGameInfo / the career folder); no out-of-game harness yet
 game::CGameInfo::ReInitPatrolsFile	reason		needs the live game object (g_pGame / CGameInfo / the career folder); no out-of-game harness yet
@@ -234,6 +236,7 @@ SimData::CMission::Serialize	test	formats/test_fmt_mission.cpp	45 shipped .mis l
 SimData::CMission::SerializeLayer	test	formats/test_fmt_mission.cpp	layers 1-4 of all 45 shipped .mis: load -> layer save -> load -> layer save byte-identical (180)
 SimData::CPlatform::Load	test	formats/test_fmt_simdata.cpp	see CPlatform::Save
 SimData::CPlatform::Save	test	formats/test_fmt_simdata.cpp	FINDINGS (1.4b SIMDATA 0x1000dc50, editor-only): CSea/CLand::Save loop the air groups with the loadout count: 2 shipped units crash it, 18 lose air groups
+SimData::CPlatform::Save	reason		the editor-only CPlatform::Save (1.4b SIMDATA 0x1000dc50) crashes on 2 shipped units and loses the air groups of 18; the game never calls it: kept as 1.4b: USER accepted 2026-12-16 (TEST_DECISIONS.md item 14)
 SimData::CPlatformsLibrary::LoadPlatforms	test	formats/test_fmt_simdata.cpp	see CPlatform::Save
 SimData::CPlatformsLibrary::SavePlatforms	test	formats/test_fmt_simdata.cpp	its loop, per platform; see CPlatform::Save
 SimData::SimIdLogOpen	reason		diagnostic output only (written, never read back by the game) (SimDataIDs.log)

@@ -1745,9 +1745,12 @@ void cmdr_AIShip::AvoidCollisions()
             do {
                 CSimUnit *u = (CSimUnit *)m_nShip;
                 float k = side * AIHydroLen(u) * 0.65f;
-                float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;
+                // the probe point: 1.4b rounds px (both steps) and pz to float in memory (0x1001d88e / 0x1001d8b5 /
+                // 0x1001d8d0) before the double world position; `volatile` keeps that rounding under x87 (VC7.1
+                // build), under SSE2 a float is rounded anyway (TEST_DECISIONS.md item 15, FNSIM-3)
+                volatile float px = u->m_Frame.r.m[0][2] * k + u->m_Frame.t[0]; px = u->m_vV[0] * 30.0f + px;
                 sObject *o0 = m_pGame->m_loader->World();
-                float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; float pz = u->m_vV[2] * 30.0f + pz1;
+                float pz1 = u->m_Frame.r.m[2][2] * k + u->m_Frame.t[2]; volatile float pz = u->m_vV[2] * 30.0f + pz1;
                 double wx = o0->local.t[0] * 10.0f + px;
                 double wz = o0->local.t[2] * 10.0f + pz;
                 if (wx > 2.16e7)
