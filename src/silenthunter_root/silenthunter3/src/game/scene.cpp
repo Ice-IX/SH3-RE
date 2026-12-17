@@ -1696,28 +1696,28 @@ int CSceneLoader::Answer(int type, int sub, int size)
         if (id[0] == (unsigned int)allocsize)
         {
             // nothing was created: tell why
-            unsigned int *data = (unsigned int *)Chunk();   // the class test reads this copy; the logs below re-read Chunk() (sh3.exe 0x4da95d..)
-            char *cls = (char *)data + 0x11;
-            if (sRuntimeClass::GetRuntimeClass(cls) && data[2] && data[3])
+            sControllerChunk *data = (sControllerChunk *)Chunk();   // the class test reads this copy; the logs below re-read Chunk() (sh3.exe 0x4da95d..)
+            char *cls = data->className;
+            if (sRuntimeClass::GetRuntimeClass(cls) && data->ownerId[0] && data->ownerId[1])
             {
-                if (GlobalFind((unsigned int *)data))
+                if (GlobalFind(data->id))
                 {
-                    WriteLog("Duplicate: Controller(class \"%s\", ID:%x-%x).\n", Chunk() + 0x11, ((unsigned int *)Chunk())[0], ((unsigned int *)Chunk())[1]);
+                    WriteLog("Duplicate: Controller(class \"%s\", ID:%x-%x).\n", ((sControllerChunk *)Chunk())->className, ((sControllerChunk *)Chunk())->id[0], ((sControllerChunk *)Chunk())->id[1]);
                     AddLoadError();
                     return ret;
                 }
                 sRuntimeInstance *o;        // search first; "not found" returns on its own, the clone message runs into the common return (the four early exits jump to ITS epilogue, 0x4daa14)
                 for (o = Clones(); o; o = (sRuntimeInstance *)o->next)
-                    if (o->ID[0] == ((unsigned int *)Chunk())[2] && o->ID[1] == ((unsigned int *)Chunk())[3])
+                    if (o->ID[0] == ((sControllerChunk *)Chunk())->ownerId[0] && o->ID[1] == ((sControllerChunk *)Chunk())->ownerId[1])
                         break;
                 if (!o)
                 {
-                    WriteLog("Owner not found: Controller(class \"%s\", Owner ID:%x-%x).\n", Chunk() + 0x11, ((unsigned int *)Chunk())[2], ((unsigned int *)Chunk())[3]);
+                    WriteLog("Owner not found: Controller(class \"%s\", Owner ID:%x-%x).\n", ((sControllerChunk *)Chunk())->className, ((sControllerChunk *)Chunk())->ownerId[0], ((sControllerChunk *)Chunk())->ownerId[1]);
                     AddLoadError();
                     return ret;
                 }
                 WriteLog("Owner is a CLONE. Controller will not be loaded: Controller(class \"%s\", Owner ID:%x-%x).(WARNING)\n",
-                         Chunk() + 0x11, ((unsigned int *)Chunk())[2], ((unsigned int *)Chunk())[3]);
+                         ((sControllerChunk *)Chunk())->className, ((sControllerChunk *)Chunk())->ownerId[0], ((sControllerChunk *)Chunk())->ownerId[1]);
             }
         }
         return ret;

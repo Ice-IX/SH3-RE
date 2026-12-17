@@ -4,30 +4,24 @@
 #ifndef KERNEL_KERNELIMPL_LOAD_H
 #define KERNEL_KERNELIMPL_LOAD_H
 
+#include <d3d9.h>       // the device state below (as KernelImpl_D3D.h, before the engine headers)
 #include "KernelImpl.h"
 
 // Rendering-TU state used by the loader (OTLENG_dx.CPP / TEXMGR_dx.CPP; names chosen, not
 // exported).
-// (types and names match OTLENG's definitions, KernelImpl_D3D.h; d3d9.h is not included here)
-extern struct IDirect3D9 *pD3D;             // 0x100775a0
-extern struct _D3DDISPLAYMODE DesktopMode;  // 0x10077334
-extern struct _D3DPRESENT_PARAMETERS_ PresentParams;   // 0x100685c4
-#define D3DAdapterFormat    (((unsigned int *)&DesktopMode)[3])     // .Format (0x10077340)
-#define D3DCompressedFormat (((unsigned int *)&PresentParams)[10])  // .AutoDepthStencilFormat (0x100685ec)
+// (types and names match OTLENG's definitions, KernelImpl_D3D.h)
+extern IDirect3D9 *pD3D;                    // 0x100775a0
+extern D3DDISPLAYMODE DesktopMode;          // 0x10077334
+extern D3DPRESENT_PARAMETERS PresentParams; // 0x100685c4
 // NullTextureSlot (0x10077ca8) is a function-local static of cEngAnswer::Answer (Load.cpp)
-
-// IDirect3D9::CheckDeviceFormat (vtable +0x28)
-typedef long (__stdcall *D3DCheckFormatFn)(void *, unsigned int, unsigned int, unsigned int,
-                                           unsigned int, unsigned int, unsigned int);
-#define D3D_CHECKFORMAT(a, t, af, u, r, f) \
-    ((D3DCheckFormatFn)((*(void ***)pD3D)[0x28 / 4]))(pD3D, a, t, af, u, r, f)
 
 // A texture from file data (CreateTexture, texture data chunk): the one already loaded under
 // that path, else a new one; none when the device cannot take the compressed format (12).
 // Inlined at both sites in Kernel.dll.
 inline sTexture *NewTexture(char *path, char *buf, MatFlag flag, TexFormat tf)
 {
-    if (tf == 0xc && D3D_CHECKFORMAT(0, 1, D3DAdapterFormat, 2, 3, D3DCompressedFormat))
+    if (tf == 0xc && pD3D->CheckDeviceFormat(0, D3DDEVTYPE_HAL, DesktopMode.Format, D3DUSAGE_DEPTHSTENCIL,
+                                             D3DRTYPE_TEXTURE, PresentParams.AutoDepthStencilFormat))
         return 0;
     sTexture *t = Tex.GetTexture(path);
     if (t)

@@ -3,6 +3,7 @@
 #include "PagesG_ext.h"
 #include "../../SH3Collisions/ColisionableObject.h"   // ColisionableObject (0x3420f55b)
 #include "PageNetFinal.h"
+#include "PageGame.h"         // CPageGame (CGame::m_pageGame)
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486450
 CPageNetFinal::CPageNetFinal(MenuItem* parent, const char* name)
@@ -45,7 +46,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
 void CPageNetFinal::Refresh()
 {
     if (g_pGame->m_sim->m_gameInfo->m_reportState == 0x4d)
-        ((char*)g_pGame->m_pageGame)[0x10c] = 0;
+        ((CPageGame*)g_pGame->m_pageGame)->m_endCmdSent = false;
     MenuPage::Refresh();
     Show(false, 0.0f, true);
     m_state = 0;

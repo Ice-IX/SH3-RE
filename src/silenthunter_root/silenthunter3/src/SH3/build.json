@@ -12,7 +12,8 @@
   "../MessageNet/",
   "E:/tools/vs2003/atlmfc/include",
   "E:/tools/psdk2003/iesdk/include",
-  "../../../lib/include"
+  "../../../lib/include",
+  "../Utils/"
  ],
  "source_prefix": ".\\",
  "tu_options": {"Pages/PageComMain.cpp": {"flags": "/Ob2",

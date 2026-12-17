@@ -4,6 +4,7 @@
 #ifndef KERNEL_KERNELIMPL_OBJECT_H
 #define KERNEL_KERNELIMPL_OBJECT_H
 
+#include <d3d9.h>       // the device state below (as KernelImpl_D3D.h, before the engine headers)
 #include "KernelImpl.h"
 
 
@@ -38,13 +39,13 @@ void VectorRotate(float (&r)[3], float (&m)[3][3], float (&v)[3]);
 #define CAM_BP      ((float **)&sCamera::bp)
 
 // Rendering-TU state used here (OTLENG_dx.CPP; names chosen, not exported).
-// (types and names match OTLENG's definitions, KernelImpl_D3D.h; d3d9.h is not included here)
-extern struct IDirect3DDevice9 *pD3DDevice;  // 0x100775a4
+// (types and names match OTLENG's definitions, KernelImpl_D3D.h)
+extern IDirect3DDevice9 *pD3DDevice;       // 0x100775a4
 extern unsigned char bZWriteEnabled;       // 0x10068618 cached D3DRS_ZWRITEENABLE
 extern int nCullMode;                      // 0x10068614 cached D3DRS_CULLMODE
-extern struct _D3DPRESENT_PARAMETERS_ PresentParams;   // 0x100685c4
-#define ScreenWidth  (((int *)&PresentParams)[0])     // back buffer size
-#define ScreenHeight (((int *)&PresentParams)[1])
+extern D3DPRESENT_PARAMETERS PresentParams;   // 0x100685c4
+#define ScreenWidth  ((int)PresentParams.BackBufferWidth)     // back buffer size
+#define ScreenHeight ((int)PresentParams.BackBufferHeight)
 extern signed char cPendingFlush;          // 0x100775dd
 extern unsigned char bNoFlush;             // 0x10077292
 extern signed char nActiveStages;          // 0x10077290 (signed: DrawPrimitive's movsx) texture stages the batch uses
@@ -56,9 +57,6 @@ extern unsigned char FontX[];
 void FlushPrimitives();                    // 0x10011bc0
 // sLightSlot / LightSlots: KernelImpl.h
 
-// IDirect3DDevice9 calls by vtable offset (SetRenderState +0xE4, LightEnable +0xD4)
-typedef long (__stdcall *D3DDevFn2)(void *, unsigned int, unsigned int);
-#define D3DDEV_CALL(off, a, b) ((D3DDevFn2)((*(void ***)pD3DDevice)[(off) / 4]))(pD3DDevice, a, b)
 
 // The material last activated (ActivateMaterial; defined in the rendering TU, not exported).
 extern sMaterial *ActiveMaterial;

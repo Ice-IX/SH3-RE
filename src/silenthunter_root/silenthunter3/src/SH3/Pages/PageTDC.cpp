@@ -7,6 +7,8 @@
 // CTDC (Mission/MisTDC.cpp).
 #include "PagesG_ext.h"
 #include "PageTDC.h"
+#include "../../game/GameSim.h"        // CGameSim::m_simData
+#include "../../game/UnitInstance.h"   // CUnitInstance (the player unit's sub-object)
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x0047f8b0
 CPageTDC::CPageTDC(MenuItem* parent, const char* name)
@@ -136,17 +138,17 @@ void CPageTDC::LoadSalvos()
     if (!g_pGame || !g_pGame->m_sim || !g_pGame->m_sim->m_player)
         return;
     sRuntimeInstance* sub = g_pGame->m_sim->m_player->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
-    if (!sub || !((CUnit**)sub)[10])
+    if (!sub || !((CUnitInstance*)sub)->m_unit)
         return;
-    char* lib = (char*)g_pGame->m_sim->m_simData;
+    CSimData* lib = g_pGame->m_sim->m_simData;
     if (!lib)
         return;
-    CPlatform* plat = ((CPlatformsLibrary*)(lib + 0x40))->FindPlatform(((CUnit**)sub)[10]);
+    CPlatform* plat = lib->m_platforms.FindPlatform(((CUnitInstance*)sub)->m_unit);
     if (plat) {
         char path[0x200] = "";
         char key[16] = "";
         char* list = 0;
-        sprintf(path, "%s.cfg", ((char**)plat)[4]);
+        sprintf(path, "%s.cfg", plat->m_szFile);
         CIniFile ini(path, false);
         for (int i = 1; i <= 8; i++) {
             m_salvo[i - 1][0] = 0;

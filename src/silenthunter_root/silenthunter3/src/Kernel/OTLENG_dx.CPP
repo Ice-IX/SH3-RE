@@ -901,7 +901,8 @@ void FlushPrimitives()
     }
 }
 
-struct sUV { float u, v; };
+// a texture stage's u, v (sPoint::tex / sPrimVertex::tex), copied as one
+struct sTexPair { float u, v; };
 
 // ---------------------------------------------------------------------------
 // Materials
@@ -2081,7 +2082,7 @@ void sCamera::DrawPrimitive(sPoint **pts, bool screen)
         unsigned int col = QuatToColor(*(Quat *)&pts[i]->r);
         Vtx.diffuse = col << 24 | col >> 8;
         for (int k = 0; k < nActiveStages; k++) {
-            ((sUV *)Vtx.tex)[k] = ((sUV *)&pts[i]->u)[k];
+            *(sTexPair *)Vtx.tex[k] = *(sTexPair *)pts[i]->tex[k];   // the stage's u, v as one 8-byte copy
         }
         if (screen) {
             float z = zNear * 1.0015f;

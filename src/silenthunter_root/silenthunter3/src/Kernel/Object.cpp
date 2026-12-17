@@ -1106,13 +1106,14 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     planes[4] = pl[0];
     planes[5] = pl[1];
     for (int i = 0; i < 4; i++) {
-        float *p = &planes[i].x;
+        Quat &p = planes[i];
+        float (&n)[3] = *(float (*)[3])&p.x;         // the plane's normal: x, y, z
         float a[3], e[3];
         VectorSub(a, c[0], c[i + 1]);
         VectorSub(e, c[0], c[((i + 1) & 3) + 1]);
-        CrossProduct(*(float (*)[3])p, a, e);
-        Normalize(*(float (*)[3])p, *(float (*)[3])p);
-        p[3] = (p[0] + p[1] + p[2]) * 0.0f;
+        CrossProduct(n, a, e);
+        Normalize(n, n);
+        p.w = (p.x + p.y + p.z) * 0.0f;
     }
     unlitColor.x = 1.0f;
     unlitColor.y = 1.0f;
@@ -1215,9 +1216,9 @@ void sCamera::UpdateLights()
             int i = l->slot;
             if (i != -1 && LightSlots[i].light == l && LightSlots[i].enabled) {
                 if (LightSlots[i].index < 8)
-                    D3DDEV_CALL(0xd4, LightSlots[i].index, 0);
+                    pD3DDevice->LightEnable(LightSlots[i].index, FALSE);
                 else
-                    D3DDEV_CALL(0xe4, 0x8b, 0);
+                    pD3DDevice->SetRenderState(D3DRS_AMBIENT, 0);
                 LightSlots[i].enabled = false;
             }
         }
@@ -1350,7 +1351,7 @@ void sCamera::Render()
     left_block = 0;
     if (bZWriteEnabled != 1) {
         bZWriteEnabled = 1;
-        D3DDEV_CALL(0xe4, 0xe, 1);
+        pD3DDevice->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     }
     if (worldObject->IsKindOf(9)) {
         for (sVisSectorRec *v = (sVisSectorRec *)((sSector *)worldObject)->visibleSectors; v; v = v->next)
@@ -1367,7 +1368,7 @@ void sCamera::RenderTransparentFaces(float zmin)
         return;
     if (nCullMode != 1) {
         nCullMode = 1;
-        D3DDEV_CALL(0xe4, 0x16, 1);
+        pD3DDevice->SetRenderState(D3DRS_CULLMODE, 1);
     }
     sortmode = true;
     for (; left_block < blocks && !(CAM_BP[left_block][1] < zmin); left_block++) {
@@ -1377,7 +1378,7 @@ void sCamera::RenderTransparentFaces(float zmin)
         else {
             if (bZWriteEnabled != 0) {
                 bZWriteEnabled = 0;
-                D3DDEV_CALL(0xe4, 0xe, 0);
+                pD3DDevice->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
             BeginDrawPrimitive(((sMaterial **)CAM_BP[left_block])[2], 4, false);
             b = CAM_BP[left_block];
@@ -1389,7 +1390,7 @@ void sCamera::RenderTransparentFaces(float zmin)
     }
     if (bZWriteEnabled != 1) {
         bZWriteEnabled = 1;
-        D3DDEV_CALL(0xe4, 0xe, 1);
+        pD3DDevice->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     }
     sortmode = false;
     if (left_block >= blocks) {
