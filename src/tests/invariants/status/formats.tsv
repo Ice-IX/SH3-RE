@@ -155,7 +155,7 @@ Multiplayer::CPageModeB::Run	reason		see CPageModeB::Start
 Multiplayer::CPageModeB::Start	reason		the instant save (.isf) through the replay files: needs the live game; the file layer is fmt_replay
 Multiplayer::CPageModeC::Load	reason		the in-mission save (.sav) replayed into the live game; the file layer is fmt_replay
 Multiplayer::CReplayConverter::ConvertFile	test	formats/test_fmt_replay.cpp	converter round trip
-Multiplayer::CReplayReader::Open	test	formats/test_fmt_replay.cpp	header refused on wrong tag/version/short; FINDINGS: a cut last chunk is dropped silently (USER decided 2026-12-16 (TEST_DECISIONS item 12): fixed under [Stability] CheckBrokenFiles (BROKEN-FILES), tested by the _stab build); no checksum (a flipped byte goes unseen; needs a user decision: a checksum changes the format)
+Multiplayer::CReplayReader::Open	test	formats/test_fmt_replay.cpp	header refused on wrong tag/version/short; FINDINGS: a cut last chunk is dropped silently (USER decided 2026-12-16 (TEST_DECISIONS item 12): fixed under [Stability] CheckBrokenFiles (BROKEN-FILES), tested by the _stab build); no checksum (a flipped byte goes unseen): USER decided 2026-12-16: left for the snapshot save system (stage 3b), which replaces this format; no side file)
 Multiplayer::CReplayWriter::Open	test	formats/test_fmt_replay.cpp	fresh file round trip
 Multiplayer::CReplayWriter::Save	test	formats/test_fmt_replay.cpp	append round trip
 Multiplayer::CReplayWriter::SaveAs	test	formats/test_fmt_replay.cpp	writer -> reader, exact 20-byte header

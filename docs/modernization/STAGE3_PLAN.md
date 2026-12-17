@@ -71,7 +71,8 @@ and the mission clock, each field written explicitly by name with a fixed width;
 from it with their IDs bound through `CIDManager::SetObject`. Step one is research: everything a load re-derives
 today (`SimDataIDs.log` shows the mission-object side). Then the x86 and x64 builds load each other's saves without
 depending on each other's float results. A converter for old saves (an x86 build replaying an old save bit-exactly
-once and writing the new format) is a possible later tool.
+once and writing the new format) is a possible later tool. The new format carries a checksum (2026-12-16, the
+user's decision: the replay format's missing checksum, TEST_DECISIONS item 12, is left to this save system).
 
 **The float model (added 2026-11-29, the user's decision): the x86 build moves to SSE2 in 3b**, so that the x86 and
 x64 builds compute the same results (saves, and possibly multiplayer between them). Why and what was found:
