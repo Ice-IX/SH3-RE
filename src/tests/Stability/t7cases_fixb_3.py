@@ -435,6 +435,16 @@ def _mlp_setup(pair, silent=True):
         emucheck.SILENT.discard(SPRINTF)
 
 
+MLP_OWN = []     # (StabFmtNeed's switch table in our sh3.exe: filled in by _mlp_normal, the address moves with the build)
+
+
+def _mlp_normal(pair):
+    from t7cases_fixb_2 import switch_tables
+    MLP_OWN[:] = [(a, a + 0x54) for a in switch_tables(pair, '?StabFmtNeed@@YAIPBD0I@Z')]     # (21 entries)
+    _mlp_setup(pair)
+    return [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)]
+
+
 def _mlp(fmt):
     """this obj(0) (m_label +0x14, 0x14 bytes; obj(0) + 0x28 on: a guard); the menu string obj(5)"""
     return (regs(ecx=obj(0)), [obj(1)] + list(struct.unpack('<4I', struct.pack('<dd', 10.0, 20.0))) + [f32_(1.0)] +
@@ -463,9 +473,9 @@ def _mlp_trigger(pair, f):
 
 acase('CMapLabelPoint::CMapLabelPoint (UI-23)', 'sh3exe', 0x004ac6d0,
       '??0CMapLabelPoint@@QAE@PAPAUsAutoList@@NNM@Z', 'ptr', 'UI-23',
-      lambda pair: (_mlp_setup(pair), [_mlp(b'Mark %d'), _mlp(b''), _mlp(b'x' * 19)])[1], _mlp_trigger,
+      _mlp_normal, _mlp_trigger,
       'Enabled=1: the map label (20 bytes) is printed through a checked format and cut to fit', module=MOD,
-      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=[(0x0049451c, 0x00494570)])     # (its switch table)
+      follow=[(None, '?StabFmtNeed@@YAIPBD0I@Z')], own_reads=MLP_OWN)     # (its switch table)
 
 
 # --------------------------------------------------------------------------- sh3.exe: the crew's nearest-enemy picks (MIS-66)
