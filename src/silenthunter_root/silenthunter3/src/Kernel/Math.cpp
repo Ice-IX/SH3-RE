@@ -63,13 +63,18 @@ void Transform3D::Rotate(unsigned int axis, float angle, int mode)
 // rotation order per AxisMode (modes 3-5 negate the angles)
 static int axisOrder[6][3] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 }, { 0, 2, 1 }, { 1, 0, 2 }, { 2, 1, 0 } };
 
-static inline float SafeAsin(float x)
+// x in double (SSE2 float policy): the original compares its x87 value with +-1 and passes it, stored as a float, to
+// asin.  Near +-1 asin is steep: an argument that float evaluation rounds up to 1 gives PI / 2 where the original
+// took asin(1 - 2^-24), 3.4e-4 rad less (ToRadAngles' recorded inputs, T2: Kernel K7's replay).  xf is volatile
+// because VC7.1 (x87, no /Op) drops the cast to float otherwise and passes asin the unrounded value.
+static inline float SafeAsin(double x)
 {
-    if (x >= 1.0f)
+    if (x >= 1.0)
         return PI / 2;
-    if (x <= -1.0f)
+    if (x <= -1.0)
         return -PI / 2;
-    return (float)asin(x);
+    volatile float xf = (float)x;
+    return (float)asin(xf);
 }
 
 // FUNCTION: KERNEL 0x1000a3f0
@@ -80,18 +85,19 @@ void Transform3D::ToRadAngles(float (&angles)[3], AxisMode mode)
     if (fabs(s) > 0.99999) {
         angles[ax[0]] = 0.0f;
         angles[ax[1]] = m[ax[2]][ax[0]] * (PI / 2);
-        angles[ax[2]] = SafeAsin(m[ax[1]][ax[2]] * m[ax[2]][ax[0]]);
+        angles[ax[2]] = SafeAsin((double)m[ax[1]][ax[2]] * m[ax[2]][ax[0]]);
         if (m[ax[1]][ax[1]] < 0.0f)
             angles[ax[2]] = PI - angles[ax[2]];
     } else {
-        float c = 1.0f - s * s;
-        c = c < 0.0f ? 0.0f : (float)sqrt(c);
-        float inv = -1.0f / c;
-        angles[ax[0]] = SafeAsin(inv * m[ax[2]][ax[1]]);
+        // c in double: 1 - s * s cancels (the original's x87 s * s is exact); inv is a float in the original too
+        double c = 1.0 - (double)s * s;
+        c = c < 0.0 ? 0.0 : sqrt(c);
+        float inv = (float)(-1.0 / c);
+        angles[ax[0]] = SafeAsin((double)inv * m[ax[2]][ax[1]]);
         if (m[ax[2]][ax[2]] < 0.0f)
             angles[ax[0]] = PI - angles[ax[0]];
         angles[ax[1]] = SafeAsin(m[ax[2]][ax[0]]);
-        angles[ax[2]] = SafeAsin(inv * m[ax[1]][ax[0]]);
+        angles[ax[2]] = SafeAsin((double)inv * m[ax[1]][ax[0]]);
         if (m[ax[0]][ax[0]] < 0.0f)
             angles[ax[2]] = PI - angles[ax[2]];
     }

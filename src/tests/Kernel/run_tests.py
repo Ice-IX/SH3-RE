@@ -18,7 +18,8 @@ Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S]
     emulator, and our function is also run natively by test_kernel_calls.exe on the same inputs.  The
     native results are compared with the emulated original (bytes of every argument buffer, return value)
     and, for triage, with our emulated function.  Functions whose original calls anything but an
-    emulated CRT helper (the callee would be a stub) are reported and not compared.
+    emulated CRT helper (the callee would be a stub) are reported and not compared, unless FOLLOW names the
+    callee: then it runs for real on both sides (ComputeFaceNormal, Transform3D::Rotate).
 
  6. Replay (TEST_PLAN.md T2): the inputs the instrumented build recorded in play (re/tools/arglog.py; the repository's
     src/tests/replay/recordings, or --arglog FILE_OR_DIR) are added as cases of the same functions (case ids
@@ -106,6 +107,12 @@ SPECS = {
     'Transform3D::Inverse': ('?Inverse@Transform3D@@', 'b', ['b']),
     'sBiCubicEvaluator::SetTriangle': ('?SetTriangle@sBiCubicEvaluator@@', 'b', ['b'] * 6),
     'sBiCubicEvaluator::EvalY': ('?EvalY@sBiCubicEvaluator@@', 'b', ['f', 'f', 'b?', 'b?']),
+}
+# callees executed for real on both sides (emucheck's --follow): the functions whose original calls another export,
+# which would otherwise be a stub (and the function "not compared"); the callees are in the differential set too
+FOLLOW = {
+    'ComputeFaceNormal': ['?VectorialProduct@@', '?Normalize@@'],
+    'Transform3D::Rotate': ['?MatrixProduct@@'],
 }
 # not in the differential set, hand-tested only: fastsin / fastcos / VersorAngleToQuat read the sine
 # table that the DLL's static initializer fills (zero in an emulated image); Random32 / RandomSeed /
@@ -504,6 +511,12 @@ def build_cases(dll, orig_copy, cases, seed, specs=None, replay=True):
         info[fname] = {'symbol': sym, 'original': '%08x' % ova, 'kind': kind, 'skipped': None, 'cases': 0,
                        'replay': 0, 'replay_recs': {}}
         calls = set()
+        emucheck.FOLLOW_RANGES.clear()
+        for prefix in FOLLOW.get(fname, ()):
+            for label, side in sides.items():
+                va = side.by_name.get(find_symbol(prefix, names_orig))
+                if va is not None:          # (our build may have inlined it)
+                    emucheck.FOLLOW_RANGES.setdefault(label, []).append((va, side.extent(va)))
         # the generated cases, then the recorded inputs of this function (T2 replay; none without a recording)
         recs = arglog.records('Kernel!' + fname) if replay else []
         for case, cid, rec in [(c, '%s#%d' % (fname, c), None) for c in range(cases)] + \
@@ -524,6 +537,7 @@ def build_cases(dll, orig_copy, cases, seed, specs=None, replay=True):
         if calls:
             info[fname]['skipped'] = 'the original calls %s (emulated as a stub)' % ', '.join(sorted(calls))
     emucheck.OVERLAYS.clear()
+    emucheck.FOLLOW_RANGES.clear()
     return lines, expect, info
 
 
@@ -611,10 +625,13 @@ def print_replay(per, info, specs):
         log('replay: SKIP (no recorded inputs of these functions in %s)' % arglog.source())
         return
     fns = [f for f in specs if info[f].get('replay')]
-    bad = sum(per[f]['replay_diff'] for f in fns)
+    bad = sum(per[f]['replay_diff'] for f in fns if not info[f]['skipped'])
     log('replay: %d recorded inputs of %d function(s) (%s): %d differ' % (n, len(fns), ', '.join(
         os.path.basename(p) for p in arglog.files()) or arglog.source(), bad))
     for f in fns:
+        if info[f]['skipped']:
+            log('  %-32s %4d recorded, not compared (%s)' % (f, info[f]['replay'], info[f]['skipped']))
+            continue
         log('  %-32s %4d recorded, %d differ, max rel %.2g' % (f, info[f]['replay'], per[f]['replay_diff'],
                                                               per[f]['replay_max_rel']))
 
