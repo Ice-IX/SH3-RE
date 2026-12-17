@@ -27,8 +27,8 @@ public:
     char m_yearText[100];           // +0x394
     char m_monthText[100];          // +0x3f8
     char m_weekdayText[100];        // +0x45c
-    MenuItem* m_4c0;                // +0x4c0  0x4000008
-    MenuItem* m_4c4;                // +0x4c4  0x400000a
+    MenuItem* m_pageName;           // +0x4c0  0x4000008  "CAREER MENU"; looked up only
+    MenuItem* m_descItem;           // +0x4c4  0x400000a  Name=Desc, shows m_text
     MenuItem* m_back;               // +0x4c8  0x400000b
     MenuItem* m_highlight;          // +0x4cc  0x400000c
     int m_day;                      // +0x4d0

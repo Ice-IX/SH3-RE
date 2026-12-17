@@ -19,7 +19,7 @@ CPageAwards::CPageAwards(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x00464850
 void CPageAwards::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x12000009, NULL, false);
+    m_pageName = FindByID(0x12000009, NULL, false);
     m_backButton = FindByID(0x1200000a, NULL, false);
     m_backHighlight = FindByID(0x1200000b, NULL, false);
     m_backHighlight->m_state = 0;

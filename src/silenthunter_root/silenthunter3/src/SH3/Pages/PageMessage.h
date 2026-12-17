@@ -19,7 +19,7 @@ public:
     int Ask(char* title, char* text, int def);    // 0: yes, 1: no
 
     MenuStaticText* m_title;    // +0xec   0x10000001
-    int m_f0;                   // +0xf0
+    int m_unused_f0;            // +0xf0  nothing reads or writes it (all modules; the class functions)
     MenuStaticText* m_text;     // +0xf4   0x64
     MenuButton* m_buttons[4];   // +0xf8   7..10
     MenuStaticBmp* m_back;      // +0x108  0x10000002
@@ -27,12 +27,12 @@ public:
     int m_numButtons;           // +0x110
     bool m_done;                // +0x114
     bool m_running;             // +0x115
-    float m_118;                // +0x118
-    int m_11c;                  // +0x11c
-    int m_120;                  // +0x120
+    float m_unused_118;         // +0x118  set to -10.0f by both ctors, never read
+    int m_unused_11c;           // +0x11c  set to 0x100 by both ctors, never read
+    int m_unused_120;           // +0x120  set to 0x80 by both ctors, never read
     bool m_escape;              // +0x124  Escape is down
     MenuItem* m_prevFocus;      // +0x128
-    int m_12c;                  // +0x12c
+    int m_unused_12c;           // +0x12c  set to 0 by both ctors, never read
     // SH3B-41 (not in sh3.exe): the labels of the box being shown, to show it again after a nested box
     char** m_stabLabels;        // +0x130
 private:

@@ -14,7 +14,7 @@ public:
     void FillList();
     void TakeBest(float* values, float* best, int* index);          // 0x465060
 
-    MenuItem* m_108;                // +0x108  0x13000008
+    MenuItem* m_pageName;           // +0x108  0x13000008  "UBOAT ACES" (Name=PageName); looked up only
     MenuItem* m_text;               // +0x10c  0x13000002
     char m_textBuf[0x800];          // +0x110
     char m_text2Buf[0x800];         // +0x910

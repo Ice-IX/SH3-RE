@@ -21,18 +21,18 @@ CPagePatrolHist::CPagePatrolHist(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x00462390
 void CPagePatrolHist::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x08000008, NULL, false);
+    m_pageName = FindByID(0x08000008, NULL, false);
     m_text = FindByID(0x08000002, NULL, false);
     m_text->m_text = m_textBuf;
     m_patrols = (MenuListBox*)FindByID(0x08000003, NULL, false);
     m_backButton = FindByID(0x08000004, NULL, false);
     m_backHighlight = FindByID(0x08000005, NULL, false);
     m_backHighlight->m_state = 0;
-    m_151c = (MenuControl*)FindByID(0x08000007, NULL, false);
+    m_captainLogButton = (MenuControl*)FindByID(0x08000007, NULL, false);
     m_date = FindByID(0x08000006, NULL, false);
     m_dateText[0] = 0;
     m_date->m_text = m_dateText;
-    LinkMenuItemsH(2, true, m_151c, m_backButton);
+    LinkMenuItemsH(2, true, m_captainLogButton, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -40,7 +40,7 @@ void CPagePatrolHist::SaveScrollOrigin()
 void CPagePatrolHist::Refresh()
 {
     m_textBuf[0] = 0;
-    m_151c->m_focusable = 0;
+    m_captainLogButton->m_focusable = 0;
     m_patrols->Clear();
     MenuPage::Refresh();
     Show(false, 0.2f, true);
@@ -213,7 +213,7 @@ void CPagePatrolHist::ShowPatrol(int index)
             MenuStr(0x660), PH_PAT.m_hullIntegrity,
             MenuStr(0x661), PH_PAT.m_renown,
             medals, promo);
-    m_151c->m_focusable = 1;
+    m_captainLogButton->m_focusable = 1;
 }
 #undef PH_PAT
 #undef PH_REC
@@ -283,7 +283,7 @@ void CPagePatrolHist::FillPatrolList()
 void CPagePatrolHist::ResetAlpha()
 {
     MenuPage::ResetAlpha();
-    m_151c->m_focusable = 0;
+    m_captainLogButton->m_focusable = 0;
     FillPatrolList();
     ShowPatrol(m_patrols->m_sel);
     char* month = g_MenuStrings.GetString(g_startMonth + 0x2b2);

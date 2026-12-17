@@ -39,7 +39,7 @@ void CPageLoadCareer::SaveScrollOrigin()
     m_backButton = FindByID(0x1700001c, NULL, false);
     m_backHighlight = FindByID(0x1700001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0x17000008, NULL, false);
+    m_pageName = FindByID(0x17000008, NULL, false);
     m_list = (MenuListBox*)FindByID(0x1700000a, NULL, false);
     m_loadSaveButton = (MenuButton*)FindByID(0x17000005, NULL, false);
     m_loadSaveButton->m_stateFrame2[0] += 2;

@@ -55,7 +55,7 @@ public:
     CNetSessionModel* m_model;  // +0x130  the players (list box 0x52000040)
     CNetChat* m_chat;           // +0x134  the chat, attached to edit box 0x52000009
     CSubTypeList m_lines;       // +0x138  (despite the name) the boat list's entries
-    char m_140[0x100];          // +0x140
+    char m_unused_140[0x100];   // +0x140  the ctor clears [0]; nothing else reads or writes it
     char m_header[0x100];       // +0x240  player list header (0x52000002)
     char m_info[0x800];         // +0x340  session settings text (0x52000004)
     bool m_open;                // +0xb40  the page is in the room (cleared when the game starts)

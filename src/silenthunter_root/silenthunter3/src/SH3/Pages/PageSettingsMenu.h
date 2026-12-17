@@ -17,7 +17,7 @@ public:
     MenuItem* m_videoButton;    // +0x10c  0x500000a
     MenuItem* m_title;          // +0x110  0x5000009
     char m_titleText[0x100];    // +0x114
-    MenuItem* m_214;            // +0x214  0x5000008
+    MenuItem* m_pageName;       // +0x214  0x5000008  "OPTIONS"; looked up only
     MenuItem* m_back;           // +0x218  0x500001c
     MenuItem* m_highlight;      // +0x21c  0x500001d
 };

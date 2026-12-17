@@ -30,7 +30,7 @@ public:
     virtual void SaveScrollOrigin();
 
     MenuItem* m_title;                  // +0x108  0x1d000003
-    MenuItem* m_10c;                    // +0x10c  0x1d000004
+    MenuItem* m_pageName;               // +0x10c  0x1d000004  "VIDEO SETTINGS"; looked up only
     char m_titleText[0x100];            // +0x110
     MenuCheckBox* m_eventCamera;        // +0x210  0x1d000020
     MenuCheckBox* m_fullScreen;         // +0x214  0x1d000022
@@ -38,8 +38,8 @@ public:
     MenuCheckBox* m_textureResHigh;     // +0x21c  0x1d000001
     MenuItem* m_backButton;             // +0x220  0x1d00001c
     MenuItem* m_backHighlight;          // +0x224  0x1d00001d
-    MenuItem* m_228;                    // +0x228  0x1d000002
-    MenuItem* m_22c;                    // +0x22c  0x1d000005
+    MenuItem* m_hiddenButton1;          // +0x228  0x1d000002  a 32x16 button without text on the density slider row (96,303); hidden at setup, nothing else
+    MenuItem* m_hiddenButton2;          // +0x22c  0x1d000005  the same at 195,303
     MenuSlider* m_density;              // +0x230  0x1d000006
     MenuItem* m_densityLabel;           // +0x234  0x1d00000c
     char m_densityText[0x14];           // +0x238
@@ -67,14 +67,14 @@ void CPageVideosettings::SaveScrollOrigin()
     m_backHighlight->m_state = 0;
     m_textureResHigh = (MenuCheckBox*)FindByID(0x1d000001, NULL, false);
     m_title = FindByID(0x1d000003, NULL, false);
-    m_10c = FindByID(0x1d000004, NULL, false);
+    m_pageName = FindByID(0x1d000004, NULL, false);
     m_eventCamera = (MenuCheckBox*)FindByID(0x1d000020, NULL, false);
     m_fullScreen = (MenuCheckBox*)FindByID(0x1d000022, NULL, false);
     m_synchronized = (MenuCheckBox*)FindByID(0x1d000021, NULL, false);
-    m_228 = FindByID(0x1d000002, NULL, false);
-    m_22c = FindByID(0x1d000005, NULL, false);
-    m_228->m_state = 0;
-    m_22c->m_state = 0;
+    m_hiddenButton1 = FindByID(0x1d000002, NULL, false);
+    m_hiddenButton2 = FindByID(0x1d000005, NULL, false);
+    m_hiddenButton1->m_state = 0;
+    m_hiddenButton2->m_state = 0;
     m_density = (MenuSlider*)FindByID(0x1d000006, NULL, false);
     m_densityLabel = FindByID(0x1d00000c, NULL, false);
     m_densityText[0] = 0;

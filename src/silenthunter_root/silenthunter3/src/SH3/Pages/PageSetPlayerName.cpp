@@ -32,8 +32,8 @@ CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
     m_acceptButton = (MenuButton*)CreateMenuButton(this, 0x65000003, 0xc);
     m_acceptButton->MoveTo(206.0f, 390.0f, 64.0f, 64.0f, 0);
     m_acceptButton->m_state = 0;
-    m_110 = (MenuButton*)CreateMenuButtonB(this, 0x65000001, 0xce);
-    m_110->MoveTo(88.0f, 450.0f, 500.0f, 40.0f, 0);
+    m_newProfileButton = (MenuButton*)CreateMenuButtonB(this, 0x65000001, 0xce);
+    m_newProfileButton->MoveTo(88.0f, 450.0f, 500.0f, 40.0f, 0);
 }
 
 // FUNCTION: SH3 0x00452670
@@ -51,18 +51,18 @@ void CPageSetPlayerName::SaveScrollOrigin()
     m_highlight = FindByID(0x6500001d, 0, 0);
     m_highlight->m_state = 0;
     m_acceptButton = (MenuButton*)FindByID(0x65000003, 0, 0);
-    m_110 = (MenuButton*)FindByID(0x65000001, 0, 0);
-    m_110->m_hotKey = 13;
+    m_newProfileButton = (MenuButton*)FindByID(0x65000001, 0, 0);
+    m_newProfileButton->m_hotKey = 13;
     for (int i = 0; i < 2; i++) {
-        m_118[i] = (MenuButton*)FindByID(0x65000004 + i, 0, 0);
-        m_118[i]->m_hotKey = 13;
-        m_118[i]->m_state = 0;
+        m_profileButtons[i] = (MenuButton*)FindByID(0x65000004 + i, 0, 0);
+        m_profileButtons[i]->m_hotKey = 13;
+        m_profileButtons[i]->m_state = 0;
     }
     m_list = (MenuListBox*)FindByID(0x6500000a, 0, 0);
-    m_124 = (MenuButton*)FindByID(0x6500000c, 0, 0);
-    m_124->m_hotKey = 13;
+    m_profilesListButton = (MenuButton*)FindByID(0x6500000c, 0, 0);
+    m_profilesListButton->m_hotKey = 13;
     m_titleText = FindByID(0x65000006, 0, 0);
-    LinkMenuItemsV(3, true, m_acceptButton, m_118[1], m_back);
+    LinkMenuItemsV(3, true, m_acceptButton, m_profileButtons[1], m_back);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -274,7 +274,7 @@ void CPageSetPlayerName::ResetAlpha()
     m_list->Clear();
     m_list->m_sel = 0;
     ListCareers();
-    m_118[1]->m_state = 1;
+    m_profileButtons[1]->m_state = 1;
     m_nameEdited = true;
     Show(true, 0.1f, true);
 }

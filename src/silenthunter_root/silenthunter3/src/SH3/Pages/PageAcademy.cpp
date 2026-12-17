@@ -29,7 +29,7 @@ CPageAcademy::CPageAcademy(MenuItem* parent, const char* name)
     m_nPages = 0;
     m_log = 0;
     m_logCount = 0;
-    m_3bc = 0;
+    m_unused_3bc = 0;
     m_text[0] = 0;
     m_escPage = 0x0b000000;
     m_closeOnFadeOut = true;
@@ -41,7 +41,7 @@ void CPageAcademy::SaveScrollOrigin()
     m_backButton = FindByID(0x1900001c, NULL, false);
     m_backHighlight = FindByID(0x1900001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_32c = FindByID(0x19000008, NULL, false);
+    m_pageName = FindByID(0x19000008, NULL, false);
     m_pPageImage = (MenuStatBmpArray*)FindByID(0x19000001, NULL, false);
     m_textItem = FindByID(0x19000007, NULL, false);
     m_textItem->m_text = NULL;
@@ -55,9 +55,9 @@ void CPageAcademy::SaveScrollOrigin()
     m_video = (MenuCheckBox*)FindByID(0x19000004, NULL, false);
     m_mission->m_checked = true;
     m_bVideo = false;
-    m_340 = FindByID(0x1900000e, NULL, false);
-    m_344 = FindByID(0x1900000d, NULL, false);
-    LinkMenuItemsH(3, true, m_mission, m_video, m_344);
+    m_tutorialButton = FindByID(0x1900000e, NULL, false);
+    m_startButton = FindByID(0x1900000d, NULL, false);
+    LinkMenuItemsH(3, true, m_mission, m_video, m_startButton);
     LinkMenuItemsH(2, true, m_prev, m_next);
     LinkMenuItemsV(3, true, m_mission, m_prev, m_backButton);
     MenuGroup::SaveScrollOrigin();

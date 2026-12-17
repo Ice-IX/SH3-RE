@@ -39,10 +39,10 @@ void CPageCareerMenu::SaveScrollOrigin()
     m_weekdayItem = FindByID(0x4000010, 0, 0);
     m_weekdayText[0] = 0;
     m_weekdayItem->m_text = m_weekdayText;
-    m_4c0 = FindByID(0x4000008, 0, 0);
-    m_4c4 = FindByID(0x400000a, 0, 0);
+    m_pageName = FindByID(0x4000008, 0, 0);
+    m_descItem = FindByID(0x400000a, 0, 0);
     m_text[0] = 0;
-    m_4c4->m_text = m_text;
+    m_descItem->m_text = m_text;
     m_back = FindByID(0x400000b, 0, 0);
     m_highlight = FindByID(0x400000c, 0, 0);
     m_highlight->m_state = 0;

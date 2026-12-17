@@ -40,7 +40,7 @@ void CPageSaveInGame::SaveScrollOrigin()
     m_edit->m_110 = false;
     m_edit->m_maxLen = 10;
     m_list = (MenuListBox*)FindByID(0x1a02000a, NULL, false);
-    m_128 = FindByID(0x1a02000c, NULL, false);
+    m_nameLabel = FindByID(0x1a02000c, NULL, false);
     m_okButton = (MenuButton*)FindByID(0x1a020009, NULL, false);
     m_okButton->m_hotKey = 13;
     m_saveMode = -1;

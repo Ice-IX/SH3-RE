@@ -21,8 +21,8 @@ class CNetResultsModel : public TListModel<CResultEntry*> {
 public:
     CNetResultsModel()
     {
-        m_34 = 0;
-        m_38 = 0;
+        m_unused_34 = 0;
+        m_unused_38 = 0;
         m_sourceVersion = 0;
     }
     virtual int GetKey(int i) { return i; }
@@ -35,8 +35,8 @@ public:
     void Fill();                                    // 0x48e3b0
 
     std::vector<CResultEntry> m_entries;                // +0x24
-    int m_34;                   // +0x34  (only cleared)
-    int m_38;                   // +0x38  (only cleared)
+    int m_unused_34;            // +0x34  (only cleared)  cleared by the ctor, never read
+    int m_unused_38;            // +0x38  (only cleared)  cleared by the ctor, never read
     int m_sourceVersion;        // +0x3c  bumped by Fill
 };
 

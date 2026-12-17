@@ -27,7 +27,7 @@ void CPageSettingsMenu::SaveScrollOrigin()
     m_videoButton = FindByID(0x500000a, 0, 0);
     STAB_DO(if (m_videoButton) ((MenuButton*)m_videoButton)->m_hotKey = 13) STAB_ORIG(((MenuButton*)m_videoButton)->m_hotKey = 13)   // GB-15
     m_title = FindByID(0x5000009, 0, 0);
-    m_214 = FindByID(0x5000008, 0, 0);
+    m_pageName = FindByID(0x5000008, 0, 0);
     LinkMenuItemsV(3, true, m_gameplay, m_videoButton, m_back);
     MenuGroup::SaveScrollOrigin();
 }

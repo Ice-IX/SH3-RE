@@ -16,7 +16,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0x2f00001c
     MenuItem* m_backHighlight;      // +0x10c  0x2f00001d
-    MenuItem* m_110;                // +0x110  0x2f000008
+    MenuItem* m_pageName;           // +0x110  0x2f000008  "U-Boot Waffe" (string 78); looked up only
 };
 
 // FUNCTION: SH3 0x00472d50
@@ -33,7 +33,7 @@ void CPageUboatUpgr::SaveScrollOrigin()
     m_backButton = FindByID(0x2f00001c, NULL, false);
     m_backHighlight = FindByID(0x2f00001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0x2f000008, NULL, false);
+    m_pageName = FindByID(0x2f000008, NULL, false);
     MenuGroup::SaveScrollOrigin();
 }
 

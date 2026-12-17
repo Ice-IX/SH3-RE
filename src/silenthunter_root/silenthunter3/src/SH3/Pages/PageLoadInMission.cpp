@@ -44,7 +44,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0x1c00001c
     MenuItem* m_backHighlight;      // +0x10c  0x1c00001d
-    MenuItem* m_110;                // +0x110  0x1c000008
+    MenuItem* m_pageName;           // +0x110  0x1c000008  "LOAD"; looked up only
     MenuButton* m_load;             // +0x114  0x1c000002
     MenuButton* m_delete;           // +0x118  0x1c000001
     MenuListBox* m_listBox;         // +0x11c  0x1c000004
@@ -65,7 +65,7 @@ void CPageLoadInMission::SaveScrollOrigin()
     m_backButton = FindByID(0x1c00001c, NULL, false);
     m_backHighlight = FindByID(0x1c00001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0x1c000008, NULL, false);
+    m_pageName = FindByID(0x1c000008, NULL, false);
     m_load = (MenuButton*)FindByID(0x1c000002, NULL, false);
     m_load->m_hotKey = 13;
     m_load->m_stateFrame2[0] += 2;

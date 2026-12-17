@@ -13,7 +13,7 @@ public:
     virtual void SaveScrollOrigin();
     void FillText();
 
-    MenuItem* m_108;                // +0x108  0x09000008
+    MenuItem* m_pageName;           // +0x108  0x09000008  "CAREER HISTORY" (Name=pagename); looked up only
     MenuItem* m_text;               // +0x10c  0x09000002
     char m_textBuf[0x400];          // +0x110
     MenuItem* m_backButton;         // +0x510  0x09000004

@@ -35,11 +35,11 @@ void CPageSingleMission::SaveScrollOrigin()
 {
     m_start = FindByID(0x66000002, NULL, false);
     ((MenuButton*)m_start)->m_hotKey = 13;
-    m_281c = FindByID(0x66000007, NULL, false);
-    m_281c->m_state = 0;
+    m_loadButton = FindByID(0x66000007, NULL, false);
+    m_loadButton->m_state = 0;
     m_descText = FindByID(0x66000003, NULL, false);
     m_folders = (MenuListBox*)FindByID(0x66000004, NULL, false);
-    m_2824 = FindByID(0x66000001, NULL, false);
+    m_background = FindByID(0x66000001, NULL, false);
     m_units = (MenuListBox*)FindByID(0x66000006, NULL, false);
     m_units->m_state = 1;
     m_descText->m_text = m_desc;
@@ -49,7 +49,7 @@ void CPageSingleMission::SaveScrollOrigin()
     m_backButton = FindByID(0x6600001c, NULL, false);
     m_backHighlight = FindByID(0x6600001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_2840 = FindByID(0x66000009, NULL, false);
+    m_crewInfo = FindByID(0x66000009, NULL, false);
     m_realism = FindByID(0x6600000a, NULL, false);
     m_realismText[0] = 0;
     m_realism->m_text = m_realismText;
@@ -133,7 +133,7 @@ void CPageSingleMission::LoadMission()
         m_unitList.Fill((CSubTypeListCtl*)m_units, &mission);
         CSubTypeItem* e = m_unitList.Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit
         int t = GetYearPeriod(e->m_year, e->m_type);
-        m_2840->SetTextID(t + 0x1ad);
+        m_crewInfo->SetTextID(t + 0x1ad);
     }
 }
 
@@ -200,7 +200,7 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
         } else {
             CSubTypeItem* e = m_unitList.Get(m_units->m_sel); STAB_DO(if (!e) break)   // SH3B-50
             int t = GetYearPeriod(e->m_year, e->m_type);
-            m_2840->SetTextID(t + 0x1ad);
+            m_crewInfo->SetTextID(t + 0x1ad);
         }
         break;
     }

@@ -24,7 +24,7 @@ public:
         }
     }
 
-    float m_10c;                    // +0x10c  0.2
+    float m_unused_10c;             // +0x10c  0.2  set to 0.2 by the ctor, never read (OnHit's 0.2 is a literal)
     float m_fadeTime12;             // +0x110  1.0  duration of the mode 1 -> 2 fade (s)
     float m_fadeTime23;             // +0x114  2.0  duration of the mode 2 -> 3 fade (s)
     float m_decayTime;              // +0x118  2.0  duration of the mode 4 decay (s)
@@ -35,7 +35,7 @@ public:
     float m_duration;               // +0x12c  length of the current fade
     float m_decayLeft;              // +0x130  seconds left of the mode 4 decay
     sController* m_ctl;             // +0x134  class 0x3420f55b of the player unit
-    sController* m_138;             // +0x138  class 0x2fa942f6 of the simulation
+    sController* m_pLevelCtl;       // +0x138  class 0x2fa942f6 of the simulation  (OnHit sends it the hit's effect level as message 0x67)
     sController* m_camMgr;          // +0x13c  camera manager (0x2e3ddbb1)
     int m_target;                   // +0x140
 };

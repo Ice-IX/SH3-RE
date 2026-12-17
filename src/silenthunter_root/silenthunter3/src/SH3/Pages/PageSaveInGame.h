@@ -29,7 +29,7 @@ public:
     MenuEditBox* m_edit;            // +0x11c  0x1a020008
     MenuButton* m_okButton;         // +0x120  0x1a020009
     MenuListBox* m_list;            // +0x124  0x1a02000a
-    MenuItem* m_128;                // +0x128  0x1a02000c
+    MenuItem* m_nameLabel;          // +0x128  0x1a02000c  Name=NameText ("Edit"); looked up only
     MenuItem* m_saveGroup;          // +0x12c  0x1a020000
     char m_saveDir[0x400];          // +0x130
     char m_replayDir[0x400];        // +0x530

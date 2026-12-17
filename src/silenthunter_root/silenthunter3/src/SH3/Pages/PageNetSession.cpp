@@ -238,7 +238,7 @@ void CListBinder::Action(float dt)
 CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x52000000)
 {
-    m_140[0] = 0;
+    m_unused_140[0] = 0;
     m_header[0] = 0;
     m_info[0] = 0;
     m_hostGroup = 0;

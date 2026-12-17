@@ -37,7 +37,7 @@ void CPageMuseum::SaveScrollOrigin()
     m_backButton = FindByID(0xc00001c, NULL, false);
     m_backHighlight = FindByID(0xc00001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0xc000008, NULL, false);
+    m_pageName = FindByID(0xc000008, NULL, false);
     m_categories = (MenuListBox*)FindByID(0xc000001, NULL, false);
     m_classes = (MenuListBox*)FindByID(0xc00000a, NULL, false);
     m_yearList = (MenuListBox*)FindByID(0xc000003, NULL, false);

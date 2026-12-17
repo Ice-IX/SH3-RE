@@ -12,7 +12,7 @@
 unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int g_LineHeight = 5;   // .data 0x53cbd0 (per state), 0x53cbdc
 // Image: sh3.exe.  The in-game orders page: either the mission's objectives (single missions: objectives
 // of type 0, then those of type 1, each with its state) or, in a career, the patrol orders --
-// "reach grid <m_64>" and "patrol grid <m_64> for 24 hours" -- with done / not done.  State
+// "reach grid <m_pszPatrolArea>" and "patrol grid <m_pszPatrolArea> for 24 hours" -- with done / not done.  State
 // colours g_ObjectiveColors: 0 pending (blue), 1 done (green), 2 failed (red); state names are
 // menu strings 0x107c + state.  Button 0x36000005 shows the orders text, 0x36000006 the objectives.
 class CPageMissionOrder : public MenuPage {
@@ -33,7 +33,7 @@ public:
 
     char m_text[0x6108 - 0x108];    // +0x108
     MenuItem* m_ordersText;         // +0x6108  0x36000002
-    MenuItem* m_610c;               // +0x610c  0x36000001
+    MenuItem* m_background;         // +0x610c  0x36000001  the full-page bitmap (1024 x 768); looked up only
     MenuItem* m_objectivesText;     // +0x6110  0x36000003
     MenuItem* m_statesText;         // +0x6114  0x36000004
     MenuItem* m_ordersButton;       // +0x6118  0x36000005
@@ -47,7 +47,7 @@ CPageMissionOrder::CPageMissionOrder(MenuItem* parent, const char* name)
     m_statesText = 0;
     m_objectivesText = 0;
     m_ordersText = 0;
-    m_610c = 0;
+    m_background = 0;
     m_objectivesButton = 0;
     m_ordersButton = 0;
 }
@@ -55,7 +55,7 @@ CPageMissionOrder::CPageMissionOrder(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x00476740
 void CPageMissionOrder::SaveScrollOrigin()
 {
-    m_610c = FindByID(0x36000001, 0, false);
+    m_background = FindByID(0x36000001, 0, false);
     m_ordersText = FindByID(0x36000002, 0, false);
     m_objectivesText = FindByID(0x36000003, 0, false);
     m_statesText = FindByID(0x36000004, 0, false);
@@ -163,7 +163,7 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
         0xff, 1.0f, 1.0f, 0, &n1, 0, 0);
     line += n1;
     s = MenuStr(0x1074);
-    STAB_DO(char* g_ = MissionMO()->m_pszPatrolArea; StabFmtCut(text, sizeof(text), s, "s", StabSLen(g_), g_)) STAB_ORIG(sprintf(text, s, MissionMO()->m_pszPatrolArea))   // UI-12 (m_64 is the grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x1074 takes it with %s)
+    STAB_DO(char* g_ = MissionMO()->m_pszPatrolArea; StabFmtCut(text, sizeof(text), s, "s", StabSLen(g_), g_)) STAB_ORIG(sprintf(text, s, MissionMO()->m_pszPatrolArea))   // UI-12 (m_pszPatrolArea is the grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x1074 takes it with %s)
     int done = MissionMO()->m_bGridReached != 0;
     FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),

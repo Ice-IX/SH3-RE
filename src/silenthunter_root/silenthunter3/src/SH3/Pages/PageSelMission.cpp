@@ -23,7 +23,7 @@ public:
     MenuItem* m_title;              // +0x110  0x1f000003
     int _114;
     char m_titleText[0x100];        // +0x118
-    MenuItem* m_218;                // +0x218  0x1f000004
+    MenuItem* m_pageName;           // +0x218  0x1f000004  "SINGLE MISSION"; looked up only
     MenuItem* m_backButton;         // +0x21c  0x1f00001c
     MenuItem* m_backHighlight;      // +0x220  0x1f00001d
 };
@@ -48,7 +48,7 @@ void CPageSelMission::SaveScrollOrigin()
     m_career->m_hotKey = 13;
     LinkMenuItemsV(3, true, m_singleMission, m_career, m_backButton);
     m_title = FindByID(0x1f000003, NULL, false);
-    m_218 = FindByID(0x1f000004, NULL, false);
+    m_pageName = FindByID(0x1f000004, NULL, false);
     MenuGroup::SaveScrollOrigin();
 }
 

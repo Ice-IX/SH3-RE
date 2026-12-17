@@ -19,15 +19,15 @@ public:
     MenuItem* m_title;              // +0x108  0x6c000003
     MenuItem* m_subtitle;           // +0x10c  0x6c000004
     char m_titleText[0x100];        // +0x110
-    int m_210;                      // +0x210
+    int m_unused_210;               // +0x210  set to 0 by the ctor, never read
     MenuItem* m_logo;               // +0x214  0x6c000023
     MenuItem* m_backButton;         // +0x218  0x6c00001c
     MenuItem* m_backHighlight;      // +0x21c  0x6c00001d
     MenuListBox* m_textLang;        // +0x220  0x6c000005
     MenuListBox* m_voiceLang;       // +0x224  0x6c000008
     MenuListBox* m_subLang;         // +0x228  0x6c00000c
-    MenuItem* m_22c;                // +0x22c  0x6c000024
-    MenuItem* m_230;                // +0x230  0x6c00000a
+    MenuItem* m_soundButton;        // +0x22c  0x6c000024  "Sound settings" (Name=Sound config)
+    MenuItem* m_videoButton;        // +0x230  0x6c00000a  "Video settings" (Name=Video config)
     int _234;
     int m_lang[3];                  // +0x238  selections (GetLanguage(0..2))
 };
