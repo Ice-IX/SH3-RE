@@ -18,14 +18,14 @@ CPagePersFiles::CPagePersFiles(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x00465890
 void CPagePersFiles::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x14000008, NULL, false);
+    m_pageName = FindByID(0x14000008, NULL, false);
     m_text = FindByID(0x14000002, NULL, false);
     m_text->m_text = m_textBuf;
     m_backButton = FindByID(0x14000003, NULL, false);
     m_backHighlight = FindByID(0x14000004, NULL, false);
     m_backHighlight->m_state = 0;
     for (int i = 0; i < 2; i++)
-        m_518[i] = FindByID(0x14000000 + i, NULL, false);
+        m_pageItems[i] = FindByID(0x14000000 + i, NULL, false);
     MenuGroup::SaveScrollOrigin();
 }
 

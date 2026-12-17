@@ -13,7 +13,7 @@ public:
     virtual void SaveScrollOrigin();
     void ShowAwards();
 
-    MenuItem* m_108;                // +0x108  0x12000009
+    MenuItem* m_pageName;           // +0x108  0x12000009  "AWARDS" (Name=pagename); looked up only
     MenuItem* m_date;               // +0x10c  0x1200000c
     MenuItem* m_medals[6];          // +0x110  0x12000003..0x12000008
     MenuItem* m_backButton;         // +0x128  0x1200000a

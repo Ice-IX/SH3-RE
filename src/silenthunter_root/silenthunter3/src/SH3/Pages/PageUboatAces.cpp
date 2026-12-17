@@ -20,7 +20,7 @@ CPageUboatAces::CPageUboatAces(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x00464e30
 void CPageUboatAces::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x13000008, NULL, false);
+    m_pageName = FindByID(0x13000008, NULL, false);
     m_text = FindByID(0x13000002, NULL, false);
     m_text->m_text = m_textBuf;
     ColorToQuat(0xff, *(Quat*)m_text->m_tint, true);

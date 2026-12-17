@@ -17,13 +17,13 @@ CPageEventCamera::CPageEventCamera(MenuItem* parent, const char* name)
 {
     CGameSim* sim = SimC();
     m_camera = (IEventCamera*)sRuntimeClass::Create("EventCamera", &sim->subObjects, (unsigned int)sim, 0);
-    m_110 = m_camera ? m_camera->Message(-0x60, 0, 0) : 0;
+    m_eventView = m_camera ? m_camera->Message(-0x60, 0, 0) : 0;
     m_active = false;
     m_bMainView = false;
     m_debug = false;
-    m_128 = false;
-    m_108 = 0;
-    m_127 = true;
+    m_bPatrolEndShot = false;
+    m_eventCamGroup = 0;
+    m_bShowInset = true;
     m_view[0] = 0.021f;
     m_view[1] = 0.059f;
     m_view[2] = 0.248f;
@@ -33,7 +33,7 @@ CPageEventCamera::CPageEventCamera(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x0044d630
 void CPageEventCamera::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x23010000, 0, 0);
+    m_eventCamGroup = FindByID(0x23010000, 0, 0);
     MenuItem* view = FindByID(0x23010001, 0, 0);
     if (view) {
         view->GetAbsPos(&m_view[0], &m_view[1]);
@@ -64,19 +64,19 @@ void CPageEventCamera::Action(float dt)
 {
     if (m_state != 1 || !m_camera)
         return;
-    if (m_127)
+    if (m_bShowInset)
         MenuPage::Action(dt);
     int mode = SimC()->m_gameInfo->m_reportState;
     if (mode >= 0x4d && mode <= 0x55) {
         sObject* unit = SimC()->m_player;
-        if (unit && !m_128) {
+        if (unit && !m_bPatrolEndShot) {
             bool isFar = unit->world.t[1] > -0.6f;
             m_camera->Message(isFar ? 16 : 15, (int)unit, (int)unit);
-            m_128 = true;
+            m_bPatrolEndShot = true;
         }
-    } else if (m_128) {
+    } else if (m_bPatrolEndShot) {
         m_camera->Message(-0x61, 0, 0);
-        m_128 = false;
+        m_bPatrolEndShot = false;
         m_active = false;
     }
     m_camera->Action(GetTimeCompr((E_TimeCompr)0x12) * dt);
@@ -94,7 +94,7 @@ void CPageEventCamera::Action(float dt)
             SimC()->m_postEffect = t[0];
         }
     }
-    STAB_DO(if (m_108) m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15
+    STAB_DO(if (m_eventCamGroup) m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15
 }
 
 // The camera slots used by the draw (sObject/sCamera virtuals 13 and 17).
@@ -112,7 +112,7 @@ struct CEventViewCam {
 // FUNCTION: SH3 0x0044d8d0 -- the -0x5f message fills three target pointers; sh3.exe prints [1] and [2] or "0" (0x52149c); the saved parameters read x0, x1, y0, y1, zNear, e4, zFar
 void CPageEventCamera::Draw(void* cam)
 {
-    if (m_state == 1 && m_127) {
+    if (m_state == 1 && m_bShowInset) {
         if (m_camera && m_camera->Message(-0x62, 0, 0)) {
             char text[256] = "";
             if (m_debug) {
@@ -124,10 +124,10 @@ void CPageEventCamera::Draw(void* cam)
                 sprintf(text, "[%s: %.2f]\nc=%s\nt=%s", name, value,
                         objs[1] && objs[1]->name ? objs[1]->name : "0",
                         objs[2] && objs[2]->name ? objs[2]->name : "0");
-                if (m_bMainView || m_128)
+                if (m_bMainView || m_bPatrolEndShot)
                     ((sCamera*)cam)->WriteText(8, 0x60, -1, text, 0xffffffff, -1);
             }
-            if (m_bMainView || m_128)
+            if (m_bMainView || m_bPatrolEndShot)
                 return;
             sCamera* view = sCamera::camlist;
             float* params = &view->viewLeft;

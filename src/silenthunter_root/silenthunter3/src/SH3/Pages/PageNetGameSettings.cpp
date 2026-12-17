@@ -110,7 +110,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
             CNetText& t = g_pGame->m_net.m_text;
             t.m_missionIdx = 0;
             t.m_text[0] = 0;
-            t.m_3f0 = false;
+            t.m_unused_3f0 = false;
             break;
         }
         case 0x58000003: {

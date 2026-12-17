@@ -21,7 +21,7 @@ public:
     MenuItem* m_backButton;         // +0x108  0x1e00000a
     MenuItem* m_backHighlight;      // +0x10c  0x1e00000b
     CMenuAnimScroll* m_scroll;     // +0x110  0x1e000002
-    MenuItem* m_114;                // +0x114  0x1e000013
+    MenuItem* m_pageName;           // +0x114  0x1e000013  "CREDITS"; looked up only
 };
 
 // FUNCTION: SH3 0x00472370
@@ -43,7 +43,7 @@ void CPageCredits::SaveScrollOrigin()
     m_scroll->m_lineHeight = 0x16;
     m_scroll->m_speed = 35.0f;
     ColorToQuat(0xebcf99ff, *(Quat*)m_scroll->m_tint, true);
-    m_114 = FindByID(0x1e000013, NULL, false);
+    m_pageName = FindByID(0x1e000013, NULL, false);
     MenuGroup::SaveScrollOrigin();
 }
 

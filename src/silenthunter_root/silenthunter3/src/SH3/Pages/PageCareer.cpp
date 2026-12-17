@@ -22,17 +22,17 @@ void CPageCareer::UpdateButtons()
 {
     if (m_row != 0) {
         m_pBoatPicture->m_state = 0;
-        m_290->m_state = 0;
-        m_294->m_state = 0;
+        m_pBoatIcon->m_state = 0;
+        m_pBoatIconText->m_state = 0;
     } else {
         if (m_column != 0 && m_column == 1) {
             m_pBoatPicture->m_state = 1;
-            m_290->m_state = 1;
-            m_294->m_state = 1;
+            m_pBoatIcon->m_state = 1;
+            m_pBoatIconText->m_state = 1;
         } else {
             m_pBoatPicture->m_state = 0;
-            m_290->m_state = 0;
-            m_294->m_state = 0;
+            m_pBoatIcon->m_state = 0;
+            m_pBoatIconText->m_state = 0;
         }
     }
 }
@@ -81,8 +81,8 @@ void CPageCareer::Refresh()
 {
     MenuPage::Refresh();
     m_pBoatPicture->Show(false, 0, true);
-    m_290->Show(false, 0, true);
-    m_294->Show(false, 0, true);
+    m_pBoatIcon->Show(false, 0, true);
+    m_pBoatIconText->Show(false, 0, true);
     Show(false, 0.1f, true);
 }
 
@@ -133,9 +133,9 @@ CPageCareer::CPageCareer(MenuItem* parent, const char* name)
     LinkMenuItemsV(2, true, m_tabs[0][1], m_tabs[2][1]);
     LinkMenuItemsV(2, true, m_tabs[0][2], m_tabs[3][2]);
 
-    m_110 = CreateMenuTextID(this, 0x6900000e, 0xcd);
-    m_110->MoveTo(836.0f, 757.0f, 185.0f, 32.0f, 0);
-    ColorToQuat(0xe26522ff, *(Quat*)m_110->m_tint, true);
+    m_pageName = CreateMenuTextID(this, 0x6900000e, 0xcd);
+    m_pageName->MoveTo(836.0f, 757.0f, 185.0f, 32.0f, 0);
+    ColorToQuat(0xe26522ff, *(Quat*)m_pageName->m_tint, true);
     m_name = CreateMenuText(this, 0x6900000f, "");
     m_name->MoveTo(0, 760.0f, 456.0f, 30.0f, 0);
     m_renown = CreateMenuTextB(this, 0x69000010, -1);
@@ -151,17 +151,17 @@ CPageCareer::CPageCareer(MenuItem* parent, const char* name)
     }
     m_pBoatPicture->m_current = 0;
     m_pBoatPicture->m_state = 1;
-    m_290 = new MenuStatBmpArray(this, NULL, 0x27c50001, 10, false, 0, 0, false, false, 0, 0, 0, true, false);
-    m_290->MoveTo(400.0f, 412.0f, 64.0f, 32.0f, 0);
+    m_pBoatIcon = new MenuStatBmpArray(this, NULL, 0x27c50001, 10, false, 0, 0, false, false, 0, 0, 0, true, false);
+    m_pBoatIcon->MoveTo(400.0f, 412.0f, 64.0f, 32.0f, 0);
     for (i = 0; i < 10; i++) {
         sprintf(file, "DATA/Menu/Data/Sg00.tga");
-        m_290->SetBitmapChecked(i, file, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
+        m_pBoatIcon->SetBitmapChecked(i, file, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
     }
-    m_290->m_current = 0;
-    m_290->m_state = 1;
-    m_294 = CreateMenuTextA(this, 0x69000030, -1);
-    m_294->MoveTo(340.0f, 402.0f, 50.0f, 20.0f, 0);
-    m_294->MenuText::SetText(g_MenuStrings.GetString(0x20));
+    m_pBoatIcon->m_current = 0;
+    m_pBoatIcon->m_state = 1;
+    m_pBoatIconText = CreateMenuTextA(this, 0x69000030, -1);
+    m_pBoatIconText->MoveTo(340.0f, 402.0f, 50.0f, 20.0f, 0);
+    m_pBoatIconText->MenuText::SetText(g_MenuStrings.GetString(0x20));
 
     m_back = new MenuStaticBmp(this, NULL, 0x69000035);
     m_back->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
@@ -218,14 +218,14 @@ void CPageCareer::SaveScrollOrigin()
     LinkMenuItemsV(2, true, m_tabs[0][1], m_tabs[2][1]);
     LinkMenuItemsV(2, true, m_tabs[0][2], m_tabs[3][2]);
     m_name = FindByID(0x6900000f, 0, 0);
-    m_110 = FindByID(0x6900000e, 0, 0);
+    m_pageName = FindByID(0x6900000e, 0, 0);
     m_renown = FindByID(0x69000010, 0, 0);
     m_pUnderConstruction = FindByID(0x6900001f, 0, 0);
     m_pBoatPicture = (MenuStatBmpArray*)FindByID(0x27b50001, 0, 0);
     m_pBoatPicture->m_current = 0;
-    m_290 = (MenuStatBmpArray*)FindByID(0x27c50001, 0, 0);
-    m_290->m_current = 0;
-    m_294 = FindByID(0x69000030, 0, 0);
+    m_pBoatIcon = (MenuStatBmpArray*)FindByID(0x27c50001, 0, 0);
+    m_pBoatIcon->m_current = 0;
+    m_pBoatIconText = FindByID(0x69000030, 0, 0);
     m_back = (MenuStaticBmp*)FindByID(0x69000035, 0, 0);
     MenuGroup::SaveScrollOrigin();
 }

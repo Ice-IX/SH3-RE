@@ -30,7 +30,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0xc00001c
     MenuItem* m_backHighlight;      // +0x10c  0xc00001d
-    MenuItem* m_110;                // +0x110  0xc000008
+    MenuItem* m_pageName;           // +0x110  0xc000008  "MUSEUM"; looked up only
     MenuListBox* m_categories;      // +0x114  0xc000001
     MenuListBox* m_classes;         // +0x118  0xc00000a
     MenuListBox* m_yearList;        // +0x11c  0xc000003

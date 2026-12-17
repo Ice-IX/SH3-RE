@@ -247,7 +247,7 @@ bool PatrolsFileExists()
 
 // Flags the crew members whose experience allows a promotion; returns their number.
 // Records 0..12 are the officer slots, the rest are walked by category through g_CrewRanges.
-// A member qualifies when he has made at least one patrol (m_40), his experience reaches the
+// A member qualifies when he has made at least one patrol (m_patrols), his experience reaches the
 // threshold of the next grade (basic.cfg [CREW_<g>] Experience) and, for the two grade steps
 // that change a crew class, the boat's limits allow it: seaman -> petty officer (grade 2 -> 3)
 // needs room under NrMaxPO and enough seamen left over NrMinSeamen (slots 30..32 never qualify);
@@ -298,7 +298,7 @@ int MarkPromotions()
 }
 
 // Marks the qualifications each crew member can still receive; true if one is open.
-// m_da[0..8] is the per-member "may take this qualification" mask: all set, then the
+// m_qualFlag[0..8] is the per-member "may take this qualification" mask: all set, then the
 // qualifications already held (list[0..count)) cleared.  Officers (records 0..12) can hold up to
 // three; petty officers (grade >= 3) in the category ranges only one.
 // FUNCTION: SH3 0x0043ebb0

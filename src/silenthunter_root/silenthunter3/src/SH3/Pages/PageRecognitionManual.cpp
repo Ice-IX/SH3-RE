@@ -48,7 +48,7 @@ CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* nam
     m_pSilhouette = 0;
     m_pUnitPosBox = 0;
     m_pCompartments = 0;
-    m_1ac = false;
+    m_bActionRan = false;
     m_pageSize = 6;
     m_metresPerSegment = 0x32;
     for (int i = 0; i < 6; i++)
@@ -192,7 +192,7 @@ void CPageRecognitionManual::ResetAlpha()
     MenuPage::ResetAlpha();
     g_MenuInput.ShowSystemCursor(false);
     Show(true, 0, true);
-    m_1ac = false;
+    m_bActionRan = false;
     m_pZonesProps = SimRootR()->FindByID(0, 0x346f3cd1, 0)
                 ? (CZonesProps*)SimRootR()->FindByID(0, 0x346f3cd1, 0)->Message(0x1b58, 0, 0)
                 : 0;
@@ -209,10 +209,10 @@ void CPageRecognitionManual::ResetAlpha()
 void CPageRecognitionManual::Action(float dt)
 {
     if (m_state != 1) {
-        m_1ac = false;
+        m_bActionRan = false;
         return;
     }
-    m_1ac = true;
+    m_bActionRan = true;
     MenuPage::Action(dt);
     if (m_pIdentifyBox)
         ((MenuCheckBox*)m_pIdentifyBox)->m_checked = m_shown && g_pSourceContact && g_pSourceContact->m_pDisplayInfo &&

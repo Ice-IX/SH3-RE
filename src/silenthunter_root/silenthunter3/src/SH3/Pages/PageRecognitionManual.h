@@ -43,7 +43,7 @@ public:
     MenuItem* m_pUnitPosBox;        // +0x140  0x25020001 the silhouette box ("UnitPos"; centre / bottom of the part offsets)
     MenuItem* m_pSilhouette;        // +0x144  0x25060003 the silhouette (MenuStatBmpArray; 0x25040002 steps its frame)
     CZonesProps* m_pZonesProps; char m_data[6][16]; // +0x148 the compartment names; +0x14c "0"
-    bool m_1ac;                     // +0x1ac
+    bool m_bActionRan;              // +0x1ac  set by Action while the page is shown, cleared otherwise and by Refresh / ctor; never read
 };
 
 #endif

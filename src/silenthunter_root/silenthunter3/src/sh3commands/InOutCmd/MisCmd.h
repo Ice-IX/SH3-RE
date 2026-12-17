@@ -31,7 +31,7 @@ public:
     float m_weather[4];     // +0x44 last announced fog / rain / visibility / wind
     float m_lastSpeed;      // +0x54
     float m_refSpeed;       // +0x58
-    bool  m_unk5c;          // +0x5C
+    bool  m_unused_5c;      // +0x5C  set to false by Reset, never read (all modules; the class functions)
     int   m_quietFrames;    // +0x60 no announcements while > 0 (set by Reset)
 };
 DECLARE_INOUTCMD_CLASS(MisCmd)

@@ -26,12 +26,12 @@ void CPageMessage::SaveScrollOrigin()
     m_done = true;
     m_result = 0;
     m_running = false;
-    m_118 = -10.0f;
-    m_11c = 0x100;
-    m_120 = 0x80;
+    m_unused_118 = -10.0f;
+    m_unused_11c = 0x100;
+    m_unused_120 = 0x80;
     m_state = 0;
     Show(false, 0, true);
-    m_12c = 0;
+    m_unused_12c = 0;
     m_escape = false;
     m_stabLabels = 0;   // SH3B-41
     m_defaultFocus = 7;
@@ -222,13 +222,13 @@ CPageMessage::CPageMessage(MenuItem* parent, const char* name)
     m_done = true;
     m_result = 0;
     m_running = false;
-    m_118 = -10.0f;
-    m_11c = 0x100;
-    m_120 = 0x80;
+    m_unused_118 = -10.0f;
+    m_unused_11c = 0x100;
+    m_unused_120 = 0x80;
     m_state = 0;
     Show(false, 0, true);
     m_defaultFocus = 7;
-    m_12c = 0;
+    m_unused_12c = 0;
     m_escape = false;
     m_stabLabels = 0;   // SH3B-41
 }

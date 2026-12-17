@@ -15,11 +15,11 @@ public:
 
     MenuEditBox* m_name;        // +0x108   0x65000002
     MenuButton* m_acceptButton; // +0x10c   0x65000003
-    MenuButton* m_110;          // +0x110   0x65000001
+    MenuButton* m_newProfileButton; // +0x110   0x65000001  "Enter new profile"
     bool m_nameEdited;          // +0x114  the name edit box was opened (0xaaaa0008)
-    MenuButton* m_118[2];       // +0x118   0x65000004, 0x65000005
+    MenuButton* m_profileButtons[2]; // +0x118   0x65000004, 0x65000005  [1] "Delete profile" ([0]: string 155, empty)
     MenuListBox* m_list;        // +0x120   0x6500000a
-    MenuButton* m_124;          // +0x124   0x6500000c
+    MenuButton* m_profilesListButton; // +0x124   0x6500000c  "Profiles list" (Name=Select profiles)
     char m_names[100][0x32];    // +0x128
     char m_oldName[0x34];       // +0x14b0
     MenuItem* m_back;           // +0x14e4  0x6500001c

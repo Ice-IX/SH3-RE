@@ -22,7 +22,7 @@ namespace radio
 int  BdUCategoryOf(int tonnage);
 // The inputs of one BdU answer to a patrol report.
 struct BdUInput {
-    int  id;                                // the vanilla answer's string id (0x1065 + m_54)
+    int  id;                                // the vanilla answer's string id (0x1065 + CMisUnitsConfig::m_nPatrolAnswer)
     int  neutral, allied, axis;             // the mission state's tonnage per category (+0x2800 / +0x2804 / +0x2808)
     bool hullLow;                           // hull integrity < 50 % (NaN counts as low)
     bool fuelLow;                           // fuel < 1/3 (NaN counts as low)

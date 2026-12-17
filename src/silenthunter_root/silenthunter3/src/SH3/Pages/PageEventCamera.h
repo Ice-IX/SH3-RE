@@ -28,13 +28,13 @@ public:
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();  PAGEEVENTCAMERA_OPDEL
 
-    MenuItem* m_108;            // +0x108  0x23010000
+    MenuItem* m_eventCamGroup;  // +0x108  0x23010000  Name=Event cam: the inset's group, shown while the camera shows an event
     IEventCamera* m_camera;     // +0x10c
-    int m_110;                  // +0x110
+    int m_eventView;            // +0x110  the camera's answer to -0x60 (EventCamera.h: the event view object), passed with MenuCmd's (de)activate commands
     float m_view[4];            // +0x114  viewport (fractions of the screen)
     bool m_debug;               // +0x124
     bool m_bMainView;           // +0x125  the event is shown in the main view (MenuCmd's "activate event cam"): the camera's post effect, no inset
     bool m_active;              // +0x126
-    bool m_127;                 // +0x127
-    bool m_128;                 // +0x128
+    bool m_bShowInset;          // +0x127  Action and Draw run only while set; the barracks clear it while shown (CPageBarracks::m_bSavedShowInset)
+    bool m_bPatrolEndShot;      // +0x128  the camera was pointed at the player's boat for the end of the patrol (report state 0x4d..0x55)
 };

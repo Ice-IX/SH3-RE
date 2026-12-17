@@ -111,7 +111,7 @@ void MisCmd::CheckClosestContacts()
 MisCmd::MisCmd(sRuntimeInstance **list) : InOutCmd(list)
 {
     for (int i = 0; i < 4; i++) m_weather[i] = 1.0f;   // (a loop: keeps the vptr store first)
-    m_lastSpeed = 0; m_refSpeed = 0; m_unk5c = false; m_quietFrames = 0;
+    m_lastSpeed = 0; m_refSpeed = 0; m_unused_5c = false; m_quietFrames = 0;
 }
 
 // FUNCTION: SH3 0x00513ab0

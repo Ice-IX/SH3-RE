@@ -36,7 +36,7 @@ public:
     MenuItem* m_editGroup;          // +0x130  0x35010000
     MenuItem* m_textItem;           // +0x134  0x35000007
     CLogText* m_log;                // +0x138  the first entry of the log shown
-    int m_13c;                      // +0x13c
+    int m_unused_13c;               // +0x13c  set to 0 by the ctor and Refresh, never read
     int m_shownPage;                // +0x140
     MenuItem* m_backButton;         // +0x144  0x3500001c
     MenuItem* m_backHighlight;      // +0x148  0x3500001d
@@ -61,7 +61,7 @@ CPageCaptainLog::CPageCaptainLog(MenuItem* parent, const char* name)
     m_textItem = 0;
     m_log = 0;
     m_shownPage = 0;
-    m_13c = 0;
+    m_unused_13c = 0;
     m_pageText[0] = 0;
     m_editText[0] = 0;
 }
@@ -88,7 +88,7 @@ void CPageCaptainLog::SaveScrollOrigin()
     m_backButton = FindByID(0x3500001c, 0, false);
     m_backHighlight = FindByID(0x3500001d, 0, false);
     m_backHighlight->m_state = 0;
-    m_13c = 0;
+    m_unused_13c = 0;
     m_escPage = 0x8000000;
     m_closeOnFadeOut = true;
 }
@@ -96,7 +96,7 @@ void CPageCaptainLog::SaveScrollOrigin()
 extern char g_PlayerName[];             // 0x5f5f60
 void InitLogText(int* stamp, int value, int* page, CLogText* list, MenuItem* item, char* buffer,
                  int* pages);                                                           // 0x449a20
-// The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_7ec +0x27b8.
+// The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_units +0x27b8.
 inline CLogbook* MissionLogCL() { return &g_pGame->m_sim->m_units->m_log0; }
 
 // Loads the mission log (in game) or the career log (Log_%d.cfg) and lays out its first page.

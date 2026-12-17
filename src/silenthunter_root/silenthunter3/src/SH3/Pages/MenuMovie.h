@@ -103,12 +103,12 @@ public:
     void AddLine(char* s) { m_lines[m_numLines] = s; m_numLines++; }
 
     char* m_lines[1000];                // +0x0c8
-    int m_1068;                         // +0x1068
+    int m_unused_1068;                  // +0x1068  nothing reads or writes it (all modules; the class functions)
     float m_speed;                      // +0x106c
     int m_numLines;                     // +0x1070
     int m_spacing;                      // +0x1074  pixels per line
     int m_margin;                       // +0x1078
-    int m_107c;                         // +0x107c
+    int m_unused_107c;                  // +0x107c  set to 0 by the ctor, never read
     float m_time;                       // +0x1080
     int m_lineHeight;                   // +0x1084  visible lines
 };

@@ -134,7 +134,7 @@ struct CCryptName { char c[0x11]; };
 struct CCryptPassword { char c[0x12]; };
 
 // After the menus are loaded: loads the remembered login, binds the edit boxes of both forms to
-// the account buffers (the password boxes masked, m_111), restricts the login name's characters
+// the account buffers (the password boxes masked), restricts the login name's characters
 // and reads [Ubi.Com] RememberPassword from main.cfg.
 // FUNCTION: SH3 0x00488cb0
 void CPageComMain::SaveScrollOrigin()

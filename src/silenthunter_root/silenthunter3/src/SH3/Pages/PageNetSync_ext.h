@@ -26,13 +26,13 @@ typedef CNetStream CNetSyncStream;
 #include "../../Mission/PlatformsInfo.h"
 #include "../../Sim/Submarine.h"   // unit_Submarine (0x2e7a6593): m_fGCHeight (gc_height), m_Frame
 
-// ---- the mission's unit table (CGameSim::m_7ec + 0x1b8).
+// ---- the mission's unit table (CGameSim::m_units, CMisUnitsConfig::m_pPlayers at +0x1b8).
 struct CSyncUnit {
-    char _00[0xbc];
-    sObject* m_bc;              // +0xbc
+    char _pad_00[0xbc];
+    sObject* m_pObject;         // +0xbc  (SimData's CUnit::m_pObject)
 };
 struct CSyncMission {
-    char _00[0x1b8];
+    char _pad_00[0x1b8];
     CSyncUnit* m_units[1];      // +0x1b8
 };
 struct CSyncCtl {

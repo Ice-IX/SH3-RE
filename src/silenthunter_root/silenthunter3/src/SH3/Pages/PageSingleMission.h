@@ -21,15 +21,15 @@ public:
 
     char m_desc[10000];             // +0x108   mission briefing
     MenuItem* m_start;              // +0x2818  0x66000002
-    MenuItem* m_281c;               // +0x281c  0x66000007
+    MenuItem* m_loadButton;         // +0x281c  0x66000007  "LOAD" (hidden)
     MenuItem* m_descText;           // +0x2820  0x66000003
-    MenuItem* m_2824;               // +0x2824  0x66000001
+    MenuItem* m_background;         // +0x2824  0x66000001  the page background bitmap array (1024 x 512); looked up only
     MenuListBox* m_folders;         // +0x2828  0x66000004
     MenuListBox* m_units;           // +0x282c  0x66000006
     CSubTypeList m_unitList;        // +0x2830
     MenuItem* m_backButton;         // +0x2838  0x6600001c
     MenuItem* m_backHighlight;      // +0x283c  0x6600001d
-    MenuItem* m_2840;               // +0x2840  0x66000009
+    MenuItem* m_crewInfo;           // +0x2840  0x66000009  Name=Info: the crew quality (string 0x1ad + t, "Regulars Crew")
     MenuItem* m_realism;            // +0x2844  0x6600000a
     char m_realismText[0x34];       // +0x2848
     MenuItem* m_realismButton;      // +0x287c  0x6600000b

@@ -75,7 +75,7 @@ void CPageFinal::SaveScrollOrigin()
         m_lines[i] = FindByID(0x20000001 + i, NULL, false);
         m_resultText[i] = FindByID(0x27d50001 + i, NULL, false);
         m_resultText[i]->m_text = NULL;
-        m_432c[i] = FindByID(0x20000006 + i, NULL, false);
+        m_objectiveHeadings[i] = FindByID(0x20000006 + i, NULL, false);
         m_buttons[i] = FindByID(0x20000003 + i, NULL, false);
         ((MenuButton*)m_buttons[i])->m_hotKey = 13;
     }
@@ -148,8 +148,8 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
         ((MenuButton*)m_buttons[i])->m_sounds[2] = 0xdd5800ff;
         ((MenuButton*)m_buttons[i])->m_sounds[3] = 0xdd5800ff;
         ((MenuButton*)m_buttons[i])->m_hotKey = 13;
-        m_432c[i] = CreateMenuTextOrange(this, 0x20000006 + i, 0x241 + i);
-        m_432c[i]->MoveTo(50.0f, (float)(603 - i * 115), 520.0f, 24.0f, 0);
+        m_objectiveHeadings[i] = CreateMenuTextOrange(this, 0x20000006 + i, 0x241 + i);
+        m_objectiveHeadings[i]->MoveTo(50.0f, (float)(603 - i * 115), 520.0f, 24.0f, 0);
         m_resultText[i] = CreateMenuScrollText(this, 0x27d50001 + i, "");
         m_resultText[i]->m_text = NULL;
         m_resultText[i]->MoveTo(50.0f, (float)(580 - i * 115), 520.0f, 85.0f, 0);
@@ -431,7 +431,7 @@ void CPageFinal::ResetAlpha()
         m_subtitle->m_state = 1;
         for (i = 0; i < 2; i++) {
             m_resultText[i]->m_state = 1;
-            m_432c[i]->m_state = 1;
+            m_objectiveHeadings[i]->m_state = 1;
             m_lines[i]->MoveTo((float)(50 + i * 430), (float)(i ? 325 : 340), (float)(i ? 90 : 520), 300.0f, 0);
         }
         m_crewItem->MoveTo(275.0f, 235.0f, 295.0f, 32.0f, 0);
@@ -440,7 +440,7 @@ void CPageFinal::ResetAlpha()
     } else if (g_gameMode == 1 || g_gameMode == 7) {
         for (i = 0; i < 2; i++) {
             m_resultText[i]->m_state = 0;
-            m_432c[i]->m_state = 0;
+            m_objectiveHeadings[i]->m_state = 0;
             m_lines[i]->MoveTo((float)(50 + i * 430), (float)(i ? 525 : 540), (float)(i ? 90 : 520), 300.0f, 0);
         }
         m_crewItem->MoveTo(275.0f, 435.0f, 295.0f, 32.0f, 0);

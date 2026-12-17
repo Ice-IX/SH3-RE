@@ -27,7 +27,7 @@ void CPageCampaign::SaveScrollOrigin()
     m_backButton = FindByID(0x1800001c, NULL, false);
     m_backHighlight = FindByID(0x1800001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0x18000008, NULL, false);
+    m_pageName = FindByID(0x18000008, NULL, false);
     m_start = FindByID(0x18000002, NULL, false);
     m_edit = FindByID(0x18000007, NULL, false);
     m_desc = FindByID(0x18000003, NULL, false);

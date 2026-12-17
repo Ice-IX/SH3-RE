@@ -8,7 +8,7 @@
 // g_examPassed flag set (game/gameinfo.cpp).
 #include "PagesE_ext.h"
 #include "../../Stability/Stability.h"
-#include "PageAcademy.h"   // CPageAcademy (0x19000000): m_32c, the course title
+#include "PageAcademy.h"   // CPageAcademy (0x19000000): m_pageName, the course title
 class CPageNavalAcademy : public MenuPage {
 public:
     CPageNavalAcademy(MenuItem* parent, const char* name);
@@ -20,7 +20,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0xb00001c
     MenuItem* m_backHighlight;      // +0x10c  0xb00001d
-    MenuItem* m_110;                // +0x110  0xb000008
+    MenuItem* m_pageName;           // +0x110  0xb000008  "NAVAL ACADEMY"; looked up only
     MenuButton* m_courses[5];       // +0x114  0xb000001..
     MenuItem* m_courseLabels[5];    // +0x128  0xb000016..
     MenuItem* m_title;              // +0x13c  0xb00000c
@@ -42,7 +42,7 @@ void CPageNavalAcademy::SaveScrollOrigin()
     m_backButton = FindByID(0xb00001c, NULL, false);
     m_backHighlight = FindByID(0xb00001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0xb000008, NULL, false);
+    m_pageName = FindByID(0xb000008, NULL, false);
     m_title = FindByID(0xb00000c, NULL, false);
     m_titleText[0] = 0;
     m_title->m_text = m_titleText;
@@ -71,7 +71,7 @@ int CPageNavalAcademy::Message(int msg, unsigned int id, unsigned int p)
         else {
             int course = id - 0xb000001;
             if (course >= 0 && course < 5) {
-                MenuItem* it = ((CPageAcademy*)GetGameObject(0x19000000))->m_32c;
+                MenuItem* it = ((CPageAcademy*)GetGameObject(0x19000000))->m_pageName;
                 it->SetText(MenuStr(course + 0x546));
                 Career()->m_examIdx = course;
                 Open(0x19000000, 0);

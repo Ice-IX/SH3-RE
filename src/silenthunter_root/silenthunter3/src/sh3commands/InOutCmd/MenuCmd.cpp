@@ -49,7 +49,7 @@ void MenuCmd::ActivateEventCam()
 {
     if (m_eventCam && !m_eventCam->m_bMainView) {
         m_eventCam->m_bMainView = true;
-        SendCommand(CMD_Activate_event_cam, m_eventCam->m_110, 0, 0);
+        SendCommand(CMD_Activate_event_cam, m_eventCam->m_eventView, 0, 0);
     }
 }
 
@@ -58,7 +58,7 @@ void MenuCmd::DeactivateEventCam()
 {
     if (m_eventCam && m_eventCam->m_bMainView) {
         m_eventCam->m_bMainView = false;
-        SendCommand(CMD_Deactivate_event_cam, m_eventCam->m_110, 0, 0);
+        SendCommand(CMD_Deactivate_event_cam, m_eventCam->m_eventView, 0, 0);
     }
 }
 

@@ -606,7 +606,7 @@ CMenuAnimScroll::CMenuAnimScroll(MenuItem* parent, const char* name, unsigned in
         m_lines[i] = "";
     m_lineHeight = 0;
     m_numLines = 0;
-    m_107c = 0;
+    m_unused_107c = 0;
     m_time = 0;
     m_spacing = 20;
     m_margin = 16;

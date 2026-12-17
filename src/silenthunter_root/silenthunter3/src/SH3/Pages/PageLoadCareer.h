@@ -34,7 +34,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0x1700001c
     MenuItem* m_backHighlight;      // +0x10c  0x1700001d
-    MenuItem* m_110;                // +0x110  0x17000008
+    MenuItem* m_pageName;           // +0x110  0x17000008  "SAVED CAREER"; looked up only
     MenuListBox* m_list;            // +0x114  0x1700000a
     char m_patrolLines[100][0x100]; // +0x118  list texts: the patrol records
     char m_curLines[100][0x100];    // +0x6518  the patrol in progress (Patrols_0.cfg)

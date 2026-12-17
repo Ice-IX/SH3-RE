@@ -120,9 +120,9 @@ void CNetSettings::FillSession(CNetSessionDesc* desc)
     STAB_DO(StabCopy(desc->m_lastMission, g_LastMission, sizeof(desc->m_lastMission))) STAB_ORIG(strcpy(desc->m_lastMission, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_sessionType / m_realism and past the description)
     STAB_DO(StabCopy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name, sizeof(desc->m_hostName))) STAB_ORIG(strcpy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name))   // SH3A-04
     strcpy(desc->name, m_serverName);
-    STAB_DO(StabCopy(desc->m_122, m_25, sizeof(desc->m_122))) STAB_ORIG(strcpy(desc->m_122, m_25))   // SH3A-04: m_25 holds up to 18 characters, m_122 17 bytes
+    STAB_DO(StabCopy(desc->m_password, m_password, sizeof(desc->m_password))) STAB_ORIG(strcpy(desc->m_password, m_password))   // SH3A-04: m_password holds up to 18 characters, the description's 17 bytes
     desc->m_maxPlayers = atoi(m_maxPlayers) < 1 ? 1 : atoi(m_maxPlayers);
-    desc->m_184 = 0;
+    desc->m_flags = 0;
     desc->m_port = m_port;
     desc->m_seed = Random32();
 }

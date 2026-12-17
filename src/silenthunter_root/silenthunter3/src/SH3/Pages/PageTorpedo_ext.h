@@ -32,11 +32,11 @@ extern int g_shellSlots[12];                // 0x566a3c  [SUBMARINE_AMMO%d] "She
 #include "../../Sim/SubTorpedoSys.h"
 #include "../../Sim/Torpedo.h"
 
-// ---- the barracks page 0x67000000: CPageBarracks::m_2660 (the conning tower picture) places the strips.
+// ---- the barracks page 0x67000000: CPageBarracks::m_pBoatPicture (the conning tower picture) places the strips.
 #include "PageBarracks.h"
 
 
-// ---- the game object 0x07000000 (CPageTorpedo::m_1fc; owner: 0x45a7d0).
+// ---- the game object 0x07000000 (CPageTorpedo::m_pUboatPage; owner: 0x45a7d0).
 class CPageUboat { public:              // PageUboat.h (the game object 0x07000000)
     void ShowTorpedo(int type);             // 0x45a7d0
 };

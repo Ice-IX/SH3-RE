@@ -17,7 +17,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0x1800001c
     MenuItem* m_backHighlight;      // +0x10c  0x1800001d
-    MenuItem* m_110;                // +0x110  0x18000008
+    MenuItem* m_pageName;           // +0x110  0x18000008  "CAMPAIGN"; looked up only
     char m_descText[0x2710];        // +0x114
     MenuItem* m_start;              // +0x2824  0x18000002
     MenuItem* m_edit;               // +0x2828  0x18000007

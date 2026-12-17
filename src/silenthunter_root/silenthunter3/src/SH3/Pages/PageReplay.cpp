@@ -34,7 +34,7 @@ void CPageReplay::SaveScrollOrigin()
     m_backButton = FindByID(0x1b00001c, NULL, false);
     m_backHighlight = FindByID(0x1b00001d, NULL, false);
     m_backHighlight->m_state = 0;
-    m_110 = FindByID(0x1b000008, NULL, false);
+    m_pageName = FindByID(0x1b000008, NULL, false);
     m_play = (MenuButton*)FindByID(0x1b000002, NULL, false);
     m_play->m_hotKey = 13;
     m_listBox = (MenuListBox*)FindByID(0x1b000004, NULL, false);

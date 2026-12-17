@@ -139,7 +139,7 @@ MsgNet::TObjectCreator<CGameSettingsMessage, 0x8106> CGameSettingsMessage::s_cre
 
 // ---- a list box bound to a byte setting: ListBinder.h
 
-// The players of the session.  Sort columns: 0 ping, 1 boat, 2 side, 3 CNetPlayerInfo::m_21.
+// The players of the session.  Sort columns: 0 ping, 1 boat, 2 side, 3 CNetPlayerInfo::m_sortKey.
 class CNetSessionModel : public TListModel<CNetPlayerInfo*> {
 public:
     CNetSessionModel(INetState* state) { m_state = state; }
@@ -156,7 +156,7 @@ public:
         case 2:
             return a->m_side < b->m_side;
         case 3:
-            return a->m_21 < b->m_21;
+            return a->m_sortKey < b->m_sortKey;
         }
         return false;
     }
@@ -238,7 +238,7 @@ void CListBinder::Action(float dt)
 CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x52000000)
 {
-    m_140[0] = 0;
+    m_unused_140[0] = 0;
     m_header[0] = 0;
     m_info[0] = 0;
     m_hostGroup = 0;
@@ -274,7 +274,7 @@ void CPageNetSession::RemapText(char** from)
 }
 
 // The session settings text (0x52000004): mission (the file name, or the generated-mission type),
-// realism preset, option m_40[1], option m_40[4] and the briefing, values highlighted in orange.
+// realism preset, option m_options[1], option m_options[4] and the briefing, values highlighted in orange.
 STAB_SWITCH(FixNetMissionLine, 1)       // GB-12
 // FUNCTION: SH3 0x004827c0
 void CPageNetSession::UpdateInfo(bool reset)
@@ -283,8 +283,8 @@ void CPageNetSession::UpdateInfo(bool reset)
         m_info[0] = 0;
     CNetSettings* net = &g_pGame->m_net;
     char* lan;
-    // GB-12 (B, FixNetMissionLine): m_3c (session type) is set only on the host's settings page and is not
-    // sent; use the mission file name that is sent (m_45), and "Generated" (string 3062) when it is empty
+    // GB-12 (B, FixNetMissionLine): m_sessionType is set only on the host's settings page and is not
+    // sent; use the mission file name that is sent (m_missionFile), and "Generated" (string 3062) when it is empty
     // (the generated path clears it).  Same text on host and clients; nothing on the wire changes.
     if (STAB_FIX(FixNetMissionLine))
         lan = net->m_missionFile[0] ? net->m_missionFile : g_MenuStrings.GetString(s_gameTypeStr[1]);
@@ -423,8 +423,8 @@ void CPageNetSession::SendSettings(int type)   // 0x482f00 above is CGameSetting
 // A received CGameSettingsMessage (already deserialised into the settings / player records):
 // 0 / 4 refresh the settings text; 1 (a page asks) answer with the settings and the briefing
 // when the save prompt object reports changes, then with the local player's record; 2 if it is
-// the local player's own record and the session fixes the boat (m_40[2] == 0) or the side
-// (m_40[3] == 0), adopt the received choice and echo it; 3 mark that player ready.
+// the local player's own record and the session fixes the boat (m_options[2] == 0) or the side
+// (m_options[3] == 0), adopt the received choice and echo it; 3 mark that player ready.
 // FUNCTION: SH3 0x004830a0
 bool CPageNetSession::HandleMessage(IBaseObject* sender)
 {

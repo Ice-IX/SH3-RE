@@ -21,7 +21,7 @@ CPageCareerHist::CPageCareerHist(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x004639c0
 void CPageCareerHist::SaveScrollOrigin()
 {
-    m_108 = FindByID(0x09000008, NULL, false);
+    m_pageName = FindByID(0x09000008, NULL, false);
     m_text = FindByID(0x09000002, NULL, false);
     m_text->m_text = m_textBuf;
     m_backButton = FindByID(0x09000004, NULL, false);

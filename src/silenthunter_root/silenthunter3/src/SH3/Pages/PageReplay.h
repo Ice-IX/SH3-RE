@@ -53,7 +53,7 @@ public:
 
     MenuItem* m_backButton;         // +0x108  0x1b00001c
     MenuItem* m_backHighlight;      // +0x10c  0x1b00001d
-    MenuItem* m_110;                // +0x110  0x1b000008
+    MenuItem* m_pageName;           // +0x110  0x1b000008  "REPLAY"; looked up only
     MenuButton* m_play;             // +0x114  0x1b000002
     MenuButton* m_delete;           // +0x118  0x1b000001
     MenuListBox* m_listBox;         // +0x11c  0x1b000004

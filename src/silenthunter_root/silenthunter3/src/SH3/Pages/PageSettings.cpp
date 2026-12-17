@@ -26,7 +26,7 @@ CPageSettings::CPageSettings(MenuItem* parent, const char* name)
 {
     m_escPage = 0x63000000;
     m_closeOnFadeOut = true;
-    m_210 = 0;
+    m_unused_210 = 0;
     CareerD()->m_unused_281834 = 0;
     if (!g_bMenusFromIni) {
         m_title = CreateMenuText(this, 0x6c000003, "");
@@ -62,8 +62,8 @@ void CPageSettings::SaveScrollOrigin()
     m_title = FindByID(0x6c000003, NULL, false);
     m_subtitle = FindByID(0x6c000004, NULL, false);
     m_logo = FindByID(0x6c000023, NULL, false);
-    m_22c = FindByID(0x6c000024, NULL, false);
-    m_230 = FindByID(0x6c00000a, NULL, false);
+    m_soundButton = FindByID(0x6c000024, NULL, false);
+    m_videoButton = FindByID(0x6c00000a, NULL, false);
     STAB_DO(if (m_logo) ((MenuButton*)m_logo)->m_hotKey = 13) STAB_ORIG(((MenuButton*)m_logo)->m_hotKey = 13)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }

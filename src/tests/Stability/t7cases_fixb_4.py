@@ -2860,7 +2860,7 @@ CM_CALLS = [(0x0044ed30, '?UpdateSubType@CPageCareerMain@@QAEXXZ'), (0x0044ee70,
 
 
 def _cmyear(year=3):
-    """CPageCareerMain::Message(0xaaaa000e, year list 0x64000009, year) on obj(0): the flotilla list m_list234
+    """CPageCareerMain::Message(0xaaaa000e, year list 0x64000009, year) on obj(0): the flotilla list m_flotillaList
     (+0x234) obj(1) with a fake vtable (Clear); the career via g_pGame obj(0x20) -> obj(0x21) -> obj(0x30)."""
     ov = {obj(0) + 0x234: P(obj(1)), obj(1): P(obj(5)), obj(0x20) + 0xd8: P(obj(0x21)), obj(0x21) + 0x83c: P(obj(0x30))}
     ov.update(fake_vtable(obj(5), 0x40))

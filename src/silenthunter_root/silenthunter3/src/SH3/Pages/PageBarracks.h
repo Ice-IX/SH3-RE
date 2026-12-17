@@ -47,25 +47,25 @@ public:
     int m_nLastLost;            // +0x34  m_nLost at the last morale update
     float m_fCompDamage[12];    // +0x38  (page +0x140)  per category: compartment damage 0..1 (>= 0.99: destroyed; SetGauge2, UpdateCompartment)
     float m_fCompFlooding[12];  // +0x68  (page +0x170)  per category: flooding 0..1 (>= 0.99: flooded; ShowItemGauge)
-    float m_98[44];             // +0x98  (page +0x1a0)  serialised as floats (Serialize 0x42b060)
-    int m_148;                  // +0x148
-    int m_14c;                  // +0x14c
-    int m_150;                  // +0x150
-    float m_154;                // +0x154  a float (Serialize 0x42b060)
+    float m_fNetItemValues[44]; // +0x98  (page +0x1a0)  44 floats (as many as the damage view's items), serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    int m_nNetValue0;           // +0x148  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    int m_nNetValue1;           // +0x14c  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    int m_nNetValue2;           // +0x150  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    float m_fNetValue;          // +0x154  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
     bool m_bGunCrewToBridge;    // +0x158 (page +0x260)  the last drop moved gun crew (9 / 10) onto the bridge while the game page is shown (RebalanceSpecial, not DistributeRecruits)
-    char m_159[44];             // +0x159
-    char m_185[44];             // +0x185
-    char m_1b1[12];             // +0x1b1
-    char m_1bd[12];             // +0x1bd
-    char m_1c9[12];             // +0x1c9
-    char m_1d5[12];             // +0x1d5
-    char m_1e1[12];             // +0x1e1
-    int m_1f0;                  // +0x1f0
-    bool m_1f4;                 // +0x1f4
-    bool m_1f5;                 // +0x1f5
-    bool m_1f6;                 // +0x1f6
-    bool m_1f7;                 // +0x1f7
-    bool m_1f8;                 // +0x1f8 (page +0x300)
+    char m_netItemBytes0[44];   // +0x159  44 bytes (one per item), serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netItemBytes1[44];   // +0x185  44 bytes, serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netCatBytes0[12];    // +0x1b1  12 bytes (one per category), serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netCatBytes1[12];    // +0x1bd  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netCatBytes2[12];    // +0x1c9  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netCatBytes3[12];    // +0x1d5  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    char m_netCatBytes4[12];    // +0x1e1  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    int m_nNetValue3;           // +0x1f0  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    bool m_bNetFlag0;           // +0x1f4  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    bool m_bNetFlag1;           // +0x1f5  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    bool m_bNetFlag2;           // +0x1f6  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    bool m_bNetFlag3;           // +0x1f7  serialised only (Serialize 0x42b060); nothing else reads or writes it (all modules)
+    bool m_unused_1f8;          // +0x1f8 (page +0x300)  cleared by Serialize, OnOpen, ShowCrewPage and SaveScrollOrigin; never read
     bool m_bSerialized;         // +0x1f9  set by Serialize, cleared by the next OnClose
     MsgNet::SIDNet m_id;        // +0x1fa (page +0x302)
 };
@@ -277,7 +277,7 @@ public:
     // <layout>
     // Mostly control pointers and their text buffers.  Recurring groups: m_pSlotFigures / m_pSlotRestMarks / m_pSlotSpecIcons
     // the 108 crew slot icons (figure, rest mark, specialisation); m_pOfficerIcons / m_pOfficerRestMarks / m_pOfficerPostFrames the 13
-    // officer posts (icon, rest mark, empty-post frame); m_pPoolOfficerIcons / m_694 / m_pPoolCrewIcons / m_pPoolSpecIcons / m_pPoolGradeBadges the
+    // officer posts (icon, rest mark, empty-post frame); m_pPoolOfficerIcons / m_pPoolEntryMarks / m_pPoolCrewIcons / m_pPoolSpecIcons / m_pPoolGradeBadges the
     // recruit pool list entries; m_pSkillBars the skill bars and m_pStationChecks the station check boxes per
     // category; m_pDamageGauges / m_pDamageIcons / m_pItemPictures the damage view gauges, icons and item pictures.
     // Selection state: m_nSelOfficer officer post, m_nSelPetty / m_nSelSeaman crew slot (petty officer / seaman),
@@ -286,7 +286,7 @@ public:
     bool m_bRedrawAll;                          // +0x308  redraw all categories on the next ApplySkills
     float m_fViewX;                             // +0x30c  origin of the crew view (SetPoolOrigin): x
     float m_fViewY;                             // +0x310  y
-    char m_szPlayerRenown[100];                 // +0x314  text of m_10e4[1]: the player's renown
+    char m_szPlayerRenown[100];                 // +0x314  text of m_pRenownItems[1]: the player's renown
     float m_fLastDay;                           // +0x378  game day of the last update
     float m_fLastTime;                          // +0x37c  game time of the last update
     int m_nDragSlot;                            // +0x380  crew slot being dragged modally (-1: none)
@@ -303,17 +303,17 @@ public:
     MenuItem* m_pMoraleLabel;                   // +0x3dc  0x67000027 label of m_pMoraleBar (SetPoolOrigin: 16 above it)
     MenuItem* m_pFatigueLabel;                  // +0x3e0  0x67000028 label of m_pFatigueBar
     MenuItem* m_pHitPointsLabel;                // +0x3e4  0x67000029 label of m_pHitPointsBar
-    MenuItem* m_3e8;                            // +0x3e8  0x67000130 (the same id as m_pExpBar)
-    MenuItem* m_3ec;                            // +0x3ec
+    MenuItem* m_pExpBarItem;                    // +0x3e8  0x67000130 (the same id as m_pExpBar)  FindByID gives the experience bar itself (m_pExpBar): SetPoolOrigin moves it, the crew view shows / hides it
+    MenuItem* m_pQualCaption;                   // +0x3ec  0x6700002d "QUAL" (Name=Qual)
     CMenuProgressBar* m_pHitPointsBar;          // +0x3f0  the selected crewman's hit points (of g_crewHp[8])
     CMenuProgressBar* m_pExpBar;                // +0x3f4  his experience toward the next grade
     int m_nPendingWatch;                        // +0x3f8  pending surface / dive transfer for UpdateWatch (0: none)
     char _pad_3fc[0x1e0];
     MenuItem* m_pPageCaption;                   // +0x5dc  0x67000011 page caption: text 0x12 (crew view) / 0x15 (qualification view)
     MenuItem* m_pPoolRowNames[3];               // +0x5e0  0x6700b001.. pool list rows (text m_szPoolRows)
-    MenuItem* m_5ec[10];                        // +0x5ec
+    MenuItem* m_pPoolViewItems[10];             // +0x5ec  [0..2] 0x6700b004.. pool rows: grade text (0xa0 + grade); [3] "CREWMAN IN BASE", [4] "CREWMAN DESCRIPTION", [5] "NAME & RANK", [6] "RENOWN|VALUE" captions; [7] "Enlist", [8] "Dismiss", [9] "Awards" buttons (0x67000022..0x6700002c)
     MenuStatBmpArray* m_pPoolOfficerIcons[32];  // +0x614
-    MenuStatBmpArray* m_694[36];                // +0x694  (SaveScrollOrigin writes [24 + i], i < 12: SH3A-61)
+    MenuStatBmpArray* m_pPoolEntryMarks[36];    // +0x694  (SaveScrollOrigin writes [24 + i], i < 12: SH3A-61)  per pool entry (12): [0..11] grade badges 0x27100001.. (grade.tga, frame grade - 6), [12..23] morale bars 0x67000066.. (label "M"), [24..35] fatigue bars 0x67000096.. ("F")
     MenuItem* m_pCrewTotalBars[3];              // +0x724  0x67000900.. crew count bars (PB_BAR): officers, petty officers, seamen
     MenuSlider* m_pPoolSlider;                  // +0x730  pool list slider (m_pPoolPageUp / m_pPoolPageDown: its arrows)
     MenuSlider* m_pPoolPageUp;                  // +0x734  0x67000004 pool list arrow: PoolPageUp
@@ -331,7 +331,7 @@ public:
     int m_nPoolFace[32];                        // +0x89c  face index of each officer candidate in the pool
     int m_nOfficerFace[13];                     // +0x91c  face index of each officer post
     bool m_bHighlightedOnly;                    // +0x950  hit tests accept highlighted targets only (set by RefreshPage, cleared by OnClose)
-    int m_954;                                  // +0x954
+    int m_nOfficerHireBalance;                  // +0x954  +1 per officer hired from the pool, -1 per officer returned to it, 0 on reset; never read
     int m_nScrollItem;                          // +0x958  item of the pending text-scroll message 0xaaaa001d (-1: none)
     MenuStatBmpArray* m_pPoolCrewIcons[32];     // +0x95c  0x27300001.. pool entry figure of a petty officer / seaman (petsea01.tga; [0..11] used)
     MenuStatBmpArray* m_pPoolSpecIcons[12];     // +0x9dc  pool entry: first specialisation icon
@@ -350,14 +350,14 @@ public:
     float m_fCourseY[9];                        // +0xab0  y
     MenuControl* m_pCourseChecks[9];            // +0xad4  their check boxes (m_nSelCourse)
     MenuItem* m_pBoatText;                      // +0xaf8  the boat's unit / class text
-    MenuItem* m_afc;                            // +0xafc
+    MenuItem* m_pMinMaxLabel;                   // +0xafc  0x6700001c "Min Max Crt" (string 0x59)
     char m_szBoat[0xc8];                        // +0xb00  text of m_pBoatText
     char m_szPoolRows[3][300];                  // +0xbc8  pool list rows: name and renown
     MenuItem* m_pCrewTotals;                    // +0xf4c  0x67000010 crew totals text: officers, petty officers, seamen / their maximum
     char m_szCrewTotals[0x194];                          // +0xf50  text of m_pCrewTotals
-    MenuItem* m_10e4[3];                        // +0x10e4
-    MenuItem* m_pCrewCaptions[5];               // +0x10f0  0x67000007.. crew view captions (text ids 0xe6 + i; SetPoolOrigin also moves [5] = m_1104)
-    MenuItem* m_1104;                           // +0x1104
+    MenuItem* m_pRenownItems[3];                // +0x10e4  [0] 0x6700001d "CURRENT RENOWN", [1] 0x6700001e its value (m_szPlayerRenown), [2] 0x6700001b "Confirm" button
+    MenuItem* m_pCrewCaptions[5];               // +0x10f0  0x67000007.. crew view captions (text ids 0xe6 + i; SetPoolOrigin also moves [5] = m_pExpLabel)
+    MenuItem* m_pExpLabel;                      // +0x1104  0x6700aaaf "Experience:"
     MenuItem* m_pSpecTexts[3];                  // +0x1108  the selected crewman's specialisation names
     MenuStatBmpArray* m_pSpecIcons[3];          // +0x1114  their icons
     MenuControl* m_pQualIcons[9];               // +0x1120  qualification icons (m_fQualIconX / m_fQualIconY)
@@ -365,9 +365,9 @@ public:
     MenuItem* m_pRenownText;                    // +0x1148  renown (m_szRenown),
     MenuItem* m_pNameText;                      // +0x114c  name,
     MenuItem* m_pGradeText;                     // +0x1150  grade,
-    MenuItem* m_1154;                           // +0x1154
+    MenuItem* m_pCrewExtraText;                 // +0x1154  0x67000033, a text without a string (CreateMenuTextA4 -1): moved with the crew view, shown by ResetCrewView, hidden by ShowCrewDetails; nothing sets its text
     MenuItem* m_pPatrolsText;                   // +0x1158  patrols (m_szPatrols)
-    MenuItem* m_115c;                           // +0x115c
+    MenuItem* m_pWasWoundedText;                // +0x115c  0x67000630 "Was wounded on last patrol"
     MenuStatBmpArray* m_pPortrait;              // +0x1160  portrait (ofaces, 77 frames)
     MenuStatBmpArray* m_pOfficerGradeBadge;     // +0x1164  the selected crewman's grade badge (officer)
     CMenuProgressBar* m_pMoraleBar;             // +0x1168  the selected crewman's morale and (1 - fatigue) bars
@@ -394,11 +394,11 @@ public:
     MenuStatBmpArray* m_pOfficerIcons[13];      // +0x1358
     MenuItem* m_pOfficerRestMarks[13];          // +0x138c
     MenuStatBmpArray* m_pWatchPlanButtons[6];   // +0x13c0  0x67000300.. watch plan buttons (labels 0x1a7 + i; BalanceSkills / BalanceAll)
-    int m_13d8;                                 // +0x13d8
+    int m_unused_13d8;                          // +0x13d8  set to 0 by the ctor and ShowCrewPage, never read
     MenuRadio* m_pPoolTabs[3];                  // +0x13dc  pool tabs
     MenuRadio* m_pQualTabs[3];                  // +0x13e8  qualification tabs
     MenuStatBmpArray* m_pPoolList;              // +0x13f4  pool list
-    MenuItem* m_13f8[3];                        // +0x13f8  three frames
+    MenuItem* m_pViewFrames[3];                 // +0x13f8  0x67000042.. BB00.tga frames: [1] the crew view, [0] / [2] the damage view
     MenuItem* m_pCategoryFrames[12];            // +0x1404  frame per category box (BB00.tga)
     float m_fCatBoxX[48];                       // +0x1434  category boxes [mode * 12 + cat]: x
     float m_fCatBoxY[48];                       // +0x14f4  y
@@ -433,17 +433,17 @@ public:
     MenuStatBmpArray* m_pBoatPicture;           // +0x2660  0x27a10001 the boat picture (damage view; frame = campaign mode)
     MenuItem* m_pItemPictures[44];              // +0x2664
     MenuStatBmpArray* m_pDamageGauges[19];      // +0x2714
-    MenuStatBmpArray* m_pDamageIcons[11];       // +0x2760  (SH3A-61: the loops reach [11] = m_278c; alias them in the port)
-    MenuItem* m_278c;                           // +0x278c
-    char m_2790[100];                           // +0x2790  text of m_278c
+    MenuStatBmpArray* m_pDamageIcons[11];       // +0x2760  (SH3A-61: the loops reach [11] = m_pHullIntegrity; alias them in the port)
+    MenuItem* m_pHullIntegrity;                 // +0x278c  0x67000404 "HULL INTEGRITY %s %" (string 0x24d) at sea
+    char m_szHullIntegrity[100];                // +0x2790  text of m_pHullIntegrity
     MenuStatBmpArray* m_pBackground;            // +0x27f4  0x67000415 the page background (frame: view)
-    bool m_27f8;                                // +0x27f8  the event camera's m_127, kept while the barracks are shown
-    MenuItem* m_27fc[2];                        // +0x27fc
-    MenuItem* m_2804[3];                        // +0x2804
+    bool m_bSavedShowInset;                     // +0x27f8  the event camera's m_bShowInset, kept while the barracks are shown
+    MenuItem* m_pRoomLabels[2];                 // +0x27fc  0x67000320.. "SONAR" / "RADIO" (strings 0x24b + i)
+    MenuItem* m_pPostLabels[3];                 // +0x2804  0x67000399.. "CE" / "NO" / "WP" (strings 0x26 + i)
     MenuStatBmpArray* m_pTowerAndGuns[7];       // +0x2810  0x67000417.. BuildCrewPage: [0] conning tower ([CT]), [1..6] gun mounts
     MenuStatBmpArray* m_pEquipPics[8];          // +0x282c  0x6700041e.. equipment shown when a crewman can operate it: [0] snorkel, [1..5] sensors /
                                                 //          decoy, [5] radar antenna, [6] radar warning receiver (BuildCrewPage)
-    MenuItem* m_284c;                           // +0x284c
+    MenuItem* m_pAssignedToLabel;               // +0x284c  0x67000326 "assigned to" (string 0x2b2)
     char m_szTitle[52];                         // +0x2850  page title
     MenuItem* m_pTitle;                         // +0x2884  title text
     MenuStatBmpArray* m_pRepairPicture;         // +0x2888  repair picture
@@ -455,7 +455,7 @@ public:
     char m_szSinkTime[8][50];                   // +0x2a80  their texts
     MenuItem* m_pSinkTimeIcons[8];              // +0x2c10  0x67000379.. their icons
     MenuStatBmpArray* m_pHammer;                // +0x2c30  repair hammer (ciocan.tga)
-    union { int m_n2c34; float m_fHammer; };    // +0x2c34  the repair hammer's swing (-1..1; 0 = int store on reset)
+    union { int m_nHammerInt; float m_fHammer; };   // +0x2c34  the repair hammer's swing (-1..1; m_nHammerInt: the int store of 0 on reset)
     MenuScrollText* m_pInfoText;                // +0x2c38  0x67000389.. the info text columns (PB_SCROLL(k)): text (hover help, compartment and items),
     MenuScrollText* m_pInfoState;               // +0x2c3c  state,
     MenuScrollText* m_pInfoTime;                // +0x2c40  repair time (ShowCategoryInfo)
@@ -487,14 +487,14 @@ ENG_ASSERT_OFFSET(CPageBarracks, m_szStartDate, 0x3a0);
 ENG_ASSERT_OFFSET(CPageBarracks, m_pMoraleLabel, 0x3dc);
 ENG_ASSERT_OFFSET(CPageBarracks, m_pFatigueLabel, 0x3e0);
 ENG_ASSERT_OFFSET(CPageBarracks, m_pHitPointsLabel, 0x3e4);
-ENG_ASSERT_OFFSET(CPageBarracks, m_3e8, 0x3e8);
-ENG_ASSERT_OFFSET(CPageBarracks, m_3ec, 0x3ec);
+ENG_ASSERT_OFFSET(CPageBarracks, m_pExpBarItem, 0x3e8);
+ENG_ASSERT_OFFSET(CPageBarracks, m_pQualCaption, 0x3ec);
 ENG_ASSERT_OFFSET(CPageBarracks, m_pHitPointsBar, 0x3f0);
 ENG_ASSERT_OFFSET(CPageBarracks, m_pExpBar, 0x3f4);
 ENG_ASSERT_OFFSET(CPageBarracks, m_szExp, 0x1170);
 ENG_ASSERT_OFFSET(CPageBarracks, m_szPatrols, 0x11a2);
 ENG_ASSERT_OFFSET(CPageBarracks, m_szRenown, 0x11d4);
-ENG_ASSERT_OFFSET(CPageBarracks, m_27f8, 0x27f8);
+ENG_ASSERT_OFFSET(CPageBarracks, m_bSavedShowInset, 0x27f8);
 ENG_ASSERT_OFFSET(CPageBarracks, m_bLostMsgDue, 0x3708);
 ENG_ASSERT_OFFSET(CPageBarracks, m_bWoundedMsgDue, 0x3709);
 ENG_ASSERT_OFFSET(CPageBarracks, m_bElectricCrewMsgDue, 0x370a);

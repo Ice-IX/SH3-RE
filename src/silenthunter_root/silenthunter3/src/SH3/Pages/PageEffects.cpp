@@ -28,13 +28,13 @@ CPageEffects::CPageEffects(MenuItem* parent, const char* name)
     m_fadeTime23 = 2.0f;
     m_decayTime = 2.0f;
     m_ctl = NULL;
-    m_138 = NULL;
+    m_pLevelCtl = NULL;
     m_camMgr = NULL;
     m_target = 0;
     m_mode = 0;
     m_timer = 0;
     m_decayLeft = 0;
-    m_10c = 0.2f;
+    m_unused_10c = 0.2f;
     m_fadeTime12 = 1.0f;
 }
 
@@ -51,7 +51,7 @@ CPageEffects::CPageEffects(MenuItem* parent, const char* name)
 void CPageEffects::OnOpen()
 {
     m_ctl = utl::FindCtl(g_pGame->m_sim ? g_pGame->m_sim->m_player : NULL, 0x3420f55b, false);
-    m_138 = utl::FindCtl(g_pGame->m_sim, 0x2fa942f6, false);
+    m_pLevelCtl = utl::FindCtl(g_pGame->m_sim, 0x2fa942f6, false);
     m_camMgr = utl::FindCtl(sCamera::camlist, 0x2e3ddbb1, false);
     if (m_ctl)
         ((IHitListeners*)m_ctl->Message(0x95bc8d4, 0, 0))->Register(this);
@@ -72,7 +72,7 @@ void CPageEffects::OnClose()
     if (m_ctl)
         ((IHitListeners*)m_ctl->Message(0x95bc8d4, 0, 0))->Unregister(this);
     m_ctl = NULL;
-    m_138 = NULL;
+    m_pLevelCtl = NULL;
     m_camMgr = NULL;
     m_target = 0;
     Refresh();
@@ -82,7 +82,7 @@ void CPageEffects::OnClose()
 // The effect sequence (m_mode): 1 -> 2 after the first timer (a fade of m_fadeTime12 = 1 s), 2 -> 3
 // after it (a fade to 0xffffff00 over m_fadeTime23 = 2 s), 3 -> 4, then 4 counts m_decayLeft down from
 // m_decayTime = 2 s.  In modes 3 and 4 the simulation's event camera state is set (m_postEffectMode = 2,
-// m_904 = remaining fraction 1 -> 0).  The sequence is dropped when the camera manager's
+// m_postEffect = remaining fraction 1 -> 0).  The sequence is dropped when the camera manager's
 // target object changes.  Timers do not run while the time is stopped.
 // FUNCTION: SH3 0x0046bf80
 void CPageEffects::Action(float dt)
@@ -141,7 +141,7 @@ void CPageEffects::Action(float dt)
 // compression is set to entry 6 of the manager; if the camera manager is in mode 3 and its
 // target belongs to the player's unit, the event's effect emitter (class 0x368b14fe) is asked
 // for its level at the camera's distance (distance from a fast square-root approximation, the
-// emitter's m_28 doubled for the query), level * 0.2 capped at 50 is sent to the simulation
+// emitter's m_fMaxRadius doubled for the query), level * 0.2 capped at 50 is sent to the simulation
 // controller 0x2fa942f6 as message 0x67, and the effect sequence starts at mode 3.
 // FUNCTION: SH3 0x0046c160
 bool CPageEffects::OnHit(SRayHit* hit)
@@ -174,8 +174,8 @@ bool CPageEffects::OnHit(SRayHit* hit)
                         if (level != 0.0f) {
                             m_mode = 3;
                             m_timer = 0;
-                            if (m_138) {
-                                m_138->Message(0x67, (int)level, 0); return false; }   // this return and the one two lines down are redundant
+                            if (m_pLevelCtl) {
+                                m_pLevelCtl->Message(0x67, (int)level, 0); return false; }   // this return and the one two lines down are redundant
                         }
                     }
                 }

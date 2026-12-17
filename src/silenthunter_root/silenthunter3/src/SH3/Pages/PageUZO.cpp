@@ -2,7 +2,7 @@
 // sight; its overlay fades out as the view gets wet.
 // TU name reconstructed; code 0x475580-0x475870, .rdata 0x524488-0x52453c (vtables only).
 // Part of sh3.exe.  A periscope page without the raise / lower handle (m_keys deleted); the
-// view's m_88 is set to 7.0 (meaning not identified; a zoom or field-of-view value of the
+// view's m_tickScale is set to 7.0 (meaning not identified; a zoom or field-of-view value of the
 // shared periscope view).  The overlay's alpha is (1 - wetness) times its designed alpha,
 // clamped to 0..1, with the wetness read from the selected UZO object's data (+0xdac; 1.0
 // when there is none).  Like the binoculars it sweeps message 0xb858fe17 on open / close.

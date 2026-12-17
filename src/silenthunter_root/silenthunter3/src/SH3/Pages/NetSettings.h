@@ -28,13 +28,13 @@ public:
     {
         m_missionIdx = 0;
         m_text[0] = 0;
-        m_3f0 = false;
+        m_unused_3f0 = false;
     }
     virtual bool Serialize(CNetStream* s);          // 0x4093c0 (inline in Game.cpp)
 
     int m_missionIdx;           // +0x04  index of the mission selected in the host's mission list
     char m_text[1000];          // +0x08  briefing text (copied with strncpy, at most 999 chars)
-    bool m_3f0;                 // +0x3f0
+    bool m_unused_3f0;          // +0x3f0  set to false by the ctor and the reset button (0x58000019), never read; not serialised
 };
 
 // The multiplayer settings (CGame::m_net, 0x550 bytes; vtable 0x51de60, emitted in Game.cpp
@@ -47,7 +47,7 @@ public:
     CNetSettings()
     {
         m_sessionType = 0;
-        m_25[0] = 0;
+        m_password[0] = 0;
         strcpy(m_maxPlayers, "8");
         m_options[0] = 1;
         m_options[1] = 1;
@@ -68,7 +68,7 @@ public:
     void Load();                                    // 0x409c10
 
     char m_serverName[0x21];    // +0x04  [Ubi.Com] ServerName: the session name
-    char m_25[0x13];            // +0x25  second session text (edit box 0x57000001, flag m_111 set; meaning unconfirmed)
+    char m_password[0x13];      // +0x25  the session password (edit box 0x57000001 Name=Password, 17 characters; FillSession copies it)
     int m_port;                 // +0x38  [Ubi.Com] GamePort (default 0x4970 = 18800)
     char m_sessionType;         // +0x3c  session type (string ids 0xbf5/0xbf6): 0 a mission picked from a list
                                 //        (Page net game settings), 1 a generated mission (Page net mission settings)
@@ -90,13 +90,13 @@ public:
 // It is handed to the session (INetState Command 4/5) when the local player hosts a game.
 struct CNetSessionDesc {
     char name[0x122];           // +0x000  session name (CNetSettings::m_serverName)
-    char m_122[0x11];           // +0x122  CNetSettings::m_25
+    char m_password[0x11];      // +0x122  CNetSettings::m_password (Multiplayer's CPageRecord::m_szPassword)
     char m_lastMission[0x40];   // +0x133  the last mission played (g_LastMission)
     char m_hostName[0x11];      // +0x173  host's name (Ubi.com account name, else the LAN name)
-    int m_184;                  // +0x184  always 0 here
+    int m_flags;                // +0x184  always 0 here (Multiplayer's CPageRecord::m_nFlags)
     int m_maxPlayers;           // +0x188  at least 1
     unsigned int m_seed;        // +0x18c  random seed (Random32) shared by the session
-    int _190;                   // +0x190
+    int m_started;              // +0x190  (Multiplayer's CPageRecord bools at +0x190 = the lobby session's m_bStarted, and +0x191); FillSession leaves it
     int m_sessionType;          // +0x194  session type (CNetSettings::m_sessionType)
     int m_realism;              // +0x198  realism preset (CNetSettings::m_options[0])
     int m_port;                 // +0x19c  game port; StartNetGame forces 18800 for a LAN game
@@ -159,11 +159,11 @@ struct CNetPlayerInfo {
     char m_name[0x10];          // +0x00
     char m_boatName[0x10];      // +0x10
     signed char m_side;         // +0x20
-    signed char m_21;           // +0x21
+    signed char m_sortKey;      // +0x21  compared by the player list's sort column 3 (CNetSessionModel::Compare); nothing else reads it here
     bool m_ready;               // +0x22
     bool m_joined;              // +0x23  (sync page)
     bool m_announced;           // +0x24  (sync page)
-    char _25[3];
+    char _pad_25[3];
     unsigned int m_ping;        // +0x28
     union {
         int m_id;               // +0x2c

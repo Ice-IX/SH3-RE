@@ -28,7 +28,7 @@ int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
         case 0x57000019: {
             CNetSettings& net = g_pGame->m_net;
             net.m_sessionType = 0;
-            net.m_25[0] = 0;
+            net.m_password[0] = 0;
             strcpy(net.m_maxPlayers, "8");
             net.m_options[0] = 1;
             net.m_options[1] = 1;
@@ -65,7 +65,7 @@ void CPageNetSessionSettings::SaveScrollOrigin()
         new CListBinder((MenuHorizListBox*)list, s_sessionType, 2, &net->m_sessionType);
     edit = (MenuEditBox*)FindByID(0x57000001, 0, 0);
     if (edit)
-        edit->SetBuffer(net->m_25, 0x11);
+        edit->SetBuffer(net->m_password, 0x11);
     edit = (MenuEditBox*)FindByID(0x57000005, 0, 0);
     if (edit)
         edit->SetBuffer(net->m_maxPlayers, 3);

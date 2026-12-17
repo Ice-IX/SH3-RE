@@ -30,10 +30,10 @@ void CPageCareerMain::SaveScrollOrigin()
     m_nameEdit->m_maxLen = 0x11;
     m_nameEdit->m_unused_110 = 0;
     m_nameEdit->m_state = 0;
-    m_list234 = (MenuListBox*)FindByID(0x64000012, 0, false);
-    m_list238 = (MenuListBox*)FindByID(0x64000009, 0, false);
-    m_list23c = (MenuListBox*)FindByID(0x64000013, 0, false);
-    m_list23c->m_state = 0;
+    m_flotillaList = (MenuListBox*)FindByID(0x64000012, 0, false);
+    m_yearList = (MenuListBox*)FindByID(0x64000009, 0, false);
+    m_modeList = (MenuListBox*)FindByID(0x64000013, 0, false);
+    m_modeList->m_state = 0;
     m_backButton = FindByID(0x64000007, 0, false);
     m_backHighlight = FindByID(0x6400000a, 0, false);
     m_backHighlight->m_state = 0;
@@ -50,12 +50,12 @@ void CPageCareerMain::SaveScrollOrigin()
         ((MenuControl*)m_flotBase[i])->m_focusable = 0;
         m_flotBoat[i] = FindByID(0x64000029 + i, 0, false);
     }
-    m_108 = (MenuButton*)FindByID(0x64000005, 0, false);
-    m_108->m_hotKey = 0xd;
+    m_startButton = (MenuButton*)FindByID(0x64000005, 0, false);
+    m_startButton->m_hotKey = 0xd;
     m_buttons[0]->m_state = 0;
     m_buttons[3]->m_state = 0;
     m_name = FindByID(0x64000010, 0, false);
-    LinkMenuItemsH(2, true, m_108, m_backButton);
+    LinkMenuItemsH(2, true, m_startButton, m_backButton);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -199,14 +199,14 @@ CPageCareerMain::CPageCareerMain(MenuItem* parent, const char* name)
     m_nameEdit = (MenuEditBox*)CreateMenuEditBox(this, 0x64000006, "");
     m_nameEdit->MoveTo(502.0f, 446.0f, 250.0f, 40.0f, 0);
     m_nameEdit->SetText(g_PlayerName);
-    m_list234 = CreateMenuListBox(this, 0x64000012, 10);
-    m_list234->MoveTo(502.0f, 406.0f, 325.0f, 32.0f, 0);
-    m_list238 = CreateMenuListBox(this, 0x64000009, 10);
-    m_list238->MoveTo(502.0f, 372.0f, 325.0f, 32.0f, 0);
-    m_list23c = CreateMenuListBox(this, 0x64000013, 10);
-    m_list23c->MoveTo(502.0f, 338.0f, 325.0f, 32.0f, 0);
+    m_flotillaList = CreateMenuListBox(this, 0x64000012, 10);
+    m_flotillaList->MoveTo(502.0f, 406.0f, 325.0f, 32.0f, 0);
+    m_yearList = CreateMenuListBox(this, 0x64000009, 10);
+    m_yearList->MoveTo(502.0f, 372.0f, 325.0f, 32.0f, 0);
+    m_modeList = CreateMenuListBox(this, 0x64000013, 10);
+    m_modeList->MoveTo(502.0f, 338.0f, 325.0f, 32.0f, 0);
     for (int i = 0; i < 3; i++)
-        m_list23c->AddItemID(0x3ca + i);
+        m_modeList->AddItemID(0x3ca + i);
     MenuStaticBmp* back = new MenuStaticBmp(this, NULL, 0x64000008);
     back->SetBitmap(0, "data\\menu\\data\\career00.tga", 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
     back->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
@@ -243,7 +243,7 @@ void CPageCareerMain::UpdateFlotillas(bool fill)
         for (int d = 0; d < g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_nbStartingDate; d++) {
             if (g_pGame->m_sim->m_gameInfo->m_yearIdx == g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_date[d] - 1939) {
                 if (fill)
-                    m_list234->AddItemID(g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_flotilla);
+                    m_flotillaList->AddItemID(g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_flotilla);
                 g_pGame->m_sim->m_gameInfo->m_flotList[n] = g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_flotilla;
                 int date = (g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_date[d] * 100 +
                             g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_month[d]) * 100 + 1;
@@ -388,7 +388,7 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
         switch (id) {
         case 0x64000009:
             g_pGame->m_sim->m_gameInfo->m_yearIdx = p;
-            m_list234->Clear();
+            m_flotillaList->Clear();
             g_pGame->m_sim->m_gameInfo->m_flotillaIdx = 0;
             // A3-G1-04 (B, FixStartYearBoatType): the boat type from the new year's flotilla list, in ResetAlpha's
             // order (it was read from the previous year's list: GWX's 1945 list starts with another flotilla)
@@ -402,7 +402,7 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             break;
         case 0x64000012:
             g_pGame->m_sim->m_gameInfo->m_flotillaIdx = p;
-            if (p < (unsigned int)m_list234->m_numItems) {
+            if (p < (unsigned int)m_flotillaList->m_numItems) {
                 UpdateSubType();
                 UpdateFlotillas(false);
                 UpdateBase();
@@ -457,24 +457,24 @@ void CPageCareerMain::ResetAlpha()
     m_name->MenuText::SetText(m_title);
     MenuItem::SetFocus(m_nameEdit, true);
     m_nameEdited = false;
-    m_list234->Clear();
-    m_list238->Clear();
-    m_list238->m_state = 1;
-    m_list234->m_state = 1;
+    m_flotillaList->Clear();
+    m_yearList->Clear();
+    m_yearList->m_state = 1;
+    m_flotillaList->m_state = 1;
     for (int i = 0; i < 10; i++) {
         if (g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0] != -1) {
             char year[5];
             itoa(g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0], year, 10);   // the old CRT name (oldnames.lib)
-            m_list238->AddItem(year);
+            m_yearList->AddItem(year);
         }
     }
     g_pGame->m_sim->m_gameInfo->m_yearIdx = 0;
-    m_list238->SetSelection(g_pGame->m_sim->m_gameInfo->m_yearIdx);
+    m_yearList->SetSelection(g_pGame->m_sim->m_gameInfo->m_yearIdx);
     g_pGame->m_sim->m_gameInfo->m_flotillaIdx = 0;
     UpdateFlotillas(true);
     UpdateBase();
     UpdateSubType();
-    m_list234->SetSelection(g_pGame->m_sim->m_gameInfo->m_flotillaIdx);
+    m_flotillaList->SetSelection(g_pGame->m_sim->m_gameInfo->m_flotillaIdx);
     ForeTitle(FindGameObjectC(0x62000000))->m_state = 0;
     g_pGame->m_sim->m_gameInfo->m_bAdvancePortDate = false;
     HideDuplicateFlotillas();

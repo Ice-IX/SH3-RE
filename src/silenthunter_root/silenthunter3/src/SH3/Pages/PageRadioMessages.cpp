@@ -4,7 +4,7 @@
 // Draw is the ICF-folded copy at 0x47fab0.  This TU keeps the folded
 // `MenuPage::Back()` thunk (0x477500) of the captain log, mission order, radio and console
 // pages (and PageFore/background).  Image: sh3.exe.
-// The two lists are two log books of the mission state (CGameSim::m_7ec +0x27c8 and +0x27d8; the
+// The two lists are two log books of the mission state (CGameSim::m_units +0x27c8 and +0x27d8; the
 // second is also where career messages such as flotilla moves are posted, see CareerUtils.cpp).
 // Validating a line shows its title and text.  The two buttons send the radio reports -- despite
 // the member names, 0x37000005 sends the patrol report and 0x37000006 the contact report -- and

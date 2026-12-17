@@ -147,9 +147,9 @@ Particles/ParticleGenerator.h	ParticleGenerator	m_pOwner	0xc0	0xf8	dll
 Particles/ParticleGenerator.h	ParticleGeneratorBase		0x98	0xc0	dll
 Particles/ParticleGenerator.h	ParticleGeneratorBase	m_fDensity	0x90	0xb8	dll
 SH3/Pages/PageBarracks.h	CPageBarracks		0x370c	0x4470	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_27f8	0x27f8	0x3460	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_3e8	0x3e8	0x480	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_3ec	0x3ec	0x488	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bSavedShowInset	0x27f8	0x3460	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBarItem	0x3e8	0x480	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pQualCaption	0x3ec	0x488	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_bDieselCrewMsgDue	0x370b	0x446f	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_bElectricCrewMsgDue	0x370a	0x446e	save
 SH3/Pages/PageBarracks.h	CPageBarracks	m_bLostMsgDue	0x3708	0x446c	save

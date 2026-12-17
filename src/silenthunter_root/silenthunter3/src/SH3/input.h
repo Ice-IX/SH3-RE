@@ -71,6 +71,6 @@ public:
     int m_pressY;           // +0x868
     HWND m_hWnd;            // +0x86c
     bool m_captureLocked;   // +0x870  capture requests are refused while set
-    bool m_871;
-    bool m_872;
+    bool m_unused_871;  // +0x871  set to false by the ctor, never read (all modules)
+    bool m_unused_872;  // +0x872  set to false by the ctor, never read
 };

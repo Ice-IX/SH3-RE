@@ -32,12 +32,12 @@ void CPageCareerNew::SaveScrollOrigin()
         m_buttons[i] = (MenuButton*)FindByID(0x3000001 + i, 0, 0);
         m_buttons[i]->m_hotKey = 13;
     }
-    m_110 = (MenuButton*)FindByID(0x3000005, 0, 0);
-    m_110->m_hotKey = 13;
-    m_110->m_state = 0;
+    m_continueButton = (MenuButton*)FindByID(0x3000005, 0, 0);
+    m_continueButton->m_hotKey = 13;
+    m_continueButton->m_state = 0;
     m_title = FindByID(0x3000003, 0, 0);
-    m_21c = FindByID(0x3000004, 0, 0);
-    LinkMenuItemsV(4, true, m_buttons[0], m_buttons[1], m_110, m_back);
+    m_pageName = FindByID(0x3000004, 0, 0);
+    LinkMenuItemsV(4, true, m_buttons[0], m_buttons[1], m_continueButton, m_back);
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -196,18 +196,18 @@ void CPageCareerNew::ResetAlpha()
     int last = CareerC()->m_curPatrol - 1;
     if (last < 0) {
         ((MenuControl*)m_buttons[1])->m_focusable = 0;
-        ((MenuControl*)m_110)->m_focusable = 0;
+        ((MenuControl*)m_continueButton)->m_focusable = 0;
         CareerC()->GetSavedFilesPerPatrol(0);
         if (CareerC()->m_patrols[career][0].m_nSaves != 0)
             ((MenuControl*)m_buttons[1])->m_focusable = 1;
     } else {
         ((MenuControl*)m_buttons[1])->m_focusable = 1;
-        ((MenuControl*)m_110)->m_focusable = 1;
+        ((MenuControl*)m_continueButton)->m_focusable = 1;
         if (CareerC()->m_careers[career][last].m_finished)
-            ((MenuControl*)m_110)->m_focusable = 0;
+            ((MenuControl*)m_continueButton)->m_focusable = 0;
         CareerC()->GetSavedFilesPerPatrol(CareerC()->m_curPatrol);
         if (CareerC()->m_patrols[career][CareerC()->m_curPatrol].m_nSaves > 0)
-            ((MenuControl*)m_110)->m_focusable = 0;
+            ((MenuControl*)m_continueButton)->m_focusable = 0;
     }
     Show(true, 0, true);
 }
