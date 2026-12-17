@@ -13,6 +13,7 @@
 #include <io.h>
 #include <fcntl.h>
 #include "../Stability/StabFile.h"
+#include "../Kernel/LoadTimes.h"   // [Debug] LoadTimeLog: CIniFile and CTextFile files, timed (below)
 #if _MSC_VER >= 1900   // stage 3a: float text written into data files as MSVCR71 printed it (WP6 audit)
 #include "../SH3/Crt71Fmt.h"
 #endif
@@ -39,6 +40,44 @@ static inline void Crt71F(char *buf, size_t size, double v)
 // The cache of GetIniFile: one sRefTarget per opened file, named by the path.
 // .bss 0x1000e0dc (the object's only .bss item).
 sRefTarget *CIniFile::inilist;
+
+// ---- [Debug] LoadTimeLog (Kernel/LoadTimes.h, docs/stability/LOAD_TIMES.md) ----
+// Kernel.dll's table when the log is on (else NULL, and every hook below is one test of g_fmLtOn).  Read when
+// FileManager.dll initialises (Kernel.dll, which it imports, is initialised before).
+const SH3LoadTimes *g_fmLt = SH3LoadTimesLog();
+int g_fmLtOn = g_fmLt != 0;
+// The CTextFiles that are open: the file's name, when it was opened, the time spent in NewLine.  A text file is one
+// record from AssignFile to the next AssignFile or the destructor (its bytes: the read position then).
+struct FmLtText { CTextFile *f; char name[120]; LONGLONG t0, lines; };
+static FmLtText s_fmLtText[32];
+static FmLtText *FmLtTextFind(CTextFile *f)
+{
+    for (int i = 0; i < 32; i++)
+        if (s_fmLtText[i].f == f)
+            return &s_fmLtText[i];
+    return 0;
+}
+void FmLtTextClose(CTextFile *t)
+{
+    FmLtText *r = FmLtTextFind(t);
+    if (!r)
+        return;
+    LONGLONG now = LtNow();
+    long pos = t->m_pFile ? ftell(t->m_pFile) : 0;
+    g_fmLt->File(LT_TEXT, r->name, pos > 0 ? (unsigned int)pos : 0, now - r->t0, r->lines);
+    r->f = 0;
+}
+static void FmLtTextOpen(CTextFile *t, const char *name, LONGLONG t0)
+{
+    FmLtText *r = FmLtTextFind(0);
+    if (!r)
+        return;                     // (more than 32 open at once: not timed)
+    r->f = t;
+    strncpy(r->name, name, sizeof(r->name) - 1);
+    r->name[sizeof(r->name) - 1] = 0;
+    r->t0 = t0;
+    r->lines = 0;
+}
 
 // FUNCTION: FILEMANAGER 0x10004d50
 CTextFile::CTextFile()
@@ -454,6 +493,7 @@ void CTextFile::SetSeparator(char *words, char *seps2, char *seps3, char *callba
 // FUNCTION: FILEMANAGER 0x10004b10
 int CTextFile::NewLine()
 {
+    LONGLONG ltT0 = g_fmLtOn ? LtNow() : 0;     // [Debug] LoadTimeLog
     char prev = (char)0x80;
     m_nWords = 0;
     if (!m_pFile)
@@ -483,6 +523,11 @@ int CTextFile::NewLine()
         t = type & ~0x10;
     }
     m_szLine[n] = 0;
+    if (ltT0) {
+        FmLtText *r = FmLtTextFind(this);
+        if (r)
+            r->lines += LtNow() - ltT0;
+    }
     return t != 2;
 }
 
@@ -490,14 +535,20 @@ int CTextFile::NewLine()
 int CTextFile::AssignFile(char *file)
 {
     char buf[0x100];
-    if (m_pFile)
+    LONGLONG ltT0 = g_fmLtOn ? LtNow() : 0;     // [Debug] LoadTimeLog: the time from here to the close
+    if (m_pFile) {
+        if (ltT0)
+            FmLtTextClose(this);
         fclose(m_pFile);
+    }
     m_nWords = 0;
     m_nLinePos = 0;
     if (!file)
         return 0;
     strcpy(buf, file);
     m_pFile = fopen(buf, "rb");
+    if (ltT0 && m_pFile)
+        FmLtTextOpen(this, buf, ltT0);
     return m_pFile != 0;
 }
 
@@ -760,6 +811,7 @@ bool CIniFile::CreateIniData(char const *file)
     FILE *fp = fopen(path, "rb");
     if (!fp)
         return false;
+    LONGLONG ltT0 = g_fmLtOn ? LtNow() : 0;     // [Debug] LoadTimeLog: the parse of the file
     int eqPos = 0;
     int secStart = -1;
     int secEnd = -1;
@@ -851,6 +903,8 @@ next:
         line[i++] = c;
     }
     fclose(fp);
+    if (ltT0)
+        g_fmLt->File(LT_INI, file, (unsigned int)count, LtNow() - ltT0, 0);
     sVirtual *cb;
     unsigned int param;
     GetFileCallback(&cb, &param);

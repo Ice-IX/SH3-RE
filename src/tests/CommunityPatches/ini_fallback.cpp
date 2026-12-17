@@ -11,6 +11,7 @@
 //   messagenet  MessageNet/MsgLog.h's MsgLogOpen: MessageLog
 //   simdata     SimData/SimIdLog.h's SimIdLogOpen: MessageLog
 //   kernel      Kernel/RandLog.cpp's Open: RandomLog
+//   loadtimes   Kernel/LoadTimes.cpp's LtReadSettings: LoadTimeLog, LateBindingCheck
 // The functions of the engine-bound files (Modernization.cpp, StateDump.cpp, MsgLog.h, SimIdLog.h, RandLog.cpp) are
 // copied verbatim by the runner from the sources into the generated file at @EXTRACTED@ (the runner fails when one
 // is not found), so the harness runs the game's code, not a copy kept here.
@@ -67,6 +68,11 @@ static FILE *s_f = 0;
 static unsigned int s_max = 0;
 static char s_buf[1 << 16];
 @EXTRACTED_RANDLOG@
+}
+
+namespace lt {
+static int s_logOn, s_check;
+@EXTRACTED_LOADTIMES@
 }
 
 static char g_dir[MAX_PATH + 2];
@@ -196,6 +202,11 @@ static void PrintDebug()
         fclose(krn::s_f);
     krn::s_f = 0;
     Remove("RandomLog.log");
+
+    lt::s_logOn = lt::s_check = -1;
+    lt::LtReadSettings();
+    printf("Debug.LoadTimeLog@loadtimes=%d\n", lt::s_logOn);
+    printf("Debug.LateBindingCheck@loadtimes=%d\n", lt::s_check);
 }
 
 int main(int argc, char** argv)

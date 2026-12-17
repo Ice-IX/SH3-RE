@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "KernelImpl.h"
+#include "LoadTimes.h"            // [Debug] LoadTimeLog: every SolveLateBindings call
 
 sRuntimeClass *sRuntimeClass::list = 0;                 // 0x10077678
 sBind *sRuntimeInstance::bindlist = 0;                  // 0x1007767c
@@ -170,9 +171,15 @@ void sRuntimeInstance::Bind(unsigned int *id, sRuntimeInstance **target, sRuntim
         SolveLateBindings(true);
 }
 
+static void SolveLateBindingsLogged(bool once);
+
 // FUNCTION: KERNEL 0x10018720
 void sRuntimeInstance::SolveLateBindings(bool once)
 {
+    if (g_krnLtOn) {                // [Debug] LoadTimeLog: the same pass, timed and counted (below)
+        SolveLateBindingsLogged(once);
+        return;
+    }
     sBind **pp = &bindlist;
     while (*pp) {
         sBind *b = *pp;
@@ -192,6 +199,49 @@ void sRuntimeInstance::SolveLateBindings(bool once)
         if (once)
             break;
     }
+}
+
+// [Debug] LoadTimeLog (LoadTimes.h): SolveLateBindings with its time and counts for LoadTimes.log.  The pass is the
+// original's statement for statement (the same searches in the same order, the same callbacks, the same deletes);
+// only counters and two clock reads are added.  The pending counts are taken outside the clock (full passes only).
+static void SolveLateBindingsLogged(bool once)
+{
+    KrnLbPass st;
+    memset(&st, 0, sizeof(st));
+    st.once = once;
+    for (sBind *b = sRuntimeInstance::bindlist; b && !once; b = (sBind *)b->next)
+        st.pendingIn++;     // (not counted for Bind's single solves: they come by the thousand)
+    LONGLONG t0 = LtNow();
+    sBind **pp = &sRuntimeInstance::bindlist;
+    while (*pp) {
+        sBind *b = *pp;
+        sRuntimeInstance **t = b->target ? b->target : (sRuntimeInstance **)&b->target;
+        if (b->ID[0] && b->ID[1]) {
+            if (b->list) {
+                *t = (*b->list)->FindBypID(b->ID, 0);
+                st.listLookups++;
+                st.listMisses += !*t;
+            } else {
+                *t = GlobalFind(b->ID);
+                st.globalLookups++;
+                st.globalMisses += !*t;
+            }
+        }
+        if (*t) {
+            if (b->callback)
+                b->callback(b);
+            delete b;
+            st.resolved++;
+        } else
+            pp = (sBind **)&b->next;
+        if (once)
+            break;
+    }
+    st.ticks = LtNow() - t0;
+    for (sBind *b = sRuntimeInstance::bindlist; b && !once; b = (sBind *)b->next)
+        st.pendingOut++;
+    g_krnLtSceneBind += st.ticks;
+    KrnLtBindPass(&st);
 }
 
 // FUNCTION: KERNEL 0x100187b0

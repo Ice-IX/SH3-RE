@@ -90,6 +90,7 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\ActionOrder.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\MultiSample.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\RandLog.cpp" />
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\LoadTimes.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\ArgLog.cpp" Condition="'$(SH3ArgLog)' == 'true'" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -599,6 +599,11 @@ save/load journal):
 Constraint: any change must keep the loaded state identical (the in-mission save format and its replay
 determinism depend on it), and stay switchable like the other fixes.
 
+Started 2026-12-17: the timing log `[Debug] LoadTimeLog` (per load: phases, files by kind, the 20 slowest files,
+every late-binding pass) and a fifth hypothesis, the scene loader's late binding (Kernel `SolveLateBindings`: a full
+linear search per pending binding at the end of every loaded file), with an index-based solver behind
+`[Stability] FixLateBindingIndex`: [LOAD_TIMES.md](LOAD_TIMES.md), which also says what to measure in the game.
+
 ### 5.4 What to ask the user to collect while playing
 
 * Enable WER LocalDumps now (works with every exe, no install): `DumpType=2`, `DumpCount=20`; after any

@@ -97,7 +97,8 @@ RECIPES = {
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
         'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp',
-                      'RandLog.cpp'],   # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+                      'RandLog.cpp',    # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+                      'LoadTimes.cpp'],     # [Debug] LoadTimeLog / LateBindingCheck (docs/stability/LOAD_TIMES.md)
         # the instrumented build only (build_dll.py --arglog, build_vs.cmd -ArgLog; TEST_PLAN.md T2): the recorder of
         # ArgLog.h's SH3_ARGLOG ([Debug] ArgLog=N)
         'arglog_tus': ['ArgLog.cpp'],

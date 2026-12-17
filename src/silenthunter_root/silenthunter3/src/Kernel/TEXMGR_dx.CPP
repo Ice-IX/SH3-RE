@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "KernelImpl_D3D.h"
+#include "LoadTimes.h"                // [Debug] LoadTimeLog: the time of each TGA texture
 
 // statics and data tables: at the end of the file
 extern PixelFormat DefPixelFormat; extern D3DFORMAT TexFormatTable[45];
@@ -123,6 +124,7 @@ bool sTexture::Load()
     int dfmt = dataFormat;
     sTexData *d = (sTexData *)data;
     if (renderTarget == true) return true;
+    LONGLONG ltT0 = g_krnLtOn && dataFormat == 2 ? LtNow() : 0;     // [Debug] LoadTimeLog (LoadTimes.h)
     if (sCamera::DepthBits != 16) {
         TexFormatTable[34] = D3DFMT_A8R8G8B8;
         TexFormatTable[12] = D3DFMT_A8R8G8B8;
@@ -376,6 +378,8 @@ done:
         d->minFilter = filter;
     d->autoMip = (flags & 0x104) != 0;
     STAB_DO(if (!d->tex) d->autoMip = false)     // A2-CPK-02: no GenerateMipSubLevels on a texture that was not created
+    if (ltT0)
+        KrnLtFile(LT_TEXTURE, name, dataSize, LtNow() - ltT0, 0);
     return dataSize != 0;
 }
 

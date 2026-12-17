@@ -38,7 +38,7 @@ F1 = ('F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00")
       '(StabSwitchValue, Stability/IniValue.h); checked')
 INI_FINDINGS = [
     (r'Stability\..*', F1),
-    (r'Debug\.(StateDump|StateDumpPause|FtolLog)', F1),
+    (r'Debug\.(StateDump|StateDumpPause|FtolLog|LoadTimeLog|LateBindingCheck)', F1),
     (r'Debug\.MessageLog', F1 + '; F2 (item 2): SimData reads it with StabSwitchValue too ("on" turns SimDataIDs.log '
                           'on); checked'),
     (r'Debug\.(StateDumpSeconds|CommandLog)', 'F3 (USER decided 2026-12-16, item 3): a value that is not an unsigned '

@@ -11,6 +11,7 @@
 #endif
 #include "../Stability/Stability.h"
 #include "../Stability/StateDump.h"    // [Debug] StateDump
+#include "../Stability/LoadTimeHooks.h"    // [Debug] LoadTimeLog: the loads' phases (LT_*)
 #include "../Mission/MisFight.h"       // CCrewAI (m_crewAI)
 static bool g_bLoadErrors = false;  // 0x5661b4
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer, as g_triangleObject and g_bObjectFlag2)
@@ -63,7 +64,10 @@ CGameSim::CGameSim(char *(*arg)(int id))
     // IEngLoader (Utils.h) declares the Load/LoadQuiet virtuals: the polymorphic primary
     // base at +0.
     IEngLoader::SetEngineLoader(m_engLoader);
+    LT_LOAD_BEGIN("game start (CGameSim)", -1);     // [Debug] LoadTimeLog: ends at the next frame
+    LT_PHASE("LoadObjectLibrary (data/Library, data/Animations)");
     LoadObjectLibrary();
+    LT_PHASE_END();
     m_loader->SetWorld(this);
     m_camera.world.t[1] = 0.3f;
     sCamera::EnableSpecular(true, 0.15625f);
@@ -71,7 +75,10 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_simData = new CSimData;
     m_mission = new CMission;
     m_terrain = new CTerrain(this);
+    LT_PHASE("CSimData::Deserialize");
     m_simData->Deserialize();
+    LT_PHASE_END();
+    LT_PHASE("CMisUnitsConfig, CCrewAI, CGameInfo");
     m_units = new CMisUnitsConfig((CGameSim *)this);
     m_crewAI = new CCrewAI(this);
     m_models = 0;
@@ -90,6 +97,8 @@ CGameSim::CGameSim(char *(*arg)(int id))
     ID[0] = 4;
     ID[1] = 1;
     m_gameInfo = new CGameInfo(this, true);
+    LT_PHASE_END();
+    LT_LOAD_READY();
     m_idManager = MsgNet::GetDefaultIDManager();
     m_idManager->SetNumWorlds(8);
     char trace[0x400];
@@ -628,6 +637,7 @@ void CGameSim::LoadScene()
     if (shadow && !g_MainCfg.GetPrivateProfileYesNo("VIDEO", "DynamicShadows", false))
         shadow->name = "xxx";
 
+    LT_PHASE("scene.dat, scene.sim, scene.dsd");
     sRuntimeInstance *saved = sRuntimeInstance::globallist;
     sRuntimeInstance::globallist = 0;
     LoadLogged(m_loader, "data/scene.dat");
@@ -639,11 +649,14 @@ void CGameSim::LoadScene()
     sRuntimeInstance::globallist = saved;
     LoadLoggedQuiet(m_loader, "data/scene.sim");
     LoadLoggedQuiet(m_loader, "data/scene.dsd");
+    LT_PHASE_END();
 
+    LT_PHASE("CGameInfo::LoadMission (campaign and mission files)");
     m_units->Reset();
     m_mission->Clear();
     m_gameInfo->LoadMission(m_mission);
     m_units->SetupPlayerUnit();
+    LT_PHASE_END();
     m_time.wYear = (WORD)m_mission->m_nStartYear;
     m_time.wMonth = (WORD)m_mission->m_nStartMonth;
     m_time.wDay = (WORD)m_mission->m_nStartDay;
@@ -655,9 +668,11 @@ void CGameSim::LoadScene()
     FILETIME ft;
     SystemTimeToFileTime(&m_time, &ft);
     FileTimeToSystemTime(&ft, &m_time);
+    LT_PHASE("CMisUnitsConfig::Init");
     m_units->Init(seed);
     m_units->ApplyPlayerNames();
     CountCrewGrades((int *)&m_units->m_nCrewFit, (int *)&m_units->m_nCrewWounded, (int *)&m_units->m_nCrewLost);
+    LT_PHASE_END();
 
     // move the world origin by whole water tiles near the player
     float sizeX = m_water.m_sea.m_heightScale * 3.0f;
@@ -678,6 +693,7 @@ void CGameSim::LoadScene()
     }
 
     // the player's submarine interior: <class>_<part> for the three groups of parts
+    LT_PHASE("the submarine interior (CR, RR, CT files)");
     char *cls = m_units->GetPlayerPlatformValue();
     if (cls)
     {
@@ -709,7 +725,9 @@ void CGameSim::LoadScene()
             m_conningTower = child;
         g_bNoLighting = false;
     }
+    LT_PHASE_END();
 
+    LT_PHASE("IntroCam.dat, sea and sky colours");
     LoadLoggedQuiet(m_loader, "data/IntroCam.dat");
     m_lastAction = new CSiblingSwitch(m_loader->World(), true);
     m_lastAction = new CSiblingSwitch(m_loader->World(), false);
@@ -722,14 +740,21 @@ void CGameSim::LoadScene()
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);
+    LT_PHASE_END();
+    LT_PHASE("CTerrain::Clear, Reset");
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
+    LT_PHASE_END();
+    LT_PHASE("CCrewAI::Start");
     m_crewAI->Start();
+    LT_PHASE_END();
     m_loader->m_bNoLights = true;
+    LT_PHASE("CMisUnitsConfig::SpawnUnits (unit creation)");
     m_units->RegisterUsedNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
     m_units->m_dMinSpawnRadius = 20000.0;
+    LT_PHASE_END();
 
     // start the camera at the player
     if (m_player)
@@ -768,8 +793,10 @@ void CGameSim::LoadScene()
     dst[0] = src[0] * -1.0f;
     dst[1] = src[1] * -1.0f; dst[2] = src[2] * -1.0f;
     m_terrainNode->local.flag = true;
+    LT_PHASE("CTerrain::CreateSectors, Update");
     m_terrain->CreateSectors(m_terrainNode);
     m_terrain->Update(0);
+    LT_PHASE_END();
     WriteLog("Game = 0x%08X\n", this);
     WriteLog("GlobalSector = 0x%08X\n", m_loader->World());
     g_bSceneDirty = false;
@@ -790,6 +817,7 @@ void CGameSim::LoadMuseumScene()
     if (shadow && !g_MainCfg.GetPrivateProfileYesNo("VIDEO", "DynamicShadows", false))
         shadow->name = "xxx";
 
+    LT_PHASE("scene.dat, scene.sim, scene.dsd");
     sRuntimeInstance *saved = sRuntimeInstance::globallist;
     sRuntimeInstance::globallist = 0;
     LoadLogged(m_loader, "data/scene.dat");
@@ -801,11 +829,14 @@ void CGameSim::LoadMuseumScene()
     sRuntimeInstance::globallist = saved;
     LoadLoggedQuiet(m_loader, "data/scene.sim");
     LoadLoggedQuiet(m_loader, "data/scene.dsd");
+    LT_PHASE_END();
 
+    LT_PHASE("CGameInfo::LoadMission (campaign and mission files)");
     m_units->Reset();
     m_mission->Clear();
     m_gameInfo->LoadMission(m_mission);
     m_units->SetupPlayerUnit();
+    LT_PHASE_END();
     m_time.wYear = (WORD)m_mission->m_nStartYear;
     m_time.wMonth = (WORD)m_mission->m_nStartMonth;
     m_time.wDay = (WORD)m_mission->m_nStartDay;
@@ -817,8 +848,10 @@ void CGameSim::LoadMuseumScene()
     FILETIME ft;
     SystemTimeToFileTime(&m_time, &ft);
     FileTimeToSystemTime(&ft, &m_time);
+    LT_PHASE("CMisUnitsConfig::Init");
     m_units->Init(seed);
     m_units->ApplyPlayerNames();
+    LT_PHASE_END();
 
     // move the world origin by whole water tiles near the player
     float sizeX = m_water.m_sea.m_heightScale * 3.0f;
@@ -838,6 +871,7 @@ void CGameSim::LoadMuseumScene()
         }
     }
 
+    LT_PHASE("IntroCam.dat, sea and sky colours");
     LoadLoggedQuiet(m_loader, "data/IntroCam.dat");
     m_lastAction = new CSceneNode(m_loader->World());
     m_lastAction->name = new char[11];
@@ -849,14 +883,21 @@ void CGameSim::LoadMuseumScene()
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);
+    LT_PHASE_END();
+    LT_PHASE("CTerrain::Clear, Reset");
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
+    LT_PHASE_END();
+    LT_PHASE("CCrewAI::Start");
     m_crewAI->Start();
+    LT_PHASE_END();
     m_loader->m_bNoLights = true;
+    LT_PHASE("CMisUnitsConfig::SpawnUnits (unit creation)");
     m_units->RegisterNationNames();
     m_units->m_dMinSpawnRadius = 0.0;
     m_units->SpawnUnits(true);
     m_units->m_dMinSpawnRadius = 20000.0;
+    LT_PHASE_END();
 
     // start the camera at the player
     if (m_player)
@@ -888,8 +929,10 @@ void CGameSim::LoadMuseumScene()
     dst[0] = src[0] * -1.0f;
     dst[1] = src[1] * -1.0f; dst[2] = src[2] * -1.0f;
     m_terrainNode->local.flag = true;
+    LT_PHASE("CTerrain::CreateSectors, Update");
     m_terrain->CreateSectors(m_terrainNode);
     m_terrain->Update(0);
+    LT_PHASE_END();
     WriteLog("Game = 0x%08X\n", this);
     WriteLog("GlobalSector = 0x%08X\n", m_loader->World());
     g_bSceneDirty = false;

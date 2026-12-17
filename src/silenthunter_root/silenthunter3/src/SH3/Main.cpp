@@ -26,6 +26,7 @@
 #endif
 #include "../Stability/StabFile.h"
 #include "../Stability/StateDump.h"    // [Debug] StateDump
+#include "../Stability/LoadTimeHooks.h"    // [Debug] LoadTimeLog: a load ends with the first frame after it
 #include <stdlib.h>                     // atexit (A3-G1-14)
 #include "../Modernization/FloatState.h"   // SH3_FRAME_MXCSR (STAGE3_PLAN 3b)
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
@@ -192,6 +193,7 @@ bool DoFrame()
         char text[256]; sprintf(text, "%u FPS", fps);
         cam->WriteText(478, cam->viewportBottom - cam->viewportTop - 10, -1, text, 0xffffffff, -1);
     }
+    LT_FRAME();     // [Debug] LoadTimeLog: the end of the first frame after a load ends it (LoadTimeHooks.h)
     return true;
 }
 char g_szAppName[] = "SilentHunter3", g_szWndClass[] = "3D-Engine";    // 0x53b2b8, 0x53b2c8 (.data)
