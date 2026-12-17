@@ -265,7 +265,7 @@ DLLs / `.act`) build with the pinned VS2022 toolset and the current CRT, with th
 floating point and our math library sh3libm (musl), so the x86 and the coming x64 build compute the same; the
 results may differ from v2.0 in the last bits, and a `double` intermediate restores 1.4b's result where a test
 shows a change ([modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md)). The cleanup of the byte-matching
-devices is largely done on this branch ([cleanup/CLEANUP_WORKPLAN.md](cleanup/CLEANUP_WORKPLAN.md)), and the test suites
+devices (C0-C10) is done on this branch ([cleanup/CLEANUP_WORKPLAN.md](cleanup/CLEANUP_WORKPLAN.md)), and the test suites
 run on both toolchains (`src\tests\run_all.py`, [Tests](#tests)). Sound.act is built with libogg 1.3.6,
 libvorbis 1.3.7 and dr_mp3 0.7.4 (both toolchains). This build does **not** load saves made at sea by the original
 game or the v2.0 builds (STAGE3A_WORKPLAN.md decision 1; the snapshot save format of 3b will change that): play
