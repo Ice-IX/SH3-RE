@@ -2521,3 +2521,30 @@ C9 rewrites their comments to say this at each site.
    `SH3Sim/SubTorpedoSys.cpp`): **deleted** (2026-12-08), together with the first plan's VC7.1 baseline
    `E:\SH3\build\cleanup_base\` (commit d080e27).
 3. The behaviour changes of section 6: decided item by item there.
+4. (2026-12-17) C11 and C12: every remaining fixed offset goes, NaN-only differences are accepted, the
+   placeholder names are renamed from evidence (section 8).
+
+## 8. C11: the remaining fixed offsets (decided 2026-12-17)
+
+The user's decisions (2026-12-17, on Claude's assessment):
+
+1. **Every fixed offset goes**, the kinds C3 / C4 / C5 left with reasons: the property-table offsets still written
+   as literals (331 at the start: EnvSim 106, SH3Sim 76, SH3Controllers 64, Sound 35, camera 25, SH3Collisions 17,
+   SH3Sound 6, StateMachineCtl 2), Kernel's own-class offset macros (37), the foreign-object macros (7:
+   Modernization 6, CommunityPatches 1), the raw `(char *)p + 0x..` reads (5), the remaining view structs (6: Menu 4,
+   Kernel 1, SH3Controllers 1) (counts: `src/tests/cleanup/inventory.py --by-module`). They are also what 3c needs
+   gone or checked (section 6 item 13): an offset literal is wrong on x64 wherever a pointer precedes it.
+2. **A NaN-only difference is accepted** (reverses the C4 decision for unit_Submarine::vf42 and
+   sCamera::SetParameters): a commutative float operation whose operands change order gives the same bits except
+   which NaN comes out when both operands are NaN. Such a V1 difference is listed in the commit, with the proof that
+   it is the operand order of one commutative operation and nothing else.
+3. **Pointers kept in ints** are fixed where they are the same field as an offset being removed (the field gets
+   its real type); the others wait for the x64 build (3c), whose compile finds them.
+4. The 1,774 placeholder member names (`m_xNN`, `m_NNN`, `_unk`) are renamed after C11 (C12), each name from
+   evidence in the original binaries (who reads / writes the field, property, ini or string names, game data);
+   a field nothing reads gets an honest name (`m_unused_1C` / `_pad_1C`) with a comment. StateDump's keys follow
+   the names, with a rename map for v3_compare.
+
+Proof as in C1-C10 (section 1, src/tests/cleanup/README.md): V1 per commit (code identical, or codegen-only /
+NaN-only differences listed), compare_image on the 28 images, the VC7.1 compile of every changed TU and of the
+headers' includers, run_all on both toolchains per merge; one V3 with the user at the end.
