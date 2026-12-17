@@ -28,7 +28,11 @@ were not measured again since. This branch is stage 3 of the roadmap
     Open: the in-game check of the crew screens after C6 (the crew data rebuilt as one object).
   * Done (2026-12-17): C11, the last fixed offsets (property-table literals, offset macros, raw reads, view structs)
     are members, `offsetof` or typed structures (counts: `python src/tests/cleanup/inventory.py`, all 0). Open: one V3
-    in-game comparison with the user. Next: C12, the 1,774 placeholder member names (m_x1C ...), named from evidence.
+    in-game comparison with the user.
+  * Done (2026-12-17): C12, the placeholder member names (m_x1C, m_n1C ...: about 3,000 uses) named from evidence in
+    the original binaries; fields nothing uses are m_unused_XX / _pad_XX; the state dump reads by member, six keys
+    renamed with a map the compare tools apply (docs/modernization/WP8_STATEDUMP.md). What the inventory still counts
+    are real names its patterns match (m_aa, m_p1 ...). The first in-game ArgLog recording (T2) is replayed by K7.
   * Done (2026-12-17): `Sound.act` uses libogg 1.3.6 / libvorbis 1.3.7 and dr_mp3 0.7.4 instead of 1.4b's
     libogg / libvorbis 1.0 and mpglib port ("Out of scope" below still calls the decoders a library that cannot
     be rebuilt); src/silenthunter_root/silenthunter3/src/Sound/THIRD_PARTY.md.
