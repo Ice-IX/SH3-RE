@@ -190,7 +190,7 @@ comparison run, after the cleanup and before 3c. Its parts:
   it the user replaced the mpglib port by dr_mp3 0.7.4 (MIT-0) and LAME 3.96.1 left the build. Comparison
   (`src\tests\Sound\run_ogg_compare.py`): 20,833 distinct OGGs of Steam, GWX and OneAlex, none rejected by one
   version and played by the other, equal channels / rate / ov_pcm_total, PCM within 1 LSB; 37 speech files where
-  1.0 returned 91-917 zero samples past ov_pcm_total and 1.3.7 stops there (reported, the user's call).
+  1.0 returned 91-917 zero samples past ov_pcm_total and 1.3.7 stops there (accepted by the user 2026-12-17: up to ~20 ms less trailing silence; the test allows exactly that pattern). A file with no valid MPEG frame no longer opens (1.4b opened it with stale header data and played up to 9 KB of noise; accepted by the user 2026-12-17).
   MP3 (`run_mp3_compare.py`, Gramophone1.mp3 against the emulated 1.4b): equal sample count, max 3 LSB.
   The plan as decided 2026-12-08: 1.0's `lib/os.h` converts samples with MSVC inline
   asm (`fld` / `fistp`) on every `_WIN32` build, so it does not compile for x64; 1.3.7's has an SSE2 path for MSVC

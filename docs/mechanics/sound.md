@@ -71,7 +71,8 @@ A `CSSource` is one DirectSound buffer filled from a file reader:
   buffers (2 as created by `CSSource`, room for 4); samples are converted from float with saturation to 16 bits. Rates come from the
   MPEG rate table (44100 .. 8000 Hz).  (Our build since 2026-12-17: dr_mp3 instead of the mpglib port, 16-bit
   output rounded instead of truncated; a file with no MPEG frame no longer opens; libvorbis 1.3.7 / libogg 1.3.6
-  instead of 1.0 for `COggFile`.  src/tests/Sound/run_mp3_compare.py and run_ogg_compare.py compare them with 1.4b.)
+  instead of 1.0 for `COggFile`, which ends 37 speech files at ov_pcm_total without 1.0's up to 917 extra silent samples;
+  both differences accepted by the user 2026-12-17.  src/tests/Sound/run_mp3_compare.py and run_ogg_compare.py compare them with 1.4b.)
 * `MemoryFileCache` (64 entries): whole files kept in memory. Other plugins get it through
   `SoundMgr::GetFileCache`; the Ogg reader looks there first and takes over the data when the
   cache owns it (the music loader uses this, see below).

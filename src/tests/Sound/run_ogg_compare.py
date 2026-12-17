@@ -20,6 +20,10 @@ Usage: python run_ogg_compare.py [--vs2022] [--jobs N] [--limit N] [--no-cache] 
   * FAIL: a file one version opens and the other rejects; different channels, rate or sample count; ours stopping
     with an error where 1.0 did not; a failed rewind where 1.0's worked; a crash or a hang (no progress in
     HANG seconds); a PCM difference above MAX_LSB.  --list prints every such file with its numbers.
+  * accepted (the user's decision, 2026-12-17): 1.0 returning samples past ov_pcm_total, all of them 0, where 1.3.7
+    stops exactly at ov_pcm_total (37 speech files: at most 917 samples a channel of trailing silence).  Counted and
+    listed with --list, not a finding; extra samples that are not silence, or 1.3.7 not ending at ov_pcm_total,
+    still fail.
 Exit status 0 = PASS (or SKIP).
 """
 import hashlib
@@ -238,6 +242,17 @@ def parse(line):
             'max': int(mx), 'sq': float(sq), 'tail': int(tail)}
 
 
+def silent_tail(r):
+    """The accepted difference: the same ov_pcm_total, 1.3.7 ends exactly at it, 1.0 returns more and all of the
+    extra samples are 0 (their peak r['tail'] 0)."""
+    if r['kind'] != 'R':
+        return False
+    a, b = r['ref'], r['ours']
+    exp = a['total'] * a['ch'] * 2
+    return (a['open'] >= 0 and b['open'] >= 0 and a['total'] == b['total'] and a['ch'] == b['ch']
+            and b['bytes'] == exp and a['bytes'] > exp and r['tail'] == 0)
+
+
 def findings(r):
     """[text] of what fails for one parsed result."""
     if r['kind'] == 'X':
@@ -254,7 +269,7 @@ def findings(r):
         return out                      # both reject: the same behaviour
     if a['ch'] != b['ch'] or a['rate'] != b['rate']:
         out.append('format 1.0 %d ch %d Hz, 1.3.7 %d ch %d Hz' % (a['ch'], a['rate'], b['ch'], b['rate']))
-    if a['bytes'] != b['bytes']:
+    if a['bytes'] != b['bytes'] and not silent_tail(r):
         exp = a['total'] * a['ch'] * 2
         out.append('PCM bytes 1.0 %d, 1.3.7 %d; ov_pcm_total %d / %d (x %d ch x 2 = %d bytes): %s %+d samples a channel, '
                    'their peak %d' % (a['bytes'], b['bytes'], a['total'], b['total'], a['ch'], exp,
@@ -360,6 +375,13 @@ def main():
     for h in both_reject[:10]:
         r = parsed[h]
         print('    %s (%d / %d) %s' % (files[h], r['ref']['open'], r['ours']['open'], ', '.join(sorted(where[h]))))
+    accepted = [h for h, r in parsed.items() if silent_tail(r)]
+    print('accepted: %d file(s) where 1.0 adds trailing silence past ov_pcm_total and 1.3.7 ends at it (up to %d '
+          'samples a channel)' % (len(accepted), max([(parsed[h]['ref']['bytes'] - parsed[h]['ours']['bytes']) // 2 //
+                                                      max(parsed[h]['ref']['ch'], 1) for h in accepted] or [0])))
+    if '--list' in sys.argv:
+        for h in accepted:
+            print('    %s [%s] sha256 %s' % (files[h], ', '.join(sorted(where[h])), h))
     bad = {h: findings(r) for h, r in parsed.items()}
     bad = {h: f for h, f in bad.items() if f}
     kinds = {}
