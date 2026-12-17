@@ -683,14 +683,24 @@ AM_POPS = {obj(3) + 0x800 + 16 * 16: 12, obj(7) + 0x800 + 16 * 16: 12, obj(12) +
 # (codegen, as SVIRT: 1.4b calls Kernel's sStdNameFinder ctor / dtor, our build inlines them)
 NAMEF = {'imp:Kernel.dll!??0sStdNameFinder@@QAE@PAD@Z': b'\x8b\xc1\xc2\x04\x00',
          'imp:Kernel.dll!??1sStdNameFinder@@UAE@XZ': b'\xc3'}
+AM_OWN = []     # (own_reads: 1.4b's IAT slots of the finder ctor / dtor, ours of its vtable: found by name, the
+                # slot moves when our imports change)
+
+
+def _am_normal(pair):
+    AM_OWN[:] = [(0x0051d5d8, 0x0051d5dc), (0x0051d5e0, 0x0051d5e4)] + [
+        (a, a + 4) for a, n in pair.new.pe.iat.items() if n.lower() == 'kernel.dll!??_7sstdnamefinder@@6b@']
+    _silent(NAMEF, True)
+    return [_am(1, 1), _am(1, 0), _am(0, 0)]
+
+
 acase('CGame::AttachModel (SH3A-14)', 'sh3exe', 0x00403490, '?AttachModel@CGame@@QAEXHPAUCDummySlot@@PAD1@Z', 'void',
-      'SH3A-14', lambda: (_silent(NAMEF, True), [_am(1, 1), _am(1, 0), _am(0, 0)])[1],
+      'SH3A-14', _am_normal,
       lambda pair, f: (_silent(NAMEF, False), [])[1] + trig([('a body model without the dummy (HierarchySweep finds no dummy): nothing cloned or attached',
              _am(0, 1), lambda r, o: returned(r) and not any(slot(obj(9), 5) in c['callee'] or
                                                            slot(obj(14), 11) in c['callee'] for c in r['calls']))])(pair, f),
       'Enabled=1: a missing dummy leaves the model unattached', module=MOD, pops=AM_POPS,
-      own_reads=[(0x0051d5d8, 0x0051d5dc), (0x0051d5e0, 0x0051d5e4), (0x0053f58c, 0x0053f590)])     # (1.4b's IAT slots of
-      # the finder ctor / dtor, ours of its vtable)
+      own_reads=AM_OWN)
 
 
 # --------------------------------------------------------------------------- sh3.exe: CNetLobbyModel::FormatRow (GB-02)
