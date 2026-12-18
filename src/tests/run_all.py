@@ -1,7 +1,7 @@
 r"""run_all.py: every native test suite on VC7.1, on VS2022 or on both (stage 3a WP8 item 1,
 docs/modernization/STAGE3A_WORKPLAN.md section 6 step 1).
 
-Usage: python run_all.py [--toolchain vc71|vs2022|both] [--jobs N] [--only NAME[,NAME...]] [--out DIR]
+Usage: python run_all.py [--toolchain vc71|vs2022|both] [--x64] [--jobs N] [--only NAME[,NAME...]] [--out DIR]
 
 Each suite's own runner is started once per toolchain (`<runner> [--vs2022]`) in a fresh process; its output goes
 to OUT\<toolchain>\<suite>.log (default OUT = src\tests\build\all, ignored by git) and its exit status decides PASS / FAIL.  At the
@@ -10,6 +10,12 @@ toolchains themselves (VC7.1 + msvcr71 against VS2022 + UCRT): they run once and
 columns.  Kernel.dll is built once per toolchain (build_kernel.py for VC7.1, build_vs.cmd -Project Kernel for VS2022,
 into OUT\<toolchain>\kernel_dll) and handed to the Kernel runners with --dll (K7, K1, K3, MSAA and the two parts of
 run_cam_tests.py: the sCamera differential and invariants); their outputs go to OUT\<toolchain>\kernel_<x>.
+--x64 (stage 3c, docs/modernization/STAGE3C_WORKPLAN.md X2 / X4) adds a third column, VS2022 x64, for the suites in
+X64_SUITES: those whose runner can build and run its tests as x64 programs.  Most cannot yet (the game's TUs compile
+for x64 only after the port, X3); a suite joins with an entry there.  Its x64 run is `<runner> --vs2022 <the entry's
+arguments>`; an entry of [] means the suite's --vs2022 run already covers x64 (layout: its x64 probes and
+test_x64_blockers.cpp), so when the VS2022 column runs too, the x64 column shows that run's result.  The Kernel suites
+(@kernel) have no x64 Kernel.dll yet and are not in X64_SUITES.
 Exit status 0 = every suite run passed.
 """
 import argparse
@@ -77,7 +83,12 @@ SUITES = [
     ('Stability T7 fixb', r'Stability\run_t7_fixb.py', [], 'both'),     # round 2 slice fix_b: as Stability T7
     ('Stability fixb native', r'Stability\native_fixb\run_native_fixb.py', [], 'tc'),     # round 2 slice fix_b: the file-reading switches
 ]
-TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022'}
+TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
+# --x64: the suites that run as x64 programs (the VS2022 x64 compiler), with the arguments added to --vs2022 for that
+# run; [] = the suite's --vs2022 run builds and checks its x64 part itself (no second run when that column runs too)
+X64_SUITES = {
+    'layout': [],     # src/tests/layout: LAYOUT_TABLE.tsv's x64 column and test_x64_blockers.cpp on x64
+}
 
 
 def build_kernel(tc, out):
@@ -115,6 +126,8 @@ def run_suite(name, runner, extra, tc, out, kernel):
         args = list(extra)
     if tc == 'vs2022':
         args.append('--vs2022')
+    elif tc == 'x64':
+        args += ['--vs2022'] + list(X64_SUITES[name])
     script = os.path.join(HERE, runner)
     log = os.path.join(out, tc, name.replace('/', '_').replace(' ', '_').replace('-', '') + '.log')
     os.makedirs(os.path.dirname(log), exist_ok=True)
@@ -136,6 +149,7 @@ def run_suite(name, runner, extra, tc, out, kernel):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--toolchain', choices=('vc71', 'vs2022', 'both'), default='both')
+    ap.add_argument('--x64', action='store_true', help='also the VS2022 x64 runs of the suites in X64_SUITES')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--only', help='comma-separated suite names (or name prefixes, e.g. Kernel,game/)')
     ap.add_argument('--out', default=os.path.join(HERE, 'build', 'all'))
@@ -159,6 +173,9 @@ def main(argv=None):
             jobs.append((name, runner, extra, 'both'))
         else:
             jobs += [(name, runner, extra, tc) for tc in tcs]
+        # the x64 column: a run of its own, unless the suite's VS2022 run (in this call) already covers x64
+        if a.x64 and name in X64_SUITES and (X64_SUITES[name] or 'vs2022' not in tcs or mode == 'both'):
+            jobs.append((name, runner, extra, 'x64'))
     # the runs of one suite folder share its build folders (FileManager and FileManager --stability both write
     # build\test_*.exe; SH3's differentials sit next to its runner): one worker runs them one after the other
     groups = {}
@@ -179,20 +196,24 @@ def main(argv=None):
         for f in [pool.submit(run_group, g) for g in groups.values()]:
             f.result()
     print()
-    print('%-26s %-14s %-14s' % ('suite', 'VC7.1', 'VS2022'))
-    print('-' * 56)
+    cols_tc = ('vc71', 'vs2022') + (('x64',) if a.x64 else ())
+    row = '%-26s' + ' %-14s' * len(cols_tc)
+    print(row % (('suite',) + tuple(TC_NAMES[tc] for tc in cols_tc)))
+    print('-' * (26 + 15 * len(cols_tc)))
     for name, runner, extra, mode in suites:
         cols = []
-        for tc in ('vc71', 'vs2022'):
-            key = (name, 'both') if mode == 'both' else (name, tc)
+        for tc in cols_tc:
+            both = mode == 'both' and tc != 'x64'
+            key, note = ((name, 'both'), ' (both)') if both else ((name, tc), '')
+            if tc == 'x64' and key not in results and name in X64_SUITES and (name, 'vs2022') in results:
+                key, note = (name, 'vs2022'), ' (VS2022 run)'
             if key not in results:
-                cols.append('-')
+                cols.append('n/a' if tc == 'x64' and name not in X64_SUITES else '-')
                 continue
-            res = results[key][0]
-            cols.append(res + (' (both)' if mode == 'both' else ''))
-        print('%-26s %-14s %-14s' % (name, cols[0], cols[1]))
+            cols.append(results[key][0] + note)
+        print(row % ((name,) + tuple(cols)))
     bad = sum(1 for v in results.values() if v[0] != 'PASS')
-    print('-' * 56)
+    print('-' * (26 + 15 * len(cols_tc)))
     print('%d run(s), %d failed; logs in %s' % (len(results), bad, out))
     return 1 if bad else 0
 

@@ -7,6 +7,10 @@
       <Configuration>Release</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -43,7 +47,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <SH3Require Include="$(SH3BinkImportLib)">
+    <SH3Require Include="$(SH3BinkImportLib)" Condition="'$(Platform)' == 'Win32'">
       <Hint>binkw32.lib: the setup step of build_vs.cmd (python vs\thirdparty\binkw32\make_binkw32_lib.py --out &lt;Out&gt;\obj\thirdparty\binkw32.lib).</Hint>
     </SH3Require>
   </ItemGroup>

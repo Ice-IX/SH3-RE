@@ -18,7 +18,7 @@
     <IncludePath>$(IncludePath);$(SH3DxSdk)Include</IncludePath>
     <!-- sh3libm.lib (vs\thirdparty\musl, the ProjectReference below) is linked by name: vs\shared\sh3_math.h's
          #pragma comment(lib) -->
-    <LibraryPath>$(LibraryPath);$(SH3DxSdk)Lib\x86;$(SH3IntRoot)sh3libm\</LibraryPath>
+    <LibraryPath>$(LibraryPath);$(SH3DxSdk)Lib\$(SH3Arch);$(SH3IntRoot)sh3libm\</LibraryPath>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
@@ -26,7 +26,8 @@
       <!-- the float model (STAGE3_PLAN 3b, the user's decision 2026-11-29): SSE2 code, as the x64 build computes;
            /fp:precise (no FMA contraction), never /fp:fast.  The transcendental functions are our math library's
            (vs\shared\sh3_math.h, forced below), so /Qfast_transcendentals is gone: a call that still reached the CRT
-           would show as an import (vs\check_math.py).  x87 is left only in inline asm. -->
+           would show as an import (vs\check_math.py).  x87 is left only in inline asm.  x64: SSE2 is the
+           architecture's own float model, so no /arch (the x64 ItemDefinitionGroup below). -->
       <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
       <FloatingPointModel>Precise</FloatingPointModel>
       <!-- C++17; /permissive- with the string-literal constness deferred to WP10 (/Zc:strictStrings changes
@@ -60,10 +61,13 @@
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <Link>
-      <TargetMachine>MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)' != 'x64'">MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)' == 'x64'">MachineX64</TargetMachine>
       <SubSystem>Windows</SubSystem>
       <!-- fixed bases and no ASLR in 3a (decision 5, Q7): crash addresses stay comparable with the maps.
-           The per-image base (DLLs 0x10000000, sh3.exe 0x400000) is set by the project. -->
+           The per-image base (DLLs 0x10000000, sh3.exe 0x400000) is set by the project.  x64 keeps both for now
+           (STAGE3C_WORKPLAN X2): the linker accepts a fixed base below 4 GB (it may warn LNK4281: a base above 4 GB
+           is preferred for x64 images); revisit when the x64 images link (X3). -->
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <DataExecutionPrevention>true</DataExecutionPrevention>
       <OptimizeReferences>true</OptimizeReferences>
@@ -82,12 +86,25 @@
     </Link>
   </ItemDefinitionGroup>
 
-  <!-- VC7.1 cast semantics (STAGE3A_WORKPLAN 3.3): compiled into every image as a plain object; never /GL -->
-  <ItemGroup Condition="'$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary'">
+  <!-- the x64 configuration (stage 3c, STAGE3C_WORKPLAN X2): no /arch (SSE2 is x64's own), no /Oy (x86 only), and
+       D12: the pointer-truncation and override warnings are errors (SH3X64WarningsAsErrors, Directory.Build.props) -->
+  <ItemDefinitionGroup Condition="'$(Platform)' == 'x64'">
+    <ClCompile>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+      <OmitFramePointers />
+      <TreatSpecificWarningsAsErrors>$(SH3X64WarningsAsErrors);%(TreatSpecificWarningsAsErrors)</TreatSpecificWarningsAsErrors>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <!-- VC7.1 cast semantics (STAGE3A_WORKPLAN 3.3): compiled into every x86 image as a plain object; never /GL.
+       Naked x87 helpers: x86 only (x64's casts are the compiler's cvttsd2si; D13 is X3's) -->
+  <ItemGroup Condition="('$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary') and '$(Platform)' == 'Win32'">
     <ClCompile Include="$(SH3VsDir)shared\ftol_compat.cpp">
       <WholeProgramOptimization>false</WholeProgramOptimization>
       <ObjectFileName>$(IntDir)sh3shared\</ObjectFileName>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary'">
     <!-- our math library (vs\shared\sh3_math.h): built before every image; linked by name (LibraryPath above) -->
     <ProjectReference Include="$(SH3VsDir)thirdparty\musl\sh3libm.vcxproj">
       <Project>{48CDE2D0-5FAA-55FA-B112-22B295C218C5}</Project>

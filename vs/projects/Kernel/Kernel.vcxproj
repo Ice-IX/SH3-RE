@@ -7,6 +7,10 @@
       <Configuration>Release</Configuration>
       <Platform>Win32</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -48,7 +52,7 @@
     <SH3Require Include="$(SH3DxSdk)Include\d3dx9.h">
       <Hint>The June 2010 D3DX headers and import library (decision 2): run the setup step, build_vs.cmd -Setup (vs\setup\dxsdk_jun10.py, which extracts them from DXSDK_Jun10.exe into &lt;tools&gt;\dxsdk_jun10), or pass -Tools with the folder that has them.</Hint>
     </SH3Require>
-    <SH3Require Include="$(SH3DxSdk)Lib\x86\d3dx9.lib">
+    <SH3Require Include="$(SH3DxSdk)Lib\$(SH3Arch)\d3dx9.lib">
       <Hint>The June 2010 D3DX headers and import library (decision 2): run the setup step, build_vs.cmd -Setup (vs\setup\dxsdk_jun10.py, which extracts them from DXSDK_Jun10.exe into &lt;tools&gt;\dxsdk_jun10), or pass -Tools with the folder that has them.</Hint>
     </SH3Require>
   </ItemGroup>

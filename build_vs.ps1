@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Build Silent Hunter III (sh3.exe and the game DLLs / plugins) with Visual Studio 2022 through sh3.sln:
-  stage 3a, x86 (docs/BUILDING.md "Visual Studio 2022 build"; docs/modernization/STAGE3A_WORKPLAN.md section 5).
+  stage 3a, x86 (docs/BUILDING.md "Visual Studio 2022 build"; docs/modernization/STAGE3A_WORKPLAN.md section 5), and
+  with -Arch x64 the x64 configuration of stage 3c (docs/modernization/STAGE3C_WORKPLAN.md step X2).
   The VC7.1 build stays build.cmd / build.ps1.
 
 .DESCRIPTION
@@ -13,15 +14,21 @@
   3. the setup hook: when <Tools>\dxsdk_jun10 lacks the D3DX files (or with -Setup), runs WP1's
      vs\setup\dxsdk_jun10.py --tools <Tools> [--exe <DXSDK_Jun10.exe>] (Python; it extracts from Microsoft's exe as
      data, runs nothing in it);
-  4. runs MSBuild on sh3.sln (Release|Win32) with -Out / -Tools / -ThirdParty / -Icon as properties.
+  4. runs MSBuild on sh3.sln (Release|Win32, or Release|x64 with -Arch x64) with -Out / -Tools / -ThirdParty / -Icon
+     as properties.
 
-.PARAMETER Out          the output folder in the game folder's layout (default <repo>\build\vs2022\Release);
+.PARAMETER Arch         x86 (default: Release|Win32), x64 (Release|x64, stage 3c) or both (x86, then x64, each into
+                        its default -Out; -Out is not allowed with both)
+.PARAMETER Out          the output folder in the game folder's layout (default <repo>\build\vs2022\Release, for x64
+                        <repo>\build\vs2022\x64\Release);
                         intermediates in <Out>\obj, the MSBuild log in <Out>\msbuild.log
 .PARAMETER Tools        the tooling folder (default %SH3_TOOLS%, else <repo>\tools, as build.ps1); holds dxsdk_jun10\
 .PARAMETER ThirdParty   the extracted third-party sources: Sound.act's, and musl's for sh3libm (default <Tools>\third_party)
 .PARAMETER Project      build only these projects (comma-separated names from sh3.sln, e.g. StateMachine,property)
                         and what they reference
-.PARAMETER Target       Build (default), Rebuild, Clean, or Validate (load and check every project, compile nothing)
+.PARAMETER Target       Build (default), Rebuild, Clean, Validate (load and check every project, compile nothing), or
+                        Compile (compile every TU of every project, no link, no ProjectReference build; a failing
+                        project does not stop the others: the stage 3c x64 port's compile status)
 .PARAMETER Setup        run the setup steps even when their outputs exist: D3DX (verifies), binkw32.lib, musl and
                         libvorbis 1.3.7 / libogg 1.3.6 (rebuilt into <Out>\obj\thirdparty; without -Setup they are
                         rebuilt when the third-party manifest changed)
@@ -34,8 +41,8 @@
 .PARAMETER ArgLog       the INSTRUMENTED build of docs/modernization/TEST_PLAN.md T2 (record and replay):
                         /p:SH3ArgLog=true, i.e. SH3_ARGLOG in every TU and Kernel's recorder ArgLog.cpp; the
                         functions of Kernel\ArgLog.h's list then write their inputs to ArgLog.bin when
-                        communitypatches.ini [Debug] ArgLog=N.  Default -Out build\vs2022\ArgLog (never mix it with
-                        a normal build's folder).  Never shipped.
+                        communitypatches.ini [Debug] ArgLog=N.  Default -Out build\vs2022\ArgLog (x64:
+                        build\vs2022\x64\ArgLog; never mix it with a normal build's folder).  Never shipped.
 .PARAMETER Icon         sh3.ico for sh3.exe (re\tools\sh3_icon.py writes it from your sh3.exe); without it sh3.exe
                         has no icon
 .PARAMETER Jobs         parallel projects (MSBuild /m; default: the number of processors)
@@ -44,11 +51,12 @@
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
+    [ValidateSet('x86', 'x64', 'both')][string]$Arch = 'x86',
     [string]$Out,
     [string]$Tools,
     [string]$ThirdParty,
     [string]$Project,
-    [ValidateSet('Build', 'Rebuild', 'Clean', 'Validate')][string]$Target = 'Build',
+    [ValidateSet('Build', 'Rebuild', 'Clean', 'Validate', 'Compile')][string]$Target = 'Build',
     [switch]$Setup,
     [switch]$NoSetup,
     [string]$DxSdkExe,
@@ -66,6 +74,21 @@ $Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 function Say($m) { Write-Host "[build_vs] $m" }
 function Fail($m) { Write-Host "[build_vs] ERROR: $m" -ForegroundColor Red; exit 1 }
+
+# -Arch both: this script once per architecture, each into its default output folder
+if ($Arch -eq 'both') {
+    if ($Out) { Fail '-Arch both builds each architecture into its default folder; give -Out only with -Arch x86 or x64' }
+    foreach ($a in 'x86', 'x64') {
+        $sub = @{}
+        foreach ($key in $PSBoundParameters.Keys) { $sub[$key] = $PSBoundParameters[$key] }
+        $sub['Arch'] = $a
+        Say "-Arch both: $a"
+        & $MyInvocation.MyCommand.Path @sub
+        if ($LASTEXITCODE) { Fail "-Arch $a failed (exit $LASTEXITCODE)" }
+    }
+    exit 0
+}
+$Platform = if ($Arch -eq 'x64') { 'x64' } else { 'Win32' }
 
 # ------------------------------------------------------------------ the pin (one place: vs\Directory.Build.props)
 $propsFile = Join-Path $Repo 'vs\Directory.Build.props'
@@ -99,7 +122,7 @@ foreach ($i in $instances) {
     $have = @()
     if (Test-Path -LiteralPath $msvc) { $have = @(Get-ChildItem -LiteralPath $msvc -Directory | ForEach-Object { $_.Name }) }
     $seen += "  $($i.displayName) $($i.installationVersion) at $($i.installationPath): MSVC $($have -join ', ')"
-    if (-not $vs -and (Test-Path -LiteralPath (Join-Path $msvc "$PinTools\bin\Hostx64\x86\cl.exe"))) { $vs = $i }
+    if (-not $vs -and (Test-Path -LiteralPath (Join-Path $msvc "$PinTools\bin\Hostx64\$Arch\cl.exe"))) { $vs = $i }
 }
 if (-not $vs) {
     Write-Host ($seen -join "`n")
@@ -122,7 +145,9 @@ Say "pin: MSVC $PinTools, Windows SDK $PinSdk (present)"
 
 # ------------------------------------------------------------------ folders
 if (-not $Tools) { $Tools = if ($env:SH3_TOOLS) { $env:SH3_TOOLS } else { Join-Path $Repo 'tools' } }
-if (-not $Out) { $Out = if ($ArgLog) { Join-Path $Repo 'build\vs2022\ArgLog' } else { Join-Path $Repo 'build\vs2022\Release' } }
+# default: build\vs2022\Release (x86), build\vs2022\x64\Release (x64); vs\Directory.Build.props has the same defaults
+$archDir = if ($Arch -eq 'x64') { 'build\vs2022\x64' } else { 'build\vs2022' }
+if (-not $Out) { $Out = if ($ArgLog) { Join-Path $Repo "$archDir\ArgLog" } else { Join-Path $Repo "$archDir\Release" } }
 $Tools = [System.IO.Path]::GetFullPath($Tools).TrimEnd('\')
 $Out = [System.IO.Path]::GetFullPath($Out).TrimEnd('\')
 if ($ThirdParty) { $ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty).TrimEnd('\') }
@@ -133,7 +158,7 @@ if ($Icon) {
 
 # ------------------------------------------------------------------ the setup hook (WP1: vs\setup\)
 $dxHeader = Join-Path $Tools 'dxsdk_jun10\Include\d3dx9.h'
-$dxLib = Join-Path $Tools 'dxsdk_jun10\Lib\x86\d3dx9.lib'
+$dxLib = Join-Path $Tools "dxsdk_jun10\Lib\$Arch\d3dx9.lib"
 $hook = Join-Path $Repo 'vs\setup\dxsdk_jun10.py'
 $needDx = -not ((Test-Path -LiteralPath $dxHeader) -and (Test-Path -LiteralPath $dxLib))
 if (-not $NoSetup -and $Target -ne 'Clean' -and ($Setup -or $needDx)) {
@@ -159,7 +184,8 @@ if (-not $NoSetup -and $Target -ne 'Clean' -and ($Setup -or $needDx)) {
 # SH3ThirdPartyLibDir): only when the build includes an image that links them (movietex.act: sh3.exe references it)
 $tpLibDir = Join-Path $Out 'obj\thirdparty'
 $wanted = if ($Project) { @($Project -split ',' | ForEach-Object { $_.Trim().ToLower() }) } else { @('movietex', 'sound') }
-$wantBink = ($wanted -contains 'movietex') -or ($wanted -contains 'sh3')
+# binkw32.dll is 32-bit: its import library is x86's only (x64's movietex links once X3's FFmpeg loader replaces it)
+$wantBink = (($wanted -contains 'movietex') -or ($wanted -contains 'sh3')) -and $Arch -eq 'x86'
 $wantTp = $wanted -contains 'sound'
 if (-not $NoSetup -and $Target -ne 'Clean') {
     $bink = Join-Path $tpLibDir 'binkw32.lib'
@@ -173,7 +199,7 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
     # (--if-stale: the script's stamp; -Setup rebuilds them)
     if ($wantTp) {
         $tpRoot = if ($ThirdParty) { $ThirdParty } elseif ($env:SH3_THIRD_PARTY) { $env:SH3_THIRD_PARTY } else { Join-Path $Tools 'third_party' }
-        $hargs = @((Join-Path $Repo 'vs\thirdparty\build_third_party.py'), '--out', $tpLibDir, '--root', $tpRoot)
+        $hargs = @((Join-Path $Repo 'vs\thirdparty\build_third_party.py'), '--out', $tpLibDir, '--root', $tpRoot, '--arch', $Arch)
         if (-not $Setup) { $hargs += '--if-stale' }
         if ($Installers) { $hargs += @('--search', $Installers) }
         if (-not $NoDownload) { $hargs += '--download' }
@@ -194,7 +220,7 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
 }
 
 # ------------------------------------------------------------------ MSBuild
-$t = if ($Target -eq 'Validate') { 'SH3Validate' } else { $Target }
+$t = if ($Target -eq 'Validate') { 'SH3Validate' } elseif ($Target -eq 'Compile') { 'ClCompile' } else { $Target }
 # the whole solution, or (-Project) each named project file: its ProjectReferences are built first, as in the
 # solution (sh3.sln's own per-project targets carry the solution-folder prefix, so the project files are used)
 $inputs = @(Join-Path $Repo 'sh3.sln')
@@ -210,20 +236,27 @@ if (-not $Jobs) { $Jobs = [Environment]::ProcessorCount }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $log = Join-Path $Out 'msbuild.log'
 $k = 0
+$failed = @()
 foreach ($in in $inputs) {
     $flog = if ($k) { Join-Path $Out "msbuild.$k.log" } else { $log }
-    $margs = @($in, "/t:$t", '/p:Configuration=Release', '/p:Platform=Win32', "/m:$Jobs", '/nr:false', '/nologo',
+    $margs = @($in, "/t:$t", '/p:Configuration=Release', "/p:Platform=$Platform", "/m:$Jobs", '/nr:false', '/nologo',
                "/v:$Verbosity", "/flp:LogFile=$flog;Verbosity=normal;Encoding=UTF-8",
                "/p:SH3OutDir=$Out", "/p:SH3ToolsDir=$Tools")
     if ($ThirdParty) { $margs += "/p:SH3ThirdPartyDir=$ThirdParty" }
     if ($Icon) { $margs += "/p:SH3IconFile=$Icon" }
     if ($ArgLog) { $margs += '/p:SH3ArgLog=true' }
+    # -Target Compile: each project's own TUs only; a referenced project is not built and a failure does not stop the
+    # other projects (MSBuild still exits non-zero).  Within a project MSBuild stops at the first batch of TUs (TUs with
+    # the same options) that fails, so later TUs of that project may not be compiled.
+    if ($Target -eq 'Compile') { $margs += '/p:BuildProjectReferences=false' }
     if ($MSBuildArgs) { $margs += $MSBuildArgs }
-    Say "MSBuild $(Split-Path -Leaf $in) /t:$t -> $Out (log $flog)"
+    Say "MSBuild $(Split-Path -Leaf $in) /t:$t /p:Platform=$Platform -> $Out (log $flog)"
     & $msbuild @margs
     $rc = $LASTEXITCODE
-    if ($rc) { Fail "MSBuild failed (exit $rc); see the errors above and $flog" }
+    if ($rc -and $Target -eq 'Compile') { $failed += "$(Split-Path -Leaf $in) ($flog)" }
+    elseif ($rc) { Fail "MSBuild failed (exit $rc); see the errors above and $flog" }
     $k++
 }
-Say "done: $Target$(if ($Project) { " ($Project)" })$(if ($ArgLog) { ' (instrumented: ArgLog)' }) -> $Out"
+if ($failed) { Fail "compile errors in: $($failed -join ', ')" }
+Say "done: $Target ($Arch)$(if ($Project) { " ($Project)" })$(if ($ArgLog) { ' (instrumented: ArgLog)' }) -> $Out"
 exit 0

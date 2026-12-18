@@ -281,7 +281,7 @@ and `d3dx9_43.dll` (DirectX End-User Runtime).
     selects the pinned one.
   * **Windows 11 SDK (10.0.26100.0)**.
   * **C++ ATL for v143 build tools (x86 & x64)** (for sh3.exe and Intro.dll).
-* **The June 2010 D3DX files** in `<tools>\dxsdk_jun10\` (`Include\d3dx9*.h`, `Lib\x86\d3dx9.lib`): the setup step
+* **The June 2010 D3DX files** in `<tools>\dxsdk_jun10\` (`Include\d3dx9*.h`, `Lib\x86\d3dx9.lib`, and `Lib\x64\d3dx9.lib` for the x64 build): the setup step
   `vs\setup\dxsdk_jun10.py` extracts them from Microsoft's `DXSDK_Jun10.exe` (read as data, never run). The game
   then needs `d3dx9_43.dll` (DirectX End-User Runtime) on the player's machine.
 * For Sound.act: the verified third-party archives or sources (libogg 1.3.6, libvorbis 1.3.7, dr_mp3 0.7.4: the table above; `<tools>\third_party\`, as for the VC7.1 build). The setup step finds them below `-Installers` or in `<tools>\third_party\_downloads\`, else downloads the missing ones from their URLs (checked by size and SHA-256; never with `-NoDownload`), and compiles libvorbis / libogg with VS2022 (`vs\thirdparty\build_third_party.py`, `/arch:SSE2`; libvorbis' x87 `vorbis_ftoi` replaced by its SSE2 form through a forced header, `vs\thirdparty\vorbis\vorbis_ftoi_sse2.h`). It rebuilds them whenever the manifest changes (a stamp next to the libraries).
@@ -310,7 +310,8 @@ build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3D
 | `-Out DIR` | The output folder in the game folder's layout (default `build\vs2022\Release`): the images, `.map` and `.pdb` files, `communitypatches.ini`; intermediates and import libraries in `<Out>\obj\`, the MSBuild log in `<Out>\msbuild.log`. |
 | `-ThirdParty DIR` | The third-party sources: Sound.act's and musl's (default `<Tools>\third_party`). |
 | `-Project A,B` | Build only these projects (and the projects they link against). |
-| `-Target Build/Rebuild/Clean/Validate` | What MSBuild does (default Build). |
+| `-Arch x86/x64/both` | The platform: `x86` (default, Release / Win32), `x64` (Release / x64, stage 3c: [x64 build](#x64-build-stage-3c)), or `both` (x86, then x64, each into its default folder; not with `-Out`). |
+| `-Target Build/Rebuild/Clean/Validate/Compile` | What MSBuild does (default Build). `Compile`: the TUs of every project, no link and no build of referenced projects; a failing project does not stop the others (within a project MSBuild stops at the first failing batch of TUs); the x64 port's compile status. |
 | `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, whenever Sound is built: it does nothing while its stamp is current); and musl's sources into `<ThirdParty>\musl-1.2.6\` (`re\tools\third_party.py extract`). |
 | `-DxSdkExe FILE`, `-Installers DIR` | `DXSDK_Jun10.exe` for the setup step (or a folder to find it and the third-party archives in). |
 | `-NoDownload` | Never download Sound.act's third-party archives (they must be below `-Installers` or in `<ThirdParty>\_downloads\`). |
@@ -322,19 +323,50 @@ The wrapper checks the pin before it starts MSBuild and names the component to i
 missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set the environment variable
 `SH3_TOOLS` to the tooling folder first (the IDE has no `-Tools`), or keep the tools in `<repo>\tools`.
 
+### x64 build (stage 3c)
+
+**State (2026-12-17, step X2 of [modernization/STAGE3C_WORKPLAN.md](modernization/STAGE3C_WORKPLAN.md)):** the
+solution and every project have a Release / x64 configuration, but the game's sources are not ported yet (X3), so the
+x64 build **does not compile**: only `sh3libm` does. Use it to see the port's state, not to play.
+
+```
+build_vs.cmd -Tools E:\tools -Arch x64                         (into build\vs2022\x64\Release; stops at the first errors)
+build_vs.cmd -Tools E:\tools -Arch x64 -Target Compile         (compile every project, no link: the port's status)
+build_vs.cmd -Tools E:\tools -Arch both                        (x86 into build\vs2022\Release, then x64)
+```
+
+What differs from x86 (everything else is the same, from the same generated projects):
+
+* The compiler is the pinned toolset's `bin\Hostx64\x64\cl.exe`; `SH3CheckToolchain` checks it, the Windows SDK's
+  `um\x64` libraries and ATL's `atlmfc\lib\x64` (the Visual Studio components above include x64).
+* The output folder is `build\vs2022\x64\Release` (intermediates in its `obj\`), never the x86 folder.
+* No `/arch` (SSE2 is x64's own float model) and no `/Oy`; `/fp:precise` as on x86.
+* **D12:** the warnings C4311, C4312, C4302, C4826 (pointer truncation, sign extension) and C4263, C4264 (a member
+  function that no longer overrides / hides a base virtual) are errors (`/we`; the property
+  `SH3X64WarningsAsErrors` in `vs\Directory.Build.props`). The x86 build is unchanged (`/W3`).
+* D3DX from `<tools>\dxsdk_jun10\Lib\x64\d3dx9.lib` (extracted by the same setup step); libogg / libvorbis built
+  for x64 (`build_third_party.py --arch x64`) into `<Out>\obj\thirdparty`.
+* Left out: `vs\shared\ftol_compat.cpp` (naked x87 helpers, x86 only) and RAD's `binkw32.lib` (32-bit; movietex.act
+  will not link on x64 until X3's FFmpeg loader replaces it). Fixed bases and `/DYNAMICBASE:NO` are kept for now.
+* `-Target Compile` builds the target `ClCompile` of every project with `BuildProjectReferences=false`, so a
+  project's errors do not stop the others. Within one project MSBuild stops at the first failing batch of TUs.
+
+The layout assertions (`ENG_ASSERT_*`) of the in-memory x86 structures fail on x64 and stop most TUs at the
+100-error limit; `vs\x64\audit_compile.py` (the X1 audit) compiles with them turned into warnings.
+
 ### How it is put together
 
 | File | What it is |
 |---|---|
-| `sh3.sln` | The solution: 28 projects in the folders DLLs, Plugins and Game, and `sh3libm` in Third party. Release / Win32 only. |
+| `sh3.sln` | The solution: 28 projects in the folders DLLs, Plugins and Game, and `sh3libm` in Third party. Release / Win32 (x86) and Release / x64 (stage 3c). |
 | `vs\projects\<Image>\<Image>.vcxproj` (+ `.filters`) | One project per image. **Generated** by `vs\gen_projects.py` from `re\tools\dll_recipes.py`, `re\tools\data\sh3exe_build\recipe.json` and the `build.json` files, so the TU lists, defines, include folders and per-TU flags stay those of the VC7.1 build. Do not edit them: change the data or the generator and run `python vs\gen_projects.py` (`--check` tells whether they are current; `re\tests\test_vs_projects.py` runs it; `--report` lists the devices left out). |
 | `vs\Directory.Build.props` | The pin (`SH3PinVCToolsVersion`, `SH3PinMscFullVer`, `SH3PinWindowsSdk`, `SH3PinPlatformToolset`), `VCToolsVersion` / `WindowsTargetPlatformVersion` / `PlatformToolset` from it, the folders (from `-Tools` / `-Out` / ... or the environment), the defines every TU gets (`STAB_ENABLED`, ...). |
-| `vs\props\sh3.common.props` | The settings every image shares: `/arch:SSE2 /fp:precise` (since STAGE3_PLAN 3b), C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, `ftol_compat.cpp` in every image, and the math library: `sh3_math.h` forced into every TU, `sh3libm` built first and linked into every image. |
+| `vs\props\sh3.common.props` | The settings every image shares: `/arch:SSE2 /fp:precise` (since STAGE3_PLAN 3b), C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, `ftol_compat.cpp` in every x86 image, the x64 settings (no `/arch`, no `/Oy`, D12's warnings as errors), and the math library: `sh3_math.h` forced into every TU, `sh3libm` built first and linked into every image. |
 | `vs\thirdparty\musl\` | **Our math library**, `sh3libm.lib` (`sh3libm.vcxproj`, written by hand): musl 1.2.6's `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `log`, `log10`, `pow`, compiled unchanged from the verified sources, always `/arch:SSE2 /fp:precise /Gv`, so the x86 library gives the x64 one's results bit for bit. `lm_api.c`: the entry points the game calls (`lm_sin` ... `__cdecl`; the float forms are the double function rounded to float). `include\`: the small headers musl needs under MSVC. `build_sh3libm.py`: the same library for the native tests. |
 | `vs\shared\sh3_math.h` | Forced into every TU after `toolchain_check.h`: sends `sin(...)` ... `pow(...)`, their float and long double forms to `lm_*` (function-like macros: a variable named `log` stays itself; the overloads a TU sees do not change). A hand declaration of one of these functions must write its name as `(__cdecl atan2)` (SimData.h). |
 | `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exception (the static CRT's printf `log10`) named; libvorbis has none since 1.3.7 (its math goes to sh3libm through `sh3_math.h`). |
 | `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the copy of `dist\communitypatches.ini` and `dist\THIRD_PARTY_NOTICES.txt` next to sh3.exe. |
-| `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:SSE2` (not x87, not AVX), not `/fp:fast`, C++17. |
+| `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86 or x64, `/arch:SSE2` on x86 (not x87, not AVX), not `/fp:fast`, C++17. |
 | `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. With `[Debug] FtolLog=1` it logs every `(int)` / `(short)` cast site that gets a value outside the int range, NaN or infinite to `FtolLog.log`; `vs\ftollog_report.py FtolLog.log` lists them by function. |
 | `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
 | `vs\vs_toolset.py` | The same toolset lookup for Python (the pin, vswhere, the pinned SDK): used by the setup steps that compile (`vs\thirdparty\...`) and by the native tests' `--vs2022`, so they never take Visual Studio's default toolset. `python vs\vs_toolset.py` prints what it finds. |
@@ -357,7 +389,9 @@ filler and `/FORCE:MULTIPLE`, are gone from the VC7.1 build too since cleanup C1
 
 ```
 python src\tests\run_all.py --toolchain both     (every suite, once per toolchain, VC7.1 and VS2022: about 80
-                                                    runs; --only NAME,... for some; logs in src\tests\build\all)
+                                                    runs; --only NAME,... for some; logs in src\tests\build\all;
+                                                    --x64 adds a VS2022 x64 column for the suites that can
+                                                    run as x64 programs: X64_SUITES in run_all.py, so far layout)
 python -m pytest re/tests                         (tests of the build tools and the build data)
 python src\tests\<folder>\run_tests.py             (native unit tests with the original toolchain, per folder:
                                                     Stability, CommunityPatches, Kernel, FileManager, sh3commands, ...)

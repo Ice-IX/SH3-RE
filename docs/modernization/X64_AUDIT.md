@@ -294,7 +294,7 @@ commits: (0) interface + assertions, (1-5) the DLLs, (6-12) the plugins, (13) SH
 What X2 still has to do: the `Release|x64` configuration in vs\gen_projects.py (ProjectConfiguration, sln, `MachineX64`,
 `Lib\x64` for D3DX, `ftol_compat.cpp` and the binkw32 import library left out on x64), Directory.Build.targets'
 Platform / `x86\cl.exe` / `um\x86\kernel32.lib` / `atlmfc\lib\x86` checks, sh3libm's x64 configuration, an output folder
-per platform, build_vs.ps1 `-Platform`.
+per platform, build_vs.ps1 `-Platform`. (Done in X2: STAGE3C_WORKPLAN.md section 5; the switch is `-Arch`.)
 
 **x86 unchanged:** the full x86 build before (f7e788ac) and after the plumbing, compared image by image with the link
 timestamp, checksum and PDB GUID masked: all 28 images identical; the third-party stamp identical.

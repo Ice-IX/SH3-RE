@@ -32,6 +32,9 @@ What is translated, and how:
   * left out (VC7.1 build devices, --report): precompiled headers (/Yc, /Yu and the tu_options PCH headers;
     the PCH creator sources stay as plain TUs: they hold only #includes), /NODEFAULTLIB, the implibdata import
     libraries.
+  * platforms: Release|Win32 (x86) and Release|x64 (stage 3c, X2) in every project and in the solution; the
+    per-platform settings are sh3.common.props' and Directory.Build.props' (SH3Arch); the projects only name D3DX's
+    Lib\$(SH3Arch) and require binkw32.lib on Win32 alone.
 No path in the output is absolute: sources are relative to the project file, folders are MSBuild properties.
 """
 import json
@@ -74,6 +77,11 @@ EXE_SYSTEM_LIBS = ['version.lib', 'wsock32.lib', 'kernel32.lib', 'user32.lib', '
 # pointer in .CRT$XCL; /Zc:inline drops both, and every switch of the DLL then reads 0 (the stage-2 fixes off).
 
 FOLDERS = ('DLLs', 'Plugins', 'Game', 'Third party')
+# the platforms of every project and of the solution: Win32 (x86, the build to play) and x64 (stage 3c, step X2 of
+# docs/modernization/STAGE3C_WORKPLAN.md).  What differs per platform is in vs\Directory.Build.props (SH3Arch, the
+# output folder) and vs\props\sh3.common.props; the projects carry only the configurations and the conditions below.
+PLATFORMS = ('Win32', 'x64')
+X86_ONLY = "'$(Platform)' == 'Win32'"
 
 
 def guid(name):
@@ -231,7 +239,7 @@ def dll_images():
             img['rc'] = os.path.join(r['project'], r['rc'])
         if key == 'kernel':
             img['require'] += [('$(SH3DxSdk)Include\\d3dx9.h', 'D3DX', ),
-                               ('$(SH3DxSdk)Lib\\x86\\d3dx9.lib', 'D3DX')]
+                               ('$(SH3DxSdk)Lib\\$(SH3Arch)\\d3dx9.lib', 'D3DX')]
         if key == 'intro':
             img['props']['SH3UsesAtl'] = 'true'
         if key == 'sound':
@@ -241,7 +249,8 @@ def dll_images():
                                ('$(SH3ThirdPartyLibDir)sound_vorbis.lib', 'TPLIBS'),
                                ('$(SH3ThirdPartyLibDir)sound_ogg.lib', 'TPLIBS')]
         if key == 'movietex':
-            img['require'] += [('$(SH3BinkImportLib)', 'BINK')]
+            # RAD's binkw32.dll is 32-bit: x86 only (x64's menu movie is X3's FFmpeg loader, STAGE3C_WORKPLAN 2)
+            img['require'] += [('$(SH3BinkImportLib)', 'BINK', X86_ONLY)]
         out.append(img)
     return out
 
@@ -367,10 +376,11 @@ def vcxproj(img, names):
     a('     Change the recipe / build.json / generator, then run: python vs\\gen_projects.py -->')
     a('<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">')
     a('  <ItemGroup Label="ProjectConfigurations">')
-    a('    <ProjectConfiguration Include="Release|Win32">')
-    a('      <Configuration>Release</Configuration>')
-    a('      <Platform>Win32</Platform>')
-    a('    </ProjectConfiguration>')
+    for plat in PLATFORMS:
+        a('    <ProjectConfiguration Include="Release|%s">' % plat)
+        a('      <Configuration>Release</Configuration>')
+        a('      <Platform>%s</Platform>' % plat)
+        a('    </ProjectConfiguration>')
     a('  </ItemGroup>')
     a('  <PropertyGroup Label="Globals">')
     a('    <VCProjectVersion>17.0</VCProjectVersion>')
@@ -420,8 +430,10 @@ def vcxproj(img, names):
     a('  </ItemDefinitionGroup>')
     if img['require']:
         a('  <ItemGroup>')
-        for path, hint in img['require']:
-            a('    <SH3Require Include="%s">' % esc(path))
+        for req in img['require']:
+            path, hint = req[:2]
+            cond = ' Condition="%s"' % esc(req[2]) if len(req) > 2 else ''
+            a('    <SH3Require Include="%s"%s>' % (esc(path), cond))
             a('      <Hint>%s</Hint>' % REQUIRE_HINTS[hint])
             a('    </SH3Require>')
         a('  </ItemGroup>')
@@ -532,11 +544,13 @@ def solution(imgs):
         L += ['Project("%s") = "%s", "%s", "%s"' % (VCXPROJ_TYPE, n, p, g), 'EndProject']
     for f in used:
         L += ['Project("%s") = "%s", "%s", "%s"' % (FOLDER_TYPE, f, f, guid('folder/' + f)), 'EndProject']
-    L += ['Global', '\tGlobalSection(SolutionConfigurationPlatforms) = preSolution',
-          '\t\tRelease|Win32 = Release|Win32', '\tEndGlobalSection',
-          '\tGlobalSection(ProjectConfigurationPlatforms) = postSolution']
+    L += ['Global', '\tGlobalSection(SolutionConfigurationPlatforms) = preSolution']
+    L += ['\t\tRelease|%s = Release|%s' % (p, p) for p in PLATFORMS]
+    L += ['\tEndGlobalSection', '\tGlobalSection(ProjectConfigurationPlatforms) = postSolution']
     for _n, _p, g, _f in projs:
-        L += ['\t\t%s.Release|Win32.ActiveCfg = Release|Win32' % g, '\t\t%s.Release|Win32.Build.0 = Release|Win32' % g]
+        for p in PLATFORMS:
+            L += ['\t\t%s.Release|%s.ActiveCfg = Release|%s' % (g, p, p),
+                  '\t\t%s.Release|%s.Build.0 = Release|%s' % (g, p, p)]
     L += ['\tEndGlobalSection', '\tGlobalSection(SolutionProperties) = preSolution', '\t\tHideSolutionNode = FALSE',
           '\tEndGlobalSection', '\tGlobalSection(NestedProjects) = preSolution']
     for _n, _p, g, f in projs:

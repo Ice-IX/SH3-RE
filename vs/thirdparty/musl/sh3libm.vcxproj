@@ -12,13 +12,18 @@
 
   Always SSE2 and /fp:precise (no FMA contraction, never /fp:fast or /Qfast_transcendentals), whatever the images
   use, and /Gv: musl's functions return in xmm0 on x86, so the x86 library computes bit for bit as the x64 one
-  (re/experiments/libm: over 36 million inputs per architecture).
+  (re/experiments/libm: over 36 million inputs per architecture).  Release|x64 (stage 3c, STAGE3C_WORKPLAN X2): the
+  same sources and flags without /arch (SSE2 is x64's own); /Gv is kept, as for x86.
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|Win32">
       <Configuration>Release</Configuration>
       <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -67,8 +72,15 @@
       <PreprocessorDefinitions>SH3_LIBM_FLOAT_MODEL;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Lib>
-      <TargetMachine>MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)' != 'x64'">MachineX86</TargetMachine>
+      <TargetMachine Condition="'$(Platform)' == 'x64'">MachineX64</TargetMachine>
     </Lib>
+  </ItemDefinitionGroup>
+  <!-- x64 (stage 3c): SSE2 is the architecture's own, so no /arch -->
+  <ItemDefinitionGroup Condition="'$(Platform)' == 'x64'">
+    <ClCompile>
+      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+    </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
     <SH3Require Include="$(SH3MuslDir)COPYRIGHT">
