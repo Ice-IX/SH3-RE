@@ -89,6 +89,9 @@ SUITES = [
     ('Modernization ftol D13', r'Modernization\run_ftol.py', [], 'both'),     # SH3_FTOL on x64 = x86's x87 casts
     ('game SeaFFT x64 kernels', r'game\SeaFFT\run_seafft.py', [], 'both'),     # x64's intrinsics = x86's SSE asm
     # --- end X3 round 2b ---
+    # --- X3 round 3 / X4 ---
+    ('Sound OGG x86 vs x64', r'Sound\run_ogg_x64.py', [], 'both'),     # D13 in Sound: libvorbis's x87-helper sites; x86 = x64 decoding
+    # --- end X3 round 3 / X4 ---
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
 # --x64: the suites that run as x64 programs (the VS2022 x64 compiler), with the arguments added to --vs2022 for that
