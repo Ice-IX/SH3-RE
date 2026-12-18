@@ -27,6 +27,9 @@ After the audit (X64_AUDIT.md, its open questions; the user, 2026-12-17):
 | D11 | The menu page stand-ins (`SH3/MenuPages.h`) | Factory functions in the page files; the opaque x86-sized byte arrays go (x86: codegen-only) |
 | D12 | x64 warnings | The pointer-truncation warnings (C4311, C4312, C4302, C4826) and C4263 / C4264 (an override that no longer overrides) are errors in the x64 configuration |
 | D13 | Float-to-int of out-of-range values (`(int)3e9`: x86's ftol gives -1294967296, x64 0x80000000) | A shared helper that gives x86's result on both architectures |
+| D14 | The 27 C4263 / C4264 lines X2 found (a member hiding a base virtual by name; identical on x86) | Both warnings stay errors (C4263 is what catches an override that missed the D9 signature change); X3 reviews each line and marks the deliberate ones with a local, commented `#pragma warning(suppress)` |
+| D15 | x64 image bases | Above 4 GB with ASLR (`/DYNAMICBASE /HIGHENTROPYVA`) so a pointer cut to 32 bits fails at once in testing; x86 unchanged |
+| D16 | The three re/tests failures in the main checkout (test_build_kernel, test_emucheck ToRadAngles, test_kernel_load ComputeFaceNormal) | Investigated before X3 |
 
 ## 2. The menu movie (Bink) on x64
 
