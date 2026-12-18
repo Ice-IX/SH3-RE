@@ -29,7 +29,11 @@ typedef struct BINK
 #define BINKSURFACE32RA     6               // 32-bit with alpha (the value movietex passes)
 #define BINKCOPYALL         0x80000000L
 
+#ifdef _M_X64       // X3 (D5): no 64-bit binkw32.dll; bink_ffmpeg.h implements these on FFmpeg 9.x (movietex.cpp)
+#define RADEXPFUNC extern "C"
+#else
 #define RADEXPFUNC extern "C" __declspec(dllimport)
+#endif
 #define RADEXPLINK __stdcall
 
 RADEXPFUNC HBINK RADEXPLINK BinkOpen(const char *name, U32 flags);

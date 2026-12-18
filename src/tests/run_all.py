@@ -70,6 +70,7 @@ SUITES = [
     ('Mission', r'Mission\run_tests.py', [], 'tc'),
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
     ('Modernization layout', r'Modernization\run_layout.py', [], 'tc'),
+    ('movietex FFmpeg', r'movietex\run_ffmpeg.py', [], 'tc'),     # X3: x64 Bink on FFmpeg 9.x (x86 runs: SKIP)
     ('SH3', r'SH3\run_tests.py', ['--no-diff'], 'tc'),
     ('SH3 com_rules', r'SH3\run_com_rules.py', [], 'both'),
     ('SH3 crt_parse --print', r'SH3\run_crt_parse.py', ['--print'], 'both'),
@@ -95,6 +96,12 @@ X64_SUITES = {
     'Kernel K3': ['--x64'],     # X3: the K3 fixes on the x64 Kernel.dll
     'Kernel late binding': ['--x64'],     # X3: the late-binding solver (bindhash, EngIdPtr) on the x64 Kernel.dll
 }
+# X3 round 2a (anim, DrawLib, Particles, EffectManagers, camera, EventCamera, BezierWaypoint, LipsSync, Intro,
+# StateMachineCtl, SH3Controllers, Sound, SH3Sound, Multiplayer, movietex): their native suites with an x64 run.  (The
+# Sound MP3 / OGG comparisons load a VC7.1 x86 reference DLL into the same process: no x64 run.)
+X64_SUITES.update({
+    'movietex FFmpeg': ['--x64'],     # FFmpeg 9.x from SH3_FFMPEG_DIR (absent: that part SKIPs; the missing-DLL part runs)
+})
 
 
 def build_kernel(tc, out):

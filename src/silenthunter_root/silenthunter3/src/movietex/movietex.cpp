@@ -478,3 +478,5 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 // atexit destructor of movietexRuntimeClass
 // FUNCTION: MOVIETEX 0x10002d80
 // atexit destructor of AnimatedTextureClass
+
+#include "bink_ffmpeg.h"     // X3 (D5): x64's Bink calls on FFmpeg 9.x, loaded at run time (empty on x86)
