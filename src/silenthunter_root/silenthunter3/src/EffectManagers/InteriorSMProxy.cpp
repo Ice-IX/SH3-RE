@@ -12,12 +12,12 @@
 #define SUBSTATE_CLASSID        0x3420F55B
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 
-// The proxy's owner (the player's submarine unit; field name reconstructed).
-struct SSubmarineOwner : public sController
-{
-    char     _pad_0x40[0x7F8 - 0x40];
-    sObject *m_pObject;         // +0x7F8
-};
+// The proxy's owner is the game root, CGameSim (class 0x775ABC28, named SUBMARINE_CLASSID above); its
+// m_player (+0x7F8 on x86) is the player's unit object.
+// X3: the real class (game/GameSim.h) replaces a view that padded to +0x7F8 after sController, which was
+// right on x86 only (x64: m_player is at +0xA30, the view read +0x840).  /I ../MessageNet/ (build.json) for
+// GameSim.h's IMessageNet.h, as SH3Sound and CameraManager.
+#include "../game/GameSim.h"
 
 sAutoPointer s_apSubState;
 sAutoPointer s_apDamageState;
@@ -47,7 +47,7 @@ void CInteriorSMProxy::Action(float dt)
     if (m_pOwner && !m_pOwner->IsKindOf(SUBMARINE_CLASSID))
         m_pOwner = 0;
     if (m_pOwner) {
-        sObject *sub = ((SSubmarineOwner *)m_pOwner)->m_pObject;
+        sObject *sub = ((CGameSim *)m_pOwner)->m_player;
         if (sub) {
             if (!s_pSubState) {
                 s_pSubState = utl::FindCtl(sub, SUBSTATE_CLASSID, false);

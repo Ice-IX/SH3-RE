@@ -9,6 +9,6 @@
   "_USRDLL",
   "EFFECTMANAGERS_EXPORTS"
  ],
- "includes": [],
+ "includes": ["../MessageNet/"],
  "source_prefix": ".\\"
 }

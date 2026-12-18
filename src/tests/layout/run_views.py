@@ -12,6 +12,12 @@ the same size and member offsets, except a client stand-in of size 1 (declared b
 sVisSector).  Without --vs2022 (the VC7.1 column) the x86 layouts are checked; --vs2022 checks x86 and x64 (the
 x64 column of run_all.py --x64 shows that run).  Always the VS2022 compilers: VC7.1 lays out x86 as VS2022 x86 does
 (LAYOUT_TABLE.tsv's x86 column is checked on both).  Exit status 0 = equal.
+
+Foreign views (X3 round 2a, FOREIGN below): a module that reads another module's object through its own partial
+declaration (padding up to the members it uses) must find each member where the real class has it.  The view's TU
+and the real class's TU are compiled apart (/Zs, layout only, D12's /we left out: part of the real headers belongs
+to modules not yet ported), and each pair (view member, real member) must have the same offset on x86 and x64.  A
+real member `name+Np` is N pointer-sized slots after `name` (an array element).
 """
 import os
 import re
@@ -40,11 +46,39 @@ HEADERS = [
     (r'Sound\SoundCommon.h', 'SOUND_EXPORTS'),
 ]
 OPAQUE = 1      # the size of a client stand-in (an empty struct)
+# Foreign views: (name, the view's TU includes, view class, the real class's TU includes, real class,
+# [(view member, real member)]); includes below GAME, '<x>' a system header.
+FOREIGN = [
+    ('EffectManagers IDamageState / CShipDamageState', ['<map>', '<string>', r'EffectManagers\EffectManagers.h'],
+     'IDamageState', [r'SH3Collisions\ShipDamageState.h'], 'CShipDamageState',
+     [('m_pHull', 'm_pColObject'), ('m_unused_50', 'm_pZones'), ('m_nHitPoints', 'm_nHitPoints')]),
+    ('EffectManagers SHullState / ColisionableObject', ['<map>', '<string>', r'EffectManagers\EffectManagers.h'],
+     'SHullState', [r'SH3Collisions\ColisionableObject.h'], 'ColisionableObject',
+     [('m_fMax', 'm_fHitPoints'), ('m_fCurrent', 'm_fHitPointsLeft')]),
+    ('EffectManagers SParticleCtl / ParticleGeneratorBase', [r'EffectManagers\InteriorEffectsManager.cpp'],
+     'SParticleCtl', [r'Particles\ParticleGenerator.h'], 'ParticleGeneratorBase',
+     [('m_nTime', 'm_fAge'), ('m_bStopping', 'm_bStopped')]),
+    ('EffectManagers ISoundCtl / SoundSourceCtl', [r'EffectManagers\InteriorEffectsManager.cpp'],
+     'ISoundCtl', [r'Sound\SSource.h'], 'SoundSourceCtl', [('m_bLoop', 'loop')]),
+    ('LipsSync MorphCtl / sFloatArrayController', [r'LipsSync\LipsSync.h'], 'MorphCtl', [r'Kernel\Kernel.h'],
+     'sFloatArrayController',
+     [('m_pSource', 'source'), ('m_fTime', 'time'), ('m_nLastKey', 'lastKey'), ('m_nKeys', 'keyCount'),
+      ('m_pTimes', 'keyTimes'), ('m_pValues', 'keyValues'), ('m_nFlags', 'flags'), ('m_pTargets', 'frameInfo'),
+      ('m_unused_60', 'frameInfo+1p'), ('m_unused_64', 'frameInfo+2p'), ('m_nTargets', 'frameInfo+3p')]),
+    ('LipsSync MorphSetData / AnimationObject', [r'LipsSync\EyeBall.cpp'], 'MorphSetData', [r'anim\anim.h'],
+     'AnimationObject', [('m_pData', 'm_pData'), ('m_nSize', 'm_nSize')]),
+]
+FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine']
 
 
-def layouts(src, out, defs):
+def layouts(src, out, defs, foreign=False):
+    flags, inc = vs2022.compile_flags(), []
+    if foreign:
+        flags = [f for f in flags if not f.startswith('/we')]
+        for d in FOREIGN_INC:
+            inc += ['/I', os.path.join(GAME, d)]
     r = vs2022.run([vs2022.cl(), '/nologo', '/c', '/Zs', '/I', GAME, '/I', os.path.join(GAME, 'Kernel'), '/I', LIBINC]
-                   + vs2022.compile_flags() + defs + ['/d1reportAllClassLayout', src], out)
+                   + inc + flags + defs + ['/d1reportAllClassLayout', src], out)
     if r.returncode:
         raise SystemExit('views: %s %s does not compile\n%s' % (src, ' '.join(defs), (r.stdout + r.stderr)[-2000:]))
     res, cur = {}, None
@@ -83,11 +117,49 @@ def check(arch, out):
     return fails
 
 
+def member(cls, name, ptr):
+    """The offset of member `name` (`name+Np`: N pointer slots on) in a layout, the outermost occurrence."""
+    m = re.match(r'(\w+)(?:\+(\d+)p)?$', name)
+    hits = sorted((int(k.split(':')[0]), v) for k, v in cls.items() if k.split(':', 1)[-1] == m.group(1))
+    if not hits:
+        return None
+    return hits[0][1] + int(m.group(2) or 0) * ptr
+
+
+def check_foreign(arch, out):
+    vs2022.set_arch(arch)
+    ptr = 8 if arch == 'x64' else 4
+    fails = 0
+    for i, (name, vinc, vcls, rinc, rcls, pairs) in enumerate(FOREIGN):
+        lay = []
+        for side, incs, cls in (('view', vinc, vcls), ('real', rinc, rcls)):
+            src = os.path.join(out, 'foreign_%d_%s.cpp' % (i, side))
+            with open(src, 'w') as f:
+                f.write('#include <windows.h>\n#include <stddef.h>\n')
+                for h in incs:
+                    f.write('#include %s\n' % (h if h.startswith('<') else '"%s"' % os.path.join(GAME, h)))
+            res = layouts(src, out, [], foreign=True)
+            if cls not in res:
+                raise SystemExit('views: %s: no layout of %s (%s)' % (name, cls, side))
+            lay.append(res[cls])
+        bad = []
+        for vm, rm in pairs:
+            a, b = member(lay[0], vm, ptr), member(lay[1], rm, ptr)
+            if a is None or b is None or a != b:
+                bad.append('%s %s / %s %s' % (vm, a, rm, b))
+        for line in bad:
+            print('FAIL %s foreign %s: %s' % (arch, name, line))
+        print('%s foreign %s: %d members, %d differ' % (arch, name, len(pairs), len(bad)))
+        fails += len(bad)
+    return fails
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     out = os.path.join(HERE, 'build', 'views')
     os.makedirs(out, exist_ok=True)
-    fails = sum(check(arch, out) for arch in (['x86', 'x64'] if '--vs2022' in argv else ['x86']))
+    archs = ['x86', 'x64'] if '--vs2022' in argv else ['x86']
+    fails = sum(check(arch, out) for arch in archs) + sum(check_foreign(arch, out) for arch in archs)
     print('views: %s' % ('passed' if not fails else 'FAILED (%d)' % fails))
     return 1 if fails else 0
 

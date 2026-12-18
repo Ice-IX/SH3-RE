@@ -10,9 +10,9 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 
-// The engine's morph controller (class 24): a key controller (sKeyController's fields, +0x40 to
-// +0x5B) whose key values are morph target indices (short) and which morphs the geometry between
-// the vertex sets of its targets.
+// The engine's morph controller (class 24, Kernel's sFloatArrayController): a key controller (sKeyController's fields,
+// +0x40 to +0x5B) whose key values are morph target indices (short); +0x5C is its frameInfo[4] (X3: intptr_t slots, so
+// the members from +0x5C are pointer-sized here too; layout/run_views.py checks the view against Kernel.h on x86 / x64).
 struct MorphCtl : public sController
 {
     void  *m_pSource;           // +0x40  controller whose keys this clone shares, else 0
@@ -23,10 +23,10 @@ struct MorphCtl : public sController
     short *m_pValues;           // +0x54
     unsigned char m_nFlags;     // +0x58  nonzero: the last target is the neutral one
     char   _pad_0x59[3];
-    void  *m_pTargets;          // +0x5C  current target data (vertex sets)
-    int    m_unused_60;         // +0x60  (the engine's; not used here)
-    int    m_unused_64;         // +0x64  (the engine's; not used here)
-    int    m_nTargets;          // +0x68
+    void  *m_pTargets;          // +0x5C  current target data (vertex sets)   (frameInfo[0])
+    intptr_t m_unused_60;       // +0x60  (the engine's mask pointer; not used here)
+    intptr_t m_unused_64;       // +0x64  (the engine's width; not used here)
+    intptr_t m_nTargets;        // +0x68  (frameInfo[3])
 };
 
 // A private clone of a morph controller with its own keys (Morph.cpp).

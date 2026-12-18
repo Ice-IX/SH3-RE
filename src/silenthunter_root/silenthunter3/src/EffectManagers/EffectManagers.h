@@ -109,16 +109,16 @@ extern InteriorEffectsManagerClass g_InteriorEffectsManagerClass;
 // The submarine's damage state controller ("ShipDamageState", class 0x91CCD685, SH3Sim.act).
 struct SHullState
 {
-    char  _pad[0xB4];
+    char  _pad[ENG_X64_OR_X86(0x154, 0xB4)];   // X3: ColisionableObject's m_fHitPoints / m_fHitPointsLeft (x64 +0x154; layout/run_views.py)
     float m_fMax;               // +0xB4
     float m_fCurrent;           // +0xB8
 };
 class IDamageState : public sController
 {
 public:
-    char        _pad_0x40[0xC];
+    char        _pad_0x40[ENG_X64_OR_X86(0x18, 0xC)];   // X3: TRuntime's tail and IExplosive's vfptr (x64: 0x18; layout/run_views.py)
     SHullState *m_pHull;        // +0x4C
-    int         m_unused_50;    // +0x50  (CShipDamageState::m_pZones; not used here)
+    void       *m_unused_50;    // +0x50  (CShipDamageState::m_pZones, a pointer; not used here)
     int         m_nHitPoints;   // +0x54
 
     virtual bool HitPointsLost(int hp) = 0;             // [14]
