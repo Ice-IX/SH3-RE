@@ -69,5 +69,5 @@ def test_setup_scripts_use_the_pinned_toolset():
     """WP1's Python setup steps find the compiler through vs_toolset (the pin), never VS's default toolset."""
     for rel in (('thirdparty', 'build_third_party.py'), ('thirdparty', 'binkw32', 'make_binkw32_lib.py')):
         src = open(os.path.join(VS, *rel), encoding='utf-8').read()
-        assert 'vs_toolset.toolset()' in src, rel
+        assert re.search(r'vs_toolset\.toolset\((arch)?\)', src), rel     # (arch): build_third_party.py --arch x64 (3c)
         assert 'VCToolsVersion.default.txt' not in src, rel
