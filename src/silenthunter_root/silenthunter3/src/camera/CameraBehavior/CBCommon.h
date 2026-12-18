@@ -35,11 +35,11 @@ void LocalFromWorld(Transform3D &local, Transform3D &world, Transform3D &parent)
 // answers (CameraManager.act has the same class).  Its ??_G folds with AxisRotation's 0x100023e0.
 struct sMessageSweep : public sVirtual
 {
-    int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
-    sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
+    int m_nMsg; uintptr_t m_p1, m_p2; bool m_bAnswer;     // X3: the parameters and the answer may be pointers (pointer-sized)
+    sMessageSweep(int msg, uintptr_t p1, uintptr_t p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
-        int r = p1 ? ((sVirtual *)p1)->Message(m_nMsg, m_p1, m_p2) : 0;
+        intptr_t r = p1 ? ((sVirtual *)p1)->Message(m_nMsg, m_p1, m_p2) : 0;
         return m_bAnswer ? r : 0;
     }
 };

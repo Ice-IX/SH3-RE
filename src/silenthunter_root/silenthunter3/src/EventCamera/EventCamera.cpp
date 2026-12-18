@@ -182,7 +182,7 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
     sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (uintptr_t)m_pRoot, 0);
     if (collider) {
         ((CTerrainCollider *)collider)->m_fRadius = 0.1f;
-        ((CTerrainCollider *)collider)->m_nNotify = (int)this;
+        ((CTerrainCollider *)collider)->m_nNotify = (intptr_t)this;   // X3: SH3Collisions keeps the pointer (x64: its field must be intptr_t)
         ((CTerrainCollider *)collider)->m_nNotifyMsg = -91;
         collider->Message(MSG_SET_MASK, 4, 0);
         collider->Assign(&m_Camera, 0, 0);

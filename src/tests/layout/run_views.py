@@ -32,6 +32,10 @@ HEADERS = [
     (r'MessageNet\IMessageNet.h', 'MESSAGENET_EXPORTS'),
     (r'property\property.h', 'PROPERTY_EXPORTS'),
     (r'StateMachine\StateMachine.h', 'STATEMACHINE_EXPORTS'),
+    # X3 round 2a: the plugins and DLLs with a client view
+    (r'BezierWaypoint\BezierWaypoint.h', 'BEZIERWAYPOINT_EXPORTS'),
+    (r'camera\CameraManager.h', 'CAMERAMANAGER_EXPORTS'),
+    (r'Intro\Intro.h', 'INTRO_EXPORTS'),
 ]
 OPAQUE = 1      # the size of a client stand-in (an empty struct)
 

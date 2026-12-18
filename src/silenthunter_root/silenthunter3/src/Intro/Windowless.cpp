@@ -28,7 +28,7 @@
 #define REGISTER_FILTERGRAPH
 
 // Global data
-LONG      g_lOldWndProc=0;              // the game window's own window procedure while a movie plays
+intptr_t  g_lOldWndProc=0;              // the game window's own window procedure while a movie plays (X3: pointer-sized)
 HWND      ghApp=0;                      // the game window
 HMENU     ghMenu=0;
 HINSTANCE ghInst=0;
@@ -590,20 +590,20 @@ long PlayIntroMovie(char *szFile, HINSTANCE hInstance, HWND hWnd)
     g_psCurrent = Init;
 
     ghApp = hWnd;
-    g_lOldWndProc = SetWindowLong(hWnd, GWL_WNDPROC, (LONG)WndMainProc);
+    g_lOldWndProc = SetWindowLongPtr(hWnd, GWLP_WNDPROC, (intptr_t)WndMainProc);   // X3: the ...Ptr forms are SetWindowLong / GWL_WNDPROC on x86
     SetFocus(ghApp);
 
     // Initialize COM
     if(FAILED(CoInitializeEx(NULL, COINIT_APARTMENTTHREADED)))
     {
-        SetWindowLong(ghApp, GWL_WNDPROC, g_lOldWndProc);
+        SetWindowLongPtr(ghApp, GWLP_WNDPROC, g_lOldWndProc);
         return -1;
     }
 
     // Verify that the VMR9 is present on this system
     if(!VerifyVMR9())
     {
-        STAB_DO(CoUninitialize()) SetWindowLong(ghApp, GWL_WNDPROC, g_lOldWndProc);   // UI-40: balance the CoInitializeEx above
+        STAB_DO(CoUninitialize()) SetWindowLongPtr(ghApp, GWLP_WNDPROC, g_lOldWndProc);   // UI-40: balance the CoInitializeEx above
         return 0;
     }
 
@@ -616,7 +616,7 @@ long PlayIntroMovie(char *szFile, HINSTANCE hInstance, HWND hWnd)
     if (FAILED(hr))
         CloseClip();
 
-    SetWindowLong(ghApp, GWL_WNDPROC, g_lOldWndProc);
+    SetWindowLongPtr(ghApp, GWLP_WNDPROC, g_lOldWndProc);
 
     // Finished with COM
     CoUninitialize();

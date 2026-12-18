@@ -96,7 +96,7 @@ public:
 };
 
 // The render controller that owns an object's state machine (StateMachineWrapper.cpp).
-class StateMachineWrapper : public sRenderController
+ENG_HIDES(4264) class StateMachineWrapper : public sRenderController   // Load() overloads sRuntimeInstance::Load(char *, int)
 {
 public:
     bool  m_bLoaded;                // +0x40
@@ -125,7 +125,7 @@ public:
     virtual void Action(float dt);
     virtual void Reset();
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool) { return true; }
-    virtual bool Load();                                        // 16
+    ENG_HIDES(4263) virtual bool Load();                        // 16
     virtual bool Restart();                                     // 17
     virtual void SetParams(char *graph, int debugKey, bool debugDefault);   // 18
     virtual void Pause() { m_bPaused = true; }                  // 19

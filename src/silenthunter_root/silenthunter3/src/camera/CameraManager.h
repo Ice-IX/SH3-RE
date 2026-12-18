@@ -37,7 +37,7 @@ public:
     sAutoPointer  m_Camera;         // +0x50  active behaviour object
     sAutoPointer  m_Previous;       // +0x7C  the one active before it
     int           m_nSettings;      // +0xA8  -1
-    int           m_nStatus;        // +0xAC
+    intptr_t      m_nStatus;        // +0xAC  the camera's current sector (a pointer; written only)
 
     CCameraManager(sRuntimeInstance **list, sObject *root, sObject *library);
     virtual ~CCameraManager();
@@ -66,8 +66,8 @@ public:
     virtual void ResetSettings();
     virtual void DisplayCameraBehaviors(sCamera *cam);
 
-    int ActivateCamera(int type, sObject *target, bool keepPosition);
-    int DeactivateCamera();
+    intptr_t ActivateCamera(int type, sObject *target, bool keepPosition);   // X3: the sweep's answer (may be a pointer)
+    intptr_t DeactivateCamera();
     void MoveCamera(Transform3D &tr);
 
     static CCameraManager *g_pCameraManager;

@@ -158,9 +158,9 @@ void CFollowPath::CheckForEvents(float from, float to, IBezierWP *wp)   // a way
         if (wp->GetEventCoef(i) >= from && wp->GetEventCoef(i) <= to) {
             sController *c;
             for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next) {
-                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }
+                intptr_t r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }   // X3: r is the IFollowPath *
             for (c = (sController *)((sObject *)target)->renderControllers; c; c = (sController *)c->next) {
-                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }
+                intptr_t r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }
         }
     }
 }

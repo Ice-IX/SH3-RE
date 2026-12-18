@@ -311,7 +311,7 @@ void EvLaunchBomb::Action(float dt)
     STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (!m_pEventCamera || m_bSent || !m_pAI)
         return;
-    CAIPoint *contact = (CAIPoint *)m_pAI->m_nTargetPoint;      // the chosen target contact
+    CAIPoint *contact = (CAIPoint *)(intptr_t)m_pAI->m_nTargetPoint;      // the chosen target contact (X3: a pointer in Sim's field)
     if (!contact || !m_pAirplane)
         return;
     CSimLinked *link = (CSimLinked *)contact->m_Link.m_pTarget;

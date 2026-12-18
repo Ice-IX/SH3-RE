@@ -288,7 +288,7 @@ struct sFindInterfaceOwner : public sVirtual
     sFindInterfaceOwner(unsigned int id) { m_nID = id; m_pFound = 0; }
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
-        int r = p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0;
+        intptr_t r = p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0;   // X3: the answer is the interface pointer
         if (r)
             m_pFound = (sRuntimeInstance *)p1;
         return r;

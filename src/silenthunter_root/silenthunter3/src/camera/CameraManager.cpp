@@ -4,12 +4,12 @@
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
 /* defined at the end of the file */   struct sMessageSweep : public sVirtual {   // Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
-    int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
-    sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
+    int m_nMsg; uintptr_t m_p1, m_p2; bool m_bAnswer;     // X3: the parameters and the answer may be pointers (pointer-sized)
+    sMessageSweep(int msg, uintptr_t p1, uintptr_t p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
 // FUNCTION: CAMERAMANAGER 0x10001180
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
-        int r = p1 ? ((sVirtual *)p1)->Message(m_nMsg, m_p1, m_p2) : 0;
+        intptr_t r = p1 ? ((sVirtual *)p1)->Message(m_nMsg, m_p1, m_p2) : 0;
         return m_bAnswer ? r : 0;
     }
 };
@@ -98,7 +98,7 @@ void CCameraManager::Action(float dt)   // per frame: copy the active behaviour'
     obj->local.flag = true;
     obj->UpdateMatrix(0);
     obj->ComputeCurrentSector(m_pRoot);
-    m_nStatus = (int)obj->currentSector;
+    m_nStatus = (intptr_t)obj->currentSector;
 }
 
 // FUNCTION: CAMERAMANAGER 0x10001370
@@ -186,7 +186,7 @@ void CCameraManager::InitCameraBehaviors(sObject *library)
 }
 
 // FUNCTION: CAMERAMANAGER 0x10001640
-int CCameraManager::DeactivateCamera()
+intptr_t CCameraManager::DeactivateCamera()
 {
     sObject *cam = (sObject *)m_Camera.Get();
     m_Previous.Assign(cam, 0, 0, 0);
@@ -197,7 +197,7 @@ int CCameraManager::DeactivateCamera()
                 ctl->Stop();
         m_Camera.Assign(0, 0, 0, 0);
         sMessageSweep sweep(0xCE48E004, 0, 0, true);
-        return (int)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
+        return (intptr_t)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
     }
     return 0;
 }
@@ -209,7 +209,7 @@ int CCameraManager::DeactivateCamera()
 // (0xCE48E005, p1 = keepPosition, p2 = target).  DeactivateCamera is the reverse: it stops those
 // controllers, remembers the object in m_Previous and broadcasts 0xCE48E004.
 // FUNCTION: CAMERAMANAGER 0x10001710
-int CCameraManager::ActivateCamera(int type, sObject *target, bool keepPosition)
+intptr_t CCameraManager::ActivateCamera(int type, sObject *target, bool keepPosition)
 {
     if (type >= m_nCameras)
         return 0;
@@ -241,8 +241,8 @@ int CCameraManager::ActivateCamera(int type, sObject *target, bool keepPosition)
             sMessageSweep sweep(0xCE48E027, m_nSettings, 0, true);
             utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
         }
-        sMessageSweep sweep(0xCE48E005, keepPosition, (unsigned int)target, true);
-        return (int)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
+        sMessageSweep sweep(0xCE48E005, keepPosition, (uintptr_t)target, true);
+        return (intptr_t)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
     }
     return 0;
 }
