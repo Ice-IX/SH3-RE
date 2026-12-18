@@ -17,6 +17,7 @@
 #include "../Kernel/ArgLog.h"
 STAB_SWITCH(FixSunDeclination, 1)
 STAB_SWITCH(FixEnvDateAfterLoad, 1)
+STAB_SWITCH(FixSeaWindDirection, 1)
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
 
@@ -2831,6 +2832,17 @@ void SEnvMgr::Animate(float dt)
             m_fStartWindHeading -= 360.0f;
         if (m_pClouds)
             m_pClouds->SetWindHeading(m_fStartWindHeading);
+        // GC-18 (B, FixSeaWindDirection): 1.4b writes the sea's wind direction (read by the bump scroll, the rain
+        // and the flags) only in UpdateWaves, which runs only while the wind SPEED changes (below); with the speed
+        // at its target or clamp (MaxWind, MinWind) the heading turns for the report, the clouds and GlobalWind
+        // while the sea keeps its old direction.  The fix writes the direction (UpdateWaves' own expressions) with
+        // every heading change; nothing else of UpdateWaves runs (the wave rebuilds and the bump steps keep 1.4b's
+        // timing)
+        if (STAB_FIX(FixSeaWindDirection)) {
+            EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[0] = (float)sin((m_fStartWindHeading + 180.0f) * 0.017453292f);
+            EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[1] = 0;
+            EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[2] = (float)cos((m_fStartWindHeading + 180.0f) * 0.017453292f);
+        }
     }
     if (fabs(m_fEndWindSpeed - m_fStartWindSpeed) > 0.0f || changed) {
         float s = m_fEndWindSpeed > m_fStartWindSpeed ? 1.0f : -1.0f;

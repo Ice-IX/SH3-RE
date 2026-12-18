@@ -134,6 +134,238 @@ def wind_on(pair, f):
     return out
 
 
+RAD = 0.017453292
+
+
+def _wrap01(x):
+    return x - math.floor(x)
+
+
+def _cdist(a, b):
+    """Distance of two texture offsets on the unit circle (wrapped into [0, 1))."""
+    d = abs(_wrap01(a) - _wrap01(b))
+    return min(d, 1.0 - d)
+
+
+def _clouds_ov(heading, u, v, speed=15.0, scale=1, angle=0.0, changing=0, cur=0, change=0, trans=0.0):
+    """Clouds (this): rendered (+0x134, so no texture loading), time scale +0x54, wind speed +0x60, heading +0x64,
+    the downwind vector (east, north) of SetWindHeading at +0x58 / +0x5c, the front's angle heading + 90 (radians)
+    at +0x164, scroll U / V +0x148 / +0x14c, scroll angle +0x150, the weather state (+0x68 ChangeToWeather, +0x80
+    CurrentWeather, +0x154 changing, +0x158 / +0x15c from / to, +0x160 transition)."""
+    this = obj(0)
+    a = (heading + 180.0) * RAD
+    wa = (heading + 90.0) * RAD
+    if wa >= 6.283185:
+        wa -= 6.283185
+    ov = {this + 0x54: ibytes(scale), this + 0x58: fbytes(math.sin(a), math.cos(a), speed, heading),
+          this + 0x68: ibytes(change), this + 0x7c: fbytes(0.5), this + 0x80: ibytes(cur),
+          this + 0x134: bytes([1, 0, 0, 0]), this + 0x148: fbytes(u, v, angle),
+          this + 0x154: bytes([changing, 0, 0, 0]) + ibytes(cur, change) + fbytes(trans, wa),
+          this + 0x168: P(0)}
+    return this, ov
+
+
+CLOUD_SETS = [  # heading, U, V, speed, time scale, dt, scroll angle
+    (0.0, 0.5, 0.5, 15.0, 1, 1.0, 0.0), (45.0, 0.001, 0.999, 10.0, 1, 0.5, 0.0), (90.0, 0.999, 0.001, 15.0, 8, 1.0, 0.0),
+    (135.0, 0.0, 0.0, 5.0, 1, 2.0, 0.0), (180.0, 0.25, 0.75, 15.0, 1024, 10.0, 0.0),
+    (225.0, 0.75, 0.25, 7.5, 64, 1.0, 0.0), (270.0, 0.5, 0.001, 12.0, 2, 1.0, 0.0), (315.0, 0.001, 0.5, 15.0, 1, 1.0, 0.3)]
+
+
+def clouds_action_off():
+    out = []
+    for h, u, v, sp, sc, dt, ang in CLOUD_SETS:
+        this, ov = _clouds_ov(h, u, v, sp, sc, ang)
+        out.append((regs(ecx=this), [f32_(dt)] + [0] * 11, ov))
+    # the weather transition: running (from clear to rain clouds) and starting
+    this, ov = _clouds_ov(30.0, 0.4, 0.6, changing=1, cur=0, change=2, trans=0.2)
+    out.append((regs(ecx=this), [f32_(1.0)] + [0] * 11, ov))
+    this, ov = _clouds_ov(30.0, 0.4, 0.6, changing=0, cur=0, change=1)
+    out.append((regs(ecx=this), [f32_(1.0)] + [0] * 11, ov))
+    return out
+
+
+def clouds_action_on(pair, f):
+    """GC-17: the dome's texture coordinates run u = east, v = south and the vertex program adds (U, V), so the
+    picture moves by (-dU, -dV) in (u, v), i.e. by (-dU) east and (+dV) north: downwind with the fix (upwind in
+    1.4b, checked on the same inputs with the switch off)."""
+    out = []
+    for h, u, v, sp, sc, dt, ang in CLOUD_SETS:
+        this, ov = _clouds_ov(h, u, v, sp, sc, ang)
+        d = sc * sp * 0.0005 * dt
+        a = (h + 180.0) * RAD
+        east, north = math.sin(a), math.cos(a)
+        ex, ny = math.cos(ang) * east + math.sin(ang) * north, math.cos(ang) * north - math.sin(ang) * east
+        res = {}
+        for name, sw in (('on', ['FixCloudDriftDirection']), ('off', [])):
+            r = pair.run_new(f, regs(ecx=this), [f32_(dt)] + [0] * 11, ov, sw, True)
+            res[name] = (r['outcome'] == 'return', wfloat(r, this + 0x148), wfloat(r, this + 0x14c))
+        ok, nu, nv = res['on']
+        good = ok and nu is not None and nv is not None and 0.0 <= nu < 1.0 and 0.0 <= nv < 1.0 and \
+            _cdist(nu, u - ex * d) < 1e-4 and _cdist(nv, v + ny * d) < 1e-4
+        if good and d < 0.25 and ang == 0.0:
+            # (the picture's step, where it is unambiguous: less than a quarter turn of the texture)
+            du = (nu - u + 0.5) % 1.0 - 0.5
+            dv = (nv - v + 0.5) % 1.0 - 0.5
+            good = (-du) * east + dv * north > 0.99 * d
+            ok0, ou, ovv = res['off']
+            du0 = (ou - u + 0.5) % 1.0 - 0.5
+            dv0 = (ovv - v + 0.5) % 1.0 - 0.5
+            good = good and ok0 and (-du0) * east + dv0 * north < -0.99 * d     # (1.4b: upwind)
+        out.append(('heading %g, U %g, V %g, step %g: the clouds move downwind, U / V wrapped into [0, 1)'
+                    % (h, u, v, d), good))
+    return out
+
+
+def _render_ov(heading, changing, trans=0.3):
+    """Clouds::BeforeRender(cam, tr, render): rendered, CurrentWeather 0, ToWeather 1, the program (+0x104) without
+    an error text (+0x34), no WaterReflection (+0x168); the camera and the transform are generated memory."""
+    this, ov = _clouds_ov(heading, 0.25, 0.75, changing=changing, cur=0, change=1, trans=trans)
+    prog = obj(3)
+    ov[this + 0x104] = P(prog)
+    ov[prog + 0x34] = P(0)
+    return this, ov
+
+
+RENDER_HEADINGS = (0.0, 60.0, 135.0, 200.0, 290.0)
+# 1.4b constructs its two Transform3D with Kernel's Transform3D(bool), ours with Kernel's Transform3D::Init(bool, bool)
+# (the inline header constructor): both silent stubs (the matrices are stack objects, not compared), and their IAT
+# slots' reads left out (1.4b's 0x1001508c; ours added by clouds_render_off from our map)
+T3D_CTOR_ORIG = 'imp:kernel.dll!??0Transform3D@@QAE@_N@Z'
+T3D_INIT_NEW = 'imp:kernel.dll!?Init@Transform3D@@QAEX_N0@Z'
+RENDER_OWN_READS = [(0x1001508c, 0x10015090)]
+
+
+def _t3d_stubs(on):
+    import emucheck
+    for name, code in ((T3D_CTOR_ORIG, b'\x8b\xc1\xc2\x04\x00'), (T3D_INIT_NEW, b'\xc2\x08\x00')):
+        if on:
+            emucheck.INTRINSICS[name] = code
+            emucheck.SILENT.add(name)
+        else:
+            emucheck.INTRINSICS.pop(name, None)
+            emucheck.SILENT.discard(name)
+
+
+def clouds_render_off(pair):
+    """The off and teeth checks compare the shader constants too (--deref: the 12 x 4 floats LoadVParameters gets;
+    the stack is filled alike on both sides, so the parts the stubs leave unwritten agree); clouds_render_on, which
+    runs after them, turns DEREF and the stubs off again."""
+    import emucheck
+    emucheck.DEREF = 192
+    _t3d_stubs(True)
+    imp = pair.new.by_name.get('__imp_?Init@Transform3D@@QAEX_N0@Z')
+    if imp and (imp, imp + 4) not in RENDER_OWN_READS:
+        RENDER_OWN_READS.append((imp, imp + 4))
+    out = []
+    for h in RENDER_HEADINGS:
+        for ch in (1, 0):
+            this, ov = _render_ov(h, ch)
+            out.append((regs(ecx=this), [obj(1), obj(2), 1] + [0] * 9, ov))
+    return out
+
+
+def _front_constants(r):
+    """c6 / c7 of the first LoadVParameters call (v[12][4], its 5th argument)."""
+    for c in r['calls']:
+        if any('LoadVParameters' in n for n in c['callee']):
+            b = (c.get('deref') or {}).get(4)
+            if b and len(b) >= 128:
+                v = struct.unpack('<32f', b[:128])
+                return v[24:28], v[28:32]
+    return None
+
+
+def clouds_render_on(pair, f):
+    """GC-17: oT1.x = c6.x u + c6.y v + c6.w with c6.w = m_fTransition growing, so the front (a line of constant
+    oT1.x) moves by -(c6.x, c6.y) in (u, v) = (east, south): with the fix that is the downwind direction
+    (east, -north) of the heading (1.4b: upwind, checked with the switch off); c7 = (-c6.y, c6.x)."""
+    import emucheck
+    out = []
+    emucheck.DEREF = 192
+    _t3d_stubs(True)
+    try:
+        for h in RENDER_HEADINGS:
+            this, ov = _render_ov(h, 1)
+            a = (h + 180.0) * RAD
+            down = (math.sin(a), -math.cos(a))      # downwind in (u, v)
+            got = {}
+            for name, sw in (('on', ['FixCloudDriftDirection']), ('off', [])):
+                r = pair.run_new(f, regs(ecx=this), [obj(1), obj(2), 1] + [0] * 9, ov, sw, True)
+                got[name] = _front_constants(r) if r['outcome'] == 'return' else None
+            good = got['on'] is not None and got['off'] is not None
+            if good:
+                (c6, c7), (o6, o7) = got['on'], got['off']
+                move = (-c6[0], -c6[1])
+                move0 = (-o6[0], -o6[1])
+                good = (move[0] * down[0] + move[1] * down[1] > 0.9999 and
+                        move0[0] * down[0] + move0[1] * down[1] < -0.9999 and
+                        abs(c6[3] - 0.3) < 1e-7 and abs(c7[0] + c6[1]) < 1e-7 and abs(c7[1] - c6[0]) < 1e-7 and
+                        c7[3] == 0.0)
+            out.append(('heading %g: the weather front moves downwind (c6 = (cos, sin) of heading - 90)' % h, good))
+    finally:
+        emucheck.DEREF = 0
+        _t3d_stubs(False)
+    return out
+
+
+def _animate_ov(start_h, end_h, speed, end_speed, max_speed=15.0, min_speed=0.45, clouds=True):
+    """SEnvMgr::Animate(dt) on a machine that is not the master, without the controllers' weather data (+0x60 = 1:
+    no weather period, no messages), the ship check not due (+0x3f8 = 0, +0x3fc = 0), session mode 3 off (+0x4dc).
+    Heading / speed (+0x3c8 / +0x3cc), their targets (+0x3d0 / +0x3d4), change speeds (+0x3b0 1 deg/s, +0x3b4 0.1),
+    Min / MaxWind (+0x3dc / +0x3e0); the game root (+0x394) holds the sea's wind direction at +0x3e8 (a stale one)."""
+    this, root = obj(0), obj(1)
+    ov = {this + 0x60: bytes([1, 0, 0, 0]), this + 0x388: P(obj(2) if clouds else 0), this + 0x394: P(root),
+          this + 0x3b0: fbytes(1.0, 0.1), this + 0x3c8: fbytes(start_h, speed, end_h, end_speed),
+          this + 0x3dc: fbytes(min_speed, max_speed), this + 0x3f8: fbytes(0.0) + bytes([0, 0, 0, 0]),
+          this + 0x4d8: bytes(8),
+          root + 0x3e8: fbytes(0.7, 0.0, 0.7)}
+    return this, root, ov
+
+
+ANIMATE_SETS = [  # start heading, end heading, speed, end speed: (the bug case: the speed at MaxWind, heading turning)
+    (100.0, 130.0, 15.0, 15.0), (100.0, 130.0, 8.0, 9.0), (100.0, 100.0, 8.0, 9.0), (100.0, 100.0, 15.0, 15.0),
+    (359.8, 20.0, 0.45, 0.45), (10.0, 300.0, 15.0, 15.0)]
+
+
+def animate_off():
+    out = []
+    for sh, eh, sp, es in ANIMATE_SETS:
+        for cl in (True, False):
+            this, root, ov = _animate_ov(sh, eh, sp, es, clouds=cl)
+            out.append((regs(ecx=this), [f32_(0.5)] + [0] * 11, ov))
+    return out
+
+
+def animate_on(pair, f):
+    out = []
+    for sh, eh, sp, es in ANIMATE_SETS:
+        this, root, ov = _animate_ov(sh, eh, sp, es)
+        res = {}
+        for name, sw in (('on', ['FixSeaWindDirection']), ('off', [])):
+            r = pair.run_new(f, regs(ecx=this), [f32_(0.5)] + [0] * 11, ov, sw, True)
+            res[name] = r
+        on, off = res['on'], res['off']
+        waves = [sum(1 for c in r['calls'] if any('UpdateWaves' in n for n in c['callee'])) for r in (on, off)]
+        h = wfloat(on, this + 0x3c8)
+        turned = h is not None and h != sh
+        w = [wfloat(on, root + 0x3e8 + 4 * i) for i in range(3)]
+        good = on['outcome'] == 'return' and waves[0] == waves[1]
+        if turned:
+            a = (h + 180.0) * RAD
+            good = good and None not in w and abs(w[0] - math.sin(a)) < 1e-6 and w[1] == 0.0 and \
+                abs(w[2] - math.cos(a)) < 1e-6
+            what = 'the sea gets the downwind vector of the new heading %g' % h
+        else:
+            good = good and w == [None, None, None]
+            what = 'the heading does not change: the sea\'s direction is not written'
+        if turned and not waves[1]:
+            what += ' (speed at its limit: 1.4b leaves it stale)'
+            good = good and wfloat(off, root + 0x3e8) is None
+        out.append(('heading %g -> %g, speed %g -> %g: %s; UpdateWaves called %d time(s), as with the switch off'
+                    % (sh, eh, sp, es, what, waves[0]), good))
+    return out
+
+
 def _sun_case(seed):
     """SunHorizontal(lon, lat, date, &alt, &az, unused): SunEquatorial runs for real (follow); the declination
     handed to HorizontalCoords (its 7th and 8th argument dwords, a double) is checked."""
@@ -1324,6 +1556,18 @@ CASES = [
     {'name': 'GlobalWind::Action', 'image': 'envsim', 'ova': 0x10004c50, 'sym': '?Action@GlobalWind@@UAEXM@Z',
      'ret': 'void', 'switches': ['FixGlobalWindOnEffects'], 'entry': 'GC-02', 'off': wind_off, 'on': wind_on,
      'spec': 'every controller of the wind receiver family gets the wind'},
+    {'name': 'Clouds::Action', 'image': 'envsim', 'ova': 0x100017f0, 'sym': '?Action@Clouds@@UAEXM@Z',
+     'ret': 'void', 'switches': ['FixCloudDriftDirection'], 'entry': 'GC-17', 'off': clouds_action_off,
+     'on': clouds_action_on, 'spec': 'the clouds scroll downwind'},
+    {'name': 'Clouds::BeforeRender', 'image': 'envsim', 'ova': 0x10001cb0,
+     'sym': '?BeforeRender@Clouds@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z', 'ret': 'bool',
+     'switches': ['FixCloudDriftDirection'], 'entry': 'GC-17', 'off': clouds_render_off, 'on': clouds_render_on,
+     'own_reads': RENDER_OWN_READS,
+     'spec': 'a weather change\'s front moves downwind'},
+    {'name': 'SEnvMgr::Animate', 'image': 'envsim', 'ova': 0x1000d8c0, 'sym': '?Animate@SEnvMgr@@QAEXM@Z',
+     'ret': 'void', 'switches': ['FixSeaWindDirection'], 'entry': 'GC-18', 'off': animate_off, 'on': animate_on,
+     'own_zero_reads': 'the community patch options of EnvSim (g_cpEnvSim, 0 here) are read by our side only',
+     'spec': 'the sea\'s wind direction follows every heading change'},
     {'name': 'SunHorizontal', 'image': 'envsim', 'ova': 0x10007c10, 'sym': '?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z',
      'ret': 'bool', 'switches': ['FixSunDeclination'], 'entry': 'GC-06', 'off': sun_off, 'on': sun_on,
      'follow': [(0x10007660, '?SunEquatorial@@YAXNPAN0@Z'), (0x100078b0, '?HorizontalCoords@@YAXNMMNNPAM0@Z')],

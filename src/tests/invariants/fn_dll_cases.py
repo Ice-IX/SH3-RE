@@ -795,6 +795,9 @@ _ENVCOUNT = [(('arg0', 4), I(3, 20, edges=(0, 1, 2, 21)))]
 # 2 .. 255
 _RADAR = [(('ecx', 0x1cc), I(2, 255, edges=(0, 1, 256)))]
 SIMPLE_KW = {
+    # the star table g_Stars (1.4b 0x1001d0a8, unnamed in its reports: named here, else it translated by a far name +
+    # offset that holds only while the image layout does)
+    'EnvSim!DrawStars': {'names': [('?g_Stars@@3PAUEnvStar@@A', 0x1001d0a8, '?g_Stars@@3PAUEnvStar@@A')]},
     # the damaged object's geometry (target +0xa0, its geometry +0x28): its materials (the loop 0x10013ba0-0x10013c03)
     'EnvSim!VisualDamage::Action': {'bounds': [(('ecx', 0xa0, 0x28, 0x34), _MATERIALS)]},
     # the target's geometry (+0x2c, +0x28): its materials (the loop 0x10013720-0x10013773)
@@ -1224,7 +1227,7 @@ CASES += [
 CASES += [
     # (InitStarBrightness runs for real: our ctor's call; 1.4b inlines it)
     D('EnvSim!SEnvMgr::SEnvMgr', 'envsim', 0x100084a0, '??0SEnvMgr@@QAE@PAUsCamera@@PAUsRuntimeInstance@@@Z', n=4,
-      follow=[(0x10006de0, '?InitStarBrightness@@YAXXZ')]),
+      follow=[(0x10006de0, '?InitStarBrightness@@YAXXZ')], names=[('?g_Stars@@3PAUEnvStar@@A', 0x1001d0a8, '?g_Stars@@3PAUEnvStar@@A')]),   # (g_Stars: as DrawStars)
 ]
 GES = '?GetEventSetup@CEventCamera@@QAE_NPAHPAUsObject@@1PAPAU2@2PAUTransform3D@@3@Z'
 CASES += [
