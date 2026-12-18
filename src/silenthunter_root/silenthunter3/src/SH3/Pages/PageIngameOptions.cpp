@@ -100,3 +100,4 @@ void CPageIngameOptions::Refresh()
     MenuPage::Refresh();
     Show(false, 0.001f, true);
 }
+ENG_X64(MenuItem* CPageIngameOptions_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageIngameOptions(parent, name); })   // D11: the x64 factory (MenuPages.h)

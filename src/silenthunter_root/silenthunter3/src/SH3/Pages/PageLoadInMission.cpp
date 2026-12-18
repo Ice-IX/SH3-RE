@@ -117,7 +117,7 @@ void CPageLoadInMission::ScanSaves(const char* dir)
     _finddata_t fd;
     char name[0x100];
     STAB_DO(StabCleanSaveLeftovers())     // the leftovers of an interrupted save are not listed as saves (StabFile.h)
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -259,3 +259,4 @@ void CPageLoadInMission::Refresh()
     m_load->m_fadeSpeed = 0;
     m_load->Show(false, 0, true);
 }
+ENG_X64(MenuItem* CPageLoadInMission_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageLoadInMission(parent, name); })   // D11: the x64 factory (MenuPages.h)

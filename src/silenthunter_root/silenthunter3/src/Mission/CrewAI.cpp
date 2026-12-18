@@ -1216,7 +1216,7 @@ int CTargetTask::OnMessage(unsigned int msg, int a, int b, int c)
 
 // CRadioReports::PlayCrewSound 0x492800: Menu/RadioReports.h (through MisFight.h)
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
-bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
+bool SendCommand(int cmd, intptr_t a, intptr_t b, intptr_t c);             // 0x50fa20
 
 // When the boat leaves the surface the alarm state is latched once: command 0x9c is sent and
 // (after the first frame) crew sound 4 plays; then the course following of order 0xb4.
@@ -1338,7 +1338,7 @@ static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
 void CGunCrewTask::DeckGunAim()
 {
     sUnitContact* c = g_pDeckTarget;
-    m_nDeckTarget = (int)c;
+    m_nDeckTarget = (intptr_t)c;
     if (c && c->m_bRemoved) {
         DeckGunStop();
         g_pDeckTarget = 0;
@@ -1377,7 +1377,7 @@ void CGunCrewTask::DeckGunAim()
     m_fDeckAimX = 0;
     m_target2.Assign(0, 0, 0, 0);
     float range = CCrewAIConfig::ms_cannonSelectionRange < 8000.0f ? CCrewAIConfig::ms_cannonSelectionRange : 8000.0f;
-    m_nDeckTarget = (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, IsSeaUnitClass,
+    m_nDeckTarget = (intptr_t)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, IsSeaUnitClass,
                                                STAB_FIX(FixGunCrewFriendlyTargets) ? CanDeckGunsAimEnemy   // MIS-61
                                                : (bool (*)(sUnitContact*, void*))CanDeckGunsAim);
     if (m_nDeckTarget) {
@@ -1438,7 +1438,7 @@ static bool IsAircraftApproachingEnemy(sUnitContact* c, void* t)
 void CGunCrewTask::AAGunAim()
 {
     sUnitContact* c = g_pAAGunTarget;
-    m_nAATarget = (int)c;
+    m_nAATarget = (intptr_t)c;
     if (c && c->m_bRemoved) {
         g_pAAGunTarget = 0;
         AAGunStop();
@@ -1487,7 +1487,7 @@ void CGunCrewTask::AAGunAim()
     m_fAAAimY = 0;
     m_fAAAimX = 0;
     float range = CCrewAIConfig::ms_aaGunsSelectionRange < 8000.0f ? CCrewAIConfig::ms_aaGunsSelectionRange : 8000.0f;
-#define AA_FIND(filter, accept)     (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, filter, \
+#define AA_FIND(filter, accept)     (intptr_t)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_nEnemySide, 1, range, this, filter, \
                                         STAB_FIX(FixGunCrewFriendlyTargets) ? accept##Enemy : (bool (*)(sUnitContact*, void*))accept)   // MIS-61
     if (m_aa.m_nAirTarget == 2) {
         if (!m_aa.m_nAllTargets)

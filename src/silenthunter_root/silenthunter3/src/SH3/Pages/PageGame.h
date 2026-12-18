@@ -21,7 +21,7 @@ sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigne
 void TransformPoint(float* out, Transform3D* tr, float* v);     // 0x44c080
 
 // (IMultiplayerSession slot 9 GetLocal: MPMaster.h)
-int GetMultiplayerValue(sVirtual* obj);
+intptr_t GetMultiplayerValue(sVirtual* obj);
 
 class CPageGame : public MenuPage {
 public:
@@ -35,7 +35,7 @@ public:
     void DrawPlayerNames(sCamera* cam);                              // 0x44ca50
     void LoadGame();                                                 // 0x44ccc0
 
-    int m_cmdPageMgr;           // +0x108  the command panel's page manager (MenuCmd; panel query 0x736dc21a)
+    intptr_t m_cmdPageMgr;      // +0x108  the command panel's page manager (MenuCmd; panel query 0x736dc21a)
     bool m_endCmdSent, m_waitingBarrier, m_barrierSetUp, m_connLostShown; // +0x10c end-of-game command sent (multiplayer), +0x10d waiting at the start barrier, +0x10e barrier set up, +0x10f "connection lost" shown
-    int m_reportFlags;          // +0x110  report flags object (library 0x2ab52f64), fetched once
+    intptr_t m_reportFlags;     // +0x110  report flags object (library 0x2ab52f64), fetched once
 };

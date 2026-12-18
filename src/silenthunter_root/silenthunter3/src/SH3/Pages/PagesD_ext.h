@@ -53,7 +53,7 @@ class CUnit; class CMission;
 CUnit* FindNearbyBase(CUnit* player, CMission* mission, int date, int time, float range);   // 0x444ca0
 extern int g_gameMode;                  // 0x5fd914
 // Game.cpp
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50
 
 // ---- player data (other TUs, owners unknown)
 extern int g_PlayerRank;                // 0x5f5fa4

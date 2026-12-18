@@ -88,3 +88,4 @@ void CPage20mmGun::Refresh()
     Back();
     SendCommand(0xc3, 0, 0, 0);
 }
+ENG_X64(MenuItem* CPage20mmGun_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPage20mmGun(parent, name); })   // D11: the x64 factory (MenuPages.h)

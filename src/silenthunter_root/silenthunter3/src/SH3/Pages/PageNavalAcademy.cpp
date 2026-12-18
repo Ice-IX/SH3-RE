@@ -120,3 +120,4 @@ void CPageNavalAcademy::Refresh()
     MenuPage::Refresh();
     Show(false, 0.1f, true);
 }
+ENG_X64(MenuItem* CPageNavalAcademy_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageNavalAcademy(parent, name); })   // D11: the x64 factory (MenuPages.h)

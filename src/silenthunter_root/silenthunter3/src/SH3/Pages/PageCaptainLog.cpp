@@ -264,3 +264,4 @@ void CPageCaptainLog::Back()
 {
     MenuPage::Back();
 }
+ENG_X64(MenuItem* CPageCaptainLog_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageCaptainLog(parent, name); })   // D11: the x64 factory (MenuPages.h)

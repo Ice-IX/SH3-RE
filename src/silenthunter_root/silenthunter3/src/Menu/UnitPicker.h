@@ -8,7 +8,7 @@ struct sController;
 
 class CUnitList {
 public:
-    int m_units[6];                 // +0x00 crew units (sRuntimeInstance*) with orders
+    intptr_t m_units[6];            // +0x00 crew units (sRuntimeInstance*) with orders
     int m_sel;                      // +0x18
     CUnitList();
     ~CUnitList();
@@ -26,7 +26,7 @@ public:
     CUnitPicker();
     ~CUnitPicker();
     sController* PickAt(sCamera* cam, int x, int y);
-    static void SetTarget(int unit);
+    static void SetTarget(intptr_t unit);
     void Reset();
     void Update(float dt);
     bool IsSelectable(Focusable3DObj* u);

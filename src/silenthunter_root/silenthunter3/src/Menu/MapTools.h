@@ -190,7 +190,7 @@ public:
     int m_cur;                          // +0x44 active tool, -1 none
     MsgNet::SIDNet m_id;                        // +0x48
 
-    CMapTools(int a);
+    CMapTools(intptr_t a);
     virtual ~CMapTools();
     // IBaseObject (GetInterface: ICF 0x40a690, vftable 0x52965c slot 0, the CPageNetObject body (PageBarracks.h))
     virtual void* GetInterface(unsigned int iid, unsigned short role) { if (iid == 0xdc4d7b64) return static_cast<MsgNet::ISaveLoad*>(this); if (iid == 0xef92d140) return static_cast<IMessage*>(this); return 0; } virtual unsigned short GetObjectType();

@@ -246,7 +246,7 @@ inline void SetListBoxArrows(MenuListBox* list) { list->SetScrollBitmap(0, "DATA
 MenuItem* CreateMenuEditBox(MenuItem* parent, unsigned id, char* text)
 {
     MenuEditBox* edit = new MenuEditBox(parent, 0, id, 1, 0x14,
-        (int)s_editCharset,
+        (intptr_t)s_editCharset,
              // the charset: s_editCharset
              true);
     edit->SetPartBitmap(0, "DATA/Menu/Data/Back_1.tga", 1, 0xb, 0.0f, 0.0f, 1.0f, 1.0f);

@@ -41,7 +41,7 @@ void CPageSetPlayerName::SaveScrollOrigin()
 {
     m_name = (MenuEditBox*)FindByID(0x65000002, 0, 0);
     m_name->SetText(g_PlayerName);
-    m_name->m_charset = (int)s_charset;
+    m_name->m_charset = (intptr_t)s_charset;
 
 
     MenuItem::SetFocus(m_name, true);
@@ -84,7 +84,7 @@ int CPageSetPlayerName::ListCareers()
     if (g_PlayerName[0]) {
         strcpy(m_names[n++], g_PlayerName);
     }
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         STAB_DO(if (!failed) chdir(cwd))   // SH3B-15: the cwd is restored on this exit too

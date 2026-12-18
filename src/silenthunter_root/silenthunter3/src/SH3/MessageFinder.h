@@ -10,11 +10,11 @@
 class CMessageFinder : public sVirtual {
 public:
     int m_msg;                  // +0x04
-    unsigned int m_p1;          // +0x08
-    unsigned int m_p2;          // +0x0c
+    uintptr_t m_p1;             // +0x08
+    uintptr_t m_p2;             // +0x0c
     bool m_enabled;             // +0x10
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2);   // 0x44bf30 (PageGame.cpp, inline there)
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2, bool enabled)
+    CMessageFinder(int msg, uintptr_t p1, uintptr_t p2);   // 0x44bf30 (PageGame.cpp, inline there)
+    CMessageFinder(int msg, uintptr_t p1, uintptr_t p2, bool enabled)
     {
         m_msg = msg;
         m_p1 = p1;
@@ -24,7 +24,7 @@ public:
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 #ifdef MESSAGEFINDER_INLINE_CTOR   // the TUs where sh3.exe inlines it (PagesF_ext.h's pages); the others call 0x44bf30
-inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
+inline CMessageFinder::CMessageFinder(int msg, uintptr_t p1, uintptr_t p2)
 {
     m_msg = msg;
     m_p1 = p1;

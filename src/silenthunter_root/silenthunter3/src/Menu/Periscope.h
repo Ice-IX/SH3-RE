@@ -85,7 +85,7 @@ struct CPeriscopeView {
 struct CPeriscopeKeys {
     MenuItem* m_page;                   // +0x00
     int m_mode;                         // +0x04  tube index
-    int m_scale, m_bottomMark, m_heightMark; // +0x08  the gauge's scale item, its two marks (MenuItem*)
+    intptr_t m_scale, m_bottomMark, m_heightMark; // +0x08  the gauge's scale item, its two marks (MenuItem*)
     int m_quadA, m_quadB, m_quadC;      // +0x14  the fitted quadratic (floats)
     int m_keys[3];                      // +0x20  string ids
     float m_barY;                       // +0x2c

@@ -84,3 +84,4 @@ void CPage37mmGun::ResetAlpha()
     m_sight.Select(CGunSight::GetGun(), -1);
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xff, 0xff, 0);
 }
+ENG_X64(MenuItem* CPage37mmGun_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPage37mmGun(parent, name); })   // D11: the x64 factory (MenuPages.h)

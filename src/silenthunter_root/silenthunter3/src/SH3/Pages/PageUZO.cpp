@@ -88,3 +88,4 @@ CPageUZO::CPageUZO(MenuItem* parent, const char* name)
 // Scalar deleting destructor of the implicit destructor; ICF-folded with the attack and
 // obs periscope pages' copies:
 // FUNCTION: SH3 0x00475850 CPageUZO::`scalar deleting destructor'
+ENG_X64(MenuItem* CPageUZO_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageUZO(parent, name); })   // D11: the x64 factory (MenuPages.h)

@@ -29,7 +29,7 @@ public:
 // Objective "destroy units": a named unit/group N times, or a tonnage of a side.
 class CDestroyObjective : public CObjective {   // (+0x24 is CObjective::m_nRenown)
 public:
-    int m_nArg;                 // +28 unit name (char*) or required tonnage
+    intptr_t m_nArg;            // +28 unit name (char*) or required tonnage (the tonnage objective: CObjTonnage's fields; x64: pointer-sized)
     int m_nArg2;                // +2c required count or side filter
     int m_nCount;               // +30 destroyed so far
 };
@@ -58,7 +58,7 @@ public:
 // Trigger "unit/group destroyed (N times)" / "tonnage sunk".
 class CCountTrigger : public CTrigger {
 public:
-    int m_nArg;                 // +20 unit/group name (char*) or required tonnage
+    intptr_t m_nArg;            // +20 unit/group name (char*) or required tonnage (the tonnage trigger: CTrigTonnage's fields; x64: pointer-sized)
     int m_nArg2;                // +24 required count or side filter
     int m_nCount;               // +28
 };

@@ -222,3 +222,4 @@ void CPageAttackMap::SaveScrollOrigin()
 {
     MenuGroup::SaveScrollOrigin();
 }
+ENG_X64(MenuItem* CPageAttackMap_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageAttackMap(parent, name); })   // D11: the x64 factory (MenuPages.h)

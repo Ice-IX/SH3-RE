@@ -190,7 +190,7 @@ void __cdecl ShowUnitObject(sObject* obj, bool show, bool server)
     struct { bool server; bool show; } args;
     args.server = server;
     args.show = show;
-    CMessageFinder cb(0xf2127783, (unsigned int)&args, 0, false);
+    CMessageFinder cb(0xf2127783, (uintptr_t)&args, 0, false);
     utl::FullHSweep::Sweep(obj, &cb, 0, 0x1d);
 }
 
@@ -1084,7 +1084,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     } else {
         UpdatePatrolOrders();
     }
-    m_pRadio->Update((int)g_pSim, (int)&m_log2, m_nDate, m_nTime);
+    m_pRadio->Update((intptr_t)g_pSim, (intptr_t)&m_log2, m_nDate, m_nTime);
     if (AreObjectivesComplete() && !m_bObjectivesDone) {
         m_bObjectivesDone = true;
         if (g_pSim->m_mission->m_objectives.m_size > 0)

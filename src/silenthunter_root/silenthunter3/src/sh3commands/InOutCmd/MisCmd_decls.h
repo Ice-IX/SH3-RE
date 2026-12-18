@@ -20,7 +20,7 @@ bool IsSternAspect(CEarthCoords *pos, float *heading, CEarthCoords *viewer, floa
 bool IsSurfaceType(int unitType);      // 0x467300
 
 // SH3 Game.cpp: sends a message to a game object (here: a radio message about a contact) (0x402b50).
-struct sRuntimeInstance; sRuntimeInstance *SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int *result);
+struct sRuntimeInstance; sRuntimeInstance *SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int *result);
 
 // ------------------------------------------------------------------- strings
 #include "menuruntime.h"                    // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)

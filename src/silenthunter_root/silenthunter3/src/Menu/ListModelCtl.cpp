@@ -220,7 +220,7 @@ bool CNetChat::SetLineText(int id, const char* text)
 //   = TSaveMsg<0x1a55>::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x004afa70
-CNetChat::CNetChat(int list)
+CNetChat::CNetChat(intptr_t list)
     : sRenderController((sRuntimeInstance**)list), Base(true)
 {
     m_tail = 0;

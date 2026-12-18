@@ -129,7 +129,7 @@ inline sObject *CamFindTaggedObject(sObject *obj, int id)
 // remote/museum cameras, unit cycling, and View_to_heading / Heading_to_view (crew Set_course).
 // p1: a float for the look commands; for the station views a target or 1 (flag off, Conning_deck: none).
 // FUNCTION: SH3 0x00515130
-int CameraCmd::DoCommand(int cmd, int p1)
+int CameraCmd::DoCommand(int cmd, intptr_t p1)
 {
     CGameSim *sim = (CGameSim *)SH3Commands::s_pSH3Commands->target;
     CamTargetMsg msg;
@@ -370,7 +370,7 @@ int CameraCmd::DoCommand(int cmd, int p1)
         if (m_camera->Message(CAMMSG_GET_CAMERA, 0, 0) != 0xe)
             m_cycleTarget = 0;
         if (!GPS_NO_EXTERNAL_CAMS(GetGameplaySettings())) {
-            m_cycleTarget = (int)g_pSubWeapon->CycleTarget((void *)m_cycleTarget, next);
+            m_cycleTarget = (intptr_t)g_pSubWeapon->CycleTarget((void *)m_cycleTarget, next);
             msg.Set(0xe, (sRefTarget *)m_cycleTarget, true);
             m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         }
@@ -414,7 +414,7 @@ int CameraCmd::DoCommand(int cmd, int p1)
 }
 
 // FUNCTION: SH3 0x00515e40
-void CameraCmd::Execute(int cmd, int p1, int, int)
+void CameraCmd::Execute(int cmd, intptr_t p1, intptr_t, intptr_t)
 {
     if (CmdLogOn())
         CmdLog("camera cmd=%08x p=%x camera=%p kind=%d", cmd, p1, m_camera, m_camera ? m_camera->Message(CAMMSG_GET_CAMERA, 0, 0) : -1);

@@ -107,7 +107,7 @@ void CPageAcademy::FillCourseList(int course)
     _finddata_t fd;
     char pattern[0x100];
     sprintf(pattern, "data/NavalAcademy/%s/%s*", names[course], m_course);
-    long h = _findfirst(pattern, &fd);
+    intptr_t h = _findfirst(pattern, &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -352,7 +352,7 @@ void CPageAcademy::ResetAlpha()
     Show(true, 0, true);
 }
 
-typedef char size_check_CPageAcademy[sizeof(CPageAcademy) == 0x193c4 ? 1 : -1];
+typedef char size_check_CPageAcademy[sizeof(void *) != 4 || sizeof(CPageAcademy) == 0x193c4 ? 1 : -1];
 
 // Folded (ICF) with CPageCareerHist::Refresh (0x48f060): the vftable slot points there.
 void CPageAcademy::Refresh()

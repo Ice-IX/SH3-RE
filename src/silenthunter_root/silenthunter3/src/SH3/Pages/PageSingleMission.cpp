@@ -83,7 +83,7 @@ void CPageSingleMission::FillFolderList()
     _finddata_t fd;
     char pattern[1024];
     sprintf(pattern, "%s*", m_path);
-    long h = _findfirst(pattern, &fd);
+    intptr_t h = _findfirst(pattern, &fd);
     if (h == -1) {
         _findclose(h);
         return;

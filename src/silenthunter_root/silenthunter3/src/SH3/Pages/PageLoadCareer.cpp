@@ -270,7 +270,7 @@ void CPageLoadCareer::FillList()
             char* realMonth = g_MenuStrings.GetString(g_subIni_8.GetPrivateProfileInt(section, "RealMonth", 0) + 0x2b2);
             char* sReal = g_MenuStrings.GetString(0x6b6);
             char* startMonth = g_MenuStrings.GetString(g_subIni_8.GetPrivateProfileInt(section, "StartMonth", 0) + 0x2b2);
-            char* sPatrol; if ((int)realMonth < 0 || (int)realMonth > 0x7fff) sPatrol = g_MenuStrings.GetString(0x6b9); else sPatrol = g_MenuStrings.GetString(0x6b9);  // both arms read 0x6b9 (identical arms, as sh3.exe)
+            char* sPatrol; if ((int)(intptr_t)realMonth < 0 || (int)(intptr_t)realMonth > 0x7fff) sPatrol = g_MenuStrings.GetString(0x6b9); else sPatrol = g_MenuStrings.GetString(0x6b9);  // both arms read 0x6b9 (identical arms, as sh3.exe)
             sprintf(m_curLines[i], LOADCAREER_LINE_FORMAT, g_pGame->m_sim->m_gameInfo->m_careers[career]->m_name, sPatrol, i + 1,
                     startMonth, g_subIni_8.GetPrivateProfileInt(section, "StartDay", 0),
                     g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0), sReal, realMonth,
@@ -473,7 +473,7 @@ intptr_t CPageLoadCareer::Message(int msg, uintptr_t id, uintptr_t p)
                 if (e->m_type != 0 && e->m_type != 2 && e->m_type != 6) {
                     if (e->m_type == 1 || e->m_type == 3) {
                         if (m_list->m_sel == 0) {
-                            g_pGame->m_sim->m_gameInfo->DeleteCurrentCareer((int)g_PlayerName, true);
+                            g_pGame->m_sim->m_gameInfo->DeleteCurrentCareer((int)(intptr_t)g_PlayerName, true);
                             m_entries.Remove(m_list->m_sel);
                             m_infoText[0] = 0;
                             m_list->Clear();
@@ -752,4 +752,4 @@ intptr_t CPageLoadCareer::Message(int msg, uintptr_t id, uintptr_t p)
     }
     return MenuGroup::Message(msg, id, p);
 }
-typedef char size_check_CPageLoadCareer[sizeof(CPageLoadCareer) == 0x14656c ? 1 : -1];
+typedef char size_check_CPageLoadCareer[sizeof(void *) != 4 || sizeof(CPageLoadCareer) == 0x14656c ? 1 : -1];

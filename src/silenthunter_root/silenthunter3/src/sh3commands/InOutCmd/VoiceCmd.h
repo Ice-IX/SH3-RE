@@ -16,7 +16,7 @@ public:
     virtual void Reset();
     virtual void Stop();
     virtual void Update();
-    virtual void Execute(int cmd, int p1, int p2, int p3) {}
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3) {}
 
     virtual void OnVoiceCommand(int cmd);   // IVoiceCommandSink
 

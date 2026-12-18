@@ -373,7 +373,7 @@ MenuItem* CPeriscopeView::GetRecognitionItem()
 void CPeriscopeKeys::SaveScrollOrigin()
 {
     unsigned int id = m_page->ID[0];
-    m_scale = (int)m_page->FindByID(id + 0x70001, 0, false);
+    m_scale = (intptr_t)m_page->FindByID(id + 0x70001, 0, false);
     MenuItem* scale = (MenuItem*)m_scale;
     if (scale && scale->name) {
         float m[3][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };
@@ -384,8 +384,8 @@ void CPeriscopeKeys::SaveScrollOrigin()
         m[2][0] = m[2][1] * m[2][1];
         utl::Solve3x3System(m, y, *(float(*)[3])&m_quadA);
     }
-    m_bottomMark = m_scale ? (int)m_page->FindByID(id + 0x70002, 0, false) : 0;
-    m_heightMark = m_scale ? (int)m_page->FindByID(id + 0x70004, 0, false) : 0;
+    m_bottomMark = m_scale ? (intptr_t)m_page->FindByID(id + 0x70002, 0, false) : 0;
+    m_heightMark = m_scale ? (intptr_t)m_page->FindByID(id + 0x70004, 0, false) : 0;
     MenuItem* it = m_page->FindByID(id + 0x70003, 0, false);
     if (it && it->IsKindOf(MCID_STAT_BMP_ARR)) {
         ((MenuStatBmpArray*)it)->m_angle = 1.5707963f;
@@ -932,7 +932,7 @@ void CPeriscopeView::Action(float dt, bool active)
             if (a) {
                 SelTarget* b = a->m_selTarget;
                 if (b)
-                    g_pGame->m_cameraManager->Query(0xce48e026, (int)b->m_pObject, 0);
+                    g_pGame->m_cameraManager->Query(0xce48e026, (intptr_t)b->m_pObject, 0);
             }
         }
     }

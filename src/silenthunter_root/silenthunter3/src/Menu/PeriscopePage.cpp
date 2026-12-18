@@ -12,8 +12,8 @@
 extern const float g_pp5298b8 = -1e10f;   // the object's .rdata: one -1e10f at 0x5298b8 that no code reads (the TDC "unset" value, as MisTDC.obj's 0x529e88; name unknown)
 // SH3 (Game.cpp; same declarations as SH3/Pages/PagesF_ext.h)
 bool IsPageActive(unsigned id);                                                  // 0x402b00
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
-bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);                              // 0x50fa20
 void ResetMenuCursor();                                         // 0x448d50 (MenuMovie.cpp)
 
 #include "../Mission/TDC.h"

@@ -151,7 +151,7 @@ struct INetGame {
 struct CNetRequest {
     char m_name[0x100];         // +0x000
     char m_password[0x100];     // +0x100
-    int m_session;              // +0x200
+    int m_session;              // +0x200  (x64: a CUbiSession * from the Ubi.com lobby truncated: Multiplayer's SPageEntry::m_nValue, open)
 };
 struct CNetSessionInfo;                             // PagesH_ext.h
 // A player of the session (INetState slots 12-14; 0x30 bytes at least).

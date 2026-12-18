@@ -57,7 +57,7 @@ bool DeleteSaveFiles(const char* dir, const char* name)
     char path[1024];
     _finddata_t fd;
     sprintf(path, "%s\\%s.*", dir, name);
-    long h = _findfirst(path, &fd);
+    intptr_t h = _findfirst(path, &fd);
     if (h == -1)
         return false;
     unsigned int len = strlen(name) + 4;

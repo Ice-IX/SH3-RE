@@ -21,3 +21,4 @@ CPageAttackPeriscope::CPageAttackPeriscope(MenuItem* parent, const char* name)
     m_keys->m_keys[1] = 0x68;
     m_keys->m_keys[2] = 0x6a;
 }
+ENG_X64(MenuItem* CPageAttackPeriscope_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageAttackPeriscope(parent, name); })   // D11: the x64 factory (MenuPages.h)

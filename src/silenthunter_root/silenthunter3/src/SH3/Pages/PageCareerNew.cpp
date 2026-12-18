@@ -88,7 +88,7 @@ intptr_t CPageCareerNew::Message(int msg, uintptr_t id, uintptr_t p)
                     g_PlayerRank = 10;
                     strcpy(CareerC()->m_e0[0], "NULL");
                 }
-                CareerC()->DeleteCurrentCareer((int)g_PlayerName, true);
+                CareerC()->DeleteCurrentCareer((int)(intptr_t)g_PlayerName, true);
             } else if (STAB_FIX(FixNewCareerCancel)) {
                 g_daysAtBase = CareerC()->m_nbDaysInBase;
                 g_playerExperience = 0;

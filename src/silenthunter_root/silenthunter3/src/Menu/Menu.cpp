@@ -26,7 +26,7 @@ extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSele
 #include "../game/gameinfo_decls.h"                            // CGameInfo (CGameSim::m_gameInfo)
 #include "../Mission/MisFight.h"                        // CCrewAI (CGameSim::m_crewAI): the gun crews' settings, the orders
 #include "../game/GameSim.h"                              // CGameSim
-int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
+intptr_t GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
 #include "../SH3/Game.h"                                  // CGame (m_sim, m_radioReports)
 #include "../Mission/RadarStation.h"
@@ -122,7 +122,7 @@ int GetItemCommand(unsigned int itemID)
 // The menu page a command opens (and its parameter).  The `&m_pages[cmd]' test is always true, so
 // the error message is dead code (kept: it is in sh3.exe).
 // FUNCTION: SH3 0x004ad7a0
-unsigned int GetPageOfCommand(int cmd, int *param)
+unsigned int GetPageOfCommand(int cmd, intptr_t *param)
 {
     char msg[256];
     if (g_pMenu && (unsigned int)cmd < MENU_PAGE_COUNT) {

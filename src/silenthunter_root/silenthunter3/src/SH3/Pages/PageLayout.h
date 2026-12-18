@@ -46,7 +46,7 @@ public:
     MenuItem* m_pCrewBar[3][2];     // +0x148  crew bar parts (two states each)
     int m_nCrewBarState[3];         // +0x160  per crew bar: which of its two parts is shown (toggled by the scroll buttons)
     MenuItem** m_pLayoutButtons;    // +0x16c  [6] the layout buttons 0x3f030001..6
-    int m_focusEntry;               // +0x170
+    intptr_t m_focusEntry;          // +0x170
     MenuItem* m_pOpenCrewMenu;      // +0x174  the open crew menu
     int m_openButton, m_lastOpenButton; // +0x178  -1
     MenuItem* m_pCrewScroll[2];     // +0x180  0x3f040004/5 (crew group scroll buttons)
@@ -70,4 +70,4 @@ public:
     float m_fFlashTime;             // +0x654  flash time left
     MenuItem* m_pTimeStopped;       // +0x658
 };
-typedef char size_check_CPageLayout[sizeof(CPageLayout) == 0x65c ? 1 : -1];
+typedef char size_check_CPageLayout[sizeof(void *) != 4 || sizeof(CPageLayout) == 0x65c ? 1 : -1];

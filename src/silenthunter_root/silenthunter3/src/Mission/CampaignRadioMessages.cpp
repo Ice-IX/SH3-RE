@@ -275,7 +275,7 @@ struct SRadioKey {
 // date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_nLastDate/m_nLastTime the time it
 // was last played and m_nMinute the repeat interval in minutes.
 // FUNCTION: SH3 0x004c8e10
-void CRadioMessageList::Update(int x, int y, long date, long time)
+void CRadioMessageList::Update(intptr_t x, intptr_t y, long date, long time)
 {
     bool radio = g_pRadioReports->AreRadioReportsOn();
     SRadioKey key;              // (date, time) now + the key of the last queued message

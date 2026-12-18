@@ -141,7 +141,7 @@ void OrdersQueue::LoadConfig(CIniFile *ini)
 }
 
 // FUNCTION: SH3 0x005169f0
-bool OrdersQueue::QueueOrder(int cmd, int p1, int p2, int p3)
+bool OrdersQueue::QueueOrder(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     int i;
     for (i = 0; i < MAX_QUEUED_ORDERS; i++)
@@ -168,7 +168,7 @@ void OrdersQueue::Report(int station, int msg, int type, float value)
 }
 void OrdersQueue::OnContextChanged(unsigned short context) { }
 // FUNCTION: SH3 0x00516be0
-void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
+void OrdersQueue::Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     if (!(cmd & CMDF_CREW))
         return;
@@ -191,7 +191,7 @@ void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
 
 // Removes the first queued order of `member`, executes it and announces it.
 // FUNCTION: SH3 0x00516c90
-int OrdersQueue::PopOrder(int member, int *params)
+int OrdersQueue::PopOrder(int member, intptr_t *params)
 {
     int cmd = 0;
     int i;
@@ -326,7 +326,7 @@ bool CEndOrderAction::Execute(void *owner, char *args)
     if (GetUnitPendingOrder(unit, &cmd, &state)) {
         int member = GetCrewMemberOfCommand(cmd);
         if (cmd) {
-            int params[3];
+            intptr_t params[3];
             cmd = OrdersQueue::PopOrder(member, params);
             if (cmd) { int id = OrdersQueue::s_strings[CMD_ID(cmd)]; if (g_MenuStrings.GetString(id))
                 OrdersQueue::Report(OrdersQueue::GetStation(member), OrdersQueue::s_strings[CMD_ID(cmd)], -1,
@@ -368,7 +368,7 @@ bool CEndOrderDebugAction::Execute(void *owner, char *args)
         return false;
     int cmd, state;
     if (GetUnitPendingOrder(unit, &cmd, &state)) {
-        int params[3];
+        intptr_t params[3];
         if (OrdersQueue::PopOrder(GetCrewMemberOfCommand(cmd), params)) {
             char text[256] = "";
             sprintf(text, "The graph %s doesn't know this command. The source state was: %s",

@@ -1808,7 +1808,7 @@ CNavMapView::CNavMapView(int id, CIniFile* ini, int width)
     AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, CP_TYCHO_PAPER(0, -0x80));
     ShowCursor(false);
     m_plotCourse = false;
-    m_tools = new CMapTools((int)&g_pOwnContact);
+    m_tools = new CMapTools((intptr_t)&g_pOwnContact);
     m_altCursors = false;
 }
 

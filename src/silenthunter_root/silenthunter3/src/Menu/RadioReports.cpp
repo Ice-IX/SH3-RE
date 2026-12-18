@@ -63,7 +63,7 @@ float __cdecl GetUnitDepth(class unit_Ship* unit);              // 0x4b8010 (Mis
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 extern CGameSim* g_pSim;                                        // 0x554a88 (Mission/MisUnitsConfig.cpp)
 #include <stdio.h>
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50 (Game.cpp)
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50 (Game.cpp)
 char* FormatPosition(double x, double y, bool grid);            // 0x448aa0 (SH3/Pages/MenuUtils)
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission/Logging.cpp)
 struct SGameTime;
@@ -423,7 +423,7 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
         STAB_DO(StabFmt(log, sizeof(log), g_MenuStrings.GetString(0x105f), "", 0)) STAB_ORIG(sprintf(log, g_MenuStrings.GetString(0x105f)))   // UI-12
         sim->m_gameInfo->PostLogMessage(log, 3, sim, 1, false, 0);
         if (sound)
-            SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, (unsigned)entry->m_pszText, 0);   // the text pointer as the message's int argument (an x64 issue: 3c)
+            SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, (uintptr_t)entry->m_pszText, 0);   // the text pointer as the message's int argument (an x64 issue: 3c)
         delete[] msg;
     }
 }

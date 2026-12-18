@@ -6,7 +6,7 @@
 #include "PagesM_ext.h"
 #include "PageNetResults.h"
 #include "../../Stability/Stability.h"
-typedef char size_check_CPageNetResults[sizeof(CPageNetResults) == 0x10c ? 1 : -1];
+typedef char size_check_CPageNetResults[sizeof(void *) != 4 || sizeof(CPageNetResults) == 0x10c ? 1 : -1];
 
 // A row of the results: one sunk unit.
 struct CResultEntry {

@@ -56,7 +56,7 @@ intptr_t CPageNetSessionSettings::Message(int msg, uintptr_t a, uintptr_t b)
 void CPageNetSessionSettings::SaveScrollOrigin()
 {
     CNetSettings* net = &g_pGame->m_net;
-    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000005, 0, 0)) t->m_charset = (int)s_editDigits) STAB_ORIG(((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_charset = (int)s_editDigits)   // GB-15 (the same ids are tested below)
+    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000005, 0, 0)) t->m_charset = (intptr_t)s_editDigits) STAB_ORIG(((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_charset = (intptr_t)s_editDigits)   // GB-15 (the same ids are tested below)
     MenuEditBox* edit = (MenuEditBox*)FindByID(0x57000002, 0, 0);
     if (edit)
         edit->SetBuffer(net->m_serverName, 0x21);

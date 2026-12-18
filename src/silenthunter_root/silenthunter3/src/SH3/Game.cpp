@@ -688,7 +688,7 @@ bool IsPageActive(unsigned id)
 
 // Sends a message to a game object; returns the object (NULL if not found).
 // FUNCTION: SH3 0x00402b50
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result)
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result)
 {
     int r; STAB_DO(r = 0)   // SH3A-32: *result was stack garbage when the object is missing
     sRuntimeInstance* obj = FindGameObject(id);
@@ -915,7 +915,7 @@ intptr_t CGame::Message(int kind, uintptr_t obj, uintptr_t)
 // Makes sure the slot has its dummy: if not bound yet, the model library (`requester`) is
 // asked to deliver its objects (which come back through Message above).  True if bound.
 // FUNCTION: SH3 0x004033c0
-bool CGame::RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, int, int mode, bool flag)
+bool CGame::RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, intptr_t, int mode, bool flag)
 {
     m_bSlotRangeCareer = flag;
     if (slots[index].dummy.Get())
@@ -1040,7 +1040,7 @@ void CGame::SetupAllSlots()
 // Re-attaches an existing figure to its (re-requested) dummy; `event` is the slot table's size
 // (6 control room, 2 radio room, 12/14 bridge) and selects what to request.
 // FUNCTION: SH3 0x00403820
-void CGame::OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester, int, int* types, int event)
+void CGame::OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester, intptr_t, int* types, int event)
 {
     if (!requester)
         return;
@@ -1309,14 +1309,14 @@ char* GetMenuString(int id)
 }
 
 // FUNCTION: SH3 0x00403f40
-int GetSessionState(IMultiplayerSession* session)
+intptr_t GetSessionState(IMultiplayerSession* session)
 {
     if (!session) {
         session = GetMultiplayerMaster();
         if (!session)
             return 0;
     }
-    return (int)session->GetState();
+    return (intptr_t)session->GetState();
 }
 
 // Stops (or restarts) the simulation time; in a multiplayer game only when forced.
@@ -1647,7 +1647,7 @@ bool CGame::LoadMenus()
                     break;
                 case 0x40b:
                     item = new MenuEditBox(parent, name, id, 1, 0x20,
-                        (int)"ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%"
+                        (intptr_t)"ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%"
                              "\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1"
                              "\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf", true);
                     break;
@@ -1926,7 +1926,7 @@ MenuItem* CGame::CreateControl(int type, MenuItem* parent, const char* name, uns
     }
     case 0x40b: {
         MenuEditBox* edit = new MenuEditBox(parent, name, id, 1, 0x20,
-            (int)"ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%"
+            (intptr_t)"ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%"
                  "\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1"
                  "\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf", true);
         for (int i = 0; i < 4; i++)
@@ -2027,7 +2027,7 @@ void CGame::AttachSlotModel(int index, CDummySlot* slots, sObject* library, char
         if (slots[index].dummy.Get() && strcmp(slots[index].dummy.Get()->name, *name) != 0)
             slots[index].dummy.Assign(NULL, NULL, NULL, 0);
     }
-    if (!RequestSlot(index, slots, (ISlotRequester*)library, (int)name, mode, flag))
+    if (!RequestSlot(index, slots, (ISlotRequester*)library, (intptr_t)name, mode, flag))
         return;
     if (slots[index].object)
         return;
@@ -2127,7 +2127,7 @@ void CGame::LoadSlotModels(int count, CDummySlot* slots, sObject* library, char 
     for (int i = 0; i < count; i++) {
         if (slots[i].object) {
             if (!keep)
-                OnSlotEvent(i, slots, (ISlotRequester*)library, (int)&names[i], types, count);
+                OnSlotEvent(i, slots, (ISlotRequester*)library, (intptr_t)&names[i], types, count);
             if (g_crew[types[i]].id == -1 || g_crew[types[i]].m_healthStatus == 2) {
                 if (slots[i].object) {
                     if (slots[i].object->parent)

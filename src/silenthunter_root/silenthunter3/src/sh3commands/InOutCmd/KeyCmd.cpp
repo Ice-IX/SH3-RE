@@ -7,7 +7,7 @@ int g_KeyCmdLink;
 // FUNCTION: SH3 0x0051bca0  dynamic initializer
 // FUNCTION: SH3 0x0051cf40  atexit destructor
 KeyCmdClass g_KeyCmdClass;
-void KeyCmd::Execute(int, int, int, int) {}
+void KeyCmd::Execute(int, intptr_t, intptr_t, intptr_t) {}
 // Runtime class (DECLARE_INOUTCMD_CLASS in KeyCmd.h):
 // FUNCTION: SH3 0x00516110
 // KeyCmdClass::GetClassID

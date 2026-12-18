@@ -65,7 +65,7 @@ void CPageNetLogin::SetLogin(char* session)
 
 // The same for an Ubi.com session (`id` is the CUbiSession pointer) with the Ubi.com name.
 // FUNCTION: SH3 0x00486b80
-void CPageNetLogin::SetJoin(int id)
+void CPageNetLogin::SetJoin(intptr_t id)
 {
     if (!id)
         return;
@@ -73,7 +73,7 @@ void CPageNetLogin::SetJoin(int id)
     if (m_join)
         state->FreeJoin(m_join);
     m_join = state->NewJoin();
-    m_join->m_session = id;
+    m_join->m_session = (int)id;   // x64: truncated (see NetSettings.h m_session)
     strcpy(m_join->m_name, GetSessionGame()->GetLocalPlayer()->m_name);
     m_join->m_password[0] = 0;
 }

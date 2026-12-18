@@ -10798,7 +10798,7 @@ void CPageBarracks::OnClose()
 
 // ---- Game.cpp helpers (PagesD_ext.h signatures).
 void StopTime(bool stop, bool force);                                            // 0x403f90
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50
 static inline sRuntimeInstance* FindGameObjectB(unsigned id)
 {
     return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL;

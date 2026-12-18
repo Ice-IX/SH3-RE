@@ -20,3 +20,4 @@ CPageObsPeriscope::CPageObsPeriscope(MenuItem* parent, const char* name)
     m_keys->m_keys[1] = 0x6d;
     m_keys->m_keys[2] = 0x6f;
 }
+ENG_X64(MenuItem* CPageObsPeriscope_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageObsPeriscope(parent, name); })   // D11: the x64 factory (MenuPages.h)

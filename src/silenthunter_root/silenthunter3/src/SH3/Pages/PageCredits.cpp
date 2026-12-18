@@ -148,3 +148,4 @@ void CPageCredits::Action(float dt)
 {
     MenuPage::Action(dt);
 }
+ENG_X64(MenuItem* CPageCredits_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageCredits(parent, name); })   // D11: the x64 factory (MenuPages.h)

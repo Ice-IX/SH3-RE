@@ -101,8 +101,8 @@ struct SGunSettings {
 // Deck/AA gun crews (class 0xf31bc0cc).
 class CGunCrewTask : public CCrewTask {
 public:
-    int m_nDeckTarget;         // +08 the deck gun's target (sUnitContact*, g_pDeckTarget)
-    int m_nAATarget;           // +0c the AA guns' target (sUnitContact*, g_pAAGunTarget)
+    intptr_t m_nDeckTarget;    // +08 the deck gun's target (sUnitContact*, g_pDeckTarget)
+    intptr_t m_nAATarget;      // +0c the AA guns' target (sUnitContact*, g_pAAGunTarget)
     SGunSettings m_deck;       // +10 deck gun
     SGunSettings m_aa;         // +24 AA guns
     float m_fDeckAimX;         // +38 deck gun aim offset (x, y, z; SetAimOffset)
@@ -114,7 +114,7 @@ public:
     sAutoPointer m_target;     // +50 (sizeof == 0x2c)
     sAutoPointer m_target2;    // +7c
     struct CZoneState* m_pTargetObj;   // +a8  the zone the rangefinder's sweep found
-    int m_nRangefinder;        // +ac the rangefinder (answer of object 0x346f3cd1 to 0x249855bf; FindRangefinder)
+    intptr_t m_nRangefinder;   // +ac the rangefinder (answer of object 0x346f3cd1 to 0x249855bf; FindRangefinder)
     float m_fAAAccuracy;       // +b0 AA accuracy (>= 0.5; scales the AA aim error)
     float m_fDeckAccuracy;     // +b4 deck gun accuracy (>= 0.5; scales the deck gun aim error)
 

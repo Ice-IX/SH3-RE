@@ -18,7 +18,7 @@
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
 bool IsTimeStopped();                                                            // 0x4028d0
 bool IsPageActive(unsigned id);                                                  // 0x402b00
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
 char* GetMenuString(int id);                                                     // 0x403ed0
 void StopTime(bool stop, bool force);                                            // 0x403f90
@@ -28,7 +28,7 @@ extern bool g_bQuitGame;                                                        
 
 
 // ---- sh3commands (SH3Commands.cpp)
-bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);                              // 0x50fa20
 // static SH3Commands::GetCommandName (requested for _pending_game_decls.h); same call code.
 // SH3Commands::GetCommandName(int cmd)                                          // 0x50f2f0
 // SH3Commands::GetCommandID(name)                                                // 0x50f1c0

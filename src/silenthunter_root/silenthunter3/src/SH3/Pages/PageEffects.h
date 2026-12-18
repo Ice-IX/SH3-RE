@@ -37,5 +37,5 @@ public:
     sController* m_ctl;             // +0x134  class 0x3420f55b of the player unit
     sController* m_pLevelCtl;       // +0x138  class 0x2fa942f6 of the simulation  (OnHit sends it the hit's effect level as message 0x67)
     sController* m_camMgr;          // +0x13c  camera manager (0x2e3ddbb1)
-    int m_target;                   // +0x140
+    intptr_t m_target;              // +0x140
 };

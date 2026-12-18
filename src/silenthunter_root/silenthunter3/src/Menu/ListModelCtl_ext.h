@@ -31,7 +31,7 @@ class CNetChat : public sRenderController, public TSaveNetMsg<TSaveMsg<0x1a55>, 
                  public INetTextSink, public ISaveLoad {
 public:
     typedef TSaveNetMsg<TSaveMsg<0x1a55>, 1> Base;
-    CNetChat(int list);                                                     // 0x4afa70
+    CNetChat(intptr_t list);                                                     // 0x4afa70
     virtual ~CNetChat();                                                    // 0x4afb90
     static void operator delete(void* p) { EngFree(p); }
     // sRenderController

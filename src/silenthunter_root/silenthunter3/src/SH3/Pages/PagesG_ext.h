@@ -19,7 +19,7 @@
 bool IsTimeStopped();                                                            // 0x4028d0
 
 // ---- sh3commands (SH3Commands.cpp)
-bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);                              // 0x50fa20
 
 // ---- Mission (MisEvTrigObj.h): the torpedo data computer; only what the TDC page calls.
 #include "../../Mission/TDC.h"
@@ -36,7 +36,7 @@ char* ParseIntList(char** p, int* value);                                       
 char* GetTorpedoName(int type);                                                 // 0x447870
 
 // ---- Game.cpp: more file-local helpers.
-sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
+sRuntimeInstance* SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int* result);   // 0x402b50
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400
 void ShowNetError(int code);                                                     // 0x40a430 (NetSettings.h)
 
@@ -63,7 +63,7 @@ static inline sRuntimeInstance* FindGameObjectG(unsigned id)
 
 // ---- Game.cpp: session helpers.  GetSessionState really returns the session's INetState
 // (slot 15); Game.cpp types it int.
-int GetSessionState(IMultiplayerSession* session);                              // 0x403f40
+intptr_t GetSessionState(IMultiplayerSession* session);                              // 0x403f40
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
 extern bool g_bMenusFromIni;                                                           // 0x5449b4 (owner unknown)
 extern CIniFile g_MainCfg;                                                      // Main.cpp 0x544698; Connect gets m_szFileName (0x54469c)

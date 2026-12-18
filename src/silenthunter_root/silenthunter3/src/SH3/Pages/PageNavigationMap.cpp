@@ -254,3 +254,4 @@ inline CPageNavigationMap::~CPageNavigationMap()
 }
 
 // FUNCTION: SH3 0x00473f70 CPageNavigationMap::`scalar deleting destructor'
+ENG_X64(MenuItem* CPageNavigationMap_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageNavigationMap(parent, name); })   // D11: the x64 factory (MenuPages.h)

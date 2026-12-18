@@ -182,3 +182,4 @@ inline void CopyVec3(float* d, const float* s)
     d[1] = s[1];
     d[2] = s[2];
 }
+ENG_X64(MenuItem* CPageBinocular_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageBinocular(parent, name); })   // D11: the x64 factory (MenuPages.h)

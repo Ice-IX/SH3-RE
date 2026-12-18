@@ -333,10 +333,10 @@ void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, CDestroyedUnit* 
     if (IsAircraftClass(cls) || IsLandClass(cls) || cls == 105 || cls == 203 || cls == 306 ||
         cls == 408 || cls >= 500 && cls <= 501)
         return;
-    if (trig->m_nArg2 == 2 && IsSubmarineClass(cls)) return;
-    if (trig->m_nArg2 == 1 && (IsWarshipClass(cls) || IsMerchantClass(cls))) return;
-    trig->m_nCount += ev->m_nTonnage;
-    if (!trig->m_bTriggered && trig->m_nCount >= trig->m_nArg)
+    if (((CTrigTonnage*)trig)->m_nTonnageType == 2 && IsSubmarineClass(cls)) return;
+    if (((CTrigTonnage*)trig)->m_nTonnageType == 1 && (IsWarshipClass(cls) || IsMerchantClass(cls))) return;
+    ((CTrigTonnage*)trig)->m_nCurTonnage += ev->m_nTonnage;
+    if (!trig->m_bTriggered && ((CTrigTonnage*)trig)->m_nCurTonnage >= ((CTrigTonnage*)trig)->m_nTonnage)
         trig->m_bTriggered = true;
 }
 
@@ -350,14 +350,14 @@ void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, CDestroyedU
         cls == 408 || cls >= 500 && cls <= 501)
         return;
 
-    if (obj->m_nArg2 == 2 && IsSubmarineClass(cls))
+    if (((CObjTonnage*)obj)->m_nTonnageType == 2 && IsSubmarineClass(cls))
         return;
-    if (obj->m_nArg2 == 1) {
+    if (((CObjTonnage*)obj)->m_nTonnageType == 1) {
         if (IsWarshipClass(cls) || IsMerchantClass(cls))
             return;
     }
-    obj->m_nCount += ev->m_nTonnage;
-    if (obj->m_nState == 0 && obj->m_nCount >= obj->m_nArg)
+    ((CObjTonnage*)obj)->m_nCurTonnage += ev->m_nTonnage;
+    if (obj->m_nState == 0 && ((CObjTonnage*)obj)->m_nCurTonnage >= ((CObjTonnage*)obj)->m_nTonnage)
         obj->m_nState = 1;
 }
 

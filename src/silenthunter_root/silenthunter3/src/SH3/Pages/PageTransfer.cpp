@@ -267,4 +267,4 @@ void CPageTransfer::Refresh()
     MenuPage::Refresh();
     Show(false, 0.001f, true);
 }
-typedef char size_check_CPageTransfer[sizeof(CPageTransfer) == 0x914 ? 1 : -1];
+typedef char size_check_CPageTransfer[sizeof(void *) != 4 || sizeof(CPageTransfer) == 0x914 ? 1 : -1];

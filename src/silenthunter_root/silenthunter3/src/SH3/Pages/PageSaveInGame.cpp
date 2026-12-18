@@ -35,7 +35,7 @@ void CPageSaveInGame::SaveScrollOrigin()
     m_saveGroup = FindByID(0x1a020000, NULL, false);
     m_edit = (MenuEditBox*)FindByID(0x1a020008, NULL, false);
     m_edit->SetText("");
-    m_edit->m_charset = (int)g_SaveNameChars;
+    m_edit->m_charset = (intptr_t)g_SaveNameChars;
     MenuItem::SetFocus(m_edit, true);
     m_edit->m_unused_110 = false;
     m_edit->m_maxLen = 10;
@@ -58,7 +58,7 @@ int CPageSaveInGame::ScanDir(const char* dir, const char* ext)
     strcpy(pattern, dir);
     strcat(pattern, "\\*.");
     strcat(pattern, ext);
-    long h = _findfirst(pattern, &fd);
+    intptr_t h = _findfirst(pattern, &fd);
     if (h == -1)
         return 0;
     do {
@@ -578,4 +578,4 @@ intptr_t CPageSaveInGame::Message(int msg, uintptr_t id, uintptr_t p)
     return MenuGroup::Message(msg, id, p);
 }
 
-typedef char size_check_CPageSaveInGame[sizeof(CPageSaveInGame) == 0x3c38 ? 1 : -1];
+typedef char size_check_CPageSaveInGame[sizeof(void *) != 4 || sizeof(CPageSaveInGame) == 0x3c38 ? 1 : -1];

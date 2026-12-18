@@ -450,7 +450,7 @@ bool __cdecl IsWarshipOrSubClass(int cls);   // 0x490900 (types 0-13, 100-104)
 
 // CRadioReports::PlayCrewSound 0x492800: Menu/RadioReports.h (through MisFight.h)
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
-bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
+bool SendCommand(int cmd, intptr_t a, intptr_t b, intptr_t c);             // 0x50fa20
 
 
 #include "GunCrewHelpers.h"     // CrewUnit, StopGun, RandomBetween, AnyGunCanAim, SelectInSights, ContactTarget, FastSqrt

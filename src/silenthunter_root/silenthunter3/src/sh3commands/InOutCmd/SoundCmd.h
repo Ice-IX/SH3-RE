@@ -17,7 +17,7 @@ public:
     virtual void Reset();
     virtual void Stop();
     virtual void Update();               // inline below the runtime class
-    virtual void Execute(int cmd, int p1, int p2, int p3);
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
 
     // Hydrophone sound: on while a sensor station is turning (listener in
     // the right state); sonar pings.

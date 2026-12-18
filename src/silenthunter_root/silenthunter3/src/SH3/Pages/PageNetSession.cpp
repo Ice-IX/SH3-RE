@@ -46,7 +46,7 @@ static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 #include "PageNetSync.h"
 #include "NetStream.h"
 #include "../../Menu/ListModelCtl_ext.h"
-int GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the local client's 0xab0550ba interface, IClientPlayers)
+intptr_t GetMultiplayerValue(sVirtual* obj);             // 0x44c160 (PageGame.cpp; the local client's 0xab0550ba interface, IClientPlayers)
 extern int g_CampaignMode;                                                      // 0x5f603c
 extern int g_subVersion;                                                      // 0x5f6040
 extern int g_startYear;                                                         // 0x5f5fb4
