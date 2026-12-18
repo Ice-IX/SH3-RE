@@ -351,14 +351,15 @@ static void TestInterface()
     CHECK(cp->live == &g_cpLive && cp->live == &CP_SHARED);
     CheckAllOff(*cp->options);
     // the exe's dials pointer (stand-in g_pGuiDials, stub_exe_globals.cpp): its address, so the plugin sees
-    // the current value; at 0x008 of the block
+    // the current value; at 0x008 of the block (x64: 0x00c, after the 8-byte sh3simTorpedoes)
     CHECK(cp->live->guiDials == (void* const*)&g_pGuiDials);
-    CHECK(*(void**)((char*)&g_cpLive + 0x008) == (void*)&g_pGuiDials);
+    CHECK(*(void**)((char*)&g_cpLive + (sizeof(void*) == 4 ? 0x008 : 0x00c)) == (void*)&g_pGuiDials);
     g_pGuiDials = (CGuiDials*)0x5678;
     CHECK(*cp->live->guiDials == (void*)0x5678);
     g_pGuiDials = 0;
     for (unsigned i = 0; i < sizeof(CPLiveState); i++)
-        if ((i < 8 || i >= 12) && ((const unsigned char*)cp->live)[i]) {
+        if ((i < offsetof(CPLiveState, guiDials) || i >= offsetof(CPLiveState, guiDials) + sizeof(void*)) &&
+            ((const unsigned char*)cp->live)[i]) {
             printf("FAIL: live state byte %#x not zero after Startup\n", i);
             g_failures++;
             break;
@@ -385,17 +386,21 @@ static void TestInterface()
     memset(&CP_SHARED, 0, sizeof(CP_SHARED));
 }
 
+// CPLiveState's offsets per architecture (CPInterface.h, D10): on x64 the pointers before 0x00c move every later
+// field by 8, by 0x10 after wolfpackTargets (X4: the suite's x64 run)
+#define LIVE_AT(x86) ((x86) + (sizeof(void*) == 4 ? 0 : (x86) > 0x174 ? 0x10 : (x86) >= 0x00c ? 8 : (x86) == 0x008 ? 4 : 0))
+
 static void TestLayout()
 {
-    CHECK(sizeof(CPLiveState) == 0x2000);
+    CHECK(sizeof(CPLiveState) == (sizeof(void*) == 4 ? 0x2000 : 0x2010));
     CHECK(offsetof(CPLiveState, _reserved000) == 0x000 && offsetof(CPLiveState, sh3simTorpedoes) == 0x004);
-    CHECK(offsetof(CPLiveState, windSpeed) == 0x104 && offsetof(CPLiveState, extReloadWeatherBlocked) == 0x110);
-    CHECK(offsetof(CPLiveState, intReloadWeatherBlocked) == 0x114 && offsetof(CPLiveState, missionFog) == 0x118);
-    CHECK(offsetof(CPLiveState, periscopeVibration) == 0x138 && offsetof(CPLiveState, extReloadAbort) == 0x140);
-    CHECK(offsetof(CPLiveState, extTransferState) == 0x144 && offsetof(CPLiveState, intReloadState) == 0x158);
-    CHECK(offsetof(CPLiveState, wolfpackTargets) == 0x174 && offsetof(CPLiveState, smokeSpeechPending) == 0x1002);
-    CHECK(offsetof(CPLiveState, asdicMinSurface) == 0x103b && offsetof(CPLiveState, playerSpeedOrder) == 0x1082);
-    CHECK(offsetof(CPLiveState, fidoSpeechPending) == 0x108a);
+    CHECK(offsetof(CPLiveState, windSpeed) == LIVE_AT(0x104) && offsetof(CPLiveState, extReloadWeatherBlocked) == LIVE_AT(0x110));
+    CHECK(offsetof(CPLiveState, intReloadWeatherBlocked) == LIVE_AT(0x114) && offsetof(CPLiveState, missionFog) == LIVE_AT(0x118));
+    CHECK(offsetof(CPLiveState, periscopeVibration) == LIVE_AT(0x138) && offsetof(CPLiveState, extReloadAbort) == LIVE_AT(0x140));
+    CHECK(offsetof(CPLiveState, extTransferState) == LIVE_AT(0x144) && offsetof(CPLiveState, intReloadState) == LIVE_AT(0x158));
+    CHECK(offsetof(CPLiveState, wolfpackTargets) == LIVE_AT(0x174) && offsetof(CPLiveState, smokeSpeechPending) == LIVE_AT(0x1002));
+    CHECK(offsetof(CPLiveState, asdicMinSurface) == LIVE_AT(0x103b) && offsetof(CPLiveState, playerSpeedOrder) == LIVE_AT(0x1082));
+    CHECK(offsetof(CPLiveState, fidoSpeechPending) == LIVE_AT(0x108a));
     // the plugin options: as CPInterface.h states them (4-byte packing)
     CHECK(offsetof(CPPluginOptions, nightVisionFix) == 4 && offsetof(CPPluginOptions, nightVisionFactor) == 8);
     CHECK(offsetof(CPPluginOptions, collisionDamageFactor) == 0x14 && offsetof(CPPluginOptions, externalTorpedoReload) == 0x18);
@@ -404,14 +409,14 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, _reservedFm) == 0x2a);   // (was iniNewSectionFix / iniParserFix: the layout stays)
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
-    CHECK(offsetof(CPLiveState, guiDials) == 0x008);
+    CHECK(offsetof(CPLiveState, guiDials) == LIVE_AT(0x008));
     CHECK(offsetof(CPPluginOptions, fixFoggyStormsRainTime) == 0x40 && offsetof(CPPluginOptions, foggyStormsVariant) == 0x41);
     CHECK(offsetof(CPPluginOptions, fixFoggyStormsCycleRewind) == 0x42);
     CHECK(offsetof(CPPluginOptions, foggyStormsChangeHours) == 0x44 && offsetof(CPPluginOptions, foggyStormsMinWind) == 0x48);
     CHECK(offsetof(CPPluginOptions, foggyStormsPolarMinWind) == 0x4c && offsetof(CPPluginOptions, foggyStormsRainFogHours) == 0x50);
     CHECK(offsetof(CPPluginOptions, foggyStormsResetWind) == 0x54 && offsetof(CPPluginOptions, foggyStormsRainFogChanges) == 0x58);
     CHECK(offsetof(CPPluginOptions, foggyStormsCalmWindMax) == 0x5c && offsetof(CPPluginOptions, foggyStormsRerollWindMax) == 0x60);
-    CHECK(sizeof(CPPluginOptions) == 0x64 && sizeof(CPInterface) == 16);
+    CHECK(sizeof(CPPluginOptions) == 0x64 && sizeof(CPInterface) == (sizeof(void*) == 4 ? 16 : 24));
 }
 
 int main(int argc, char** argv)

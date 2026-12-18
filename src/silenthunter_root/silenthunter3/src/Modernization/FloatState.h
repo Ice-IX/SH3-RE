@@ -8,9 +8,10 @@
 // SH3_X87_PC: the x87 precision DoFrame and EnvSim's JulianDay set (_controlfp(SH3_X87_PC, _MCW_PC)). The original
 // sets 64-bit (_PC_64, 0), kept by the VC7.1 build. The VS2022 build uses 53-bit (_PC_53, the user's decision
 // 2026-12-08): the x87 code cl still makes under /arch:SSE2 (a float / double return value arrives in st0 and the
-// expression may finish there) then rounds as SSE2 and x64 do, but for values near overflow / underflow (the x87's
-// wider exponent). x64 (3c) has no x87 precision control (its _controlfp rejects _MCW_PC: the invalid-parameter
-// handler), so those lines are SH3_SET_X87_PC(): _controlfp(SH3_X87_PC, _MCW_PC) on x86, nothing on x64.
+// expression may finish there) then rounds as SSE2 double does (not near overflow / underflow: the wider exponent);
+// a chain of float operations there keeps 53 bits between the steps x64 rounds to float (X4: vs/x87_sites.py lists
+// them). x64 (3c) has no x87 precision control (its _controlfp rejects _MCW_PC: the invalid-parameter handler), so
+// those lines are SH3_SET_X87_PC(): _controlfp(SH3_X87_PC, _MCW_PC) on x86, nothing on x64.
 #ifndef SH3_FLOATSTATE_H
 #define SH3_FLOATSTATE_H
 

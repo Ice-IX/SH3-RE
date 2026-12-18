@@ -56,8 +56,13 @@ static void dr_q(DrTable& t, dr_u64 v) { fwrite(&v, 8, 1, t.f); }
 static void dr_b(DrTable& t, bool v) { unsigned char c = v ? 1 : 0; fwrite(&c, 1, 1, t.f); }
 
 // the game's per-frame FPU state (SH3\Main.cpp DoFrame: _controlfp(_PC_64, _MCW_PC)), round to nearest
+#if defined(_M_X64)     // x64 (stage 3c X4): no x87 precision control; SSE2 rounds every operation to its type
+static void dr_fpu64() { _controlfp(_RC_NEAR, _MCW_RC); }
+static void dr_fpu53() { _controlfp(_RC_NEAR, _MCW_RC); }
+#else
 static void dr_fpu64() { _controlfp(_PC_64 | _RC_NEAR, _MCW_PC | _MCW_RC); }
 static void dr_fpu53() { _controlfp(_PC_53 | _RC_NEAR, _MCW_PC | _MCW_RC); }
+#endif
 
 // The game's float state per build (STAGE3_PLAN 3b, the 2026-12-08 comparison run): the VC7.1 build's DoFrame sets
 // 64-bit x87 precision; the VS2022 build's 53-bit (SH3_X87_PC, Modernization/FloatState.h) and MXCSR 0x1F80.
@@ -95,7 +100,7 @@ static unsigned short dr_report_cw(unsigned short after, unsigned short requeste
 }
 static void dr_fpu_game()
 {
-    if (dr_vs_fpu()) { _controlfp(_PC_53 | _RC_NEAR, _MCW_PC | _MCW_RC); dr_mxcsr(); }
+    if (dr_vs_fpu()) { dr_fpu53(); dr_mxcsr(); }
     else dr_fpu64();
 }
 

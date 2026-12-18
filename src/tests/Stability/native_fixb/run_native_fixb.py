@@ -78,7 +78,7 @@ def main(argv):
     R.S.find_build_json = stab_build_json(R.S.find_build_json)
     R.run = force_multiple(R.run)
     names = [a for a in argv if not a.startswith('--')] or list(PROGRAMS)
-    out_root = os.path.join(HERE, '..', 'build', 'native_fixb', 'vs2022' if R.VS else 'vc71')
+    out_root = os.path.join(HERE, '..', 'build', 'native_fixb', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022') if R.VS else 'vc71')
     bad = 0
     for n in names:
         bad += R.build_and_run(n, out_root, PROGRAMS[n], test_dir=HERE)

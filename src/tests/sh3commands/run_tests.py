@@ -61,7 +61,7 @@ def main_vs2022():
     sys.path.insert(0, os.path.join(HERE, '..'))
     import vs2022
     return vs2022.build_stub_test(PROJ, ['SH3Commands.cpp'], os.path.join(HERE, 'test_commands.cpp'), STUB_C, REAL,
-                                  os.path.join(OUT, 'vs2022'), [PROJ])
+                                  os.path.join(OUT, ('vs2022_x64' if '--x64' in sys.argv else 'vs2022')), [PROJ])
 
 
 def main():

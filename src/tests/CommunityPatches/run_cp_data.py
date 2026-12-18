@@ -449,7 +449,7 @@ def teeth(exe_ini, exe_hsie, work, gwx_root):
 
 def main(argv=()):
     use_vs = '--vs2022' in argv
-    out = os.path.join(HERE, 'build', 'vs2022' if use_vs else '', 'cp_data')
+    out = os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022') if use_vs else '', 'cp_data')
     exe_ini, exe_hsie = build(use_vs, out)
     counts, rows = {}, []
     fails = 0

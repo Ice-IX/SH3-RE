@@ -32,6 +32,8 @@
 // (It needs one x87 register more than before; VC7.1's _ftol2 also used a second one.)
 // The checks against MSVCR71's results (3e9, -3e9, 4294967301, 1e20, NaN, Inf, ...) are WP8's
 // differential tests (src/tests/diff).
+#if defined(_M_IX86)   // x86 only (x87 helpers); an x64 compile of this file is empty: x64 casts are the compiler's inline
+                       // cvttss2si / cvttsd2si (STAGE3C_WORKPLAN D13), so a test runner may link it on both (X4)
 
 #include <windows.h>     // [Debug] FtolLog (below)
 #include <stdlib.h>
@@ -276,3 +278,4 @@ __declspec(naked) void __cdecl _ftoul2(void)           { __asm jmp sh3_ftol_trun
 __declspec(naked) void __cdecl _ftoul2_legacy(void)    { __asm jmp sh3_ftol_trunc64 }
 
 }
+#endif  // _M_IX86

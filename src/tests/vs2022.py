@@ -20,6 +20,7 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
                       instead of the object's undefined symbols: the UCRT headers inline CRT calls VC7.1 imported)
   * set_arch('x64')   (stage 3c X3) the x64 runs of a suite: the same toolset's x64 compiler and libraries, an x64
                       sh3libm.lib, build_images with -Arch x64, no ftol_compat (x86-only x87 helpers)
+  * --x64 in sys.argv (X4) sets x64 at import; build_name() the runner's build folder name per architecture
 """
 import os
 import re
@@ -43,6 +44,153 @@ def set_arch(arch):
         raise SystemExit('vs2022.set_arch: x86 or x64, not %r' % arch)
     if arch != ARCH:
         ARCH, _TOOLS = arch, None
+
+
+# X4 (stage 3c): run_all.py --x64 runs a suite as `<runner> --vs2022 --x64`; a runner that only tests '--vs2022' in
+# sys.argv gets the x64 toolset from here without a change of its own (its build folder: build_name()).
+#
+# The runners bind the engine imports their tests do not link to fakes and stubs with /ALTERNATENAME pairs written
+# with x86 names (__imp_?EngAlloc@@YAPAXIPBDH@Z=_fake_EngAlloc), in link arguments and in #pragma comment(linker)
+# lines.  On x64 every link.exe run of the process goes through _x64_link (subprocess.run, patched below): the pairs
+# are collected from the arguments and from the objects' directives, each unresolved x64 name is matched to a pair
+# by its undecorated signature (sym_key: dbghelp's UnDecorateSymbolName, calling conventions and __ptr64 dropped,
+# __int64 read as int, so size_t parameters match) and bound to the pair's target with its x64 name (a C name loses
+# x86's leading underscore); a specific target wins over the runners' catch-all stand-ins.  A wrong match cannot
+# pass unseen: the link fails, or the test calls an aborting stand-in.
+_GENERIC = ('Unexpected', 'unexp_', 'fake_unused', 'g_link_dummy', 'unreachable')
+_ALT = re.compile(r'/alternatename:([^\s"=]+)=([^\s"]+)', re.I)
+_UND = {}
+
+
+def _undecorate(name):
+    if name not in _UND:
+        import ctypes
+        buf = ctypes.create_string_buffer(4096)
+        n = ctypes.windll.dbghelp.UnDecorateSymbolName(name.encode('ascii', 'replace'), buf, 4096, 0)
+        _UND[name] = buf.value.decode('ascii', 'replace') if n else name
+    return _UND[name]
+
+
+def sym_key(name):
+    """An architecture-neutral key of a decorated name (x86 or x64): the same for a function's two builds."""
+    imp = name.startswith('__imp_')
+    if imp:
+        name = name[6:]
+    if name.startswith('?'):
+        u = _undecorate(name)
+        u = re.sub(r'\b(__ptr64|__cdecl|__thiscall|__stdcall|__fastcall)\b', '', u)
+        u = u.replace('unsigned __int64', 'unsigned int').replace('__int64', 'int')
+        key = re.sub(r'\s+', ' ', u).replace(' ,', ',').replace(' )', ')').replace('( ', '(').strip()
+    else:
+        key = re.sub(r'@\d+$', '', name[1:] if name.startswith('_') else name)
+    return ('imp' if imp else '', key)
+
+
+def x64_target(t):
+    """the x64 name of an /ALTERNATENAME target written for x86 (a C name: no leading underscore)"""
+    m = re.match(r'@(\w+)@\d+$', t) or re.match(r'_(\w+)@\d+$', t)       # fastcall / stdcall C names
+    if m:
+        return m.group(1)
+    return t[1:] if t.startswith('_') and not t.startswith('?') else t
+
+
+def _obj_pairs(path):
+    with open(path, 'rb') as f:
+        return [(x.decode('ascii', 'replace'), y.decode('ascii', 'replace'))
+                for x, y in re.findall(rb'/alternatename:([^\s"=]+)=([^\s"]+)', f.read(), re.I)]
+
+
+def _best(ts):
+    spec = [t for t in ts if not any(g in t for g in _GENERIC)]
+    return (spec or ts)[0]
+
+
+def _x64_link(orig, cmd, kwargs, is_cl):
+    """a link (link.exe, or cl.exe without /c) on x64: see the comment above sym_key"""
+    pairs, args = [], []
+    for a in cmd:
+        m = _ALT.fullmatch(a) if isinstance(a, str) else None
+        if m:
+            pairs.append((m.group(1), m.group(2)))
+        else:
+            args.append(a)
+    objs = [a for a in args[1:] if isinstance(a, str) and a.lower().endswith('.obj')]
+    fo = [a[3:] for a in args if isinstance(a, str) and a[:3].lower() == '/fo' and a.endswith('\\')]
+    index = {}
+
+    def collect():
+        if is_cl:       # cl /Fo<dir>\ (or the working folder): the objects it has written there
+            for d in fo + [kwargs.get('cwd') or os.getcwd()]:
+                if os.path.isdir(d):
+                    objs.extend(os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith('.obj'))
+        for o in objs:
+            if os.path.exists(o):
+                for x, t in _obj_pairs(o):
+                    index.setdefault(sym_key(x), []).append(x64_target(t))
+    for x, t in pairs:
+        index.setdefault(sym_key(x), []).append(x64_target(t))
+    if not is_cl:
+        collect()
+    alt, collected = {}, not is_cl
+    for _ in range(5):
+        opts = ['/ALTERNATENAME:%s=%s' % kv for kv in sorted(alt.items())]
+        if is_cl and opts:
+            cur = args + opts if any(isinstance(a, str) and a.lower() == '/link' for a in args) else \
+                args + ['/link'] + opts
+        else:
+            cur = args + opts
+        r = orig(cur, **kwargs)
+        if r.returncode == 0 or not isinstance(r.stdout, str):
+            return r
+        if not collected:       # (cl: its objects exist now)
+            collect()
+            collected = True
+        new = {n: _best(index[sym_key(n)]) for n in unresolved(r.stdout) if n not in alt and sym_key(n) in index}
+        if not new:
+            return r
+        alt.update(new)
+    return r
+
+
+def arch_lookup(d, name, default=None):
+    """d[name] for a dict keyed by x86 decorated names; on x64 by signature (sym_key), with the target's x64 name"""
+    if name in d:
+        return d[name]
+    if ARCH == 'x64':
+        key = sym_key(name)
+        for k, v in d.items():
+            if sym_key(k) == key:
+                return x64_target(v)
+    return default
+
+
+def _patch_subprocess():
+    orig = subprocess.run
+    if getattr(orig, '_sh3_x64', False):
+        return
+
+    def run_x64(cmd, *a, **kw):
+        if ARCH == 'x64' and not a and isinstance(cmd, list) and cmd and isinstance(cmd[0], str) \
+                and kw.get('capture_output'):
+            exe = os.path.basename(cmd[0]).lower()
+            if exe == 'link.exe':
+                return _x64_link(orig, cmd, kw, False)
+            if exe == 'cl.exe' and not any(isinstance(x, str) and x.lower() in ('/c', '-c', '/zs', '/e', '/ep', '/p')
+                                           for x in cmd):
+                return _x64_link(orig, cmd, kw, True)
+        return orig(cmd, *a, **kw)
+    run_x64._sh3_x64 = True
+    subprocess.run = run_x64
+
+
+_patch_subprocess()
+if '--x64' in sys.argv:
+    set_arch('x64')
+
+
+def build_name():
+    """'vs2022' or 'vs2022_x64': the folder name of a runner's VS2022 build for the current architecture."""
+    return 'vs2022' if ARCH == 'x86' else 'vs2022_x64'
 
 
 def tools():
@@ -91,9 +239,17 @@ def fix_flags(flags):
 
 
 def ftol_obj(outdir):
-    """The object's path; x64: None (its x87 helpers are x86 only; x64 casts are the compiler's)."""
+    """The object's path; x64: an empty object (its x87 helpers are x86 only; x64 casts are the compiler's), so a
+    runner's link line needs no change of its own (X4)."""
     if ARCH != 'x86':
-        return None
+        src, obj = os.path.join(outdir, 'ftol_none.c'), os.path.join(outdir, 'ftol_none.obj')
+        os.makedirs(outdir, exist_ok=True)
+        with open(src, 'w', newline='\n') as f:
+            f.write('/* vs2022.ftol_obj on x64: nothing (the x87 helpers are x86 only) */\ntypedef int ftol_none;\n')
+        r = run([cl(), '/nologo', '/c', '/Zl', '/Fo' + obj, src], outdir)
+        if r.returncode:
+            raise SystemExit(r.stdout + r.stderr)
+        return obj
     obj = os.path.join(outdir, 'ftol_compat.obj')
     r = run([cl(), '/nologo', '/c', '/O2', '/MD'] + compile_flags() + ['/Fo' + obj, vs_toolset.FTOL_COMPAT], outdir)
     if r.returncode:
@@ -181,6 +337,17 @@ def stub_bind(real):
     """The binding of the stub runners (game/*, sh3commands): the imports a test exercises get the stand-ins of
     `real`, every other import a pointer to a function that aborts, `...Link@@3HA` link dummies an int, any other
     plain symbol the aborting function."""
+    if ARCH == 'x64':     # X4: x64 names, matched to the x86 names of `real` by signature (sym_key)
+        keyed = {sym_key(k): x64_target(v) for k, v in real.items()}
+
+        def bind64(name):
+            cands = ([x64_target(real[name])] if name in real else []) + \
+                ([keyed[sym_key(name)]] if sym_key(name) in keyed else [])
+            return _best(cands) if cands else x64_target(bind(name))
+        return_x64 = bind64
+    else:
+        return_x64 = None
+
     def bind(name):
         if name in real:
             return real[name]
@@ -189,7 +356,7 @@ def stub_bind(real):
         if 'Link@@3HA' in name:
             return '_g_link_dummy'
         return '_stub_Unexpected'
-    return bind
+    return return_x64 or bind
 
 
 # Engine members VC7.1 expanded in place and VS2022 calls as the DLL's export (STAGE3A_WORKPLAN 5.4 / 5.5 "notes"):
@@ -239,7 +406,8 @@ def build_stub_test(proj, tus, test_cpp, stub_c, real, out, includes=(), exe_nam
     # every import not in `real` gets its own aborting stand-in that names it (the VC7.1 mode's shared
     # Unexpected() only says "unexpected engine call")
     r = run(cmd, out)
-    names = [n for n in unresolved(r.stdout) if n not in real and 'Link@@3HA' not in n] if r.returncode else []
+    names = [n for n in unresolved(r.stdout) if arch_lookup(real, n) is None and 'Link@@3HA' not in n] \
+        if r.returncode else []
     named = {}
     if names:
         src = os.path.join(out, 'unexpected.c')

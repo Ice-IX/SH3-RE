@@ -249,28 +249,28 @@ def build_and_run(name, out_root, prog=None, test_dir=None):
         with open(src, 'w', newline='\n') as f:
             f.write('#include <stdio.h>\n#include <stdlib.h>\n')
             for i, n in enumerate(names):
-                if n in real:
-                    alt.append('/ALTERNATENAME:%s=%s' % (n, real[n]))
+                if vs2022.arch_lookup(real, n):      # (x64: matched by signature, vs2022.sym_key)
+                    alt.append('/ALTERNATENAME:%s=%s' % (n, vs2022.arch_lookup(real, n)))
                     continue
-                if re.match(r'__imp_\?\?0[\w@]+@@QAE@XZ$', n):
+                if re.match(r'__imp_\?\?0[\w@]+@@Q(?:AE|EAA)@XZ$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pCtorThis' % n)
                     continue
-                if re.match(r'__imp_\?\?0\w+@@QAE@PAD0PAXPAV(CProperty@@|0@)2@Z$', n):
+                if re.match(r'__imp_\?\?0\w+@@Q(?:AE|EAA)@PE?AD0PE?AXPE?AV(CProperty@@|0@)2@Z$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pPropCtor5' % n)
                     continue
-                if re.match(r'__imp_\?\?0\w+@@QAE@PAD0PAXIIPAVCProperty@@2@Z$', n):
+                if re.match(r'__imp_\?\?0\w+@@Q(?:AE|EAA)@PE?AD0PE?AXIIPE?AVCProperty@@2@Z$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pPropCtor7' % n)
                     continue
-                if n == '__imp_?Remove@sAutoList@@QAEXXZ':      # (exit: the globals' destructors leave their lists)
+                if vs2022.sym_key(n) == vs2022.sym_key('__imp_?Remove@sAutoList@@QAEXXZ'):      # (exit: the globals' destructors leave their lists)
                     alt.append('/ALTERNATENAME:%s=_stub_pDtorNop' % n)
                     continue
-                if n == '__imp_??0sRuntimeClass@@QAE@PADGW4RuntimeCategory@@@Z':
+                if vs2022.sym_key(n) == vs2022.sym_key('__imp_??0sRuntimeClass@@QAE@PADGW4RuntimeCategory@@@Z'):
                     alt.append('/ALTERNATENAME:%s=_stub_pCtor3' % n)
                     continue
-                if re.match(r'__imp_\?\?0\w+@@QAE@PAD00PAXIPAVCProperty@@@Z$', n):
+                if re.match(r'__imp_\?\?0\w+@@Q(?:AE|EAA)@PE?AD00PE?AXIPE?AVCProperty@@@Z$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pPropCtor6' % n)
                     continue
-                if re.match(r'__imp_\?\?1[\w@]+@@[QU]AE@XZ$', n):
+                if re.match(r'__imp_\?\?1[\w@]+@@[QU](?:AE|EAA)@XZ$', n):
                     alt.append('/ALTERNATENAME:%s=_stub_pDtorNop' % n)
                     continue
                 tag = '%d_%d' % (len(alt), i)
@@ -305,7 +305,7 @@ def main(argv):
     global VS
     VS = '--vs2022' in argv
     names = [a for a in argv if not a.startswith('--')] or list(PROGRAMS) + list(STAB_VARIANTS)
-    out_root = os.path.join(HERE, 'build', 'vs2022' if VS else 'vc71')
+    out_root = os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022') if VS else 'vc71')
     bad = 0
     for n in names:
         bad += build_and_run(n, out_root)

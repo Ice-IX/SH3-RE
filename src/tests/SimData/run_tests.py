@@ -87,7 +87,7 @@ def run(cmd, cwd):
 
 
 def build(name, sources, fakes):
-    out = os.path.join(HERE, 'build', 'vs2022') if VS2022 else os.path.join(HERE, 'build')
+    out = os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022')) if VS2022 else os.path.join(HERE, 'build')
     os.makedirs(out, exist_ok=True)
     objs = []
     for src in sources:

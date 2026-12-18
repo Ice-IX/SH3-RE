@@ -162,7 +162,7 @@ def build(use_vs):
     if use_vs:
         import vs2022
         flags = vs2022.fix_flags(flags)
-        env, cl, out = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', 'vs2022', 'ini_fallback')
+        env, cl, out = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022'), 'ini_fallback')
         os.makedirs(out, exist_ok=True)
         ftol = os.path.join(out, 'ftol_compat.obj')
         r = vs2022.run([cl, '/nologo', '/c', '/O2', '/MT'] + vs2022.compile_flags() +
@@ -477,8 +477,11 @@ def main(argv=()):
     for f in fails:
         report('fail', f)
 
-    # FtolLog: black-box, VS2022 only (the VC7.1 build has no such code: communitypatches.ini.md [Debug])
-    if use_vs:
+    # FtolLog: black-box, VS2022 x86 only (the VC7.1 build has no such code: communitypatches.ini.md [Debug]; on x64
+    # ftol_compat.cpp is empty: the casts are the compiler's, there is nothing to log)
+    if use_vs and '--x64' in sys.argv:
+        print('note Debug.FtolLog: VS2022 x86 images only (vs\\shared\\ftol_compat.cpp is x86 code); not on x64')
+    elif use_vs:
         d = os.path.dirname(exe)
         log = os.path.join(d, 'FtolLog.log')
         for text, want in ((None, 0), ('', 0), ('zzz', 0), ('2', 0), ('00', 0), ('0', 0), ('1', 1), ('on', 1),

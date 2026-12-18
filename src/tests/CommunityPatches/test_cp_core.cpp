@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <math.h>
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPHsieCore.h"
+#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h"   // CPLiveState (the per-scene range)
 
 using namespace cp::core;
 
@@ -171,7 +172,7 @@ static void TestInRange()
 static void TestReset()
 {
     static CommunityPatchState st;
-    static unsigned char pdata[0x2000];
+    static unsigned char pdata[sizeof(CPLiveState)];     // (x86 0x2000; x64 0x2010, CPInterface.h)
     memset(&st, 0xab, sizeof(st));
     memset(pdata, 0xcd, sizeof(pdata));
     ResetSceneState(&st, pdata);
@@ -184,8 +185,11 @@ static void TestReset()
     for (size_t m = 0; m < sizeof(st.stieblerKeep); m++) ok = ok && k[m] == 0xab;
     CHECK(ok);
     ok = true;
-    for (int p = 0; p < 0x2000; p++)
-        ok = ok && pdata[p] == (p >= 0x100 && p < 0x1f00 ? 0 : 0xcd);
+    // 0x100 .. 0x1eff on x86 (x64: _sceneStart / _sceneEnd move with the pointers before them)
+    const size_t lo = offsetof(CPLiveState, _sceneStart), hi = offsetof(CPLiveState, _sceneEnd);
+    CHECK(sizeof(void*) != 4 || (lo == 0x100 && hi == 0x1f00));
+    for (size_t p = 0; p < sizeof(pdata); p++)
+        ok = ok && pdata[p] == (p >= lo && p < hi ? 0 : 0xcd);
     CHECK(ok);
 }
 

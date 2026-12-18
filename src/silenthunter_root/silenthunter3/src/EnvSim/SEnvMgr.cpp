@@ -95,10 +95,20 @@ double GreenwichSiderealTime(double t)
 // FUNCTION: ENVSIM 0x10006300
 void SphericalToCartesian(float a, float b, float r, float *out)
 {
+#if defined(_M_X64)
+    // (X4, run_diff_x64.py: x86 multiplies the cosf / sinf result on the x87 stack at 53 bits and rounds once at the
+    // store; the same products in double give x64 the x86 bits: cos a * cb is exact in double, then one rounding to
+    // 53 bits and one to float, as on x86.  vs/x87_sites.py lists the x86 functions of this kind)
+    float cb = cosf(b);
+    out[0] = (float)((double)cosf(a) * cb * r);
+    out[1] = sinf(b) * r;
+    out[2] = (float)((double)sinf(a) * cb * r);
+#else
     float cb = cosf(b);
     out[0] = cosf(a) * cb * r;
     out[1] = sinf(b) * r;
     out[2] = sinf(a) * cb * r;
+#endif
 }
 
 // The bright-star catalogue (.data 0x1001d0a8, 500 records of 0x18): right ascension and

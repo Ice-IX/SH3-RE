@@ -9,8 +9,7 @@
 using namespace MsgNet;
 #include "msg_roundtrip.h"
 
-class ITimeComprManager;
-ITimeComprManager *GetTimeComprManager();
+#include "Utils/TimeComprManager.h"      // CTimeComprManager: its CMessage base by a cast (x86: -0x24; X4: x64 too)
 
 // CTimeComprManager (local to TimeCompr.cpp): CMessage at +0, ITimeComprManager at +0x24 (after CMessage's 0x24
 // bytes; m_fPrevCompr is +0x28).  Its Serialize is CMessage's virtual: read random -> write gives the same bytes;
@@ -18,7 +17,7 @@ ITimeComprManager *GetTimeComprManager();
 static void TimeCompr()
 {
     g_classes++;
-    CMessage *m = (CMessage *)((char *)GetTimeComprManager() - 0x24);
+    CMessage *m = static_cast<CTimeComprManager *>(GetTimeComprManager());
     for (int pass = 0; pass < 8; pass++) {
         unsigned char r[64], w1[64], w2[64];
         for (unsigned i = 0; i < sizeof r; i++)

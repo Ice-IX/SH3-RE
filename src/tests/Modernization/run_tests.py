@@ -36,7 +36,7 @@ def main():
         sys.path.insert(0, os.path.dirname(HERE))
         import vs2022
         flags = vs2022.fix_flags(flags)
-        env, cl, out = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', 'vs2022')
+        env, cl, out = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022'))
         os.makedirs(out, exist_ok=True)
         ftol = os.path.join(out, 'ftol_compat.obj')
         r = vs2022.run([cl, '/nologo', '/c', '/O2', '/MT'] + vs2022.compile_flags() +

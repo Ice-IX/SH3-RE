@@ -147,7 +147,7 @@ def build(use_vs, out):
 
 def main(argv=()):
     use_vs = '--vs2022' in argv
-    out = os.path.join(HERE, 'build', 'vs2022' if use_vs else '', 'layout')
+    out = os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022') if use_vs else '', 'layout')
     exe = build(use_vs, out)
     files, bad = [], 0
     for name, root, profile in INSTALLS:

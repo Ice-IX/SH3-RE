@@ -126,13 +126,13 @@ def main(argv):
     global VS2022, OUT
     stab = '--stability' in argv
     VS2022 = '--vs2022' in argv
-    argv = [a for a in argv if a not in ('--stability', '--vs2022')]
+    argv = [a for a in argv if a not in ('--stability', '--vs2022', '--x64')]
     tests = dict(TESTS, **STAB_TESTS) if stab else TESTS
     if stab:
         flags = flags + ['/DSTAB_ENABLED']
     if VS2022:
         flags = vs2022.fix_flags(flags)
-        OUT = os.path.join(HERE, 'build', 'vs2022')
+        OUT = os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022'))
     os.makedirs(OUT, exist_ok=True)
     names = argv or list(tests)
     bad = 0

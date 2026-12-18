@@ -7,8 +7,10 @@
 #include <math.h>
 #include <float.h>
 
+#if !defined(_M_X64)     // x64 (stage 3c X4): no x87 helpers; its casts are the compiler's own (cvttsd2si)
 extern "C" void __cdecl _ftol2(void);
-#if _MSC_VER >= 1900
+#endif
+#if _MSC_VER >= 1900 && !defined(_M_X64)
 extern "C" void __cdecl _ftol2_sse(void);
 extern "C" void __cdecl _ftol2_sse_excpt(void);
 extern "C" void __cdecl _ftoui2(void);
@@ -17,6 +19,7 @@ extern "C" void __cdecl _ftoul2_legacy(void);
 #endif
 typedef void (__cdecl *Helper)(void);
 
+#if !defined(_M_X64)
 // ST0 = x, call the helper, edx:eax
 static dr_u64 CallHelper(Helper h, double x)
 {
@@ -29,6 +32,8 @@ static dr_u64 CallHelper(Helper h, double x)
     }
     return ((dr_u64)hi << 32) | lo;
 }
+
+#endif
 
 static const double kCastEdge[] = {
     0.0, 0.0 /* -0.0: from its bits below (VC7.1 folds the literal to +0.0) */, 0.5, -0.5, 0.99999999, -0.99999999, 1.0, -1.0, 2147483647.0, 2147483647.5, 2147483648.0,
@@ -58,6 +63,7 @@ static double CastInput(DrRng& r, int k)
 static void RunFtol(int n)
 {
     DrRng r(0xF701);
+#if !defined(_M_X64)     // the x87 helper tables: x86 only (run_diff_x64.py compares the tables of both)
     DrTable t = dr_table("crt.ftol helpers (VC7.1 _ftol2 = ftol_compat)",
                          "D:x q:_ftol2 q:_ftol2_sse q:_ftol2_sse_excpt q:_ftoui2 q:_ftoul2 q:_ftoul2_legacy");
     for (int k = 0; k < n; k++) {
@@ -106,6 +112,10 @@ static void RunFtol(int n)
         }
     }
     dr_close(e);
+#else
+    for (int k = 0; k < 2 * n; k++)     // the x86 tables' draws, so that the casts table sees the same inputs
+        if (k < n) CastInput(r, k); else { r.range(-8, 8); if ((k - n) % 3 == 2) r.range(-1000, 1000); }
+#endif
 
     DrTable c = dr_table("crt.casts as compiled", "D:x F:a F:b i:int(float) i:int(double) u:unsigned(double) "
                          "q:int64(double) q:uint64(double) i:short(float) i:uchar(float) i:int(a*b) u:unsigned(a*b) "
@@ -229,9 +239,11 @@ static void RunMath(int n)
 {
     RunMathTables(n, "");                   // the shipped state: SSE2 enabled in both CRTs (on an SSE2 CPU)
     RunMathTables(n / 4, "@pc53");          // the CRT default precision (outside DoFrame)
+#if !defined(_M_X64)     // (x64: no x87 paths in the CRT)
     _set_SSE2_enable(0);                    // the x87 paths of both CRTs: what the asin / acos wrappers would select
     RunMathTables(n / 4, " (SSE2 off)");
     _set_SSE2_enable(1);
+#endif
 }
 
 // ------------------------------------------------------------------ atof on the data-file tokens

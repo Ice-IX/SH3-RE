@@ -63,7 +63,7 @@ After the audit (X64_AUDIT.md, its open questions; the user, 2026-12-17):
 | X1 | **Audit, read-only in effect:** an x64 configuration of every project, compiled with the pointer-truncation warnings (C4311, C4312, C4302, C4244 on pointers, C4267) listed per module; inline asm, `_controlfp` precision calls, `long`/`size_t` in serialised structs, the layout table's x64 column (src/tests/layout/LAYOUT_TABLE.tsv), the third-party list. Output: a per-module list of sites | the list: **X64_AUDIT.md** + X64_AUDIT_SITES.tsv (done 2026-12-17, branch x64/audit) |
 | X2 | **Build system:** the x64 platform in the generated projects and the toolchain check (today it refuses Platform ≠ Win32), output to its own folder, the x64 third-party libraries (libogg, libvorbis), `d3dx9.lib` x64, run_all with an x64 option. The x86 build stays unchanged | x86 images equal before/after (**done 2026-12-17**, branch x64/build: section 5) |
 | X3 | **Port, module by module** in dependency order (Kernel, MessageNet, FileManager, Utils, ... sh3.exe): the `Message(int, unsigned int, unsigned int)` interface to pointer-sized types (`uintptr_t` / `intptr_t` are `unsigned int` / `int` on x86, so x86 code and exported names do not change), pointer fields kept in ints, inline asm to intrinsics with the same rounding, `_controlfp` guards, serialised structs with fixed-width fields. The movietex FFmpeg loader (section 2), D2, D3 | x86: V1 codegen-only after every commit; x64 compiles; the layout tests on both. **Round 1 done 2026-12-18** (D9, D10, D15, the six base modules link: section 6) |
-| X4 | **Tests on x64:** run_all with an x64 column for the native suites (the emulator suites against the original stay x86); the function differential harness with an x64 column against our x86 (target: bit-identical) | suites |
+| X4 | **Tests on x64:** run_all with an x64 column for the native suites (the emulator suites against the original stay x86); the function differential harness with an x64 column against our x86 (target: bit-identical) | suites. **Done 2026-12-18** (branch x64/port3, section 9): 26 X64_SUITES, Diff x64; open: the 48 x87 float-chain functions (user decision), the full run_all rerun |
 | X5 | **First runs (the user):** start, menus, museum, new mission, combat, save and load own saves; crash dumps on x64 | user runs |
 | X6 | **Cross-architecture (D1):** a V3 of x86 against x64 from the same new mission; then saves x86 to x64 and back | V3 + loads |
 | X7 | **Shipping:** both builds in `dist`, the FFmpeg download script (D7), README / BUILDING / NOTICE, the skipped-DLL log (D3) | |
@@ -432,3 +432,131 @@ line in its own clearly described commit. FloatState.h and Ftol.h are new Modern
 - `pytest re/tests`: 83 passed, 10 skipped, 10 failed, all in test_emucheck.py (environment, as in round 1).
   test_float_state needed the SH3_SET_X87_PC text (74a173df).
 - The five linking modules were rebuilt for x64 at the end: 0 errors.
+
+## 9. X3 round 3 and X4: D13 in Sound, the C4244 / C4267 review, sh3.exe's views, tests on x64 (2026-12-18, branch x64/port3)
+
+From 95e8492c (rounds 1, 2a and 2b merged: all 28 images link on x64).
+
+**Commits** (the x86 proof is in every message, against 95e8492c's images):
+
+| commit | what | x86 proof |
+|---|---|---|
+| 159be153 | **D13 in Sound**: libvorbis's six `__ftol2_sse` sites (below); `src/tests/Sound/run_ogg_x64.py` decodes every game OGG on x86 and x64 and compares the PCM | all 28 identical |
+| c3ab7fc2 | **X64_WARNINGS.tsv**: every C4244 / C4267 of the x64 build classified; PageEventCamera's `m_eventView` `intptr_t` (the one real truncation) | all 28 identical |
+| 84429d9f | 14 allocations of pointer arrays sized `n * 4` (or `memset` of 4 per element), now `sizeof(T *)` | all 28 identical (`sizeof` of a pointer is 4) |
+| 6df948c8 | **sh3.exe's views check**: pointer punning and client views of other modules' classes (below); `layout/run_views.py` FOREIGN entries | all 28 identical |
+| (X4) | the x64 columns of run_all; vs2022.py's x64 mode; the function differential's x64 column (`diff/run_diff_x64.py`, `imgcall64.asm`); test-side x86 assumptions fixed; SphericalToCartesian on x64; `vs/x87_sites.py` + X64_X87_SITES.tsv; FloatState.h's comment corrected; this section | all 28 identical (full `-Arch both` build) |
+
+**D13 in Sound.** The six x86 sites are in libvorbis 1.3.7:
+- `_mdct_init`: `(int)rint(log(n)/log(2.f))` over n = 64..8192, so the values are 6..13, exact.
+- The other five are encoder-only and never run in the game: `_vorbis_book_init_encode`, `_noise_normalize` (2) and `_fit_line` (2).
+
+No call sees an out-of-range value or a rounding tie in the game's decoding, so x86 and x64 convert alike. No source change was needed (third_party untouched).
+
+The proof is `Sound OGG x86 vs x64` (run_all 'both'): every distinct game OGG, 20833 files, is decoded by an x86 and an x64 build of our Sound decoding path. All are bit-identical; a mutation fails it.
+
+**The C4244 / C4267 review** (docs/modernization/X64_WARNINGS.tsv: one line per distinct site, with class, pattern and reason). There are 483 distinct sites (331 C4244, 152 C4267): 482 harmless, 1 real.
+
+The harmless ones by pattern:
+
+| pattern | sites | what |
+|---|---|---|
+| menuid | 145 | menu / control IDs in `uintptr_t` message parameters |
+| strlen | 120 | string lengths |
+| trace | 56 | log arguments |
+| cmdparam | 39 | command parameters that hold numbers |
+| menuvalue | 35 | menu values |
+| container | 17 | container counts |
+| ptrdiff | 14 | in-buffer differences |
+| camquery | 13 | camera query values |
+| other | 43 | fread sizes, bit fields, ctor ids, counts, Win32 handles given to 32-bit APIs, allocation statistics, Ogg callbacks, order peeks, constants, `stat` sizes, one saved field (a 4-byte count), alloc, mp3 length |
+
+The one real site is PageEventCamera's `m_eventView` (a `sObject *` in an int), now `intptr_t`. No warning was silenced project-wide.
+
+**sh3.exe's views check** (the punning search over src/game, SH3, Menu, Mission, Sensors, CommunityPatches; FOREIGN entries in `layout/run_views.py`, its `FOREIGN_INC` with SH3, Menubase and Menu): `views: passed`.
+
+**x64 bugs found and fixed** (none affects x86):
+
+| where | what | found by |
+|---|---|---|
+| sh3.exe PageEventCamera | `m_eventView` kept a pointer in an int | C4244 review |
+| Terrain (3), WaterObject, VisualDamage, BigFile (2), menubase, menucontrols (2), DamageEffects, StaticObject, SdAmbient, Playlist, SdPlaylist | pointer arrays allocated or cleared as `n * 4` bytes: half the array on x64 | punning search (`* 4` beside pointer types) |
+| sh3.exe MisContacts | GetPlayerContactPlatform returned the platform pointer through an int | punning search |
+| sh3.exe GunCrewHelpers | CrewUnit read the unit at raw offset 0x84 (x86 layout) | punning search |
+| sh3.exe scene.cpp IsInRange, CPHsieCore SceneIsInRange | CSubmarine's storm wind / rain at raw x86 offsets; now `offsetof` | punning search |
+| sh3.exe Sensors | four flat views of SH3Sim / Kernel objects (SUnitObject, SCrewState, SGeomBox, SUnitNode) with x86 padding sizes; x64 sizes from the real classes (`ENG_X64_OR_X86`) | FOREIGN views |
+| sh3.exe PageNetSync_ext.h | CSyncUnit / CSyncMission sized as the x86 CUnit / CMisUnitsConfig | FOREIGN views |
+| EnvSim SphericalToCartesian | x86 multiplies the `cosf` / `sinf` result on the x87 stack at 53 bits and rounds once at the store; x64 rounds each `mulss`: 1 ulp apart. x64 now computes the two products in double (exactly x86's rounding) | function differential (image side) |
+
+**Saved and network structures:** none changed. CPLiveState (interface) is `ENG_ASSERT_ARCH(0x2000, 0x2010)`, as before; the tests now take its x64 offsets from `offsetof` (the per-scene range `_sceneStart .. _sceneEnd` moves with the pointers before it).
+
+**A finding on the x86 build (no x86 change; a user decision).**
+- FloatState.h assumed that the x87 code VS2022 still emits under `/arch:SSE2` rounds as SSE does at `_PC_53`. That holds for a single operation, and for chains of double operations. It does not hold for a **chain of float operations**: a float return value in st0, then `fmul dword`, `fmul dword`, `fstp`. x86 keeps 53 bits between the steps; x64 rounds each to float.
+- `vs/x87_sites.py` (capstone over the x86 images and maps) lists them; the table is `docs/modernization/X64_X87_SITES.tsv`.
+  - 190 of our functions do x87 arithmetic on x86.
+  - 63 of them chain operations.
+  - **48 chain float operations** (an upper bound: some chains are double arithmetic in the source). They are in sh3.exe (20), SH3Sim (10), SH3Collisions (4), EnvSim (3), Kernel (2), SH3Sound (2), and DrawLib, EventCamera, Multiplayer, Particles and SH3Controllers.
+- Only SphericalToCartesian is fixed, because a test shows it. Under the SSE2 float policy (double intermediates only where a test shows a change), the rest wait for a decision:
+  - (a) accept last-bit x86 / x64 differences there;
+  - (b) give each site x64 double intermediates as in SphericalToCartesian;
+  - (c) change x86, which is not allowed in 3c without the user.
+- They do not break saves (D1). They can make an x86 / x64 V3 (X6) drift.
+
+**X4: tests on x64.** run_all's `X64_SUITES` has these entries (each runner takes `--x64`):
+- CommunityPatches, CP ini fallback, CP data;
+- FileManager and FileManager --stability;
+- formats;
+- game/font, game/gameinfo, game/GameInfoSensor, game/Sea, game/TerUtils;
+- menubase, Mission, Modernization, Modernization layout;
+- SH3, sh3commands, SimData;
+- Stability and Stability fixb native.
+
+This is on top of layout, layout views, Kernel K1 / K3 / late binding and movietex FFmpeg.
+
+The support is in `src/tests/vs2022.py`:
+- `--x64` selects the x64 toolset;
+- the runners use build folders `vs2022_x64`;
+- an x64 link (and a cl that links) binds the tests' x86-mangled `/ALTERNATENAME` fakes to their x64 names, by undecorated signature;
+- `ftol_obj` is an empty object on x64.
+
+vs/shared/ftol_compat.cpp is `_M_IX86`-only; its x86 code is unchanged.
+
+The test-side x86 assumptions fixed on the way:
+- test_sensor.cpp: raw torpedo offsets, now `offsetof`;
+- test_fmt_envmsg.cpp: a `-0x24` base adjustment, now a `static_cast`;
+- test_cp_interface / test_cp_loader / test_cp_core: CPLiveState offsets and sizes per architecture;
+- formats: x86-only mangling patterns.
+
+On x64 the FtolLog check of CP ini fallback says it is x86-only (ftol_compat.cpp is x86 code) and passes.
+
+Suites left x86-only, and why:
+- **The emulator suites** (invariants/*, Stability T7 / T7 fix_a / T7 fixb, Replay T2, Kernel CAM / MATH inv, SH3 com_rules, SH3 crt_parse, sh3commands stabfmt) run the original 1.4b binaries, which are x86.
+- **Sound MP3 vs 1.4b, Sound OGG 1.0 vs 1.3.7**: an x86 reference in the same process.
+- **Stability fix_a native**: its fakes are x86 calling-convention code: naked `ret N` stubs, `__fastcall` recording fakes standing in for `__thiscall` members (the float arguments move on x64), `CONTEXT.Esp`, and x86 images loaded from build\fixa_img. An x64 run needs those fakes rewritten (open).
+- **Kernel K7, Kernel MSAA**: their x86 D3D9 test doubles (not tried on x64).
+- **The 'both' differentials compare x86 with x64 themselves**: Modernization ftol D13, game SeaFFT x64 kernels, Sound OGG x86 vs x64, Diff x64.
+
+**The function differential, x64 column** (`src/tests/diff/run_diff_x64.py`, run_all `Diff x64` with `--quick`): VS2022 x64 against VS2022 x86, zero tolerance.
+- **Exe side** (diffexe: the CommunityPatches calculators and the CRT tables, built for both architectures, the same seed / samples / atof tokens).
+  - The quick run: 52 tables equal, 6 known, 0 unexplained, 20 x86-only.
+  - The full run (200000 samples) was stopped while printing its table (low memory). 57 rows had printed: 52 equal and 5 known, 0 unexplained.
+  - The 6 known: `crt.sinh` / `cosh` / `tanh` and their `@pc53` variants, 1 ulp. The UCRT's x86 and x64 builds of these are different implementations. No game or plugin source calls them; the runner greps for a call and fails if one appears.
+  - 20 x86-only tables (the ftol helpers on st0, the CRT with SSE2 off).
+- **Image side** (new: imgdrv.cpp for x64 with `imgcall64.asm`). It runs img_cases.py's Kernel / EnvSim / SH3Sim cases (12021 calls), generated from each build's map with the same seed, on build\vs2022\Release and build\vs2022\x64\Release. It SKIPs when either is missing.
+  - All 62 functions are equal, after the SphericalToCartesian fix; before it, that function was 1 ulp apart.
+  - x86-only: SEnvMgr::UpdateTime (4 steps) and wpn_SubTorpedoSys::SolveTDC, whose buffers are x86 struct layouts with pointer fixups.
+  - The full image-side run (2000 cases per function) was stopped by the machine running out of memory. The quick run (200) is the result.
+- The 6.3b targets (typed drivers with x86 offsets) stay x86-only.
+
+**Tests.**
+- All 28 x86 images are identical to 95e8492c after a full `-Arch both` build (x64: 0 errors).
+- `re/tools/test_coverage.py` PASS (no CHECKLIST.md drift).
+- `re/tests/test_float_state.py` passes.
+- Each new x64 column passed in individual runs (`--vs2022 --x64`). CommunityPatches also passed on VC7.1 and VS2022 x86 after its test change.
+- **The full `run_all.py --toolchain both --x64 --jobs 3` did not finish.** The session stopped it (and the full differential) when the machine ran low on memory. The runs that had completed all passed: 9 of them, including CommunityPatches on VC7.1, VS2022 and x64. It is to be rerun.
+
+**Open:**
+- The 48 float-chain functions of X64_X87_SITES.tsv: the user's decision (above).
+- Stability fix_a native on x64: the fakes to rewrite.
+- The complete run_all and the full image-side differential: rerun when memory allows.
+- FtolLog does nothing on x64 (documented in CP ini fallback).

@@ -91,6 +91,7 @@ SUITES = [
     # --- end X3 round 2b ---
     # --- X3 round 3 / X4 ---
     ('Sound OGG x86 vs x64', r'Sound\run_ogg_x64.py', [], 'both'),     # D13 in Sound: libvorbis's x87-helper sites; x86 = x64 decoding
+    ('Diff x64', r'diff\run_diff_x64.py', ['--quick'], 'both'),     # X4: the function differential, VS2022 x64 = x86 bit for bit
     # --- end X3 round 3 / X4 ---
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
@@ -109,6 +110,18 @@ X64_SUITES = {
 X64_SUITES.update({
     'movietex FFmpeg': ['--x64'],     # FFmpeg 9.x from SH3_FFMPEG_DIR (absent: that part SKIPs; the missing-DLL part runs)
 })
+# X4 (STAGE3C_WORKPLAN section 9): every native suite whose tests build as x64 programs.  The runners take --x64
+# (vs2022.py: the x64 toolset, build folders of their own, x86-mangled /ALTERNATENAME fakes bound to their x64 names).
+# x86-only, with the reasons in section 9: the emulator suites (invariants/*, Stability T7*, Replay T2, Kernel CAM /
+# MATH inv, SH3 com_rules / crt_parse, sh3commands stabfmt: the original 1.4b binaries), the Sound MP3 / OGG
+# comparisons (an x86 reference in the same process), Stability fix_a native (x86 calling-convention fakes), Kernel K7
+# / MSAA (x86 D3D9 test doubles); the 'both' differentials compare x86 and x64 themselves (Modernization ftol D13,
+# game SeaFFT x64 kernels, Sound OGG x86 vs x64, Diff x64).
+X64_SUITES.update({name: ['--x64'] for name in (
+    'CommunityPatches', 'CP ini fallback', 'CP data', 'FileManager', 'formats', 'game/font', 'game/gameinfo',
+    'game/GameInfoSensor', 'game/Sea', 'game/TerUtils', 'menubase', 'Mission', 'Modernization',
+    'Modernization layout', 'SimData', 'Stability', 'Stability fixb native', 'FileManager --stability', 'SH3',
+    'sh3commands')})
 
 
 def build_kernel(tc, out):

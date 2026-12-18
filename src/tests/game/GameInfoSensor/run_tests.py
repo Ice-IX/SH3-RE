@@ -74,7 +74,7 @@ def main_vs2022():
     sys.path.insert(0, os.path.join(HERE, '../..'))
     import vs2022
     return vs2022.build_stub_test(PROJ, ['GameInfoSensor.cpp'], os.path.join(HERE, 'test_sensor.cpp'), STUB_C, REAL,
-                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(_SRC, r'silenthunter_root\lib\include')])
+                                  os.path.join(OUT, ('vs2022_x64' if '--x64' in sys.argv else 'vs2022')), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(PROJ, '..', 'menubase'), os.path.join(_SRC, r'silenthunter_root\lib\include')])
 
 
 def main():
@@ -104,7 +104,7 @@ def main():
     stub_c = os.path.join(OUT, 'stubs.c')
     open(stub_c, 'w').write('\n'.join(lines) + '\n')
 
-    env = dict(os.environ, INCLUDE=os.pathsep.join([PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(_SRC, r'silenthunter_root\lib\include')] + SYSTEM_INCLUDES),
+    env = dict(os.environ, INCLUDE=os.pathsep.join([PROJ, os.path.join(PROJ, '..', 'MessageNet'), os.path.join(PROJ, '..', 'menubase'), os.path.join(_SRC, r'silenthunter_root\lib\include')] + SYSTEM_INCLUDES),
                LIB=os.pathsep.join([MSVCRT_DIR] + SYSTEM_LIBS),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     cl = os.path.join(VC, 'bin', 'cl.exe')

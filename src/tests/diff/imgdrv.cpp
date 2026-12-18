@@ -18,11 +18,18 @@
 //   u8 nbuf, per buffer: u32 size, bytes
 //   u8 nfix, per fixup: u8 buf, u32 off, u8 target buf, u32 target off   (a pointer to target + off)
 //   u8 this (buffer index, 0xff none)
-//   u8 narg, per argument: u8 kind (0 dword, 1 pointer into a buffer, 2 null), u32 value (dword / buf), u32 off
+//   u8 narg, per argument: u8 kind (0 dword, 1 pointer into a buffer, 2 null, 3 the high dword of the double whose
+//        low dword is the argument before: x86 pushes it as a dword, x64 joins the two into one slot), u32 value
+//        (dword / buf), u32 off
 //   u8 npoke, per poke: u16 len, symbol, u32 size, bytes   (written into the image before the first call)
 //   u8 ndump, per dump: u16 len, symbol, u32 size           (read after each recorded call)
 // out.bin: per recorded call: u32 eax, u32 edx, u32 st0 as float bits, u64 st0 as double bits, u16 cw, u16 sw,
 //   u32 fault, then the buffers and the dumps in order.
+//
+// x64 (stage 3c X4, run_diff_x64.py; built with imgcall64.asm): one calling convention, `this` the first argument;
+// each argument one 8-byte slot, the first four in both the integer and the xmm register (imgcall64.asm).  The
+// record: eax / edx = the low / high half of rax, st0 = xmm0 (its low 32 bits as the float, all 64 as the double),
+// cw = the case's control word (no x87), sw = 0.  Cases with pointer fixups (x86 struct layouts) are refused.
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,6 +69,23 @@ struct Dump { unsigned char *at; unsigned size; };
 
 struct CallOut { unsigned eax, edx, f; unsigned __int64 d; unsigned short cw, sw; unsigned fault; };
 
+#if defined(_M_X64)
+extern "C" void CallX64(void *fn, const unsigned __int64 *slots, unsigned __int64 n, unsigned __int64 *out);
+
+static void DoCall64(void *fn, const unsigned __int64 *slots, int nslots, unsigned short cw, CallOut *o)
+{
+    unsigned __int64 s[64] = { 0 }, r[2] = { 0, 0 };
+    memcpy(s, slots, nslots * 8);
+    dr_mxcsr();
+    CallX64(fn, s, nslots < 4 ? 4 : nslots, r);
+    o->eax = (unsigned)r[0];
+    o->edx = (unsigned)(r[0] >> 32);
+    o->f = (unsigned)r[1];
+    o->d = r[1];
+    o->cw = cw;
+    o->sw = 0;
+}
+#else
 // one call: pushes nargs dwords (args[0] first argument), ecx = thisp; returns eax / edx / ST0
 static void DoCall(void *fn, unsigned *args, int nargs, void *thisp, int retst0, unsigned short cw, CallOut *o)
 {
@@ -103,7 +127,21 @@ static void DoCall(void *fn, unsigned *args, int nargs, void *thisp, int retst0,
     o->cw = r_cw;
     o->sw = r_sw;
 }
+#endif
 
+#if defined(_M_X64)
+static int CallGuarded64(void *fn, const unsigned __int64 *slots, int nslots, unsigned short cw, CallOut *o)
+{
+    __try {
+        DoCall64(fn, slots, nslots, cw, o);
+        o->fault = 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        memset(o, 0, sizeof(*o));
+        o->fault = GetExceptionCode();
+    }
+    return o->fault;
+}
+#else
 static int CallGuarded(void *fn, unsigned *args, int nargs, void *thisp, int retst0, unsigned short cw, CallOut *o)
 {
     __try {
@@ -118,6 +156,7 @@ static int CallGuarded(void *fn, unsigned *args, int nargs, void *thisp, int ret
     }
     return o->fault;
 }
+#endif
 
 int main(int argc, char **argv)
 {
@@ -125,8 +164,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: imgdrv <image dir> <syms.txt> <cases.bin> <out.bin> [nosse2]\n");
         return 2;
     }
+#if !defined(_M_X64)
     if (argc == 6 && !strcmp(argv[5], "nosse2"))
-        _set_SSE2_enable(0);        // the driver's UCRT is the VS2022 images' ucrtbase.dll (MSVCR71 is not touched)
+        _set_SSE2_enable(0);
+#endif        // the driver's UCRT is the VS2022 images' ucrtbase.dll (MSVCR71 is not touched)
     std::string dir = argv[1];
     SetDllDirectoryA(dir.c_str());
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -200,6 +241,12 @@ int main(int argc, char **argv)
         for (unsigned i = 0; i < nb; i++)
             sizes[i] = (unsigned)bufs[i].size() - 16;
         unsigned nf = r.u8();
+#if defined(_M_X64)
+        if (nf) {
+            fprintf(stderr, "imgdrv (x64): case %u: pointer fixups (an x86 struct layout) are not supported\n", c);
+            return 2;
+        }
+#endif
         for (unsigned i = 0; i < nf; i++) {
             unsigned b = r.u8(), off = r.u32(), tb = r.u8(), toff = r.u32();
             unsigned char *p = &bufs[tb][0] + toff;
@@ -230,9 +277,27 @@ int main(int argc, char **argv)
             dumps[i].size = r.u32();
         }
         void *fn = Resolve(sym);
+#if defined(_M_X64)
+        std::vector<unsigned __int64> slots;
+        if (th != 0xff)
+            slots.push_back((unsigned __int64)&bufs[th][0]);
+        for (unsigned i = 0; i < na; i++) {
+            if (args[i].kind == 3 && !slots.empty())
+                slots.back() |= (unsigned __int64)args[i].value << 32;
+            else if (args[i].kind == 1)
+                slots.push_back((unsigned __int64)(&bufs[args[i].value][0] + args[i].off));
+            else
+                slots.push_back(args[i].kind == 0 ? args[i].value : 0);
+        }
+        if (slots.size() > 64) {
+            fprintf(stderr, "imgdrv (x64): case %u: too many arguments\n", c);
+            return 2;
+        }
+        slots.push_back(0);
+#else
         std::vector<unsigned> words(na + 1);
         for (unsigned i = 0; i < na; i++) {
-            if (args[i].kind == 0)
+            if (args[i].kind == 0 || args[i].kind == 3)
                 words[i] = args[i].value;
             else if (args[i].kind == 1)
                 words[i] = (unsigned)(&bufs[args[i].value][0] + args[i].off);
@@ -244,6 +309,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "imgdrv: stdcall with this\n");
             return 2;
         }
+#endif
         if (!every)
             every = 1;
         unsigned dead = 0;       // after a fault the remaining calls of the case are not made (records say so)
@@ -253,8 +319,13 @@ int main(int argc, char **argv)
                 memset(&o, 0, sizeof o);
                 o.fault = dead;
             } else {
+#if defined(_M_X64)
+                (void)conv; (void)ret;
+                CallGuarded64(fn, &slots[0], (int)slots.size() - 1, (unsigned short)cw, &o);
+#else
                 CallGuarded(fn, na ? &words[0] : 0, (int)na, thisp, ret == 1, dr_game_cw((unsigned short)cw), &o);
                 o.cw = dr_report_cw(o.cw, (unsigned short)cw);
+#endif
                 faults += o.fault != 0;
                 dead = o.fault;
             }

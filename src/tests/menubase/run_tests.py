@@ -54,7 +54,7 @@ def main():
         sys.path.insert(0, os.path.dirname(HERE))
         import vs2022
         flags = vs2022.fix_flags(flags)
-        env, cl, out, unresolved = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', 'vs2022'), \
+        env, cl, out, unresolved = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', ('vs2022_x64' if '--x64' in sys.argv else 'vs2022')), \
             vs2022.unresolved
         os.makedirs(out, exist_ok=True)
         ftol = os.path.join(out, 'ftol_compat.obj')
@@ -78,7 +78,9 @@ def main():
             names = unresolved(r.stdout) if unresolved else \
                 sorted(set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', r.stdout)))
             for name in names:
-                target = ALIASES.get(name, '_menubase_test_unreachable')
+                vs = sys.modules.get('vs2022')     # (--vs2022: x64 names matched by signature)
+                target = vs.arch_lookup(ALIASES, name, '_menubase_test_unreachable') if vs else \
+                    ALIASES.get(name, '_menubase_test_unreachable')
                 alt.append('/ALTERNATENAME:%s=%s' % (name, target))
             r = subprocess.run(cmd + ['/link'] + alt, env=env, capture_output=True, text=True, cwd=out)
         if r.returncode:

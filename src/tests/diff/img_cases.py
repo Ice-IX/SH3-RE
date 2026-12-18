@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CW64 = 0x037f           # the game's DoFrame: _controlfp(_PC_64, _MCW_PC), round to nearest, all masked
-MAP_LINE = re.compile(r'^\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s+(\S+)\s+([0-9a-fA-F]{8})\b')
+MAP_LINE = re.compile(r'^\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s+(\S+)\s+([0-9a-fA-F]{16}|[0-9a-fA-F]{8})\b')   # (x64: 16 digits)
 
 
 def read_map(path):
@@ -48,6 +48,7 @@ class Case:
         self.repeat, self.every = repeat, every
         self.bufs, self.fixes, self.this, self.args, self.pokes, self.dumps = [], [], 0xff, [], [], []
         self.outputs, self.inputs = [], []      # inputs: (name, value) for the reports
+        self.hi_args = set()                    # the high dwords of dbl() arguments
 
     def buf(self, data):
         self.bufs.append(bytes(data))
@@ -66,6 +67,7 @@ class Case:
         u = d2u(x)
         self.dword(u & 0xffffffff)
         self.dword(u >> 32)
+        self.hi_args.add(len(self.args) - 1)    # (encode(x64=True): kind 3, joined to the low dword in one slot)
 
     def ptr(self, b, off=0):
         self.args.append((1, b, off))
@@ -87,7 +89,7 @@ class Case:
         rep = self.repeat or 1
         return sum(1 for k in range(rep) if k % self.every == self.every - 1 or k == rep - 1)
 
-    def encode(self):
+    def encode(self, x64=False):
         s = self.sym.encode('ascii')
         b = struct.pack('<H', len(s)) + s
         b += struct.pack('<BBHII', {'c': 0, 't': 1, 's': 2}[self.conv], 1 if self.ret == 'st0' else 0, self.cw,
@@ -95,7 +97,8 @@ class Case:
         b += struct.pack('<B', len(self.bufs)) + b''.join(struct.pack('<I', len(x)) + x for x in self.bufs)
         b += struct.pack('<B', len(self.fixes)) + b''.join(struct.pack('<BIBI', *f) for f in self.fixes)
         b += struct.pack('<B', self.this)
-        b += struct.pack('<B', len(self.args)) + b''.join(struct.pack('<BII', *a) for a in self.args)
+        args = [(3,) + a[1:] if x64 and i in self.hi_args else a for i, a in enumerate(self.args)]
+        b += struct.pack('<B', len(args)) + b''.join(struct.pack('<BII', *a) for a in args)
         b += struct.pack('<B', len(self.pokes))
         for sym, data in self.pokes:
             t = sym.encode('ascii')
@@ -110,8 +113,9 @@ class Case:
         return [self.sym] + [p[0] for p in self.pokes] + [d[0] for d in self.dumps]
 
 
-def encode_all(cases):
-    return b'SH3C' + struct.pack('<I', len(cases)) + b''.join(c.encode() for c in cases)
+def encode_all(cases, x64=False):
+    """cases.bin; x64: for the x64 imgdrv (run_diff_x64.py), a double argument's high dword marked (kind 3)"""
+    return b'SH3C' + struct.pack('<I', len(cases)) + b''.join(c.encode(x64) for c in cases)
 
 
 REC = struct.Struct('<IIIQHHI')
@@ -168,7 +172,7 @@ def floats_buf(rng, n=64, lo=0.125, hi=8.0):
 
 def ret_kind(sym):
     """the return type code of a decorated name (YA / QAE / SA / UAE ...) -> eax / st0 and the output kind"""
-    m = re.match(r'\?[^@]+@(?:[^@]+@)*@(?:YA|QAE|SA|UAE|QBE|SG|YG|AAE|IAE)(_N|[A-Z])', sym)
+    m = re.match(r'\?[^@]+@(?:[^@]+@)*@(?:YA|QAE|SA|UAE|QBE|SG|YG|AAE|IAE|QEAA|UEAA|QEBA|AEAA|IEAA)(_N|[A-Z])', sym)
     code = m.group(1) if m else 'H'
     if code == 'M':
         return 'st0', 'f'

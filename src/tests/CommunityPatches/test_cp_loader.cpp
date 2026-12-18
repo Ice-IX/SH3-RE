@@ -388,7 +388,7 @@ static void TestLiveStateCleared()
     Startup(dir);
     const unsigned char* p = (const unsigned char*)&CP_SHARED;
     for (unsigned i = 0; i < sizeof(CP_SHARED); i++)
-        if ((i < 8 || i >= 12) && p[i]) {
+        if ((i < offsetof(CPLiveState, guiDials) || i >= offsetof(CPLiveState, guiDials) + sizeof(void*)) && p[i]) {
             printf("FAIL: live state byte %#x not zero after Startup\n", i);
             g_failures++;
             break;
