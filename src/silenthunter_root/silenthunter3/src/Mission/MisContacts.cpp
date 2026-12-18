@@ -297,7 +297,7 @@ void* sUnitContact::GetInterface(unsigned int iid, unsigned short cls)
 intptr_t GetPlayerContactPlatform()
 {
     if (g_pOwnContact && g_pOwnContact->m_pInfo)
-        return *(int*)g_pOwnContact->m_pInfo;
+        return ENG_X64_OR_X86((intptr_t)g_pOwnContact->m_pInfo->m_pPlatform, *(int*)g_pOwnContact->m_pInfo);   // SPlatformInfo::m_pPlatform (x86: the first dword, as 1.4b)
     return 0;
 }
 

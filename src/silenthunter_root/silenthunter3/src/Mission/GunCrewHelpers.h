@@ -5,7 +5,7 @@
 #ifndef MISSION_GUNCREWHELPERS_H
 #define MISSION_GUNCREWHELPERS_H
 
-inline unit_Ship* CrewUnit(CCrewAI* ai) { return (unit_Ship*)((void**)ai->m_pHandler)[0x84 / 4]; }
+inline unit_Ship* CrewUnit(CCrewAI* ai) { return (unit_Ship*)ENG_X64_OR_X86((void*)ai->m_pHandler->m_sub, ((void**)ai->m_pHandler)[0x84 / 4]); }   // SubCmd::m_sub (+0x84 on x86; x64: the member)
 inline void StopGun(wpn_Cannon* g)
 {
     float* aim = g->m_vTargetVel;     // the target velocity, then the target point (m_vTarget)

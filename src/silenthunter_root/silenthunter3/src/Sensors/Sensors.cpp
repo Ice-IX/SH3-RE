@@ -59,7 +59,7 @@ float g_fSensorDt;                   // 0x631114
 // (SimTime: at the end of the file)
 
 
-// Views of the game objects used here.
+// Views of the game objects used here (x86 offsets; x64 ENG_X64_OR_X86, checked by layout/run_views.py FOREIGN).
 struct SWaterSurface {
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
@@ -69,7 +69,7 @@ struct SWaterSurface {
     virtual float GetHeight(float x, float z);                      // +44
 };
 struct SCrewState {
-    char _a[0x6c];
+    char _a[ENG_X64_OR_X86(0x84, 0x6c)];
     float m_fSonarOperator;          // +6c sonar/hydrophone operator
     float m_fRadioOperator;          // +70 radar/RWR/DF operator
     float m_fWatch74;                // +74 watch crew (visual)
@@ -80,16 +80,16 @@ struct SCrewState {
     float m_fWatch9c;                // +9c
 };
 struct SUnitObject {                 // the root object of the unit (class 0x775abc28)
-    char _a[0x2a8];
+    char _a[ENG_X64_OR_X86(0x3b8, 0x2a8)];
     SWaterSurface m_water;           // +2a8
-    char _b[0x7a8 - 0x2ac];
+    char _b[ENG_X64_OR_X86(0x9c8 - 0x3c0, 0x7a8 - 0x2ac)];
     float m_fSunLight;               // +7a8
     float m_fMoonLight;              // +7ac
     char _c[0x7c0 - 0x7b0];
     float m_fVisibility;             // +7c0
-    char _d[0x818 - 0x7c4];
+    char _d[ENG_X64_OR_X86(0xa70 - 0x9e4, 0x818 - 0x7c4)];
     SH3ColManager* m_pTerrain;       // +818
-    char _e[0x83c - 0x81c];
+    char _e[ENG_X64_OR_X86(0xaa0 - 0xa78, 0x83c - 0x81c)];
     SCrewState* m_pCrew;             // +83c
 };
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState: an object's damage zones
@@ -97,7 +97,7 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
 #include "../Sim/Submarine.h"       // unit_Ship / unit_Submarine (the units' controllers), obj_Hydro, CSimUnit
 #include "../Sim/AICmdr.h"          // cmdr_AIUnit: the commanders list (GetUnits; m_Link.m_pTarget the unit's controller, m_pRecord its CUnit)
 struct SGeomBox {
-    char _a[0x74];
+    char _a[ENG_X64_OR_X86(0xdc, 0x74)];
     float m_fBottom;                 // +74
     char _b[0x80 - 0x78];
     float m_fTop;                    // +80
@@ -105,11 +105,11 @@ struct SGeomBox {
 // CSimUnit::target, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
 // bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]), as flat members.
 struct SUnitNode {
-    char _a[0x28];
+    char _a[ENG_X64_OR_X86(0x58, 0x28)];
     SGeomBox* m_pBox;                // +28
-    char _b[0x60 - 0x2c];
+    char _b[ENG_X64_OR_X86(0xa0 - 0x60, 0x60 - 0x2c)];
     float m_fBaseY;                  // +60
-    char _c[0x90 - 0x64];
+    char _c[ENG_X64_OR_X86(0xd0 - 0xa4, 0x90 - 0x64)];
     float m_fX;                      // +90
     float m_fY;                      // +94
     float m_fZ;                      // +98

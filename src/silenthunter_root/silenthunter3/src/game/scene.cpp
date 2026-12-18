@@ -1482,15 +1482,15 @@ void CGameSim::LoadTimeCompression(CIniFile *ini)
 }
 
 // Range test of an object against a distance: the mission's value at +0x2778 (career) or the
-// sea's m_windSpeed field otherwise, compared with the object's floats at +0xb0 / +0xb4 (what
-// these are is not known; the use of m_windSpeed here is as in 1.4b).
+// sea's m_windSpeed field otherwise, compared with the object's floats at +0xb0 / +0xb4 (the object is the player's
+// CSubmarine platform: m_fStormWind / m_fStormRain, x64: their own offsets; the use of m_windSpeed here is as in 1.4b).
 // FUNCTION: SH3 0x004d7670
 bool CGameSim::IsInRange(sObject *obj, bool career)
 {
     if (!obj)
         return false;
     float range = career ? m_mission->m_fWindSpeed : m_water.m_sea.m_windSpeed;
-    return CP_SCENE_ISINRANGE(range > ((float *)obj)[0xb0 / 4] || m_precipitation > ((float *)obj)[0xb4 / 4], obj, career, range, m_precipitation, m_water.m_sea.m_windSpeed);
+    return CP_SCENE_ISINRANGE(range > ((float *)obj)[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormWind), 0xb0) / 4] || m_precipitation > ((float *)obj)[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormRain), 0xb4) / 4], obj, career, range, m_precipitation, m_water.m_sea.m_windSpeed);
 }
 
 

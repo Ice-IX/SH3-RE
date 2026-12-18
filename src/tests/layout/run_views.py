@@ -17,7 +17,8 @@ Foreign views (X3 round 2a, FOREIGN below): a module that reads another module's
 declaration (padding up to the members it uses) must find each member where the real class has it.  The view's TU
 and the real class's TU are compiled apart (/Zs, layout only, D12's /we left out: part of the real headers belongs
 to modules not yet ported), and each pair (view member, real member) must have the same offset on x86 and x64.  A
-real member `name+Np` is N pointer-sized slots after `name` (an array element); `(size)` is the class size, and
+real member `name+Np` is N pointer-sized slots after `name` (an array element), `name+Nb` N bytes (a member of an
+embedded struct, which the layout report does not expand); `(size)` is the class size, and
 a third element 'ge' accepts a view at least as large (storage for the real object).
 """
 import os
@@ -83,8 +84,51 @@ FOREIGN = [
      [r'Multiplayer\Pages.h'], 'CPageModeB', [('(size)', '(size)', 'ge')]),   # x86: 0x14 / 0x10, room to spare
     ('Multiplayer Master.cpp CPageModeC / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeC',
      [r'Multiplayer\Pages.h'], 'CPageModeC', [('(size)', '(size)')]),
+    # X3 round 3: sh3.exe's views of other modules' objects (and of its own CGameSim / CGameInfo / sObject, read
+    # through flat x86-offset structs in Sensors.cpp)
+    ('sh3 Sensors SUnitObject / CGameSim', [r'Sensors\Sensors.cpp'], 'SUnitObject', [r'game\GameSim.h'], 'CGameSim',
+     [('m_water', 'm_water'), ('m_fSunLight', 'm_fogAbove'), ('m_fMoonLight', 'm_fogAbove+4b'),
+      ('m_fVisibility', 'm_fogDistance'), ('m_pTerrain', 'm_colManager'), ('m_pCrew', 'm_gameInfo')]),
+    ('sh3 Sensors SUnitNode / sObject', [r'Sensors\Sensors.cpp'], 'SUnitNode', [r'Kernel\Kernel.h'], 'sObject',
+     [('m_pBox', 'geometry'), ('m_fBaseY', 'local+40b'), ('m_fX', 'world+36b'), ('m_fY', 'world+40b'),
+      ('m_fZ', 'world+44b')]),
+    ('sh3 Sensors SGeomBox / sGeometry', [r'Sensors\Sensors.cpp'], 'SGeomBox', [r'Kernel\Kernel.h'], 'sGeometry',
+     [('m_fBottom', 'bboxMin+4b'), ('m_fTop', 'bboxMax+4b')]),
+    ('sh3 Sensors SCrewState / CGameInfo', [r'Sensors\Sensors.cpp'], 'SCrewState', [r'game\gameinfo.h'], 'CGameInfo',
+     [('m_fSonarOperator', 'm_sonarSkill'), ('m_fRadioOperator', 'm_sonarSkill+4b'), ('m_fWatch74', 'm_compSkill'),
+      ('m_fWatch7c', 'm_compSkill+8b'), ('m_fWatch98', 'm_compSkill+36b'), ('m_fWatch9c', 'm_compSkill+40b')]),
+    ('sh3 PageComLobby CUbiSession / SRemoteSession', [r'SH3\Pages\PageComLobby.cpp'], 'CUbiSession',
+     [r'Multiplayer\RemoteSession.h'], 'SRemoteSession',
+     [('m_maxPlayers', 'm_nMaxPlayers'), ('m_password', 'm_szPassword'), ('m_gameType', 'm_Game'),
+      ('m_difficulty', 'm_Game+4b'), ('m_locked', 'm_Game+8b'), ('m_id', 'm_nId'), ('m_host', 'm_szVersion+5b'),
+      ('m_players', 'm_unused_c0'), ('m_ping', 'm_nPing')]),
+    ('sh3 NetSettings INetPlayer / CGSConnectInfo', [r'SH3\Pages\NetSettings.h'], 'INetPlayer',
+     [r'Multiplayer\Lobbies.h'], 'CGSConnectInfo', [('m_name', 'm_szUser')]),
+    ('sh3 NetSettings CNetRequest / SPageEntry', [r'SH3\Pages\NetSettings.h'], 'CNetRequest',
+     [r'Multiplayer\Pages.h'], 'SPageEntry',
+     [('m_name', 'm_Name'), ('m_password', 'm_Text'), ('m_session', 'm_nValue'), ('(size)', '(size)')]),
+    ('sh3 NetSettings CNetSessionDesc / CPageRecord', [r'SH3\Pages\NetSettings.h'], 'CNetSessionDesc',
+     [r'Multiplayer\Pages.h'], 'CPageRecord',
+     [('m_password', 'm_szPassword'), ('m_lastMission', 'm_szDescText'), ('m_hostName', 'm_szHostName'),
+      ('m_flags', 'm_nFlags'), ('m_maxPlayers', 'm_nMaxPlayers'), ('m_seed', 'm_nDescNumber'),
+      ('m_started', 'm_bStarted'), ('m_sessionType', 'm_nGameMode'), ('m_realism', 'm_nGameType'),
+      ('m_port', 'm_nPort')]),
+    ('sh3 NetSessionInfo CNetSessionInfo / CPageRecord', [r'SH3\Pages\NetSessionInfo.h'], 'CNetSessionInfo',
+     [r'Multiplayer\Pages.h'], 'CPageRecord',
+     [('m_password', 'm_szPassword'), ('m_infoError', 'm_bBadDesc'), ('m_players', 'm_nFlags'),
+      ('m_maxPlayers', 'm_nMaxPlayers'), ('m_seed', 'm_nDescNumber'), ('m_inProgress', 'm_bStarted'),
+      ('m_locked', 'm_bLocked'), ('m_gameType', 'm_nGameMode'), ('m_realism', 'm_nGameType'), ('m_port', 'm_nPort'),
+      ('m_ping', 'm_nPing'), ('m_id', 'm_nId'), ('(size)', '(size)')]),
+    ('sh3 NetSettings CNetPlayerInfo / SPagePlayer', [r'SH3\Pages\NetSettings.h'], 'CNetPlayerInfo',
+     [r'Multiplayer\Pages.h'], 'SPagePlayer',
+     [('m_name', 'm_szName'), ('m_boatName', 'm_unused_10'), ('m_side', 'm_unused_20'), ('m_ready', 'm_unused_22'),
+      ('m_joined', 'm_bLeft'), ('m_ping', 'm_nPing'), ('m_id', 'm_nId')]),
+    ('sh3 PageNetSync CSyncUnit / CUnit', [r'SH3\Pages\PageNetSync.cpp'], 'CSyncUnit', [r'SimData\SimData.h'], 'CUnit',
+     [('m_pObject', 'm_pObject')]),
+    ('sh3 PageNetSync CSyncMission / CMisUnitsConfig', [r'SH3\Pages\PageNetSync.cpp'], 'CSyncMission',
+     [r'Mission\MisUnitsConfig.h'], 'CMisUnitsConfig', [('m_units', 'm_pPlayers')]),
 ]
-FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine']
+FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine', 'SH3', 'Menubase', 'Menu']
 
 
 def layouts(src, out, defs, foreign=False):
@@ -104,7 +148,7 @@ def layouts(src, out, defs, foreign=False):
             cur = m.group(1)
             res[cur] = {'(size)': int(m.group(2))}
             continue
-        m = re.match(r'\s*(\d+)\t\|((?: \|)*) (\w+)$', line)
+        m = re.match(r'\s*(\d+)\t\|((?: \|)*) (?:[A-Za-z_][^|]*\s)?(\w+)$', line)     # 'name' or 'Type name'
         if cur and m:
             res[cur]['%d:%s' % (len(m.group(2)) // 2, m.group(3))] = int(m.group(1))
     return res
@@ -138,11 +182,11 @@ def member(cls, name, ptr):
     """The offset of member `name` (`name+Np`: N pointer slots on) in a layout, the outermost occurrence."""
     if name == '(size)':
         return cls['(size)']
-    m = re.match(r'(\w+)(?:\+(\d+)p)?$', name)
+    m = re.match(r'(\w+)(?:\+(\d+)([pb]))?$', name)
     hits = sorted((int(k.split(':')[0]), v) for k, v in cls.items() if k.split(':', 1)[-1] == m.group(1))
     if not hits:
         return None
-    return hits[0][1] + int(m.group(2) or 0) * ptr
+    return hits[0][1] + int(m.group(2) or 0) * (ptr if m.group(3) == 'p' else 1)
 
 
 def check_foreign(arch, out):

@@ -223,11 +223,11 @@ bool SceneIsInRange(const void* obj, bool career, float range, float rain, float
 {
     const float* o = (const float*)obj;
     if (!g_cp.general.enabled)
-        return range > o[0xb0 / 4] || rain > o[0xb4 / 4];
+        return range > o[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormWind), 0xb0) / 4] || rain > o[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormRain), 0xb4) / 4];
     // the patch reads the fog through g_pSim, not `this`
     int fog = !career && g_pSim && Sim()->m_mission ? (int)Sim()->m_mission->m_nFog : 0;
     core::WeatherSnapshot s;
-    bool r = core::InRangeOf(career, range, rain, seaWind, o[0xb0 / 4], o[0xb4 / 4], fog, &s);
+    bool r = core::InRangeOf(career, range, rain, seaWind, o[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormWind), 0xb0) / 4], o[ENG_X64_OR_X86(offsetof(CSubmarine, m_fStormRain), 0xb4) / 4], fog, &s);
     if (s.weather)
     {
         // the wind (int) and fog go through CP_SHARED because our SH3Sim reads them (ship speed, wolfpack

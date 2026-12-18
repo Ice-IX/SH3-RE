@@ -28,11 +28,11 @@ typedef CNetStream CNetSyncStream;
 
 // ---- the mission's unit table (CGameSim::m_units, CMisUnitsConfig::m_pPlayers at +0x1b8).
 struct CSyncUnit {
-    char _pad_00[0xbc];
+    char _pad_00[ENG_X64_OR_X86(0x108, 0xbc)];   // (x64: CUnit::m_pObject +0x108; layout/run_views.py FOREIGN)
     sObject* m_pObject;         // +0xbc  (SimData's CUnit::m_pObject)
 };
 struct CSyncMission {
-    char _pad_00[0x1b8];
+    char _pad_00[ENG_X64_OR_X86(0x1f8, 0x1b8)];  // (x64: CMisUnitsConfig::m_pPlayers +0x1f8)
     CSyncUnit* m_units[1];      // +0x1b8
 };
 struct CSyncCtl {
