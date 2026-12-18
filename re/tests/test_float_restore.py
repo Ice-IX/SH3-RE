@@ -102,6 +102,11 @@ def _originals_exist():
     return os.path.exists(EXE_ORIG) and all(os.path.exists(dll_recipes.RECIPES[i]['original']) for i in DLLS)
 
 
+# Skipped on SH3-Modernization and the branches made from it (the user, 2026-12-18; STAGE3C_WORKPLAN D16): this
+# suite proves the VC7.1 build's x87 code equal to the original, a guarantee of SH3-Premodernization, where it
+# keeps running. Here the shipped builds are VS2022 SSE2 (last-bit drift accepted) and the cleanup renamed and
+# moved functions, routed Random32 through [Debug] RandomLog and changed some VC7.1 x87 code (13 subtests failed).
+@unittest.skip('SH3-Premodernization only (VC7.1 x87 equality); see the comment above')
 @unittest.skipUnless(HAVE_EMU and os.path.exists(os.path.join(toolpaths.VC71, 'bin', 'link.exe')) and
                      _originals_exist(), 'needs the toolchain, unicorn / capstone / pefile and the original images')
 class FloatRestore(unittest.TestCase):
