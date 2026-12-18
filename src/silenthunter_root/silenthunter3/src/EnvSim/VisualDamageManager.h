@@ -31,7 +31,7 @@ class VisualDamageManagerClass : public sRuntimeClass
 public:
     VisualDamageManagerClass() : sRuntimeClass("VisualDamageManager", 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return VISUALDAMAGEMANAGER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int owner, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t owner, uintptr_t)
     {
         return new(__FILE__, __LINE__) VisualDamageManager(list, (sRefTarget *)owner);
     }

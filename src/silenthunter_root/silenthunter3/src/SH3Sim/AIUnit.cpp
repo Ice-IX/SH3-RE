@@ -141,7 +141,7 @@ int cmdr_AIUnit::Init()
 // round): a neutral unit hit by a round marks the shooter's commander hostile for 86400 s, unless
 // both are in the same formation.
 // FUNCTION: SH3SIM 0x1001e250
-int cmdr_AIUnit::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t cmdr_AIUnit::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0x2DD7AA02:

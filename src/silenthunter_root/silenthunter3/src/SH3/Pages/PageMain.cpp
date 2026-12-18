@@ -136,7 +136,7 @@ extern char g_LastMission[];            // 0x5fce08
 //   0x63000006 museum (g_gameMode 3, 0x0c000000);  0x63000007 settings (0x6c000000);
 //   0x63000008 replays (0x1b000000);  0x63000009 quit (asks first);  0x6300000a credits.
 // FUNCTION: SH3 0x0044b680
-int CPageMain::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageMain::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Main", msg, id, p);
     IMultiplayerSession* mp = GetMultiplayerMaster();

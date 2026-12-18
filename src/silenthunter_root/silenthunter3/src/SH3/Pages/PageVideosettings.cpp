@@ -24,7 +24,7 @@ class CPageVideosettings : public MenuPage {
 public:
     CPageVideosettings(MenuItem* parent, const char* name);
     virtual ~CPageVideosettings() {} virtual void Refresh();   // == CPageSettingsMenu::Refresh (0x451f30) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();
@@ -92,7 +92,7 @@ void CPageVideosettings::SaveScrollOrigin()
 // video options changed, an information box is shown (string 0x775 for one change, 0x776 for
 // several) -- these options are read at start-up (Main.cpp), so they take effect next time.
 // FUNCTION: SH3 0x00471cd0
-int CPageVideosettings::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageVideosettings::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Settings", msg, id, p);
     switch (msg) {

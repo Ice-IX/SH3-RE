@@ -62,11 +62,11 @@ sRuntimeClass *EyeBall::GetRuntimeClass()
 }
 
 // FUNCTION: LIPSSYNC 0x1000112c
-int EyeBall::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t EyeBall::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != EYEBALL_INTERFACE)
         return 0;
-    return (int)(IEyeball *)this;
+    return (intptr_t)(IEyeball *)this;
 }
 
 // IEyeball::SetTarget: look at target (0: straight ahead); mode bit 0 = follow the mouse when the
@@ -255,7 +255,7 @@ EyeBall::EyeBall(sRuntimeInstance **list, sObject *owner) : sController(list)
 }
 
 // FUNCTION: LIPSSYNC 0x10001893
-sRuntimeInstance *EyeBallClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+sRuntimeInstance *EyeBallClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
 {
     return new EyeBall(list, (sObject *)id0);
 }

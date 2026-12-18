@@ -26,7 +26,7 @@ class ShellCounterClass : public CRuntimeProps
 public:
     ShellCounterClass() { ExportClass("ShellCounter", "ShellCounter Action Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return SHELLCOUNTER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) ShellCounter(list, (void *)id0); }
 };
 

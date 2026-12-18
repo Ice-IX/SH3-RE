@@ -120,7 +120,7 @@ void CCameraPositioner::Apply(bool restore)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10003d50
-int CCameraPositioner::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCameraPositioner::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (!s_pCameraCtl) {
         s_pCameraCtl = utl::FindCtl(sCamera::camlist, 0x2E3DDBB1, false);

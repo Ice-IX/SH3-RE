@@ -33,7 +33,7 @@ class InteriorLightClass : public CRuntimeProps
 public:
     InteriorLightClass();
     virtual unsigned int GetClassID() { return INTERIORLIGHT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) InteriorLight(list, (CGameSim *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) InteriorLight(list, (CGameSim *)id0); }
 };
 
 class InsertLight : public sController
@@ -64,7 +64,7 @@ class InsertLightClass : public sRuntimeClass
 public:
     InsertLightClass() : sRuntimeClass("InsertLight", 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return INSERTLIGHT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) InsertLight(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) InsertLight(list); }
 };
 
 #endif // SH3CONTROLLERS_INTERIORLIGHT_H

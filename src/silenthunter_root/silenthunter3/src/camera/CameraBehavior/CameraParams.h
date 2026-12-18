@@ -15,7 +15,7 @@ public:
     virtual ~CCameraParams();
     virtual unsigned int GetClassID() { return CAMERAPARAMS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == CAMERAPARAMS_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual void Apply(bool restore);               // 14: projection
@@ -45,7 +45,7 @@ public:
     // The runtime class "CameraParams" (category 1000); its properties are listed in
     // CameraParams.cpp.  CameraParamsCfg below is the configurator controller that applies
     // its own CameraParams values to the n-th CameraParams instance.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) CCameraParams(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) CCameraParams(list, (sObject *)id0); }
 };
 
 typedef TConfiguratorCtl<CCameraParams, CAMERAPARAMS_CFG_CLASSID, CRuntimeCameraParams> CameraParamsCfg;

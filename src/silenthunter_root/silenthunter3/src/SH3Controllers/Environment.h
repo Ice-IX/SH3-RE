@@ -26,7 +26,7 @@ class EnvironmentClass : public CRuntimeProps
 public:
     EnvironmentClass() { ExportClass("Environment", "Scale the object to make its bounding sphere to fit the camera max rendering distance (e.g. Sky sphere)", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return ENVIRONMENT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) Environment(list); }
 };
 

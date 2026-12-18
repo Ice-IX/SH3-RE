@@ -441,7 +441,7 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
 
 STAB_SWITCH(CareerReplayPlayback, 0)    // SH3B-03
 // FUNCTION: SH3 0x00470310
-int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSaveInGame::Message(int msg, uintptr_t id, uintptr_t p)
 {
     char crew[0x400];
     char buf[0x400];

@@ -235,7 +235,7 @@ void SdShipCtl::Action(float dt)
         if (env != 4)
             v = 100.0f;
         if (m_pSound[0])
-            m_pSound[0]->Message(2, (unsigned int)&v, 0);
+            m_pSound[0]->Message(2, (uintptr_t)&v, 0);
     }
     bool changed = false;
     int again = 0;
@@ -247,8 +247,8 @@ void SdShipCtl::Action(float dt)
         d[1] = obj->world.t[1] - p[1];
         d[2] = obj->world.t[2] - p[2];
         if (m_bLowDetail) {
-            if (m_pSound[4]) m_pSound[4]->Message(3, (unsigned int)&m_fPitch, 0);
-            if (m_pSound[4]) m_pSound[4]->Message(2, (unsigned int)vol, 0);
+            if (m_pSound[4]) m_pSound[4]->Message(3, (uintptr_t)&m_fPitch, 0);
+            if (m_pSound[4]) m_pSound[4]->Message(2, (uintptr_t)vol, 0);
             if (!changed && g_pListener) {
                 float x = d[0] - g_pListener->m_vPos[0], y = d[1] - g_pListener->m_vPos[1], z = d[2] - g_pListener->m_vPos[2];
                 if (x * x + y * y + z * z < m_fLodDistance * m_fLodDistance) {
@@ -258,12 +258,12 @@ void SdShipCtl::Action(float dt)
                 }
             }
         } else {
-            if (m_pSound[1]) m_pSound[1]->Message(3, (unsigned int)&m_fPitch, 0);
-            if (m_pSound[1]) m_pSound[1]->Message(2, (unsigned int)vol, 0);
-            if (m_pSound[2]) m_pSound[2]->Message(3, (unsigned int)&m_fPropPitch, 0);
-            if (m_pSound[2]) m_pSound[2]->Message(2, (unsigned int)vol, 0);
+            if (m_pSound[1]) m_pSound[1]->Message(3, (uintptr_t)&m_fPitch, 0);
+            if (m_pSound[1]) m_pSound[1]->Message(2, (uintptr_t)vol, 0);
+            if (m_pSound[2]) m_pSound[2]->Message(3, (uintptr_t)&m_fPropPitch, 0);
+            if (m_pSound[2]) m_pSound[2]->Message(2, (uintptr_t)vol, 0);
             float w = (env == 2 ? 0.97f : 1.0f) * *vol;
-            if (m_pSound[3]) m_pSound[3]->Message(2, (unsigned int)&w, 0);
+            if (m_pSound[3]) m_pSound[3]->Message(2, (uintptr_t)&w, 0);
             if (!changed && g_pListener) {
                 float x = d[0] - g_pListener->m_vPos[0], y = d[1] - g_pListener->m_vPos[1], z = d[2] - g_pListener->m_vPos[2];
                 if (x * x + y * y + z * z >= m_fLodDistance * m_fLodDistance) {

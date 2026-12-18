@@ -218,7 +218,7 @@ void CSimController::Action(float dt)
 // network side and sets whether this machine simulates the object; create = 0 deletes it.
 // SIMMSG_QUERYKIND lets FindController ask "are you a <class id>?".
 // FUNCTION: SH3SIM 0x10001440
-int CSimController::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSimController::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case SIMMSG_SETNET: {
@@ -239,7 +239,7 @@ int CSimController::Message(int msg, unsigned int p1, unsigned int p2)
         break;
     }
     case SIMMSG_QUERYKIND:
-        return IsKindOf(p1) ? (int)this : 0;
+        return IsKindOf(p1) ? (intptr_t)this : 0;
     }
     return 0;
 }
@@ -290,7 +290,7 @@ link:
 
 // The linked controller died: by default (OnLinkDeleted true) this controller goes with it.
 // FUNCTION: SH3SIM 0x10001650
-int CSimLinked::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSimLinked::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == (int)SIMMSG_LINKDELETED) {
         if (OnLinkDeleted()) {
@@ -465,7 +465,7 @@ void _SimMan::Update(float dt)
 // SIMMSG_LIGHT, sent by Update's hierarchy sweep to every light of the world: class 0xD (an
 // ambient light, presumably) goes to slot 0, "SunLight" (class 0xE) to slot 1, other lights after.
 // FUNCTION: SH3SIM 0x10001db0
-int _SimMan::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t _SimMan::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == SIMMSG_LIGHT) {
         sRefTarget *light = (sRefTarget *)p1;

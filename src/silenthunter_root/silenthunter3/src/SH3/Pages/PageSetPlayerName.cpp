@@ -126,7 +126,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // and no E01 equipment; then the player's Patrols / Careers files are re-read.
 // FUNCTION: SH3 0x00452a20
 // The career is spelled g_pGame->m_sim->m_gameInfo throughout (the member chain, not the CareerC() cast helper);
-int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSetPlayerName::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("SetPlayerName", msg, id, p);
     switch (msg) {

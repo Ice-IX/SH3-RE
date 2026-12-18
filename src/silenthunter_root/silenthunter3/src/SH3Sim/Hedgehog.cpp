@@ -32,7 +32,7 @@ class wpn_HedgehogClass : public CRuntimeProps
 public:
     wpn_HedgehogClass();  // 0x1000f530
     virtual unsigned int GetClassID() { return HEDGEHOG_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_Hedgehog(list, (sObject *)id0);
     }

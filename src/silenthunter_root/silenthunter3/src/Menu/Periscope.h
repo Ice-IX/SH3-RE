@@ -102,7 +102,7 @@ class CPeriscopePage : public MenuPage {
 public:
     CPeriscopePage(MenuItem* parent, const char* name, unsigned int id);   // 0x4ae880
     virtual ~CPeriscopePage();                                              // 0x4ae920
-    virtual int Message(int msg, unsigned int a, unsigned int b);           // 0x4aea50
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);           // 0x4aea50
     virtual void Action(float dt);                                          // 0x4ae9a0
     virtual void Draw(void* cam);                                           // 0x4ae140
     virtual void ResetAlpha();                                              // 0x4ae0c0

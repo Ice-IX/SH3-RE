@@ -35,7 +35,7 @@ public:
             new CAllocStrProp("beam", "Visual beam object.", (char **)offsetof(wpn_Searchlight, m_pBeam), 0));
     }
     virtual unsigned int GetClassID() { return SEARCHLIGHT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_Searchlight(list, (sObject *)id0);
     }

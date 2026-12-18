@@ -40,7 +40,7 @@ class SH3CollisionEffectsClass : public sRuntimeClass
 public:
     SH3CollisionEffectsClass() : sRuntimeClass("SH3CollisionEffects", 0, (RuntimeCategory)1002) {}
     virtual unsigned int GetClassID() { return SH3COLLISIONEFFECTS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new SH3CollisionEffects(list, (sObject *)id0);
     }

@@ -141,7 +141,7 @@ extern int g_CampaignMode;                  // 0x5f603c
 extern int g_subVersion;                    // 0x5f6040
 
 // FUNCTION: SH3 0x00454900
-int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSingleMission::Message(int msg, uintptr_t id, uintptr_t p)
 {
     switch (msg) {
     case 0xaaaa0002:

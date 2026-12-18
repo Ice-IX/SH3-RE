@@ -180,7 +180,7 @@ void CSimNetCtl::Send(sRefTarget *obj, int create, unsigned int id)
 // messages are applied on the other machines only (HandleMessage), starting the controller
 // first if needed.
 // FUNCTION: SH3SIM 0x1002d1e0
-int CSimNetCtl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSimNetCtl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (m_pCtl->m_bMaster)
         return SendNetMessage(msg, p1, p2);
@@ -243,7 +243,7 @@ void CSimNetCtl::ConfigObject(unsigned int cfg)
         unsigned char a[2];
         a[0] = cfg == 0;
         a[1] = 1;
-        m_pCtl->Message(SIMMSG_SETNET, (unsigned int)a, 0);
+        m_pCtl->Message(SIMMSG_SETNET, (uintptr_t)a, 0);
     }
 }
 

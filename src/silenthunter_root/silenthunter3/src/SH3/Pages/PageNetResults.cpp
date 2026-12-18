@@ -179,7 +179,7 @@ void CNetResultsModel::Fill()
 
 // Column headers sort; 0x2d000002 switches to the classament, 0x2d00001c back.
 // FUNCTION: SH3 0x0048e590
-int CPageNetResults::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetResults::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == BUTTON_RELEASED) {
         STAB_DO(if (!m_model && a != 0x2d00001c && a != 0x2d000002) return MenuGroup::Message(msg, a, b)) switch (a) {   // GB-15: no list box, no model

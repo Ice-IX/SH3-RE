@@ -34,7 +34,7 @@ void CPageLogs::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x004569f0
-int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageLogs::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("LogsMenu", msg, id, p);
     switch (msg) {

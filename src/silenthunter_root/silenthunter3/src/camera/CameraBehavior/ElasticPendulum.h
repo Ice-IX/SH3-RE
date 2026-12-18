@@ -48,7 +48,7 @@ public:
     // frame and cleared afterwards; CMechPendulum adds the up vector plus the motion of its
     // mechanical parent (so a camera hanging from a ship sways with the ship's motion).
     // With m_bAlign set (first frame of CMechPendulum) the object is simply aligned with F.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CElasticPendulum(list, (sObject *)id0); }
 };
 
@@ -76,7 +76,7 @@ class CRuntimeMechPendulum : public CRuntimeElasticPendulum
 public:
     CRuntimeMechPendulum();
     virtual unsigned int GetClassID() { return MECHPENDULUM_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CMechPendulum(list, (sObject *)id0); }
 };
 

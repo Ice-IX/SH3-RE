@@ -67,7 +67,7 @@ public:
             new CCopyProp("level_bomber", "bool", "Tells if the airplane is level bomber or not.", (void *)offsetof(cmdr_AIAirplane, m_bLevelBomber), 1, 0)));
     }
     virtual unsigned int GetClassID() { return AIAIRPLANE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AIAirplane(list, (sObject *)id0);
     }
@@ -155,7 +155,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                 pos[1] = u->m_Frame.t[1];
         }
         float sp = AP(u)->m_Engine.m_fMaxSpeed * 1.2f;
-        u->Message(2, (unsigned int)pos, *(unsigned int *)&sp);
+        u->Message(2, (uintptr_t)pos, *(unsigned int *)&sp);
         AP(u)->m_fMinHeight = m_fMinHeight > 50.0f ? m_fMinHeight : 50.0f;
         t = (CAIPoint *)m_nTargetPoint;
         float ty = t->m_fPosY > 0 ? t->m_fPosY : 0;
@@ -215,7 +215,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                 }
             } else {
                 float sp = AP(m_nShip)->m_p->m_fSpeed * 0.51499933f;
-                u->Message(2, (unsigned int)p, *(unsigned int *)&sp);
+                u->Message(2, (uintptr_t)p, *(unsigned int *)&sp);
             }
         }
     }

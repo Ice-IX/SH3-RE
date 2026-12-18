@@ -11,7 +11,7 @@ class CPageNetLobby : public MenuPage, public INetEventSink {
 public:
     CPageNetLobby(MenuItem* parent, const char* name);
     virtual ~CPageNetLobby();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

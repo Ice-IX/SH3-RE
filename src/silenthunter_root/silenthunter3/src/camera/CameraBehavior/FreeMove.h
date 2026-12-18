@@ -19,7 +19,7 @@ public:
     float m_fSpeedCoef;                                         // +0xB8  1, or MoveRun while running
     CFreeMove(sRuntimeInstance **list, sObject *owner); CFreeMove(CFreeMove &other); virtual ~CFreeMove();
     virtual unsigned int GetClassID(); virtual bool IsKindOf(unsigned int id) { return id == FREEMOVE_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2); virtual sRuntimeInstance *Clone();
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2); virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass(); virtual void Action(float dt); void Initialize();
 };
 inline sRuntimeInstance *CFreeMove::Clone() { return new(__FILE__, __LINE__) CFreeMove(*this); }
@@ -44,7 +44,7 @@ public:
     // back down, through a height-limit interface (message 0x1651784D) of the hierarchy when
     // one answers.  Message 0xCE48E007 (p1 = object) sets a reference object and
     // re-initializes.  SphericalMove (Spherical.cpp) derives from this class.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CFreeMove(list, (sObject *)id0); }
 };
 

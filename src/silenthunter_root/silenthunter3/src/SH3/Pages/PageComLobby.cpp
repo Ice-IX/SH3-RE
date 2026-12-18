@@ -261,7 +261,7 @@ void CPageComLobby::Action(float dt)
 // (Command 3) is sent with the player's Ubi.com name), refresh, back, and the three column
 // headers (sort).  Message 0x1a463f73 returns the page's net event sink (CNetListener::Broadcast).
 // FUNCTION: SH3 0x0048c540
-int CPageComLobby::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageComLobby::Message(int msg, uintptr_t a, uintptr_t b)
 {
     IMultiplayerSession* master = GetMultiplayerMaster();
     INetGame* game = GetLobbyGame(master);
@@ -322,7 +322,7 @@ int CPageComLobby::Message(int msg, unsigned int a, unsigned int b)
         }
         break;
     case 0x1a463f73:
-        return (int)static_cast<INetEventSink*>(this);
+        return (intptr_t)static_cast<INetEventSink*>(this);
     }
     return MenuGroup::Message(msg, a, b);
 }

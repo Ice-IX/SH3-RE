@@ -639,7 +639,7 @@ have_t:
 }
 
 // FUNCTION: ENVSIM 0x10010eb0
-int ShipWake::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ShipWake::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_SHIFTORIGIN && m_bInit) {
         float *v = (float *)p2;

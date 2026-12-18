@@ -20,7 +20,7 @@ class CPageBinocular : public MenuPage {
 public:
     CPageBinocular(MenuItem* parent, const char* name);
     virtual ~CPageBinocular() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -99,7 +99,7 @@ void CPageBinocular::DrawBearing(void* cam)
 // Zooming out (keys 0x47 / 0x48, or the wheel 0x49 with a non-positive delta) leaves the
 // binoculars for the bridge view: command 0x11, CMD_Conning_deck_camera.
 // FUNCTION: SH3 0x00475b10
-int CPageBinocular::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageBinocular::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0xaaaa0022) {
         switch (a) {

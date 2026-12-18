@@ -39,7 +39,7 @@ class StateMachineCtlClass : public CRuntimeProps
 public:
     StateMachineCtlClass();
     virtual unsigned int GetClassID() { return STATEMACHINECTL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new StateMachineCtl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new StateMachineCtl(list); }
 };
 
 // Speaks a number digit by digit: for 123 with prefix "P" the phrases "P1", "P2", "P3_end" are

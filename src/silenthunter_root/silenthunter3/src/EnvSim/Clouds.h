@@ -81,7 +81,7 @@ class CloudsClass : public CRuntimeProps
 public:
     CloudsClass();
     virtual unsigned int GetClassID() { return CLOUDS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) Clouds(list, (sRuntimeInstance *)id0);
     }

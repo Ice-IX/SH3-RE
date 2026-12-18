@@ -198,7 +198,7 @@ void Dial::Action(float dt)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10005f90
-int Dial::Message(int msg, unsigned int a, unsigned int b)
+intptr_t Dial::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == (int)MSG_DIAL_MOUSE) {
         DialMouse *m = (DialMouse *)a;

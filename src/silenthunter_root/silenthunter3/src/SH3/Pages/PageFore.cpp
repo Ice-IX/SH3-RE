@@ -56,7 +56,7 @@ void CPageFore::Refresh()
 // 0.16 s * a random factor 0.875..1.125); after the last character the line slides to x = 25.
 // Screen coordinates are the 1024 x 768 menu space.
 // FUNCTION: SH3 0x00456790
-int CPageFore::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageFore::Message(int msg, uintptr_t id, uintptr_t p)
 {
     if (msg == END_TRANSLATION && id == 0x62000014) {
         float x, y;

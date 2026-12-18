@@ -799,7 +799,7 @@ sAutoList *sObject::SweepSubObjects(sVirtual *finder, unsigned int flags)
     if (r)
         return r;
     for (sController *c = renderControllers; c; c = (sController *)c->next)
-        if ((r = (sAutoList *)finder->Message(flags, (unsigned int)c, 0)) != 0)
+        if ((r = (sAutoList *)finder->Message(flags, (uintptr_t)c, 0)) != 0)
             return r;
     return 0;
 }
@@ -807,7 +807,7 @@ sAutoList *sObject::SweepSubObjects(sVirtual *finder, unsigned int flags)
 // FUNCTION: KERNEL 0x1000eeb0
 sObject *sObject::HierarchySweep(sVirtual *finder, unsigned int flags, int mode)
 {
-    sObject *r = (sObject *)finder->Message(flags, (unsigned int)this, 0);
+    sObject *r = (sObject *)finder->Message(flags, (uintptr_t)this, 0);
     if (r)
         return r;
     if ((mode & 1) && child && (r = child->HierarchySweep(finder, flags, 3)) != 0)
@@ -1315,7 +1315,7 @@ void sCamera::LineTo3D(float (&p)[3], Quat *c)
 }
 
 // FUNCTION: KERNEL 0x10010560
-int sCamera::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t sCamera::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 1000 && nLights < 20) {
         sObject *o = (sObject *)p1;

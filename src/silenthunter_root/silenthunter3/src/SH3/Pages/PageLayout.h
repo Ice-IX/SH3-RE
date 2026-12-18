@@ -9,7 +9,7 @@ class CPageLayout : public MenuPage {
 public:
     CPageLayout(MenuItem* parent, const char* name);
     virtual ~CPageLayout();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();

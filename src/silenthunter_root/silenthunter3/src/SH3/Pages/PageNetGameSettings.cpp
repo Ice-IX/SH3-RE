@@ -88,7 +88,7 @@ void CPageNetGameSettings::UpdateMission()
 // non-zero result of StartNetGame (its error codes are non-zero too; Page net mission settings
 // tests for 666).
 // FUNCTION: SH3 0x00487680
-int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetGameSettings::Message(int msg, uintptr_t a, uintptr_t b)
 {
     int size;
     char text[1024];

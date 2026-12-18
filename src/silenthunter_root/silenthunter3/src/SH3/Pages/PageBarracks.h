@@ -80,7 +80,7 @@ public:
     virtual void OnOpen();                                          // 0x439530
     virtual void OnClose();                                         // 0x439560
     virtual void Draw(void* cam);                                   // 0x41e670
-    virtual int Message(int msg, unsigned int a, unsigned int b);   // 0x42f3e0
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);   // 0x42f3e0
     virtual void Action(float dt);                                  // 0x43a2d0
     virtual void SaveScrollOrigin();                                // 0x43c010
 

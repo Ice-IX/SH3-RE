@@ -17,7 +17,7 @@ class amun_BombClass : public amun_DepthChargeClass
 public:
     amun_BombClass() { ExportClass("amun_Bomb", "BombCtrl Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return BOMB_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_Bomb(list, (sObject *)id0);
     }

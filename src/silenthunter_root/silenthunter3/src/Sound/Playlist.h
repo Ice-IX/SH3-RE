@@ -57,7 +57,7 @@ public:
     virtual unsigned int GetClassID() { return PLAYLIST_CLASSID; }
     virtual bool IsKindOf(unsigned int id)
     { return id == PLAYLIST_CLASSID || id == SOUNDCTL_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CPlaylist(*this); }
@@ -85,7 +85,7 @@ public:
     CPlaylistClass(const char *);
     virtual unsigned int GetClassID() { return PLAYLIST_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == PLAYLIST_CLASSID || sAutoList::IsKindOf(id); }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
 
         return new(__FILE__, __LINE__) CPlaylist(list, (sObject *)id0);

@@ -32,7 +32,7 @@ ParticleGeneratorBase::ParticleGeneratorBase(sRuntimeInstance **list, sObject *o
     m_EmissionArea[1] = 0;
     m_IsDensityModifierActive = true;
     if (owner)
-        owner->Message(0xd, (unsigned int)&m_fDensity, 0);
+        owner->Message(0xd, (uintptr_t)&m_fDensity, 0);
 }
 
 // FUNCTION: PARTICLES 0x10008080
@@ -944,7 +944,7 @@ inline void VecSub(float (&a)[3], float (&b)[3]) { a[0] -= b[0]; a[1] -= b[1]; a
 // RUN_STOP); 0x4a342cbd shifts every world-space particle by the vector at p2 (subtracted),
 // used when the world origin moves (presumably the engine's origin re-centring; uncertain).
 // FUNCTION: PARTICLES 0x10006ae0
-int ParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ParticleGenerator::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     int i, j, n;
     if (msg == 1000) {

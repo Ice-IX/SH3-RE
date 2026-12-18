@@ -306,7 +306,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 STAB_SWITCH(FixCareerStartEntry, 1)     // SH3A-22
 STAB_SWITCH(FixStartYearBoatType, 1)    // A3-G1-04
 // FUNCTION: SH3 0x0044fe50
-int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCareerMain::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("CareerMain", msg, id, p);
     switch (msg) {

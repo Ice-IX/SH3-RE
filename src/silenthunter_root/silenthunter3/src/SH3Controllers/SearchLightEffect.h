@@ -43,7 +43,7 @@ class SearchLightEffectClass : public CRuntimeProps
 public:
     SearchLightEffectClass();
     virtual unsigned int GetClassID() { return SEARCHLIGHTEFFECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
 // id: the sea object (the light works only on the water surface); behaviour and properties
 // are described in SearchLightEffect.cpp.
     { return new(__FILE__, __LINE__) SearchLightEffect(list, id); }

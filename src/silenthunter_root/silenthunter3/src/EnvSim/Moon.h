@@ -35,7 +35,7 @@ class MoonClass : public sRuntimeClass
 public:
     MoonClass() : sRuntimeClass("Moon", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return MOON_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) Moon(list);
     }

@@ -33,7 +33,7 @@ class ClipPlaneClass : public sRuntimeClass
 public:
     ClipPlaneClass() : sRuntimeClass("ClipPlane", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return CLIPPLANE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) ClipPlane(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) ClipPlane(list); }
 };
 
 #endif // SH3CONTROLLERS_CLIPPLANE_H

@@ -9,7 +9,7 @@ class CPageFinal : public MenuPage {
 public:
     CPageFinal(MenuItem* parent, const char* name);
     virtual ~CPageFinal() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

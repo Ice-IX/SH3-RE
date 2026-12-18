@@ -77,7 +77,7 @@ public:
     }
     virtual unsigned int GetClassID();                                     // 0x10004780
     virtual bool IsKindOf(unsigned int id) { return id == HYDRO_CLASSID || CSimUnit::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);       // 0x100051a0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);       // 0x100051a0
     virtual sRuntimeInstance *Clone();                                     // 0x10004750
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10005170
     virtual void Destroy(bool detach);                                     // 21 0x10006160
@@ -98,7 +98,7 @@ class obj_HydroClass : public CRuntimeProps
 public:
     obj_HydroClass();     // 0x100047c0
     virtual unsigned int GetClassID() { return HYDRO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_Hydro(list, (sObject *)id0);
     }
@@ -175,7 +175,7 @@ public:
     virtual ~unit_Ship();                                                  // 0x10006e30, ??_G 0x10006ce0
     virtual unsigned int GetClassID();                                     // 0x100067c0
     virtual bool IsKindOf(unsigned int id) { return id == SHIP_CLASSID || obj_Hydro::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x100080e0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);   // 0x100080e0
     int SetRudder(float angle) { return Message(0, *(unsigned int *)&angle, 0); }   // message 0: the rudder angle (rad, +-40 deg; our name)
     virtual sRuntimeInstance *Clone();                                     // 0x10006790
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10006f00
@@ -197,7 +197,7 @@ class unit_ShipClass : public obj_HydroClass
 public:
     unit_ShipClass();     // 0x10006800
     virtual unsigned int GetClassID() { return SHIP_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t);
 };
 
 #endif // SIM_HYDRO_H

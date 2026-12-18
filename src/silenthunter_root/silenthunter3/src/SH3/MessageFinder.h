@@ -21,7 +21,7 @@ public:
         m_p2 = p2;
         m_enabled = enabled;
     }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 #ifdef MESSAGEFINDER_INLINE_CTOR   // the TUs where sh3.exe inlines it (PagesF_ext.h's pages); the others call 0x44bf30
 inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)

@@ -36,7 +36,7 @@ public:
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERREFLECTION_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) WaterReflection(*this); }
@@ -50,7 +50,7 @@ class WaterReflectionClass : public CRuntimeProps
 public:
     WaterReflectionClass();
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) WaterReflection(list, id); }
 };
 

@@ -139,7 +139,7 @@ public:
     virtual ~CGameSim();                        // 0x4d78a0
     virtual unsigned int GetClassID() { return 0x775abc28; }
     virtual bool IsKindOf(unsigned int id) { return id == 0x775abc28 || sObject::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);    // 0x4d9eb0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);    // 0x4d9eb0
     virtual void Action(float dt);              // 0x4d7190
     virtual sObject *CreateUnitObject(CUnit *unit, char *cls);     // 0x4db4e0 (slot 17)
 

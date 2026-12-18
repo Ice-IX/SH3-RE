@@ -23,7 +23,7 @@ public:
     virtual ~unit_CostalDefense() {}
     virtual unsigned int GetClassID() { return COSTALDEFENSE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == COSTALDEFENSE_CLASSID || CSimUnit::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new unit_CostalDefense(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Init();
@@ -36,7 +36,7 @@ class unit_CostalDefenseClass : public CRuntimeProps
 public:
     unit_CostalDefenseClass() { ExportClass("unit_CostalDefense", "Costal battery controller", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return COSTALDEFENSE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new unit_CostalDefense(list, (sObject *)id0);
     }
@@ -72,13 +72,13 @@ sRuntimeClass *unit_CostalDefense::GetRuntimeClass()
 }
 
 // FUNCTION: SH3SIM 0x100046d0
-int unit_CostalDefense::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t unit_CostalDefense::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == (int)SIMMSG_QUERYKIND) {
         if (p1 == SIMMSG_IID_TARGET)
-            return (int)(SSimFound *)this;
+            return (intptr_t)(SSimFound *)this;
         if (p1 == SIMMSG_IID_178)
-            return (int)(SSimArmament *)this;
+            return (intptr_t)(SSimArmament *)this;
     }
     return CSimUnit::Message(msg, p1, p2);
 }

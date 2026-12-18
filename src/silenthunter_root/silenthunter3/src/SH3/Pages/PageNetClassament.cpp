@@ -154,7 +154,7 @@ void CNetClassModel::Fill()
 
 // The column headers sort; 0x2e000009 switches to the per-unit results (Page net results).
 // FUNCTION: SH3 0x0048fde0
-int CPageNetClassament::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetClassament::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == BUTTON_RELEASED) {
         STAB_DO(if (!m_model && a != 0x2e000009 && a != 0x2e00001c) return MenuGroup::Message(msg, a, b)) switch (a) {   // GB-15: no list box, no model

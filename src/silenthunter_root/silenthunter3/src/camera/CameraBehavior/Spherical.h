@@ -15,7 +15,7 @@ public:
     virtual ~CSphericalMove() {}
     virtual unsigned int GetClassID() { return SPHERICALMOVE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SPHERICALMOVE_CLASSID || CFreeMove::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt); void Init();
     virtual sRuntimeInstance *Clone()
@@ -30,7 +30,7 @@ public:
     { ExportClass("SphericalMove", "Free move inside two spheres", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return SPHERICALMOVE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SPHERICALMOVE_CLASSID || CRuntimeFreeMove::IsKindOf(id); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CSphericalMove(list, (sObject *)id0); }
 };
 

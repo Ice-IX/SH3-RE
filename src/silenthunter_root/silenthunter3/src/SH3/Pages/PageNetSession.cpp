@@ -569,7 +569,7 @@ inline bool CNetStreamS::ReadShort(void* v) { if (error) return false; if (pos +
 // (host, not oneself); start (host; refused while another player is not ready): begins the
 // synchronised start with a fresh random seed.  0x1a463f73: the net event sink.
 // FUNCTION: SH3 0x00483910
-int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetSession::Message(int msg, uintptr_t a, uintptr_t b)
 {
     INetState* state = NetStateS();
     switch (msg) {
@@ -630,7 +630,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
         break;
     }
     case 0x1a463f73:
-        return (int)static_cast<INetEventSink*>(this);
+        return (intptr_t)static_cast<INetEventSink*>(this);
     }
     return MenuGroup::Message(msg, a, b);
 }

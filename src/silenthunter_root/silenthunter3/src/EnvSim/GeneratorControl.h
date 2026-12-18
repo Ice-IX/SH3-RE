@@ -32,7 +32,7 @@ class FastGenHeightControlClass : public CRuntimeProps
 public:
     FastGenHeightControlClass();
     virtual unsigned int GetClassID() { return FASTGENHEIGHTCONTROL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) FastGenHeightControl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) FastGenHeightControl(list); }
 };
 
 // The generator parameters it scales (also saved per generator in m_pSaved).
@@ -71,7 +71,7 @@ class FastGenSpeedControlClass : public CRuntimeProps
 public:
     FastGenSpeedControlClass();
     virtual unsigned int GetClassID() { return FASTGENSPEEDCONTROL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) FastGenSpeedControl(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) FastGenSpeedControl(list, (sObject *)id0); }
 };
 
 #endif

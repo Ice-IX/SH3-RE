@@ -53,7 +53,7 @@ ENG_ASSERT_SIZE(movietex, 0x94);
 class movietexClass : public CRuntimeProps {
 public:
     movietexClass(); virtual unsigned int GetClassID() { return MOVIETEX_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) movietex(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) movietex(list, (sObject *)id0); }
 };
 class CAnimatedTexture : public sRenderController
 {
@@ -87,7 +87,7 @@ class CAnimatedTextureClass : public CRuntimeProps
 public:
     CAnimatedTextureClass(char *name);
     virtual unsigned int GetClassID() { return ANIMATEDTEXTURE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) CAnimatedTexture(list); }
 };
 #endif // MOVIETEX_EXPORTS

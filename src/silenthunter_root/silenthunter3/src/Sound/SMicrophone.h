@@ -16,7 +16,7 @@ public:
     virtual unsigned int GetClassID() { return SMICROPHONE_CLASSID; }
     virtual bool IsKindOf(unsigned int id)
     { return id == SMICROPHONE_CLASSID || id == SOUNDCTL_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass() { return (sRuntimeClass *)&g_ReceiverClass; }
     virtual void Action(float dt);
     virtual void Assign(void *t, bool *a, bool *b) { sController::Assign(t, a, b); m_bHasPos = false; }
@@ -38,7 +38,7 @@ class ReceiverClass : public sRuntimeClass
 public:
     ReceiverClass() : sRuntimeClass("Receiver", 0, (RuntimeCategory)0) {}
     virtual unsigned int GetClassID() { return SMICROPHONE_CLASSID; }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
     {
 
         return new(__FILE__, __LINE__) SMicrophone(list, id0, id1);

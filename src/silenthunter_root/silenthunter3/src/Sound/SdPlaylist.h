@@ -16,7 +16,7 @@ public:
     virtual unsigned int GetClassID() { return SDPLAYLIST_CLASSID; }
     virtual bool IsKindOf(unsigned int id)
     { return id == SDPLAYLIST_CLASSID || id == SOUNDCTL_CLASSID || sRenderController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) SdPlaylist(*this); }

@@ -42,7 +42,7 @@ class FadeObjectClass : public CRuntimeProps
 public:
     FadeObjectClass();
     virtual unsigned int GetClassID() { return FADEOBJECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) FadeObject(list); }
 };
 

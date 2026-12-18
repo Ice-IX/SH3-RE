@@ -33,7 +33,7 @@ public:
     CCrewFigure(sRuntimeInstance **list);
     virtual unsigned int GetClassID() { return FIGURE_CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == FIGURE_CLASS_ID || sRuntimeInstance::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);    // ConfigureMan.cpp
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);    // ConfigureMan.cpp
 
     void SetLight(ConfigureBumpMap *lights);         // ConfigureMan.cpp
     void DrawRank(int rank, int crop);              // ConfigureMan.cpp

@@ -105,7 +105,7 @@ public:
     CPageTorpedo(MenuItem* parent, const char* name);              // 0x40a6c0
     virtual ~CPageTorpedo();                                        // 0x40a750
     // CloneItem 0x40d4b0, GetClassID 0x40d4f0, IsKindOf 0x40d500: MenuPage's inlines.
-    virtual int Message(int msg, unsigned int a, unsigned int b);   // 0x40e610
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);   // 0x40e610
     virtual void Action(float dt);                                  // 0x40de40
     virtual void Draw(void* cam);                                   // 0x40cc30
     virtual void ResetAlpha();                                      // 0x40d610

@@ -223,7 +223,7 @@ bool CPageAcademy::StartExam(int course)
 // next manual page; 0x1900000d starts the selected exam (-> "Page game"); 0x1900000e plays the
 // exam's video with the shell's default player.
 // FUNCTION: SH3 0x0046e650
-int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageAcademy::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Academy", msg, id, p);
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};

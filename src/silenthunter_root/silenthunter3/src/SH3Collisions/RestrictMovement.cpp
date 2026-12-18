@@ -37,7 +37,7 @@ public:
     virtual ~RestrictMovement() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
@@ -49,7 +49,7 @@ class RestrictMovementClass : public CRuntimeProps
 public:
     RestrictMovementClass();
     virtual unsigned int GetClassID() { return RESTRICTMOVEMENT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new RestrictMovement(list, (sObject *)id0);
     }
@@ -68,7 +68,7 @@ sRuntimeClass *RestrictMovement::GetRuntimeClass() { return &g_RestrictMovementC
 
 // The two control messages stop and restart the controller (sController::Stop / Reset).
 // FUNCTION: SH3COLLISIONS 0x10008a70
-int RestrictMovement::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t RestrictMovement::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case MSG_RM_STOP: Stop(); break;

@@ -8,7 +8,7 @@ class CPageHelp : public MenuPage {
 public:
     CPageHelp(MenuItem* parent, const char* name);
     virtual ~CPageHelp();
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -95,7 +95,7 @@ void CPageHelp::ResetAlpha()
 // help command arrives: message 0xaaaa0022 with id 2 and p = 0 toggle, 1 hide, 2 show (sent by
 // the command system).  Buttons 0x22000001..8 pick a section, 0x22000010 closes.
 // FUNCTION: SH3 0x004734c0
-int CPageHelp::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageHelp::Message(int msg, uintptr_t id, uintptr_t p)
 {
     switch (msg) {
     case 0xaaaa0004:                    // BUTTON_RELEASED

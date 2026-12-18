@@ -222,7 +222,7 @@ void CPagePatrolHist::ShowPatrol(int index)
 #undef PH_MEDAL
 
 // FUNCTION: SH3 0x00463550
-int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPagePatrolHist::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("PatrolHistMenu", msg, id, p);
     switch (msg) {

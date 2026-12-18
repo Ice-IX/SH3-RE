@@ -7,7 +7,7 @@ class CPageAcademy : public MenuPage {
 public:
     CPageAcademy(MenuItem* parent, const char* name);
     virtual ~CPageAcademy() {} virtual void Refresh();   // == CPageCareerHist::Refresh (0x48f060) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();

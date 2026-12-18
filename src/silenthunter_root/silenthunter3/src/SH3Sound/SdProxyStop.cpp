@@ -8,10 +8,10 @@ class SoundProxyStopClass : public CRuntimeProps
 public:
     SoundProxyStopClass();
     virtual unsigned int GetClassID() { return SDPROXYSTOP_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 };
 // FUNCTION: SH3SOUND 0x10005350
-sRuntimeInstance *SoundProxyStopClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) SdProxyStop(list, id0); }
+sRuntimeInstance *SoundProxyStopClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) SdProxyStop(list, id0); }
 // FUNCTION: SH3SOUND 0x10005150
 SoundProxyStopClass::SoundProxyStopClass()
 {

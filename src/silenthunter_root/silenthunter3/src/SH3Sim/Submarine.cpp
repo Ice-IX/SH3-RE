@@ -19,7 +19,7 @@ class unit_SubmarineClass : public unit_ShipClass
 public:
     unit_SubmarineClass();    // 0x10008710
     virtual unsigned int GetClassID() { return SUBMARINE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new unit_Submarine(list, (sObject *)id0);
     }
@@ -750,7 +750,7 @@ void unit_Submarine::ComputeForces(float dt)
 // 2 depth (p1 the depth in m as float, p2 non-zero: dive fast, see OrderDepth); 3 an impulse (p2
 // float[3]) on hull part p1; 0x900FDE93 sets m_bNoExtraNoise.
 // FUNCTION: SH3SIM 0x1000b370
-int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t unit_Submarine::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 1:

@@ -28,7 +28,7 @@ class AimCannonClass : public CRuntimeProps
 public:
     AimCannonClass() { ExportClass("AimCannon", "Aim cannon controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return AIMCANNON_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
 // The runtime class "AimCannon" (category 1000) has no properties: the controller is placed
 // on an aiming object below the gun (e.g. a sight the camera looks through) and turns the
 // gun to follow that object's view direction.

@@ -15,7 +15,7 @@ public:
     virtual ~CAxisRotation() {}
     virtual unsigned int GetClassID() { return AXISROTATION_CLASSID; }
     virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
     virtual char *GetData(int what, int *size);
@@ -48,7 +48,7 @@ public:
     // constant, s), Radius, Angles Min/Max [deg] ([0, 0]: unrestricted), Axe.
     // AxisRotationCfg below is the matching configurator controller (TRuntime.H): it applies
     // its own AxisRotation parameters to the n-th AxisRotation instance at run time.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CAxisRotation(list, (sObject *)id0); }
 };
 

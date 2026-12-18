@@ -182,7 +182,7 @@ public:
     virtual ~ParticleGenerator();
     virtual unsigned int GetClassID() { return PARTICLEGENERATOR_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == PARTICLEGENERATOR_CLASSID || ParticleGeneratorBase::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ParticleGenerator(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
@@ -204,7 +204,7 @@ class ParticleGeneratorClass : public CRuntimeProps
 public:
     ParticleGeneratorClass();
     virtual unsigned int GetClassID() { return PARTICLEGENERATOR_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1) { return new(__FILE__, __LINE__) ParticleGenerator(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1) { return new(__FILE__, __LINE__) ParticleGenerator(list, (sObject *)id0); }
 };
 
 #endif // PARTICLES_PARTICLEGENERATOR_H

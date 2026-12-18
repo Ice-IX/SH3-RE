@@ -7,7 +7,7 @@ class CPageCareerNew : public MenuPage {
 public:
     CPageCareerNew(MenuItem* parent, const char* name);
     virtual ~CPageCareerNew() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);   // 0x450920, pending
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);   // 0x450920, pending
     virtual void ResetAlpha();                                       // 0x450de0, pending
     virtual void Refresh();     // == CPageSettingsMenu::Refresh (ICF, 0x451f30)
     virtual void SaveScrollOrigin();

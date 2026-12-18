@@ -11,7 +11,7 @@ class CPageConsole : public MenuPage {
 public:
     CPageConsole(MenuItem* parent, const char* name);
     virtual ~CPageConsole() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -57,7 +57,7 @@ void CPageConsole::SaveScrollOrigin()
 void CPageConsole::ResetAlpha()
 {
     sRuntimeInstance* obj = sRuntimeClass::Create("GameConsole", &g_pGame->subObjects,
-                                                  (unsigned int)g_pGame->m_sim, 0);
+                                                  (uintptr_t)g_pGame->m_sim, 0);
     m_console = obj ? (IGameConsole*)obj->Message(0x3918b496, 0, 0) : 0;
     if (!m_console)
         return;
@@ -139,7 +139,7 @@ void CPageConsole::DrawOutput(void* cam)
 // Enter executes the edit line; key messages (0xaaaa0019, a = virtual key, b = 0 on press):
 // Page Up / Page Down scroll the output by 3 lines, Up recalls the last command, Down clears.
 // FUNCTION: SH3 0x00479210
-int CPageConsole::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageConsole::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0009:                    // EDITBOX_ENDEDIT

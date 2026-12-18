@@ -173,9 +173,9 @@ sRuntimeInstance *sAmmoDamageInfo::Clone() { return new sAmmoDamageInfo(*this); 
 
 // The runtime class answers MSG_GET_SWITCH (0x2711) with its IRuntimeSwitch, as CSinkingEffectsClass::Message
 // does (the original's vftable slot 3 is that function, ICF-folded at 0x10012eb0).
-int sRuntimeAmmoDamageInfo::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t sRuntimeAmmoDamageInfo::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x2711)
-        return (int)(IRuntimeSwitch *)this;
+        return (intptr_t)(IRuntimeSwitch *)this;
     return 0;
 }

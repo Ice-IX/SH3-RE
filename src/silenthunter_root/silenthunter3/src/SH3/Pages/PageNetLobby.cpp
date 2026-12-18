@@ -194,7 +194,7 @@ void CPageNetLobby::Action(float dt)
 // a password session goes through Page net login, else a join request, Command 2, with the LAN
 // name); back; the three column headers sort.  0x1a463f73: the net event sink.
 // FUNCTION: SH3 0x00481840
-int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetLobby::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case BUTTON_RELEASED:
@@ -253,7 +253,7 @@ int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
         }
         break;
     case 0x1a463f73:
-        return (int)static_cast<INetEventSink*>(this);
+        return (intptr_t)static_cast<INetEventSink*>(this);
     }
     return MenuGroup::Message(msg, a, b);
 }

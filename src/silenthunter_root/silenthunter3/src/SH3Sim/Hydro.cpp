@@ -133,10 +133,10 @@ void obj_Hydro::CreateNet()
 }
 
 // FUNCTION: SH3SIM 0x100051a0
-int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t obj_Hydro::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == (int)SIMMSG_QUERYKIND && p1 == SIMMSG_IID_TARGET)
-        return (int)(SSimFound *)this;
+        return (intptr_t)(SSimFound *)this;
     return CSimUnit::Message(msg, p1, p2);
 }
 

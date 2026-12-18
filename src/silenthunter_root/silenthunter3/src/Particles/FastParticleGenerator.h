@@ -101,7 +101,7 @@ public:
     virtual ~FastParticleGenerator();
     virtual unsigned int GetClassID() { return FASTPARTICLEGENERATOR_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == FASTPARTICLEGENERATOR_CLASSID || ParticleGeneratorBase::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) FastParticleGenerator(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
@@ -120,8 +120,8 @@ class FastParticleGeneratorClass : public CRuntimeProps
 public:
     FastParticleGeneratorClass();
     virtual unsigned int GetClassID() { return FASTPARTICLEGENERATOR_CLASSID; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1) { return new(__FILE__, __LINE__) FastParticleGenerator(list, (sObject *)id0); }
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1) { return new(__FILE__, __LINE__) FastParticleGenerator(list, (sObject *)id0); }
 };
 
 #endif // PARTICLES_FASTPARTICLEGENERATOR_H

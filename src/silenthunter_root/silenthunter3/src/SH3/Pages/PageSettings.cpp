@@ -86,7 +86,7 @@ void CPageSettings::Refresh()
 // keyboard layout (also given to the command system), and returns to the main menu.
 // 0x6c000024 / 0x6c00000a open the audio / video settings with this page as their Escape target.
 // FUNCTION: SH3 0x004535f0
-int CPageSettings::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSettings::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Settings", msg, id, p);
     switch (msg) {

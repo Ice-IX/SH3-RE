@@ -34,7 +34,7 @@ class CPageLoadInMission : public MenuPage {
 public:
     CPageLoadInMission(MenuItem* parent, const char* name);
     virtual ~CPageLoadInMission() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();
@@ -173,7 +173,7 @@ void CPageLoadInMission::ShowLoadError()
 
 // Load / delete a saved mission, back to the single mission menu.
 // FUNCTION: SH3 0x00471730
-int CPageLoadInMission::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageLoadInMission::Message(int msg, uintptr_t id, uintptr_t p)
 {
     char crew[0x400];
     char crew2[0x400];

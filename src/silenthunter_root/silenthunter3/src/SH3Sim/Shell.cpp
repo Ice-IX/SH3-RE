@@ -31,7 +31,7 @@ public:
                     (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)), 0)))));
     }
     virtual unsigned int GetClassID() { return SHELL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_Shell(list, (sObject *)id0);
     }

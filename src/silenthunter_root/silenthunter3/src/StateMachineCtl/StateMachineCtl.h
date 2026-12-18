@@ -70,7 +70,7 @@ public:
     virtual ~SMActionInst();
     virtual unsigned int GetClassID() { return SMACTIONINST_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SMACTIONINST_CLASSID || sRuntimeInstance::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Reset();                                       // 9
@@ -119,7 +119,7 @@ public:
     virtual ~StateMachineWrapper();
     virtual unsigned int GetClassID() { return STATEMACHINEWRAPPER_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == STATEMACHINEWRAPPER_CLASSID || sRenderController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

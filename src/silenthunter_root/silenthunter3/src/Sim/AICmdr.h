@@ -170,7 +170,7 @@ public:
     virtual ~cmdr_AIUnit();                                                // AIUnit.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIUNIT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AIUNIT_CLASSID || CSimLinked::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x1001e250
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);        // 0x1001e250
     virtual sRuntimeInstance *Clone() { return new cmdr_AIUnit(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x1001dfd0
     virtual int Init();                                                    // 0x1001e040
@@ -195,7 +195,7 @@ class cmdr_AIUnitClass : public CRuntimeProps
 public:
     cmdr_AIUnitClass();                                                    // AIUnit.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIUNIT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AIUnit(list, (sObject *)id0);
     }
@@ -221,7 +221,7 @@ public:
     virtual ~cmdr_AIFight();                                               // AIFight.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIFIGHT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AIFIGHT_CLASSID || cmdr_AIUnit::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x10016ca0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);        // 0x10016ca0
     virtual sRuntimeInstance *Clone() { return new cmdr_AIFight(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10016b70
     virtual int Init();                                                    // 0x10016bb0
@@ -263,7 +263,7 @@ class cmdr_AIFightClass : public cmdr_AIUnitClass
 public:
     cmdr_AIFightClass();                                                   // AIFight.cpp (inlined in 1.4b)
     virtual unsigned int GetClassID() { return AIFIGHT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AIFight(list, (sObject *)id0);
     }
@@ -315,7 +315,7 @@ public:
     virtual ~cmdr_AIShip();                           // 0x10019600; ??_G 0x100194c0
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == AISHIP_CLASSID || cmdr_AIFight::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);        // 0x10019ad0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);        // 0x10019ad0
     virtual sRuntimeInstance *Clone() { return new cmdr_AIShip(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x100196e0
     virtual int Init();                               // 0x10019740
@@ -345,7 +345,7 @@ class cmdr_AIShipClass : public cmdr_AIFightClass
 public:
     cmdr_AIShipClass();                               // 0x10019340
     virtual unsigned int GetClassID() { return AISHIP_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AIShip(list, (sObject *)id0);
     }

@@ -87,7 +87,7 @@ public:
     CSimUnitBase(CSimUnitBase &other);
     virtual unsigned int GetClassID();                                     // 0x100300d0
     virtual bool IsKindOf(unsigned int id) { return id == SIMUNITBASE_CLASSID || CSimController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x10031170
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);   // 0x10031170
     virtual sRuntimeInstance *Clone();                                     // 0x100300e0
     virtual int Init();                                                    // 0x10030ae0
     virtual void Update(float dt);                    // 0x10030b50 (obj_Hydro::Update calls it)

@@ -59,7 +59,7 @@ struct CMsgFinder : public sVirtual
 {
     int m_nMsg;
     CMsgFinder(int msg) { m_nMsg = msg; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // The sweep that sends a message with its parameters to every swept instance (vftable 0x10019720;
@@ -71,7 +71,7 @@ struct CMsgSender : public sVirtual
     unsigned int m_p2;              // +0x0C
     bool         m_bStop;           // +0x10  the sweep stops at the first answer
     CMsgSender(int msg, unsigned int p1, unsigned int p2, bool stop) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bStop = stop; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // The movement constraint of a colliding object (TerrainCollider's second base; vftable 0x10019f84).
@@ -264,7 +264,7 @@ public:
     virtual ~ColisionableObject();
     virtual unsigned int GetClassID() { return COLOBJECT_CLASSID; }
     virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

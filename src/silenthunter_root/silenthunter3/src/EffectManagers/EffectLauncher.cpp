@@ -55,7 +55,7 @@ class EffectLauncherClass : public CRuntimeProps
 public:
     EffectLauncherClass();
     virtual unsigned int GetClassID() { return EFFECTLAUNCHER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new EffectLauncher(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new EffectLauncher(list); }
 };
 
 extern EffectLauncherClass g_EffectLauncherClass;

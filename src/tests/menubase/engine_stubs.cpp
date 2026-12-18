@@ -21,7 +21,7 @@ extern "C" void menubase_test_unreachable() { abort(); }
 // defines sVirtual's ctor/dtor, ~sAutoList and sMaterial's ctor inline)
 unsigned int sVirtual::GetClassID() { return 0; }
 bool sVirtual::IsKindOf(unsigned int) { return false; }
-int sVirtual::Message(int, unsigned int, unsigned int) { return 0; }
+intptr_t sVirtual::Message(int, uintptr_t, uintptr_t) { return 0; }
 sAutoList::sAutoList(sAutoList** list) { next = 0; pprev = 0; if (list) Link(list); }
 unsigned int sAutoList::GetClassID() { return 0; }
 bool sAutoList::IsKindOf(unsigned int) { return false; }

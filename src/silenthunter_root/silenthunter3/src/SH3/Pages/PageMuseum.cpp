@@ -563,7 +563,7 @@ CPageMuseum::~CPageMuseum()
 }
 
 // FUNCTION: SH3 0x004683c0
-int CPageMuseum::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageMuseum::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Museum", msg, id, p);
     switch (msg) {

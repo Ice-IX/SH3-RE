@@ -25,7 +25,7 @@ class SpecularMaskClass : public CRuntimeProps
 public:
     SpecularMaskClass() { ExportClass("SpecularMask", "SpecularMask Action Controller.Use pixel shader to mask specular when alpha < 1", (RuntimeCategory)1004, 0); }
     virtual unsigned int GetClassID() { return SPECULARMASK_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) SpecularMask(list); }
 };
 

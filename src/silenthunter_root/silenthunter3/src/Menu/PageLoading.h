@@ -22,7 +22,7 @@ public:
         if (m_point)
             delete m_point;
     }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Draw(void *cam);
     void Start(char *mission);          // 0x493ce0
     void Finish();                      // 0x492f20
@@ -61,7 +61,7 @@ class CPageLoadMenu : public MenuPage {
 public:
     CPageLoadMenu(MenuItem *parent, const char *name);  // 0x493670
     virtual ~CPageLoadMenu();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     bool UpdateBar();
 
     int m_progress;                     // +0x108 bytes loaded

@@ -142,7 +142,7 @@ bool CPageLoadMenu::UpdateBar()
 
 // The file callback: p1 = bytes just read (0 = force a redraw).
 // FUNCTION: SH3 0x00493120
-int CPageLoadMenu::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CPageLoadMenu::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == LOAD_PROGRESS_MSG) {
         m_progress += p1;
@@ -225,7 +225,7 @@ bool CLoadingPage::UpdateProgress()
 }
 
 // FUNCTION: SH3 0x00493570
-int CLoadingPage::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CLoadingPage::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == LOAD_PROGRESS_MSG) {
         m_progress += p1;
@@ -280,7 +280,7 @@ CPageLoadMenu::CPageLoadMenu(MenuItem *parent, const char *name)
     SetFileCallback(this, LOAD_PROGRESS_MSG);
     sRuntimeClass *snd = GetSoundMgrClass();
     if (snd)
-        snd->Message(0, (unsigned int)this, LOAD_PROGRESS_MSG);
+        snd->Message(0, (uintptr_t)this, LOAD_PROGRESS_MSG);
     sCamera *cam = &m_camera;
     cam->SetActive(); MOD_UI_FORCE(cam)   // (modernization build: the loading page in layout pixels)
     ResetAlpha();
@@ -341,7 +341,7 @@ void CLoadingPage::Start(char *mission)
     SetFileCallback(this, LOAD_PROGRESS_MSG);
     sRuntimeClass *snd = GetSoundMgrClass();
     if (snd)
-        snd->Message(0, (unsigned int)this, LOAD_PROGRESS_MSG);
+        snd->Message(0, (uintptr_t)this, LOAD_PROGRESS_MSG);
     m_nPathPts = 0;
     m_nPath = 0;
     m_drawn = 0;

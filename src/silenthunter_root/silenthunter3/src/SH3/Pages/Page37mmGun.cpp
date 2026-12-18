@@ -11,7 +11,7 @@ class CPage37mmGun : public MenuPage {
 public:
     CPage37mmGun(MenuItem* parent, const char* name);
     virtual ~CPage37mmGun() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -55,7 +55,7 @@ void CPage37mmGun::Draw(void* cam)
 }
 
 // FUNCTION: SH3 0x00478ae0
-int CPage37mmGun::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPage37mmGun::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:                    // BUTTON_PRESSED

@@ -44,7 +44,7 @@ struct CSinkSweep : public sVirtual
     float m_vPoint[3];              // +0x04
     ColisionableObject *m_pOwner;   // +0x10
     CSinkSweep(ColisionableObject *owner) { m_vPoint[2] = 0; m_vPoint[1] = 0; m_vPoint[0] = 0; m_pOwner = owner; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 #include "../Kernel/FastMath.h"   // FastSqrt
@@ -63,8 +63,8 @@ class ColisionableObjectClass : public CRuntimeProps, public IRuntimeSwitch
 public:
     ColisionableObjectClass();
     virtual unsigned int GetClassID() { return COLOBJECT_CLASSID; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t);
     virtual void Enable(bool enable);
 
     static bool s_bEnabled;
@@ -149,7 +149,7 @@ float ColisionableObject::GetArmor(CZone *zone, CZoneType *type)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001940
-int CMsgSender::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CMsgSender::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sRuntimeInstance *inst = (sRuntimeInstance *)p1;
     int res = inst ? inst->Message(m_nMsg, m_p1, m_p2) : 0;
@@ -181,7 +181,7 @@ void ColisionableObject::CreateDamage(sObject *obj, CZoneState *zone_, float *di
             sObject *root = (sObject *)target;
             for (sObject *p = root->parent; p; p = p->parent)
                 root = p;
-            de = s_pDamageEffectsClass->CreateInstance((sRuntimeInstance **)&obj->controllers, (unsigned int)root, (unsigned int)this);
+            de = s_pDamageEffectsClass->CreateInstance((sRuntimeInstance **)&obj->controllers, (uintptr_t)root, (uintptr_t)this);
             if (!de)
                 return;
             ((sController *)de)->Assign(obj, 0, 0);
@@ -198,7 +198,7 @@ void ColisionableObject::CreateDamage(sObject *obj, CZoneState *zone_, float *di
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001ad0
-int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSinkSweep::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)p1;
     sObject *self = (sObject *)m_pOwner->target;
@@ -320,7 +320,7 @@ void ColisionableObject::Break(float *pos)
         if (m_pHalves[i]) {
             sController *ctl = utl::FindCtl(m_pHalves[i], COLOBJECT_CLASSID, false);
             if (ctl)
-                ctl->Message(MSG_COL_SETNET, (unsigned int)net, 0);
+                ctl->Message(MSG_COL_SETNET, (uintptr_t)net, 0);
             m_pHalves[i]->ChangeParent(parent, true);
         }
     }
@@ -498,11 +498,11 @@ void *ColisionableObject::GetInterface(unsigned int iid, unsigned short role)
 // to {breakable, register}), the hit listener registry, a shift of the stored transforms by a
 // vector (MSG_COL_MOVE; the saved rigid-body transform is in 10x units) and the object list.
 // FUNCTION: SH3COLLISIONS 0x10002a60
-int ColisionableObject::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ColisionableObject::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case MSG_COL_GETFX:
-        return (int)static_cast<CCollisionFx *>(this);
+        return (intptr_t)static_cast<CCollisionFx *>(this);
     case MSG_COL_SETNET: {
         bool *net = (bool *)p1;
         if (net[1]) {
@@ -517,7 +517,7 @@ int ColisionableObject::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     }
     case MSG_COL_LISTENERS:
-        return (int)m_pListeners;
+        return (intptr_t)m_pListeners;
     case MSG_COL_MOVE: {
         float *v = (float *)p2;
         m_Local.t[0] -= v[0];
@@ -530,7 +530,7 @@ int ColisionableObject::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     }
     case MSG_COL_GETLIST:
-        return (int)static_cast<CObjList *>(this);
+        return (intptr_t)static_cast<CObjList *>(this);
     }
     return sRenderController::Message(msg, p1, p2);
 }
@@ -1108,7 +1108,7 @@ ColisionableObject::ColisionableObject(sRuntimeInstance **list, sObject *owner) 
          m_pZonesProps = (sRuntimeInstance *)m_pZonesProps->next)
         ;
     if (!m_pZonesProps) {
-        m_pZonesProps = sRuntimeClass::Create("SH3ZonesProps", &owner->subObjects, (unsigned int)owner, 0);
+        m_pZonesProps = sRuntimeClass::Create("SH3ZonesProps", &owner->subObjects, (uintptr_t)owner, 0);
         if (!m_pZonesProps)
             WriteMessage("Could not create the ZonesProps user data!");
     }
@@ -1169,7 +1169,7 @@ sRuntimeInstance *ColisionableObject::Clone()
 }
 
 // FUNCTION: SH3COLLISIONS 0x10005030
-sRuntimeInstance *ColisionableObjectClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *ColisionableObjectClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 {
     return new ColisionableObject(list, (sObject *)id0);
 }
@@ -1243,11 +1243,11 @@ void CMoveConstraint::Clear(float *out)
 }
 
 // (0x10012eb0: folded with SinkingEffects' Message)
-int ColisionableObjectClass::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ColisionableObjectClass::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     // folded with SinkingEffects' (MSG_GET_SWITCH returns the IRuntimeSwitch)
     if (msg == 0x2711)
-        return (int)(IRuntimeSwitch *)this;
+        return (intptr_t)(IRuntimeSwitch *)this;
     return 0;
 }
 

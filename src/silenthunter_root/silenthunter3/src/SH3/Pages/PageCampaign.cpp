@@ -161,7 +161,7 @@ void CPageCampaign::NewPatrol()
 // Careers.cfg.
 STAB_SWITCH(FixLateWarQuit, 1)          // SH3A-10
 // FUNCTION: SH3 0x0046cd10
-int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCampaign::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Campaign", msg, id, p);
     WCHAR cmdBuf[MAX_PATH / 2] = {0};

@@ -248,7 +248,7 @@ FastParticleGenerator::FastParticleGenerator(FastParticleGenerator &other) : Par
     m_fTime = other.m_fTime;
 }
 // FUNCTION: PARTICLES 0x10002010
-int FastParticleGeneratorClass::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t FastParticleGeneratorClass::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (!msg)
         ShipWakeColor = p1;
@@ -932,7 +932,7 @@ void InitParticle(FastParticle *p, FastBitmapParticle *b, FastParticleGenerator 
 // Messages: 1000 live particle count, 1001 end the generator, 0x4a342cbd shift the world-space
 // vertices by -p2[0..2] (as ParticleGenerator::Message), 0xb858fe17 the ship-wake flag.
 // FUNCTION: PARTICLES 0x100033d0
-int FastParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t FastParticleGenerator::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 1000) {
         int n = 0;

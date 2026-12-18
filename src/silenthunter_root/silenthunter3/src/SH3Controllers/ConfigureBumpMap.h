@@ -27,7 +27,7 @@ class ConfigureBumpMapClass : public CRuntimeProps
 public:
     ConfigureBumpMapClass();
     virtual unsigned int GetClassID() { return CONFIGUREBUMPMAP_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) ConfigureBumpMap(list, id0); }
 };
 

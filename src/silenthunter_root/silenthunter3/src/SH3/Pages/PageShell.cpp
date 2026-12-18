@@ -639,7 +639,7 @@ void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, 
 // 0xaaaa0004 (click): an icon or stock button shows its info; button 0x01000003 switches to the
 // torpedo page (0x40000000).
 // FUNCTION: SH3 0x00412770
-int CPageShell::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageShell::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0xaaaa0004) {
         if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(MCID_STAT_BMP_ARR)) {

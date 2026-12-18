@@ -9,7 +9,7 @@ class CPageCareerMain : public MenuPage {
 public:
     CPageCareerMain(MenuItem* parent, const char* name);
     virtual ~CPageCareerMain() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);   // 0x44fe50, pending
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);   // 0x44fe50, pending
     virtual void ResetAlpha();                                       // 0x450510, pending
     virtual void Refresh();
     virtual void SaveScrollOrigin();                                 // 0x44eaf0, pending

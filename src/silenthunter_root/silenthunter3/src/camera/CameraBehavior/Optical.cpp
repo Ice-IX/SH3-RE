@@ -119,7 +119,7 @@ void COptical::ApplyParams(bool restore)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x100081f0
-int COptical::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t COptical::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     float z;
     switch (msg) {

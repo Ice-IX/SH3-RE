@@ -60,7 +60,7 @@ public:
     virtual ~LipsSync();
     virtual unsigned int GetClassID() { return LIPSSYNC_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == LIPSSYNC_CLASSID || sController::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
@@ -101,7 +101,7 @@ class LipsSyncClass : public CRuntimeProps
 public:
     LipsSyncClass();
     virtual unsigned int GetClassID() { return LIPSSYNC_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 };
 
 // The runtime class's properties (defined here: a precompiled-header inline, see StdAfx.h).

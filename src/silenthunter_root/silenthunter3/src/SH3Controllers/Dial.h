@@ -39,7 +39,7 @@ public:
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == DIAL_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void SetValues(float *values, int (*getID)(const char *name));   // 14
     bool Setup();
@@ -57,7 +57,7 @@ class DialClass : public CRuntimeProps
 public:
     DialClass();
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) Dial(list, id); }
 };
 

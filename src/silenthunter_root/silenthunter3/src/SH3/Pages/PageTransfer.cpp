@@ -175,7 +175,7 @@ void CPageTransfer::ResetAlpha()
 }
 
 // FUNCTION: SH3 0x004664f0
-int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageTransfer::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("TransferMenu", msg, id, p);
     switch (msg) {

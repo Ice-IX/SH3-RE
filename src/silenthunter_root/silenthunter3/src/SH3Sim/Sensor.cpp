@@ -14,7 +14,7 @@ class obj_SensorClass : public CRuntimeProps
 public:
     obj_SensorClass();    // 0x1002fab0 (this on the stack)
     virtual unsigned int GetClassID() { return SENSOR_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_Sensor(list, (sObject *)id0);
     }

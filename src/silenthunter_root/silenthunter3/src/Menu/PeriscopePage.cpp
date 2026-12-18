@@ -313,7 +313,7 @@ void CPeriscopePage::Action(float dt)
 // handle (item m_id + 0x80009): event 8 = released (key command 0), event 1 = pressed, upper half of
 // the handle sends key command 1, lower half key command 2 (the scope's raise / lower keys, inferred).
 // FUNCTION: SH3 0x004aea50
-int CPeriscopePage::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPeriscopePage::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case BUTTON_PRESSED:

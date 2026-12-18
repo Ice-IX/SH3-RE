@@ -445,7 +445,7 @@ void CPlaylist::PlayNext(float delay)
 }
 // Messages: the SoundSource ones (1 stop, 2 volume, 5 resume/play, 6, 8) apply to the current track; three hashed ids skip to the previous, the next or track p1
 // FUNCTION: SOUND 0x10002970
-int CPlaylist::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CPlaylist::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     SoundSourceCtl **snd = m_ppSounds;
     if (!snd)

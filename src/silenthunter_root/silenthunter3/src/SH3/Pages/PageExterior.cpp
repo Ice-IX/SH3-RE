@@ -12,7 +12,7 @@ class CPageExterior : public MenuPage {
 public:
     CPageExterior(MenuItem* parent, const char* name);
     virtual ~CPageExterior() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -97,7 +97,7 @@ void CPageExterior::OnRightClick()
 }
 
 // FUNCTION: SH3 0x004752b0
-int CPageExterior::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageExterior::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0xaaaa0022) {
         switch (a) {

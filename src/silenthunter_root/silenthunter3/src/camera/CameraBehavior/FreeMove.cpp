@@ -11,7 +11,7 @@ inline float FastInverse0(float x) { *(int *)&x = 0x7EF0D000 - *(int *)&x; retur
 {
     unsigned int m_nID;
     sFindInterface(unsigned int id) { m_nID = id; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     { return p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0; }
 };
 struct IHeightLimit { virtual void Limit(float *out, float *in) = 0; };    // slot 0 (name not attested)
@@ -132,7 +132,7 @@ void CFreeMove::Initialize()
 //   0xCE48E01B / 1C  pitch + / -
 // Input accumulates until the next Action consumes it.
 // FUNCTION: CAMERABEHAVIOR 0x10006fe0
-int CFreeMove::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CFreeMove::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xCE48E005:

@@ -8,7 +8,7 @@ class CPageNetClassament : public MenuPage {
 public:
     CPageNetClassament(MenuItem* parent, const char* name);
     virtual ~CPageNetClassament();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

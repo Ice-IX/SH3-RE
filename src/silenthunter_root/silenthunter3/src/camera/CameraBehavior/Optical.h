@@ -17,7 +17,7 @@ public:
     COptical(sRuntimeInstance **list, sObject *owner); COptical(COptical &other); virtual ~COptical();
     virtual unsigned int GetClassID() { return OPTICAL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == OPTICAL_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2); virtual sRuntimeInstance *Clone();
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2); virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass(); virtual void Action(float dt);
     void Initialize(); void SetZoom(float zoom); void ApplyParams(bool restore);
 };
@@ -32,7 +32,7 @@ public:
     // The runtime class "Optical" (category 1000): MinZoom (default 1), MaxZoom (the property
     // default says 20, the constructor sets 10) and the ZoomLevels list (floats).  The zoom
     // model and the messages are described in Optical.cpp.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) COptical(list, 0); }
 };
 

@@ -9,11 +9,11 @@ class AirplaneSoundClass : public CRuntimeProps
 public:
     AirplaneSoundClass() { ExportClass("AirplaneSound", "AirplaneSound Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return SDAIRPLANE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 };
 
 // FUNCTION: SH3SOUND 0x10001160
-sRuntimeInstance *AirplaneSoundClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *AirplaneSoundClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 { return new(__FILE__, __LINE__) SdAirplane(list, id0); }
 AirplaneSoundClass g_AirplaneSoundClass;
 
@@ -61,7 +61,7 @@ float Map(float y0, float y1, float y2, float x0, float x1, float x2, float x)
 
 // 0x177C9549: sound the siren for 10 seconds (the sender is outside this plugin)
 // FUNCTION: SH3SOUND 0x10001240
-int SdAirplane::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SdAirplane::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != 0x177C9549)
         return sRenderController::Message(msg, p1, p2);
@@ -155,11 +155,11 @@ void SdAirplane::Action(float dt)
             m_fVolume = 0;
         int i = m_nState >= 2;
         if (SoundSourceCtl *s = m_pSound[i])
-            s->Message(3, (unsigned int)&m_fPitch, 0);
+            s->Message(3, (uintptr_t)&m_fPitch, 0);
         if (SoundSourceCtl *s = m_pSound[i])
-            s->Message(2, (unsigned int)&m_fVolume, 0);
+            s->Message(2, (uintptr_t)&m_fVolume, 0);
         if (m_pSound[2])
-            m_pSound[2]->Message(2, (unsigned int)&m_fVolume, 0);
+            m_pSound[2]->Message(2, (uintptr_t)&m_fVolume, 0);
     }
 }
 // FUNCTION: SH3SOUND 0x10001060

@@ -24,7 +24,7 @@ class SOUND_API SoundMgr : public sRuntimeClass
 public: ENG_NO_IMPLICIT_MOVE(SoundMgr)
     virtual unsigned int GetClassID() { return SOUNDMGR_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDMGR_CLASSID || sRuntimeClass::IsKindOf(id); }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) SoundMgrCtl(list);
     }
@@ -40,7 +40,7 @@ public:
     virtual void Action(float dt);      // dt == 0: refreshes every source and playlist (Action(-1))
     virtual void Init();
     virtual void Clean();
-    virtual int  Message(int msg, unsigned int p1, unsigned int p2);   // msg 0: forwarded to the DirectSound layer
+    virtual intptr_t  Message(int msg, uintptr_t p1, uintptr_t p2);   // msg 0: forwarded to the DirectSound layer
     virtual void SetVolume(int type, int volume);
     virtual int  GetVolume(int type);
     virtual float GetCatVolume(int type);

@@ -317,7 +317,7 @@ sObject *AnimationControl::FindNode(sObject *root, char *name)
 // Messages: 1 = Play(p1 = name, p2 -> {int flags, float speed}); 2 = look the animation up
 // (result unused); 3 = delete all built animations.
 // FUNCTION: ANIM 0x10001410
-int AnimationControl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t AnimationControl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 1:

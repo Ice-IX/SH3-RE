@@ -150,7 +150,7 @@ void MoveCannon::Action(float dt)
 sRuntimeClass *MoveCannon::GetRuntimeClass() { return &g_MoveCannonClass; }
 
 // FUNCTION: SH3CONTROLLERS 0x1000be10
-int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
+intptr_t MoveCannon::Message(int msg, uintptr_t a, uintptr_t b)
 {
     int sign = 1;
     float v = *(float *)&a;

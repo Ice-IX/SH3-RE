@@ -45,7 +45,7 @@ class SelfColorClass : public CRuntimeProps
 public:
     SelfColorClass();
     virtual unsigned int GetClassID() { return SELFCOLOR_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) SelfColor(list); }
 };
 

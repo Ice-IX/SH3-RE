@@ -11,7 +11,7 @@ class CPageAttackMap : public MenuPage {
 public:
     CPageAttackMap(MenuItem* parent, const char* name);
     virtual ~CPageAttackMap() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -131,7 +131,7 @@ void CPageAttackMap::Draw(void* cam)
 // Keys 0x46 / 0x47 zoom in / out, 0x48 a further zoom variant, 0x49 (wheel, b = float delta)
 // sets the zoom direction; buttons 0x321a0001 / 2 zoom, 0x321a0003 toggles the marker.
 // FUNCTION: SH3 0x004742e0
-int CPageAttackMap::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageAttackMap::Message(int msg, uintptr_t a, uintptr_t b)
 {
     STAB_RETV(!m_map && !(msg == 0xaaaa0003 && a == 0x321a0003), MenuGroup::Message(msg, a, b)) switch (msg) {   // GB-10
     case 0xaaaa0022:                    // key

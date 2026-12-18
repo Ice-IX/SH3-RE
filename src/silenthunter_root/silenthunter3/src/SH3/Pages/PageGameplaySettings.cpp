@@ -46,7 +46,7 @@ void CPageGameplaySettings::Action(float dt)
 }
 
 // FUNCTION: SH3 0x004522d0
-int CPageGameplaySettings::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageGameplaySettings::Message(int msg, uintptr_t id, uintptr_t p)
 {
     switch (msg) {
     case 0xaaaa0002:

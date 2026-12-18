@@ -33,7 +33,7 @@ public:
     LodClass() { ExportClass("Lod", "Lod Render Controller.", (RuntimeCategory)1001, 0); m_pCamera = 0; }
     virtual ~LodClass() { delete m_pCamera; }
     virtual unsigned int GetClassID() { return LOD_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) Lod(list, id0); }
 };
 

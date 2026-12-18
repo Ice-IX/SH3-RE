@@ -17,7 +17,7 @@ public:
     virtual ~WatchMan() {}
     virtual unsigned int GetClassID() { return WATCHMAN_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATCHMAN_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int a, unsigned int b) { return msg == (int)MSG_GET_WATCH ? (int)(IWatchMan *)this : 0; }
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b) { return msg == (int)MSG_GET_WATCH ? (intptr_t)(IWatchMan *)this : 0; }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt); void Turn(float dt);
     virtual sRuntimeInstance *Clone()
@@ -52,7 +52,7 @@ class WatchManClass : public CRuntimeProps
 public:
     WatchManClass();
     virtual unsigned int GetClassID() { return WATCHMAN_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) WatchMan(list, id); }
 };
 
@@ -86,7 +86,7 @@ class WatchOfficerClass : public CRuntimeProps
 public:
     WatchOfficerClass();
     virtual unsigned int GetClassID() { return WATCHOFFICER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) WatchOfficer(list); }
 };
 

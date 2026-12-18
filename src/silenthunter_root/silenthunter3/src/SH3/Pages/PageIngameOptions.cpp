@@ -7,7 +7,7 @@ class CPageIngameOptions : public MenuPage {
 public:
     CPageIngameOptions(MenuItem* parent, const char* name);
     virtual ~CPageIngameOptions() {} virtual void Refresh();   // == CPageCareerHist::Refresh (0x48f060) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();
@@ -52,7 +52,7 @@ void CPageIngameOptions::Action(float dt)
 // settings (0x3d030002 = OK: stored and saved; 0x3d030001 = cancel); 0x3d010001 clears the
 // five "always" answers of the contact prompt (GameplaySettings m_nAutoTargeting, ints 40..44).
 // FUNCTION: SH3 0x004730e0
-int CPageIngameOptions::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageIngameOptions::Message(int msg, uintptr_t id, uintptr_t p)
 {
     IMultiplayerSession* mp = GetMultiplayerMaster();
     if (mp)

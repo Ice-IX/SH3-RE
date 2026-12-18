@@ -19,7 +19,7 @@ public:
     virtual ~CShocksCollision();
     virtual unsigned int GetClassID() { return SHOCKSCOLLISION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SHOCKSCOLLISION_CLASSID || CElasticPendulum::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CShocksCollision(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
@@ -43,7 +43,7 @@ public:
     // collision manager; a collision of its mechanical target with an object whose damage
     // controller reports an impact pushes the pendulum away from the contact point (scaled by
     // Coef, at most 50), and the interior shock controller (0x3657B05F) adds its current shock.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CShocksCollision(list, (sObject *)id0); }
 };
 
@@ -55,7 +55,7 @@ public:
     virtual ~CMechShocksPendulum();
     virtual unsigned int GetClassID() { return MECHSHOCKSPENDULUM_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == MECHSHOCKSPENDULUM_CLASSID || CMechPendulum::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         if (msg == MECHSHOCKS_MECH_GONE) {      // GD-09: m_MechRef's notice: the mechanical controller is being deleted
             m_pMech = 0;
@@ -96,7 +96,7 @@ public:
     // The runtime class "MechShocksPendulum" (category 1000): the CMechPendulum properties plus
     // "Coef".  Both runtime classes here derive from the pendulum runtime classes, so their
     // property lists start with Elasticity, Dumper and MaxAngle.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CMechShocksPendulum(list, (sObject *)id0); }
 };
 

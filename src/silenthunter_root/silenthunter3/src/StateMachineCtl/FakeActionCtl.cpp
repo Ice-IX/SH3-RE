@@ -92,7 +92,7 @@ class FakeActionCtlClass : public CRuntimeProps
 public:
     FakeActionCtlClass();
     virtual unsigned int GetClassID() { return FAKEACTIONCTL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new FakeActionCtl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new FakeActionCtl(list); }
 };
 
 extern FakeActionCtlClass g_FakeActionCtlClass;

@@ -37,7 +37,7 @@ class ShipWakeRenderClass : public sRuntimeClass
 public:
     ShipWakeRenderClass() : sRuntimeClass("ShipWakeRender", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return SHIPWAKERENDER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) ShipWakeRender(list, (sRuntimeInstance *)id0);
     }

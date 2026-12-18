@@ -22,7 +22,7 @@ class AnimationObjectClass : public sRuntimeClass
 public:
     AnimationObjectClass(char *name) : sRuntimeClass(name, 0, (RuntimeCategory)0) {}
     virtual unsigned int GetClassID() { return ANIMOBJECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) AnimationObject(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) AnimationObject(list); }
     virtual int Load(sRuntimeInstance *inst, char *data, int size);
     virtual char *GetData(sRuntimeInstance *inst, int what, int *size);
 };
@@ -50,7 +50,7 @@ public:
     virtual ~AnimationControl();
     virtual unsigned int GetClassID() { return ANIMCONTROL_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == ANIMCONTROL_CLASSID || sController::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Play(char *name, int flags, float speed);            // 14
     virtual bool SetSpeed(char *animName, float speed);              // 15
@@ -71,6 +71,6 @@ class AnimationControlClass : public sRuntimeClass
 public:
     AnimationControlClass(char *name) : sRuntimeClass(name, 0, (RuntimeCategory)0) {}
     virtual unsigned int GetClassID() { return ANIMCONTROL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) AnimationControl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) AnimationControl(list); }
 };
 #endif // ANIM_ANIM_H

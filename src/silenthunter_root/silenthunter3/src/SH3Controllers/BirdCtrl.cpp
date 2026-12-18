@@ -55,7 +55,7 @@ sRuntimeClass *BirdCtrl::GetRuntimeClass() { return &g_BirdClass; }
 bool BirdCtrl::BeforeRender(sCamera *cam, Transform3D *tr, bool b) { return true; }
 
 // FUNCTION: SH3CONTROLLERS 0x100013a0
-int BirdCtrl::Message(int msg, unsigned int a, unsigned int b)
+intptr_t BirdCtrl::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == MSG_ORIGIN_SHIFT) {
         float *d = (float *)b;

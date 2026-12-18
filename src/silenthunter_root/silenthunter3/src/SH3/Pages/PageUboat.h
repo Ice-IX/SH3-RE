@@ -185,7 +185,7 @@ public:
     void FillGunLists();                            // 0x45ccc0
     void FillEquipLists();                          // 0x45d0a0
     void SwitchCampaign(int line);                  // 0x45f880
-    virtual int Message(int msg, unsigned int id, unsigned int p);  // 0x4602e0
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);  // 0x4602e0
     void ShowCampaign(int campaign, int version);   // inline copy of SetCampaign
 
     // Tabs: 0 boat class, 1 conning tower type, 2 guns, 3 torpedoes, 4 equipment, 5 coatings

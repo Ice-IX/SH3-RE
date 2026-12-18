@@ -66,7 +66,7 @@ public:
     virtual unsigned int GetClassID() { return BIRDCTRL_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == BIRDCTRL_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
 
@@ -115,7 +115,7 @@ class BirdCtrlClass : public CRuntimeProps
 public:
     BirdCtrlClass() { ExportClass("BirdCtrl", "Bird Flock Manager Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return BIRDCTRL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
 // The runtime class "BirdCtrl" (render controller, category 1001) has no properties; id is the
 // game root, kept in g_pBirdRoot.
     { return new(__FILE__, __LINE__) BirdCtrl(list, id); }

@@ -30,7 +30,7 @@ public:
         ExportClass("cmdr_AICostalDefense", "Costal defense unit AI commander.", (RuntimeCategory)1001, 0);
     }
     virtual unsigned int GetClassID() { return AICOSTALDEFENSE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AICostalDefense(list, (sObject *)id0);
     }

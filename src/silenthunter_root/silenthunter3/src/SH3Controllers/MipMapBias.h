@@ -27,7 +27,7 @@ class MipMapBiasClass : public CRuntimeProps
 public:
     MipMapBiasClass();
     virtual unsigned int GetClassID() { return MIPMAPBIAS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) MipMapBias(list); }
 };
 

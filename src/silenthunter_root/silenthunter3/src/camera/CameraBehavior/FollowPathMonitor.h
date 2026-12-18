@@ -26,7 +26,7 @@ public:
     virtual ~CFollowPathMonitor();
     virtual unsigned int GetClassID() { return FOLLOWPATHMONITOR_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == FOLLOWPATHMONITOR_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size) { return sController::Load(data, size); }
     virtual void Action(float dt);
@@ -45,7 +45,7 @@ public:
     // (EventFuncName, FreezeFuncName, GoNowFuncName) are the names under which the monitor
     // registers its state machine actions; an empty name registers nothing.  The mechanism
     // is described in FollowPathMonitor.cpp.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) CFollowPathMonitor(list); }
 };
 

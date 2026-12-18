@@ -7,7 +7,7 @@ class CPageNetFinal : public MenuPage {
 public:
     CPageNetFinal(MenuItem* parent, const char* name);
     virtual ~CPageNetFinal() {} virtual void Action(float dt);   // ICF-folded into 0x486a30 (CPageNetLogin::Action): vftable slot 9
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

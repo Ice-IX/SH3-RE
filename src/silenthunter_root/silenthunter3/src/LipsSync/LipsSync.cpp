@@ -89,11 +89,11 @@ bool LipsSync::ChangeSet(char *name)
 }
 
 // FUNCTION: LIPSSYNC 0x10002449
-int LipsSync::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t LipsSync::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != LIPSSYNC_INTERFACE)
         return 0;
-    return (int)(ILipsSync *)this;
+    return (intptr_t)(ILipsSync *)this;
 }
 
 // FUNCTION: LIPSSYNC 0x10002465
@@ -378,7 +378,7 @@ void LipsSyncMng::Clear()
 }
 
 // FUNCTION: LIPSSYNC 0x100039f6
-int LipsSyncMng::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t LipsSyncMng::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == LIPSSYNCMNG_CLEAR) {
         Clear();
@@ -394,7 +394,7 @@ sRuntimeInstance *LipsSync::Clone()
 }
 
 // FUNCTION: LIPSSYNC 0x10003a5f
-sRuntimeInstance *LipsSyncClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+sRuntimeInstance *LipsSyncClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
 {
     return new LipsSync(list, (sObject *)id0);
 }
@@ -418,7 +418,7 @@ LipsSyncMng::LipsSyncMng() : sRuntimeInstance(&sRuntimeInstance::globallist)
 
 // The one instance (found again by its ID).
 // FUNCTION: LIPSSYNC 0x10003b39
-sRuntimeInstance *LipsSyncMngClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+sRuntimeInstance *LipsSyncMngClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
 {
     if (!sRuntimeInstance::globallist || !sRuntimeInstance::globallist->FindByID(LIPSSYNCMNG_ID0, LIPSSYNCMNG_ID1, 0))
         g_pLipsSyncMng = new LipsSyncMng;

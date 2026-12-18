@@ -14,7 +14,7 @@ public:
     virtual ~CCommandForward() {}
     virtual unsigned int GetClassID() { return COMMANDFORWARD_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == COMMANDFORWARD_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual void Stop();
@@ -32,7 +32,7 @@ public:
     CRuntimeCommandForward();
     virtual unsigned int GetClassID() { return COMMANDFORWARD_CLASSID; }
     // property: "ToCamera" (camera type enum, as CamUserData's "Camera")
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) CCommandForward(list); }
 };
 

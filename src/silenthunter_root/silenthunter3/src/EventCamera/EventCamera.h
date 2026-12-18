@@ -65,7 +65,7 @@ class EventPropsClass : public CRuntimeProps
 public:
     EventPropsClass();
     virtual unsigned int GetClassID() { return EVENTPROPS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) EventProps(list);
     }
@@ -142,7 +142,7 @@ public:
     virtual ~CEventCamera();
     virtual unsigned int GetClassID() { return EVENTCAMERA_CLASSID; }
     virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
 
@@ -160,7 +160,7 @@ class CEventCameraClass : public CRuntimeProps
 public:
     CEventCameraClass();            // inline, EventCamera.cpp
     virtual unsigned int GetClassID() { return EVENTCAMERA_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) CEventCamera(list, (sObject *)id0);
     }

@@ -31,8 +31,8 @@ CReportActions g_ReportActions;
 // The shared flags object (class name not attested; vftable 0x1000e638).
 struct CReportShared : public sRefTarget, public CReportFlags
 {
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
-    { return msg == REPORTFLAGS_MSG ? (int)(CReportFlags *)this : 0; }
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
+    { return msg == REPORTFLAGS_MSG ? (intptr_t)(CReportFlags *)this : 0; }
 };
 // The material of the bars (vftable 0x1000e734).
 struct CReportMaterial : public sMaterial
@@ -90,7 +90,7 @@ CReportCamera::CReportCamera(sRuntimeInstance **list, sObject *owner) : sRenderC
 // A follow-path event named EscapeEventName (the waypoint events of the camera's FollowPath)
 // starts the escape sequence.
 // FUNCTION: CAMERABEHAVIOR 0x10008830
-int CReportCamera::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CReportCamera::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != FOLLOWPATH_EVENT)
         return 0;

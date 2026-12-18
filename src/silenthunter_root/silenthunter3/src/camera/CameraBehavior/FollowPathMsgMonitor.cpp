@@ -19,7 +19,7 @@ sRuntimeClass *CFollowPathMsgMonitor::GetRuntimeClass() { return &g_FollowPathMs
 // that follows the main path: events fired by the target's path are relayed to all controllers
 // of the camera object, so a FollowPathMonitor there sees them too.
 // FUNCTION: CAMERABEHAVIOR 0x100066d0
-int CFollowPathMsgMonitor::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CFollowPathMsgMonitor::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == FOLLOWPATH_EVENT) {
         sController *c;

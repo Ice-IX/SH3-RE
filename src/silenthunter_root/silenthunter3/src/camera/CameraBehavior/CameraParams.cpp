@@ -161,7 +161,7 @@ void CCameraParams::Action(float dt)
 // manager then keeps updating this camera while the game is paused); 0xCE48E02A: p1 == 0
 // restores the saved viewport, otherwise applies this camera's Viewport.
 // FUNCTION: CAMERABEHAVIOR 0x10003130
-int CCameraParams::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCameraParams::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xCE48E005:

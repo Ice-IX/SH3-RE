@@ -34,7 +34,7 @@ class StateMachineClassClass : public sRuntimeClass
 public:
     StateMachineClassClass(char *name) : sRuntimeClass(name, 0, (RuntimeCategory)0) {}
     virtual unsigned int GetClassID() { return STATEMACHINECLASS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new StateMachineClassInst(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new StateMachineClassInst(list); }
 };
 
 // A dummy geometry for objects without one (the wrapper's object is rendered for its AfterRender).
@@ -153,7 +153,7 @@ class StateMachineWrapperClass : public CRuntimeProps
 public:
     StateMachineWrapperClass();
     virtual unsigned int GetClassID() { return STATEMACHINEWRAPPER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new StateMachineWrapper(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new StateMachineWrapper(list, (sObject *)id0); }
 };
 extern StateMachineWrapperClass g_StateMachineWrapperClass;
 StateMachineClassClass g_StateMachineClassClass("StateMachineClass");
@@ -162,7 +162,7 @@ StateMachineClassClass g_StateMachineClassClass("StateMachineClass");
 sRuntimeClass *StateMachineWrapper::GetRuntimeClass() { return &g_StateMachineWrapperClass; }
 
 // FUNCTION: STATEMACHINECTL 0x10003f30
-int StateMachineWrapper::Message(int msg, unsigned int p1, unsigned int p2) { return msg == (int)MSG_GET_WRAPPER ? (int)this : 0; }
+intptr_t StateMachineWrapper::Message(int msg, uintptr_t p1, uintptr_t p2) { return msg == (int)MSG_GET_WRAPPER ? (intptr_t)this : 0; }
 
 // FUNCTION: STATEMACHINECTL 0x10003f50
 void StateMachineWrapper::Reset()
@@ -379,7 +379,7 @@ int CReloadCmd::Execute(int &argc, char **argv, IConsoleOut *out)
             }
         }
     }
-    game->Message('grem', (unsigned int)argv[0], 0);
+    game->Message('grem', (uintptr_t)argv[0], 0);
     for (HandleMap::iterator it = handles.begin(); it != handles.end(); ++it) {
         StateMachineClassInst *found = 0;
         for (sRuntimeInstance *inst = sRuntimeInstance::globallist; inst; inst = (sRuntimeInstance *)found->next) {

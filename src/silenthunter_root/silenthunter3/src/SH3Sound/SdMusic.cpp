@@ -60,7 +60,7 @@ public:
     SdMusic(sRuntimeInstance **list, sObject *owner);
     virtual ~SdMusic();
     virtual unsigned int GetClassID() { return 971083613; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);
     int GetState();
@@ -327,18 +327,18 @@ void SdMusic::UpdateFades()
     if (m_bFade) {
         v = FadeCurve(m_fFadeIn / m_fFadeTime);
         if (m_pTrack)
-            m_pTrack->Message(2, (unsigned int)&v, 0);
+            m_pTrack->Message(2, (uintptr_t)&v, 0);
         v = (float)(FadeCurve(1.0f - m_fFadeOut / m_fFadeTime) * v * 0.01f);
         if (m_pOldTrack)
-            m_pOldTrack->Message(2, (unsigned int)&v, 0);
+            m_pOldTrack->Message(2, (uintptr_t)&v, 0);
         m_bFade = false;
     }
     if (m_bFadeGramophone) {
         v = FadeCurve(m_fFadeGramophone / m_fFadeTime);
         if (m_pGramophone)
-            m_pGramophone->Message(2, (unsigned int)&v, 0);
+            m_pGramophone->Message(2, (uintptr_t)&v, 0);
         if (m_pNoise)
-            m_pNoise->Message(2, (unsigned int)&v, 0);
+            m_pNoise->Message(2, (uintptr_t)&v, 0);
         m_bFadeGramophone = false;
     }
 }
@@ -484,7 +484,7 @@ void SdMusic::StartLoad()
 }
 
 // FUNCTION: SH3SOUND 0x10004690
-int SdMusic::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SdMusic::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xB0B19459:                // the "Music" option on/off

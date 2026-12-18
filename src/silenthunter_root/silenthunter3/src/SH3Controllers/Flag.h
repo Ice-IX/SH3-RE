@@ -35,7 +35,7 @@ class FlagClass : public CRuntimeProps
 public:
     FlagClass() { ExportClass("Flag", "Flag Action Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return FLAG_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) Flag(list, id); }
 };
 
@@ -72,7 +72,7 @@ class SynchroMeshClass : public CRuntimeProps
 public:
     SynchroMeshClass() { ExportClass("SynchroMesh", "SynchroMesh Controller. All clones uses the same drawlist and the same animation", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return SYNCHROMESH_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) SynchroMesh(list); }
 };
 

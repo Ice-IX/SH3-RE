@@ -7,7 +7,7 @@ class CPageCareer : public MenuPage {
 public:
     CPageCareer(MenuItem* parent, const char* name);
     virtual ~CPageCareer() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

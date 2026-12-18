@@ -66,7 +66,7 @@ public:
         ExportClass("DamageEffects", "DamageEffects Action Controller.", (RuntimeCategory)1000, 0);
     }
     virtual unsigned int GetClassID() { return DAMAGEEFFECTS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
     {
         return new DamageEffects(list, id0, id1);
     }
@@ -219,7 +219,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
     obj->ChangeParent(p, true);
     sRuntimeInstance **list = s_pHydroClass->category == 1001 ? (sRuntimeInstance **)&obj->renderControllers : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pHydroClass)->GetClassID(), 0)) {
-        obj_Hydro *h = (obj_Hydro *)s_pHydroClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
+        obj_Hydro *h = (obj_Hydro *)s_pHydroClass->CreateInstance(list, (uintptr_t)m_pRoot, 0);
         h->m_List.Remove();
         h->Assign(obj, 0, 0);
         h->Reset();
@@ -279,7 +279,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
     }
     list = s_pColObjectClass->category == 1001 ? (sRuntimeInstance **)&obj->renderControllers : (sRuntimeInstance **)&obj->controllers;
     if (!(*list)->FindByID(0, ((sRuntimeInstance *)s_pColObjectClass)->GetClassID(), 0)) {
-        sController *c = (sController *)s_pColObjectClass->CreateInstance(list, (unsigned int)m_pRoot, 0);
+        sController *c = (sController *)s_pColObjectClass->CreateInstance(list, (uintptr_t)m_pRoot, 0);
         c->Assign(obj, 0, 0);
         c->Reset();
         c->Action(0);
@@ -294,7 +294,7 @@ bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10005bd0
-int DamageEffects::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t DamageEffects::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_COL_SETNET) {
         bool *net = (bool *)p1;

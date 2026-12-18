@@ -427,7 +427,7 @@ struct SLoadSaveArgs {
 // page for a finished career, type 6 refused with a message).
 // FUNCTION: SH3 0x0046a400 (Message: load / delete patrols and saves; the delete-patrol test is `m_sel >= 1')
 STAB_SWITCH(DeleteWarningText, 1)       // SH3B-10
-int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageLoadCareer::Message(int msg, uintptr_t id, uintptr_t p)
 {
     char ini[0x400];
     char date[0x100];

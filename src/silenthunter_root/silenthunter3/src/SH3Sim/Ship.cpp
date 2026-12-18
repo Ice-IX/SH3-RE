@@ -44,7 +44,7 @@ unsigned int unit_Ship::GetClassID()
 }
 
 // FUNCTION: SH3SIM 0x100067d0
-sRuntimeInstance *unit_ShipClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *unit_ShipClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 {
     return new unit_Ship(list, (sObject *)id0);
 }
@@ -562,13 +562,13 @@ void unit_Ship::ComputeForces(float dt)
 // then turn towards it at 10 deg/s (ComputeForces: 0.17453292 rad/s).  SIMMSG_QUERYKIND answers the
 // ship's second base (0xBEFC9973) and the SSimFound interface.
 // FUNCTION: SH3SIM 0x100080e0
-int unit_Ship::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t unit_Ship::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == (int)0x9B191BF3) {
         if (p1 == 0xBEFC9973)
-            return (int)(SSimArmament *)this;
+            return (intptr_t)(SSimArmament *)this;
         if (p1 == 0x4B911073)
-            return (int)(SSimFound *)this;
+            return (intptr_t)(SSimFound *)this;
     } else if (msg == 0) {
         float v = *(float *)&p1;
         m_Rudders.m_fAngle = v < -0.69813168f ? -0.69813168f : (v > 0.69813168f ? 0.69813168f : v);

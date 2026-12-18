@@ -7,7 +7,7 @@ class CPageTDC : public MenuPage {
 public:
     CPageTDC(MenuItem* parent, const char* name);
     virtual ~CPageTDC() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();

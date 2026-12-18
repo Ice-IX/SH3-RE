@@ -2827,7 +2827,7 @@ inline void CPageUboat::ShowCampaign(int campaign, int version)
 //   0xaaaa000e  list selection changed: show the selected item in the info box.
 //
 // FUNCTION: SH3 0x004602e0
-int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageUboat::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("UBoat", msg, id, p);
     int k;

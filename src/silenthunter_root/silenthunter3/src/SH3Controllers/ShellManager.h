@@ -32,7 +32,7 @@ class CRuntimeShellUserData : public CRuntimeProps
 public:
     CRuntimeShellUserData();
     virtual unsigned int GetClassID() { return SHELLUSERDATA_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) CShellUserData(list); }
 };
 

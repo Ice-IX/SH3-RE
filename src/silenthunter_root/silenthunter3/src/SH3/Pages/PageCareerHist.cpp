@@ -34,7 +34,7 @@ void CPageCareerHist::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00463a60
-int CPageCareerHist::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCareerHist::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("CareerHistMenu", msg, id, p);
     switch (msg) {

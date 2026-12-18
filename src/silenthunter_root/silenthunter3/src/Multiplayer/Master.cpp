@@ -145,7 +145,7 @@ public:
 
     Master(sRuntimeInstance **list, unsigned int);
     virtual ~Master();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return 0; }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
@@ -203,7 +203,7 @@ public:
     MasterClass() { ExportClass("Multiplayer.Master", "Multiplayer controller", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return MASTER_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == MASTER_CLASSID || sAutoList::IsKindOf(classID); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         static Master s_Master(0, 0);
         return &s_Master;
@@ -319,10 +319,10 @@ void Master::Action(float dt)
 
 // Interface query: IID_MASTER returns the IMaster interface.
 // FUNCTION: MULTIPLAYER 0x10008070
-int Master::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t Master::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == IID_MASTER)
-        return (int)(IMaster *)this;
+        return (intptr_t)(IMaster *)this;
     return 0;
 }
 

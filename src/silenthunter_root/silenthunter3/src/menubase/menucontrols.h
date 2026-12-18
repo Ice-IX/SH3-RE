@@ -105,7 +105,7 @@ public:
     virtual ~MenuGroup() {}
     virtual unsigned int GetClassID() { return MCID_GROUP; }
     virtual bool IsKindOf(unsigned int id) { return id == MCID_GROUP || id == MCID_ITEM || sRefTarget::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();

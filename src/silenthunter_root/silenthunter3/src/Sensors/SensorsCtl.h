@@ -36,7 +36,7 @@ struct CSensorsCtl : public sRenderController {
 #endif
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera* cam, Transform3D* tr, bool b);
 

@@ -8,7 +8,7 @@ class CPageMessage : public MenuGroup {
 public:
     CPageMessage(MenuItem* parent, const char* name);
     virtual ~CPageMessage() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

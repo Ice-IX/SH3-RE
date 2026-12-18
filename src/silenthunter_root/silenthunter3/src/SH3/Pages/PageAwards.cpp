@@ -33,7 +33,7 @@ void CPageAwards::SaveScrollOrigin()
 
 // Focus on the back button (0x1200000a) moves the highlight frame onto it; releasing it closes.
 // FUNCTION: SH3 0x00464900
-int CPageAwards::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageAwards::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("AwardsMenu", msg, id, p);
     switch (msg) {

@@ -23,7 +23,7 @@ void CPageNetFinal::SaveScrollOrigin()
 // Continue: leaves the "Final" command context, sets CGameInfo::m_bContinueAfterFinal
 // and posts game command 0x1d; quit: leaves the multiplayer game.
 // FUNCTION: SH3 0x004864d0
-int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetFinal::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg != BUTTON_PRESSED && msg == BUTTON_RELEASED) {
         switch (a) {

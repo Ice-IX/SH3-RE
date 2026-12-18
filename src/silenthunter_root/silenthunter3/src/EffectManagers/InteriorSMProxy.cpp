@@ -64,7 +64,7 @@ void CInteriorSMProxy::Action(float dt)
             if (!s_pDamageState) {
                 s_pDamageState = (IDamageState *)utl::FindCtl(unit, SHIPDAMAGESTATE_CLASSID, false);
                 if (!s_pDamageState) {
-                    s_pDamageState = (IDamageState *)sRuntimeClass::Create("ShipDamageState", (sRuntimeInstance **)&unit->controllers, (unsigned int)m_pOwner, 0);
+                    s_pDamageState = (IDamageState *)sRuntimeClass::Create("ShipDamageState", (sRuntimeInstance **)&unit->controllers, (uintptr_t)m_pOwner, 0);
                     if (s_pDamageState) {
                         s_pDamageState->Assign(sub, 0, 0);
                         s_pDamageState->Reset();

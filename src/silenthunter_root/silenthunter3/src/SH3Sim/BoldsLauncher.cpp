@@ -46,7 +46,7 @@ public:
                 (sRuntimeInstance **)sObject::globallist, 0, 0, 0))));
     }
     virtual unsigned int GetClassID() { return BOLDSLAUNCHER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_BoldsLauncher(list, (sObject *)id0);
     }
@@ -108,7 +108,7 @@ int wpn_BoldsLauncher::Fire()
     SimForAllCtls(b, SimResetCtls, 0, 0, true);
     CSimUnitBase *bold = (CSimUnitBase *)SimFindCtl(b, 0x4F976C43, 0);
     if (m_bMaster && m_pNet)
-        m_pNet->Message(0x97B, (unsigned int)bold, 0);
+        m_pNet->Message(0x97B, (uintptr_t)bold, 0);
     b->Action(0);
     if (bold) {
         CSimUnitBase *u = (CSimUnitBase *)m_Link.m_pTarget;

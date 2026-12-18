@@ -34,7 +34,7 @@ public:
         m_bEnabled = false;
     }
     CCameraEffects(CCameraEffects &other);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
 };
 
@@ -47,7 +47,7 @@ public:
 
     CCameraGlareEffect(sRuntimeInstance **list, sObject *owner) : CameraGlareBase(list, owner) { m_fGlare = 0; m_nSaved = 0; }
     CCameraGlareEffect(CCameraGlareEffect &other) : CameraGlareBase(other) { m_fGlare = 0; m_nSaved = 0; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2) { return 0; }
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2) { return 0; }
     virtual void Action(float dt);
 };
 

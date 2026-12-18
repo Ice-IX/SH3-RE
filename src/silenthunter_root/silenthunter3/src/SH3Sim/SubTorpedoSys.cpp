@@ -40,7 +40,7 @@ class wpn_SubTorpedoSysClass : public CRuntimeProps
 public:
     wpn_SubTorpedoSysClass();     // 0x10011580
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_SubTorpedoSys(list, (sObject *)id0);
     }
@@ -552,7 +552,7 @@ int wpn_SubTorpedoSys::FireTube(int i, bool aim)
                 sVirtual *snd = (sVirtual *)((unit_Ship *)m_Link.m_pTarget)->m_nEventCamera;
                 char *at;
                 if (snd && STAB_SEL(t->m_pExtDoor && (at = (char *)((sController *)t->m_pExtDoor)->target) != 0, (at = (char *)((sController *)t->m_pExtDoor)->target) != 0))   // SIM-102: no external door
-                    snd->Message(1, (unsigned int)(at - 0x38), (unsigned int)(at - 0x38));
+                    snd->Message(1, (uintptr_t)(at - 0x38), (uintptr_t)(at - 0x38));
                 t->m_fLaunch = 1.0f;
                 m_nPending |= 2;
                 return 0;
@@ -813,7 +813,7 @@ void wpn_SubTorpedoSys::Update(float dt)
 }
 
 // FUNCTION: SH3SIM 0x10013ab0
-int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t wpn_SubTorpedoSys::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x13403E63) {
         m_bUnlimited = p1 != 0;

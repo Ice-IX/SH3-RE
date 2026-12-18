@@ -27,7 +27,7 @@ public:
     virtual unsigned int GetClassID() { return FOCUSABLE3DOBJ_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == FOCUSABLE3DOBJ_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual float HitTest(sCamera *cam, float *pt, bool draw);   // 16: pt (pixels) -> face uv; 10 * ray t
     virtual sRuntimeInstance *Clone()
@@ -39,7 +39,7 @@ class Focusable3DObjClass : public CRuntimeProps
 public:
     Focusable3DObjClass();
     virtual unsigned int GetClassID() { return FOCUSABLE3DOBJ_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) Focusable3DObj(list); }
 };
 

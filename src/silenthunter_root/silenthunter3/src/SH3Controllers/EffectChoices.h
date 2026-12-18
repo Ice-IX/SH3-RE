@@ -27,7 +27,7 @@ public:
     virtual unsigned int GetClassID() { return EFFECTCHOICES_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == EFFECTCHOICES_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2) { if (msg != MSG_GETCONDITION) return sController::Message(msg, p1, p2); return (int)(EffectCondition *)this; }
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2) { if (msg != MSG_GETCONDITION) return sController::Message(msg, p1, p2); return (intptr_t)(EffectCondition *)this; }
     virtual sObject *Choose(sObject *def, float *pos) { if (m_bUnder ? pos[1] < m_fHeight : pos[1] > m_fHeight) return m_pAlt; return def; }
     virtual void Action(float dt);
 };
@@ -36,7 +36,7 @@ class EffectChoicesClass : public CRuntimeProps
 public:
     EffectChoicesClass();
     virtual unsigned int GetClassID() { return EFFECTCHOICES_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) EffectChoices(list); }
 };
 

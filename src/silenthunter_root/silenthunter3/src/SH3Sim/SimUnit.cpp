@@ -357,7 +357,7 @@ void CSimUnitBase::MoveTo(float *pos, int)
 // SIMMSG_MOVEBY: the scene's floating origin moved by v (scene units); shift the body back so
 // it keeps its world position.
 // FUNCTION: SH3SIM 0x10031170
-int CSimUnitBase::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSimUnitBase::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == (int)SIMMSG_MOVEBY) {
         float *v = (float *)p2;

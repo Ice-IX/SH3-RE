@@ -138,7 +138,7 @@ void CPageAudioSettings::Action(float dt)
 // music switch is stored in main.cfg [SOUND] Music and sent to the menu sound sink.  Back /
 // apply return to the career settings menu in game modes 1 and 7, else to the settings page.
 // FUNCTION: SH3 0x00454050
-int CPageAudioSettings::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageAudioSettings::Message(int msg, uintptr_t id, uintptr_t p)
 {
     switch (msg) {
     case BUTTON_PRESSED: {

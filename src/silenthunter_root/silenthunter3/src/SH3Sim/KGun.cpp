@@ -30,7 +30,7 @@ class wpn_KGunClass : public CRuntimeProps
 public:
     wpn_KGunClass();      // 0x10010310
     virtual unsigned int GetClassID() { return KGUN_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_KGun(list, (sObject *)id0);
     }
@@ -208,7 +208,7 @@ void wpn_KGun::Update(float dt)
         dc->m_Link.Set(u);
         dc->m_bMaster = m_bMaster;
         if (m_bMaster && m_pNet)
-            m_pNet->Message(0x976, *(int *)&m_fThrowRec, (unsigned int)dc);
+            m_pNet->Message(0x976, *(int *)&m_fThrowRec, (uintptr_t)dc);
     }
     STAB_DO(stab_nodc:) if (m_nFireEffect) {   // SIM-115
         sObject *fx = SimSpawn((sObject *)m_nFireEffect, (sObject *)m_pBarrel, 0);

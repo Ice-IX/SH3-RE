@@ -7,7 +7,7 @@ class CPageMain : public MenuPage {
 public:
     CPageMain(MenuItem* parent, const char* name);
     virtual ~CPageMain() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);   // 0x44b680, pending
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);   // 0x44b680, pending
     virtual void ResetAlpha();                                       // 0x44bdc0, pending
     virtual void Refresh();
     virtual void SaveScrollOrigin();

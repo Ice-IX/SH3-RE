@@ -7655,7 +7655,7 @@ balance:
 // the code.)  The drop rules for courses, medals and promotions are summarised in
 // docs/mechanics/crew-barracks.md.
 // FUNCTION: SH3 0x0042f3e0
-int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageBarracks::Message(int msg, uintptr_t a, uintptr_t b)
 {
     // (x, y: block variables of the 0x407 hover arms)
     int k;

@@ -24,7 +24,7 @@ public:
     inline virtual ~SH3ColManager() { delete m_pListeners; }
     virtual unsigned int GetClassID() { return COLMANAGER_CLASSID; }
     virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new SH3ColManager(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

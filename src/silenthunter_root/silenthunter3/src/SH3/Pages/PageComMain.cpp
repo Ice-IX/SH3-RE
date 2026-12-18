@@ -423,7 +423,7 @@ bool CPageComMain::Validate()
 // then shows the account form), 0x2900001c back; check box 0x29020005 "remember password"
 // (saved to main.cfg at once).
 // FUNCTION: SH3 0x0048b240
-int CPageComMain::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageComMain::Message(int msg, uintptr_t a, uintptr_t b)
 {
     INetGame* game = ComGame();
     switch (msg) {

@@ -30,7 +30,7 @@ public:
     virtual ~LipsSyncMng();
     virtual unsigned int GetClassID() { return LIPSSYNCMNG_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == LIPSSYNCMNG_CLASSID || sRuntimeInstance::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
     virtual int GetPhrase(char *name, SMouthKey **keys);   // 9
@@ -44,7 +44,7 @@ class LipsSyncMngClass : public sRuntimeClass
 public:
     LipsSyncMngClass();
     virtual unsigned int GetClassID() { return LIPSSYNCMNG_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 };
 
 #endif // LIPSSYNC_LIPSSYNCMNG_H

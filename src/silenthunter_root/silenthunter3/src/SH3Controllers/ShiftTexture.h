@@ -35,7 +35,7 @@ class ShiftTextureClass : public CRuntimeProps
 public:
     ShiftTextureClass();
     virtual unsigned int GetClassID() { return SHIFTTEXTURE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) ShiftTexture(list); }
 };
 

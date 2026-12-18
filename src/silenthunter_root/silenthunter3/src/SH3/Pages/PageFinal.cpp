@@ -187,7 +187,7 @@ CPageFinal::CPageFinal(MenuItem* parent, const char* name)
 // In an academy exam the score of the course is updated (the flak course scores differently) and
 // the academy results saved.
 // FUNCTION: SH3 0x00455480
-int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageFinal::Message(int msg, uintptr_t id, uintptr_t p)
 {
     if (msg == BUTTON_RELEASED) {
         int course;

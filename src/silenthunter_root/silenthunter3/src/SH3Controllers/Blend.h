@@ -28,7 +28,7 @@ class BlendClass : public CRuntimeProps
 public:
     BlendClass() { ExportClass("Blend", "Blend Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return BLEND_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
 // "Blend" (no properties): additive-style blending (blend function 2, 2) while the object draws
     { return new(__FILE__, __LINE__) Blend(list); }
 };

@@ -60,7 +60,7 @@ void sAutoList::Remove()
 sAutoList *sAutoList::Sweep(sVirtual *finder, unsigned int flags)
 {
     for (sAutoList *p = this; p; p = p->next) {
-        sAutoList *r = (sAutoList *)finder->Message(flags, (unsigned int)p, 0);
+        sAutoList *r = (sAutoList *)finder->Message(flags, (uintptr_t)p, 0);
         if (r)
             return r;
     }
@@ -89,7 +89,7 @@ sRuntimeClass *sRuntimeClass::GetRuntimeClass(char *n)
 }
 
 // FUNCTION: KERNEL 0x10018410
-sRuntimeInstance *sRuntimeClass::Create(char *n, sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+sRuntimeInstance *sRuntimeClass::Create(char *n, sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
 {
     sRuntimeClass *c = GetRuntimeClass(n);
     if (!c)
@@ -205,7 +205,7 @@ void sRuntimeInstance::SolveLateBindings(bool once)
 }
 
 // FUNCTION: KERNEL 0x100187b0
-int sStdIDFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t sStdIDFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sRuntimeInstance *o = (sRuntimeInstance *)p1;
     if (id0) {
@@ -226,7 +226,7 @@ int sStdIDFinder::Message(int msg, unsigned int p1, unsigned int p2)
 found:
     if ((mode & 1) && !p1) {
         sStdIDFinder f(id0, id1, mode);
-        return (int)o->SweepSubObjects(&f, 0);
+        return (intptr_t)o->SweepSubObjects(&f, 0);
     }
     return p1;
 }

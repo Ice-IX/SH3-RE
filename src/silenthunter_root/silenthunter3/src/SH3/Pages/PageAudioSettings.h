@@ -11,7 +11,7 @@ class CPageAudioSettings : public MenuPage {
 public:
     CPageAudioSettings(MenuItem* parent, const char* name);
     virtual ~CPageAudioSettings() {} virtual void Draw(void* cam);   // == CPageTDC::Draw (0x47fab0) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

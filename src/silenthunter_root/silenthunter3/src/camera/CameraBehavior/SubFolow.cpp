@@ -35,7 +35,7 @@ void CSubFolow::Action(float dt)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x1000b080
-int CSubFolow::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSubFolow::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0xCE48E005 && m_pObj) {
         if (m_Sub.Get()) {

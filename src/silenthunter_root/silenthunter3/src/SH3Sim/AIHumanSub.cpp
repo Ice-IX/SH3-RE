@@ -28,7 +28,7 @@ public:
         ExportClass("cmdr_AIHumanSub", "Human submarine unit AI commander.", (RuntimeCategory)1001, 0);
     }
     virtual unsigned int GetClassID() { return AIHUMANSUB_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new cmdr_AIHumanSub(list, (sObject *)id0);
     }

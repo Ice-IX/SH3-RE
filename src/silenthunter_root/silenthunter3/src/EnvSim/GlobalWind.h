@@ -30,7 +30,7 @@ class GlobalWindClass : public sRuntimeClass
 public:
     GlobalWindClass() : sRuntimeClass("GlobalWind", 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return GLOBALWIND_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) GlobalWind(list);
     }

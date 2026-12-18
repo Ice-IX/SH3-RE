@@ -23,11 +23,11 @@ struct CMsgFinder : public sVirtual
 {
     unsigned int m_nMsg;    // +0x04
 
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // FUNCTION: UTILS 0x100027a0
-int CMsgFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CMsgFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (p1)
         return ((sVirtual *)p1)->Message(m_nMsg, 0, 0);
@@ -84,11 +84,11 @@ struct CFullHSweepFinder : public sVirtual
         m_nFlags = flags;
         m_nMode = mode;
     }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // FUNCTION: UTILS 0x100028b0
-int CFullHSweepFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CFullHSweepFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)p1;
     int r;

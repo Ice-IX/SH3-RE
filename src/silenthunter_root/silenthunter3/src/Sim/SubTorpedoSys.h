@@ -128,7 +128,7 @@ public:
     }
     virtual unsigned int GetClassID() { return SUBTORPEDOSYS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SUBTORPEDOSYS_CLASSID || CSimAttached::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);       // 0x10013ab0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);       // 0x10013ab0
     virtual sRuntimeInstance *Clone() { return new wpn_SubTorpedoSys(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10012090
     virtual int Init();                                                    // 0x100120e0

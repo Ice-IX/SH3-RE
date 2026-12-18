@@ -7,7 +7,7 @@ class CPagePatrolHist : public MenuPage {
 public:
     CPagePatrolHist(MenuItem* parent, const char* name);
     virtual ~CPagePatrolHist() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

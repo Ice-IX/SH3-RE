@@ -67,7 +67,7 @@ public:
 
     NetworkTester(sRuntimeInstance **list);
     virtual ~NetworkTester();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool render) {}
@@ -90,7 +90,7 @@ public:
     NetworkTesterClass() { ExportClass("Network.Tester.1", "Network Tester runtime", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return NETWORKTESTER_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == NETWORKTESTER_CLASSID || sAutoList::IsKindOf(classID); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new NetworkTester(list);
     }
@@ -229,7 +229,7 @@ void NetworkTester::Action(float dt)
 }
 
 // FUNCTION: MULTIPLAYER 0x100097b0
-int NetworkTester::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t NetworkTester::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     return sRenderController::Message(msg, p1, p2);
 }

@@ -40,7 +40,7 @@ public:
     SdSubCtl(SdSubCtl &other);
     virtual ~SdSubCtl() { if (g_pSubCtl == this) g_pSubCtl = 0; }
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDCTL_CLASSID || TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool) { return true; }
     void Init();
@@ -103,7 +103,7 @@ bool IsSubmerged(sObject *obj, unsigned int flags)
 
 // Game events sent to the submarine's sound controller (the senders are in sh3.exe)
 // FUNCTION: SH3SOUND 0x10006d80
-int SdSubCtl::Message(int msg, unsigned int p1, unsigned int)
+intptr_t SdSubCtl::Message(int msg, uintptr_t p1, uintptr_t)
 {
     if (!m_bFlag)
         return 0;
@@ -262,20 +262,20 @@ volume:
     k = k * *vol;
     SoundSourceCtl **s = &m_pSound[mode];
     if (*s)
-        (*s)->Message(3, (unsigned int)&m_fPitch, 0);
+        (*s)->Message(3, (uintptr_t)&m_fPitch, 0);
     if (*s)
-        (*s)->Message(2, (unsigned int)&k, 0);
+        (*s)->Message(2, (uintptr_t)&k, 0);
     if (m_pSound[8])
-        m_pSound[8]->Message(3, (unsigned int)&m_fPitch, 0);
+        m_pSound[8]->Message(3, (uintptr_t)&m_fPitch, 0);
     if (m_pSound[8])
-        m_pSound[8]->Message(2, (unsigned int)vol, 0);
+        m_pSound[8]->Message(2, (uintptr_t)vol, 0);
     float wake = 1.0f - 0.61f * ((depth - 2.0f) * 0.25f);
     wake = wake < 0.4f ? 0.0f : wake > 1.0f ? 1.0f : wake;
     if (env == 2)
         wake = wake * 0.97f;
     wake = wake * *vol;
     if (m_pSound[4])
-        m_pSound[4]->Message(2, (unsigned int)&wake, 0);
+        m_pSound[4]->Message(2, (uintptr_t)&wake, 0);
     bool surface = rpm < 5.0f && depth < 7.0f;
     if (m_bSurface != surface || m_nFrame != g_nSoundFrame) {
         int play = surface && env == 1;
@@ -288,7 +288,7 @@ volume:
         x = 100.0f - x * 30.0f;
         float v = x < 70.0f ? 0.0f : x > 100.0f ? 100.0f : x;
         if (m_pSound[2])
-            m_pSound[2]->Message(2, (unsigned int)&v, 0);
+            m_pSound[2]->Message(2, (uintptr_t)&v, 0);
     }
     if (m_bEngineChange || m_nFrame != g_nSoundFrame) {
         m_bEngineChange = false;
@@ -298,9 +298,9 @@ volume:
         float level = 85.0f;
         if (env != 3)
             level = 100.0f;
-        if (m_pSound[0]) m_pSound[0]->Message(2, (unsigned int)&level, 0);
-        if (m_pSound[1]) m_pSound[1]->Message(2, (unsigned int)&level, 0);
-        if (m_pSound[3]) m_pSound[3]->Message(2, (unsigned int)&level, 0);
+        if (m_pSound[0]) m_pSound[0]->Message(2, (uintptr_t)&level, 0);
+        if (m_pSound[1]) m_pSound[1]->Message(2, (uintptr_t)&level, 0);
+        if (m_pSound[3]) m_pSound[3]->Message(2, (uintptr_t)&level, 0);
     }
     if (!m_pInside) {
         if (m_nFrame != g_nSoundFrame)

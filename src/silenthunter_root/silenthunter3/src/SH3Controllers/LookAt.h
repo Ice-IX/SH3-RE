@@ -29,7 +29,7 @@ class LookAtClass : public CRuntimeProps
 public:
     LookAtClass() { ExportClass("LookAt", "LookAt Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return LOOKAT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) LookAt(list); }
 };
 

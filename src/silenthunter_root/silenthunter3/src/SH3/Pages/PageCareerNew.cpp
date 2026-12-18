@@ -61,7 +61,7 @@ extern CIniFile g_subIni_8;   // 0x5fdf18  Patrols_0.cfg (game/gameinfo.cpp)
 // hub opens; otherwise the career dates are restored from the last patrol, and a finished career
 // (SCareer::m_finished "Finished") goes to the career history page with a message instead.
 // FUNCTION: SH3 0x00450920
-int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCareerNew::Message(int msg, uintptr_t id, uintptr_t p)
 {
     char section[36];
     char path[0x400];

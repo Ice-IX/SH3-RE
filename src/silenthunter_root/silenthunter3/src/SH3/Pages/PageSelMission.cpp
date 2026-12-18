@@ -14,7 +14,7 @@ class CPageSelMission : public MenuPage {
 public:
     CPageSelMission(MenuItem* parent, const char* name);
     virtual ~CPageSelMission() {} virtual void Refresh();   // == CPageSettingsMenu::Refresh (0x451f30) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();
 
@@ -53,7 +53,7 @@ void CPageSelMission::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00472a60
-int CPageSelMission::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSelMission::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("SelMission", msg, id, p);
     switch (msg) {

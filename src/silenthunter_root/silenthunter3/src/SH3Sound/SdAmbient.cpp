@@ -56,12 +56,12 @@ void SoundPlay(SoundSourceCtl *s, bool play, bool loop)
 // FUNCTION: SH3SOUND 0x10001c80
 void SoundVolume(SoundSourceCtl *s, float volume)
 {
-    if (s) s->Message(2, (unsigned int)&volume, 0);
+    if (s) s->Message(2, (uintptr_t)&volume, 0);
 }
 // FUNCTION: SH3SOUND 0x10001ca0
 void SoundPitch(SoundSourceCtl *s, float pitch)
 {
-    if (s) s->Message(3, (unsigned int)&pitch, 0);
+    if (s) s->Message(3, (uintptr_t)&pitch, 0);
 }
 // sphere = {x, y, z, radius}
 // FUNCTION: SH3SOUND 0x10001dd0
@@ -161,7 +161,7 @@ void SdAmbient::SetVolume(int env, float volume)
         volume = (t * 0.18f + 0.82f) * volume;
     }
     SoundSourceCtl *s = m_Snd.m_pSound[env];
-    if (s) s->Message(2, (unsigned int)&volume, 0);
+    if (s) s->Message(2, (uintptr_t)&volume, 0);
 }
 
 struct AmbientName { char name[0x80]; };
@@ -347,7 +347,7 @@ void SdAmbientVol::Action(float dt)
                     else
                         dt = e->m_CameraAboveWater;
                     dt = ((m_bAbove ? e->m_ObjectAboveWater : e->m_ObjectBelowWater) * 100.0f) * dt;
-                    m_ppSources[i]->Message(2, (unsigned int)&dt, 0);
+                    m_ppSources[i]->Message(2, (uintptr_t)&dt, 0);
                 }
             }
         }

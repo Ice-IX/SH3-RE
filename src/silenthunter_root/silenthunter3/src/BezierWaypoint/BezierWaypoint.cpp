@@ -265,7 +265,7 @@ char *BezierWP::GetEventName(int i) { STAB_RETV(i < 0 || i >= m_nEvents || !m_pE
 // FUNCTION: BEZIERWAYPOINT 0x10001770
 char *BezierWP::GetName() { return ((sObject *)target)->name; }
 // FUNCTION: BEZIERWAYPOINT 0x10001780
-int BezierWP::Message(int msg, unsigned int p1, unsigned int p2) { if (msg == BEZIERWP_INTERFACE) return (int)(IBezierWaypoint *)this; return 0; }
+intptr_t BezierWP::Message(int msg, uintptr_t p1, uintptr_t p2) { if (msg == BEZIERWP_INTERFACE) return (intptr_t)(IBezierWaypoint *)this; return 0; }
 
 struct sVec3 { float x, y, z; };    // lets Load copy the tangent as one 12-byte struct
 

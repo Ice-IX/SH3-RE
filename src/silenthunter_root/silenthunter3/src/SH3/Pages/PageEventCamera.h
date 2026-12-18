@@ -12,7 +12,7 @@
 // The "EventCamera" runtime object (another library), seen through the slots used here.
 struct IEventCamera {
     virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual int Message(int msg, int a, int b);     // [3]
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);     // [3] (sVirtual::Message)
     virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
     virtual void _v08();
     virtual void Action(float dt);                  // [9]
@@ -22,7 +22,7 @@ class CPageEventCamera : public MenuPage {
 public:
     CPageEventCamera(MenuItem* parent, const char* name);
     virtual ~CPageEventCamera() {} virtual void Refresh();   // == CPageGuiEventCamera::Refresh (0x47ae50) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();

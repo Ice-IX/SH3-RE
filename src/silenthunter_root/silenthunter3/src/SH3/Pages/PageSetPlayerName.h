@@ -7,7 +7,7 @@ class CPageSetPlayerName : public MenuPage {
 public:
     CPageSetPlayerName(MenuItem* parent, const char* name);
     virtual ~CPageSetPlayerName() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);   // 0x452a20
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);   // 0x452a20
     virtual void ResetAlpha();                                       // 0x453150
     virtual void Refresh();     // == CPageSettingsMenu::Refresh (ICF, 0x451f30)
     virtual void SaveScrollOrigin();

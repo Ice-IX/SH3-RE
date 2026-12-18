@@ -10,7 +10,7 @@ class CPageSingleMission : public MenuPage {
 public:
     CPageSingleMission(MenuItem* parent, const char* name);
     virtual ~CPageSingleMission() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
     virtual void Refresh();

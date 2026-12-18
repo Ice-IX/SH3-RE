@@ -34,7 +34,7 @@ class WaterInteractionClass : public CRuntimeProps
 public:
     WaterInteractionClass();
     virtual unsigned int GetClassID() { return WATERINTERACTION_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) WaterInteraction(list); }
 };
 

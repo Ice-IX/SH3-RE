@@ -57,7 +57,7 @@ public:
         m_speed = other.m_speed;
     }
     virtual sRuntimeInstance *Clone() { return new CLookAtCtl(*this); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Reset();
     virtual void Assign(void *target, bool *a, bool *b);
     virtual void Action(float dt);
@@ -112,7 +112,7 @@ sRuntimeInstance *NewLookAtCtl(sRuntimeInstance **list)
     return new CLookAtCtl(list);
 }
 
-int CLookAtCtl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CLookAtCtl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x4c4f4f4b && p1 && !_stricmp((char *)p1, m_target.c_str()))
         return 1;

@@ -622,7 +622,7 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
 // / next side (wrapping through the merchants), 0x25040001 / 0x25050005 close.
 // 0xaaaa0005 on 0x25040006: identify the target as the class shown (or clear it).
 // FUNCTION: SH3 0x0047aa80
-int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageRecognitionManual::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:

@@ -78,11 +78,11 @@ bool FacialExpression::ChangeSet(char *name)
 }
 
 // FUNCTION: LIPSSYNC 0x10001afd
-int FacialExpression::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t FacialExpression::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != FACIAL_INTERFACE)
         return 0;
-    return (int)(IFacial *)this;
+    return (intptr_t)(IFacial *)this;
 }
 
 // FUNCTION: LIPSSYNC 0x10001b19
@@ -306,7 +306,7 @@ FacialExpression::~FacialExpression()
 }
 
 // FUNCTION: LIPSSYNC 0x10002240
-sRuntimeInstance *FacialExpressionClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+sRuntimeInstance *FacialExpressionClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
 {
     return new FacialExpression(list, (sObject *)id0);
 }

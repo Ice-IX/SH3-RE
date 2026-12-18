@@ -60,7 +60,7 @@ struct BezierWP : public sController, public IBezierWaypoint    // the controlle
     virtual ~BezierWP();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID) { return classID == BEZIERWP_CLASSID || sController::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2); virtual sRuntimeClass *GetRuntimeClass();
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2); virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size); virtual char *GetData(int what, int *size); virtual void Action(float dt);
     virtual void Assign(void *t, bool *a, bool *b) { if (t) sController::Assign(t, a, b); }
     void DrawPath(sCamera *cam, unsigned char on);
@@ -75,7 +75,7 @@ ENG_ASSERT_SIZE(BezierWP, 0x80);
 class CBezierWPProps : public CRuntimeProps     // the runtime class "BezierWP" (property.dll member description)
 {   public:
     CBezierWPProps(char *name); virtual unsigned int GetClassID() { return BEZIERWP_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1) { return new(__FILE__, __LINE__) BezierWP(list, (sObject *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1) { return new(__FILE__, __LINE__) BezierWP(list, (sObject *)id0); }
 };
 extern CBezierWPProps BezierWPProps;
 #endif // BEZIERWAYPOINT_H

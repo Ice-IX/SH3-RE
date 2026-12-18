@@ -14,7 +14,7 @@ public:
     unsigned int m_flags;       // +0x0c  1: recursive, 2: object, 4/8/0x10: child lists
     CChildSweeper(sVirtual* finder, unsigned int msg, unsigned int flags)
         : m_finder(finder), m_msg(msg), m_flags(flags) {}
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigned int flags);
 

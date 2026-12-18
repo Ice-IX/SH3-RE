@@ -68,7 +68,7 @@ void CSimAmmo::Hit(SRayHit *hit)
     if (unit && unit->m_bMaster) {
         CUnit *f = ((obj_Hydro *)unit)->m_p;
         if (f && SimUnitCmdr(f))
-            SimUnitCmdr(f)->Message(SIMMSG_AMMOHIT, (unsigned int)this, 0);
+            SimUnitCmdr(f)->Message(SIMMSG_AMMOHIT, (uintptr_t)this, 0);
     }
 }
 
@@ -119,7 +119,7 @@ public:
             new CCopyProp("noise", "float", "The bold's noise [>=0].", (void *)offsetof(amun_Bold, m_fNoise), 4, 0)))));
     }
     virtual unsigned int GetClassID() { return BOLD_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_Bold(list, (sObject *)id0);
     }

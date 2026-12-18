@@ -29,7 +29,7 @@ public:
     public:
         RuntimeClass();
         virtual unsigned int GetClassID() { return CLASSID; }
-        virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+        virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
         {
             return TRUNTIME_NEW T(list, (sObject *)id0);
         }
@@ -66,7 +66,7 @@ public:
     int            m_nCount;        // +0x0C
 
     CConfiguratorSweep(IConfigurator *cfg, sController *self) { m_pConfigurator = cfg; m_pSelf = self; m_nCount = 0; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         unsigned int id = m_pConfigurator->GetSource()->GetClassID();
         sRuntimeInstance *inst = (sRuntimeInstance *)p1;

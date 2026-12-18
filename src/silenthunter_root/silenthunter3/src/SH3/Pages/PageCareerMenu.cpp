@@ -52,7 +52,7 @@ void CPageCareerMenu::SaveScrollOrigin()
 // Focus moves the highlight between the six entries and the back button; a release opens the
 // page of the entry (the barracks get this page as their escape target).
 // FUNCTION: SH3 0x004512c0
-int CPageCareerMenu::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCareerMenu::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("CareerMenu", msg, id, p);
     switch (msg) {

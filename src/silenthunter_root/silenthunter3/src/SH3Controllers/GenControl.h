@@ -29,7 +29,7 @@ class DataTypeClass : public CRuntimeProps
 public:
     DataTypeClass();
     virtual unsigned int GetClassID() { return DATATYPE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int) { return new(__FILE__, __LINE__) DataTypeUD(list, id); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t) { return new(__FILE__, __LINE__) DataTypeUD(list, id); }
 };
 
 // stops the particle generators outside [Min, Max] of the height
@@ -56,7 +56,7 @@ class GenHeightControlClass : public CRuntimeProps
 public:
     GenHeightControlClass();
     virtual unsigned int GetClassID() { return GENHEIGHT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenHeightControl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) GenHeightControl(list); }
 };
 
 // interpolates the generators' parameters between the speed limits
@@ -91,7 +91,7 @@ class GenSpeedControlClass : public CRuntimeProps
 public:
     GenSpeedControlClass();
     virtual unsigned int GetClassID() { return GENSPEED_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenSpeedControl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) GenSpeedControl(list); }
 };
 
 class GenInvisibleControl : public sController
@@ -117,7 +117,7 @@ class GenInvisibleControlClass : public CRuntimeProps
 public:
     GenInvisibleControlClass();
     virtual unsigned int GetClassID() { return GENINVISIBLE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) GenInvisibleControl(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) GenInvisibleControl(list); }
 };
 
 #endif // SH3CONTROLLERS_GENCONTROL_H

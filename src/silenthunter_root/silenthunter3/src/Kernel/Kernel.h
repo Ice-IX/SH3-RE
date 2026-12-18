@@ -285,7 +285,7 @@ struct KERNEL_API sVirtual
     virtual ~sVirtual() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 
     sVirtual() {}
 #else
@@ -295,7 +295,7 @@ struct KERNEL_API sVirtual
     virtual ~sVirtual() {}
     virtual unsigned int GetClassID() { return 1; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 1; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2) { return 0; }
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2) { return 0; }
 
     sVirtual() {}
 #endif
@@ -355,7 +355,7 @@ struct KERNEL_API sRuntimeClass : public sAutoList
 #endif
     // slot 5: pure in Kernel; overridden by every concrete runtime class.
     // Signature not exported (name chosen; argument list from Create()).
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1) = 0;
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1) = 0;
 #ifndef KERNEL_EXPORTS
     virtual char *GetInfo();
     virtual int Load(sRuntimeInstance *inst, char *data, int size);
@@ -368,7 +368,7 @@ struct KERNEL_API sRuntimeClass : public sAutoList
 
     sRuntimeClass(char *name, unsigned short version, RuntimeCategory category);
     static sRuntimeClass *__cdecl GetRuntimeClass(char *name);
-    static sRuntimeInstance *__cdecl Create(char *name, sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    static sRuntimeInstance *__cdecl Create(char *name, sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 
     static sRuntimeClass *list;
 };
@@ -1150,7 +1150,7 @@ struct KERNEL_API sCamera : public sObject
     virtual unsigned int GetClassID() { return 0xc; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 0xc || sObject::IsKindOf(classID); }
 #endif
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void ComputeCurrentSector(sObject *world);
     virtual void SetActive();                                        // 17
     virtual void SetWorld(sObject *world);                           // 18
@@ -1771,12 +1771,12 @@ struct KERNEL_API sStdNameFinder : public sVirtual
 
 #ifndef KERNEL_EXPORTS
     virtual ~sStdNameFinder() {}
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     sStdNameFinder(char *n) : name(n) {}
 #else
     virtual ~sStdNameFinder() {}
     // p1: the sRefTarget being swept; answers it when its name equals ours
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         if (((sRefTarget *)p1)->name && !strcmp(((sRefTarget *)p1)->name, name))
             return (int)p1;
@@ -1796,11 +1796,11 @@ struct KERNEL_API sStdIDFinder : public sVirtual
 
 #ifndef KERNEL_EXPORTS
     virtual ~sStdIDFinder();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     sStdIDFinder(unsigned int id0, unsigned int id1, unsigned char mode);
 #else
     virtual ~sStdIDFinder() {}
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     sStdIDFinder(unsigned int i0, unsigned int i1, unsigned char m) { id0 = i0; id1 = i1; mode = m; }
 #endif
 };

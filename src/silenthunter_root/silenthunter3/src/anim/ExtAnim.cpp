@@ -50,10 +50,10 @@ sRuntimeClass *ExtAnimCtl::GetRuntimeClass()
     return &g_ExtAnimCtlFactory;
 }
 // FUNCTION: ANIM 0x10001fd0
-int ExtAnimCtl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ExtAnimCtl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == EXTANIM_INTERFACE)
-        return (int)(IExtAnim *)this;
+        return (intptr_t)(IExtAnim *)this;
     return 0;
 }
 // Action: on the first step (or after the target's first child changed) find or create the
@@ -213,11 +213,11 @@ sRuntimeClass *MngExtAnim::GetRuntimeClass()
 
 // Message(EXTANIM_SWEEP, instance): sweep callback (Action) collecting the ExtAnimCtl of AnimList.
 // FUNCTION: ANIM 0x10002650
-int MngExtAnim::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t MngExtAnim::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case EXTANIM_INTERFACE:
-        return m_bInit ? (int)(IExtAnim *)this : 0;
+        return m_bInit ? (intptr_t)(IExtAnim *)this : 0;
     case EXTANIM_SWEEP: {
         ExtAnimCtl *ctl = (ExtAnimCtl *)p1;
         if (ctl->IsKindOf(EXTANIMCTL_CLASSID))

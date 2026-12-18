@@ -164,7 +164,7 @@ void CRestrictedRotation::SetFromTarget()
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x100095a0
-int CRestrictedRotation::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CRestrictedRotation::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (!running)
         return 0;

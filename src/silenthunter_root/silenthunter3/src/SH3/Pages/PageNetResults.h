@@ -9,7 +9,7 @@ class CPageNetResults : public MenuPage {
 public:
     CPageNetResults(MenuItem* parent, const char* name);
     virtual ~CPageNetResults();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

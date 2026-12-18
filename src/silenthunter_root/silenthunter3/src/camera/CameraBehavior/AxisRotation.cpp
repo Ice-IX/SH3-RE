@@ -49,7 +49,7 @@ sRuntimeClass *CAxisRotation::GetRuntimeClass() { return &g_AxisRotationClass; }
 // The input is only taken while the controller runs and input key 2 is not held (which key
 // that is in the game's binding is not known).
 // FUNCTION: CAMERABEHAVIOR 0x10001730
-int CAxisRotation::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CAxisRotation::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xCE48E005:

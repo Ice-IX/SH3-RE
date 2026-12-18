@@ -101,7 +101,7 @@ class InteriorEffectsManagerClass : public CRuntimeProps
 public:
     InteriorEffectsManagerClass();
     virtual unsigned int GetClassID() { return INTERIOREFFECTSMANAGER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t);
 };
 
 extern InteriorEffectsManagerClass g_InteriorEffectsManagerClass;

@@ -13,7 +13,7 @@ public:
     CRestrictedRotation(CRestrictedRotation &other); virtual ~CRestrictedRotation() {}
     virtual unsigned int GetClassID() { return RESTRICTEDROTATION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == RESTRICTEDROTATION_CLASSID || sController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     void Init();
@@ -39,7 +39,7 @@ public:
     // The runtime class "RestrictedRotation" (category 1000); properties and behaviour are
     // described in RestrictedRotation.cpp.  0xCE48E025 answers the current azimuth (float,
     // radians); 0xCE48E02B centres the view.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CRestrictedRotation(list, (sObject *)id0); }
 };
 

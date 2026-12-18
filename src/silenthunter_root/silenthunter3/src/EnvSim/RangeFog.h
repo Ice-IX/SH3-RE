@@ -25,7 +25,7 @@ class RangeFogClass : public sRuntimeClass
 public:
     RangeFogClass() : sRuntimeClass("RangeFog", 0, (RuntimeCategory)1001) {}
     virtual unsigned int GetClassID() { return RANGEFOG_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) RangeFog(list);
     }

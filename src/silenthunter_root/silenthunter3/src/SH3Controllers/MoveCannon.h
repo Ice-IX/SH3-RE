@@ -24,7 +24,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) MoveCannon(*this); }
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
 };
 
@@ -33,7 +33,7 @@ class MoveCannonClass : public CRuntimeProps
 public:
     MoveCannonClass();
     virtual unsigned int GetClassID() { return MOVECANNON_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
 // The runtime class "MoveCannon" (category 1000); properties and input are described in
 // MoveCannon.cpp.  m_fTravRate is the current traverse rate (rad per frame), m_fElevation the elevation
 // for the current range (rad), m_bRangeChanged "range already changed this frame".

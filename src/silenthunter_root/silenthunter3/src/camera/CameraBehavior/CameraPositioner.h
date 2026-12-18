@@ -20,7 +20,7 @@ public:
     { return new(__FILE__, __LINE__) CCameraPositioner(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     void Apply(bool restore);
 
     CPosEntry  *m_pEntries;         // +0x40  "VirtualCameras" (CListProp, 12-byte entries)
@@ -39,7 +39,7 @@ public:
     // "VirtualCameras" (CameraPositioner.cpp).  s_pCameraCtl is found on the first message
     // (the camera manager on the scene camera); without a camera manager the controller
     // deletes itself.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CCameraPositioner(list, (sObject *)id0); }
 };
 

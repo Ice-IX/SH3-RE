@@ -40,7 +40,7 @@ class obj_SnorkelClass : public obj_ExtensibleClass
 public:
     obj_SnorkelClass() { ExportClass("obj_Snorkel", "obj_Snorkel Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return SNORKEL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_Snorkel(list, (sObject *)id0);
     }
@@ -64,7 +64,7 @@ class obj_ConningTowerClass : public CRuntimeProps
 public:
     obj_ConningTowerClass() { ExportClass("obj_ConningTower", "obj_ConningTower Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return CONNINGTOWER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_ConningTower(list, (sObject *)id0);
     }
@@ -107,7 +107,7 @@ class obj_PendulumClass : public CRuntimeProps
 public:
     obj_PendulumClass() { ExportClass("obj_Pendulum", "obj_Pendulum Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return PENDULUM_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_Pendulum(list, (sObject *)id0);
     }

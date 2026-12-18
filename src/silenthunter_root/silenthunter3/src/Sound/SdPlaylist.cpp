@@ -6,7 +6,7 @@ class SdPlaylistClass : public CRuntimeProps
 {
 public:
     virtual unsigned int GetClassID() { return SDPLAYLIST_CLASSID; }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
 
         return new(__FILE__, __LINE__) SdPlaylist(list, (sObject *)id0);
@@ -183,7 +183,7 @@ void SdPlaylist::Enable(bool play)
 }
 // Only message 2 (volume, *p1 percent) is handled
 // FUNCTION: SOUND 0x10003cc0
-int SdPlaylist::Message(int msg, unsigned int p1, unsigned int)
+intptr_t SdPlaylist::Message(int msg, uintptr_t p1, uintptr_t)
 {
     switch (msg) {
     case 2: {

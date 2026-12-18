@@ -18,7 +18,7 @@ public:
 
     inline CSubFolow(sRuntimeInstance **list, sObject *owner) : CSubFolowBase(list, owner) { m_fY = 1.0f; m_pObj = 0; }
     inline CSubFolow(CSubFolow &other) : CSubFolowBase(other) { m_fY = other.m_fY; m_pObj = 0; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
 };
 

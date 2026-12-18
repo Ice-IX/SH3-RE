@@ -52,7 +52,7 @@ extern int g_bShowSensors;       // 0x5fefbc: only referenced from a data table 
 class CGameInfoTorpedoClass : public sRuntimeClass
 {
 public:
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) CGameInfoTorpedo(list);
     }
@@ -95,7 +95,7 @@ public:
 class CGameInfoMonitoringSensorsClass : public sRuntimeClass
 {
 public:
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int sim, unsigned int type) { return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(list, (CGameSim *)sim, type); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t sim, uintptr_t type) { return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(list, (CGameSim *)sim, type); }
     CGameInfoMonitoringSensorsClass(char *name = "GameInfoMonitoringSensors") : sRuntimeClass(name, 0, (RuntimeCategory)0x3e8) {}
     virtual unsigned int GetClassID() { return MONITORINGSENSORS_CLASSID; }
 };

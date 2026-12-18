@@ -36,7 +36,7 @@ public:
         m_nExplosive = 1;
     }
     CExplossive(CExplossive &other);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual bool OnHit(SRayHit *hit);
     virtual bool OnImpact(STerrainHit *hit);
 
@@ -45,10 +45,10 @@ public:
 
 // Other components find out that an object is explosive by sending it MSG_GET_EXPLOSIVE.
 // FUNCTION: SH3COLLISIONS 0x10007fe0
-int CExplossive::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CExplossive::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_GET_EXPLOSIVE)
-        return (int)(IExplosive *)this;
+        return (intptr_t)(IExplosive *)this;
     return 0;
 }
 

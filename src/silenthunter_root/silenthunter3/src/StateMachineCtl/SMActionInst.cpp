@@ -56,7 +56,7 @@ class SMActionInstClass : public sRuntimeClass
 public:
     SMActionInstClass() : sRuntimeClass("SMActionInst", 0, (RuntimeCategory)1002) {}
     virtual unsigned int GetClassID() { return SMACTIONINST_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new SMActionInst(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new SMActionInst(list); }
 };
 
 inline SMActionInst::SMActionInst(sRuntimeInstance **list) : sRuntimeInstance(list), m_bValid(false)
@@ -141,7 +141,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
         if (!wrapper)
             return false;
         STAB_SEL(StabCopy(wrapper->m_szState, name, sizeof wrapper->m_szState), strcpy(wrapper->m_szState, name));   // MIS-44: debug text, 63 characters at most
-        ctl->Message(1, (unsigned int)name, (unsigned int)&args);
+        ctl->Message(1, (uintptr_t)name, (uintptr_t)&args);
     }
     SME::IStateMachineClass *cls = m_pMachine->GetClass();
     STAB_RETV(!cls, true)     // A2-CPK-03: the class is gone (MIS-47 nulls the cell); the animation is started, no WaitForAnim transition
@@ -168,7 +168,7 @@ bool SMActionInst::PlayAnimIntr(char *name)
         SPlayArgs args;
         args.m_nMode = 2;
         args.m_fSpeed = 1.0f;
-        ctl->Message(1, 0, (unsigned int)&args);
+        ctl->Message(1, 0, (uintptr_t)&args);
     }
     while (m_pQueue) {
         if (((CQueuedAnim *)m_pQueue)->m_bInterruptible)
@@ -188,7 +188,7 @@ bool SMActionInst::StopAnim(int)
     SPlayArgs args;
     args.m_nMode = 2;
     args.m_fSpeed = 1.0f;
-    int r = ctl->Message(1, 0, (unsigned int)&args);
+    int r = ctl->Message(1, 0, (uintptr_t)&args);
     while (m_pQueue)
         delete m_pQueue;
     return r ? true : false;
@@ -377,7 +377,7 @@ bool SMActionInst::Init()
 }
 
 // FUNCTION: STATEMACHINECTL 0x100036a0
-int SMActionInst::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SMActionInst::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != MSG_FIND_EYES)
         return 0;
@@ -389,7 +389,7 @@ int SMActionInst::Message(int msg, unsigned int p1, unsigned int p2)
                 m_pEye1 = eye;
             else if (!m_pEye2) {
                 m_pEye2 = eye;
-                return (int)inst;
+                return (intptr_t)inst;
             }
         }
     }

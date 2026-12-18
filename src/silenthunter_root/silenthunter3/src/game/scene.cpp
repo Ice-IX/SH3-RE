@@ -87,7 +87,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_radioRoom = 0;
     m_conningTower = 0;
     m_lights = 0;
-    m_colManager = (sRefTarget *)sRuntimeClass::Create("SH3ColManager", &subObjects, (unsigned int)this, 0);
+    m_colManager = (sRefTarget *)sRuntimeClass::Create("SH3ColManager", &subObjects, (uintptr_t)this, 0);
     if (m_colManager)
         m_colManager->refcount = 2;
     m_sunHalo = 0;
@@ -361,7 +361,7 @@ void CGameSim::LoadUnit(char *name, char *file, int type, int sensors)
                              (type >= 300 && type <= 306) || (type >= 400 && type <= 408)))
         {
             sRuntimeClass::Create("GameInfoMonitoringSensors", (sRuntimeInstance **)&m->m_model->controllers,
-                                  (unsigned int)this, type);
+                                  (uintptr_t)this, type);
             if (m->m_model->controllers)
                 m->m_model->controllers->Assign(m->m_model, 0, 0);
         }
@@ -1209,7 +1209,7 @@ void CGameSim::LoadObjectLibrary()
 // 12 compression above level 3, 13 particle density, 14 hide particles near the view, "merg"
 // merge a scene file.
 // FUNCTION: SH3 0x004d9eb0
-int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CGameSim::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg)
     {
@@ -1245,7 +1245,7 @@ int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
     case 3:     // shift an object by the world offset
     {
         sObject *obj = (sObject *)p1;
-        obj->Message(0x4a342cbd, (unsigned int)m_loader->World()->local.t, (unsigned int)m_worldOffset);
+        obj->Message(0x4a342cbd, (uintptr_t)m_loader->World()->local.t, (uintptr_t)m_worldOffset);
         obj->SweepSubObjects(this, 4);
         if (!(obj->renderFlags & 4))
         {
@@ -1264,7 +1264,7 @@ int CGameSim::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     }
     case 4:
-        ((sObject *)p1)->Message(0x4a342cbd, (unsigned int)m_loader->World()->local.t, (unsigned int)m_worldOffset);
+        ((sObject *)p1)->Message(0x4a342cbd, (uintptr_t)m_loader->World()->local.t, (uintptr_t)m_worldOffset);
         return 0;
     case 10:
         return g_bUnderwater;
@@ -1398,7 +1398,7 @@ void CGameSim::Action(float dt)
             m_loader->World()->HierarchySweep(this, 3, 1);
             sRuntimeInstance *r = subObjects->FindByID(0, 0x2fa942f6, 0);
             if (r)
-                r->Message(0x4a342cbd, 0, (unsigned int)m_worldOffset);
+                r->Message(0x4a342cbd, 0, (uintptr_t)m_worldOffset);
         }
     }
     MsgNet::IMessenger *messenger = MsgNet::GetDefaultMessenger();

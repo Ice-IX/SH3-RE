@@ -38,7 +38,7 @@ CPageNetMissionSettings::CPageNetMissionSettings(MenuItem* parent, const char* n
 
 // OK (0x59000023) requests the generation (done in Action); 0x59000019 restores the defaults.
 // FUNCTION: SH3 0x00487a60
-int CPageNetMissionSettings::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetMissionSettings::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == BUTTON_RELEASED) {
         switch (a) {

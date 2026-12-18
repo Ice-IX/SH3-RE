@@ -135,7 +135,7 @@ CSensorsCtl::~CSensorsCtl()
 
 // Sweep callback: collects the sensor controllers of the unit.
 // FUNCTION: SH3 0x00518180
-int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CSensorsCtl::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0xab9c88fd) {
         sVirtual* obj = (sVirtual*)a;

@@ -16,7 +16,7 @@ CPageEventCamera::CPageEventCamera(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x23000000)
 {
     CGameSim* sim = SimC();
-    m_camera = (IEventCamera*)sRuntimeClass::Create("EventCamera", &sim->subObjects, (unsigned int)sim, 0);
+    m_camera = (IEventCamera*)sRuntimeClass::Create("EventCamera", &sim->subObjects, (uintptr_t)sim, 0);
     m_eventView = m_camera ? m_camera->Message(-0x60, 0, 0) : 0;
     m_active = false;
     m_bMainView = false;
@@ -71,7 +71,7 @@ void CPageEventCamera::Action(float dt)
         sObject* unit = SimC()->m_player;
         if (unit && !m_bPatrolEndShot) {
             bool isFar = unit->world.t[1] > -0.6f;
-            m_camera->Message(isFar ? 16 : 15, (int)unit, (int)unit);
+            m_camera->Message(isFar ? 16 : 15, (uintptr_t)unit, (uintptr_t)unit);
             m_bPatrolEndShot = true;
         }
     } else if (m_bPatrolEndShot) {
@@ -88,7 +88,7 @@ void CPageEventCamera::Action(float dt)
     }
     if (m_bMainView) {
         float t[3];
-        m_camera->Message(-0x5f, (int)t, 0);
+        m_camera->Message(-0x5f, (uintptr_t)t, 0);
         if (t[0] > 0.0f) {
             SimC()->m_postEffectMode = 2;
             SimC()->m_postEffect = t[0];
@@ -118,9 +118,9 @@ void CPageEventCamera::Draw(void* cam)
             if (m_debug) {
                 char name[32] = "";
                 float value = -99.0f;
-                m_camera->Message(-0x5e, (int)name, (int)&value);
+                m_camera->Message(-0x5e, (uintptr_t)name, (uintptr_t)&value);
                 sRefTarget* objs[3];
-                m_camera->Message(-0x5f, (int)objs, 0);
+                m_camera->Message(-0x5f, (uintptr_t)objs, 0);
                 sprintf(text, "[%s: %.2f]\nc=%s\nt=%s", name, value,
                         objs[1] && objs[1]->name ? objs[1]->name : "0",
                         objs[2] && objs[2]->name ? objs[2]->name : "0");
@@ -154,7 +154,7 @@ void CPageEventCamera::Draw(void* cam)
 // Clicking the event view (0x23010001) sends command 0x22, the second button (0x23010002)
 // command 0x21 (the command table of sh3commands names them; not looked up here).
 // FUNCTION: SH3 0x0044dbc0
-int CPageEventCamera::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageEventCamera::Message(int msg, uintptr_t id, uintptr_t p)
 {
     if (msg == 0xaaaa0004) {
         switch (id) {

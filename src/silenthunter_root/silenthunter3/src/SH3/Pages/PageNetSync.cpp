@@ -253,7 +253,7 @@ bool CPageNetSync::IsOutOfRangeB()
 // Input line done: send it (shown 10 s), or, when out of range, show the local notice 0xc17
 // (20 s); then close the input line.
 // FUNCTION: SH3 0x00485df0
-int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetSync::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == EDITBOX_ENDEDIT) {
         if (!g_pGame->m_net.m_options[1] && IsOutOfRangeA())

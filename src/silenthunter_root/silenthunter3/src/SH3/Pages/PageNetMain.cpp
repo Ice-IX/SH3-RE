@@ -65,7 +65,7 @@ void CPageNetMain::SaveScrollOrigin()
 // (0x50010023) needs a name of at least 3 characters, sends the session Command 1 (connect), saves the
 // name and opens the LAN lobby.  Ubi.com starts the connection (see Action).
 // FUNCTION: SH3 0x004809e0
-int CPageNetMain::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetMain::Message(int msg, uintptr_t a, uintptr_t b)
 {
     TraceMenuMessage("sPageNetMain", msg, a, b);
     if (!GetMultiplayerMaster())

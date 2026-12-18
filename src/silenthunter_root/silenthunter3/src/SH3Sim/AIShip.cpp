@@ -548,7 +548,7 @@ void cmdr_AIShip::Update(float dt)
 // gives a contact of its commander between the own heading and the attacker's bearing, 1.5-2.5 km
 // away; at night the guns engage it at once unless slot 32 takes it.
 // FUNCTION: SH3SIM 0x10019ad0
-int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t cmdr_AIShip::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case SIMMSG_AI_RESHIFT:                 // AI-01: only sent by a build with the fix, while a save loads (every unit a slave)
@@ -1475,7 +1475,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
                     w->Fire(1, 0, 0);
                     sVirtual *net = (sVirtual *)AIShipOf(me->m_nShip)->m_nEventCamera;
                     if (net)
-                        net->Message(0x11, (unsigned int)me->target, (unsigned int)me->target);
+                        net->Message(0x11, (uintptr_t)me->target, (uintptr_t)me->target);
                 }
                 if (!*(int *)&w->m_fSalvosOrdered)
                     goto done;

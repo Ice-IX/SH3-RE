@@ -57,7 +57,7 @@ public:
     virtual ~CWaterObject();                                    // 0x503370
     virtual unsigned int GetClassID() { return WATER_CLASSID; }                          // 0x501e60
     virtual bool IsKindOf(unsigned int id) { return id == WATER_CLASSID || sObject::IsKindOf(id); }                     // 0x501e70
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);     // 0x5020d0
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);     // 0x5020d0
     virtual void Action(float dt);                              // 0x501ee0
     virtual bool Render(sCamera *cam, Transform3D *tr, bool);   // 0x503400
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool);      // 0x501860

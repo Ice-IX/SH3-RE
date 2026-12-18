@@ -25,7 +25,7 @@ class CPageNavigationMap : public MenuPage {
 public:
     CPageNavigationMap(MenuItem* parent, const char* name);
     virtual ~CPageNavigationMap();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -117,7 +117,7 @@ void CPageNavigationMap::Draw(void* c)
 // 2, 0, 3, 6 (SetTool(1, t): pressing the active tool again deselects it), 0x311a0009 clears
 // every drawing.
 // FUNCTION: SH3 0x00473aa0
-int CPageNavigationMap::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNavigationMap::Message(int msg, uintptr_t a, uintptr_t b)
 {
     STAB_RETV(!m_map, MenuGroup::Message(msg, a, b)) switch (msg) {   // GB-10
     case 0xaaaa0022:                    // key

@@ -110,7 +110,7 @@ void SMicrophone::Action(float dt)
 }
 
 // FUNCTION: SOUND 0x10004270
-int SMicrophone::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SMicrophone::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0:                         // rolloff factor (*p1)

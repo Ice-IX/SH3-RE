@@ -93,11 +93,11 @@ struct CBBoxFinder : public sVirtual
     float    m_bb[2][3];    // +0x08
 
     CBBoxFinder(sObject *root);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // FUNCTION: UTILS 0x10003f70
-int CBBoxFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CBBoxFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)p1;
     if (obj && obj->geometry && obj->visible && obj->geometry->numFaces)
@@ -607,14 +607,14 @@ struct CBSphereFinder : public sVirtual
         memset(m_c, 0, 16);     // centre and radius
         m_pRoot = root;
     }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 // Merges one sub-object's sphere into the running sphere (smallest sphere containing both;
 // starts as radius 0 at the root's origin).  When the new sphere contains the old one, the
 // geometry's sphere is copied as stored, i.e. not transformed into the root's space.
 // FUNCTION: UTILS 0x10005340
-int CBSphereFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CBSphereFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)p1;
     sGeometry *geom;

@@ -111,7 +111,7 @@ void WaterReflection::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 
 
 // FUNCTION: SH3CONTROLLERS 0x10013410
-int WaterReflection::Message(int msg, unsigned int a, unsigned int b)
+intptr_t WaterReflection::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0) {
         m_fClip = a ? m_fClipHeight : -1000.0f;

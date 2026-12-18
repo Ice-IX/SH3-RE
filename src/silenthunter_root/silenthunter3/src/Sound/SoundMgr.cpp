@@ -61,7 +61,7 @@ void SoundMgr::Action(float dt)
 }
 
 // FUNCTION: SOUND 0x10006f90
-int SoundMgr::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SoundMgr::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0)
         SoundSystemMessage(p1, p2);

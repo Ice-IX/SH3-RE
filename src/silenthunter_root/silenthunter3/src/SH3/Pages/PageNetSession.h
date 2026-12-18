@@ -31,7 +31,7 @@ class CPageNetSession : public MenuPage, public CNetPageObject, public INetEvent
 public:
     CPageNetSession(MenuItem* parent, const char* name);
     virtual ~CPageNetSession();
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void ResetAlpha();
     virtual void Refresh();

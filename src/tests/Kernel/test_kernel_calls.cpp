@@ -548,7 +548,7 @@ struct K7Class : sRuntimeClass
     unsigned int lastId0, lastId1;
     sRuntimeInstance made;
     K7Class(char *n) : sRuntimeClass(n, 7, (RuntimeCategory)2), lastList(0), lastId0(0), lastId1(0), made((sRuntimeInstance **)0) {}
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
     {
         lastList = list;
         lastId0 = id0;

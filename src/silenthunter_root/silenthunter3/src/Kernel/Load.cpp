@@ -358,7 +358,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             case 5:
             case 6: c = new(__FILE__, __LINE__) sFloatArrayController(&sRuntimeInstance::globallist); break;
             case 7: c = new(__FILE__, __LINE__) sByteController(&sRuntimeInstance::globallist); break;
-            default: c = sRuntimeClass::Create(((sControllerChunk *)data)->className, &sRuntimeInstance::globallist, (unsigned int)world, 0);
+            default: c = sRuntimeClass::Create(((sControllerChunk *)data)->className, &sRuntimeInstance::globallist, (uintptr_t)world, 0);
             }
             if (c)
                 memcpy(c->ID, data, sizeof(c->ID));
@@ -509,7 +509,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             if (proto)
                 (c = proto->Clone())->Link((sAutoList **)list);
             else
-                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (unsigned int)world, 0);
+                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (uintptr_t)world, 0);
             if (!c)
                 return 0;
             if (!owner)
@@ -524,7 +524,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             if (proto)
                 (c = proto->Clone())->Link((sAutoList **)list);
             else
-                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (unsigned int)world, 0);
+                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (uintptr_t)world, 0);
             if (!c)
                 return 0;
             if (o->IsKindOf(8))
@@ -539,7 +539,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             if (proto)
                 (c = proto->Clone())->Link((sAutoList **)list);
             else
-                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (unsigned int)world, 0);
+                c = sRuntimeClass::Create(((sControllerChunk *)data)->className, list, (uintptr_t)world, 0);
             STAB_RETV(!c, 0) memcpy(c->ID, data, sizeof(c->ID));     // KRN-06: CreateInstance failed
             return 0;
         }

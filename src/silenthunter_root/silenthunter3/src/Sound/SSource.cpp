@@ -46,7 +46,7 @@ class SoundSourceClass : public CRuntimeProps
 {
 public:
     virtual unsigned int GetClassID() { return SOUNDSOURCE_CLASSID; }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) SoundSourceCtl(list, (sObject *)id0);
     }
@@ -341,7 +341,7 @@ bool SoundSourceCtl::IsEnded()
 }
 // The messages other controllers send to a sound (float parameters are passed by pointer)
 // FUNCTION: SOUND 0x100081c0
-int SoundSourceCtl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SoundSourceCtl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case -1:                        // create from wave file p1, p2 = 3D

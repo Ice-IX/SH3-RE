@@ -11,7 +11,7 @@ public:
     void ScanDir(MenuListBox* list);
     CPageNetGameSettings(MenuItem* parent, const char* name);
     virtual ~CPageNetGameSettings() {} virtual void Action(float dt);   // == CPageFore::Action (ICF, 0x476980): vftable slot 9
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

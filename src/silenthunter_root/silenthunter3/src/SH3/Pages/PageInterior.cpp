@@ -24,7 +24,7 @@ class CPageInterior : public MenuPage {
 public:
     CPageInterior(MenuItem* parent, const char* name);
     virtual ~CPageInterior() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -141,7 +141,7 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
 // the navigation map (view 0x23), on the screen of the matching model; anything else
 // releases the screen.
 // FUNCTION: SH3 0x004749a0 -- logic fix 2026-11-10: an unmatched BUTTON_PRESSED returns 1 (no MenuGroup::Message call)
-int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageInterior::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:                    // BUTTON_PRESSED

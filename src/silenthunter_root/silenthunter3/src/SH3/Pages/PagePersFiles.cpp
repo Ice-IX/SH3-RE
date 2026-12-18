@@ -30,7 +30,7 @@ void CPagePersFiles::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00465930
-int CPagePersFiles::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPagePersFiles::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("PersFilesMenu", msg, id, p);
     switch (msg) {

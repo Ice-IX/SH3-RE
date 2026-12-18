@@ -66,7 +66,7 @@ public:
     // MenuItem / sRefTarget overrides
     virtual unsigned int GetClassID();                     // 0x402890  0x404
     virtual bool IsKindOf(unsigned int id);                // 0x408620
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // 0x4032c0 (attach to dummies)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);   // 0x4032c0 (attach to dummies)
     virtual void Action(float dt);                         // 0x4040f0
     virtual MenuItem* CloneItem(MenuItem* parent);         // 0x408590  (returns NULL)
     // IGamePause

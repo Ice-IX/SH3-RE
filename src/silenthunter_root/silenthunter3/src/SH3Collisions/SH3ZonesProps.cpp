@@ -49,7 +49,7 @@ public:
         ExportClass("SH3ZonesProps", "SH3ZonesProps User Data.", (RuntimeCategory)0x3EA, 0);
     }
     virtual unsigned int GetClassID() { return ZONESPROPS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new CZonesPropsData(list, id0);
     }
@@ -182,14 +182,14 @@ void CZonesPropsData::SaveConfig()
 // number of zone types, the name of type p1, and the zone sweep interface.  An out-of-range p1 for
 // MSG_ZP_GETTYPE falls through to MSG_ZP_GETSWEEP, as in the original.
 // FUNCTION: SH3COLLISIONS 0x10010ff0
-int CZonesPropsData::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CZonesPropsData::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case MSG_ZP_SAVE:
         SaveConfig();
         break;
     case MSG_ZP_GETPROPS:
-        return (int)m_pProps;
+        return (intptr_t)m_pProps;
     case MSG_ZP_COUNT:
         if (m_pProps)
             return m_pProps->m_nTypes;
@@ -198,10 +198,10 @@ int CZonesPropsData::Message(int msg, unsigned int p1, unsigned int p2)
         if (!m_pProps)
             break;
         if (p1 < m_pProps->m_nTypes)
-            return (int)m_pProps->m_pTypeNames[p1];
+            return (intptr_t)m_pProps->m_pTypeNames[p1];
     case MSG_ZP_GETSWEEP:
         if (this)
-            return (int)(IZonesSweep *)this;
+            return (intptr_t)(IZonesSweep *)this;
         break;
     }
     return 0;

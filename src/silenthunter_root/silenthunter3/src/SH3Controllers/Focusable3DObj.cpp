@@ -80,7 +80,7 @@ bool CmdMatch(char *a, char *b)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100083d0
-int Focusable3DObj::Message(int msg, unsigned int a, unsigned int b)
+intptr_t Focusable3DObj::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg != MSG_FIND_COMMAND)
         return 0;
@@ -88,7 +88,7 @@ int Focusable3DObj::Message(int msg, unsigned int a, unsigned int b)
     if (obj) {
         Focusable3DObj *f = (Focusable3DObj *)obj->FindSubObjectByID(0, FOCUSABLE3DOBJ_CLASSID, 0);
         if (f && CmdMatch(f->m_Command, m_Command))
-            return (int)obj;
+            return (intptr_t)obj;
     }
     return 0;
 }

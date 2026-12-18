@@ -117,7 +117,7 @@ class amun_TorpedoClass : public CRuntimeProps
 public:
     amun_TorpedoClass();                              // 0x10021180
     virtual unsigned int GetClassID() { return TORPEDO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_Torpedo(list, (sObject *)id0);
     }
@@ -159,7 +159,7 @@ class amun_LuTorpedoClass : public amun_TorpedoClass
 public:
     amun_LuTorpedoClass();                            // 0x10022ec0
     virtual unsigned int GetClassID() { return LUTORPEDO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_LuTorpedo(list, (sObject *)id0);
     }
@@ -194,7 +194,7 @@ class amun_FaTorpedoClass : public amun_TorpedoClass
 public:
     amun_FaTorpedoClass();                            // 0x100232b0
     virtual unsigned int GetClassID() { return FATORPEDO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_FaTorpedo(list, (sObject *)id0);
     }
@@ -238,7 +238,7 @@ class amun_AcousticTorpedoClass : public amun_TorpedoClass
 public:
     amun_AcousticTorpedoClass();                      // 0x10023580
     virtual unsigned int GetClassID() { return ACOUSTICTORPEDO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new amun_AcousticTorpedo(list, (sObject *)id0);
     }

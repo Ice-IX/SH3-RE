@@ -1282,7 +1282,7 @@ void CPageTorpedo::ShowInfo(MenuItem* item, MenuStatBmpArray* bmp, int type)
 // 0xaaaa0002 hover frame, 0xaaaa0004 click (info box; button 0x40000003 switches to the game
 // page 0x01000000), 0xaaaa0005 the auto-reload check box, 0xaaaa0024 / 25 scroll the text.
 // FUNCTION: SH3 0x0040e610
-int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageTorpedo::Message(int msg, uintptr_t a, uintptr_t b)
 {
     int h, k, t;
     switch (msg) {

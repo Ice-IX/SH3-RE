@@ -58,8 +58,8 @@ public:
         ExportClass("SinkingEffects", "The visual effects when sinking object", (RuntimeCategory)1000, 0);
     }
     virtual unsigned int GetClassID() { return SINKINGEFFECTS_CLASSID; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new CSinkingEffects(list, (sObject *)id0);
     }
@@ -73,10 +73,10 @@ CSinkingEffectsClass g_SinkingEffectsClass;
 void CSinkingEffectsClass::Enable(bool enable) { CSinkingEffects::s_bEnabled = enable; }
 
 // FUNCTION: SH3COLLISIONS 0x10012eb0
-int CSinkingEffectsClass::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CSinkingEffectsClass::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_GET_SWITCH)
-        return (int)(IRuntimeSwitch *)this;
+        return (intptr_t)(IRuntimeSwitch *)this;
     return 0;
 }
 

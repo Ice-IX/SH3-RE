@@ -31,7 +31,7 @@ public:
     SdMenu(sRuntimeInstance **list, sObject *owner) : TRuntime<SdMenu, 45599138, sController, sRuntimeClass>(list, owner) { m_bMusic = true; }
     virtual ~SdMenu();
     virtual void Action(float dt);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 template <> inline TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass::RuntimeClass()
@@ -78,7 +78,7 @@ void SdMenu::Action(float dt)
 }
 
 // FUNCTION: SH3SOUND 0x100037a0
-int SdMenu::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SdMenu::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (!m_bFlag)
         Action(0);

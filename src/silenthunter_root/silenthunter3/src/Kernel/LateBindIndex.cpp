@@ -147,7 +147,7 @@ struct Collector : public sVirtual
 {
     Index *ix;
     bool deep;
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         (void)msg;
         (void)p2;

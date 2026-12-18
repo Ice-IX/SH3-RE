@@ -210,7 +210,7 @@ public:
     virtual ~CZonesCtrl();
     virtual unsigned int GetClassID() { return ZONES_CLASSID; }
     virtual bool IsKindOf(unsigned int id);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new CZonesCtrl(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);

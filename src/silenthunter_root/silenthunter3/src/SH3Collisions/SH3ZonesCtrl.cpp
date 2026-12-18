@@ -21,8 +21,8 @@ class CZonesCtrlClass : public CRuntimeProps, public IRuntimeSwitch
 public:
     CZonesCtrlClass();
     virtual unsigned int GetClassID() { return ZONES_CLASSID; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1)
     {
         return new CZonesCtrl(list, id0, id1 != 0);
     }
@@ -140,10 +140,10 @@ bool CZonesMesh::Validate(IZoneReport *report, bool remove)
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000e400
-int CZonesCtrlClass::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CZonesCtrlClass::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_ZONES_GETSWITCH && this)
-        return (int)(IRuntimeSwitch *)this;
+        return (intptr_t)(IRuntimeSwitch *)this;
     return 0;
 }
 
@@ -181,14 +181,14 @@ sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx)
 // Queries of the damage code and the zones editor: the zone mesh, this instance, the zone count,
 // validate (p1: also remove bad zones; 1 when all zones are good), a pointer to m_nCargo.
 // FUNCTION: SH3COLLISIONS 0x1000e520
-int CZonesCtrl::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CZonesCtrl::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case MSG_ZONES_GETMESH:
-        return (int)m_pMesh;
+        return (intptr_t)m_pMesh;
     case MSG_ZONES_GETSELF:
         if (this)
-            return (int)(IRuntimeSwitch *)this;
+            return (intptr_t)(IRuntimeSwitch *)this;
         break;
     case MSG_ZONES_COUNT:
         if (m_pMesh)
@@ -199,7 +199,7 @@ int CZonesCtrl::Message(int msg, unsigned int p1, unsigned int p2)
             return 1;
         break;
     case MSG_ZONES_GETDATA:
-        return (int)&m_nCargo;
+        return (intptr_t)&m_nCargo;
     }
     return 0;
 }

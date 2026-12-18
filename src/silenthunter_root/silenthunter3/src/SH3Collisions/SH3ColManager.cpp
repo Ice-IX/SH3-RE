@@ -50,7 +50,7 @@ class SH3ColManagerClass : public sRuntimeClass
 public:
     SH3ColManagerClass() : sRuntimeClass(g_szSH3ColManager, 0, (RuntimeCategory)1000) {}
     virtual unsigned int GetClassID() { return COLMANAGER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new SH3ColManager(list, (sObject *)id0);
     }
@@ -140,11 +140,11 @@ bool SH3ColManager::IsKindOf(unsigned int id)
 sRuntimeClass *SH3ColManager::GetRuntimeClass() { return &g_SH3ColManagerClass; }
 
 // FUNCTION: SH3COLLISIONS 0x1000a440
-int SH3ColManager::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SH3ColManager::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != MSG_GET_COLMGR)
         return 0;
-    return (int)m_pListeners;
+    return (intptr_t)m_pListeners;
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000a460
@@ -160,7 +160,7 @@ void GetTerrainQuad(CTerrain *terrain, int x, int z, float (*quad)[3])
 sAutoList *SH3ColManager::GetStaticObjects() { return g_StaticObjects; }
 
 // FUNCTION: SH3COLLISIONS 0x1000a4d0
-int CMsgFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CMsgFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sRuntimeInstance *inst = (sRuntimeInstance *)p1;
     if (inst)
@@ -1101,7 +1101,7 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
 {
     m_pListeners = new CHitListeners;
     if (owner)
-        sRuntimeClass::Create("SH3CollisionEffects", &owner->subObjects, (unsigned int)owner, 0);
+        sRuntimeClass::Create("SH3CollisionEffects", &owner->subObjects, (uintptr_t)owner, 0);
     m_pOwner = owner;
 }
 
@@ -1126,7 +1126,7 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
 void SH3ColManager::Action(float dt)
 {
     if (dt == 0.0f && m_pOwner && SCENE_COMMANDS(m_pOwner))
-        sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (unsigned int)m_pOwner, 0);
+        sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (uintptr_t)m_pOwner, 0);
     sAutoList *n;
     for (n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;

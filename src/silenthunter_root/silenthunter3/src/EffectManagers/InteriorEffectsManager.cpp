@@ -329,7 +329,7 @@ InteriorEffectsManager::InteriorEffectsManager(InteriorEffectsManager &other) : 
 sRuntimeInstance *InteriorEffectsManager::Clone() { return new InteriorEffectsManager(*this); }
 
 // FUNCTION: EFFECTMANAGERS 0x10003680
-sRuntimeInstance *InteriorEffectsManagerClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *InteriorEffectsManagerClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 {
     return new InteriorEffectsManager(list, id0);
 }

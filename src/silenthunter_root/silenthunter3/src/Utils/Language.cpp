@@ -158,10 +158,10 @@ struct CLocalVars : public sRuntimeInstance
         return classID == 0x1ea5ab94 || sRuntimeInstance::IsKindOf(classID);
     }
     // FUNCTION: UTILS 0x10002f10
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         if (msg == 0x6179b7b4)
-            return (int)m_pVars;
+            return (intptr_t)m_pVars;
         return 0;
     }
 };

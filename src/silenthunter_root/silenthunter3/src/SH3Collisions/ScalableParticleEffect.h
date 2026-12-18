@@ -45,7 +45,7 @@ public:
     virtual inline ~ScalableParticleEffect() { Bind(0, 0, 0, true, 1.0f, false); }
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone();
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

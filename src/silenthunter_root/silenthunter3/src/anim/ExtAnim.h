@@ -30,7 +30,7 @@ public:
     virtual ~ExtAnimCtl();
     virtual unsigned int GetClassID() { return EXTANIMCTL_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == EXTANIMCTL_CLASSID || sController::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) ExtAnimCtl(*this); }
@@ -63,7 +63,7 @@ class ExtAnimCtlClass : public CRuntimeProps
 public:
     ExtAnimCtlClass();
     virtual unsigned int GetClassID() { return EXTANIMCTL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) ExtAnimCtl(list, (sObject *)id0);
     }
@@ -87,7 +87,7 @@ public:
     virtual ~MngExtAnim();
     virtual unsigned int GetClassID() { return MNGEXTANIM_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == MNGEXTANIM_CLASSID || sController::IsKindOf(classID); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) MngExtAnim(*this); }
@@ -117,7 +117,7 @@ class MngExtAnimClass : public CRuntimeProps
 public:
     MngExtAnimClass();
     virtual unsigned int GetClassID() { return MNGEXTANIM_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) MngExtAnim(list, (sObject *)id0);
     }

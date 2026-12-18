@@ -58,15 +58,15 @@ struct CSoundFinder : public sVirtual
 {
     char *m_pszIdent;
     CSoundFinder(char *ident) { m_pszIdent = ident; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         sRuntimeInstance *s = (sRuntimeInstance *)p1;
         if (s->IsKindOf(SOUNDSOURCE_CLASSID) && !strcmp(m_pszIdent, ((SoundSourceCtl *)s)->m_szIdentifier))
-            return (int)s;
+            return (intptr_t)s;
         if (s->IsKindOf(SDPLAYLIST_CLASSID) && !strcmp(m_pszIdent, ((SdPlaylist *)s)->m_szIdent))
-            return (int)s;
+            return (intptr_t)s;
         if (s->IsKindOf(PLAYLIST_CLASSID) && !strcmp(m_pszIdent, ((CPlaylist *)s)->m_szIdent))
-            return (int)s;
+            return (intptr_t)s;
         return 0;
     }
 };
@@ -78,7 +78,7 @@ struct CObjectSweep : public sVirtual
     unsigned int m_nParam;          // +0x08
     unsigned int m_nFlags;          // +0x0C  2 the object, 4 sub-objects, 8 controllers, 0x10 render controllers (+0xA0)
     CObjectSweep(sVirtual *finder, unsigned int param, unsigned int flags) { m_pFinder = finder; m_nParam = param; m_nFlags = flags; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         sObject *obj = (sObject *)p1;
         int r;

@@ -232,7 +232,7 @@ void CPageCareer::SaveScrollOrigin()
 
 // A tab was checked: a first-row tab selects the row, any tab the column.
 // FUNCTION: SH3 0x0044e8d0
-int CPageCareer::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCareer::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Career", msg, id, p);
     if (msg == 0xaaaa0007) {

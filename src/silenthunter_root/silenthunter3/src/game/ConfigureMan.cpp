@@ -126,7 +126,7 @@ void ReleaseRanks()
 
 // The only message: FIGURE_MSG_INDEX asks the figure's index.
 // FUNCTION: SH3 0x00500be0
-int CCrewFigure::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCrewFigure::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != FIGURE_MSG_INDEX)
         return 0;

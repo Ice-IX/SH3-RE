@@ -55,7 +55,7 @@ class EnvDataClass : public CRuntimeProps
 public:
     EnvDataClass();
     virtual unsigned int GetClassID() { return ENVDATA_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) EnvData(list, id); }
 };
 

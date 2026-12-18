@@ -19,7 +19,7 @@ class ScalableParticleEffectClass : public CRuntimeProps
 public:
     ScalableParticleEffectClass();
     virtual unsigned int GetClassID() { return SCALABLEPARTICLEEFFECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new ScalableParticleEffect(list, (sObject *)id0);
     }
@@ -105,7 +105,7 @@ void ScalableParticleEffect::Bind(sRefTarget *bound, float *source, float offset
 
 // The source went away: the generator's age is set to its end (m_fAge = 1) and it is stopped (RUN_STOP).
 // FUNCTION: SH3COLLISIONS 0x10009260
-int ScalableParticleEffect::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t ScalableParticleEffect::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == MSG_SPE_UNBIND) {
         if (m_pGen) {

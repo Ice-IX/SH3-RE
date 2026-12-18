@@ -262,55 +262,55 @@ int CameraCmd::DoCommand(int cmd, int p1)
     case CMD_Net_Spectator_page:
         m_camera->Message(CAMMSG_LEAVE_VIEW, 0, 0);
         msg.Set(1, (sRefTarget *)sim->m_loader->root, true);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Command_room_free_camera:
         msg.Set(0, sim->m_controlRoom, p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Interior_fore_camera:
         msg.Set(3, FindTaggedObject(sim->m_controlRoom, 3), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Interior_aft_camera:
         msg.Set(4, FindTaggedObject(sim->m_controlRoom, 4), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Interior_radio_camera:
         msg.Set(8, FindTaggedObject(sim->m_radioRoom, 8), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Helmsman_view:
         msg.Set(0x15, FindTaggedObject(sim->m_controlRoom, 0x15), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Navigator_view:
         msg.Set(0xc, FindTaggedObject(sim->m_controlRoom, 0xc), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Weapons_officer_view:
         msg.Set(0xd, FindTaggedObject(sim->m_controlRoom, 0xd), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Hydrophone_view:
         msg.Set(0x16, FindTaggedObject(sim->m_radioRoom, 0x16), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Radar_view:
         msg.Set(0x17, FindTaggedObject(sim->m_radioRoom, 0x17), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Captains_bed_view:
         msg.Set(0x18, FindTaggedObject(sim->m_radioRoom, 0x18), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Conning_tower_camera:
         msg.Set(0xf, FindTaggedObject(sim->m_conningTower, 0xf), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Conning_tower_periscope:
         msg.Set(0x10, FindTaggedObject(sim->m_conningTower, 0x10), p1 != 1);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Conning_deck_camera:
         if (p1 == 1)
@@ -319,7 +319,7 @@ int CameraCmd::DoCommand(int cmd, int p1)
         break;
     case CMD_Periscope_camera:
         if (SelectTarget(CMD_Periscope_camera, (sRefTarget *)p1, 2, sim->m_player, true, false))
-            m_camera->Message(CAMMSG_SET_AIMED_OBJECT, (unsigned int)GetSelectedTargetObject(), 0);
+            m_camera->Message(CAMMSG_SET_AIMED_OBJECT, (uintptr_t)GetSelectedTargetObject(), 0);
         break;
     case CMD_Obs_periscope_camera:
         SelectTarget(CMD_Obs_periscope_camera, (sRefTarget *)p1, 0x1b, sim->m_player, true, false);
@@ -329,7 +329,7 @@ int CameraCmd::DoCommand(int cmd, int p1)
         break;
     case CMD_UZO_camera:
         if (SelectTarget(CMD_UZO_camera, (sRefTarget *)p1, 0x12, sim->m_player, IsViewLocked(), false))
-            m_camera->Message(CAMMSG_SET_AIMED_OBJECT, (unsigned int)GetSelectedTargetObject(), 0);
+            m_camera->Message(CAMMSG_SET_AIMED_OBJECT, (uintptr_t)GetSelectedTargetObject(), 0);
         break;
     case CMD_Deckgun_camera:
         SelectTarget(CMD_Deckgun_camera, (sRefTarget *)p1, 7, sim->m_player, IsViewLocked(), true);
@@ -346,12 +346,12 @@ int CameraCmd::DoCommand(int cmd, int p1)
     case CMD_Final_page:
     case CMD_Net_Final_page:
         msg.Set(-1, utl::FindSubObjectByName(sim, "EventCamera"), true);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Activate_event_cam:
         m_noAutoView = true;
         msg.Set(-1, (sRefTarget *)p1, true);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Deactivate_event_cam:
         m_noAutoView = false;
@@ -372,17 +372,17 @@ int CameraCmd::DoCommand(int cmd, int p1)
         if (!GPS_NO_EXTERNAL_CAMS(GetGameplaySettings())) {
             m_cycleTarget = (int)g_pSubWeapon->CycleTarget((void *)m_cycleTarget, next);
             msg.Set(0xe, (sRefTarget *)m_cycleTarget, true);
-            m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+            m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         }
         break;
     case CMD_Museum_camera:
         msg.Set(0x1a, (sRefTarget *)p1, true);
-        m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+        m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         break;
     case CMD_Remote_camera:
         if (g_pGame && g_pGame->m_multiplayer && g_pGame->m_multiplayer->Message(0, 0, 0)) {
             msg.Set(-1, (sRefTarget *)g_pGame->m_multiplayer->Message(0, 0, 0), true);
-            m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
+            m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0);
         }
         break;
     case CMD_User_free_camera:

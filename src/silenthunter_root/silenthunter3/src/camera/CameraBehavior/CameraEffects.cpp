@@ -107,7 +107,7 @@ void CCameraEffects::Action(float dt)
 #endif
 
 // FUNCTION: CAMERABEHAVIOR 0x10002790
-int CCameraEffects::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCameraEffects::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xCE48E004:

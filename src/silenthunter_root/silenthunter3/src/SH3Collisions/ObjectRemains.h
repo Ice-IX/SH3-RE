@@ -25,7 +25,7 @@ public:
     }
     CObjectRemains(CObjectRemains &other);
     virtual ~CObjectRemains() {}
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
 
     sObject *CreateRemains();

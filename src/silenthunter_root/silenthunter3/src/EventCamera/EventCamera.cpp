@@ -179,7 +179,7 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
         ((CCameraParams *)params)->m_nEnvironment = 3;
         ((CCameraParams *)params)->m_bFreeMode = 1;
     }
-    sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (unsigned int)m_pRoot, 0);
+    sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (uintptr_t)m_pRoot, 0);
     if (collider) {
         ((CTerrainCollider *)collider)->m_fRadius = 0.1f;
         ((CTerrainCollider *)collider)->m_nNotify = (int)this;
@@ -360,7 +360,7 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
     }
     Attach(m_pCameraStart, camParent, 1, &camTr);
     Attach(m_pTargetStart, tgtParent, 1, &tgtTr);
-    sController *path = (sController *)sRuntimeClass::Create("FollowPath", (sRuntimeInstance **)&m_Camera.renderControllers, (unsigned int)m_pRoot, 0);
+    sController *path = (sController *)sRuntimeClass::Create("FollowPath", (sRuntimeInstance **)&m_Camera.renderControllers, (uintptr_t)m_pRoot, 0);
     if (path) {
         path->Assign(&m_Camera, 0, 0);
         path->Reset();
@@ -383,7 +383,7 @@ inline void Detach(sObject *obj, sObject *parent)
     if (obj) { obj->ChangeParent(parent, true); obj->local.Init(true, true); obj->local.flag = true; obj->UpdateMatrix(1); obj->refcount--; }
 }
 // FUNCTION: EVENTCAMERA 0x10001f50
-int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CEventCamera::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case -98:
@@ -391,7 +391,7 @@ int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
         return m_bActive;
     case -96:
         UpdateEnabled();
-        return (int)&m_Target;
+        return (intptr_t)&m_Target;
     case -95: {
         if (!p1) return 0;
         UpdateEnabled(); memset((void *)p1, 0, 12);

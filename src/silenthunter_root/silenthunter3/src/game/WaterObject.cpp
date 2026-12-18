@@ -212,7 +212,7 @@ void CWaterObject::Action(float dt)
 // for every object; an object whose reflection controller (id 0x2f4496d7) agrees is drawn into
 // the reflection with that controller switched on (it is asked with Message(1, underwater)).
 // FUNCTION: SH3 0x005020d0
-int CWaterObject::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CWaterObject::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0x4a342cbd:

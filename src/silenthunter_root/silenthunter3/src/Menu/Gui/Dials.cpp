@@ -92,7 +92,7 @@ void CDial::Load(float* values, int index, CIniFile* ini)
 
             }
             float v = (float)atof(p);
-            AddSound(v, g_MenuEventSink ? g_MenuEventSink->Message(0xb24b5d19, (unsigned int)snd, 0) : -1);
+            AddSound(v, g_MenuEventSink ? g_MenuEventSink->Message(0xb24b5d19, (uintptr_t)snd, 0) : -1);
         }
     }
 }

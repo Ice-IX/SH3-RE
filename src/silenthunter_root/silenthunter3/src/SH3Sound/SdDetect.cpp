@@ -11,10 +11,10 @@ class SonarSoundClass : public CRuntimeProps
 public:
     SonarSoundClass() { ExportClass("SonarSound", "SonarSound Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return SDDETECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int id1);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t id1);
 };
 // FUNCTION: SH3SOUND 0x100035e0
-sRuntimeInstance *SonarSoundClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *SonarSoundClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 { return new(__FILE__, __LINE__) SdDetect(list, id0); }
 SonarSoundClass g_SonarSoundClass;
 

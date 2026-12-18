@@ -42,7 +42,7 @@ public:
     NetworkMonitorClass() { ExportClass("Network.Monitor", "Network Monitor runtime", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return NETWORKMONITOR_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == NETWORKMONITOR_CLASSID || sAutoList::IsKindOf(classID); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new NetworkMonitor(list);
     }

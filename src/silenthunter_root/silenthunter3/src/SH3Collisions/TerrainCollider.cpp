@@ -298,7 +298,7 @@ void CTerrainCollider::Action(float dt)
 // good position (after a teleport), MSG_GET_CONSTRAINT hands out the movement constraint,
 // MSG_MOVE_OFFSET shifts the last good position back by the vector p2 points to.
 // FUNCTION: SH3COLLISIONS 0x10015560
-int CTerrainCollider::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CTerrainCollider::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case MSG_SET_MASK:
@@ -323,7 +323,7 @@ int CTerrainCollider::Message(int msg, unsigned int p1, unsigned int p2)
         }
         return 0;
     case MSG_GET_CONSTRAINT:
-        return (int)(CMoveConstraint *)this;
+        return (intptr_t)(CMoveConstraint *)this;
     case MSG_MOVE_OFFSET:
         m_vOffset -= *(Vec3 *)p2;
         return 0;

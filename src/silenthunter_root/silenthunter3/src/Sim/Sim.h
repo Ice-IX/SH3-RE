@@ -78,7 +78,7 @@ public:
     virtual ~CSimNetCtl() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id) { return id == SIMNETCTL_CLASSID || id == 0x11 || sRefTarget::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual int OnNetMessage(CSimMsg *msg);                                 // 14  received
     virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 15  master side
@@ -143,7 +143,7 @@ public:
     // (no declared destructor: the ??_G of CSimLinked calls ~sRenderController directly)
     virtual unsigned int GetClassID() { return SIMCONTROLLER_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMCONTROLLER_CLASSID || id == 0x13 || id == 0x11 || sRefTarget::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual void DeleteMe();
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool) { return true; }
@@ -186,7 +186,7 @@ public:
     CSimLinked(sRuntimeInstance **list, sObject *owner);   CSimLinked(CSimLinked &other) : CSimController(other) { m_Link.Attach(this, SIMMSG_LINKDELETED); }
     virtual unsigned int GetClassID() { return SIMLINKED_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMLINKED_CLASSID || CSimController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual bool OnLinkDeleted() { return true; }                          // 25
 
     sRuntimeInstance *FindController(sObject *obj, unsigned int id, unsigned int p);
@@ -212,7 +212,7 @@ public:
     virtual ~_SimMan();
     virtual unsigned int GetClassID() { return SIMMAN_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMMAN_CLASSID || CSimController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) _SimMan(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Init();
@@ -227,7 +227,7 @@ class _SimManClass : public CRuntimeProps
 { public:
     _SimManClass() { ExportClass("_SimMan", "_SimMan Action Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return SIMMAN_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) {
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) {
         return new(__FILE__, __LINE__) _SimMan(list, (sObject *)id0); }
 };
 

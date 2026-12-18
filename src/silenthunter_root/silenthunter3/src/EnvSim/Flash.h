@@ -42,7 +42,7 @@ class FlashClass : public CRuntimeProps
 public:
     FlashClass();
     virtual unsigned int GetClassID() { return FLASH_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new(__FILE__, __LINE__) Flash(list, (sObject *)id0);
     }

@@ -51,11 +51,11 @@ class sRuntimeAmmoDamageInfo : public CRuntimeProps, public IRuntimeSwitch
 public:
     sRuntimeAmmoDamageInfo();
     virtual unsigned int GetClassID() { return AMMODAMAGEINFO_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new sAmmoDamageInfo(list, (sObject *)id0);
     }
-    virtual void Enable(bool enable); virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual void Enable(bool enable); virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 
 #ifdef SH3COLLISIONS_CP

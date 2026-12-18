@@ -285,7 +285,7 @@ void CPageTDC::Action(float dt)
 }
 
 // FUNCTION: SH3 0x00480470
-int CPageTDC::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageTDC::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case BUTTON_PRESSED:

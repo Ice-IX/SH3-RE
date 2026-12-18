@@ -83,7 +83,7 @@ CObjectRemains::CObjectRemains(CObjectRemains &other) : Base(other)
 // tree): the sub-object of the remains with our "Object" name takes over our object's local
 // transform, so nested parts end up where the destroyed parts were.
 // FUNCTION: SH3COLLISIONS 0x10008880
-int CObjectRemains::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CObjectRemains::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)target;
     if (msg == MSG_PLACE_REMAINS) {

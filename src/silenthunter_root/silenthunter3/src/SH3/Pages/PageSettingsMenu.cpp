@@ -33,7 +33,7 @@ void CPageSettingsMenu::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00451da0
-int CPageSettingsMenu::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageSettingsMenu::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("SettingsMenu", msg, id, p);
     switch (msg) {

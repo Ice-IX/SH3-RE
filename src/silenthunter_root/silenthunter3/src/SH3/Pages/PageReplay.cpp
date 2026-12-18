@@ -150,7 +150,7 @@ struct SLoadArgsR {
 // Then the game page is opened.
 STAB_SWITCH(CareerReplayPlayback, 0)    // SH3B-03
 // FUNCTION: SH3 0x00470e10
-int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageReplay::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Replay", msg, id, p);
     switch (msg) {

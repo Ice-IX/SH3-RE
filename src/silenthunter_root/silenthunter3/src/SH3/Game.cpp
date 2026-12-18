@@ -213,7 +213,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
         sRuntimeClass* editor = sRuntimeClass::GetRuntimeClass("MenuEdit");
         if (editor && MessageBoxA(hWnd, "Do you want to activate menu editor?", s_szMenuEditor,
                                   MB_YESNO | MB_ICONQUESTION) == IDYES)
-            g_pOverlay_e2 = (sRenderController*)editor->CreateInstance(NULL, (unsigned)this, (unsigned)hWnd);
+            g_pOverlay_e2 = (sRenderController*)editor->CreateInstance(NULL, (uintptr_t)this, (uintptr_t)hWnd);
         if (g_pOverlay_e2)
             g_pOverlay_e2->running = false;
     }
@@ -234,11 +234,11 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     SetLanguage(2, g_MainCfg.GetPrivateProfileInt("SETTINGS", "KeybLanguage", 0));
     m_panel = new SH3Commands(0);
     m_panel->Assign(m_sim, 0, 0);
-    m_multiplayer = sRuntimeClass::Create("Multiplayer.Master", NULL, (unsigned)m_sim, 0);
+    m_multiplayer = sRuntimeClass::Create("Multiplayer.Master", NULL, (uintptr_t)m_sim, 0);
     m_sound = (sRefTarget*)sRuntimeClass::Create("SHSound", &m_sim->subObjects,
-                                              (unsigned)m_sim, 0);
+                                              (uintptr_t)m_sim, 0);
     if (m_sound) {
-        m_sound->Message(2, (unsigned)&g_MainCfg, 0);
+        m_sound->Message(2, (uintptr_t)&g_MainCfg, 0);
         m_sound->Message(-1, 0, 0);
         g_MenuEventSink = (sVirtual*)m_sound->Message(4, 0, 0);
     }
@@ -893,7 +893,7 @@ void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*
 // control room object, 1: a radio room object, 2: a bridge / deck object) so that its
 // DMY_Soclu_* dummies get bound to the matching slot table.
 // FUNCTION: SH3 0x004032c0
-int CGame::Message(int kind, unsigned int obj, unsigned int)
+intptr_t CGame::Message(int kind, uintptr_t obj, uintptr_t)
 {
     switch (kind) {
     case 0:
@@ -1227,8 +1227,8 @@ void CGame::CreateCameraManager()
 {
     m_cameraManager = (ICameraManager*)sCamera::camlist->FindSubObjectByID(0, 0x2e3ddbb1, 0);
     if (!m_cameraManager)
-        m_cameraManager = (ICameraManager*)sRuntimeClass::Create("CameraManager", NULL, (unsigned)m_sim,
-                                                                 (unsigned)m_sim->m_equipmentLib);
+        m_cameraManager = (ICameraManager*)sRuntimeClass::Create("CameraManager", NULL, (uintptr_t)m_sim,
+                                                                 (uintptr_t)m_sim->m_equipmentLib);
     if (m_cameraManager) {
         m_cameraManager->Activate();
         if (GetGameplaySettings()->m_bSwitch[14] == 0)          // NoStabilizeView

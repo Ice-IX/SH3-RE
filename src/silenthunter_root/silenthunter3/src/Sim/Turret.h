@@ -89,7 +89,7 @@ class obj_TurretClass : public CRuntimeProps
 public:
     obj_TurretClass();    // 0x10013b80
     virtual unsigned int GetClassID() { return TURRET_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t);
 };
 
 float SimClampAngle(float a, float lo, float hi);                          // 0x10015640 (Turret.cpp)

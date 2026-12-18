@@ -58,7 +58,7 @@ class wpn_CannonClass : public obj_TurretClass
 public:
     wpn_CannonClass();    // 0x1000c440
     virtual unsigned int GetClassID() { return CANNON_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_Cannon(list, (sObject *)id0);
     }
@@ -715,7 +715,7 @@ void wpn_Cannon::Update(float dt)
 // SIMMSG_MOVEBY: positions are shifted back by p2 (scene units; see SimUnit.h); the stored target
 // point moves with them.
 // FUNCTION: SH3SIM 0x1000e750
-int wpn_Cannon::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t wpn_Cannon::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x4A342CBD && !(m_nMode & 2)) {     // SIMMSG_MOVEBY
         if (m_vTarget[0] != 0 || m_vTarget[1] != 0 || m_vTarget[2] != 0) {
@@ -791,7 +791,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
     sh->m_Link.Set(m_Link.m_pTarget);
     sh->m_bMaster = m_bMaster;
     if (m_bMaster && m_pNet)
-        m_pNet->Message(0x973, type, (unsigned int)sh);
+        m_pNet->Message(0x973, type, (uintptr_t)sh);
     o->Action(0);
     m_nRecoilBits = *(int *)&m_fRecoilTime;
     return sh;

@@ -99,7 +99,7 @@ public:
 
     SHSound(sRuntimeInstance **list, sObject *owner);
     virtual ~SHSound();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual void RenderStats();
     void ApplyVolumes(bool load);
@@ -188,7 +188,7 @@ void SHSound::Action(float dt)
         m_nFrame = g_nSoundFrame;
         float v = g_nAmbientEnv == 2 ? 0.7f : 1.0f;
         if (m_pReceiver)
-            m_pReceiver->Message(0, (unsigned int)&v, 0);
+            m_pReceiver->Message(0, (uintptr_t)&v, 0);
     }
     m_Listener.world = sCamera::camlist->world;
     if (SdScene(owner)->m_controlRoom)
@@ -240,7 +240,7 @@ void SHSound::Action(float dt)
         g_nShipCount = 0;
         sObject *player = SdScene(owner)->m_player;
         if (player) {
-            sController *s = (sController *)sRuntimeClass::Create("SonarCtl", (sRuntimeInstance **)&player->controllers, (unsigned int)m_pOwner, 0);
+            sController *s = (sController *)sRuntimeClass::Create("SonarCtl", (sRuntimeInstance **)&player->controllers, (uintptr_t)m_pOwner, 0);
             if (s) {
                 if (player)
                     s->Assign(player, 0, 0);
@@ -248,7 +248,7 @@ void SHSound::Action(float dt)
             }
         }
         bool music = g_pSoundIni && g_pSoundIni->GetPrivateProfileYesNo("SOUND", "Music", true);   // no ini: off (original)
-        sController *m = (sController *)sRuntimeClass::Create("Music", 0, (unsigned int)m_pOwner, 0);
+        sController *m = (sController *)sRuntimeClass::Create("Music", 0, (uintptr_t)m_pOwner, 0);
         if (m)
             m->Reset();
         m_pMusic = m;
@@ -301,13 +301,13 @@ void SHSound::Action(float dt)
         }
         float v = 100.0f;
         if (m_pBlur)
-            m_pBlur->Message(2, (unsigned int)&v, 0);
+            m_pBlur->Message(2, (uintptr_t)&v, 0);
     }
 }
 
 // The game's sound commands (sent by sh3.exe); the music ones are forwarded to SdMusic
 // FUNCTION: SH3SOUND 0x100087b0
-int SHSound::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t SHSound::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case -1:                        // refresh every sound (SoundMgr Action(0))
@@ -340,7 +340,7 @@ int SHSound::Message(int msg, unsigned int p1, unsigned int p2)
         if (m)
             m->Reset();
         m_pMenu = m;
-        return (int)m;
+        return (intptr_t)m;
     }
     case 10:                        // set category p1's volume to p2 percent, then refresh everything
         if (m_pMgr)
@@ -363,7 +363,7 @@ int SHSound::Message(int msg, unsigned int p1, unsigned int p2)
             g_pSubCtl->Message(7, p1, 0);
         return 0;
     case 0x6C:
-        return (int)m_pMenu;
+        return (intptr_t)m_pMenu;
     case 0x65:                      // hydrophone toggle / on / off
         g_bUseHydrophone = !g_bUseHydrophone;
         return 0;

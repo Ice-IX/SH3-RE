@@ -20,7 +20,7 @@ class CPageDeckgun : public MenuPage {
 public:
     CPageDeckgun(MenuItem* parent, const char* name);
     virtual ~CPageDeckgun() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -83,7 +83,7 @@ void CPageDeckgun::ResetAlpha()
 }
 
 // FUNCTION: SH3 0x00477d90
-int CPageDeckgun::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageDeckgun::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:                    // BUTTON_PRESSED

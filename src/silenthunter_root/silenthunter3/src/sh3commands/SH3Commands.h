@@ -62,7 +62,7 @@ public:
             return classID == Cmd::CLASS_ID || classID == InOutCmd::CLASS_ID    \
                 || sRuntimeClass::IsKindOf(classID);                            \
         }                                                                       \
-        virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) \
+        virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) \
         { return new(__FILE__, __LINE__) Cmd(list); }                          \
     };
 

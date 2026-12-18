@@ -1150,7 +1150,7 @@ bool CPageLayout::OpenCrewMenu(sUnitContact* unit)
 //   0xaaaa1004             closes the open menu and opens the torpedo room page (0x40000000),
 //                          unless the open menu was that page or the shell page (a toggle).
 // FUNCTION: SH3 0x0047dd10
-int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageLayout::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case SLIDER_UPDATE: {

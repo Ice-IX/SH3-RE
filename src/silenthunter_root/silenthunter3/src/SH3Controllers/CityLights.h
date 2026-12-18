@@ -34,7 +34,7 @@ class CityLightsClass : public CRuntimeProps
 public:
     CityLightsClass();
     virtual unsigned int GetClassID() { return CITYLIGHTS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CityLights(list, (sObject *)id0); }
 };
 
@@ -56,7 +56,7 @@ class MinRenderDimClass : public CRuntimeProps
 public:
     MinRenderDimClass();
     virtual unsigned int GetClassID() { return MINRENDERDIM_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
 // Property "MinRenderDim": minimum render dimension (bounding-sphere diameter) in pixels,
 // default 40; written into the target's geometry when the properties are loaded.
 // CityLights' properties: NightIntensity (default 0.2) and DayIntensity (default 0.5), light

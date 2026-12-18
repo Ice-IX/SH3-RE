@@ -25,7 +25,7 @@ public:
     SdAirplane(SdAirplane &other); virtual ~SdAirplane() {}
     virtual unsigned int GetClassID() { return SDAIRPLANE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SDAIRPLANE_CLASSID || id == SOUNDCTL_CLASSID || sRenderController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) SdAirplane(*this); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);

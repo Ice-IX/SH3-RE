@@ -30,7 +30,7 @@ unsigned int obj_Turret::GetClassID()
 }
 
 // FUNCTION: SH3SIM 0x10013b50
-sRuntimeInstance *obj_TurretClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+sRuntimeInstance *obj_TurretClass::CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
 {
     return new obj_Turret(list, (sObject *)id0);
 }

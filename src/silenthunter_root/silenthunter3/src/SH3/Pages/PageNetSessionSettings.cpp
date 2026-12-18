@@ -21,7 +21,7 @@ CPageNetSessionSettings::CPageNetSessionSettings(MenuItem* parent, const char* n
 // 0x57000019 restores the defaults (as the CNetSettings constructor), 0x5700001c back,
 // 0x57000023 OK: on to the mission page of the chosen session type.
 // FUNCTION: SH3 0x00486f00
-int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageNetSessionSettings::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == BUTTON_RELEASED) {
         switch (a) {

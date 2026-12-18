@@ -15,7 +15,7 @@ public:
             new CCopyProp("label", "enum{Crue}", "Label", (void *)offsetof(_SimLabel, m_nLabel), 4, 0));
     }
     virtual unsigned int GetClassID() { return SIMLABEL_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new _SimLabel(list);
     }

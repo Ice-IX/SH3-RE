@@ -88,7 +88,7 @@ CFollowPathMonitor::~CFollowPathMonitor()
 // Note that the actions are registered globally by name: two monitors with the same function
 // names cannot both register (StateMachine.dll refuses duplicates).
 // FUNCTION: CAMERABEHAVIOR 0x100063e0
-int CFollowPathMonitor::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CFollowPathMonitor::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg != FOLLOWPATH_EVENT)
         return 0;

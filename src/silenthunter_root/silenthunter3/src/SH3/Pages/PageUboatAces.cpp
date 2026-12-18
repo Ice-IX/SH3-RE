@@ -36,7 +36,7 @@ void CPageUboatAces::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00464f00
-int CPageUboatAces::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageUboatAces::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("UboatAcesMenu", msg, id, p);
     switch (msg) {

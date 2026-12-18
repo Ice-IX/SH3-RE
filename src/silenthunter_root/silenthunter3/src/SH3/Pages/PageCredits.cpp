@@ -12,7 +12,7 @@ class CPageCredits : public MenuPage {
 public:
     CPageCredits(MenuItem* parent, const char* name);
     virtual ~CPageCredits() {} virtual void Action(float dt);   // == CPageNetLogin::Action (0x486a30) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();
@@ -48,7 +48,7 @@ void CPageCredits::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00472470
-int CPageCredits::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageCredits::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Credits", msg, id, p);
     switch (msg) {

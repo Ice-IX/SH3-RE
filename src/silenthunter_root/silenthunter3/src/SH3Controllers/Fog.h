@@ -28,7 +28,7 @@ class FogClass : public CRuntimeProps
 public:
     FogClass() { ExportClass("Fog", "Fog Render Controller.", (RuntimeCategory)1001, 0); }
     virtual unsigned int GetClassID() { return FOG_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) Fog(list); }
 };
 
@@ -61,7 +61,7 @@ class FogParametersClass : public CRuntimeProps
 public:
     FogParametersClass();
     virtual unsigned int GetClassID() { return FOGPARAMETERS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) FogParameters(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) FogParameters(list); }
 };
 
 #endif // SH3CONTROLLERS_FOG_H

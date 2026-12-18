@@ -10,7 +10,7 @@ class CPageUboatUpgr : public MenuPage {
 public:
     CPageUboatUpgr(MenuItem* parent, const char* name);
     virtual ~CPageUboatUpgr() {} virtual void Refresh();   // == CPageSettingsMenu::Refresh (0x451f30) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();
 
@@ -38,7 +38,7 @@ void CPageUboatUpgr::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00472e00
-int CPageUboatUpgr::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageUboatUpgr::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Campaign", msg, id, p);
     switch (msg) {

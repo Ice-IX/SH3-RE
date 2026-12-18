@@ -34,7 +34,7 @@ class CPageShell : public MenuPage {
 public:
     CPageShell(MenuItem* parent, const char* name);                 // 0x410820
     virtual ~CPageShell() {} virtual void Draw(void* cam);          // ??_G 0x411910; Draw == CPageTDC::Draw (0x47fab0, ICF)
-    virtual int Message(int msg, unsigned int a, unsigned int b);   // 0x412770
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);   // 0x412770
     virtual void Action(float dt);                                  // 0x4119a0
     virtual void ResetAlpha();                                      // 0x4109a0
     virtual void Refresh();                                         // 0x411950

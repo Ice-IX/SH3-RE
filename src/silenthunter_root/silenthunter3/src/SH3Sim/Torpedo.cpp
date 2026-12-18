@@ -352,7 +352,7 @@ void amun_Torpedo::Detonate(SRayHit *hit)
     float *at = hit ? hit->m_vPoint : ((sObject *)target)->local.t;
     Explode(at);
     if (m_bMaster && m_pNet)
-        m_pNet->Message(SIMMSG_TORPEDOEXPL, (unsigned int)at, 0);
+        m_pNet->Message(SIMMSG_TORPEDOEXPL, (uintptr_t)at, 0);
     if (SimHitMgr(m_pGame))
         SimHitMgr(m_pGame)->Explode(at, 1.5f, this, hit);
 }

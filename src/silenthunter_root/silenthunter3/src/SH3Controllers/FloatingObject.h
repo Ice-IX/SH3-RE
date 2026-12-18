@@ -30,7 +30,7 @@ class FloatingObjectClass : public CRuntimeProps
 public:
     FloatingObjectClass() { ExportClass("FloatingObject", "FloatingObject Action Controller.", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return FLOATINGOBJECT_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id, uintptr_t)
     { return new(__FILE__, __LINE__) FloatingObject(list, id); }
 };
 

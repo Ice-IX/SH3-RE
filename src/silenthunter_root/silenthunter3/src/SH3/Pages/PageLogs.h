@@ -7,7 +7,7 @@ class CPageLogs : public MenuPage {
 public:
     CPageLogs(MenuItem* parent, const char* name);
     virtual ~CPageLogs() {}
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void Refresh();
     virtual void SaveScrollOrigin();

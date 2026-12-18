@@ -3,7 +3,7 @@
 #include "SoundList.h"
 
 // FUNCTION: SOUND 0x10006950
-sRuntimeInstance *SoundListClass::New(sRuntimeInstance **, unsigned int, unsigned int)
+sRuntimeInstance *SoundListClass::New(sRuntimeInstance **, uintptr_t, uintptr_t)
 {
     return &g_SoundList;
 }

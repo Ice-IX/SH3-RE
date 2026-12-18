@@ -25,7 +25,7 @@ public:
                     new CAllocStrProp("", "", 0, 0), 0)))), 0));
     }
     virtual unsigned int GetClassID() { return AIRPLANE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new unit_Airplane(list, (sObject *)id0);
     }
@@ -270,7 +270,7 @@ void unit_Airplane::ComputeForces(float dt)
 // speed as float bits, 0 = off); SIMMSG_MOVEBY shifts the target with the floating origin.
 // Message 0 (the rudder) is unit_Ship's.
 // FUNCTION: SH3SIM 0x10003f80
-int unit_Airplane::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t unit_Airplane::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 1: {

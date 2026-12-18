@@ -121,7 +121,7 @@ void CRotSpring::Action(float dt)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x1000ad70
-int CRotSpring::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CRotSpring::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0xCE48E007) {
         m_pTarget = (sObject *)p1;

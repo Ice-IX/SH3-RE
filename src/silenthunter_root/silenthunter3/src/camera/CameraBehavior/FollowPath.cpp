@@ -51,13 +51,13 @@ inline CFollowPath::~CFollowPath() { if (m_pTarget) { STAB_DO(if (m_pTarget->par
 sRuntimeClass *CFollowPath::GetRuntimeClass() { return &g_FollowPathClass; }
 
 // FUNCTION: CAMERABEHAVIOR 0x100054d0
-int CFollowPath::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CFollowPath::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case FOLLOWPATH_FINDNAME: {
         char *name = ((sRefTarget *)p1)->name;
         return name && !strcmp(name, m_szStart) ? p1 : 0; }
-    case FOLLOWPATH_INTERFACE: return (int)(IFollowPath *)this;
+    case FOLLOWPATH_INTERFACE: return (intptr_t)(IFollowPath *)this;
     }
     return 0;
 }
@@ -158,9 +158,9 @@ void CFollowPath::CheckForEvents(float from, float to, IBezierWP *wp)   // a way
         if (wp->GetEventCoef(i) >= from && wp->GetEventCoef(i) <= to) {
             sController *c;
             for (c = ((sObject *)target)->controllers; c; c = (sController *)c->next) {
-                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
+                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }
             for (c = (sController *)((sObject *)target)->renderControllers; c; c = (sController *)c->next) {
-                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (unsigned int)wp->GetEventName(i), r); }
+                int r = Message(FOLLOWPATH_INTERFACE, 0, 0); c->Message(FOLLOWPATH_EVENT, (uintptr_t)wp->GetEventName(i), r); }
         }
     }
 }

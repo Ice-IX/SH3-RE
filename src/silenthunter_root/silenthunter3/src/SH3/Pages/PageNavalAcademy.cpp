@@ -13,7 +13,7 @@ class CPageNavalAcademy : public MenuPage {
 public:
     CPageNavalAcademy(MenuItem* parent, const char* name);
     virtual ~CPageNavalAcademy() {} virtual void Refresh();   // == CPageSettingsMenu::Refresh (0x451f30) (ICF)
-    virtual int Message(int msg, unsigned int id, unsigned int p);
+    virtual intptr_t Message(int msg, uintptr_t id, uintptr_t p);
     virtual void ResetAlpha();
     virtual void SaveScrollOrigin();
     void FillCourseNames();
@@ -61,7 +61,7 @@ void CPageNavalAcademy::SaveScrollOrigin()
 // FUNCTION: SH3 0x00466ce0 CPageNavalAcademy::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x00466d20
-int CPageNavalAcademy::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageNavalAcademy::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("NavalAcademy", msg, id, p);
     switch (msg) {

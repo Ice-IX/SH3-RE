@@ -31,7 +31,7 @@ class AxisRenderClass : public CRuntimeProps
 public:
     AxisRenderClass();
     virtual unsigned int GetClassID() { return AXISRENDER_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) AxisRender(list); }
 };
 

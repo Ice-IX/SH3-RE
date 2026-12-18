@@ -33,7 +33,7 @@ public:
 
     CTerrainCollider(sRuntimeInstance **list, sObject *owner);
     CTerrainCollider(CTerrainCollider &other);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual void Reset();
     virtual ~CTerrainCollider() {}  // user-declared: ??_G 0x10014b60 resets both vptrs first

@@ -264,7 +264,7 @@ int CPageMessage::Ask(char* title, char* text, int def)
 // Button ids are 7..10: the focused button gets font 0, the others font 1; a click
 // (BUTTON_RELEASED) stores its index 0..3 in *m_result and ends the loop.
 // FUNCTION: SH3 0x0043dde0
-int CPageMessage::Message(int msg, unsigned int id, unsigned int p)
+intptr_t CPageMessage::Message(int msg, uintptr_t id, uintptr_t p)
 {
     if (!m_state)
         return 0;

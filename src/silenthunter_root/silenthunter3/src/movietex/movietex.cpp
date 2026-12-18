@@ -459,7 +459,7 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 // FUNCTION: MOVIETEX 0x10001a40
 // sRuntimeInstance *movietex::Clone()
 // FUNCTION: MOVIETEX 0x10001a70
-// sRuntimeInstance *movietexClass::CreateInstance(sRuntimeInstance **, unsigned int, unsigned int)
+// sRuntimeInstance *movietexClass::CreateInstance(sRuntimeInstance **, uintptr_t, uintptr_t)
 // FUNCTION: MOVIETEX 0x10001ab0
 // sRuntimeInstance *CAnimatedTexture::Clone()
 // FUNCTION: MOVIETEX 0x10001ae0
@@ -467,7 +467,7 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 // FUNCTION: MOVIETEX 0x10001b60
 // CAnimatedTexture::`scalar deleting destructor'
 // FUNCTION: MOVIETEX 0x10001b80
-// sRuntimeInstance *CAnimatedTextureClass::CreateInstance(sRuntimeInstance **, unsigned int, unsigned int)
+// sRuntimeInstance *CAnimatedTextureClass::CreateInstance(sRuntimeInstance **, uintptr_t, uintptr_t)
 // FUNCTION: MOVIETEX 0x100028b0
 // movietex::`vector deleting destructor'
 // FUNCTION: MOVIETEX 0x10002d30

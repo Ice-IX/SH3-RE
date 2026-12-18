@@ -31,7 +31,7 @@ public:
     virtual unsigned int GetClassID() { return SPRING_CLASSID; }
     // The runtime class "Spring" (category 1000): Elasticity (default 20) and Friction
     // (default 10), both >= 0.  The integration is described in Springs.cpp.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int) { return new(__FILE__, __LINE__) CSpring(list); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t) { return new(__FILE__, __LINE__) CSpring(list); }
 };
 
 // Keeps the owner's Z axis pointing to a point given in the target object's frame.
@@ -45,7 +45,7 @@ public:
     CRotSpring(CRotSpring &other);
     virtual unsigned int GetClassID() { return ROTSPRING_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == ROTSPRING_CLASSID || CSpring::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual sRuntimeInstance *Clone()
@@ -57,7 +57,7 @@ class CRuntimeRotSpring : public CRuntimeSpring
 public:
     CRuntimeRotSpring();
     virtual unsigned int GetClassID() { return ROTSPRING_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     { return new(__FILE__, __LINE__) CRotSpring(list); }
 };
 

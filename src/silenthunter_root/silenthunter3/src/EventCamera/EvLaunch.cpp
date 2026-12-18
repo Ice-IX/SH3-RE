@@ -165,7 +165,7 @@ EvLaunchTorpedo::~EvLaunchTorpedo()
         if (dx * dx + dy * dy + dz * dz < 400.0f) {
             Transform3D tr(false);
             SetLocal(tr, ((sObject *)target)->world, ((sObject *)t)->world); int events[4] = { 6, 7, 8, 9 };
-            m_pEventCamera->Message(events[(tr.t[2] > 0.0f ? 0 : 2) + (tr.t[0] > 0.0f)], (unsigned int)t, (unsigned int)t);
+            m_pEventCamera->Message(events[(tr.t[2] > 0.0f ? 0 : 2) + (tr.t[0] > 0.0f)], (uintptr_t)t, (uintptr_t)t);
         }
     }
 }
@@ -193,9 +193,9 @@ void EvLaunchTorpedo::Action(float dt)
     STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (!m_pEventCamera)
         return;
-    m_pEventCamera->Message(-93, (unsigned int)target, 0);
+    m_pEventCamera->Message(-93, (uintptr_t)target, 0);
     if (m_fCruiseTime > 0.0f && (m_fCruiseTime -= dt) <= 0.0f)
-        m_pEventCamera->Message(4, (unsigned int)target, (unsigned int)target);
+        m_pEventCamera->Message(4, (uintptr_t)target, (uintptr_t)target);
     sRefTarget *t = m_Target.Get();
     if (!t)
         return;
@@ -206,7 +206,7 @@ void EvLaunchTorpedo::Action(float dt)
         float dir[3], d[3];
         obj->world.GetColumn(dir, 2);
         Sub3(d, b, a);
-        m_pEventCamera->Message(5, (unsigned int)target, dir[0] * d[2] - dir[2] * d[0] > 0.0f);
+        m_pEventCamera->Message(5, (uintptr_t)target, dir[0] * d[2] - dir[2] * d[0] > 0.0f);
         m_bTargetSent = 1;
     }
 }
@@ -231,7 +231,7 @@ void EvLaunchDepthCharge::Action(float dt)
         float dy = c[1] - player->world.t[1];
         float dz = c[2] - player->world.t[2];
         if (dx * dx + dy * dy + dz * dz < 30.25f) {
-            m_pEventCamera->Message(10, (unsigned int)target, (unsigned int)player);
+            m_pEventCamera->Message(10, (uintptr_t)target, (uintptr_t)player);
             m_bSent = 1;
         }
     }
@@ -251,7 +251,7 @@ void EvLaunchShip::Action(float dt)
     sObject *obj = (sObject *)target;
     if (obj->world.t[1] < -0.7f) {
         if (m_pEventCamera)
-            m_pEventCamera->Message(11, (unsigned int)obj, (unsigned int)obj);
+            m_pEventCamera->Message(11, (uintptr_t)obj, (uintptr_t)obj);
         DeleteMe();
     }
 }
@@ -287,7 +287,7 @@ void EvLaunchPlane::Action(float dt)
                 return;
             }
             if (m_pEventCamera)
-                m_pEventCamera->Message(14, (unsigned int)target, (unsigned int)target);
+                m_pEventCamera->Message(14, (uintptr_t)target, (uintptr_t)target);
             m_nState = 2;
         }
     }
@@ -340,7 +340,7 @@ void EvLaunchBomb::Action(float dt)
         FastNormalize(d, d);
         float c = dir[1] * d[1] + d[0] * dir[0] + d[2] * dir[2];
         if (c > 0.0f && c > cosMax) {
-            m_pEventCamera->Message(12, (unsigned int)target, (unsigned int)tgt);
+            m_pEventCamera->Message(12, (uintptr_t)target, (uintptr_t)tgt);
             m_bSent = 1;
         }
     }

@@ -33,7 +33,7 @@ inline bool CameraCmd::SelectTarget(int cmd, sRefTarget *target, int id, sRefTar
     if (!target) { int sensor = (int)CamFindTaggedObject((sObject *)unit, id); if (!sensor) return false; if (!post) return false; SH3Commands::PostCommand(cmd, sensor, 0, 0); return true; }
     struct { int id; sRefTarget *target; bool flag; bool b9; bool bA; } msg;
     msg.bA = false; msg.b9 = false; msg.id = id; msg.target = target; msg.flag = flag;
-    m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0); return true;
+    m_camera->Message(CAMMSG_SET_TARGET, (uintptr_t)&msg, 0); return true;
 }
 DECLARE_INOUTCMD_CLASS(CameraCmd)
 

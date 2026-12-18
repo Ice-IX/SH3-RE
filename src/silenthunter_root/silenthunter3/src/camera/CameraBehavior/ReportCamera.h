@@ -40,7 +40,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == REPORTCAMERA_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CReportCamera(*this); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual int Load(char *data, int size);
     virtual void Action(float dt);
@@ -60,7 +60,7 @@ public:
     //   DecelTime        part of EscapeTime used for deceleration [s]
     //   DecelCoef        part (0..1) of the distance used for deceleration
     // See ReportCamera.cpp for what this reconstruction does with them.
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CReportCamera(list, (sObject *)id0); }
 };
 

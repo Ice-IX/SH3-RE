@@ -642,7 +642,7 @@ bool SubCmd::FireTorpedo()
                        angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, 0.0f)) {
         case 0:
             sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
-                                  (unsigned int)SH3Commands::s_pSH3Commands->target, 0);
+                                  (uintptr_t)SH3Commands::s_pSH3Commands->target, 0);
             if (torp->controllers)
                 torp->controllers->Assign(torp, 0, 0);
             ShowMessage(2, 0x28a, 3, first + 1, false);
@@ -706,7 +706,7 @@ bool SubCmd::FireTorpedo()
                            angle - (angle <= 3.1415925f ? 0.0f : 6.283185f), runTime, spread)) {
             case 0:
                 sRuntimeClass::Create("GameInfoTorpedo", (sRuntimeInstance **)&torp->controllers,
-                                      (unsigned int)SH3Commands::s_pSH3Commands->target, 0);
+                                      (uintptr_t)SH3Commands::s_pSH3Commands->target, 0);
                 if (torp->controllers)
                     torp->controllers->Assign(torp, 0, 0);
                 ShowMessage(2, 0x28a, 3, i + 1, false);

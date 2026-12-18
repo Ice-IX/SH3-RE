@@ -40,7 +40,7 @@ class wpn_DCRackClass : public CRuntimeProps
 public:
     wpn_DCRackClass();    // 0x1000ea10
     virtual unsigned int GetClassID() { return DCRACK_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new wpn_DCRack(list, (sObject *)id0);
     }

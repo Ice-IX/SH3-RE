@@ -64,7 +64,7 @@ class EnvColorsClass : public CRuntimeProps
 public:
     EnvColorsClass();
     virtual unsigned int GetClassID() { return ENVCOLORS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new(__FILE__, __LINE__) EnvColors(list);
     }

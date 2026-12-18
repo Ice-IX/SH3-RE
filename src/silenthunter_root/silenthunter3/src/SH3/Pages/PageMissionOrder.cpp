@@ -19,7 +19,7 @@ class CPageMissionOrder : public MenuPage {
 public:
     CPageMissionOrder(MenuItem* parent, const char* name);
     virtual ~CPageMissionOrder();   // defined after Action
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -69,7 +69,7 @@ void CPageMissionOrder::SaveScrollOrigin()
 }
 
 // FUNCTION: SH3 0x00476810
-int CPageMissionOrder::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageMissionOrder::Message(int msg, uintptr_t a, uintptr_t b)
 {
     if (msg == 0xaaaa0004) {            // BUTTON_RELEASED
         switch (a) {

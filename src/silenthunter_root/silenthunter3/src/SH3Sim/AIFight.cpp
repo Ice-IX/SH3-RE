@@ -240,7 +240,7 @@ int cmdr_AIFight::Init()
 }
 
 // FUNCTION: SH3SIM 0x10016ca0
-int cmdr_AIFight::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t cmdr_AIFight::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x4A342CBD) {
         float d[3];

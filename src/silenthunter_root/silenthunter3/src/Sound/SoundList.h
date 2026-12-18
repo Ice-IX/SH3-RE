@@ -30,7 +30,7 @@ public:
     }
     virtual unsigned int GetClassID() { return SOUNDLIST_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDLIST_CLASSID || sAutoList::IsKindOf(id); }
-    virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int, unsigned int);
+    virtual sRuntimeInstance *New(sRuntimeInstance **list, uintptr_t, uintptr_t);
 };
 extern SoundListClass g_SoundListClass;
 
@@ -49,7 +49,7 @@ public:
     virtual ~SoundList();
     virtual unsigned int GetClassID() { return SOUNDLIST_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDLIST_CLASSID || sVirtual::IsKindOf(id); }
-    virtual int Message(int, unsigned int, unsigned int) { return 0; }
+    virtual intptr_t Message(int, uintptr_t, uintptr_t) { return 0; }
     virtual sRuntimeClass *GetRuntimeClass() { return &g_SoundListClass; }
     virtual void DeleteMe() {}
     virtual SoundListEntry *Add(CSSource *obj, int enabled);   // [14]

@@ -898,7 +898,7 @@ int MenuGroup::PostEvent(int type, int code, unsigned int id)
 // 0xaabb000b 6, 0xaabb000c 7, focus 0xaaaa0002 8, edit box 9/10/11, arrow keys 0xc..0x13,
 // check box / radio / list selection 0x16 (0x17 when p2 != 0).  (Names of the codes not known.)
 // FUNCTION: SH3 0x004ce840
-int MenuGroup::Message(int msg, unsigned int a, unsigned int b)
+intptr_t MenuGroup::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:

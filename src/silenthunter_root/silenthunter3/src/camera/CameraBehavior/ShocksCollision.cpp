@@ -16,7 +16,7 @@ struct sFindInterface : public sVirtual
 {
     unsigned int m_nID;
     sFindInterface(unsigned int id) { m_nID = id; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     { return p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0; }
 };
 void ScaleVector(float *out, float *v, float s);
@@ -118,7 +118,7 @@ void CShocksCollision::Action(float dt)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10009c60
-int CShocksCollision::Message(int msg, unsigned int, unsigned int)
+intptr_t CShocksCollision::Message(int msg, uintptr_t, uintptr_t)
 {
     switch (msg) {
     case 0xCE48E005:
@@ -286,7 +286,7 @@ struct sFindInterfaceOwner : public sVirtual
     unsigned int      m_nID;
     sRuntimeInstance *m_pFound;
     sFindInterfaceOwner(unsigned int id) { m_nID = id; m_pFound = 0; }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         int r = p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0;
         if (r)

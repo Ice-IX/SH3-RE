@@ -54,7 +54,7 @@ void CCommandForward::Action(float dt)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10004130
-int CCommandForward::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCommandForward::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg >= (int)0xCE48E004 && msg <= (int)0xCE48E005)
         Action(0);

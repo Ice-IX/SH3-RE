@@ -17,7 +17,7 @@ class CPageRadioMessages : public MenuPage {
 public:
     CPageRadioMessages(MenuItem* parent, const char* name);
     virtual ~CPageRadioMessages() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -114,7 +114,7 @@ void CPageRadioMessages::ShowMessage(int index, CLogbook* log)
 // FUNCTION: SH3 0x00477720 CPageRadioMessages::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x00477760
-int CPageRadioMessages::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPageRadioMessages::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa000c:                    // LISTBOX_SELECTION_VALIDATED

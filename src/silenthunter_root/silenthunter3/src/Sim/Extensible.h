@@ -85,7 +85,7 @@ class obj_ExtensibleClass : public CRuntimeProps
 public:
     obj_ExtensibleClass();    // 0x1002e730 (this on the stack; obj_SnorkelClass calls it)
     virtual unsigned int GetClassID() { return EXTENSIBLE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     {
         return new obj_Extensible(list, (sObject *)id0);
     }

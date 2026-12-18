@@ -46,7 +46,7 @@ public:
     virtual ~ShipWake();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render) { return true; }
@@ -101,7 +101,7 @@ class ShipWakeClass : public CRuntimeProps
 public:
     ShipWakeClass();
     virtual unsigned int GetClassID() { return SHIPWAKE_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int) { return new(__FILE__, __LINE__) ShipWake(list, (sRuntimeInstance *)id0); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t) { return new(__FILE__, __LINE__) ShipWake(list, (sRuntimeInstance *)id0); }
 };
 
 #endif

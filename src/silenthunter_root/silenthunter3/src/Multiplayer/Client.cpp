@@ -80,7 +80,7 @@ public:
     CClientClass() { ExportClass("Multiplayer.Client", "Multiplayer.Client", (RuntimeCategory)1000, 0); }
     virtual unsigned int GetClassID() { return CLIENT_CLASSID; }
     virtual bool IsKindOf(unsigned int classID) { return classID == CLIENT_CLASSID || sAutoList::IsKindOf(classID); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t);
 };
 
 CClientClass g_ClientClass;     // 0x10059210 (dynamic initializer 0x1004d780)
@@ -121,17 +121,17 @@ private:
 
 // Interface query: the engine message with an interface ID returns that interface of the client.
 // FUNCTION: MULTIPLAYER 0x10001030
-int CClient::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CClient::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     switch (msg) {
     case 0xAB0550BA:
-        return (int)static_cast<IClientPlayers *>(this);
+        return (intptr_t)static_cast<IClientPlayers *>(this);
     case 0xAB0440BA:
-        return (int)static_cast<IClientConnection *>(this);
+        return (intptr_t)static_cast<IClientConnection *>(this);
     case 0xBAC27C49:
-        return (int)static_cast<IClientBarriers *>(this);
+        return (intptr_t)static_cast<IClientBarriers *>(this);
     case 0x0E808149:
-        return (int)static_cast<IClientMessages *>(this);
+        return (intptr_t)static_cast<IClientMessages *>(this);
     }
     return 0;
 }
@@ -1064,7 +1064,7 @@ void CClient::OnDeleteBarrier(unsigned short from, unsigned char type, void *dat
 }
 
 // FUNCTION: MULTIPLAYER 0x10002ce0
-sRuntimeInstance *CClientClass::CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+sRuntimeInstance *CClientClass::CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
 {
     return new CClient;
 }

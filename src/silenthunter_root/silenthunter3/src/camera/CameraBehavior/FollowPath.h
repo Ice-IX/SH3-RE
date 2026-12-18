@@ -47,7 +47,7 @@ public:
     CFollowPath(sRuntimeInstance **list, sObject *root); CFollowPath(CFollowPath &other);
     virtual ~CFollowPath();
     virtual unsigned int GetClassID(); virtual bool IsKindOf(unsigned int id) { return id == FOLLOWPATH_CLASSID || sRenderController::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
     virtual void Stop();
@@ -64,7 +64,7 @@ public:
     CRuntimeFollowPath();
     virtual unsigned int GetClassID() { return FOLLOWPATH_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == FOLLOWPATH_CLASSID || sRuntimeClass::IsKindOf(id); }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t id0, uintptr_t)
     { return new(__FILE__, __LINE__) CFollowPath(list, (sObject *)id0); }
 };
 #endif

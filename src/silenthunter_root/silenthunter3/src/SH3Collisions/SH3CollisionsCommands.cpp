@@ -56,7 +56,7 @@ class SH3CollisionsCommandsClass : public sRuntimeClass
 public:
     SH3CollisionsCommandsClass() : sRuntimeClass(g_szSH3CollisionsCommands, 0, (RuntimeCategory)1002) {}
     virtual unsigned int GetClassID() { return SH3COLLISIONSCOMMANDS_CLASSID; }
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, uintptr_t, uintptr_t)
     {
         return new SH3CollisionsCommands(list);
     }

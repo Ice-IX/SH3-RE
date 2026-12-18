@@ -13,7 +13,7 @@ class CPage20mmGun : public MenuPage {
 public:
     CPage20mmGun(MenuItem* parent, const char* name);
     virtual ~CPage20mmGun() {}
-    virtual int Message(int msg, unsigned int a, unsigned int b);
+    virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void ResetAlpha();
@@ -66,7 +66,7 @@ void CPage20mmGun::Draw(void* cam)
 
 // A press on ammunition button i (0x3a000001 + i) loads that ammunition type.
 // FUNCTION: SH3 0x00478c90
-int CPage20mmGun::Message(int msg, unsigned int a, unsigned int b)
+intptr_t CPage20mmGun::Message(int msg, uintptr_t a, uintptr_t b)
 {
     switch (msg) {
     case 0xaaaa0003:                    // BUTTON_PRESSED

@@ -7,7 +7,7 @@
     int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
     sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
 // FUNCTION: CAMERAMANAGER 0x10001180
-    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         int r = p1 ? ((sVirtual *)p1)->Message(m_nMsg, m_p1, m_p2) : 0;
         return m_bAnswer ? r : 0;
@@ -151,7 +151,7 @@ void CCameraManager::Initialize(sObject *library)
     Assign(cam, 0, 0);
     Link((sAutoList **)&cam->renderControllers);
     MoveToListEnd(this);
-    sController *glare = (sController *)sRuntimeClass::Create("CCameraGlareEffect", (sRuntimeInstance **)&cam->controllers, (unsigned int)m_pRoot, 0);
+    sController *glare = (sController *)sRuntimeClass::Create("CCameraGlareEffect", (sRuntimeInstance **)&cam->controllers, (uintptr_t)m_pRoot, 0);
     if (glare) {
         glare->Assign(cam, 0, 0);
         glare->Reset();
@@ -294,20 +294,20 @@ struct sActivateParams
 //   its controllers is returned (Action uses 0xCE48E01E and 0xCE48E00D this way; activation
 //   sends 0xCE48E027 with the settings value and 0xCE48E005 to the behaviour's controllers).
 // FUNCTION: CAMERAMANAGER 0x10001a00
-int CCameraManager::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CCameraManager::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *cam = (sObject *)m_Camera.Get();
     switch (msg) {
     case 0xCE48E008:
         if ((int)p1 < 0 || STAB_SEL((int)p1 >= m_nCameras, (int)p1 > m_nCameras))     // UI-19
             break;
-        return (int)m_pCameras[p1].m_pBehavior;
+        return (intptr_t)m_pCameras[p1].m_pBehavior;
     case 0xCE48E009:
-        return (int)m_Camera.Get();
+        return (intptr_t)m_Camera.Get();
     case 0xCE48E00A:
         return m_nCurrent;
     case 0xCE48E00B:
-        return (int)m_Previous.Get();
+        return (intptr_t)m_Previous.Get();
     case 0xCE48E006:
         if (p1 >= (unsigned int)m_nCameras && WriteMessage)
             WriteMessage("Camera not found or not loaded from cameras.dat!");
@@ -344,13 +344,13 @@ int CCameraManager::Message(int msg, unsigned int p1, unsigned int p2)
     case 0xCE48E00C:
         if (!m_Camera.Get())
             break;
-        return (int)((sObject *)m_Camera.Get())->parent;
+        return (intptr_t)((sObject *)m_Camera.Get())->parent;
     default: {
         cam = (sObject *)m_Camera.Get();
         if (!cam)
             break;
         sMessageSweep sweep(msg, p1, p2, true);
-        return (int)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
+        return (intptr_t)utl::FullHSweep::Sweep(cam, &sweep, 0, 0x1D);
     }
     }
     return 0;

@@ -20,7 +20,7 @@ inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
 }
 
 // FUNCTION: SH3 0x0044bf60
-int CMessageFinder::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CMessageFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     int r = p1 ? ((sVirtual*)p1)->Message(m_msg, m_p1, m_p2) : 0;
     return m_enabled ? r : 0;
@@ -64,7 +64,7 @@ void TransformPoint(float* out, Transform3D* tr, float* v)
 // finder on the object itself (flag 2) and on the members of three of its sub-lists (flags 4,
 // 8, 0x10: the lists at +0x20, +0x24, +0xa0); the first non-zero answer ends the sweep.
 // FUNCTION: SH3 0x0044c0e0
-int CChildSweeper::Message(int msg, unsigned int p1, unsigned int p2)
+intptr_t CChildSweeper::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject* obj = (sObject*)p1;
     int r;
