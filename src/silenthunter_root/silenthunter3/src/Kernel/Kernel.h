@@ -251,7 +251,7 @@ KERNEL_API void MatrixToQuat(float (&)[3][3], Quat &);
 KERNEL_API void GetBezierCoefs(Quat &, float, float, float, float);
 KERNEL_API float GetDefBezierTangents(float *, int, int, int, float *);
 KERNEL_API void copyoverlap(void *, void *, int);
-KERNEL_API void shiftright(unsigned int *, int);
+KERNEL_API void shiftright(uintptr_t *, int);
 KERNEL_API void RandomSeed(unsigned int);
 KERNEL_API unsigned int Random32();
 KERNEL_API unsigned int dwrev(unsigned int);
@@ -1342,7 +1342,7 @@ ENG_ASSERT_SIZE(sSphericalLight, 0xE8);
 struct KERNEL_API sConicLight : public sLight
 {
     float range;               // +0xE4
-    float angle;               // +0xE8
+    ENG_X64(int pad64_;) float angle;   // +0xE8  (x64: the DLL view's sSphericalLight base is padded to 8 before angle)
 
     virtual ~sConicLight();
     virtual unsigned int GetClassID();
@@ -1494,7 +1494,7 @@ ENG_ASSERT_SIZE(sController, 0x40);
 // Key-framed controller.  vtable: sController + [14] ComputeValue (pure)
 struct KERNEL_API sKeyController : public sController
 {
-    int   source;              // +0x40  (DLL view: sKeyController *, the controller whose keys are shared)
+    intptr_t source;           // +0x40  (DLL view: sKeyController *, the controller whose keys are shared; X3: pointer-sized)
     int   time;                // +0x44  (DLL view: float, the current time)
     int   lastKey;             // +0x48  -1
     int   keyCount;            // +0x4C
@@ -1534,7 +1534,7 @@ struct KERNEL_API sVectorController : public sKeyController { KERNEL_KEYCTL_DECL
 struct KERNEL_API sRGBAController : public sKeyController { KERNEL_KEYCTL_DECL(sRGBAController) };
 struct KERNEL_API sFloatArrayController : public sKeyController
 {
-    int frameInfo[4];          // +0x5C  short *frames, unsigned char *mask, int width, int frameCount
+    intptr_t frameInfo[4];     // +0x5C  short *frames, unsigned char *mask, int width, int frameCount (X3: pointer-sized)
     KERNEL_KEYCTL_DECL(sFloatArrayController)
 };
 struct KERNEL_API sQuatController : public sKeyController
@@ -1715,7 +1715,7 @@ struct KERNEL_API sTransform3DController : public sKeyController
 
 struct KERNEL_API sFloatArrayController : public sKeyController
 {
-    int frameInfo[4];          // +0x5C  short *frames, unsigned char *mask, int width, int frameCount
+    intptr_t frameInfo[4];     // +0x5C  short *frames, unsigned char *mask, int width, int frameCount (X3: pointer-sized)
 
     sFloatArrayController(sRuntimeInstance **list);
     sFloatArrayController(sFloatArrayController &other);

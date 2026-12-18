@@ -49,7 +49,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
     faceIndices = o.faceIndices;
     tcIndex[0] = o.tcIndex[0]; tcIndex[1] = o.tcIndex[1]; tcIndex[2] = o.tcIndex[2]; tcIndex[3] = o.tcIndex[3];
     materials = new(__FILE__, __LINE__) sMaterial *[o.numMaterials];
-    memcpy(materials, o.materials, o.numMaterials * 4);
+    memcpy(materials, o.materials, o.numMaterials * sizeof(sMaterial *));
     for (i = 0; i < numMaterials; i++)
         materials[i]->refcount++;
     sController *c = o.controllers;
@@ -1364,25 +1364,25 @@ void sCamera::Render()
 // FUNCTION: KERNEL 0x100106b0
 void sCamera::RenderTransparentFaces(float zmin)
 {
-    if (!blocks || CAM_BP[left_block][1] < zmin)
+    if (!blocks || CAM_Z(CAM_BP[left_block]) < zmin)
         return;
     if (nCullMode != 1) {
         nCullMode = 1;
         pD3DDevice->SetRenderState(D3DRS_CULLMODE, 1);
     }
     sortmode = true;
-    for (; left_block < blocks && !(CAM_BP[left_block][1] < zmin); left_block++) {
+    for (; left_block < blocks && !(CAM_Z(CAM_BP[left_block]) < zmin); left_block++) {
         float *b = CAM_BP[left_block];
-        if (*(sObject **)b)
-            LowRender(*(sObject **)b, 0);
+        if (CAM_OBJ(b))
+            LowRender(CAM_OBJ(b), 0);
         else {
             if (bZWriteEnabled != 0) {
                 bZWriteEnabled = 0;
                 pD3DDevice->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
-            BeginDrawPrimitive(((sMaterial **)CAM_BP[left_block])[2], 4, false);
+            BeginDrawPrimitive(CAM_MAT(CAM_BP[left_block]), 4, false);
             b = CAM_BP[left_block];
-            DrawBitmap(b[3], b[4], b[5], b[6], b[1], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14]);
+            DrawBitmap(CAM_PAR(b, 3), CAM_PAR(b, 4), CAM_PAR(b, 5), CAM_PAR(b, 6), CAM_Z(b), CAM_PAR(b, 7), CAM_PAR(b, 8), CAM_PAR(b, 9), CAM_PAR(b, 10), CAM_PAR(b, 11), CAM_PAR(b, 12), CAM_PAR(b, 13), CAM_PAR(b, 14));
             if (cPendingFlush > 0 && !bNoFlush)
                 FlushPrimitives();
             cPendingFlush = 0;
@@ -1406,27 +1406,27 @@ void sCamera::RenderTransparentFaces(float zmin)
 void sCamera::SortObject(sObject *obj, float z, void *mat, float a, float b, float c, float d, float e, float f,
                          float g, float h, float i, float j, float k, float l)
 {
-    if (blocks >= 1000 || poolpos + (obj == 0) * 12 + 3 > 10000)
+    if (blocks >= 1000 || poolpos + (obj == 0) * 12 + CAM_HDR > 10000)     // (X3: the block layout, KernelImpl_Object.h)
         return;
     float *p = &CAM_POOL[poolpos];
     int lo = left_block, hi = blocks;   // read before the stores: left_block is loaded up front
-    *(sObject **)p = obj;
-    p[1] = z;
-    ((void **)p)[2] = mat;
+    CAM_OBJ(p) = obj;
+    CAM_Z(p) = z;
+    *(void **)&CAM_MAT(p) = mat;
     if (!obj) {
-        p[3] = a; p[4] = b; p[5] = c; p[6] = d; p[7] = e; p[8] = f;
-        p[9] = g; p[10] = h; p[11] = i; p[12] = j; p[13] = k; p[14] = l;
+        CAM_PAR(p, 3) = a; CAM_PAR(p, 4) = b; CAM_PAR(p, 5) = c; CAM_PAR(p, 6) = d; CAM_PAR(p, 7) = e; CAM_PAR(p, 8) = f;
+        CAM_PAR(p, 9) = g; CAM_PAR(p, 10) = h; CAM_PAR(p, 11) = i; CAM_PAR(p, 12) = j; CAM_PAR(p, 13) = k; CAM_PAR(p, 14) = l;
         poolpos += 12;
     }
-    poolpos += 3;
+    poolpos += CAM_HDR;
     while (hi != lo) {
         int mid = (hi + lo) >> 1;
-        if (CAM_BP[mid][1] >= z)
+        if (CAM_Z(CAM_BP[mid]) >= z)
             lo = mid + (mid == lo);
         else
             hi = mid;
     }
-    shiftright((unsigned int *)&CAM_BP[lo], blocks++ - lo);
+    shiftright((uintptr_t *)&CAM_BP[lo], blocks++ - lo);   // (X3: pointers; uintptr_t is unsigned int on x86)
     CAM_BP[lo] = p;
 }
 

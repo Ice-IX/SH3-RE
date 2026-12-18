@@ -442,9 +442,9 @@ sRuntimeInstance *sHashTable::Find(unsigned int *id)
     case 2:
         e = e->FindByID(id[0], 0, 0);
         break;
-    case 3:
+    case 3:     // (the key: two pointers, owner and target (Bind); X3: compared as pointer-sized words)
         for (; e; e = (sRuntimeInstance *)e->next)
-            if (((unsigned int *)EngIdPtr(e, 0))[0] == id[0] && ((unsigned int *)EngIdPtr(e, 0))[1] == id[1])
+            if (((uintptr_t *)EngIdPtr(e, 0))[0] == ((uintptr_t *)id)[0] && ((uintptr_t *)EngIdPtr(e, 0))[1] == ((uintptr_t *)id)[1])
                 break;
         break;
     }

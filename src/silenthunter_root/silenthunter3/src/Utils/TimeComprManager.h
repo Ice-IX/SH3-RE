@@ -61,8 +61,8 @@ public:
     virtual void SetFrameTime(int t);
     virtual float GetFrameTime();
     virtual void EndFrame();
-    virtual void AddListener(int listener);
-    virtual void RemoveListener(int listener);
+    virtual void AddListener(intptr_t listener);     // (X3: pointer-sized)
+    virtual void RemoveListener(intptr_t listener);
 };
 ENG_ASSERT_OFFSET(CTimeComprManager, m_fPrevCompr, 0x28);
 ENG_ASSERT_OFFSET(CTimeComprManager, m_fMax, 0x34);

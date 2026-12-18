@@ -37,6 +37,14 @@ void VectorRotate(float (&r)[3], float (&m)[3][3], float (&v)[3]);
 // DLL view, defined in Object.cpp); the client view declares pointers (same decorated name).
 #define CAM_POOL    ((float *)&sCamera::pool)
 #define CAM_BP      ((float **)&sCamera::bp)
+// A block of the pool (SortObject): x86 as 1.4b, [0] the object, [1] z, [2] the material, [3..14] a bitmap's 12
+// parameters.  x64 (X3): a pointer takes two floats, so [0..1] the object, [2..3] the material, [4] z, [5..16] the
+// parameters.  CAM_PAR(b, i) takes 1.4b's index i (3..14).
+#define CAM_HDR         ENG_X64_OR_X86(5, 3)
+#define CAM_Z(b)        ((b)[ENG_X64_OR_X86(4, 1)])
+#define CAM_OBJ(b)      (*(sObject **)(b))
+#define CAM_MAT(b)      (*(sMaterial **)((b) + 2))
+#define CAM_PAR(b, i)   ((b)[CAM_HDR - 3 + (i)])
 
 // Rendering-TU state used here (OTLENG_dx.CPP; names chosen, not exported).
 // (types and names match OTLENG's definitions, KernelImpl_D3D.h)

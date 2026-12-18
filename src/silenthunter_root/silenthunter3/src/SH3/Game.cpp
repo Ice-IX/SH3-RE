@@ -278,7 +278,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
             g_MenuEventSink->Message(1000, 0, 1);
     }
     delete loading;
-    GetTimeComprManager()->AddListener((int)(IGamePause*)this);   // registers the pause interface
+    GetTimeComprManager()->AddListener((intptr_t)(IGamePause*)this);   // registers the pause interface
 }
 
 // End of a frame (WinMain's loop): presents the back buffer.  While the window is in the
@@ -318,7 +318,7 @@ CGame::~CGame()
 {
     if (m_timerId)
         KillTimer(m_hWnd, m_timerId);
-    GetTimeComprManager()->RemoveListener((int)(IGamePause*)this);
+    GetTimeComprManager()->RemoveListener((intptr_t)(IGamePause*)this);
     if (m_sound)
         delete m_sound;
     m_sound = NULL;

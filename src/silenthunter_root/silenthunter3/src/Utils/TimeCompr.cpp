@@ -235,7 +235,7 @@ void CTimeComprManager::EndFrame()
 }
 
 // FUNCTION: UTILS 0x10006b40
-void CTimeComprManager::RemoveListener(int listener)
+void CTimeComprManager::RemoveListener(intptr_t listener)
 {
     m_listeners.remove(*(ITimeComprListener **)&listener);
 }
@@ -251,7 +251,7 @@ CTimeComprManager::CTimeComprManager(bool bStatic) : MsgNet::CMessage(bStatic)
 }
 
 // FUNCTION: UTILS 0x10006c00
-void CTimeComprManager::AddListener(int listener)
+void CTimeComprManager::AddListener(intptr_t listener)
 {
     m_listeners.push_back(*(ITimeComprListener **)&listener);
 }

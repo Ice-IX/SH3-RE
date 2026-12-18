@@ -623,7 +623,7 @@ void copyoverlap(void *dst, void *src, int n)
     }
 }
 // FUNCTION: KERNEL 0x1000bbb0
-void shiftright(unsigned int *p, int n)
+void shiftright(uintptr_t *p, int n)
 {
     __asm {
         mov ecx, n
@@ -936,7 +936,8 @@ void EngFree(void *p)
 // X3 (stage 3c): copyoverlap and shiftright for x64, where cl has no inline asm (x86 keeps 1.4b's __asm above).
 // copyoverlap: 1.4b's rep movsb is a forward byte copy (not memmove: for dst inside the source it repeats the
 // pattern), n taken as an unsigned 32-bit count; __movsb is the same instruction.
-// shiftright: p[i] = p[i - 1] for i = n down to 1, n an unsigned 32-bit count (0: nothing).
+// shiftright: p[i] = p[i - 1] for i = n down to 1, n an unsigned 32-bit count (0: nothing); its elements are
+// pointer-sized (its one caller shifts sCamera's block pointers: 4 bytes on x86 as in 1.4b, 8 on x64).
 // Checked 2026-12-18 (a test program, x86 and x64): both equal the asm on overlapping buffers, offsets -20..20, n 0..64.
 #include <intrin.h>
 void copyoverlap(void *dst, void *src, int n)
@@ -944,7 +945,7 @@ void copyoverlap(void *dst, void *src, int n)
     __movsb((unsigned char *)dst, (const unsigned char *)src, (size_t)(unsigned int)n);
 }
 
-void shiftright(unsigned int *p, int n)
+void shiftright(uintptr_t *p, int n)
 {
     for (unsigned int i = (unsigned int)n; i != 0; i--)
         p[i] = p[i - 1];

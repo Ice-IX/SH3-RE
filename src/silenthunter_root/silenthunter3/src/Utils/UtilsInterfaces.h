@@ -36,8 +36,8 @@ public:
     virtual void SetFrameTime(int t) = 0;                        // sets the frame time (float bits; sh3.exe Game.cpp passes *(int *)&dt)
     virtual float GetFrameTime() = 0;                    // slot 10; sh3.exe SubCmd reads the result as a float (fstp)
     virtual void EndFrame() = 0;                             // per frame: notifies the listeners of a stop/resume
-    virtual void AddListener(int listener) = 0;                 // adds an ITimeComprListener * (sh3.exe: IGamePause)
-    virtual void RemoveListener(int listener) = 0;                 // removes it
+    virtual void AddListener(intptr_t listener) = 0;             // adds an ITimeComprListener * (sh3.exe: IGamePause)
+    virtual void RemoveListener(intptr_t listener) = 0;             // removes it
 };
 UTILS_API ITimeComprManager *GetTimeComprManager();
 UTILS_API float GetTimeCompr(E_TimeCompr which);

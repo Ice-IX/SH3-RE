@@ -183,14 +183,14 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             (g = (sRefTarget *)g->Clone())->Link((sAutoList **)&sGeometry::globallist);
         d = (unsigned int *)((char *)d + 2);            // [10]: number of materials, [11..]: their IDs
         STAB_RETV(d[10] && ((char *)(d + 11) > data + size || d[10] > (unsigned int)(data + size - (char *)(d + 11)) / 8), 0) if (!d[10]) {     // KRN-05: the material IDs (replaced by pointers in place) must lie in the chunk
-            d[10] = 1; ((sMaterial **)d)[11] = &stdmat;
+            d[10] = 1; ((sMaterial **)(d + 11))[0] = &stdmat;     // (X3: the pointers start at d + 11 on x64 too; x64 writes pointer k over ID k)
         } else for (k = 0; k < (int)d[10]; k++) {
             if (!d[11 + k * 2] && !d[12 + k * 2])
-                ((sRuntimeInstance **)d)[11 + k] = 0;
+                ((sRuntimeInstance **)(d + 11))[k] = 0;
             else
-                ((sRuntimeInstance **)d)[11 + k] = (*materialList)->FindBypID(d + 11 + k * 2, 0);
-            if (!((sRuntimeInstance **)d)[11 + k])
-                ((sRuntimeInstance **)d)[11 + k] = &stdmat;
+                ((sRuntimeInstance **)(d + 11))[k] = (*materialList)->FindBypID(d + 11 + k * 2, 0);
+            if (!((sRuntimeInstance **)(d + 11))[k])
+                ((sRuntimeInstance **)(d + 11))[k] = &stdmat;
         }
         d += 11 + d[10] * 2;                            // past the materials
         d += *d + 1;                                    // and the vertex colours
@@ -632,7 +632,7 @@ int sObject::Load(char *data, int size)
             geometry->numMaterials = n;
         for (i = 0; i < geometry->numMaterials; i++)
             geometry->materials[i] = ((sMaterial **)data)[i];
-        copyoverlap(geometry->materials + geometry->numMaterials, geometry->materials, (n - geometry->numMaterials) * 4);
+        copyoverlap(geometry->materials + geometry->numMaterials, geometry->materials, (n - geometry->numMaterials) * (int)sizeof(sMaterial *));
         geometry->numMaterials = n;
         for (i = 0; i < geometry->numMaterials; i++)
             geometry->materials[i]->refcount++;

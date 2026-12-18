@@ -41,24 +41,24 @@ Kernel/Kernel.h	cEngAnswer		0x2250	0x2278	dll
 Kernel/Kernel.h	sAmbientLight		0xe4	0x130	dll
 Kernel/Kernel.h	sAutoList		0xc	0x18	dll
 Kernel/Kernel.h	sAutoPointer		0x2c	0x60	dll
-Kernel/Kernel.h	sByteController		0x5c	0xb0	dll
+Kernel/Kernel.h	sByteController		0x5c	0xb8	dll
 Kernel/Kernel.h	sCamera		0x1dc	0x288	dll
 Kernel/Kernel.h	sCamera	worldObject	0x108	0x158	dll
 Kernel/Kernel.h	sCamera	zNear	0xe0	0x12c	dll
-Kernel/Kernel.h	sConicLight		0xec	0x138	dll
+Kernel/Kernel.h	sConicLight		0xec	0x140	dll
 Kernel/Kernel.h	sController		0x40	0x88	dll
 Kernel/Kernel.h	sControllerChunk	className	0x11	0x11	dll
 Kernel/Kernel.h	sControllerChunk	clone	0x10	0x10	dll
 Kernel/Kernel.h	sControllerChunk	ownerId	0x8	0x8	dll
-Kernel/Kernel.h	sFloatArrayController		0x6c	0xc0	dll
-Kernel/Kernel.h	sFloatController		0x5c	0xb0	dll
+Kernel/Kernel.h	sFloatArrayController		0x6c	0xd8	dll
+Kernel/Kernel.h	sFloatController		0x5c	0xb8	dll
 Kernel/Kernel.h	sGeometry		0xac	0x120	dll
 Kernel/Kernel.h	sGeometry	faceFlags	0x58	0xa8	dll
 Kernel/Kernel.h	sGeometry	radius	0x94	0xfc	dll
 Kernel/Kernel.h	sGeometry	texCoordDim	0xa7	0x11b	dll
 Kernel/Kernel.h	sHashTable		0x10	0x18	dll
 Kernel/Kernel.h	sInput		0x80c	0x810	dll
-Kernel/Kernel.h	sKeyController		0x5c	0xb0	dll
+Kernel/Kernel.h	sKeyController		0x5c	0xb8	dll
 Kernel/Kernel.h	sLight		0xe4	0x130	dll
 Kernel/Kernel.h	sMaterial		0xa8	0xf0	dll
 Kernel/Kernel.h	sMaterial	alpha	0x38	0x68	dll
@@ -75,8 +75,8 @@ Kernel/Kernel.h	sPoint	tex	0x1c	0x1c	dll
 Kernel/Kernel.h	sPoint	u	0x1c	0x1c	dll
 Kernel/Kernel.h	sPoint	uv23	0x2c	0x2c	dll
 Kernel/Kernel.h	sPointSpriteGeometry		0xc8	0x140	dll
-Kernel/Kernel.h	sQuatController		0x60	0xb8	dll
-Kernel/Kernel.h	sRGBAController		0x5c	0xb0	dll
+Kernel/Kernel.h	sQuatController		0x60	0xc0	dll
+Kernel/Kernel.h	sRGBAController		0x5c	0xb8	dll
 Kernel/Kernel.h	sRefTarget		0x28	0x58	dll
 Kernel/Kernel.h	sRenderController		0x40	0x88	dll
 Kernel/Kernel.h	sRuntimeClass		0x14	0x28	dll
@@ -88,9 +88,9 @@ Kernel/Kernel.h	sStdIDFinder		0x10	0x18	dll
 Kernel/Kernel.h	sStdNameFinder		0x8	0x10	dll
 Kernel/Kernel.h	sTexture		0x54	0x98	dll
 Kernel/Kernel.h	sTexture	pixels	0x3c	0x70	dll
-Kernel/Kernel.h	sTransform3DController		0xfc	0x150	dll
-Kernel/Kernel.h	sTransform3DController	length	0xf8	0x14c	dll
-Kernel/Kernel.h	sVectorController		0x5c	0xb0	dll
+Kernel/Kernel.h	sTransform3DController		0xfc	0x158	dll
+Kernel/Kernel.h	sTransform3DController	length	0xf8	0x154	dll
+Kernel/Kernel.h	sVectorController		0x5c	0xb8	dll
 Kernel/Kernel.h	sVertexProgram		0x3c	0x80	dll
 Kernel/Kernel.h	sVertexProgram	errorText	0x34	0x70	dll
 Kernel/Kernel.h	sVirtual		0x4	0x8	dll
