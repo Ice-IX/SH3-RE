@@ -16,7 +16,7 @@ struct sBind : public sRuntimeInstance
     sRuntimeInstance  *owner;       // +0x18  the instance that asked (key of the hash entry, with target)
     sRuntimeInstance **target;      // +0x1C  where the resolved pointer is written
     sRuntimeInstance **list;        // +0x20  list to search (FindByID), 0: GlobalFind
-    int                user;        // +0x24
+    intptr_t           user;        // +0x24  (X3: pointer-sized, Bind's last argument)
     void (__cdecl *callback)(sBind *);   // +0x28
 
     sBind(unsigned int *id) : sRuntimeInstance((sRuntimeInstance **)&sRuntimeInstance::bindlist)

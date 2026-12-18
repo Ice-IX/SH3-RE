@@ -13,7 +13,7 @@
 #include <string.h>
 
 #ifndef KERNEL_EXPORTS
-__declspec(dllimport) void *EngAlloc(unsigned int size, char const *file, int line);
+__declspec(dllimport) void *EngAlloc(size_t size, char const *file, int line);
 #endif
 
 // Unit type ranges (EUnitType values): surface ships 0..13, submarines 100..104, aircraft

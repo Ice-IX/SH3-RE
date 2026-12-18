@@ -1,9 +1,4 @@
-// Kernel.h - public interface of Kernel.dll (the 3D engine kernel: runtime objects, scene graph, cameras,
-// materials, controllers, textures). Reconstructed from the Kernel.dll export table (637 exports), its vtables and
-// constructors, and from the way sh3.exe uses it (../ENGINE_HEADERS.md). Every class in this DLL is imported by
-// sh3.exe through __declspec(dllimport) (all non-virtual imports are called as `call [__imp_X]`; the jmp thunks only
-// come from the vtables of sh3.exe classes that derive from engine classes). Original header name unknown (Kernel.dll
-// sources: Object.cpp, Load.cpp, OTLENG_dx.CPP, TEXMGR_dx.CPP, tga.cpp).  (The lines up to 39 are packed: see 28.)
+// Kernel.h - public interface of Kernel.dll (the 3D engine kernel: runtime objects, scene graph, cameras, materials, controllers, textures). Reconstructed from the Kernel.dll export table (637 exports), its vtables and constructors, and from the way sh3.exe uses it (../ENGINE_HEADERS.md). Every class in this DLL is imported by sh3.exe through __declspec(dllimport) (all non-virtual imports are called as `call [__imp_X]`; the jmp thunks only come from the vtables of sh3.exe classes that derive from engine classes). Original header name unknown (Kernel.dll sources: Object.cpp, Load.cpp, OTLENG_dx.CPP, TEXMGR_dx.CPP, tga.cpp).  (The lines up to 39 are packed: see 32.)
 #ifndef KERNEL_KERNEL_H
 #define KERNEL_KERNEL_H
 #if _MSC_VER > 1000
@@ -25,10 +20,16 @@
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(sizeof(void *) != 4 || offsetof(type, member) == (off))
 #define ENG_ASSERT_ARCH(value, x86, x64) ENG_STATIC_ASSERT((value) == (sizeof(void *) == 4 ? (x86) : (x64)))
 #endif
-// ENG_NO_IMPLICIT_MOVE(T), in a public part of an exported class: under VS2022 a class with no user-declared copy or
-// destructor gets implicit move members, which dllexport exports (new names that move every later ordinal; the export
-// table stays v2.0's: STAGE3A_WORKPLAN WP3/WP4). Its defaulted copy assignment suppresses them (an rvalue is copied, as
-// under VC7.1; the same exported ??4). Empty for VC7.1. Repeated in each header: a VC7.1 #include takes a $L number.
+#ifdef _WIN64   // D14 (docs/modernization/STAGE3C_WORKPLAN.md): ENG_HIDES(4263 or 4264) marks a member that deliberately hides a base virtual by name (an overload kept from 1.4b; the same code on x86), since the x64 configuration makes C4263 / C4264 errors (D12)
+#define ENG_HIDES(w) __pragma(warning(suppress: w))
+#define ENG_X64(x) x                        // x64 only (X3: e.g. a pointer slot beside a 32-bit field)
+#define ENG_X64_OR_X86(x64, x86) x64
+#else
+#define ENG_HIDES(w)
+#define ENG_X64(x)
+#define ENG_X64_OR_X86(x64, x86) x86
+#endif
+// ENG_NO_IMPLICIT_MOVE(T), in a public part of an exported class: under VS2022 a class with no user-declared copy or destructor gets implicit move members, which dllexport exports (new names that move every later ordinal; the export table stays v2.0's: STAGE3A_WORKPLAN WP3/WP4). Its defaulted copy assignment suppresses them (an rvalue is copied, as under VC7.1; the same exported ??4). Empty for VC7.1. Repeated in each header: a VC7.1 #include takes a $L number.
 #ifndef ENG_NO_IMPLICIT_MOVE
 #if defined(_MSC_VER) && _MSC_VER >= 1900
 #define ENG_NO_IMPLICIT_MOVE(T) T &operator=(const T &) = default;
@@ -197,12 +198,12 @@ ENG_ASSERT_SIZE(Transform3D, 0x34);
 // ---------------------------------------------------------------------------
 // Free functions
 // ---------------------------------------------------------------------------
-KERNEL_API void *EngAlloc(unsigned int size, char const *file, int line);
+KERNEL_API void *EngAlloc(size_t size, char const *file, int line);
 KERNEL_API void EngFree(void *p);
 
 #ifdef KERNEL_EXPORTS
-KERNEL_API void *operator new(unsigned int size, char const *file, int line);
-KERNEL_API void *operator new[](unsigned int size, char const *file, int line);
+KERNEL_API void *operator new(size_t size, char const *file, int line);
+KERNEL_API void *operator new[](size_t size, char const *file, int line);
 // The DLL's scalar delete (0x10001000, EngFree inlined; one body with EngFree by ICF;
 // d3dx9.lib's own delete calls land there too).
 // operator delete[] is defined in Kernel.cpp (0x10001060).  It must be declared here: without
@@ -260,9 +261,9 @@ KERNEL_API float fastcos(float);
 KERNEL_API sRuntimeInstance *GlobalFind(unsigned int *id);
 KERNEL_API unsigned int BufferSwap();
 KERNEL_API int SetAntiAliasing(unsigned char, bool);
-KERNEL_API bool Init3DEngine(int width, int height, int bpp, bool fullscreen, int, bool, unsigned int);
+KERNEL_API bool Init3DEngine(int width, int height, int bpp, bool fullscreen, intptr_t, bool, unsigned int);
 KERNEL_API void Close3DEngine();
-KERNEL_API unsigned int GetEngineCaps(EngineCaps);
+KERNEL_API uintptr_t GetEngineCaps(EngineCaps);
 KERNEL_API void SetViewport(int, int);
 KERNEL_API void GetViewport(int &, int &);
 KERNEL_API void SetSwapInterval(int);
@@ -375,13 +376,12 @@ struct KERNEL_API sRuntimeClass : public sAutoList
 ENG_ASSERT_SIZE(sRuntimeClass, 0x14);
 
 // ---------------------------------------------------------------------------
-// sRuntimeInstance - object created through an sRuntimeClass, with a 64-bit ID.
-// vtable: + [5] Clone [6] GetRuntimeClass [7] Load [8] GetData
+// sRuntimeInstance - object created through an sRuntimeClass, with a 64-bit ID.  vtable: + [5] Clone [6] GetRuntimeClass [7] Load [8] GetData
 // ---------------------------------------------------------------------------
 struct KERNEL_API sRuntimeInstance : public sAutoList
 {
     unsigned int ID[2];        // +0x0C  ID[0] copied on clone, ID[1] re-randomised
-    sBind       *bindings;     // +0x14  in Kernel: the sHashTable entry that indexes this instance
+    sBind       *bindings;     ENG_X64(void *pID[2];)   // +0x14  in Kernel: the sHashTable entry that indexes this instance (x64: pID = ID[0..1] as pointers, EngIdPtr below)
                                //        (deleted with it); sAutoPointer stores its target here
 
     virtual ~sRuntimeInstance();
@@ -421,15 +421,15 @@ struct KERNEL_API sRuntimeInstance : public sAutoList
 #endif
     sRuntimeInstance *FindByID(unsigned int id0, unsigned int id1, unsigned char mode);
     sRuntimeInstance *FindSubObjectByID(unsigned int id0, unsigned int id1, unsigned char mode);
-    void Bind(unsigned int *id, sRuntimeInstance **target, sRuntimeInstance **owner, bool, void (__cdecl *callback)(sBind *), int);
+    void Bind(unsigned int *id, sRuntimeInstance **target, sRuntimeInstance **owner, bool, void (__cdecl *callback)(sBind *), intptr_t);
     void DeleteBindings();
     static void __cdecl SolveLateBindings(bool);
 
     static sBind *bindlist;
     static sRuntimeInstance *globallist;
 };
-ENG_ASSERT_SIZE(sRuntimeInstance, 0x18);
-
+ENG_ASSERT_SIZE(sRuntimeInstance, 0x18);   // X3: EngIdPtr / EngSetIdPtr (next line): a pointer kept in ID[i] (bind hash entries, sAutoPointer; x64: pID[i])
+inline void *EngIdPtr(const sRuntimeInstance *r, int i) { return ENG_X64_OR_X86(r->pID[i], (void *)(uintptr_t)r->ID[i]); } inline void EngSetIdPtr(sRuntimeInstance *r, int i, const void *v) { ENG_X64_OR_X86(r->pID[i] = (void *)v, r->ID[i] = (unsigned int)(uintptr_t)v); }
 // ---------------------------------------------------------------------------
 // sRefTarget - named, reference-counted instance owning controllers.
 // vtable: + [9] Action [10] DeleteMe
@@ -744,7 +744,7 @@ struct KERNEL_API sTexture : public sRefTarget
 // DLL view: not a dllexport class.  Only the members below marked KERNEL_API are exported; the
 // ctor (0x10019610) and Load (0x10019910) are not.  Class ID 0x1b (header inlines
 // 0x100194f0/0x10019500, emitted in TEXMGR_dx.CPP).
-struct sTexture : public sRefTarget
+ENG_HIDES(4264) struct sTexture : public sRefTarget   // Load() overloads sRuntimeInstance::Load(char *, int)
 #endif
 {
     // refcount +0x18, name +0x1C (texture file name), subObjects +0x20: from sRefTarget
@@ -808,7 +808,7 @@ struct sTexture : public sRefTarget
     virtual ~sTexture() { void *d = data; Release(); if (d) ::operator delete(d); }
     virtual unsigned int GetClassID() { return 0x1b; }
     virtual bool IsKindOf(unsigned int classID) { return classID == 0x1b || sRefTarget::IsKindOf(classID); }
-    bool Load();               // 0x10019910 (creates the device texture)
+    ENG_HIDES(4263) bool Load();               // 0x10019910 (creates the device texture)
     // 0x1001a7c0: a size the device accepts (TEXMGR_dx.CPP)
     int ValidDim(int n);
     KERNEL_API void Release();
@@ -960,7 +960,7 @@ ENG_ASSERT_OFFSET(sMaterial, alpha, 0x38);
 #endif
 ENG_ASSERT_OFFSET(sMaterial, alphaTest, 0xA7);
 
-struct KERNEL_API sVertexProgram : public sRefTarget
+ENG_HIDES(4264) struct KERNEL_API sVertexProgram : public sRefTarget   // Load() overloads sRuntimeInstance::Load(char *, int)
 {
     // ctor (0x1000f590): +0x28 code, +0x2C size, +0x30/+0x34 = 0, +0x38 = 4th argument.
     // Load (0x10016c60) creates the device shader at +0x30 or stores an EngAlloc'd error
@@ -992,7 +992,7 @@ struct KERNEL_API sVertexProgram : public sRefTarget
     sVertexProgram(char *name, unsigned char *code, unsigned int size, bool);
 #endif
 private:
-    void Load();
+    ENG_HIDES(4263) void Load();
 public:
     void Unload();
     void Enable();
@@ -1006,7 +1006,7 @@ public:
 ENG_ASSERT_SIZE(sVertexProgram, 0x3C);
 ENG_ASSERT_OFFSET(sVertexProgram, errorText, 0x34);
 
-struct KERNEL_API sPixelShader : public sRefTarget
+ENG_HIDES(4264) struct KERNEL_API sPixelShader : public sRefTarget   // Load() overloads sRuntimeInstance::Load(char *, int)
 {
     // four members (the DLL's implicit copy ctor 0x10002b00 copies them one by one), as
     // sVertexProgram
@@ -1034,7 +1034,7 @@ struct KERNEL_API sPixelShader : public sRefTarget
 
     sPixelShader(char *name, unsigned char *code, unsigned int size, bool);
 #endif
-    void Load();
+    ENG_HIDES(4263) void Load();
     void Unload();
     static void __cdecl LoadVParameters(VParamClass, VParamType, int, int, void *);
 
@@ -1096,7 +1096,7 @@ ENG_ASSERT_SIZE(sOcclusionQuery, 0x30);
 // Camera
 // vtable: sObject + [17] SetActive [18] SetWorld [19] ClearViewport [20] Render
 // ---------------------------------------------------------------------------
-struct KERNEL_API sCamera : public sObject
+ENG_HIDES(4264) struct KERNEL_API sCamera : public sObject   // Render() overloads sObject::Render(sCamera *, Transform3D *, bool)
 {
     // one member per dword (the DLL's implicit copy ctor 0x10002d70 copies them one by one)
     float viewLeft;                 // +0xB4  viewport left/top/right/bottom (screen fractions; SetParameters' l, t, r, b)
@@ -1155,7 +1155,7 @@ struct KERNEL_API sCamera : public sObject
     virtual void SetActive();                                        // 17
     virtual void SetWorld(sObject *world);                           // 18
     virtual void ClearViewport(int flags, unsigned int color, unsigned int stencil);   // 19
-    virtual void Render();                                           // 20
+    ENG_HIDES(4263) virtual void Render();                                           // 20
 
     sCamera(sObject *parent, sGeometry *geom, float, float, float, float, float, float, float, float);
 #ifndef KERNEL_EXPORTS
@@ -1447,8 +1447,8 @@ struct KERNEL_API sController : public sRefTarget
     sController *self;         // +0x28  points to itself unless shared
     void        *target;       // +0x2C
     float        speed;        // +0x30  1.0
-    int          changedFlag;  // +0x34  Assign's bool *: set when the controller changed the target
-    int          enableFlag;   // +0x38  Assign's bool *: the controller runs only while it is true (0: always)
+    bool        *changedFlag;  // +0x34  Assign's bool * (X3: was an int): set when the controller changed the target
+    bool        *enableFlag;   // +0x38  Assign's bool * (X3: was an int): the controller runs only while it is true (0: always)
     bool         running;      // +0x3C  Stop() clears it; sRefTarget::Action skips stopped ones
     // (implicit padding to 0x40: the implicit operator= 0x10001b90 copies no bytes after +0x3C)
 #ifndef KERNEL_EXPORTS
@@ -1465,7 +1465,7 @@ struct KERNEL_API sController : public sRefTarget
     virtual bool IsKindOf(unsigned int classID) { return classID == 0x11 || sRefTarget::IsKindOf(classID); }
     virtual void Reset() { running = true; }
     virtual void Stop() { running = false; }
-    virtual void Assign(void *t, bool *p34, bool *p38) { target = t; changedFlag = (int)p34; enableFlag = (int)p38; }
+    virtual void Assign(void *t, bool *p34, bool *p38) { target = t; changedFlag = p34; enableFlag = p38; }
 #endif
 
     sController(sRuntimeInstance **list);
@@ -1830,7 +1830,7 @@ ENG_ASSERT_SIZE(sHashTable, 0x10);
 struct KERNEL_API sAssocTable : public sVirtual
 {
     // 256 buckets of {key, value} pairs sorted by key; a negative key marks an owned sVirtual
-    struct Entry { unsigned int key; unsigned int value; };
+    struct Entry { unsigned int key; uintptr_t value; };   // (X3: value pointer-sized; x64 pads after key)
     struct Bucket { unsigned int count; unsigned int capacity; Entry *data; };
     Bucket bucket[256];        // +0x004
     unsigned int pos;          // +0xC04  insertion point left by the last Get()
@@ -1850,12 +1850,12 @@ struct KERNEL_API sAssocTable : public sVirtual
 
     sAssocTable() { memset(bucket, 0, sizeof(bucket)); }
     unsigned char Hash(unsigned int k) { return (unsigned char)((((k >> 8 ^ k) >> 8 ^ k) >> 8) ^ k); }
-    sVirtual *GetPtr(unsigned int k) { unsigned int *v = Get(k); if (v) return (sVirtual *)*v; return 0; }
+    sVirtual *GetPtr(unsigned int k) { uintptr_t *v = Get(k); if (v) return (sVirtual *)*v; return 0; }
 #endif
-    unsigned int *Get(unsigned int);
-    void Set(unsigned int key, unsigned int value);
+    uintptr_t *Get(unsigned int);
+    void Set(unsigned int key, uintptr_t value);
     void Remove(unsigned int);
-    void DeleteVirtual(unsigned int *);
+    void DeleteVirtual(uintptr_t *);
 
     static sAssocTable GlobalRepository;
 };

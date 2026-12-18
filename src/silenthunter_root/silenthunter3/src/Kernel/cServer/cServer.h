@@ -8,6 +8,7 @@
 #define KERNEL_CSERVER_H
 
 #include <stdio.h>
+#include <stddef.h>             // uintptr_t (the sockets: SOCKET, X3)
 
 #ifndef KERNEL_API              // (Kernel.h's, when it includes this header)
 #define KERNEL_API __declspec(dllexport)
@@ -19,7 +20,7 @@ KERNEL_API void EngFree(void *p);
 class KERNEL_API cAnswer
 {
 public:
-    int  sock;                 // +0x0004  listening socket, then the accepted one (-1: none)
+    uintptr_t sock;            // +0x0004  listening socket, then the accepted one (-1: none); a SOCKET (X3: was an int)
     int  port;                 // +0x0008  param + 5001
     char buffer[0x2010 - 0x0C]; // +0x000C request: 3 ints + data; reply: length + data
     char *data;                // +0x2010  current chunk (EngAlloc'd; Answer may replace it)
@@ -39,7 +40,7 @@ public:
 class KERNEL_API cServer
 {
 public:
-    int   sock;                // +0x0000  -1: none
+    uintptr_t sock;            // +0x0000  -1: none; a SOCKET (X3: was an int)
     int   port;                // +0x0004  param + 5001
     char  buffer[0x2004];      // +0x0008  request: 3 ints + data; reply: size + first data
     char  host[0x80];          // +0x200C

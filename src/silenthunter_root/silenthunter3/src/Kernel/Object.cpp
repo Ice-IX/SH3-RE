@@ -12,14 +12,14 @@
 float sGeometry::fDefMinRenderDim = 4.0f;
 #include "ArgLog.h"
 // FUNCTION: KERNEL 0x1000c5b0
-void *EngAlloc(unsigned int size, char const *file, int line)
+void *EngAlloc(size_t size, char const *file, int line)
 {
     void *p = 0;
     STAB_DO(if (size) { p = malloc(size); if (p) allocsize += _msize(p); } return p) if (size) allocsize += _msize(p = malloc(size));     // KRN-10: no _msize(NULL) when malloc fails (size 0 still gives NULL)
     return p;
 }
-void *operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-void *operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } void *operator new(unsigned int size) { return EngAlloc(size, 0, 0); }   // the plain new d3dx9.lib calls (one body with EngAlloc at 0x1000c5b0, ICF)
+void *operator new(size_t size, char const *file, int line) { return EngAlloc(size, file, line); }
+void *operator new[](size_t size, char const *file, int line) { return EngAlloc(size, file, line); } void *operator new(size_t size) { return EngAlloc(size, 0, 0); }   // the plain new d3dx9.lib calls (one body with EngAlloc at 0x1000c5b0, ICF)
 // FUNCTION: KERNEL 0x1000c870
 sRuntimeInstance *GlobalFind(unsigned int *id)
 {
@@ -852,7 +852,7 @@ void __cdecl AddVisibleSector(sBind *b)     // global linkage (/ORDER cannot pla
 // FUNCTION: KERNEL 0x1000f050
 void sSector::AddVisibleSectorID(unsigned int *id, bool solve)
 {
-    Bind(id, 0, (sRuntimeInstance **)&sObject::globallist, solve, AddVisibleSector, (int)this);
+    Bind(id, 0, (sRuntimeInstance **)&sObject::globallist, solve, AddVisibleSector, (intptr_t)this);
 }
 
 // The sSector ctor is a header inline (Kernel.h DLL view; first object 0x10002640).

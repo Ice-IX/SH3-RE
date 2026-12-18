@@ -12,7 +12,7 @@ static bool s_bInitTables = true;
 static unsigned char s_Alpha[256];      // sqrt(luminance), ALPHA_LUMINANCE_SQRT
 static unsigned short s_Expand[256];    // two 4-bit channels -> two 8-bit channels
 movietexClass movietexRuntimeClass;
-inline void *__cdecl operator new(unsigned int, void *p) { return p; }
+inline void *__cdecl operator new(size_t, void *p) { return p; }
 // FUNCTION: MOVIETEX 0x10001100
 movietexClass::movietexClass()
 {

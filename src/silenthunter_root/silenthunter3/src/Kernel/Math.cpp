@@ -611,7 +611,7 @@ float GetDefBezierTangents(float *v, int n, int stride, int i, float *in)
         return (p[2 * stride] - p[0]) * 0.5f;
     return p[-stride] * 0.5f + p[stride] * 1.5f - 2 * p[0];
 }
-
+#ifdef _M_IX86  // X3 (stage 3c): 1.4b's __asm on x86; x64 (no inline asm) has the same two functions in C at the end of the file
 // FUNCTION: KERNEL 0x1000bb90
 void copyoverlap(void *dst, void *src, int n)
 {
@@ -622,7 +622,6 @@ void copyoverlap(void *dst, void *src, int n)
         rep movsb
     }
 }
-
 // FUNCTION: KERNEL 0x1000bbb0
 void shiftright(unsigned int *p, int n)
 {
@@ -639,6 +638,7 @@ void shiftright(unsigned int *p, int n)
     done:
     }
 }
+#endif
 
 extern unsigned int seed;     // defined in OTLENG_dx.CPP (.bss 0x10077514, inside that object's zero block)
 #ifdef STAB_ENABLED     // [Debug] RandomLog (stage 3a WP8, RandLog.cpp): a hook in RandomSeed and Random32
@@ -931,3 +931,22 @@ void EngFree(void *p)
         allocsize--;
     }
 }
+
+#ifndef _M_IX86
+// X3 (stage 3c): copyoverlap and shiftright for x64, where cl has no inline asm (x86 keeps 1.4b's __asm above).
+// copyoverlap: 1.4b's rep movsb is a forward byte copy (not memmove: for dst inside the source it repeats the
+// pattern), n taken as an unsigned 32-bit count; __movsb is the same instruction.
+// shiftright: p[i] = p[i - 1] for i = n down to 1, n an unsigned 32-bit count (0: nothing).
+// Checked 2026-12-18 (a test program, x86 and x64): both equal the asm on overlapping buffers, offsets -20..20, n 0..64.
+#include <intrin.h>
+void copyoverlap(void *dst, void *src, int n)
+{
+    __movsb((unsigned char *)dst, (const unsigned char *)src, (size_t)(unsigned int)n);
+}
+
+void shiftright(unsigned int *p, int n)
+{
+    for (unsigned int i = (unsigned int)n; i != 0; i--)
+        p[i] = p[i - 1];
+}
+#endif

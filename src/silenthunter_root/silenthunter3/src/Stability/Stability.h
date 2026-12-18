@@ -30,13 +30,22 @@
 // .CRT$XCL pointer per switch (selectany, kept by /include): the files of a module that use a switch share it (every
 // STAB_SWITCH of a name has the same default).  VC7.1 keeps the static per-file form.
 #if defined(STAB_ENABLED)
+#ifdef _WIN64                   // (x64: the CRT's .CRT is read-only; read, write would give LNK4254 / LNK4078)
+#pragma section(".CRT$XCL", read)
+#else
 #pragma section(".CRT$XCL", read, write)
+#endif
 typedef void (__cdecl *StabInitFn)(void);
 #if _MSC_VER >= 1900
 #define STAB_SHARED
+#ifdef _WIN64                   // (the C name's decoration: x86 prefixes an underscore, x64 none)
+#define STAB_CSYM_ ""
+#else
+#define STAB_CSYM_ "_"
+#endif
 #define STAB_CRT_INIT(fn) \
     extern "C" __declspec(selectany) __declspec(allocate(".CRT$XCL")) StabInitFn StabCrt_##fn = fn; \
-    __pragma(comment(linker, "/include:_StabCrt_" #fn))
+    __pragma(comment(linker, "/include:" STAB_CSYM_ "StabCrt_" #fn))
 #define STAB_VAR                extern "C" __declspec(selectany)    // the switch variables
 #define STAB_INITFN             extern "C" inline                   // their readers
 #define STAB_HELPER             inline                              // what the readers call

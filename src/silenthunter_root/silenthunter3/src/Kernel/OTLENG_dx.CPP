@@ -330,7 +330,7 @@ static __forceinline int ColorBitsOf(D3DFORMAT f, unsigned char &alpha)
 // states.  `version` must be 0x100.  (bForcePow2 tests caps | flag, which is never zero: as in
 // the original, non-power-of-two textures are never forced to powers of two here.)
 // FUNCTION: KERNEL 0x10010c40
-bool Init3DEngine(int width, int height, int bpp, bool fullscreen, int hwnd, bool stencil, unsigned int version)
+bool Init3DEngine(int width, int height, int bpp, bool fullscreen, intptr_t hwnd, bool stencil, unsigned int version)
 {
     // back buffer formats tried, by bpp
     static const D3DFORMAT BackFormats32[8] = {   // 0x100563b8
@@ -479,7 +479,7 @@ void Close3DEngine()
 }
 
 // FUNCTION: KERNEL 0x100111f0
-unsigned int GetEngineCaps(EngineCaps what)
+uintptr_t GetEngineCaps(EngineCaps what)
 {
     static char VSVersion[32];                // 0x10077bb8 (.bss locals after the dynamic objects: kernel.md)
     static char PSVersion[32];                // 0x10077b98
@@ -493,20 +493,20 @@ unsigned int GetEngineCaps(EngineCaps what)
         return 1;
     case 2:
         if (!sVertexProgram::bAvailable)
-            return (unsigned int)"";
+            return (uintptr_t)"";
         if (DeviceCaps.VertexShaderVersion & 0xffff) {
             sprintf(VSVersion, "vs.%u.%u", D3DSHADER_VERSION_MAJOR(DeviceCaps.VertexShaderVersion),
                     (unsigned char)DeviceCaps.VertexShaderVersion);
-            return (unsigned int)VSVersion;
+            return (uintptr_t)VSVersion;
         }
         sprintf(VSVersion, "vs.2.s");
-        return (unsigned int)VSVersion;
+        return (uintptr_t)VSVersion;
     case 3:
         if (!sPixelShader::bAvailable)
-            return (unsigned int)"";
+            return (uintptr_t)"";
         sprintf(PSVersion, "ps.%u.%u", ((unsigned char *)&DeviceCaps.PixelShaderVersion)[1],
                 ((unsigned char *)&DeviceCaps.PixelShaderVersion)[0]);
-        return (unsigned int)PSVersion;
+        return (uintptr_t)PSVersion;
     case 4:
         return 0;
     case 5:

@@ -7,10 +7,10 @@
 #include <string.h>
 
 #ifdef KERNEL_EXPORTS
-__declspec(dllexport) void *EngAlloc(unsigned int size, char const *file, int line);
+__declspec(dllexport) void *EngAlloc(size_t size, char const *file, int line);
 __declspec(dllexport) void EngFree(void *p);
 #else
-__declspec(dllimport) void *EngAlloc(unsigned int size, char const *file, int line);
+__declspec(dllimport) void *EngAlloc(size_t size, char const *file, int line);
 __declspec(dllimport) void EngFree(void *p);
 #endif
 template <class T>

@@ -127,11 +127,11 @@ void sRuntimeInstance::DeleteBindings()
 {
     if (!bindhash.table)
         return;
-    sRuntimeInstance *e = ((sRuntimeInstance **)bindhash.table)[bindhash.HashFunc((unsigned int)this)];
+    sRuntimeInstance *e = ((sRuntimeInstance **)bindhash.table)[bindhash.HashFunc((unsigned int)(uintptr_t)this)];
     while (e) {
         sRuntimeInstance *n = (sRuntimeInstance *)e->next;
-        if (*(sRuntimeInstance **)e->ID[0] == this) {
-            sBind *b = (sBind *)e->ID[1];
+        if (*(sRuntimeInstance **)EngIdPtr(e, 0) == this) {
+            sBind *b = (sBind *)EngIdPtr(e, 1);
             if (b->target)
                 *b->target = 0;
             if (b->callback)
@@ -144,7 +144,7 @@ void sRuntimeInstance::DeleteBindings()
 
 // FUNCTION: KERNEL 0x100185c0
 void sRuntimeInstance::Bind(unsigned int *id, sRuntimeInstance **target, sRuntimeInstance **list, bool solve,
-                            void (__cdecl *callback)(sBind *), int user)
+                            void (__cdecl *callback)(sBind *), intptr_t user)
 {
     sBind *b;
     sRuntimeInstance *key[2];
@@ -392,7 +392,7 @@ sHashTable::sHashTable(int b, int mode)
     keyMode = mode;
     bits = b;
     table = new(__FILE__, __LINE__) sRuntimeInstance *[1 << b];
-    memset(table, 0, 4 << bits);
+    memset(table, 0, sizeof(sRuntimeInstance *) << bits);   // (X3: was 4 << bits, the pointer size)
 }
 
 // FUNCTION: KERNEL 0x10018ee0
@@ -401,7 +401,7 @@ void sHashTable::Clean()
     int n = 1 << bits;
     for (int i = 0; i < n; i++)
         while (((sRuntimeInstance **)table)[i]) {
-            ((sRuntimeInstance *)((sRuntimeInstance **)table)[i]->ID[1])->bindings = 0;
+            ((sRuntimeInstance *)EngIdPtr(((sRuntimeInstance **)table)[i], 1))->bindings = 0;
             delete ((sRuntimeInstance **)table)[i];
         }
 }
@@ -411,7 +411,7 @@ void sHashTable::Add(unsigned int *id, sRuntimeInstance *inst)
 {
     sRuntimeInstance *e = new(__FILE__, __LINE__) sRuntimeInstance((sRuntimeInstance **)table + HashFunc(*id));
     if (keyMode == 3)
-        e->ID[0] = (unsigned int)id;
+        EngSetIdPtr(e, 0, id);
     switch (keyMode) {
     case 1:
         e->ID[1] = id[1];
@@ -421,7 +421,7 @@ void sHashTable::Add(unsigned int *id, sRuntimeInstance *inst)
     case 2:
         e->ID[0] = id[0];
     case 3:
-        e->ID[1] = (unsigned int)inst;
+        EngSetIdPtr(e, 1, inst);
         if (inst) {
             delete inst->bindings;
             inst->bindings = (sBind *)e;
@@ -444,12 +444,12 @@ sRuntimeInstance *sHashTable::Find(unsigned int *id)
         break;
     case 3:
         for (; e; e = (sRuntimeInstance *)e->next)
-            if (((unsigned int *)e->ID[0])[0] == id[0] && ((unsigned int *)e->ID[0])[1] == id[1])
+            if (((unsigned int *)EngIdPtr(e, 0))[0] == id[0] && ((unsigned int *)EngIdPtr(e, 0))[1] == id[1])
                 break;
         break;
     }
     if (e)
-        return (sRuntimeInstance *)e->ID[1];
+        return (sRuntimeInstance *)EngIdPtr(e, 1);
     return 0;
 }
 
@@ -467,7 +467,7 @@ void sAutoPointer::Assign(sRefTarget *t, void **slot, sVirtual *notify, unsigned
     Remove();
     if (t)
         Link((sAutoList **)&t->subObjects);
-    ID[0] = (unsigned int)notify;
+    EngSetIdPtr(this, 0, notify);
     ID[1] = msg;
     if (!slot)
         slot = (void **)&bindings;
@@ -480,11 +480,11 @@ void sAutoPointer::DeleteMe()
 {
     *ref = 0;
     if (pprev) {
-        ID[0] = 0;
+        EngSetIdPtr(this, 0, 0);
         return;
     }
-    if (ID[0])
-        ((sVirtual *)ID[0])->Message(ID[1], 0, 0);
+    if (EngIdPtr(this, 0))
+        ((sVirtual *)EngIdPtr(this, 0))->Message(ID[1], 0, 0);
 }
 
 // --------------------------------------------------------------------------- sAssocTable
@@ -504,9 +504,9 @@ sAssocTable::~sAssocTable()
 }
 
 // FUNCTION: KERNEL 0x10019250
-void sAssocTable::DeleteVirtual(unsigned int *v)
+void sAssocTable::DeleteVirtual(uintptr_t *v)
 {
-    if (v[-1] & 0x80000000) {
+    if (((Entry *)((char *)v - offsetof(Entry, value)))->key & 0x80000000) {   // (the entry's key; x86: v[-1])
         if (((sVirtual *)*v)->IsKindOf(5))
             ((sRefTarget *)*v)->DeleteMe();
         else
@@ -515,7 +515,7 @@ void sAssocTable::DeleteVirtual(unsigned int *v)
 }
 
 // FUNCTION: KERNEL 0x10019290
-unsigned int *sAssocTable::Get(unsigned int k)
+uintptr_t *sAssocTable::Get(unsigned int k)
 {
     unsigned int hi = bucket[KEYHASH(k)].count;
     Entry *d = bucket[KEYHASH(k)].data;
@@ -533,9 +533,9 @@ unsigned int *sAssocTable::Get(unsigned int k)
 }
 
 // FUNCTION: KERNEL 0x10019310
-void sAssocTable::Set(unsigned int k, unsigned int v)
+void sAssocTable::Set(unsigned int k, uintptr_t v)
 {
-    unsigned int *p = Get(k);
+    uintptr_t *p = Get(k);
     if (p) {
         DeleteVirtual(p);
         *p = v;
@@ -557,7 +557,7 @@ void sAssocTable::Set(unsigned int k, unsigned int v)
 // FUNCTION: KERNEL 0x10019450
 void sAssocTable::Remove(unsigned int k)
 {
-    unsigned int *p = Get(k);
+    uintptr_t *p = Get(k);
     if (p) {
         unsigned int h = KEYHASH(k);
         DeleteVirtual(p);

@@ -125,7 +125,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_terrainNode = 0;
     m_bRestartRequested = false;
     m_getString = arg;
-    sAssocTable::GlobalRepository.Set(0x656d6167, (unsigned int)this);    // "game"
+    sAssocTable::GlobalRepository.Set(0x656d6167, (uintptr_t)this);    // "game"
     m_lastAction = 0;
     LoadTimeCompression(&g_MainCfg);
     g_bHideParticles = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "HideParticlesNearView", false);

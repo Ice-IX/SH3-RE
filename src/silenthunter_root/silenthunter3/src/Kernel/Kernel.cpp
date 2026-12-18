@@ -15,12 +15,12 @@ extern __declspec(dllexport) void (__cdecl *WriteMessage)(char *);
 // created by name through its runtime class; a scene is a tree of sObjects (Object.cpp) with a
 // local and a world Transform3D, a geometry (mesh + materials, OTLENG_dx/TEXMGR_dx.CPP) and two
 // lists of controllers: action controllers (Action(dt) every tick) and render controllers
-// (BeforeRender/AfterRender around drawing).  Load.cpp reads the chunked object/geometry data.
-// The controllers of this file play key-framed animation tracks (float, byte, vector, quaternion,
-// colour, transform, float array) on their target.
-
-// Keeps the scalar operator delete in the link: d3dx9.lib's own `delete` calls use it.
+// (BeforeRender/AfterRender around drawing).  Load.cpp reads the chunked object/geometry data.  The controllers of this file play key-framed animation tracks (float, byte, vector, quaternion, colour, transform, float array) on their target.
+#ifdef _WIN64   // keeps the scalar operator delete in the link: d3dx9.lib's own `delete` calls use it
+#pragma comment(linker, "/include:??3@YAXPEAX@Z")
+#else
 #pragma comment(linker, "/include:??3@YAXPAX@Z")
+#endif
 
 // FUNCTION: KERNEL 0x10001060
 void operator delete[](void *p)
@@ -287,7 +287,7 @@ void sKeyController::Action(float dt)
     float end = dt < 0 ? 0 : len;
     time += dt;
     dt = KMAX(0, KMIN(time, len));     // the clamped time
-    if (!enableFlag || *(bool *)enableFlag) {
+    if (!enableFlag || *enableFlag) {
         int last = keyCount - 1;
         int k = KMAX(0, KMIN(last, lastKey));
         for (;;) {
@@ -300,7 +300,7 @@ void sKeyController::Action(float dt)
         }
         bool r = ComputeValue(k, STAB_SEL(keyTimes[k + 1] - keyTimes[k] > 0 ? (dt <= keyTimes[k] ? 0.0f : (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])) : 1.0f, (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])));     // KRN-08: no 0/0 for equal key times
         if (changedFlag)
-            *(bool *)changedFlag = r;
+            *changedFlag = r;
         lastKey = k;
     }
     if (dt == end) {
@@ -691,7 +691,7 @@ void sTransform3DController::Action(float dt)
         c = n;
     }
     running = controllers ? controllers->running : false;
-    if ((!enableFlag || *(bool *)enableFlag) && tr.flag) {
+    if ((!enableFlag || *enableFlag) && tr.flag) {
         // the compiler may sum rows y/z of these two header inlines in another order than 1.4b (1 ulp
         // at 24-bit x87 precision); ActionOrder.cpp keeps 1.4b's order
 #ifndef KERNEL_K1_ACTION_ORDER
@@ -700,7 +700,7 @@ void sTransform3DController::Action(float dt)
         ActionComposeOriginal((Transform3D *)target, &pivot, &tr, &post);
 #endif
         if (changedFlag)
-            *(bool *)changedFlag = true;
+            *changedFlag = true;
     }
 }
 

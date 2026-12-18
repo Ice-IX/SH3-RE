@@ -273,7 +273,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // The engine renders into the window created above; on failure only the
     // window is torn down and the cleanup below runs.
 
-    if (!Init3DEngine(width, height, 32, g_bFS, (int)g_Window->m_hWnd, true, 256)) {
+    if (!Init3DEngine(width, height, 32, g_bFS, (intptr_t)g_Window->m_hWnd, true, 256)) {
         MessageBoxA(g_Window->m_hWnd, "Can not initialize 3D engine", "Error", MB_OK);
         delete g_Window;
     } else {

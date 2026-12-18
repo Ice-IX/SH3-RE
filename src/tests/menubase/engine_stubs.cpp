@@ -9,7 +9,7 @@
 
 // ---- Kernel: memory, messages
 int g_StubAllocs;
-void* EngAlloc(unsigned int size, char const*, int) { g_StubAllocs++; return malloc(size); }
+void* EngAlloc(size_t size, char const*, int) { g_StubAllocs++; return malloc(size); }
 void EngFree(void* p) { if (p) g_StubAllocs--; free(p); }
 static void __cdecl StubWrite(char*) {}
 void (__cdecl* WriteMessage)(char*) = StubWrite;

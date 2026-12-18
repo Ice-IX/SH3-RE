@@ -228,7 +228,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             ComposeTransform(((sObject *)o)->world, ((sObject *)o)->local, ((sObject *)o)->parent->world);
         else
             o->Bind((unsigned int *)data + 2, (sRuntimeInstance **)&((sObject *)o)->parent, (sRuntimeInstance **)objectList,
-                    false, AssignBinding, (int)o);
+                    false, AssignBinding, (intptr_t)o);
         if (!g && (((unsigned int *)data)[5] | ((unsigned int *)data)[4]))
             o->Bind((unsigned int *)data + 4, (sRuntimeInstance **)&((sObject *)o)->geometry, (sRuntimeInstance **)geometryList,
                     false, CloneGeometry, 0);

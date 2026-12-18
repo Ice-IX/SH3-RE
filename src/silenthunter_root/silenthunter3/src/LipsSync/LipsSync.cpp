@@ -280,7 +280,7 @@ void LipsSync::Action(float dt)
             m_bFinished = true;
         if (!m_pCurrent->running && m_pCurrent->enableFlag && *(bool *)m_pCurrent->enableFlag && m_bFinished
             && m_pCurrent->m_nKeys > 0) {
-            int done = m_pCurrent->enableFlag;
+            bool *done = m_pCurrent->enableFlag;
             m_pCurrent->enableFlag = 0;
             m_pCurrent->Reset();
             m_pCurrent->Action(m_pCurrent->m_pTimes[m_pCurrent->m_nKeys - 1]);

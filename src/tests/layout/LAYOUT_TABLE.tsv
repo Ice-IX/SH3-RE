@@ -1,5 +1,5 @@
 header	type	member	x86	x64	category
-BezierWaypoint/BezierWaypoint.h	BezierWP		0x80	0xc8	dll
+BezierWaypoint/BezierWaypoint.h	BezierWP		0x80	0xe8	dll
 CommunityPatches/CPInterface.h	CPInterface		0x10	0x18	mod
 CommunityPatches/CPInterface.h	CPInterface	live	0xc	0x10	mod
 CommunityPatches/CPInterface.h	CPLiveState		0x2000	0x2010	mod
@@ -19,8 +19,8 @@ DrawLib/DrawingObjects.h	CDrawingLines		0x40	0x60	dll
 DrawLib/DrawingObjects.h	CDrawingObject		0x2c	0x40	dll
 DrawLib/DrawingObjects.h	CDrawingPrimitive		0xc8	0xf0	dll
 DrawLib/DrawingObjects.h	CDrawingText		0x38	0x58	dll
-EventCamera/EventCamera.h	CEventCamera		0x4cc	0x600	dll
-EventCamera/EventCamera.h	EventProps		0x68	0x78	dll
+EventCamera/EventCamera.h	CEventCamera		0x4cc	0x650	dll
+EventCamera/EventCamera.h	EventProps		0x68	0x88	dll
 FileManager/FileManager.h	CCfgCrypt		0x14	0x18	dll
 FileManager/FileManager.h	CFolderManager		0x18208	0x18210	dll
 FileManager/FileManager.h	CFolderManager	m_nMaps	0x18204	0x18208	dll
@@ -38,61 +38,61 @@ Kernel/Kernel.h	Quat		0x10	0x10	dll
 Kernel/Kernel.h	Transform3D		0x34	0x34	dll
 Kernel/Kernel.h	cAnswer		0x201c	0x2028	dll
 Kernel/Kernel.h	cEngAnswer		0x2250	0x2278	dll
-Kernel/Kernel.h	sAmbientLight		0xe4	0x120	dll
+Kernel/Kernel.h	sAmbientLight		0xe4	0x130	dll
 Kernel/Kernel.h	sAutoList		0xc	0x18	dll
-Kernel/Kernel.h	sAutoPointer		0x2c	0x50	dll
-Kernel/Kernel.h	sByteController		0x5c	0x90	dll
-Kernel/Kernel.h	sCamera		0x1dc	0x278	dll
-Kernel/Kernel.h	sCamera	worldObject	0x108	0x148	dll
-Kernel/Kernel.h	sCamera	zNear	0xe0	0x11c	dll
-Kernel/Kernel.h	sConicLight		0xec	0x128	dll
-Kernel/Kernel.h	sController		0x40	0x68	dll
+Kernel/Kernel.h	sAutoPointer		0x2c	0x60	dll
+Kernel/Kernel.h	sByteController		0x5c	0xb0	dll
+Kernel/Kernel.h	sCamera		0x1dc	0x288	dll
+Kernel/Kernel.h	sCamera	worldObject	0x108	0x158	dll
+Kernel/Kernel.h	sCamera	zNear	0xe0	0x12c	dll
+Kernel/Kernel.h	sConicLight		0xec	0x138	dll
+Kernel/Kernel.h	sController		0x40	0x88	dll
 Kernel/Kernel.h	sControllerChunk	className	0x11	0x11	dll
 Kernel/Kernel.h	sControllerChunk	clone	0x10	0x10	dll
 Kernel/Kernel.h	sControllerChunk	ownerId	0x8	0x8	dll
-Kernel/Kernel.h	sFloatArrayController		0x6c	0xa0	dll
-Kernel/Kernel.h	sFloatController		0x5c	0x90	dll
-Kernel/Kernel.h	sGeometry		0xac	0x110	dll
-Kernel/Kernel.h	sGeometry	faceFlags	0x58	0x98	dll
-Kernel/Kernel.h	sGeometry	radius	0x94	0xec	dll
-Kernel/Kernel.h	sGeometry	texCoordDim	0xa7	0x10b	dll
+Kernel/Kernel.h	sFloatArrayController		0x6c	0xc0	dll
+Kernel/Kernel.h	sFloatController		0x5c	0xb0	dll
+Kernel/Kernel.h	sGeometry		0xac	0x120	dll
+Kernel/Kernel.h	sGeometry	faceFlags	0x58	0xa8	dll
+Kernel/Kernel.h	sGeometry	radius	0x94	0xfc	dll
+Kernel/Kernel.h	sGeometry	texCoordDim	0xa7	0x11b	dll
 Kernel/Kernel.h	sHashTable		0x10	0x18	dll
 Kernel/Kernel.h	sInput		0x80c	0x810	dll
-Kernel/Kernel.h	sKeyController		0x5c	0x90	dll
-Kernel/Kernel.h	sLight		0xe4	0x120	dll
-Kernel/Kernel.h	sMaterial		0xa8	0xe0	dll
-Kernel/Kernel.h	sMaterial	alpha	0x38	0x58	dll
-Kernel/Kernel.h	sMaterial	alphaTest	0xa7	0xdb	dll
-Kernel/Kernel.h	sObject		0xb4	0xf0	dll
-Kernel/Kernel.h	sObject	depth	0xac	0xe4	dll
-Kernel/Kernel.h	sObject	local	0x38	0x68	dll
-Kernel/Kernel.h	sObject	world	0x6c	0x9c	dll
-Kernel/Kernel.h	sOcclusionQuery		0x30	0x58	dll
-Kernel/Kernel.h	sParallelLight		0xe4	0x120	dll
-Kernel/Kernel.h	sPixelShader		0x3c	0x70	dll
+Kernel/Kernel.h	sKeyController		0x5c	0xb0	dll
+Kernel/Kernel.h	sLight		0xe4	0x130	dll
+Kernel/Kernel.h	sMaterial		0xa8	0xf0	dll
+Kernel/Kernel.h	sMaterial	alpha	0x38	0x68	dll
+Kernel/Kernel.h	sMaterial	alphaTest	0xa7	0xeb	dll
+Kernel/Kernel.h	sObject		0xb4	0x100	dll
+Kernel/Kernel.h	sObject	depth	0xac	0xf4	dll
+Kernel/Kernel.h	sObject	local	0x38	0x78	dll
+Kernel/Kernel.h	sObject	world	0x6c	0xac	dll
+Kernel/Kernel.h	sOcclusionQuery		0x30	0x68	dll
+Kernel/Kernel.h	sParallelLight		0xe4	0x130	dll
+Kernel/Kernel.h	sPixelShader		0x3c	0x80	dll
 Kernel/Kernel.h	sPoint		0x3c	0x3c	dll
-Kernel/Kernel.h	sPoint	uv23	0x2c	0x2c	dll
 Kernel/Kernel.h	sPoint	tex	0x1c	0x1c	dll
 Kernel/Kernel.h	sPoint	u	0x1c	0x1c	dll
-Kernel/Kernel.h	sPointSpriteGeometry		0xc8	0x130	dll
-Kernel/Kernel.h	sQuatController		0x60	0x98	dll
-Kernel/Kernel.h	sRGBAController		0x5c	0x90	dll
-Kernel/Kernel.h	sRefTarget		0x28	0x48	dll
-Kernel/Kernel.h	sRenderController		0x40	0x68	dll
+Kernel/Kernel.h	sPoint	uv23	0x2c	0x2c	dll
+Kernel/Kernel.h	sPointSpriteGeometry		0xc8	0x140	dll
+Kernel/Kernel.h	sQuatController		0x60	0xb8	dll
+Kernel/Kernel.h	sRGBAController		0x5c	0xb0	dll
+Kernel/Kernel.h	sRefTarget		0x28	0x58	dll
+Kernel/Kernel.h	sRenderController		0x40	0x88	dll
 Kernel/Kernel.h	sRuntimeClass		0x14	0x28	dll
-Kernel/Kernel.h	sRuntimeInstance		0x18	0x28	dll
-Kernel/Kernel.h	sSector		0xb8	0xf8	dll
-Kernel/Kernel.h	sSectorAlignedBox		0xd0	0x110	dll
-Kernel/Kernel.h	sSphericalLight		0xe8	0x128	dll
+Kernel/Kernel.h	sRuntimeInstance		0x18	0x38	dll
+Kernel/Kernel.h	sSector		0xb8	0x108	dll
+Kernel/Kernel.h	sSectorAlignedBox		0xd0	0x120	dll
+Kernel/Kernel.h	sSphericalLight		0xe8	0x138	dll
 Kernel/Kernel.h	sStdIDFinder		0x10	0x18	dll
 Kernel/Kernel.h	sStdNameFinder		0x8	0x10	dll
-Kernel/Kernel.h	sTexture		0x54	0x88	dll
-Kernel/Kernel.h	sTexture	pixels	0x3c	0x60	dll
-Kernel/Kernel.h	sTransform3DController		0xfc	0x130	dll
-Kernel/Kernel.h	sTransform3DController	length	0xf8	0x12c	dll
-Kernel/Kernel.h	sVectorController		0x5c	0x90	dll
-Kernel/Kernel.h	sVertexProgram		0x3c	0x70	dll
-Kernel/Kernel.h	sVertexProgram	errorText	0x34	0x60	dll
+Kernel/Kernel.h	sTexture		0x54	0x98	dll
+Kernel/Kernel.h	sTexture	pixels	0x3c	0x70	dll
+Kernel/Kernel.h	sTransform3DController		0xfc	0x150	dll
+Kernel/Kernel.h	sTransform3DController	length	0xf8	0x14c	dll
+Kernel/Kernel.h	sVectorController		0x5c	0xb0	dll
+Kernel/Kernel.h	sVertexProgram		0x3c	0x80	dll
+Kernel/Kernel.h	sVertexProgram	errorText	0x34	0x70	dll
 Kernel/Kernel.h	sVirtual		0x4	0x8	dll
 Menu/SaveDate.h	SSaveDate		0x14	0x14	save
 Menu/SaveDate.h	SSaveDate	m_minute	0x10	0x10	save
@@ -127,9 +127,9 @@ Particles/FastParticleGenerator.h	FastBitmapParticle	m_Color	0x154	0x158	dll
 Particles/FastParticleGenerator.h	FastBitmapParticle	m_Material	0xf0	0xf0	dll
 Particles/FastParticleGenerator.h	FastBitmapParticle	m_Report	0xdc	0xdc	dll
 Particles/FastParticleGenerator.h	FastBitmapParticle	m_nParticles	0xd0	0xd0	dll
-Particles/FastParticleGenerator.h	FastParticleGenerator		0x100	0x130	dll
-Particles/FastParticleGenerator.h	FastParticleGenerator	m_bInit	0xf0	0x120	dll
-Particles/FastParticleGenerator.h	FastParticleGenerator	m_fTime	0xfc	0x12c	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator		0x100	0x150	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator	m_bInit	0xf0	0x140	dll
+Particles/FastParticleGenerator.h	FastParticleGenerator	m_fTime	0xfc	0x14c	dll
 Particles/ParticleGenerator.h	BitmapParticle		0x264	0x270	dll
 Particles/ParticleGenerator.h	BitmapParticle	m_Color	0x22c	0x234	dll
 Particles/ParticleGenerator.h	BitmapParticle	m_Material	0x1b4	0x1b8	dll
@@ -138,35 +138,35 @@ Particles/ParticleGenerator.h	ParticleDesc		0x18c	0x190	dll
 Particles/ParticleGenerator.h	ParticleDesc	m_Report	0x18a	0x18e	dll
 Particles/ParticleGenerator.h	ParticleDesc	m_Spin	0xdc	0xe0	dll
 Particles/ParticleGenerator.h	ParticleDesc	m_nParticles	0x180	0x184	dll
-Particles/ParticleGenerator.h	ParticleGenerator		0x110	0x150	dll
-Particles/ParticleGenerator.h	ParticleGenerator	m_LastPos	0xf4	0x130	dll
-Particles/ParticleGenerator.h	ParticleGenerator	m_bHidden	0x10d	0x149	dll
-Particles/ParticleGenerator.h	ParticleGenerator	m_bInit	0x10c	0x148	dll
-Particles/ParticleGenerator.h	ParticleGenerator	m_pObjectParticles	0xa0	0xd0	dll
-Particles/ParticleGenerator.h	ParticleGenerator	m_pOwner	0xc0	0xf8	dll
-Particles/ParticleGenerator.h	ParticleGeneratorBase		0x98	0xc0	dll
-Particles/ParticleGenerator.h	ParticleGeneratorBase	m_fDensity	0x90	0xb8	dll
-SH3/Pages/PageBarracks.h	CPageBarracks		0x370c	0x4470	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_bSavedShowInset	0x27f8	0x3460	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBarItem	0x3e8	0x480	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pQualCaption	0x3ec	0x488	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_bDieselCrewMsgDue	0x370b	0x446f	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_bElectricCrewMsgDue	0x370a	0x446e	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_bLostMsgDue	0x3708	0x446c	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_bWoundedMsgDue	0x3709	0x446d	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBar	0x3f4	0x498	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pFatigueLabel	0x3e0	0x470	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsBar	0x3f0	0x490	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsLabel	0x3e4	0x478	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pMoraleLabel	0x3dc	0x468	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pOfficerFocus	0x390	0x408	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pPettyFocus	0x398	0x418	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pSeamanFocus	0x394	0x410	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_pStartDate	0x39c	0x420	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_szExp	0x1170	0x1560	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_szPatrols	0x11a2	0x1592	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_szRenown	0x11d4	0x15c4	save
-SH3/Pages/PageBarracks.h	CPageBarracks	m_szStartDate	0x3a0	0x428	save
+Particles/ParticleGenerator.h	ParticleGenerator		0x110	0x170	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_LastPos	0xf4	0x150	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_bHidden	0x10d	0x169	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_bInit	0x10c	0x168	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_pObjectParticles	0xa0	0xf0	dll
+Particles/ParticleGenerator.h	ParticleGenerator	m_pOwner	0xc0	0x118	dll
+Particles/ParticleGenerator.h	ParticleGeneratorBase		0x98	0xe0	dll
+Particles/ParticleGenerator.h	ParticleGeneratorBase	m_fDensity	0x90	0xd8	dll
+SH3/Pages/PageBarracks.h	CPageBarracks		0x370c	0x4480	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bDieselCrewMsgDue	0x370b	0x447f	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bElectricCrewMsgDue	0x370a	0x447e	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bLostMsgDue	0x3708	0x447c	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bSavedShowInset	0x27f8	0x3470	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_bWoundedMsgDue	0x3709	0x447d	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBar	0x3f4	0x4a8	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pExpBarItem	0x3e8	0x490	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pFatigueLabel	0x3e0	0x480	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsBar	0x3f0	0x4a0	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pHitPointsLabel	0x3e4	0x488	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pMoraleLabel	0x3dc	0x478	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pOfficerFocus	0x390	0x418	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pPettyFocus	0x398	0x428	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pQualCaption	0x3ec	0x498	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pSeamanFocus	0x394	0x420	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_pStartDate	0x39c	0x430	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szExp	0x1170	0x1570	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szPatrols	0x11a2	0x15a2	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szRenown	0x11d4	0x15d4	save
+SH3/Pages/PageBarracks.h	CPageBarracks	m_szStartDate	0x3a0	0x438	save
 SH3Collisions/RayHit.h	SRayHit		0x60	0x88	dll
 SH3Collisions/RayHit.h	SRayHit	m_pBody	0x58	0x78	dll
 SH3Collisions/RayHit.h	SRayHit	m_pColObj	0x5c	0x80	dll
@@ -175,17 +175,17 @@ SH3Collisions/RayHit.h	SRayHit	m_pObject	0x3c	0x40	dll
 SH3Collisions/RayHit.h	SRayHit	m_pSource	0x44	0x50	dll
 SH3Collisions/RayHit.h	SRayHit	m_pZone	0x50	0x68	dll
 SH3Collisions/RayHit.h	SRayHit	m_pZoneType	0x54	0x70	dll
-SH3Collisions/ShipDamageState.h	CShipDamageState	m_pColObject	0x4c	0x80	mod
-Sim/SimUnit.h	SSimFound	m_p	0x0	0x0	dll
+SH3Collisions/ShipDamageState.h	CShipDamageState	m_pColObject	0x4c	0xa0	mod
 Sim/Cannon.h	SCannonAmmo		0xc	0xc	dll
 Sim/Cannon.h	SCannonAmmoStore		0x8	0x10	dll
 Sim/Cannon.h	SCannonAmmoStore	m_nRounds	0x4	0x8	dll
 Sim/Cannon.h	SCannonAmmoStore	m_pShell	0x0	0x0	dll
-Sim/Cannon.h	wpn_Cannon	m_AmmoStore	0x138	0x1f0	dll
-Sim/Cannon.h	wpn_Cannon	m_nAmmoStore	0x138	0x1f0	dll
-Sim/Cannon.h	wpn_Cannon	m_nAmmoType	0x1a0	0x28c	dll
-Sim/Cannon.h	wpn_Cannon	m_nGunType	0x134	0x1ec	dll
-Sim/Cannon.h	wpn_Cannon	m_pAmmo	0x190	0x278	dll
+Sim/Cannon.h	wpn_Cannon	m_AmmoStore	0x138	0x220	dll
+Sim/Cannon.h	wpn_Cannon	m_nAmmoStore	0x138	0x220	dll
+Sim/Cannon.h	wpn_Cannon	m_nAmmoType	0x1a0	0x2bc	dll
+Sim/Cannon.h	wpn_Cannon	m_nGunType	0x134	0x21c	dll
+Sim/Cannon.h	wpn_Cannon	m_pAmmo	0x190	0x2a8	dll
+Sim/SimUnit.h	SSimFound	m_p	0x0	0x0	dll
 Sim/SubTorpedoSys.h	STorpBank		0x20	0x38	dll
 Sim/SubTorpedoSys.h	STorpBank	m_fLaunchWait	0x1c	0x30	dll
 Sim/SubTorpedoSys.h	STorpBank	m_fLoadTime	0x8	0x10	dll
@@ -196,24 +196,24 @@ Sim/SubTorpedoSys.h	STorpPair		0xc	0x18	dll
 Sim/SubTorpedoSys.h	STorpPair	m_pfProgress	0x8	0x10	dll
 Sim/SubTorpedoSys.h	STorpPair	m_ppTypes	0x4	0x8	dll
 Sim/SubTorpedoSys.h	STorpTube		0x38	0x58	dll
+Sim/SubTorpedoSys.h	STorpTube	m_anLoadBits	0x28	0x48	dll
+Sim/SubTorpedoSys.h	STorpTube	m_anPosBits	0xc	0x18	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fGyro	0x34	0x54	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fLaunch	0x30	0x50	dll
 Sim/SubTorpedoSys.h	STorpTube	m_fLoad	0x28	0x48	dll
 Sim/SubTorpedoSys.h	STorpTube	m_nOpenWord	0x4	0x8	dll
-Sim/SubTorpedoSys.h	STorpTube	m_anPosBits	0xc	0x18	dll
-Sim/SubTorpedoSys.h	STorpTube	m_anLoadBits	0x28	0x48	dll
-Sim/SubTorpedoSys.h	STorpTube	m_pDoor	0x18	0x28	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pBlocked	0x8	0x10	dll
+Sim/SubTorpedoSys.h	STorpTube	m_pDoor	0x18	0x28	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pNext	0x24	0x40	dll
 Sim/SubTorpedoSys.h	STorpTube	m_pRoom	0x20	0x38	dll
 Sim/SubTorpedoSys.h	STorpTube	m_vPos	0xc	0x18	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys		0x14c	0x228	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Banks	0xb4	0x140	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Pairs	0xf4	0x1b0	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_anTdcInBits	0x10c	0x1e0	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_nPending	0x148	0x220	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pEjectEffect	0x13c	0x210	dll
-Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pTubes	0xac	0x130	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys		0x14c	0x258	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Banks	0xb4	0x170	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_Pairs	0xf4	0x1e0	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_anTdcInBits	0x10c	0x210	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_nPending	0x148	0x250	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pEjectEffect	0x13c	0x240	dll
+Sim/SubTorpedoSys.h	wpn_SubTorpedoSys	m_pTubes	0xac	0x160	dll
 SimData/SimData.h	CClassRoster		0x38	0x60	dll
 SimData/SimData.h	CCountry		0x60	0x98	dll
 SimData/SimData.h	CEarthCoords		0x20	0x28	dll
@@ -276,8 +276,8 @@ StateMachine/StateMachine.h	CArgsParser		0xa4	0x148	dll
 StateMachine/StateMachine.h	CGraphElem		0xc	0x18	dll
 Utils/GameplaySettings.h	GameplaySettings		0xb4	0xb4	dll
 Utils/utlString.h	CString		0xc	0x18	dll
-camera/CameraManager.h	CCameraManager		0xb0	0x130	dll
-camera/GameCameras.h	CCamUserData		0x54	0x90	dll
+camera/CameraManager.h	CCameraManager		0xb0	0x170	dll
+camera/GameCameras.h	CCamUserData		0x54	0xb0	dll
 game/CrewRec.h	SCrewRec		0xe4	0xe4	save+mod
 game/CrewRec.h	SCrewRec	m_grade	0x48	0x48	save+mod
 game/CrewRec.h	SCrewRec	m_head	0xb0	0xb0	save+mod
@@ -289,11 +289,11 @@ game/CrewRec.h	SCrewRec	m_rank	0x64	0x64	save+mod
 game/CrewRec.h	SCrewRec	m_renown	0x3c	0x3c	save+mod
 game/CrewRec.h	SCrewRec	m_type	0x44	0x44	save+mod
 game/CrewRec.h	SCrewRec	name	0x0	0x0	save+mod
-game/GameSim.h	CGameSim	m_gameInfo	0x83c	0xa60	mod
-game/GameSim.h	CGameSim	m_lights	0x808	0xa10	mod
-game/GameSim.h	CGameSim	m_postEffectMat	0x858	0xa88	mod
-game/GameSim.h	CGameSim	m_terrain	0x79c	0x978	mod
-game/GameSim.h	CGameSim	m_water	0x2a8	0x398	mod
+game/GameSim.h	CGameSim	m_gameInfo	0x83c	0xaa0	mod
+game/GameSim.h	CGameSim	m_lights	0x808	0xa50	mod
+game/GameSim.h	CGameSim	m_postEffectMat	0x858	0xac8	mod
+game/GameSim.h	CGameSim	m_terrain	0x79c	0x9b8	mod
+game/GameSim.h	CGameSim	m_water	0x2a8	0x3b8	mod
 game/GameSim.h	CSceneLoader		0x235c	0x2388	mod
 game/gameinfo.h	CGameInfo	m_academyBonus	0x1d98c4	0x1dbea8	save
 game/gameinfo.h	CGameInfo	m_aceTonnage	0x1e88ac	0x1eb228	save
@@ -329,5 +329,5 @@ game/gameinfo.h	SGunCfg		0x440	0x440	save
 game/gameinfo.h	SHeadPool		0x3cc	0x3cc	save
 game/gameinfo.h	SHeadSet		0x7fb4	0x7fb4	save
 game/gameinfo.h	SPatrol		0x6dd8	0x6dd8	save
-movietex/movietex.h	CAnimatedTexture		0xa4	0xd0	dll
-movietex/movietex.h	movietex		0x94	0xe0	dll
+movietex/movietex.h	CAnimatedTexture		0xa4	0xf0	dll
+movietex/movietex.h	movietex		0x94	0x100	dll

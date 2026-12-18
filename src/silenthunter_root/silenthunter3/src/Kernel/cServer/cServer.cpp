@@ -144,12 +144,12 @@ bool cAnswer::Poll()
     fd_set fds;
     fds.fd_array[0] = sock;
     fds.fd_count = 1;
-    if (select(sock + 1, &fds, 0, 0, &timeout) != 1)
+    if (select((int)sock + 1, &fds, 0, 0, &timeout) != 1)
         return false;
     if (!connected) {
         if (!AcceptConnexion())
             goto fail;
-        int s = sock;
+        SOCKET s = sock;
         sock = accept(s, 0, 0);
         closesocket(s);
         connected = true;

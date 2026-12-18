@@ -223,7 +223,7 @@ bool AnimationControl::Seek(Animation *anim, float t)
         return false;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->enableFlag;
+            bool *save = n->m_pCtl->enableFlag;
             n->m_pCtl->enableFlag = 0;
             n->m_pCtl->Reset();
             n->m_pCtl->Action(t);
@@ -239,7 +239,7 @@ bool AnimationControl::Step(Animation *anim, float dt)
         return false;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->enableFlag;
+            bool *save = n->m_pCtl->enableFlag;
             n->m_pCtl->enableFlag = 0;
             n->m_pCtl->running = true;
             n->m_pCtl->Action(dt);
@@ -255,7 +255,7 @@ void AnimationControl::Rewind(Animation *anim)
         return;
     for (AnimNode *n = anim->m_pNodes; n; n = (AnimNode *)n->next)
         if (n->m_pTarget) {
-            int save = n->m_pCtl->enableFlag;
+            bool *save = n->m_pCtl->enableFlag;
             n->m_pCtl->enableFlag = 0;
             n->m_pCtl->Reset();
             n->m_pCtl->enableFlag = save;
