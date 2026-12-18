@@ -473,7 +473,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
                 continue;
         }
         if (prm->m_fLightFactor > 0.0f) {
-            prob = prob * (obj->GetLight(dir) / prm->m_fLightFactor);
+            prob = (float)(prob * ((x87float)obj->GetLight(dir) / prm->m_fLightFactor));
             if (prob <= 0.0f)
                 continue;
         }
@@ -736,7 +736,7 @@ void CSensorsCtl::Action(float dt)
         return;
     }
     g_fSensorLight = m_pRootUnit->m_fVisibility * m_pRootUnit->m_fSunLight * 10.0f;
-    g_fSensorMoon = m_pRootUnit->m_fVisibility * CP_SENSORS_NIGHT_FOG(m_pRootUnit->m_fMoonLight) * 10.0f;
+    g_fSensorMoon = (float)((x87float)m_pRootUnit->m_fVisibility * CP_SENSORS_NIGHT_FOG(m_pRootUnit->m_fMoonLight) * 10.0f);
     float waves = (float)fabs(m_pRootUnit->m_water.GetHeight(0, 0)) * 10.0f;
     float t = dt < 10.0f ? dt : 10.0f;
     g_fSensorWaves = (waves - g_fSensorWaves) * t * 0.1f + g_fSensorWaves;

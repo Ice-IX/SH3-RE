@@ -335,15 +335,15 @@ float CMapView::MapToScreenY(double z)
 }
 
 // FUNCTION: SH3 0x004a3af0
-float CMapView::ScreenToMapX(float x)
+x87float CMapView::ScreenToMapX(float x)   // (x86 returns it unrounded; SetCursor passes it on as a double: X87Float.h)
 {
-    return x * m_sScaleX + m_sOffX;
+    return (x87float)x * m_sScaleX + m_sOffX;
 }
 
 // FUNCTION: SH3 0x004a3b10
-float CMapView::ScreenToMapY(float y)
+x87float CMapView::ScreenToMapY(float y)
 {
-    return y * m_sScaleY + m_sOffY;
+    return (x87float)y * m_sScaleY + m_sOffY;
 }
 
 // FUNCTION: SH3 0x004a3b30
@@ -358,8 +358,8 @@ bool CMapView::MapToScreen(float* x, float* y)   // in place; true when the poin
 // FUNCTION: SH3 0x004a3bb0
 bool CMapView::ScreenToMap(float* x, float* y)
 {
-    *x = ScreenToMapX(*x);
-    float my = ScreenToMapY(*y);
+    *x = (float)ScreenToMapX(*x);
+    float my = (float)ScreenToMapY(*y);
     *y = my;
     return *x >= m_mapLeft && *x <= m_mapRight && my >= m_mapBottom && my <= m_mapTop;
 }
@@ -684,8 +684,8 @@ void CNavMapView::Action(float dt)   // cursor shape per tool, then the mouse / 
         }
     } else
         g_MenuInput.SetCursor(0);
-    float x = ScreenToMapX(g_cursorX);
-    float y = ScreenToMapY(g_cursorY);
+    float x = (float)ScreenToMapX(g_cursorX);
+    float y = (float)ScreenToMapY(g_cursorY);
     if (m_tools->m_cur != -1) {
         m_noTool = false;
         if (sInput::Input->keys[1] > sInput::Input->prevKeys[1]) {

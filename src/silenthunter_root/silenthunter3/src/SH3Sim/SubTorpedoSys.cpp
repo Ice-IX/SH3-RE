@@ -630,7 +630,7 @@ void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)
         *ang = a;
         T = k * a;
         float X4 = vx * T + (1.0f - (float)cos(a)) * g * 95.0f + X;
-        float Y4 = vy * T + Y - (float)sin(a) * 95.0f;
+        float Y4 = (float)((vy * T + Y) - (x87float)(float)sin(a) * 95.0f);
         r = SimTdcIntercept(&T, X4, Y4, vx, vy, w->m_fTorpSpeed);
         *ang = r;
     }

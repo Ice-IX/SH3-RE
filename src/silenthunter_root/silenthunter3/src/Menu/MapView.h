@@ -28,8 +28,8 @@ public:
     virtual void Center(double x, double z, bool absolute, bool update);   // 10 0x4a9a60
     virtual void Recenter();                                    // 11 0x4a3e50
     virtual bool ScreenToMap(float* x, float* y);               // 12 0x4a3bb0
-    virtual float ScreenToMapX(float x);                        // 13 0x4a3af0
-    virtual float ScreenToMapY(float y);                        // 14 0x4a3b10
+    virtual x87float ScreenToMapX(float x);                      // 13 0x4a3af0
+    virtual x87float ScreenToMapY(float y);                      // 14 0x4a3b10
     virtual bool MapToScreen(float* x, float* y);               // 15 0x4a3b30
     virtual float MapToScreenX(double x);                       // 16 0x4a3ab0
     virtual float MapToScreenY(double z);                       // 17 0x4a3ad0

@@ -164,7 +164,7 @@ bool wpn_Hedgehog::LoadSpigots()
         if (disc >= 0)
             elev = (float)atan((v2 - (float)sqrt(disc)) / d);
         float ty = (float)sin(elev) * h;
-        float tz = (float)cos(elev) * h + zoff;
+        float tz = (float)((x87float)(float)cos(elev) * h + zoff);
         amun_DepthCharge **q = slot;
         int n = 0;
         for (int k = -1; k < 3; k += 2, n++) {

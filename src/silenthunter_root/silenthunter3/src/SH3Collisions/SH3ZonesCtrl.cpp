@@ -12,7 +12,7 @@
 #include <string.h>
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
-float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal);  // SH3ColManager.cpp
+x87float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal);  // SH3ColManager.cpp
 void VectorLerp(float (&out)[3], float (&a)[3], float (&b)[3], float t);   // ScalableParticleEffect.cpp
 
 
@@ -744,7 +744,7 @@ CZonesCtrl *CZonesCtrl::FindNearest(float *p, float r, float *dist, int *index, 
             CZone *z = zc->m_pStates[i].m_pZone;
             if (z->m_nShape == 0) {
                 CSphereZone *s = (CSphereZone *)z;
-                d = r - SphereOverlap(lp, &r, s->m_vCenter, &s->m_fRadius, cp, 0);
+                d = (float)(r - SphereOverlap(lp, &r, s->m_vCenter, &s->m_fRadius, cp, 0));
             } else if (z->m_nShape == 1) {
                 if (utl::IntersectSphereWithBB(lp, r, *(float (*)[2][3])((CBoxZone *)z)->m_vMin, cp))
                     d = (float)sqrt((lp[0] - cp[0]) * (lp[0] - cp[0]) + (lp[1] - cp[1]) * (lp[1] - cp[1]) + (lp[2] - cp[2]) * (lp[2] - cp[2]));

@@ -24,7 +24,7 @@ public:
     virtual void Init();                    // 0x504890 (recomputes the spectrum)
 
     void SetDefaults();                     // 0x504720
-    float Gauss();                          // 0x504800
+    x87float Gauss();                        // 0x504800
     void Update(float dt);                  // 0x504b30
 
     float m_time;           // +0x04 seconds into the loop

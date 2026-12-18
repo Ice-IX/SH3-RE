@@ -158,7 +158,7 @@ bool CShocksCollision::OnHit(SRayHit *hit)
     ((sAmmoDamageInfo *)r)->m_fMaxRadius *= 2.0f;
     float v[3];
     VectorInverseTransform(v, obj->world, hit->m_vPoint);
-    float s = ((sAmmoDamageInfo *)r)->GetDamage(FastSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 0, 0) * m_fCoef * 0.2f;
+    float s = (float)((x87float)((sAmmoDamageInfo *)r)->GetDamage(FastSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 0, 0) * m_fCoef * 0.2f);
     if (50.0f < s)
         s = 50.0f;
     ((sAmmoDamageInfo *)r)->m_fMaxRadius = save;

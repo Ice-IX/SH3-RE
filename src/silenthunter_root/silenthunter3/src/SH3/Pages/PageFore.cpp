@@ -73,7 +73,7 @@ intptr_t CPageFore::Message(int msg, uintptr_t id, uintptr_t p)
             t = page->m_title;
             float w = (float)(t->m_font->GetTextWidth(t->m_text + page->m_scroll, 1.0f)
                               - t->m_font->GetTextWidth(text + n + 1, 1.0f));
-            m_title->MoveTo(x - w, m_title->m_y, MOD_LW(1024.0f) - x + w, 32.0f, RandomFloat(0.875f, 1.125f) * 0.16f);
+            m_title->MoveTo(x - w, m_title->m_y, (float)((x87float)MOD_LW(1024.0f) - x + w), 32.0f, RandomFloat(0.875f, 1.125f) * 0.16f);
         }
     }
     return MenuGroup::Message(msg, id, p);

@@ -504,7 +504,7 @@ void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
     if (!g_bRealismRecognition)
         *estimate = range;
     else if (*(unsigned int *)estimate == 0xd01502f9)
-        *estimate = ((precise ? RandomFloat(-0.01f, 0.01f) : RandomFloat(-0.1f, 0.1f)) + 1.0f) * range;
+        *estimate = (float)(((x87float)(precise ? RandomFloat(-0.01f, 0.01f) : RandomFloat(-0.1f, 0.1f)) + 1.0f) * range);
     else
         *estimate = (range - *estimate) * (precise ? 0.5f : 0.1f) + *estimate;
     ShowMessage(4, 0x1333, -1, (int)*estimate / 10 * 10, false);

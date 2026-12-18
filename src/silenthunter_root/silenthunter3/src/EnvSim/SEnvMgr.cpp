@@ -2658,9 +2658,9 @@ void SEnvMgr::Animate(float dt)
                 float hi = 1.0f;
                 if (g_cpEnvSim.badWeather)          // community patch hsie.bad_weather (H.sie: +0x48d)
                     hi = CPEnvSim_BadWeatherWindHigh(this);
-                float d = RandomRange(-1.0f, hi) * m_fMaxWindSpeed * var;
+                float d = (float)((x87float)RandomRange(-1.0f, hi) * m_fMaxWindSpeed * var);
 #else
-                float d = RandomRange(-1.0f, 1.0f) * m_fMaxWindSpeed * var;
+                float d = (float)((x87float)RandomRange(-1.0f, 1.0f) * m_fMaxWindSpeed * var);
 #endif
                 if (d > 0.0f) {
                     if (s_nGusts > 1) {
@@ -2680,7 +2680,7 @@ void SEnvMgr::Animate(float dt)
 #endif
                 if (m_fEndWindSpeed > m_fMaxWindSpeed)
                     m_fEndWindSpeed = m_fMaxWindSpeed;
-                m_fEndWindHeading +=RandomRange(-1.0f, 1.0f) * var * 180.0f;
+                m_fEndWindHeading +=(float)((x87float)RandomRange(-1.0f, 1.0f) * var * 180.0f);
                 if (m_fEndWindHeading < 0.0f)
                     m_fEndWindHeading += 360.0f;
                 if (m_fEndWindHeading > 360.0f)

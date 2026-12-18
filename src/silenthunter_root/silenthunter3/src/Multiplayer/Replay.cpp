@@ -283,7 +283,7 @@ bool CReplayReader::IsEof()
 float CReplayReader::GetTime()
 {
     if (m_pChunk)
-        return m_pChunk->m_Data.m_fEnd - (m_pChunk->m_Data.m_fStart - m_Timer.m_fOffset);
+        return (float)(m_pChunk->m_Data.m_fEnd - ((x87float)m_pChunk->m_Data.m_fStart - m_Timer.m_fOffset));
     return m_Timer.m_fTime;
 }
 

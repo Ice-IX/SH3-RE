@@ -370,9 +370,9 @@ void CDrawingLines::Rectangle(float x0, float y0, float x1, float y1)
 void CDrawingLines::Ellipse(float cx, float cy, float rx, float ry, float step)
 {
     step *= 0.017453292f;
-    MoveTo(cx + fastcos(-step) * rx, cy + fastsin(-step) * ry);
+    MoveTo((float)(cx + (x87float)fastcos(-step) * rx), (float)(cy + (x87float)fastsin(-step) * ry));
     for (float a = 0.0f; a < 6.283185f; a += step)
-        LineTo(cx + fastcos(a) * rx, cy + fastsin(a) * ry);
+        LineTo((float)(cx + (x87float)fastcos(a) * rx), (float)(cy + (x87float)fastsin(a) * ry));
 }
 
 // Arc from a0 to a1 (radians here, unlike Ellipse's degree step; either direction); `pie`
@@ -383,24 +383,24 @@ void CDrawingLines::EllipseArc(float cx, float cy, float rx, float ry, float a0,
     if (pie)
     {
         MoveTo(cx, cy);
-        LineTo(cx + fastcos(a0) * rx, cy + fastsin(a0) * ry);
+        LineTo((float)(cx + (x87float)fastcos(a0) * rx), (float)(cy + (x87float)fastsin(a0) * ry));
     }
     else
-        MoveTo(cx + fastcos(a0) * rx, cy + fastsin(a0) * ry);
+        MoveTo((float)(cx + (x87float)fastcos(a0) * rx), (float)(cy + (x87float)fastsin(a0) * ry));
     if (fabs(a1 - a0) > step)
     {
         if (a0 <= a1)
         {
             for (float a = a0 + step; a < a1; a += step)
-                LineTo(cx + fastcos(a) * rx, cy + fastsin(a) * ry);
+                LineTo((float)(cx + (x87float)fastcos(a) * rx), (float)(cy + (x87float)fastsin(a) * ry));
         }
         else
         {
             for (float a = a0 - step; a > a1; a -= step)
-                LineTo(cx + fastcos(a) * rx, cy + fastsin(a) * ry);
+                LineTo((float)(cx + (x87float)fastcos(a) * rx), (float)(cy + (x87float)fastsin(a) * ry));
         }
     }
-    LineTo(cx + fastcos(a1) * rx, cy + fastsin(a1) * ry);
+    LineTo((float)(cx + (x87float)fastcos(a1) * rx), (float)(cy + (x87float)fastsin(a1) * ry));
     if (pie)
         MoveTo(cx, cy);
 }

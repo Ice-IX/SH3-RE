@@ -125,7 +125,7 @@ struct SpotMaterialSlot
 };
 static SpotMaterialSlot s_SpotMats[16];
 
-static float SpotKey(float a, float b, float range) { return b * range / a; }
+static float SpotKey(float a, float b, float range) { return (float)((x87float)b * range / a); }
 
 static sRefTarget *AcquireSpotMaterial(float a, float b, float range)
 {

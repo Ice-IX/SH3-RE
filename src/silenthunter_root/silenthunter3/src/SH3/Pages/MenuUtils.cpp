@@ -166,9 +166,9 @@ void DrawCircle(sCamera* cam, float x, float y, float r, unsigned int color, flo
 {
     cam->BeginLines(true);
     float a = -step;
-    cam->MoveTo2D(fastcos(a) * r + x, fastsin(a) * r + y, color);
+    cam->MoveTo2D((float)((x87float)fastcos(a) * r + x), (float)((x87float)fastsin(a) * r + y), color);
     for (a = 0; a < 6.283185f; a += step)
-        cam->LineTo2D(fastcos(a) * r + x, fastsin(a) * r + y, 0u);
+        cam->LineTo2D((float)((x87float)fastcos(a) * r + x), (float)((x87float)fastsin(a) * r + y), 0u);
     cam->EndLines();
 }
 
@@ -444,15 +444,15 @@ void CThickLine::DrawSegment(sCamera* cam, float x0, float y0, float x1, float y
 // FUNCTION: SH3 0x00447dc0
 void CThickLine::DrawCircle(sCamera* cam, float x, float y, float r, float step)
 {
-    float y1 = fastsin(0.0f) * r + y;
-    float x1 = fastcos(0.0f) * r + x;
+    float y1 = (float)((x87float)fastsin(0.0f) * r + y);
+    float x1 = (float)((x87float)fastcos(0.0f) * r + x);
     float a = -step;
-    float y0 = fastsin(a) * r + y;
-    float x0 = fastcos(a) * r + x;
+    float y0 = (float)((x87float)fastsin(a) * r + y);
+    float x0 = (float)((x87float)fastcos(a) * r + x);
     cam->DrawPrimitive(Segment(x0, y0, x1, y1, -1.0f, -1.0f), true);
     for (float b = step; b < 6.283185f; b += step) {
-        float py = fastsin(b) * r + y;
-        float px = fastcos(b) * r + x;
+        float py = (float)((x87float)fastsin(b) * r + y);
+        float px = (float)((x87float)fastcos(b) * r + x);
         cam->DrawPrimitive(Continue(px, py, -1.0f), true);
     }
 }
@@ -460,10 +460,10 @@ void CThickLine::DrawCircle(sCamera* cam, float x, float y, float r, float step)
 // FUNCTION: SH3 0x00447ef0
 void CThickLine::DrawArc(sCamera* cam, float x, float y, float r, float a0, float a1, float step, bool radii)
 {
-    float x0 = fastcos(a0) * r + x;
-    float y0 = fastsin(a0) * r + y;
-    float x1 = fastcos(a1) * r + x;
-    float y1 = fastsin(a1) * r + y;
+    float x0 = (float)((x87float)fastcos(a0) * r + x);
+    float y0 = (float)((x87float)fastsin(a0) * r + y);
+    float x1 = (float)((x87float)fastcos(a1) * r + x);
+    float y1 = (float)((x87float)fastsin(a1) * r + y);
     if (radii) {
         cam->DrawPrimitive(Segment(x, y, x0, y0, -1.0f, -1.0f), true);
         cam->DrawPrimitive(Segment(x, y, x1, y1, -1.0f, -1.0f), true);
@@ -474,23 +474,23 @@ void CThickLine::DrawArc(sCamera* cam, float x, float y, float r, float a0, floa
     }
     if (a0 <= a1) {
         float a = a0 + step;
-        float py = fastsin(a) * r + y;
-        float px = fastcos(a) * r + x;
+        float py = (float)((x87float)fastsin(a) * r + y);
+        float px = (float)((x87float)fastcos(a) * r + x);
         cam->DrawPrimitive(Segment(x0, y0, px, py, -1.0f, -1.0f), true);
         for (a += step; a < a1; a += step) {
-            float py = fastsin(a) * r + y;
-            float px = fastcos(a) * r + x;
+            float py = (float)((x87float)fastsin(a) * r + y);
+            float px = (float)((x87float)fastcos(a) * r + x);
             cam->DrawPrimitive(Continue(px, py, -1.0f), true);
         }
         cam->DrawPrimitive(Continue(x1, y1, -1.0f), true);
     } else {
         float a = a0 - step;
-        float py = fastsin(a) * r + y;
-        float px = fastcos(a) * r + x;
+        float py = (float)((x87float)fastsin(a) * r + y);
+        float px = (float)((x87float)fastcos(a) * r + x);
         cam->DrawPrimitive(Segment(x0, y0, px, py, -1.0f, -1.0f), true);
         for (a -= step; a > a1; a -= step) {
-            float py = fastsin(a) * r + y;
-            float px = fastcos(a) * r + x;
+            float py = (float)((x87float)fastsin(a) * r + y);
+            float px = (float)((x87float)fastcos(a) * r + x);
             cam->DrawPrimitive(Continue(px, py, -1.0f), true);
         }
         cam->DrawPrimitive(Continue(x1, y1, -1.0f), true);
@@ -500,33 +500,33 @@ void CThickLine::DrawArc(sCamera* cam, float x, float y, float r, float a0, floa
 // FUNCTION: SH3 0x00448200
 void CThickLine::DrawArc(sCamera* cam, float x, float y, float r, float a0, float a1, float step)
 {
-    float x0 = fastcos(a0) * r + x;
-    float y0 = fastsin(a0) * r + y;
-    float x1 = fastcos(a1) * r + x;
-    float y1 = fastsin(a1) * r + y;
+    float x0 = (float)((x87float)fastcos(a0) * r + x);
+    float y0 = (float)((x87float)fastsin(a0) * r + y);
+    float x1 = (float)((x87float)fastcos(a1) * r + x);
+    float y1 = (float)((x87float)fastsin(a1) * r + y);
     if (fabs(a1 - a0) <= step) {
         cam->DrawPrimitive(Segment(x0, y0, x1, y1, -1.0f, -1.0f), true);
         return;
     }
     if (a0 <= a1) {
         a0 += step;
-        float py = fastsin(a0) * r + y;
-        float px = fastcos(a0) * r + x;
+        float py = (float)((x87float)fastsin(a0) * r + y);
+        float px = (float)((x87float)fastcos(a0) * r + x);
         cam->DrawPrimitive(Segment(x0, y0, px, py, -1.0f, -1.0f), true);
         for (a0 += step; a0 < a1; a0 += step) {
-            float py = fastsin(a0) * r + y;
-            float px = fastcos(a0) * r + x;
+            float py = (float)((x87float)fastsin(a0) * r + y);
+            float px = (float)((x87float)fastcos(a0) * r + x);
             cam->DrawPrimitive(Continue(px, py, -1.0f), true);
         }
         cam->DrawPrimitive(Continue(x1, y1, -1.0f), true);
     } else {
         a0 -= step;
-        float py = fastsin(a0) * r + y;
-        float px = fastcos(a0) * r + x;
+        float py = (float)((x87float)fastsin(a0) * r + y);
+        float px = (float)((x87float)fastcos(a0) * r + x);
         cam->DrawPrimitive(Segment(x0, y0, px, py, -1.0f, -1.0f), true);
         for (a0 -= step; a0 > a1; a0 -= step) {
-            float py = fastsin(a0) * r + y;
-            float px = fastcos(a0) * r + x;
+            float py = (float)((x87float)fastsin(a0) * r + y);
+            float px = (float)((x87float)fastcos(a0) * r + x);
             cam->DrawPrimitive(Continue(px, py, -1.0f), true);
         }
         cam->DrawPrimitive(Continue(x1, y1, -1.0f), true);
@@ -536,19 +536,19 @@ void CThickLine::DrawArc(sCamera* cam, float x, float y, float r, float a0, floa
 // FUNCTION: SH3 0x004484e0
 void DrawArcLine(sCamera* cam, float x, float y, float r, float a0, float a1, unsigned int color, float step)
 {
-    float x0 = fastcos(a0) * r + x;
-    float y0 = fastsin(a0) * r + y;
-    float x1 = fastcos(a1) * r + x;
-    float y1 = fastsin(a1) * r + y;
+    float x0 = (float)((x87float)fastcos(a0) * r + x);
+    float y0 = (float)((x87float)fastsin(a0) * r + y);
+    float x1 = (float)((x87float)fastcos(a1) * r + x);
+    float y1 = (float)((x87float)fastsin(a1) * r + y);
     cam->BeginLines(true);
     cam->MoveTo2D(x0, y0, color);
     if (fabs(a1 - a0) > step) {
         if (a0 <= a1) {
             for (a0 += step; a0 < a1; a0 += step)
-                cam->LineTo2D(fastcos(a0) * r + x, fastsin(a0) * r + y, color);
+                cam->LineTo2D((float)((x87float)fastcos(a0) * r + x), (float)((x87float)fastsin(a0) * r + y), color);
         } else {
             for (a0 -= step; a0 > a1; a0 -= step)
-                cam->LineTo2D(fastcos(a0) * r + x, fastsin(a0) * r + y, color);
+                cam->LineTo2D((float)((x87float)fastcos(a0) * r + x), (float)((x87float)fastsin(a0) * r + y), color);
         }
     }
     cam->LineTo2D(x1, y1, color);

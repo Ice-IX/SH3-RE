@@ -85,11 +85,11 @@ void CSeaWaves::SetDefaults()
 }
 
 // FUNCTION: SH3 0x00504800
-float CSeaWaves::Gauss()
+x87float CSeaWaves::Gauss()   // (x86 returns the product unrounded; Init scales it on the x87 stack: X87Float.h)
 {
     // Box-Muller.
     const float &u1 = (float)(Rand01() * 0.9999900000002526) + 0.00001f;   // exact double sh3.exe loads
-    return fastcos((float)(Rand01() * 6.283175005188241) + 0.00001f) * (float)sqrt(-2.0f * (float)log(u1));   // exact double
+    return (x87float)fastcos((float)(Rand01() * 6.283175005188241) + 0.00001f) * (float)sqrt(-2.0f * (float)log(u1));   // exact double
 }
 
 // Build the initial spectrum h0(k) on the 65 x 65 wave-vector grid (k = 2 pi (x, z), x, z in
@@ -125,8 +125,8 @@ void CSeaWaves::Init()
                 amp = (float)(__max(az, ax) * m_cutoffScale) / m_cutoff * amp;
             }
             SeaComplex h;
-            h.re = Gauss() * amp;
-            h.im = Gauss() * amp;
+            h.re = (float)(Gauss() * amp);
+            h.im = (float)(Gauss() * amp);
             g_seaH0_k6[z + 32][x + 32] = h;
             if (z < 32 && x < 32) {
                 g_seaK_j4[z + 32][x + 32][0] = k[0] * m_choppiness * 3.0f;

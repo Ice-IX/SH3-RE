@@ -318,7 +318,7 @@ void obj_Hydro::Update(float dt)
     CSimUnit::Update(dt);
     if (m_p) {
         FromScene(m_p, m_Frame.t);
-        m_p->m_fHeading = (3.1415925f - (float)atan2(m_Frame.r.m[0][2], -m_Frame.r.m[2][2])) * 57.295784f;
+        m_p->m_fHeading = (float)((3.1415925f - (x87float)(float)atan2(m_Frame.r.m[0][2], -m_Frame.r.m[2][2])) * 57.295784f);
     }
     if (m_bMaster && m_Frame.t[1] < -500.0f)
         Destroy(true);

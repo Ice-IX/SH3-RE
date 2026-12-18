@@ -209,14 +209,14 @@ bool SonarCtl::BeforeRender(sCamera *cam, Transform3D *, bool)
         float a = 0.0055555557f * (m_fBearing * 3.1415925f) + ang[1] + 1.57079625f;
         cam->BeginLines(false);
         float p[3];
-        p[0] = fastcos(a - m_fBeam) * r + cx;
+        p[0] = (float)((x87float)fastcos(a - m_fBeam) * r + cx);
         p[1] = 0.1f;
-        p[2] = fastsin(a - m_fBeam) * r + cz;
+        p[2] = (float)((x87float)fastsin(a - m_fBeam) * r + cz);
         cam->MoveTo3D(p, 0xFFFF80FF);
         p[0] = cx; p[2] = cz; p[1] = 0.1f;
         cam->LineTo3D(p, 0u);
-        float z = fastsin(a + m_fBeam) * r + cz;
-        p[0] = fastcos(a + m_fBeam) * r + cx; p[1] = 0.1f; p[2] = z;
+        float z = (float)((x87float)fastsin(a + m_fBeam) * r + cz);
+        p[0] = (float)((x87float)fastcos(a + m_fBeam) * r + cx); p[1] = 0.1f; p[2] = z;
         cam->LineTo3D(p, 0u);
         p[0] = r * m_vDir[0] + cx; p[1] = 0.1f; p[2] = r * m_vDir[2] + cz;
         cam->MoveTo3D(p, 0xFF0000FF);

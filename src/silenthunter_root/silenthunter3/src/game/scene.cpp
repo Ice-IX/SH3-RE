@@ -1430,7 +1430,7 @@ void CGameSim::Action(float dt)
         if (messenger)
             messenger->Update();
         done += step;
-        remaining = GetTimeCompr((E_TimeCompr)0x12) * dt - done;
+        remaining = (float)((x87float)GetTimeCompr((E_TimeCompr)0x12) * dt - done);
     } while (remaining > 0.0f);
     m_terrain->Update(done);
     sObject::Action(done);

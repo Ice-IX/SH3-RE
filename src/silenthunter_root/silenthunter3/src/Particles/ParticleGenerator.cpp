@@ -350,7 +350,7 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
             d->m_nMaxUsed = 0; d->m_nParticles = 0;
         }
         if (!m_bStopped && !m_bHidden)
-            rate = OverLife(m_fAge, d->m_Creation) * m_DensityScale * d->m_Creation.Value;
+            rate = (float)((x87float)OverLife(m_fAge, d->m_Creation) * m_DensityScale * d->m_Creation.Value);
         else
             rate = 0;
         if (m_IsDensityModifierActive)

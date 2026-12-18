@@ -63,7 +63,7 @@ void SdSplashWave::Action(float dt)
         m_bOn = on;
     }
     if (m_fTimer > 0.0f) {
-        float v = (Clamp(0.0f, 1.0f, m_fTimer * 0.5f) * 0.4f + 0.6f) * (m_fStrength * 20.0f + 80.0f);
+        float v = (float)((x87float)Clamp(0.0f, 1.0f, m_fTimer * 0.5f) * 0.4f + 0.6f) * (m_fStrength * 20.0f + 80.0f);
         if (g_nAmbientEnv == 2)
             v = v * 0.8f;
         else if (g_nAmbientEnv == 4 || g_nAmbientEnv == 3)

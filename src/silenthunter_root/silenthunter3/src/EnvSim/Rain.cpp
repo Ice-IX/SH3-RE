@@ -221,10 +221,10 @@ void Rain::Action(float dt)
         m_fWindHeading = m_fWindHeadingTarget;
     else
         m_fWindHeading += (float)(m_fWindHeadingTarget - m_fWindHeading < 0 ? -1 : 1) * dt * m_fWindHeadingVariation;
-    float c = cosf(m_fWindHeading) * m_fWindSpeed;
-    float sn = sinf(m_fWindHeading) * m_fWindSpeed;
-    wind[0] += c;
-    wind[2] += sn;
+    x87float c = (x87float)cosf(m_fWindHeading) * m_fWindSpeed;     // (x86 adds the products unrounded: X87Float.h)
+    x87float sn = (x87float)sinf(m_fWindHeading) * m_fWindSpeed;
+    wind[0] = (float)(wind[0] + c);
+    wind[2] = (float)(wind[2] + sn);
     // the camera's move since the last frame
     sObject *cam = sCamera::camlist;
     float *root = ((sObject *)cam->currentSector)->world.t;

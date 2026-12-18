@@ -80,13 +80,13 @@ void CSunHalo::Render(sCamera *cam)
         float ang = t - 0.88246983f;
 #define aspect CAM_ASPECT(cam)
         sColorPoint pts[4] = {
-            { p[0] + cosf(ang + 1.5707963f) * r, p[1] + sinf(ang + 1.5707963f) * aspect * r, 0.0f,
+            { (float)(p[0] + (x87float)cosf(ang + 1.5707963f) * r), p[1] + sinf(ang + 1.5707963f) * aspect * r, 0.0f,
               color, 0.0f, 0.0f, 0.0f, 0.0f },
-            { p[0] + cosf(ang) * r, p[1] + sinf(ang) * aspect * r, 0.0f,
+            { (float)(p[0] + (x87float)cosf(ang) * r), p[1] + sinf(ang) * aspect * r, 0.0f,
               color, 0.0f, 1.0f, 0.0f, 0.0f },
-            { p[0] + cosf(ang + 4.712389f) * r, p[1] + sinf(ang + 4.712389f) * aspect * r, 0.0f,
+            { (float)(p[0] + (x87float)cosf(ang + 4.712389f) * r), p[1] + sinf(ang + 4.712389f) * aspect * r, 0.0f,
               color, 1.0f, 1.0f, 0.0f, 0.0f },
-            { p[0] + cosf(ang + 3.1415925f) * r, p[1] + sinf(ang + 3.1415925f) * aspect * r, 0.0f,
+            { (float)(p[0] + (x87float)cosf(ang + 3.1415925f) * r), p[1] + sinf(ang + 3.1415925f) * aspect * r, 0.0f,
               color, 1.0f, 0.0f, 0.0f, 0.0f }
         };
 #undef aspect

@@ -304,7 +304,7 @@ int wpn_Cannon::Init()
         m_fDrag = 0;
         m_fMaxRange = v * v * 1.0193679f;
     } else {
-        float u = range / ((float)cos(a) * v);
+        float u = (float)(range / ((x87float)(float)cos(a) * v));
         float lo = 0;
         float vs = (float)sin(a) * v;
         float hi, h = 1.0f / u;
@@ -432,7 +432,7 @@ float wpn_Cannon::ElevationFor(float dist, float height)
             float m = 1.0f - q * m_fDrag;
             if (!(m > 1.1754944e-38f))
                 m = 1.1754944e-38f;
-            float f = (float)log(m) * g * ic + (t * m_fShellSpeed + g) * q - height;
+            float f = (float)((x87float)(float)log(m) * g * ic) + (t * m_fShellSpeed + g) * q - height;
             if (fabs(f) < tol)
                 break;
             if (f < 0)

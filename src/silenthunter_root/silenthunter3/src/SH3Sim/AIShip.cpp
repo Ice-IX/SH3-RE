@@ -762,7 +762,7 @@ void cmdr_AIShip::Scan(float dt)
                     tm *= 0.4f;
                 if ((intptr_t)n == old)
                     tm *= 0.01f;
-                if (SimRandExp() * tm < t) {
+                if ((float)(SimRandExpX87() * tm) < t) {
                     m_nTorpedoSeen = (intptr_t)n;
                     CUnit *g;
                     cmdr_AIUnit *c;
@@ -1215,7 +1215,7 @@ void cmdr_AIShip::RunGroups(float dt)
         }
         delete g;
     }
-    if (m_pFollowGroup && s_pSimMan->m_fLight < 0.21f && SimRandExp() * 600.0f < dt) {
+    if (m_pFollowGroup && s_pSimMan->m_fLight < 0.21f && (float)(SimRandExpX87() * 600.0f) < dt) {
         CAIShipGroup *g = m_pFollowGroup;
         CSimUnit *u = (CSimUnit *)m_nShip;
         float d[3];
@@ -1450,7 +1450,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             float rate = SimMax(200.0f / (n * AIHydro(s)->m_vBodyVel.v[2]) - 0.5f, 2.0f);
             for (SSimAutoList *e = AIShipOf(s)->m_pRacks; e; e = (SSimAutoList *)e->next) {
                 wpn_DCRack *w = (wpn_DCRack *)e->m_nMember;
-                if (!*(int *)&w->m_fChargesLeft && SimRandExp() * rate < dt)
+                if (!*(int *)&w->m_fChargesLeft && (float)(SimRandExpX87() * rate) < dt)
                     w->Drop(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_fPosY, 0, me->m_fMaxDCDepth));
             }
             *rudder = 0;

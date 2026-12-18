@@ -40,7 +40,7 @@ float GetObjectHeading(sController* u)
         return 0.0f;
     float dir[3];
     ((sObject*)u->target)->world.GetColumn(dir, 2);
-    return (3.1415925f - (float)atan2(dir[1], -dir[2])) * 57.295784f;
+    return (float)((3.1415925f - (x87float)(float)atan2(dir[1], -dir[2])) * 57.295784f);
 }
 
 // FUNCTION: SH3 0x004b7f90

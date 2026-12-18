@@ -96,4 +96,8 @@ inline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >
 // An exponentially distributed random time (log of a uniform 32-bit value).
 inline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
 
+// SimRandExp for the sites where x86 goes on with the value on the x87 stack (SimRandExp() * k): unrounded on x64
+// too (x87float, Modernization/X87Float.h; X3 round 4)
+inline x87float SimRandExpX87() { return 22.18071f - (x87float)(float)log((float)Random32() + 1.1754944e-38f); }
+
 #endif

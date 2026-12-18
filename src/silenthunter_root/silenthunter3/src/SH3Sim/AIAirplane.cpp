@@ -137,7 +137,7 @@ void cmdr_AIAirplane::Navigate(float dt)
             k = (m_fSkill + 0.2f) * t->m_fSpeed * k;
             k = k + k;
             pos[0] = k * t->m_fHeadX + t->m_fPosX;
-            pos[1] = t->m_fPosY + tu->m_vBoxMax[1] - (float)tan(0.026179938f) * dist;
+            pos[1] = (float)((t->m_fPosY + tu->m_vBoxMax[1]) - (x87float)(float)tan(0.026179938f) * dist);
             pos[2] = k * t->m_fHeadZ + t->m_fPosZ;
             if (AP(u)->m_nSoundCtl)
                 ((sVirtual *)AP(u)->m_nSoundCtl)->Message(0x177C9549, 0, 0);
@@ -178,7 +178,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                         dt = 0;
                         float step = SimMax(40.0f / v, 0.25f);
                         while (AP(u)->m_pBombs) {
-                            dt = SimMax(SimRandExp() * step, 0.25f) + dt;
+                            dt = SimMax((float)(SimRandExpX87() * step), 0.25f) + dt;
                             ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(dt);
                         }
                     }

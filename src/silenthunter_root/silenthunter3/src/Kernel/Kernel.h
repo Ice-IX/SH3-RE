@@ -1997,4 +1997,7 @@ ENG_ASSERT_SIZE(cEngAnswer, 0x2250);
 
 #endif // KERNEL_NO_ANSWER
 
+// x87float: x86's x87 float chains on x64 (X3 round 4; here, at the end, so that no line of a source moves)
+#include "../Modernization/X87Float.h"
+
 #endif // KERNEL_KERNEL_H

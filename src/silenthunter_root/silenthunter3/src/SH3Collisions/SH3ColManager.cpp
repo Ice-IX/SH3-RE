@@ -181,7 +181,7 @@ sRuntimeInstance *FindExplosive(sObject *obj, int depth)
 // memory: the compare and the Newton steps use the unrounded sum, as the original does.
 static inline float ColInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
 static inline float ColSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
-float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal)
+x87float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal)   // (x86: the result unrounded in st0; x64: double, X87Float.h)
 {
     float d[3];
     d[0] = c2[0] - c1[0];
@@ -206,7 +206,7 @@ float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, fl
             point[1] = d[1] + c1[1];
             point[2] = d[2] + c1[2];
         }
-        return *r1 + *r2 - ColSqrt(d2);
+        return (x87float)*r1 + *r2 - ColSqrt(d2);
     }
     return 0.0f;
 }
@@ -395,7 +395,7 @@ sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, flo
             if (mesh && mesh->m_pColSpheres) {
                 for (int j = 0; j < mesh->m_nColSpheres; j++) {
                     CSphereZone *s = &mesh->m_pColSpheres[j];
-                    float d = SphereOverlap(s->m_vCenter, &s->m_fRadius, lp, &radius, point, normal);
+                    float d = (float)SphereOverlap(s->m_vCenter, &s->m_fRadius, lp, &radius, point, normal);
                     if (*depth < d) {
                         *depth = d;
                         return obj;
@@ -487,7 +487,7 @@ void ImpulseOnSurface(CSimUnit *body, float rebound, float *p, float *n)
     if (vn < 0.0f) {
         float ln[3];
         VectorInverseRotate(ln, body->m_Frame.r.m, *(float (*)[3])n);
-        float j = -((rebound + 1.0f) * body->GetImpulseFactor(ln, p) * vn);
+        float j = (float)-((rebound + 1.0f) * (x87float)body->GetImpulseFactor(ln, p) * vn);
         float imp[3], t[3];
         imp[0] = j * n[0];
         imp[1] = j * n[1];
@@ -500,13 +500,13 @@ void ImpulseOnSurface(CSimUnit *body, float rebound, float *p, float *n)
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
         VectorInverseRotate(ln, body->m_Frame.r.m, t);
-        // the friction limit in memory and scaled in two steps, as ImpulseBetween's (the original stores
-        // factor * tl, then multiplies the stored value by 0.1)
+        // the friction limit in memory, as ImpulseBetween's (the original stores factor * tl, then multiplies the
+        // stored value by 0.1; the VS2022 x86 build keeps factor * tl unrounded on the x87 stack: X87Float.h)
         float k[1];
         float &ft = k[0];
-        ft = body->GetImpulseFactor(ln, p) * tl;
+        ft = (float)((x87float)body->GetImpulseFactor(ln, p) * tl
+                     * 0.1f);   // (the scaling, unrounded on x86: X87Float.h)
         float f = j * 0.4f;
-        ft *= 0.1f;
         if (f > ft)
             f = ft;
         t[0] *= f;
@@ -540,7 +540,7 @@ void ImpulseBetween(CSimUnit *a, CSimUnit *b, float rebound, float *pa, float *p
         // on x86 (a float returned in st(0) would otherwise stay unrounded); not needed on x64.
         float k[1];
         float &tl = k[0];
-        volatile float j = -((rebound + 1.0f) * a->GetPairImpulseFactor(n, pa, (float *)b, pb) * vn);
+        volatile float j = (float)-((rebound + 1.0f) * (x87float)a->GetPairImpulseFactor(n, pa, (float *)b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
