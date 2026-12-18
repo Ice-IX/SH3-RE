@@ -138,7 +138,7 @@ struct sNameInfo;
 class SIMDATA_API CTypeID
 {
 public:
-    long m_lTypeID;              // +0x04
+    ENG_X64_OR_X86(intptr_t, long) m_lTypeID;   // +0x04 (x64 +0x08: pointer-sized, sh3.exe / SH3Sim keep pointers in it: the unit's commander, a trigger's zone / objective)
 public:
     virtual long GetTypeID();   // slot 0
     virtual bool IsType(long);   // slot 1
@@ -158,7 +158,7 @@ public:
 class CTypeID
 {
 public:
-    long m_lTypeID;              // +0x04
+    ENG_X64_OR_X86(intptr_t, long) m_lTypeID;   // +0x04 (x64 +0x08: pointer-sized, sh3.exe / SH3Sim keep pointers in it: the unit's commander, a trigger's zone / objective)
 public:
     CTypeID() { m_lTypeID = 0; }
     CTypeID(const CTypeID &o) { m_lTypeID = o.m_lTypeID; }
@@ -291,7 +291,7 @@ public:
     CClassRoster();
 };
 
-class SIMDATA_API CCountry : public CTypeID
+ENG_HIDES(4264) class SIMDATA_API CCountry : public CTypeID   // Save(char *) / Load(char *) overload CTypeID::Save / Load(void *, char *)
 {
 public:
     // (SIMDATA-B) a country of the units roster (Data\Roster\<country>\)
@@ -308,12 +308,12 @@ public:
 private:
     void SaveRoster(char *,TVector<void *> *);
 public:
-    void Save(char *);
+    ENG_HIDES(4263) void Save(char *);
     CClassRoster * FindClassRosterByType(EUnitType,TVector<void *> &);  // *
 private:
     void LoadRoster(char *,TVector<void *> *);
 public:
-    void Load(char *);
+    ENG_HIDES(4263) void Load(char *);
 };
 
 ENG_ASSERT_SIZE(CClassRoster, 0x38);

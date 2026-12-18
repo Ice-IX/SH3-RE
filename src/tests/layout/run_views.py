@@ -32,15 +32,22 @@ HEADERS = [
     (r'MessageNet\IMessageNet.h', 'MESSAGENET_EXPORTS'),
     (r'property\property.h', 'PROPERTY_EXPORTS'),
     (r'StateMachine\StateMachine.h', 'STATEMACHINE_EXPORTS'),
+    # X3 round 2b
+    (r'SimData\SimData.h', 'SIMDATA_EXPORTS'),
+    (r'MissionEngine\MissionEngine.h', 'MISSIONENGINE_EXPORTS'),
 ]
+# what a header needs in front of it when its DLL's StdAfx.h order is not windows.h first
+PRELUDE = {
+    'SIMDATA_EXPORTS': '#include <stddef.h>\n#include "%s"\n' % os.path.join(GAME, r'Kernel\Kernel.h'),
+}
 OPAQUE = 1      # the size of a client stand-in (an empty struct)
 
 
 def layouts(src, out, defs):
-    r = vs2022.run([vs2022.cl(), '/nologo', '/c', '/Zs', '/I', GAME, '/I', os.path.join(GAME, 'Kernel'), '/I', LIBINC]
+    r = vs2022.run([vs2022.cl(), '/nologo', '/c', '/Zs', '/MD', '/O2', '/I', GAME, '/I', os.path.join(GAME, 'Kernel'), '/I', LIBINC]
                    + vs2022.compile_flags() + defs + ['/d1reportAllClassLayout', src], out)
     if r.returncode:
-        raise SystemExit('views: %s %s does not compile\n%s' % (src, ' '.join(defs), (r.stdout + r.stderr)[-2000:]))
+        raise SystemExit('views: %s %s does not compile\n%s' % (src, ' '.join(defs), '\n'.join(l for l in (r.stdout + r.stderr).splitlines() if ' error ' in l)[:3000]))
     res, cur = {}, None
     for line in r.stdout.splitlines():
         m = re.match(r'class (\S+)\tsize\((\d+)\):', line)
@@ -60,7 +67,8 @@ def check(arch, out):
     for hdr, macro in HEADERS:
         src = os.path.join(out, 'views_%s.cpp' % macro.lower())
         with open(src, 'w') as f:
-            f.write('#include <windows.h>\n#include <stddef.h>\n#include "%s"\n' % os.path.join(GAME, hdr))
+            f.write(PRELUDE.get(macro, '#include <windows.h>\n#include <stddef.h>\n') +
+                    '#include "%s"\n' % os.path.join(GAME, hdr))
         a, b = layouts(src, out, []), layouts(src, out, ['/D' + macro])
         both = sorted(set(a) & set(b))
         bad = []
