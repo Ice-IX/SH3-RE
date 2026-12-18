@@ -5,6 +5,9 @@
 
 void RunCp(int n);
 void RunCrt(int n, const char* tokens);
+#ifdef SH3DIFF_X87
+void RunX87(int n);     // t_x87.cpp (run_diff_x64.py only)
+#endif
 
 int main(int argc, char** argv)
 {
@@ -16,6 +19,9 @@ int main(int argc, char** argv)
     dr_init(argv[1], n < 20000);
     RunCp(n);
     RunCrt(n, argv[3]);
+#ifdef SH3DIFF_X87
+    RunX87(n);
+#endif
     printf("diffexe (_MSC_VER %d): done\n", _MSC_VER);
     return 0;
 }

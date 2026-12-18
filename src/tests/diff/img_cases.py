@@ -487,3 +487,34 @@ def sh3sim_cases(names, n, seed):
             c.out(nm, 'f', 'buf', c.this, 0x124 + 4 * i)
         cases.append(c)
     return cases
+
+# ------------------------------------------------------------------ SH3Collisions.act (run_diff_x64.py only)
+def sh3col_cases(names, n, seed):
+    """SphereOverlap (X3 round 4, STAGE3C_WORKPLAN section 10): x86 returns r1 + r2 - sqrt in ST0 unrounded (two
+    53-bit steps), x64 the same steps in double (x87float): the result compared as the double (st0d / xmm0), plus the
+    contact point and normal.  Spheres of radius 0.1 .. 60 at most 100 apart (most of them overlapping); one case in
+    eight has edge radii (0, -0, subnormal, 1e30)."""
+    rng = random.Random(seed * 7919 + 5)
+    sym = 'SH3Collisions!' + find_symbol('?SphereOverlap@@', names)
+    edge = (0.0, -0.0, 1e-45, 1e-30, 1e30, 3.4e38)
+    cases = []
+    for k in range(n):
+        c = Case('SphereOverlap', sym, 'c', 'st0')
+        bufs = []
+        for j in range(4):
+            if j in (0, 2):
+                v = [rnd_f(rng, -100, 100) for _ in range(3)]
+            elif rng.random() < 0.125:
+                v = [rng.choice(edge)]
+            else:
+                v = [rnd_f(rng, 0.1, 60)]
+            bufs.append(c.buf(struct.pack('<%df' % len(v), *v)))
+        pt, nm = c.buf(bytes(12)), c.buf(bytes(12))
+        for b in bufs + [pt, nm]:
+            c.ptr(b)
+        c.out('ret', 'd', 'st0d')
+        for i in range(3):
+            c.out('point%d' % i, 'f', 'buf', pt, 4 * i)
+            c.out('normal%d' % i, 'f', 'buf', nm, 4 * i)
+        cases.append(c)
+    return cases

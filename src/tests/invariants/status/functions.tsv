@@ -1355,6 +1355,7 @@ SH3Collisions!SH3ColManager::TerrainCollide	test	invariants/run_fn_sim.py SH3Col
 SH3Collisions!SphereHit	test	invariants/run_fn_sim.py SphereHit	emulated against the original 1.4b (0x1000a260): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SphereObjectHit	test	invariants/run_fn_sim.py SphereObjectHit	emulated against the original 1.4b (0x1000ad80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SphereOverlap	test	invariants/run_fn_sim.py SphereOverlap	emulated against the original 1.4b (0x1000a550): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!SphereOverlap	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side: the returned double, point, normal; X3 round 4, x87float)
 SH3Collisions!SweptSphere	test	invariants/run_fn_sim.py SweptSphere	emulated against the original 1.4b (0x100157b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!SZoneNet::Apply	test	invariants/run_fn_sim.py SZoneNet::Apply	emulated against the original 1.4b (0x10005380): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!TerrainCell	test	invariants/run_fn_sim.py TerrainCell	emulated against the original 1.4b (0x1000a8d0): 12 generated inputs equal (VC7.1 build, fixes off)

@@ -11,11 +11,12 @@ Exe side: diffexe.exe (exe_main.cpp, t_cp.cpp, t_crt.cpp and the CommunityPatche
 compiled with the sh3.exe TU settings and the 3a flags as run_diff.py does) built by the pinned VS2022 toolset for
 x86 (with vs\shared\ftol_compat.cpp, as the images) and for x64, run with the same seed, samples and atof tokens
 and the VS2022 build's float state (SH3DIFF_GAME_FPU=vs2022) on both.  The x87-only tables of t_crt.cpp (the ftol
-helpers called on ST0, the CRT with SSE2 off) exist on x86 only and are listed as such.
+helpers called on ST0, the CRT with SSE2 off) exist on x86 only and are listed as such.  This runner adds t_x87.cpp
+(X3 round 4, STAGE3C_WORKPLAN section 10): the expression forms of the x87 float chains of x86, x87float on x64.
 
 Image side: the cases of img_cases.py (Kernel.dll's exported math, EnvSim.act's time / sun / moon / star functions,
-GlobalWind::SetWind) generated once per architecture from its .map (same seed: the same inputs), run by imgdrv.cpp
-built for x86 (run_diff.build_imgdrv) on the VS2022 x86 images and built for x64 with imgcall64.asm on the x64
+GlobalWind::SetWind; SH3Collisions.act's SphereOverlap, this runner only) generated once per architecture from its
+.map (same seed: the same inputs), run by imgdrv.cpp built for x86 (run_diff.build_imgdrv) on the VS2022 x86 images and built for x64 with imgcall64.asm on the x64
 images (build\vs2022\Release and build\vs2022\x64\Release, or --x86-images / --x64-images; missing: SKIP).
 x86-only: SEnvMgr::UpdateTime and wpn_SubTorpedoSys::SolveTDC (their buffers are x86 struct layouts).  The 6.3b
 targets (typed drivers with x86 offsets) stay x86-only; STAGE3C_WORKPLAN section 9.
@@ -58,6 +59,10 @@ def no_site_calls():
     return hits
 
 
+# exe-side TUs of this runner only: t_x87.cpp, the x87 float chains of x86 (X3 round 4, STAGE3C_WORKPLAN section 10)
+X64_TEST_TUS = ['t_x87.cpp']
+
+
 def build_exe(out, arch):
     """diffexe.exe of one architecture (VS2022, run_diff's flags) into OUT\\exe_<arch>"""
     vs2022.set_arch(arch)
@@ -67,11 +72,12 @@ def build_exe(out, arch):
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     objs = [vs2022.ftol_obj(d)]
-    for name in rd.CP_TUS + rd.TEST_TUS:
+    for name in rd.CP_TUS + rd.TEST_TUS + X64_TEST_TUS:
         cpp = os.path.join(rd.CP, name) if name in rd.CP_TUS else os.path.join(HERE, name)
         st = sets[name] if name in rd.CP_TUS else test_st
         obj = os.path.join(d, os.path.splitext(name)[0] + '.obj')
-        r = vs2022.run([vs2022.cl(), '/c', '/I' + rd.CP, '/I' + HERE] + rd.vs_tu_flags(st) + ['/Fo' + obj, cpp], d)
+        r = vs2022.run([vs2022.cl(), '/c', '/I' + rd.CP, '/I' + HERE, '/DSH3DIFF_X87'] + rd.vs_tu_flags(st)
+                       + ['/Fo' + obj, cpp], d)
         if r.returncode:
             raise SystemExit('VS2022 %s cl %s failed:\n%s' % (arch, name, (r.stdout + r.stderr)[-4000:]))
         objs.append(obj)
@@ -84,6 +90,9 @@ def build_exe(out, arch):
 
 # image-side cases that stay x86-only: their buffers are x86 struct layouts (pointer fixups; SEnvMgr at raw offsets)
 IMG_X86_ONLY = ('SEnvMgr::UpdateTime', 'wpn_SubTorpedoSys::SolveTDC')
+# images of this runner only (run_diff.py's VC7.1 / VS2022 pair has no cases in them): SH3Collisions.act for
+# SphereOverlap (X3 round 4, STAGE3C_WORKPLAN section 10)
+X64_IMAGES = [('sh3collisions', 'SH3Collisions.act')]
 
 
 def build_imgdrv64(out):
@@ -111,7 +120,7 @@ def image_side(out, a):
     dirs = {'x86': a.x86_images or os.path.join(rd.REPO, 'build', 'vs2022', 'Release'),
             'x64': a.x64_images or os.path.join(rd.REPO, 'build', 'vs2022', 'x64', 'Release')}
     for arch, d in dirs.items():
-        miss = [f for _, f in rd.IMAGES for x in (f, os.path.splitext(f)[0] + '.map')
+        miss = [f for _, f in rd.IMAGES + X64_IMAGES for x in (f, os.path.splitext(f)[0] + '.map')
                 if not os.path.exists(os.path.join(d, x))]
         if miss:
             print('image side: SKIP (no %s build in %s: %s; build_vs.cmd -Arch %s)' % (arch, d, miss[:3], arch))
@@ -121,7 +130,7 @@ def image_side(out, a):
         rdir = os.path.join(out, 'img_' + arch)
         os.makedirs(rdir, exist_ok=True)
         maps = {}
-        for _, f in rd.IMAGES:
+        for _, f in rd.IMAGES + X64_IMAGES:
             src, dst = os.path.join(d, f), os.path.join(rdir, f)
             if not (os.path.exists(dst) and rd.filecmp.cmp(src, dst, shallow=False)):
                 shutil.copyfile(src, dst)
@@ -136,6 +145,7 @@ def image_side(out, a):
         cs = rd.img_cases.kernel_cases(nm['Kernel'], ncase, a.seed)
         cs += rd.img_cases.envsim_cases(nm['EnvSim'], ncase, a.seed, steps)
         cs += rd.img_cases.sh3sim_cases(nm['SH3Sim'], ncase * 5, a.seed)
+        cs += rd.img_cases.sh3col_cases(nm['SH3Collisions'], ncase * 5, a.seed)
         cases[arch] = cs
     keep = [i for i, c in enumerate(cases['x86']) if not c.fixes and not c.func.startswith(IMG_X86_ONLY)]
     x86_only = sorted(set(c.func for c in cases['x86']) - set(cases['x86'][i].func for i in keep))
@@ -152,7 +162,7 @@ def image_side(out, a):
             f.write(rd.img_cases.encode_all(cs, x64=arch == 'x64'))
         sp = os.path.join(rdir, 'syms.txt')
         with open(sp, 'w') as f:
-            for _, fn in rd.IMAGES:
+            for _, fn in rd.IMAGES + X64_IMAGES:
                 f.write('image %s\n' % fn)
             for sym in sorted(set(x for c in cs for x in c.symbols())):
                 img, dec = sym.split('!', 1)
