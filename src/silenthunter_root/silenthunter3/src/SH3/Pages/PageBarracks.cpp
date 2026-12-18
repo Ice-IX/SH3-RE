@@ -4117,7 +4117,7 @@ void PickCrewHead(bool officer, SHeadSet t, SHeadPool* pool, int* first, int* la
     *c = 0;
     *d = 0;
 }
-
+#include "../../Modernization/Ftol.h"   // D13: SH3_FTOL (InitFigure's voice below)
 // ---- ShowCrewPage (0x41ed70).  Spelling aids (not original): BK_RND() is the uniform
 // [0, 1) draw that RandomInt/RandomFloat compute; ResetFigureInl is ResetFigure (0x41e700)
 // written inline (the original expands it in the loops of the first two blocks and calls it
@@ -4342,7 +4342,7 @@ void CPageBarracks::ShowCrewPage()
     PickCrewHead(false, CareerB()->m_headSets[1], &pool, &f[0].m_nHead, &f[0].m_nHeadTga,
                  &f[0].m_nBody, &f[0].m_nBodyTga, &f[0].m_bHasHelmet, &f[0].m_nHelmet, &f[0].m_nHelmetTga);
     f[0].m_nGrade = 1;
-    InitFigure(f, 0, 0, 0, 0, 50.0f, 50, 1.0f, 0.6f, 0.0f, (int)RandomFloat(1.0f, 9.2f));
+    InitFigure(f, 0, 0, 0, 0, 50.0f, 50, 1.0f, 0.6f, 0.0f, SH3_FTOL(RandomFloat(1.0f, 9.2f)));
     // (float)nB * 0.25f: a loop invariant again.
     for (int i = 1; i <= nB; i++) {
         last = (int)(25.0 * BK_RND());

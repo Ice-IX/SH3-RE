@@ -15,7 +15,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "CommunityPatches.h"
-
+#include "../Modernization/Ftol.h"   // D13: SH3_FTOL (Apply)
 // All data and code of this TU go to the community-patch sections (build_cp.py renames them), so nothing
 // here moves sh3.exe's original .text / .rdata / .data.  No dynamic initializers (they would add
 // .CRT$XCU entries in the original .data): g_cp is zero (= everything off) until Startup runs.
@@ -433,7 +433,7 @@ static bool Apply(const OptionDesc& d, const char* raw, CommunityPatchOptions& o
         if (!ParseInt(text, &v))
             return false;
         if (d.lo <= d.hi)
-            v = (int)Clamp((float)v, d, clamped);
+            v = SH3_FTOL(Clamp((float)v, d, clamped));
         *(int*)field = v;
         return true;
     }
