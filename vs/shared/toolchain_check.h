@@ -23,14 +23,18 @@
 #error "toolchain_check.h: wrong compiler version. The VS2022 build is pinned to _MSC_FULL_VER 194435230 (cl 19.44.35230, MSVC toolset 14.44.35207). Install 'MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.44-17.14)' in the Visual Studio Installer (Individual components) and build through build_vs.cmd / sh3.sln, which select it (VCToolsVersion)."
 #endif
 
-#if !defined(_M_IX86) || defined(_M_X64) || defined(_M_ARM64)
-#error "toolchain_check.h: stage 3a builds x86 (Win32) only."
+/* x86 (Win32), and x64 (stage 3c: the X1 audit compiles, vs/x64/audit_compile.py; the x64 build of X2) */
+#if defined(_M_ARM64) || defined(_M_ARM64EC) || (!defined(_M_IX86) && !defined(_M_X64))
+#error "toolchain_check.h: the VS2022 build is x86 (Win32) or x64 only."
 #endif
 
 /* the float model (STAGE3_PLAN 3b): /arch:SSE2 (_M_IX86_FP 2), so that the x86 build computes as the x64 build; not
  * /arch:IA32 (x87) and not /arch:AVX / AVX2 (FMA, other code generation), never /fp:fast.  The images and our math
- * library sh3libm (vs/thirdparty/musl) alike */
-#if !defined(_M_IX86_FP) || _M_IX86_FP != 2 || defined(__AVX__)
+ * library sh3libm (vs/thirdparty/musl) alike.  x64 is SSE2 without a switch (no _M_IX86_FP); AVX is refused there too */
+#if defined(_M_IX86) && (!defined(_M_IX86_FP) || _M_IX86_FP != 2)
+#error "toolchain_check.h: compile with /arch:SSE2 (the float model of STAGE3_PLAN 3b), not /arch:IA32 / AVX / AVX2."
+#endif
+#if defined(__AVX__)
 #error "toolchain_check.h: compile with /arch:SSE2 (the float model of STAGE3_PLAN 3b), not /arch:IA32 / AVX / AVX2."
 #endif
 #if defined(_M_FP_FAST)

@@ -44,6 +44,13 @@ sys.path.insert(0, os.path.dirname(HERE))
 import vs_toolset  # noqa: E402
 
 FLOAT_FLAGS = ['/arch:SSE2', '/fp:precise']
+# --arch x64 (stage 3c, the X1 audit / X2): the pinned toolset's x64 compiler; SSE2 is x64's own float model, so only
+# /fp:precise (vorbis_ftoi_sse2.h is a no-op there).  The x86 libraries, flags and stamp are unchanged.
+ARCHS = ('x86', 'x64')
+
+
+def float_flags(arch='x86'):
+    return FLOAT_FLAGS if arch == 'x86' else ['/fp:precise']
 # forced includes per library (ours): libvorbis's transcendental calls (window, floor and lookup tables) go to our
 # math library as the images' do (sh3_math.h; Sound.act links sh3libm.lib); vorbis_ftoi_sse2.h: x86 only, nothing on x64
 FORCED_INCLUDES = {'sound_vorbis': [os.path.join(REPO, 'vs', 'shared', 'sh3_math.h'),
@@ -57,7 +64,7 @@ def build_libs(m=None):
     return {n: lib for n, lib in m['libs'].items() if not lib.get('test_only')}
 
 
-def stamp_text():
+def stamp_text(arch='x86'):
     """What the libraries depend on, as one SHA-256: the library and package entries, the flags, the forced headers."""
     import hashlib
     import json
@@ -65,7 +72,8 @@ def stamp_text():
     libs = build_libs(m)
     pkgs = sorted({lib['package'] for lib in libs.values()} |
                   {i[1:].split('/', 1)[0] for lib in libs.values() for i in lib.get('includes', []) if i.startswith('@')})
-    h = hashlib.sha256(json.dumps([libs, {p: m['packages'][p] for p in pkgs}, FLOAT_FLAGS], sort_keys=True).encode())
+    key = [libs, {p: m['packages'][p] for p in pkgs}, float_flags(arch)] + ([] if arch == 'x86' else [arch])
+    h = hashlib.sha256(json.dumps(key, sort_keys=True).encode())
     for name in sorted(FORCED_INCLUDES):
         for f in FORCED_INCLUDES[name]:
             h.update(open(f, 'rb').read())
@@ -79,10 +87,10 @@ def needed_packages():
                   {i[1:].split('/', 1)[0] for lib in libs.values() for i in lib.get('includes', []) if i.startswith('@')})
 
 
-def up_to_date(out, root=None):
+def up_to_date(out, root=None, arch='x86'):
     """True when <out> holds every library, built from what the manifest names now, and the packages verify."""
     try:
-        if open(os.path.join(out, STAMP)).read().strip() != stamp_text():
+        if open(os.path.join(out, STAMP)).read().strip() != stamp_text(arch):
             return False
     except OSError:
         return False
@@ -91,17 +99,17 @@ def up_to_date(out, root=None):
     return not third_party.verify(needed_packages(), root)
 
 
-def vs_env():
+def vs_env(arch='x86'):
     """(cl, lib, env, toolset version, SDK version) of the pinned VS2022 x86 toolset and Windows SDK
     (vs\\vs_toolset.py: the pin of vs\\Directory.Build.props, found as build_vs.ps1 finds it; never the Visual
     Studio default toolset, so a machine with a newer default builds these libraries with the same compiler)."""
-    t = vs_toolset.toolset()
+    t = vs_toolset.toolset(arch)
     return t['cl'], t['lib'], t['env'], t['version'], t['sdk']
 
 
-def build(out, root=None, log=print):
-    cl, lib_exe, env, ver, sdk = vs_env()
-    log('toolset %s, Windows SDK %s' % (ver, sdk))
+def build(out, root=None, log=print, arch='x86'):
+    cl, lib_exe, env, ver, sdk = vs_env(arch)
+    log('toolset %s%s, Windows SDK %s' % (ver, '' if arch == 'x86' else ' (%s)' % arch, sdk))
     outs = []
     for name, lib in build_libs().items():
         src = third_party.package_dir(lib['package'], root)
@@ -119,7 +127,7 @@ def build(out, root=None, log=print):
         objs = []
         for s in lib['sources']:
             obj = os.path.join(objdir, os.path.splitext(os.path.basename(s))[0] + '.obj')
-            cmd = [cl] + lib['flags'].split() + FLOAT_FLAGS + ['/D' + d for d in lib.get('defines', [])] + \
+            cmd = [cl] + lib['flags'].split() + float_flags(arch) + ['/D' + d for d in lib.get('defines', [])] + \
                   ['/I' + i for i in incs] + ['/FI' + f for f in FORCED_INCLUDES.get(name, [])] + \
                   ['/Fo' + obj, os.path.join(src, s.replace('/', os.sep))]
             r = subprocess.run(cmd, cwd=objdir, env=env, capture_output=True, text=True, errors='replace')
@@ -134,7 +142,7 @@ def build(out, root=None, log=print):
         log('  %s: %d sources -> %s' % (name, len(objs), out_lib))
         outs.append(out_lib)
     with open(os.path.join(out, STAMP), 'w', newline='\n') as f:
-        f.write(stamp_text() + '\n')
+        f.write(stamp_text(arch) + '\n')
     return outs
 
 
@@ -147,10 +155,12 @@ def main(argv):
     ap.add_argument('--download', action='store_true',
                     help='fetch a missing archive from the manifest URL (checked by size and SHA-256 before use)')
     ap.add_argument('--verify-only', action='store_true', help='only make sure the verified trees are there')
+    ap.add_argument('--arch', default='x86', choices=ARCHS,
+                    help='x86 (default; the build) or x64 (stage 3c: the same pinned toolset\'s x64 compiler)')
     ap.add_argument('--if-stale', action='store_true',
                     help='do nothing when --out holds the libraries built from the current manifest')
     a = ap.parse_args(argv)
-    if a.if_stale and a.out and up_to_date(os.path.abspath(a.out), a.root):
+    if a.if_stale and a.out and up_to_date(os.path.abspath(a.out), a.root, a.arch):
         print('third-party libraries up to date: %s' % os.path.abspath(a.out))
         return 0
     try:
@@ -166,7 +176,7 @@ def main(argv):
             return 0
         if not a.out:
             ap.error('--out is required')
-        build(os.path.abspath(a.out), a.root)
+        build(os.path.abspath(a.out), a.root, arch=a.arch)
     except RuntimeError as e:
         print('ERROR: %s' % e)
         return 1

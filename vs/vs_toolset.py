@@ -47,9 +47,12 @@ def _sdk_root():
     return None
 
 
-def toolset():
+def toolset(arch='x86'):
     """{'vs', 'version', 'msvc', 'bin', 'cl', 'lib', 'dumpbin', 'sdk', 'sdk_root', 'include', 'env'} of the pinned
-    x86 toolset (host x64), or RuntimeError naming what to install."""
+    x86 toolset (host x64), or RuntimeError naming what to install.  arch='x64' (stage 3c, X1 audit / X2): the same
+    pinned toolset's x64 compiler (bin\\Hostx64\\x64) and the x64 libraries."""
+    if arch not in ('x86', 'x64'):
+        raise RuntimeError('vs_toolset: arch must be x86 or x64, not %r' % arch)
     p = pins()
     ver, sdk = p['SH3PinVCToolsVersion'], p['SH3PinWindowsSdk']
     tools_comp = p.get('SH3PinVCToolsComponent', 'MSVC v143 build tools ' + ver)
@@ -82,9 +85,9 @@ def toolset():
         raise RuntimeError('the pinned Windows SDK %s is not installed%s. Add it in the Visual Studio Installer: %s'
                            % (sdk, ' (in %s)' % sdk_root if sdk_root else '', sdk_comp))
     msvc = os.path.join(vs, 'VC', 'Tools', 'MSVC', ver)
-    b = os.path.join(msvc, 'bin', 'Hostx64', 'x86')
+    b = os.path.join(msvc, 'bin', 'Hostx64', arch)
     inc = [os.path.join(msvc, 'include')] + [os.path.join(sdk_root, 'Include', sdk, x) for x in ('ucrt', 'um', 'shared')]
-    libdirs = [os.path.join(msvc, 'lib', 'x86')] + [os.path.join(sdk_root, 'Lib', sdk, x, 'x86') for x in ('ucrt', 'um')]
+    libdirs = [os.path.join(msvc, 'lib', arch)] + [os.path.join(sdk_root, 'Lib', sdk, x, arch) for x in ('ucrt', 'um')]
     env = dict(os.environ, INCLUDE=';'.join(inc), LIB=';'.join(libdirs),
                PATH=b + ';' + os.path.join(msvc, 'bin', 'Hostx64', 'x64') + ';' + os.environ.get('PATH', ''))
     return {'vs': vs, 'version': ver, 'msvc': msvc, 'bin': b, 'cl': os.path.join(b, 'cl.exe'),
