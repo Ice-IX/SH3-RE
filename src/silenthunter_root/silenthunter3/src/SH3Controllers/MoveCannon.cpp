@@ -34,7 +34,7 @@ ENG_ASSERT_OFFSET(MoveCannon, m_fTravInert, 0x90);
 MoveCannonClass g_MoveCannonClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000b9f0
-MoveCannon::MoveCannon(sRuntimeInstance **list, unsigned int id) : sController(list)
+MoveCannon::MoveCannon(sRuntimeInstance **list, uintptr_t id) : sController(list)
 {
     m_bFound = false;
     m_pSight = 0;

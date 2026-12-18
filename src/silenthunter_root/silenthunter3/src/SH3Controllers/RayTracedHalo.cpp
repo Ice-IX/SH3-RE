@@ -24,7 +24,7 @@ ENG_ASSERT_OFFSET(RayTracedHalo, m_bHalo, 0x44);
 RayTracedHaloClass g_RayTracedHaloClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000d310
-RayTracedHalo::RayTracedHalo(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
+RayTracedHalo::RayTracedHalo(sRuntimeInstance **list, uintptr_t id) : sRenderController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;

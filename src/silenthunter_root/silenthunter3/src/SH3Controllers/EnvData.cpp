@@ -122,7 +122,7 @@ EnvData::EnvData(EnvData &other) : sRuntimeInstance(other)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10006ee0
-EnvData::EnvData(sRuntimeInstance **list, unsigned int id) : sRuntimeInstance(list)
+EnvData::EnvData(sRuntimeInstance **list, uintptr_t id) : sRuntimeInstance(list)
 {
     m_fScaleX = 4.0f;
     m_fScaleZ = 4.0f;

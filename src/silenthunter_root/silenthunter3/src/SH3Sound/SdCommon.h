@@ -81,14 +81,14 @@ struct CObjectSweep : public sVirtual
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         sObject *obj = (sObject *)p1;
-        int r;
+        intptr_t r;     // X3: the finder's answer is the found object (pointer-sized)
         if ((m_nFlags & 2) && (r = m_pFinder->Message(m_nParam, p1, p2)) != 0)
             return r;
-        if ((m_nFlags & 4) && (r = (int)((sAutoList *)obj->subObjects)->Sweep(m_pFinder, m_nParam)) != 0)
+        if ((m_nFlags & 4) && (r = (intptr_t)((sAutoList *)obj->subObjects)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
-        if ((m_nFlags & 8) && (r = (int)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nParam)) != 0)
+        if ((m_nFlags & 8) && (r = (intptr_t)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
-        if ((m_nFlags & 0x10) && (r = (int)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nParam)) != 0)
+        if ((m_nFlags & 0x10) && (r = (intptr_t)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nParam)) != 0)
             return r;
         return 0;
     }
@@ -125,7 +125,7 @@ void SoundPlay(SoundSourceCtl *s, bool play, bool loop);
 void SoundVolume(SoundSourceCtl *s, float volume);
 void SoundPitch(SoundSourceCtl *s, float pitch);
 // SHSound.cpp
-SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
+SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, uintptr_t owner, char *file, char *ident,
                                int priority, bool reset, bool start);
 // SonarCtl.cpp
 SoundSourceCtl *FindSound(sObject *obj, char *ident);

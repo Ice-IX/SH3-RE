@@ -36,7 +36,7 @@ ConfigureBumpMap::ConfigureBumpMap(ConfigureBumpMap &other) : sRuntimeInstance(o
 
 // the defaults are those of a BumpMap controller
 // FUNCTION: SH3CONTROLLERS 0x100053e0
-ConfigureBumpMap::ConfigureBumpMap(sRuntimeInstance **list, unsigned int) : sRuntimeInstance(list)
+ConfigureBumpMap::ConfigureBumpMap(sRuntimeInstance **list, uintptr_t) : sRuntimeInstance(list)
 {
     BumpMap def(0, 0);
     m_Helm = def.m_Params;

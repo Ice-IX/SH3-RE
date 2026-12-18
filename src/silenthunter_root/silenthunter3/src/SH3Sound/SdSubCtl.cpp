@@ -171,10 +171,10 @@ void SdSubCtl::Init()
             *p = FindSoundSource(m_pInside, n->name);
             if (!*p) Trace("SND: ERROR: Submarine interior sound not found (%s)", n->name);
         }
-        m_pDiveSequence = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (unsigned int)m_pOwner, "Submarine.DiveSequence", "", 4, true, true);
-        m_pDiveSiren = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (unsigned int)m_pOwner, "Submarine.DiveSiren", "", 4, true, true);
-        m_pTanksFlood = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (unsigned int)m_pOwner, "Submarine.TanksFlood", "", 4, true, true);
-        m_pTanksBlow = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (unsigned int)m_pOwner, "Submarine.TanksBlow", "", 4, true, true);
+        m_pDiveSequence = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (uintptr_t)m_pOwner, "Submarine.DiveSequence", "", 4, true, true);
+        m_pDiveSiren = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (uintptr_t)m_pOwner, "Submarine.DiveSiren", "", 4, true, true);
+        m_pTanksFlood = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (uintptr_t)m_pOwner, "Submarine.TanksFlood", "", 4, true, true);
+        m_pTanksBlow = CreateSoundSource((sRuntimeInstance **)&m_pInside->controllers, m_pInside, (uintptr_t)m_pOwner, "Submarine.TanksBlow", "", 4, true, true);
     }
     m_pEngine = obj->HFindByID(0, 0x2DD99997, 3, 1);
     if (m_pSound[7] && m_pSound[7]->target) {

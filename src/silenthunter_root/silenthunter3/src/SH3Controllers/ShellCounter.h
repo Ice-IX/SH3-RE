@@ -12,7 +12,7 @@ class ShellCounter : public sController
 public:
     void *m_pRoot;                  // +0x40  the game root (id0 of the creation)
     void *m_pUnit;                  // +0x44  the unit that fired the shell
-    int   m_nUnitId;                // +0x48
+    intptr_t m_nUnitId;             // +0x48  the firing unit (a pointer, compared with the player's; X3: pointer-sized)
     ShellCounter(sRuntimeInstance **list, void *root) : sController(list) { m_pRoot = root; m_pUnit = 0; m_nUnitId = 0; }
     ShellCounter(ShellCounter &o) : sController(o) { m_pRoot = o.m_pRoot; m_pUnit = o.m_pUnit; m_nUnitId = o.m_nUnitId; }
     virtual ~ShellCounter();

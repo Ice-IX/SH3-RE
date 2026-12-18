@@ -7,7 +7,7 @@
 // Sound.cpp (names not attested)
 void SoundSystemInit();                                     // 0x10004a80
 void SoundSystemClean();                                    // 0x10004ba0
-void SoundSystemMessage(unsigned int p1, unsigned int p2);  // 0x10005720
+void SoundSystemMessage(uintptr_t p1, uintptr_t p2);  // 0x10005720
 // SdPlaylist.cpp: the list of the playlist controllers (name not attested)
 extern sHolderList *g_pPlaylists;                           // 0x100324f4
 // SoundFile.cpp: the memory file cache (name not attested)

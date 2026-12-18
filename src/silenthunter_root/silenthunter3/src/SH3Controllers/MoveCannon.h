@@ -17,7 +17,7 @@ public:
     float        m_fMinRange, m_fMaxRange;          // +0x84  "MinRange", "MaxRange"
     float        m_fRangeStep, m_fTravInert;        // +0x8C  "RangeStep", "TravInert"
 
-    MoveCannon(sRuntimeInstance **list, unsigned int id);
+    MoveCannon(sRuntimeInstance **list, uintptr_t id);
     MoveCannon(MoveCannon &other);
     virtual unsigned int GetClassID() { return MOVECANNON_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == MOVECANNON_CLASSID || sController::IsKindOf(id); }

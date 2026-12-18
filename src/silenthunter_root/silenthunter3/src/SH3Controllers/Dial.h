@@ -33,7 +33,7 @@ public:
     float m_Rot[3][3];              // +0xE8  the object's initial rotation
     bool  m_bInit;                  // +0x10C
 
-    Dial(sRuntimeInstance **list, unsigned int id);
+    Dial(sRuntimeInstance **list, uintptr_t id);
     Dial(Dial &other);
     inline virtual ~Dial() { g_pDialValues = 0; }
     virtual unsigned int GetClassID() { return DIAL_CLASSID; }

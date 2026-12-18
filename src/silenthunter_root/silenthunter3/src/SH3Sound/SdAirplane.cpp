@@ -18,7 +18,7 @@ sRuntimeInstance *AirplaneSoundClass::CreateInstance(sRuntimeInstance **list, ui
 AirplaneSoundClass g_AirplaneSoundClass;
 
 // FUNCTION: SH3SOUND 0x10001000
-SdAirplane::SdAirplane(sRuntimeInstance **list, unsigned int) : sRenderController(list)
+SdAirplane::SdAirplane(sRuntimeInstance **list, uintptr_t) : sRenderController(list)
 {
     for (int i = 0; i < 3; i++) m_pSound[i] = 0; m_pEngine = 0; m_fMaxRpm = 0; m_fRpm = 0;
     m_nState = 0; m_pDamage = 0; m_bInit = false; m_fSirenTime = 0;

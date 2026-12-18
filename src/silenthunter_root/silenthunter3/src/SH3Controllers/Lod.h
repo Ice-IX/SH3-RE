@@ -14,7 +14,7 @@ public:
     bool      m_bInit;              // +0x148
     float     m_LastDir[3];         // +0x14C  view direction of the last render (100 = none)
 
-    Lod(sRuntimeInstance **list, unsigned int id);
+    Lod(sRuntimeInstance **list, uintptr_t id);
     Lod(Lod &other);
     inline virtual ~Lod()
     { if (m_Mat.textures[0]) m_Mat.textures[0]->DeleteMe(); m_Mat.textures[0] = 0; }

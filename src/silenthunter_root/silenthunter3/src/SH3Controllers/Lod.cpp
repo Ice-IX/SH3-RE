@@ -16,7 +16,7 @@ public:
 sTexture *CreateLodTexture(Lod *lod)
 {
     char name[] = "TexLodaaaaaaaa";
-    return Tex.AddTexture(itoa((int)lod, name + 6, 16), 0, (MatFlag)0x20, (TexFormat)5, 0x80, 0x40, (DataFormat)6,
+    return Tex.AddTexture(itoa((int)(intptr_t)lod, name + 6, 16), 0, (MatFlag)0x20, (TexFormat)5, 0x80, 0x40, (DataFormat)6,
                           (TexType)0, 1, true);
 }
 
@@ -26,7 +26,7 @@ LodClass g_LodClass;
 sRuntimeClass *Lod::GetRuntimeClass() { return &g_LodClass; }
 
 // FUNCTION: SH3CONTROLLERS 0x1000a9f0
-Lod::Lod(sRuntimeInstance **list, unsigned int) : sRenderController(list),
+Lod::Lod(sRuntimeInstance **list, uintptr_t) : sRenderController(list),
     m_Mat(0xFFFFFFFF, 0, 0.0f, 0.0f, 0.0f, 0x40, 0, 0)
 {
     m_bInit = false;

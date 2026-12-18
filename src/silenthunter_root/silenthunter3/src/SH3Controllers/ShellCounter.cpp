@@ -12,7 +12,7 @@
 #include "../Sim/Shell.h"       // SHELL_CLASSID
 // the game root's CGameInfo and the player's unit object (compared as an id)
 #define SC_STATS(root)      (CtlScene(root)->m_gameInfo)
-#define SC_PLAYERID(root)   ((int)CtlScene(root)->m_player)
+#define SC_PLAYERID(root)   ((intptr_t)CtlScene(root)->m_player)
 
 // FUNCTION: SH3CONTROLLERS 0x100102a0
 inline bool IsHostileSide(int side, int other)
@@ -51,8 +51,8 @@ void ShellCounter::Action(float dt)
     if (!ctl || !((CSimAmmo *)ctl)->running || !((CSimAmmo *)ctl)->m_Link.m_pTarget || ctl->IsKindOf(TORPEDO_CLASSID))
         return;
     m_pUnit = ((CSimAmmo *)ctl)->m_Link.m_pTarget;
-    m_nUnitId = (int)((obj_Hydro *)m_pUnit)->target;
-    if ((int)((obj_Hydro *)m_pUnit)->target == SC_PLAYERID(m_pRoot) && ctl->IsKindOf(SHELL_CLASSID)) {
+    m_nUnitId = (intptr_t)((obj_Hydro *)m_pUnit)->target;
+    if ((intptr_t)((obj_Hydro *)m_pUnit)->target == SC_PLAYERID(m_pRoot) && ctl->IsKindOf(SHELL_CLASSID)) {
         SC_STATS(m_pRoot)->m_nPlayerShells++;
         SC_STATS(m_pRoot)->m_bLaunchRequest = true;
         return;
@@ -61,7 +61,7 @@ void ShellCounter::Action(float dt)
     if (gun) {
         CAIPoint *a = ((cmdr_AIFight *)gun)->m_pContacts;
         sRefTarget *b;
-        if (a && (b = a->m_Link.m_pTarget) != 0 && (int)((sController *)b)->target == SC_PLAYERID(m_pRoot)
+        if (a && (b = a->m_Link.m_pTarget) != 0 && (intptr_t)((sController *)b)->target == SC_PLAYERID(m_pRoot)
             && ((obj_Hydro *)m_pUnit)->m_p
             && IsHostileSide(SC_STATS(m_pRoot)->m_side, ((obj_Hydro *)m_pUnit)->m_p->m_nSide)) {
             SC_STATS(m_pRoot)->m_nShotsAtPlayer++;

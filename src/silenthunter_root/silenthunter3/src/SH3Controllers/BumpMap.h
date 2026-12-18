@@ -17,7 +17,7 @@ struct BumpParams
     float        m_fSpecularExp;    // +0x1C  8
     float        m_fSpecularColor;  // +0x20  0
     float        m_fBackLight;      // +0x24  0
-    int          m_nSavedColors;    // +0x28  saved geometry+0x64 (BeforeRender), restored by AfterRender
+    intptr_t     m_nSavedColors;    // +0x28  saved geometry+0x64 (BeforeRender), restored by AfterRender (X3: a pointer, pointer-sized)
     bool         m_bInverse, m_bUTangent;           // +0x2C  false, true
     bool         m_bShader;         // +0x2E  true: the shader path (BeforeRender / AfterRender)
 };
@@ -27,7 +27,7 @@ class BumpMap : public sRenderController
 public:
     BumpParams m_Params;            // +0x40
     bool       m_bTangentsBuilt;    // +0x70  Action stored the tangent frames in the vertex colours
-    BumpMap(sRuntimeInstance **list, unsigned int id);   // 0x10003810
+    BumpMap(sRuntimeInstance **list, uintptr_t id);   // 0x10003810
     BumpMap(BumpMap &other);                             // 0x100038c0
     virtual unsigned int GetClassID() { return BUMPMAP_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == BUMPMAP_CLASSID || sRenderController::IsKindOf(id); }

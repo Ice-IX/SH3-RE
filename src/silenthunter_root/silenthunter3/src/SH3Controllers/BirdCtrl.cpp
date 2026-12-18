@@ -329,7 +329,7 @@ void BirdCtrl::GetCenter(float *c)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10002500
-BirdCtrl::BirdCtrl(sRuntimeInstance **list, unsigned int id) : sRenderController(list), m_Tr(false)
+BirdCtrl::BirdCtrl(sRuntimeInstance **list, uintptr_t id) : sRenderController(list), m_Tr(false)
 {
     running = true;
     m_unused_598 = false;

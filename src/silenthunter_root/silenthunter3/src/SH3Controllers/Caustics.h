@@ -16,7 +16,7 @@ public:
     float        m_LastPos[3];      // +0x7C
     sVirtual    *m_pOwner;          // +0x88  CreateInstance's id0, asked Message(10)
 
-    Caustics(sRuntimeInstance **list, unsigned int id);
+    Caustics(sRuntimeInstance **list, uintptr_t id);
     Caustics(Caustics &other);
     inline virtual ~Caustics() { if (m_pTex) m_pTex->DeleteMe(); }
     virtual unsigned int GetClassID() { return CAUSTICS_CLASSID; }

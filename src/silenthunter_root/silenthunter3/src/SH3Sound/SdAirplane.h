@@ -21,7 +21,7 @@ public:
     int          m_nState;          // +0x6C  0 intact, 1 damage running, 2 damaged engine sound, 3 in the water (silent)
     bool         m_bInit;           // +0x70
 
-    SdAirplane(sRuntimeInstance **list, unsigned int);
+    SdAirplane(sRuntimeInstance **list, uintptr_t);
     SdAirplane(SdAirplane &other); virtual ~SdAirplane() {}
     virtual unsigned int GetClassID() { return SDAIRPLANE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SDAIRPLANE_CLASSID || id == SOUNDCTL_CLASSID || sRenderController::IsKindOf(id); }

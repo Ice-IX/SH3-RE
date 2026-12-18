@@ -13,7 +13,7 @@ class FloatingObject : public sController
 public:
     CWaterObject *m_pWaves;         // +0x40
 
-    FloatingObject(sRuntimeInstance **list, unsigned int id) : sController(list)
+    FloatingObject(sRuntimeInstance **list, uintptr_t id) : sController(list)
     { sRuntimeInstance *sea = (sRuntimeInstance *)id; m_pWaves = sea && sea->GetClassID() == GAMEROOT_CLASSID ? &((CGameSim *)sea)->m_water : 0; }
     FloatingObject(FloatingObject &other) : sController(other) { m_pWaves = other.m_pWaves; }
     virtual ~FloatingObject() {}

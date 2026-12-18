@@ -123,7 +123,7 @@ intptr_t WaterReflection::Message(int msg, uintptr_t a, uintptr_t b)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10013490
-WaterReflection::WaterReflection(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
+WaterReflection::WaterReflection(sRuntimeInstance **list, uintptr_t id) : sRenderController(list)
 {
     float *n = m_vNormal; n[0] = 0;
     n[1] = 1.0f;
@@ -156,7 +156,7 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     if (cam == sCamera::camlist)
         return true;
     sObject *obj = (sObject *)target;
-    unsigned int pass = (unsigned int)cam->pprev;   // 0: the camera is not linked in a list
+    uintptr_t pass = (uintptr_t)cam->pprev;   // 0: the camera is not linked in a list (X3: the whole pointer)
     float l2 = tr->t[2] * tr->t[2] + tr->t[1] * tr->t[1]; l2 = l2 + tr->t[0] * tr->t[0] + 1e-05f;
     int bits = 0x5F3485BD - (*(int *)&l2 >> 1);
     float size = obj->geometry->radius * cam->projX * *(float *)&bits;

@@ -128,7 +128,7 @@ void Label::Action(float dt)
         {
             for (LabelItem *it = (LabelItem *)e->subObjects; it; it = (LabelItem *)it->next)
             {
-                sRuntimeClass *rc = (sRuntimeClass *)it->ID[1];
+                sRuntimeClass *rc = (sRuntimeClass *)EngIdPtr(it, 1);
                 switch (it->ID[0])
                 {
                 case 0:

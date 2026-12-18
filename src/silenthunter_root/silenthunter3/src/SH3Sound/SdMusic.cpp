@@ -17,7 +17,7 @@ struct MusicState
 // The track being loaded by the worker thread is a Sound.act MemoryFile (data, size, pos, name, own),
 #include "../Sound/SoundFile.h"   // handed over to the sound manager's MemoryFileCache once loaded
 
-class SdMusic : public TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>
+ENG_HIDES(4264) class SdMusic : public TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>   // Load() overloads sRuntimeInstance::Load(char *, int)
 {
 public:
     float        m_fCertainityTime; // +0x48  5: [GENERAL] CertainityTime (read, not used by this code)
@@ -67,7 +67,7 @@ public:
     void UpdateFades();
     void Switch(bool newTrack);
     void StartLoad();
-    void Load();
+    ENG_HIDES(4263) void Load();
 };
 
 template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass()

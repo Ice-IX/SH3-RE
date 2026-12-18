@@ -42,7 +42,7 @@ ENG_ASSERT_OFFSET(SearchLightEffect, m_fHaloSize, 0x17c);
 SearchLightEffectClass g_SearchLightEffectClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000da60
-SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
+SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, uintptr_t id) : sRenderController(list)
 {
     m_fAngle = 10.0f;
     m_Color = 0xFFFFFFFF;

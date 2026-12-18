@@ -98,7 +98,7 @@ void Caustics::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100044a0
-Caustics::Caustics(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
+Caustics::Caustics(sRuntimeInstance **list, uintptr_t id) : sRenderController(list)
 {
     m_pTex = 0;
     m_Tr.Init(true, true);

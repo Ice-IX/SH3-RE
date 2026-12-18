@@ -17,7 +17,7 @@ struct PlaylistFile
     ~PlaylistFile() { if (next) delete next; }
 };
 
-class CPlaylist : public sController  // plays a list of sound files one after another (music, radio)
+ENG_HIDES(4264) class CPlaylist : public sController  // plays a list of sound files one after another (music, radio); Stop(p1, p2) overloads sController::Stop()
 {
 public:
     char  m_szName[0x100];          // +0x040  "Name"
@@ -45,9 +45,9 @@ public:
     int   m_bUseEq;                 // +0x38C  "UseEqualizer"
     int   m_bCanUseEq;              // +0x390  "CanUseEqualizer"
     int   m_bMsg6;                  // +0x394  Message 6 received while loading
-    unsigned int m_nMsg6P1, m_nMsg6P2;
+    uintptr_t m_nMsg6P1, m_nMsg6P2;     // X3: a message's parameters (pointer-sized; 6 and 8 ignore them)
     int   m_bMsg8;                  // +0x3A0  Message 8 received while loading
-    unsigned int m_nMsg8P1, m_nMsg8P2;
+    uintptr_t m_nMsg8P1, m_nMsg8P2;
     bool  m_bTrackTimeCompCancel, m_bTrackPauseList; // +0x3AC  passed to the tracks' SoundSourceCtl m_bTimeCompCancel / m_bPauseList
     int   m_nCategory;              // +0x3B0  4 (FXMAIN): the tracks' volume category
 
@@ -68,8 +68,8 @@ public:
     int  IsLoaded(int i);
     int  WaitLoaded(int i);
     void Prepare(int i);
-    void Play(unsigned int p1, unsigned int p2);
-    void Stop(unsigned int p1, unsigned int p2);
+    void Play(uintptr_t p1, uintptr_t p2);
+    ENG_HIDES(4263) void Stop(uintptr_t p1, uintptr_t p2);     // an overload of sController::Stop()
     int  NextIndex();
     void Switch(int i);
     void PlayNext(float delay);

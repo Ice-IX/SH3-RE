@@ -8,7 +8,7 @@ SMicrophone *SMicrophone::primary = 0;
 sAutoList *SMicrophone::list = 0;
 
 // FUNCTION: SOUND 0x10003fe0
-SMicrophone::SMicrophone(sRuntimeInstance **l, unsigned int, unsigned int) : sController(l), m_xform(false)
+SMicrophone::SMicrophone(sRuntimeInstance **l, uintptr_t, uintptr_t) : sController(l), m_xform(false)
 {
     m_vPos[0] = 0;
     m_vPos[1] = 0;

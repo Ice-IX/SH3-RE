@@ -16,9 +16,9 @@ class Label : public sController
 {
 public:
     char         m_szLabel[32];     // +0x40  "Label"
-    unsigned int m_nID;             // +0x60  CreateInstance's id0
+    uintptr_t    m_nID;             // +0x60  CreateInstance's id0 (X3: a pointer, the sea / root; pointer-sized)
 
-    Label(sRuntimeInstance **list, unsigned int id) : sController(list)
+    Label(sRuntimeInstance **list, uintptr_t id) : sController(list)
     { OpenCfg(); m_nID = id; m_szLabel[0] = 0; }
     Label(Label &other);
     virtual ~Label();
@@ -55,7 +55,7 @@ struct LabelEntry : public sRefTarget
 struct LabelItem : public sRuntimeInstance
 {
     LabelItem(sRuntimeInstance **list, unsigned int type, sRuntimeClass *rc) : sRuntimeInstance(list)
-    { ID[0] = type; ID[1] = (unsigned int)rc; }
+    { ID[0] = type; EngSetIdPtr(this, 1, rc); }     // X3: the pointer through EngSetIdPtr (x64: pID[1])
 };
 
 #endif // SH3CONTROLLERS_LABEL_H

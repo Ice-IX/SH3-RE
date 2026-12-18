@@ -19,7 +19,7 @@ public:
     int   m_unused_50;              // +0x50  zeroed only by the stage-2 GC-03 ctors; nothing reads it
     sRuntimeInstance *m_pSea;       // +0x54
 
-    RayTracedHalo(sRuntimeInstance **list, unsigned int id);
+    RayTracedHalo(sRuntimeInstance **list, uintptr_t id);
     RayTracedHalo(RayTracedHalo &other) : sRenderController(other) { m_bHalo = other.m_bHalo; m_bInit = false; STAB_DO(m_pLight = 0; m_unused_48 = 0; m_unused_4C = false; m_unused_50 = 0; m_pSea = other.m_pSea) }   // GC-03 (STAB macros: RayTracedHalo.cpp, the only includer, includes Stability.h first)
     virtual ~RayTracedHalo() {}
     virtual unsigned int GetClassID() { return RAYTRACEDHALO_CLASSID; }

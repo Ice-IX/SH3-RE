@@ -190,7 +190,7 @@ void VecLerp(float *out, float *a, float *b, float t)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100079d0
-Flag::Flag(sRuntimeInstance **list, unsigned int id) : sController(list)
+Flag::Flag(sRuntimeInstance **list, uintptr_t id) : sController(list)
 {
     sRuntimeInstance *sea = (sRuntimeInstance *)id;
     m_pSea = sea && sea->GetClassID() == GAMEROOT_CLASSID ? sea : 0;

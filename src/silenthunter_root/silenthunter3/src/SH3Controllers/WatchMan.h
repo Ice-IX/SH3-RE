@@ -12,7 +12,7 @@
 class WatchMan : public sController, public IWatchMan
 {
 public:
-    WatchMan(sRuntimeInstance **list, unsigned int id);
+    WatchMan(sRuntimeInstance **list, uintptr_t id);
     WatchMan(WatchMan &other);
     virtual ~WatchMan() {}
     virtual unsigned int GetClassID() { return WATCHMAN_CLASSID; }

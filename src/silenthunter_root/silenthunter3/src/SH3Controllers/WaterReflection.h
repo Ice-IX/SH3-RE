@@ -30,7 +30,7 @@ public:
     int   m_nSaved;
     bool  m_bStage2Ours;
 
-    WaterReflection(sRuntimeInstance **list, unsigned int id);
+    WaterReflection(sRuntimeInstance **list, uintptr_t id);
     WaterReflection(WaterReflection &other);
     inline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }

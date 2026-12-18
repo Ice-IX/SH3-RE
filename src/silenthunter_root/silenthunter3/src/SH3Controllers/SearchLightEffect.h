@@ -24,7 +24,7 @@ public:
     sRefTarget *m_pSpotMat;         // COL-95 (FixSearchlightFalloff; stage 2): the spot material of this light's
                                     //   own falloff (shared by the lights with the same B x Range / A), or 0
 
-    SearchLightEffect(sRuntimeInstance **list, unsigned int id);
+    SearchLightEffect(sRuntimeInstance **list, uintptr_t id);
     SearchLightEffect(SearchLightEffect &other);
     virtual ~SearchLightEffect();
     virtual unsigned int GetClassID() { return SEARCHLIGHTEFFECT_CLASSID; }

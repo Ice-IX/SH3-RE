@@ -25,7 +25,7 @@ public:
     int          m_nCount;          // +0x64  pingers ranked ahead of this one (+1)
     CListLink   *m_pLink;             // +0x68
 
-    SdDetect(sRuntimeInstance **list, unsigned int);
+    SdDetect(sRuntimeInstance **list, uintptr_t);
     SdDetect(SdDetect &other);
     virtual inline ~SdDetect() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy in the image)
     virtual unsigned int GetClassID();

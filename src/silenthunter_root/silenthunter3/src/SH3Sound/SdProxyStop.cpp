@@ -27,7 +27,7 @@ SoundProxyStopClass g_SoundProxyStopClass;
 sRuntimeClass *SdProxyStop::GetRuntimeClass() { return &g_SoundProxyStopClass; }
 
 // FUNCTION: SH3SOUND 0x10005200
-SdProxyStop::SdProxyStop(sRuntimeInstance **list, unsigned int) : sRenderController(list)
+SdProxyStop::SdProxyStop(sRuntimeInstance **list, uintptr_t) : sRenderController(list)
 {
     strcpy(m_szIdent, "Effect");
     m_fTimer = 0; m_nCategory = 0; m_pSound = 0; m_pLink = 0; m_bInit = false;

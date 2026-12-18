@@ -60,7 +60,7 @@ public:
     float        m_fTime;           // +0x5A0
     bool         m_bInit;           // +0x5A4
 
-    BirdCtrl(sRuntimeInstance **list, unsigned int id);   // 0x10002500
+    BirdCtrl(sRuntimeInstance **list, uintptr_t id);   // 0x10002500
     BirdCtrl(BirdCtrl &other);           // 0x10002760
     virtual ~BirdCtrl() {}
     virtual unsigned int GetClassID() { return BIRDCTRL_CLASSID; }

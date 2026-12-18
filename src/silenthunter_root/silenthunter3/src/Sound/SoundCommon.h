@@ -163,7 +163,7 @@ struct CSListener
     void SetPosition(float x, float y, float z);                // 0x100043d0
     void SetOrientation(float fx, float fy, float fz, float tx, float ty, float tz); // 0x100043f0
     void Commit();                                              // 0x10004420
-    int  SetEnvironment(unsigned int name);                     // 0x10004460
+    int  SetEnvironment(uintptr_t name);                        // 0x10004460  (name: a const char *)
     int  SetEaxProps(void *props);                              // 0x10004430
     void SetVelocity(float *v);                                 // 0x10005830
 };

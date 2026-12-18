@@ -13,15 +13,15 @@
 #include "SoundReaders.h"     // SoundFile.h + COggFile, CMp3File
 
 // ---- the sound system callback (Sound.cpp's SoundMgr messages) ----
-struct ISoundCallback { virtual void f0() = 0; virtual void f1() = 0; virtual void f2() = 0; virtual void Notify(unsigned int, unsigned int, int) = 0; };
+struct ISoundCallback { virtual void f0() = 0; virtual void f1() = 0; virtual void f2() = 0; virtual intptr_t Notify(int, uintptr_t, uintptr_t) = 0; };   // X3: an sVirtual (sh3.exe's CLoadingPage); Notify is its Message (slot 3), with its parameter types
 static ISoundCallback *s_pCallback = 0;     // 0x100325ac
-static unsigned int s_nCallbackCtx = 0;     // 0x100325b0
+static unsigned int s_nCallbackCtx = 0;     // 0x100325b0  the message number
 // SoundMgr message 0: installs a callback that is told how many bytes each file read loaded (a loading-progress hook, apparently)
 // FUNCTION: SOUND 0x10005720
-void SoundSystemMessage(unsigned int p1, unsigned int p2)
+void SoundSystemMessage(uintptr_t p1, uintptr_t p2)
 {
     s_pCallback = (ISoundCallback *)p1;
-    s_nCallbackCtx = p2;
+    s_nCallbackCtx = (unsigned int)p2;
 }
 
 // FUNCTION: SOUND 0x10005740

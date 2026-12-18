@@ -115,7 +115,7 @@ WatchOfficerClass g_WatchOfficer;
 sRuntimeClass *WatchOfficer::GetRuntimeClass() { return &g_WatchOfficer; }
 
 // FUNCTION: SH3CONTROLLERS 0x100127d0
-WatchMan::WatchMan(sRuntimeInstance **list, unsigned int id) : sController(list),
+WatchMan::WatchMan(sRuntimeInstance **list, uintptr_t id) : sController(list),
     m_fRotSpeed(0.1f),
     m_fLeft(0),
     m_fRight(0),

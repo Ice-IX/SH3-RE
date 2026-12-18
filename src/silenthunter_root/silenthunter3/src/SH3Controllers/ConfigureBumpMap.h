@@ -14,7 +14,7 @@ public:
     BumpParams m_Eyes;              // +0x78
     BumpParams m_Helm;              // +0xA8
 
-    ConfigureBumpMap(sRuntimeInstance **list, unsigned int id);
+    ConfigureBumpMap(sRuntimeInstance **list, uintptr_t id);
     ConfigureBumpMap(ConfigureBumpMap &other);
     virtual unsigned int GetClassID() { return CONFIGUREBUMPMAP_CLASSID; }
     virtual bool IsKindOf(unsigned int id)

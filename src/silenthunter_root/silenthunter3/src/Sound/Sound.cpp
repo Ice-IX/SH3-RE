@@ -99,17 +99,17 @@ int CSListener::SetEaxProps(void *props)
 }
 // Applies a named EAX reverb environment; "name" holds a const char * and is reused for the id
 // FUNCTION: SOUND 0x10004460
-int CSListener::SetEnvironment(unsigned int name)
+int CSListener::SetEnvironment(uintptr_t name)
 {
     char attr[0x38];
     if (!g_pEaxManager || !m_pProps)
         return -1;
-    const char *s = (const char *)name;
-    if (g_pEaxManager->GetEnvironmentID(s, (unsigned long *)&name)) {
+    const char *s = (const char *)name; ENG_X64(unsigned long id64 = 0;) unsigned long *id = ENG_X64_OR_X86(&id64, (unsigned long *)&name);   // X3: the id in the parameter's slot as 1.4b (x64: a 32-bit local)
+    if (g_pEaxManager->GetEnvironmentID(s, id)) {
         Trace("EAX: failed to find environment [%s]\n", s);
         return -1;
     }
-    if (g_pEaxManager->GetEnvironmentAttributes(name, attr)) {
+    if (g_pEaxManager->GetEnvironmentAttributes(*id, attr)) {
         Trace("EAX: failed to get attributes [%s]\n", s);
         return -1;
     }

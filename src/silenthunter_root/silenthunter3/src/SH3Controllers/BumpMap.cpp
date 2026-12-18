@@ -99,7 +99,7 @@ void BumpMap::AfterRender(sCamera *cam, Transform3D *tr, bool b)
     } else {
         sGeometry *geo = ((sObject *)target)->geometry;
         geo->geoFlags |= 4;
-        *(int *)&((sObject *)target)->geometry->vertexColors = m_Params.m_nSavedColors;
+        *(intptr_t *)&((sObject *)target)->geometry->vertexColors = m_Params.m_nSavedColors;   // X3: the whole pointer
         sCamera::AutoNormalizeNormals(false);
     }
 }
@@ -125,7 +125,7 @@ void TransformPoint(float *out, Transform3D *tr, float *v)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10003810
-BumpMap::BumpMap(sRuntimeInstance **list, unsigned int id) : sRenderController(list) {
+BumpMap::BumpMap(sRuntimeInstance **list, uintptr_t id) : sRenderController(list) {
     m_Params.m_fHrzAngle = 0; m_Params.m_fVerAngle = 90.0f; m_Params.m_fLightDirZ = 10.0f; m_Params.m_bInverse = false; m_bTangentsBuilt = false; m_Params.m_fSpecularColor = 0; m_Params.m_fBackLight = 0; m_Params.m_fAmbientScale = 1.0f; m_Params.m_fParallelScale = 1.0f;
     m_Params.m_bUTangent = true; m_Params.m_AmbientColor = 0x20202080; m_Params.m_ParallelColor = 0xFFFFFFFF; m_Params.m_fSpecularExp = 8.0f; m_Params.m_bShader = true;
 }
@@ -300,7 +300,7 @@ bool BumpMap::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         return true;
     }
     obj->geometry->geoFlags &= ~4;
-    m_Params.m_nSavedColors = (int)obj->geometry->vertexColors;
+    m_Params.m_nSavedColors = (intptr_t)obj->geometry->vertexColors;
     obj->geometry->vertexColors = 0;
     sCamera::AutoNormalizeNormals(true);
     return true;

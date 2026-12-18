@@ -32,7 +32,7 @@ bool SdDetect::BeforeRender(sCamera *, Transform3D *, bool) { return true; }
 
 
 // FUNCTION: SH3SOUND 0x10003070
-SdDetect::SdDetect(sRuntimeInstance **list, unsigned int) : sRenderController(list)
+SdDetect::SdDetect(sRuntimeInstance **list, uintptr_t) : sRenderController(list)
 {
     m_fTimer = 1000.0f; m_fDist = 0; m_bActive = false; m_fSpeed = 0; m_nCount = 0; m_pPing = 0; m_pSonar = 0; m_pPlatform = 0; m_bInit = false;
     m_pLink = new(__FILE__, __LINE__) CListLink(&g_pDetectList, this);
@@ -100,7 +100,7 @@ void SdDetect::Action(float dt)
             if (m_pSonar == (p->m_pArmament ? p->m_pArmament->m_apSensors[3] : 0)) {
                 m_nCount = -1;
                 obj_Sensor *sonar = p->m_pArmament ? p->m_pArmament->m_apSensors[3] : 0;
-                CAIPoint *tgt = (CAIPoint *)p->m_nTargetPoint;
+                CAIPoint *tgt = (CAIPoint *)(intptr_t)p->m_nTargetPoint;   // X3: a pointer in Sim's field
                 if (tgt->m_Link.m_pTarget && ((sObject *)tgt->m_Link.m_pTarget)->parent == p->m_pGame->m_player) {
                     m_fRange = sonar->m_fMaxRange;
                     m_fDist = tgt->m_fRange;

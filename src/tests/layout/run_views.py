@@ -36,6 +36,8 @@ HEADERS = [
     (r'BezierWaypoint\BezierWaypoint.h', 'BEZIERWAYPOINT_EXPORTS'),
     (r'camera\CameraManager.h', 'CAMERAMANAGER_EXPORTS'),
     (r'Intro\Intro.h', 'INTRO_EXPORTS'),
+    (r'DrawLib\DrawLib.h', 'DRAWLIB_EXPORTS'),
+    (r'Sound\SoundCommon.h', 'SOUND_EXPORTS'),
 ]
 OPAQUE = 1      # the size of a client stand-in (an empty struct)
 

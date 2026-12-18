@@ -350,7 +350,7 @@ void CPlaylist::Prepare(int i)
 }
 // Starts the current track (or waits for it: status 0x82); volume/pitch messages that arrived while it was loading are replayed
 // FUNCTION: SOUND 0x100025d0
-void CPlaylist::Play(unsigned int, unsigned int)
+void CPlaylist::Play(uintptr_t, uintptr_t)
 {
     if (!m_ppSounds)
         return;
@@ -372,7 +372,7 @@ void CPlaylist::Play(unsigned int, unsigned int)
 }
 
 // FUNCTION: SOUND 0x100026c0
-void CPlaylist::Stop(unsigned int, unsigned int)
+void CPlaylist::Stop(uintptr_t, uintptr_t)
 {
     if (!m_ppSounds)
         return;
@@ -597,7 +597,7 @@ int CPlaylist::LoadDirectory(char *dir)
     strcat(path, dir);
     strcat(path, "\\*.*");
     struct _finddata_t fd;
-    long h = _findfirst(path, &fd);
+    intptr_t h = _findfirst(path, &fd);     // X3: the handle is pointer-sized
     if (h == -1) {
         EngFree(path);
         return m_nFiles;

@@ -18,7 +18,7 @@ public:
     float m_fPrevX, m_fPrevY, m_fPrevZ;             // +0x44  the last position, relative to m_loader->World() (x = 1e8: none yet)
     float m_fMoveWindX, m_fMoveWindY, m_fMoveWindZ; // +0x50  the smoothed wind of the flag's own motion (0)
 
-    Flag(sRuntimeInstance **list, unsigned int id);
+    Flag(sRuntimeInstance **list, uintptr_t id);
     inline Flag(Flag &other) : sController(other)
     { m_pSea = other.m_pSea; m_fPrevY = 0; m_fPrevZ = 0; m_fPrevX = 1.0e8f; float *v = &m_fMoveWindX; v[2] = 0; v[1] = 0; v[0] = 0; }
     virtual ~Flag() {}

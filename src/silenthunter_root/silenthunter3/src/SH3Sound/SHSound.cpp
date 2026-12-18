@@ -16,7 +16,7 @@ CIniFile *g_pSoundIni;
 // mask then keeps that category against the library entry's; reset: Reset(), start: create the
 // DirectSound sound now (Action(-1))
 // FUNCTION: SH3SOUND 0x10007bb0
-SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, unsigned int owner, char *file, char *ident,
+SoundSourceCtl *CreateSoundSource(sRuntimeInstance **list, void *target, uintptr_t owner, char *file, char *ident,
                                int priority, bool reset, bool start)
 {
     static sRuntimeClass *cls = sRuntimeClass::GetRuntimeClass("SoundSource");
@@ -54,7 +54,7 @@ void PlaySoundSource(SoundSourceCtl *s, bool play, bool update)
 
 // Sends a SoundSourceCtl message to every sound source on obj and below it
 // FUNCTION: SH3SOUND 0x10007cd0
-void MessageAll(sObject *obj, int msg, unsigned int p1, unsigned int p2)
+void MessageAll(sObject *obj, int msg, uintptr_t p1, uintptr_t p2)
 {
     if (!obj)
         return;
@@ -271,7 +271,7 @@ void SHSound::Action(float dt)
             v = 1.0f;
         else
             v = Clamp(60.0f, 100.0f, 100.0f - m_fFadeIn * 20.0f) * 0.01f;
-        MessageAll(m_pOwner, 0x67, (unsigned int)&v, 0);
+        MessageAll(m_pOwner, 0x67, (uintptr_t)&v, 0);
     }
     if (m_fBlur > 0.0f) {
         float b;

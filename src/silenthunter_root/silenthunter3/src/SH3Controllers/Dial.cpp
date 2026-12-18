@@ -145,7 +145,7 @@ float CDial::SetAngle(float* angle, int* cmd, bool drag)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10005cf0
-Dial::Dial(sRuntimeInstance **list, unsigned int id) : sController(list)
+Dial::Dial(sRuntimeInstance **list, uintptr_t id) : sController(list)
 {
     m_nType = 0;
     m_nDisplay = 0;

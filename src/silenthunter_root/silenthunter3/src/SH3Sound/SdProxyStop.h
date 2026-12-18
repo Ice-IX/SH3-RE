@@ -18,7 +18,7 @@ public:
     CListLink   *m_pLink;           // +0x8C  registration in g_pProxyList
     int          m_nCategory;       // +0x90  "Category" (only compared between SoundProxyStop controllers)
 
-    SdProxyStop(sRuntimeInstance **list, unsigned int);
+    SdProxyStop(sRuntimeInstance **list, uintptr_t);
     SdProxyStop(SdProxyStop &other);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) SdProxyStop(*this); }
     virtual inline ~SdProxyStop() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)

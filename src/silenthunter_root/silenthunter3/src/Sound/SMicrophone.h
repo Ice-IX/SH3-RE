@@ -11,7 +11,7 @@ class ReceiverClass; extern ReceiverClass g_ReceiverClass;
 class SMicrophone : public sController  // a "Receiver" controller: an ear attached to a scene object (camera)
 {
 public:
-    SMicrophone(sRuntimeInstance **list, unsigned int, unsigned int);   // the first one created becomes the primary (owns the listener)
+    SMicrophone(sRuntimeInstance **list, uintptr_t, uintptr_t);   // the first one created becomes the primary (owns the listener)
     virtual ~SMicrophone();
     virtual unsigned int GetClassID() { return SMICROPHONE_CLASSID; }
     virtual bool IsKindOf(unsigned int id)

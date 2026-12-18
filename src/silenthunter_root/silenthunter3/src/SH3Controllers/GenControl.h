@@ -14,7 +14,7 @@ class DataTypeUD : public sRuntimeInstance
 {
 public:
     char m_Type[0x20], m_AppliesOn[0x20];   // +0x18 "type", +0x38 "applies_on"
-    DataTypeUD(sRuntimeInstance **list, unsigned int id);
+    DataTypeUD(sRuntimeInstance **list, uintptr_t id);
     DataTypeUD(DataTypeUD &other) : sRuntimeInstance(other) { memcpy(m_Type, other.m_Type, sizeof(m_Type)); memcpy(m_AppliesOn, other.m_AppliesOn, sizeof(m_AppliesOn)); }
     virtual ~DataTypeUD() {}
     virtual unsigned int GetClassID() { return DATATYPE_CLASSID; }

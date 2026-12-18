@@ -38,7 +38,7 @@ extern SoundListClass g_SoundListClass;
 // sound at once: the playing sounds of enabled entries are stopped and marked "paused";
 // EnableAll restarts them (from the current buffer position).  While disabled, a sound started
 // by CSSource::Play/Restart is paused at once.
-class SoundList : public sController
+ENG_HIDES(4264) class SoundList : public sController   // Reset(SoundListEntry *) overloads sController::Reset()
 {
 public:
     SoundListEntry *m_pHead;        // +0x40
@@ -58,7 +58,7 @@ public:
     virtual void EnableAll();                                  // [17]
     virtual void Pause(SoundListEntry *e);                     // [18]
     virtual void Resume(SoundListEntry *e);                    // [19]
-    virtual void Reset(SoundListEntry *e);                     // [20]
+    ENG_HIDES(4263) virtual void Reset(SoundListEntry *e);     // [20]  (an overload of sController::Reset())
 };
 
 extern SoundList g_SoundList;       // Sound.cpp (name not attested)

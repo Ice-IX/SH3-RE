@@ -35,7 +35,7 @@ public:
     float         m_fLargeWavesCoef;      // +0xB0
     float         m_fReflDeformation;     // +0xB4
 
-    EnvData(sRuntimeInstance **list, unsigned int id);   // 0x10006ee0
+    EnvData(sRuntimeInstance **list, uintptr_t id);   // 0x10006ee0
     EnvData(EnvData &other);                             // 0x10006d40
     virtual ~EnvData() {}
     virtual unsigned int GetClassID() { return ENVDATA_CLASSID; }

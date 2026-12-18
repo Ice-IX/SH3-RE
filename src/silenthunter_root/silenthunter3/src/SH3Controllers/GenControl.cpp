@@ -25,7 +25,7 @@ ENG_ASSERT_OFFSET(DataTypeUD, m_AppliesOn, 0x38);
 DataTypeClass g_DataTypeClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10009400
-DataTypeUD::DataTypeUD(sRuntimeInstance **list, unsigned int id) : sRuntimeInstance(list)
+DataTypeUD::DataTypeUD(sRuntimeInstance **list, uintptr_t id) : sRuntimeInstance(list)
 {
     memset(m_Type, 0, sizeof(m_Type));
     memset(m_AppliesOn, 0, sizeof(m_AppliesOn));

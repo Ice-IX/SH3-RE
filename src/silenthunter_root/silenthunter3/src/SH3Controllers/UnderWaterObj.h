@@ -13,7 +13,7 @@ public:
     float      m_fDepth;            // +0x44  the object's initial height
     bool       m_bInit;             // +0x48
 
-    UnderWaterFloatingObject(sRuntimeInstance **list, unsigned int id);
+    UnderWaterFloatingObject(sRuntimeInstance **list, uintptr_t id);
     UnderWaterFloatingObject(UnderWaterFloatingObject &other) : sController(other) { m_pWaves = other.m_pWaves; m_bInit = false; }
     virtual ~UnderWaterFloatingObject() {}
     virtual unsigned int GetClassID() { return UNDERWATERFLOATINGOBJECT_CLASSID; }
