@@ -91,14 +91,14 @@ struct CFullHSweepFinder : public sVirtual
 intptr_t CFullHSweepFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject *obj = (sObject *)p1;
-    int r;
+    intptr_t r;
     if ((m_nMode & 2) && (r = m_pFinder->Message(m_nFlags, p1, p2)) != 0)
         return r;
-    if ((m_nMode & 4) && (r = (int)obj->subObjects->Sweep(m_pFinder, m_nFlags)) != 0)
+    if ((m_nMode & 4) && (r = (intptr_t)obj->subObjects->Sweep(m_pFinder, m_nFlags)) != 0)
         return r;
-    if ((m_nMode & 8) && (r = (int)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nFlags)) != 0)
+    if ((m_nMode & 8) && (r = (intptr_t)((sAutoList *)obj->controllers)->Sweep(m_pFinder, m_nFlags)) != 0)
         return r;
-    if ((m_nMode & 0x10) && (r = (int)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nFlags)) != 0)
+    if ((m_nMode & 0x10) && (r = (intptr_t)((sAutoList *)obj->renderControllers)->Sweep(m_pFinder, m_nFlags)) != 0)
         return r;
     return 0;
 }

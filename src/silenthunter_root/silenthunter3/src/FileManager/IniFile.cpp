@@ -92,7 +92,7 @@ CTextFile::CTextFile()
 void CIniFile::CloseAllIniFiles()
 {
     while (inilist) {
-        CIniFile *ini = (CIniFile *)inilist->ID[0];
+        CIniFile *ini = (CIniFile *)EngIdPtr(inilist, 0);
         if (ini)
             delete ini;
         if (inilist)
@@ -977,11 +977,11 @@ CIniFile *CIniFile::GetIniFile(char const *file, bool crypted)
     sRefTarget *r = inilist->FindByName((char *)file);
     if (!r) {
         r = new CIniFileRef((sRuntimeInstance **)&inilist);
-        r->ID[0] = (unsigned int)new CIniFile(file, crypted);
+        EngSetIdPtr(r, 0, new CIniFile(file, crypted));
         r->name = new char[strlen(file) + 1];
         strcpy(r->name, file);
     }
-    return (CIniFile *)r->ID[0];
+    return (CIniFile *)EngIdPtr(r, 0);
 }
 
 inline CIniFileRef::CIniFileRef(sRuntimeInstance **l) : sRefTarget(l) { }

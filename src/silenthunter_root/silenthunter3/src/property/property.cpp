@@ -301,7 +301,7 @@ void CAllocListProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, u
     for (m_nCount = 0; p < end; m_nCount++)
         { STAB_DO(if ((unsigned int)(end - p) < 4) break; if (*(unsigned int *)p > (unsigned int)(end - p) - 4) { m_nCount++; break; }) p += *(unsigned int *)p + 4; }   // COL-70: a record size past the end ends the count (0xFFFFFFFC never advanced); COL-70c: that last record is still counted, as the original did, and CArrayProp loads it with its size bounded (OneAlex TheDarkWraith_Pilot_Ejection_Particles.dat: its only object particle)
     unsigned int *count = (unsigned int *)GetCountAddr(inst, base);
-    void **list = (void **)((char *)base + (int)m_pOffset);
+    void **list = (void **)((char *)base + (intptr_t)m_pOffset);
     if (!*list || m_nCount != *count) {
         if (m_pfnAlloc) {
             if (*list) {
@@ -421,11 +421,11 @@ unsigned int CAllocStrProp::StoreValue(sRuntimeInstance *inst, void *base, char 
 }
 // Late binding record of Kernel.dll (only the members used here).
 struct sBind : public sRuntimeInstance {
-    int owner;                   // +0x18 (Kernel's sBind: the instance that asked; not used here)
+    void *owner;                 // +0x18 (Kernel's sBind: the instance that asked; not used here)
     sRuntimeInstance **target;   // +0x1C slot that receives the bound instance
-    int list;                    // +0x20 (Kernel's sBind: the list to search; not used here)
+    void *list;                  // +0x20 (Kernel's sBind: the list to search; not used here)
     void *userData;              // +0x24 last argument of Bind
-    int callback;                // +0x28 (Kernel's sBind: the callback; not used here)
+    void *callback;              // +0x28 (Kernel's sBind: the callback; not used here)
     sBind() : sRuntimeInstance(NULL) {}
 };
 // User data of the CInstanceProp binds.
@@ -484,7 +484,7 @@ void CInstanceProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, un
         }
         if (((unsigned int *)data)[0] && ((unsigned int *)data)[1])
         {   // Kernel binds the ID (now or once that instance exists) and then calls SolvedReference
-            inst->Bind((unsigned int *)data, m_nSize ? addr : &ref->target, m_pList, true, SolvedReference, (int)ref);
+            inst->Bind((unsigned int *)data, m_nSize ? addr : &ref->target, m_pList, true, SolvedReference, (intptr_t)ref);
             return;
         }
     }
@@ -575,7 +575,7 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
         if (id[0] && id[1]) {
             if (*b->target) {
                 if (m_pList)
-                    { sRuntimeInstance *t = (sRuntimeInstance *)((char *)*b->target + (int)m_pList); *addr = t->FindBypID(id, 0); }
+                    { sRuntimeInstance *t = (sRuntimeInstance *)((char *)*b->target + (intptr_t)m_pList); *addr = t->FindBypID(id, 0); }
                 if (!*addr)
                     *addr = (*b->target)->FindSubObjectByID(id[0], id[1], 0);
             } else {
@@ -584,7 +584,7 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
                 ref->target = NULL;
                 if (!m_nSize)
                     addr = &ref->target;
-                inst->Bind(id, addr, NULL, true, SolvedReference, (int)ref);
+                inst->Bind(id, addr, NULL, true, SolvedReference, (intptr_t)ref);
                 return;
             }
         }
@@ -633,7 +633,7 @@ void CPropertyProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, un
         EngFree(*addr);
         *addr = NULL;
     }
-    unsigned int *id = (unsigned int *)((char *)base + (int)m_pIdOffset);
+    unsigned int *id = (unsigned int *)((char *)base + (intptr_t)m_pIdOffset);
     *id = 0;
     sBind *b = (sBind *)data;
     if (*b->target) {
@@ -656,7 +656,7 @@ unsigned int CPropertyProp::StoreValue(sRuntimeInstance *inst, void *base, char 
     char **addr = (char **)GetAddr(inst, base);
     if (out)
     {
-        *(unsigned int *)out = *(unsigned int *)((char *)base + (int)m_pIdOffset);
+        *(unsigned int *)out = *(unsigned int *)((char *)base + (intptr_t)m_pIdOffset);
         strcpy(out + 4, *addr ? *addr : "");
     }
     return (*addr ? strlen(*addr) : 0) + 5;

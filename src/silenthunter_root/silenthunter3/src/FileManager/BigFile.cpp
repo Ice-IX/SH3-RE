@@ -34,7 +34,7 @@ void BigFileAddDir(char *dir, FILE *index, FILE *data, int *count)
     _finddata_t fd;
     strcpy(path, dir);
     strcat(path, "*");
-    long h = _findfirst(path, &fd);
+    intptr_t h = _findfirst(path, &fd);
     if (h == -1) {
         _findclose(h);
         return;

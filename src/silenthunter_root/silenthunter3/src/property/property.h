@@ -70,7 +70,7 @@ public:
     virtual char *GetInfo();
     virtual char *GetType();
 #ifdef PROPERTY_EXPORTS
-    virtual void *GetAddr(sRuntimeInstance *inst, void *base) { return (char *)base + (int)m_pOffset; }
+    virtual void *GetAddr(sRuntimeInstance *inst, void *base) { return (char *)base + (intptr_t)m_pOffset; }
     virtual void LoadValue(sRuntimeInstance *inst, void *base, char *data, unsigned int size) {}
     virtual unsigned int StoreValue(sRuntimeInstance *inst, void *base, char *out) { return 0; }
 #else
@@ -155,12 +155,12 @@ public: ENG_NO_IMPLICIT_MOVE(CAllocListProp)
         m_pCountOffset = countOffset;
         m_pfnAlloc = alloc;
     }
-    virtual void *GetAddr(sRuntimeInstance *inst, void *base) { return *(void **)((char *)base + (int)m_pOffset); }
+    virtual void *GetAddr(sRuntimeInstance *inst, void *base) { return *(void **)((char *)base + (intptr_t)m_pOffset); }
     virtual void LoadValue(sRuntimeInstance *inst, void *base, char *data, unsigned int size);
     virtual unsigned int StoreValue(sRuntimeInstance *inst, void *base, char *out);
     virtual void *GetElemAddr(sRuntimeInstance *inst, void *base, int index)
     { return (char *)GetAddr(inst, base) + m_nElemSize * index; }
-    virtual void *GetCountAddr(sRuntimeInstance *inst, void *base) { return (char *)base + (int)m_pCountOffset; }
+    virtual void *GetCountAddr(sRuntimeInstance *inst, void *base) { return (char *)base + (intptr_t)m_pCountOffset; }
 #else
     CAllocListProp(char *name, char *comment, void *offset, void *countOffset, unsigned int elemSize,
                    void (*alloc)(void *, unsigned int, bool), CProperty *child, CProperty *next);
@@ -235,7 +235,7 @@ public: ENG_NO_IMPLICIT_MOVE(CAllocCopyProp)
 #ifdef PROPERTY_EXPORTS
     CAllocCopyProp(char *name, char *typeName, char *comment, void **offset, unsigned int *sizeOffset,
                                    CProperty *next)
-        : CCopyProp(name, typeName, comment, offset, (unsigned int)sizeOffset, next)
+        : CCopyProp(name, typeName, comment, offset, (unsigned int)(uintptr_t)sizeOffset, next)
     {
     }
 #else

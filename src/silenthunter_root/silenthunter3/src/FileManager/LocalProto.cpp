@@ -26,7 +26,7 @@ bool CLocalProto::EnumItems(char const *root, char const *mask, SFindItem *items
         return false;
     if (max) {
         _finddata_t fd;
-        long h = _findfirst(path, &fd);
+        intptr_t h = _findfirst(path, &fd);
         if (h != -1) {
             do {
                 int r = strcmp(".", fd.name);

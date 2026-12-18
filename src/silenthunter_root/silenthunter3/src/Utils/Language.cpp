@@ -53,7 +53,7 @@ void IEngLoader::MergeDatFiles(char *dir)
     while (i < sizeof(s_szDatPatterns) / sizeof(s_szDatPatterns[0]))
     {
         _finddata_t fd;
-        long h = _findfirst(s_szDatPatterns[i], &fd);
+        intptr_t h = _findfirst(s_szDatPatterns[i], &fd);
         if (h != -1)
         {
             do
