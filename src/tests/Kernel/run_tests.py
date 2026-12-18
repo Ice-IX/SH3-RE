@@ -152,9 +152,11 @@ def env_for_cl():
                 PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
 
 
-def use_vs2022(on=True):
+def use_vs2022(on=True, arch='x86'):
+    """arch x64 (stage 3c X3): the test programs and Kernel.dll built for x64 (vs2022.set_arch)."""
     global VS2022
-    VS2022 = on
+    VS2022 = on or arch == 'x64'
+    vs2022.set_arch(arch)
 
 
 def build_dll_vs2022(out):
@@ -173,7 +175,7 @@ def kernel_lib(dll):
 def compile_exe(src, exe, objdir, extra_libs, extra_flags=()):
     if VS2022:
         cmd = [vs2022.cl()] + FLAGS + list(extra_flags) + vs2022.compile_flags() + [
-            '/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe, src, vs2022.ftol_obj(objdir),
+            '/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe, src] + [o for o in [vs2022.ftol_obj(objdir)] if o] + [
             '/link', '/NOLOGO'] + extra_libs
         r = vs2022.run(cmd, objdir)
     else:

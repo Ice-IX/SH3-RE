@@ -1,10 +1,11 @@
 r"""Tests of [Stability] FixLateBindingIndex (KRN-71, Kernel/LateBindIndex.cpp) and of the late-binding part of
 [Debug] LoadTimeLog / LateBindingCheck (Kernel/LoadTimes.cpp), against OUR rebuilt Kernel.dll.
 
-Usage: python run_lb_tests.py [--out DIR] [--dll KERNEL_DLL] [--vs2022] [--seeds 1,2,3]
+Usage: python run_lb_tests.py [--out DIR] [--dll KERNEL_DLL] [--vs2022 [--x64]] [--seeds 1,2,3]
 
 Builds Kernel.dll from source (re/tools/build_kernel.py into OUT\dll, or build_vs.cmd with --vs2022; or takes
---dll, a DLL of OURS), compiles test_late_binding.cpp against it and runs it next to it, per seed:
+--dll, a DLL of OURS), compiles test_late_binding.cpp against it and runs it next to it, per seed.  --x64 (stage 3c
+X3): Kernel.dll and the program built for x64 (the same checks; run_all.py --x64):
 
   off        FixLateBindingIndex=0: the original search (the reference trace)
   on         FixLateBindingIndex=1                                   the trace must equal `off`
@@ -70,15 +71,16 @@ def main(argv=None):
     ap.add_argument('--out', default=os.path.join(HERE, 'build_lb'))
     ap.add_argument('--dll', help='a Kernel.dll of OURS; default: build one')
     ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test program built with VS2022 (3a)')
+    ap.add_argument('--x64', action='store_true', help='Kernel.dll and the test program built for x64 (VS2022)')
     ap.add_argument('--seeds', default='1,2,3')
     ap.add_argument('--scale', type=int, default=4)
     a = ap.parse_args(argv)
-    run_tests.use_vs2022(a.vs2022)
+    run_tests.use_vs2022(a.vs2022, 'x64' if a.x64 else 'x86')
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if a.dll:
         dll = os.path.abspath(a.dll)
-    elif a.vs2022:
+    elif a.vs2022 or a.x64:
         dll = run_tests.build_dll_vs2022(out)
     else:
         bdir = os.path.join(out, 'dll')

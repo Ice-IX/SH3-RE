@@ -122,8 +122,8 @@ static void MakeFA(FA &f, int width, unsigned char *mask, int flags)
     f.c->target = f.target;
     f.c->flags = (unsigned char)flags;
     f.width = width;
-    f.c->frameInfo[0] = (int)f.buf;
-    f.c->frameInfo[1] = (int)mask;
+    f.c->frameInfo[0] = (intptr_t)f.buf;
+    f.c->frameInfo[1] = (intptr_t)mask;
     f.c->frameInfo[2] = width;
     f.c->frameInfo[3] = 2;
 }

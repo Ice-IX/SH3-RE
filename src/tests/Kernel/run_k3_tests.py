@@ -8,7 +8,8 @@ test_k3_geometry.cpp against Kernel.h's client view and our Kernel.lib, and runs
 (sGeometry::ComputeNormals argument roles, sBiCubicEvaluator::ComputeMeshNormals on planes,
 sBiCubicEvaluator::EvalY's float32 rounding).  The original DLL is not used.  Exit status 0 = passed.
 --vs2022 (stage 3a): Kernel.dll from build_vs.cmd (or --dll, a build_vs.cmd Kernel.dll) and the test program
-compiled and linked with the pinned VS2022 toolset (run_tests.py --vs2022, ../vs2022.py).
+compiled and linked with the pinned VS2022 toolset (run_tests.py --vs2022, ../vs2022.py).  --x64 (stage 3c X3): the
+same with Kernel.dll and the program built for x64 (run_all.py --x64).
 """
 import argparse
 import os
@@ -26,13 +27,14 @@ def main(argv=None):
     ap.add_argument('--out', default=os.path.join(HERE, 'build_k3'))
     ap.add_argument('--dll', help='a Kernel.dll of OURS (Kernel.lib next to it); default: build one')
     ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test program built with VS2022 (3a)')
+    ap.add_argument('--x64', action='store_true', help='Kernel.dll and the test program built for x64 (VS2022)')
     a = ap.parse_args(argv)
-    run_tests.use_vs2022(a.vs2022)
+    run_tests.use_vs2022(a.vs2022, 'x64' if a.x64 else 'x86')
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if a.dll:
         dll = os.path.abspath(a.dll)
-    elif a.vs2022:
+    elif a.vs2022 or a.x64:
         dll = run_tests.build_dll_vs2022(out)
     else:
         bdir = os.path.join(out, 'dll')

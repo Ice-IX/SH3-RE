@@ -18,6 +18,8 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
   * link_stubbed(cmd, cwd, bind)  links; every unresolved symbol gets /ALTERNATENAME:<name>=<bind(name)> and the
                       link is repeated (the stub runners' binding of engine imports, done on the linker's list
                       instead of the object's undefined symbols: the UCRT headers inline CRT calls VC7.1 imported)
+  * set_arch('x64')   (stage 3c X3) the x64 runs of a suite: the same toolset's x64 compiler and libraries, an x64
+                      sh3libm.lib, build_images with -Arch x64, no ftol_compat (x86-only x87 helpers)
 """
 import os
 import re
@@ -30,7 +32,17 @@ sys.path.insert(0, os.path.join(REPO, 'vs'))
 import vs_toolset  # noqa: E402
 
 _TOOLS = None
+ARCH = 'x86'
 DROP = {'/G5', '/G6', '/G7', '/GB', '/Op', '/Ze', '/YX', '/Gf'}
+
+
+def set_arch(arch):
+    """x86 (the default) or x64 for every later call; call it before the first tools()."""
+    global ARCH, _TOOLS
+    if arch not in ('x86', 'x64'):
+        raise SystemExit('vs2022.set_arch: x86 or x64, not %r' % arch)
+    if arch != ARCH:
+        ARCH, _TOOLS = arch, None
 
 
 def tools():
@@ -38,11 +50,12 @@ def tools():
     compile_flags() links by name (vs\\shared\\sh3_math.h's #pragma comment(lib)), as every image does."""
     global _TOOLS
     if _TOOLS is None:
-        t = vs_toolset.toolset()
+        t = vs_toolset.toolset(ARCH)
         sys.path.insert(0, os.path.join(REPO, 'vs', 'thirdparty', 'musl'))
         import build_sh3libm
         try:
-            lib = build_sh3libm.build(os.path.join(REPO, 'build', 'sh3libm_tests'))
+            lib = build_sh3libm.build(os.path.join(REPO, 'build', 'sh3libm_tests' + ('' if ARCH == 'x86' else '_x64')),
+                                      arch=ARCH)
         except RuntimeError as e:
             raise SystemExit(str(e))
         t['env'] = dict(t['env'], LIB=os.path.dirname(lib) + ';' + t['env']['LIB'])
@@ -65,7 +78,10 @@ def run(cmd, cwd, env_extra=None):
 
 
 def compile_flags():
-    return list(vs_toolset.FLAGS_3A) + ['/FI' + vs_toolset.TOOLCHAIN_CHECK, '/FI' + vs_toolset.SH3_MATH, '/wd4996',
+    flags = [f for f in vs_toolset.FLAGS_3A if ARCH == 'x86' or f != '/arch:SSE2']     # (x64: SSE2 without a switch)
+    if ARCH == 'x64':   # D12: the images' x64 errors (Directory.Build.props SH3X64WarningsAsErrors) in the tests too
+        flags += ['/we4311', '/we4312', '/we4302', '/we4826', '/we4263', '/we4264']
+    return flags + ['/FI' + vs_toolset.TOOLCHAIN_CHECK, '/FI' + vs_toolset.SH3_MATH, '/wd4996',
                                         '/wd4291', '/wd4595', '/D_CRT_SECURE_NO_WARNINGS', '/D_CRT_NONSTDC_NO_WARNINGS']
 
 
@@ -75,6 +91,9 @@ def fix_flags(flags):
 
 
 def ftol_obj(outdir):
+    """The object's path; x64: None (its x87 helpers are x86 only; x64 casts are the compiler's)."""
+    if ARCH != 'x86':
+        return None
     obj = os.path.join(outdir, 'ftol_compat.obj')
     r = run([cl(), '/nologo', '/c', '/O2', '/MD'] + compile_flags() + ['/Fo' + obj, vs_toolset.FTOL_COMPAT], outdir)
     if r.returncode:
@@ -82,12 +101,13 @@ def ftol_obj(outdir):
     return obj
 
 
-def build_images(projects, out, tools_dir=None, arglog=False):
+def build_images(projects, out, tools_dir=None, arglog=False, arch=None):
     """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else %SH3_TOOLS%, else E:\\tools); arglog: the
-    instrumented build of TEST_PLAN T2 (-ArgLog)."""
+    instrumented build of TEST_PLAN T2 (-ArgLog); arch: x86 / x64 (default: set_arch's)."""
+    arch = arch or ARCH
     tools_dir = tools_dir or os.environ.get('SH3_TOOLS') or r'E:\tools'
     cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out, '-Project',
-           ','.join(projects)] + (['-ArgLog'] if arglog else [])
+           ','.join(projects)] + (['-ArgLog'] if arglog else []) + (['-Arch', 'x64'] if arch == 'x64' else [])
     r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
     if r.returncode:
         raise SystemExit('build_vs.cmd failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-3000:]))

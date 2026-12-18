@@ -62,7 +62,7 @@ After the audit (X64_AUDIT.md, its open questions; the user, 2026-12-17):
 |---|---|---|
 | X1 | **Audit, read-only in effect:** an x64 configuration of every project, compiled with the pointer-truncation warnings (C4311, C4312, C4302, C4244 on pointers, C4267) listed per module; inline asm, `_controlfp` precision calls, `long`/`size_t` in serialised structs, the layout table's x64 column (src/tests/layout/LAYOUT_TABLE.tsv), the third-party list. Output: a per-module list of sites | the list: **X64_AUDIT.md** + X64_AUDIT_SITES.tsv (done 2026-12-17, branch x64/audit) |
 | X2 | **Build system:** the x64 platform in the generated projects and the toolchain check (today it refuses Platform ≠ Win32), output to its own folder, the x64 third-party libraries (libogg, libvorbis), `d3dx9.lib` x64, run_all with an x64 option. The x86 build stays unchanged | x86 images equal before/after (**done 2026-12-17**, branch x64/build: section 5) |
-| X3 | **Port, module by module** in dependency order (Kernel, MessageNet, FileManager, Utils, ... sh3.exe): the `Message(int, unsigned int, unsigned int)` interface to pointer-sized types (`uintptr_t` / `intptr_t` are `unsigned int` / `int` on x86, so x86 code and exported names do not change), pointer fields kept in ints, inline asm to intrinsics with the same rounding, `_controlfp` guards, serialised structs with fixed-width fields. The movietex FFmpeg loader (section 2), D2, D3 | x86: V1 codegen-only after every commit; x64 compiles; the layout tests on both |
+| X3 | **Port, module by module** in dependency order (Kernel, MessageNet, FileManager, Utils, ... sh3.exe): the `Message(int, unsigned int, unsigned int)` interface to pointer-sized types (`uintptr_t` / `intptr_t` are `unsigned int` / `int` on x86, so x86 code and exported names do not change), pointer fields kept in ints, inline asm to intrinsics with the same rounding, `_controlfp` guards, serialised structs with fixed-width fields. The movietex FFmpeg loader (section 2), D2, D3 | x86: V1 codegen-only after every commit; x64 compiles; the layout tests on both. **Round 1 done 2026-12-18** (D9, D10, D15, the six base modules link: section 6) |
 | X4 | **Tests on x64:** run_all with an x64 column for the native suites (the emulator suites against the original stay x86); the function differential harness with an x64 column against our x86 (target: bit-identical) | suites |
 | X5 | **First runs (the user):** start, menus, museum, new mission, combat, save and load own saves; crash dumps on x64 | user runs |
 | X6 | **Cross-architecture (D1):** a V3 of x86 against x64 from the same new mission; then saves x86 to x64 and back | V3 + loads |
@@ -146,3 +146,58 @@ e.g. `sTexture::Load(void)` / `sVertexProgram::Load(void)` / `sPixelShader::Load
 unsigned)`, `SoundList::Reset(SoundListEntry *)`, and the defaulted move assignments of `CBoxZone` / `CSphereZone`
 (SH3Collisions/SH3ZonesCtrl.h). X3 has to make them pass under D12 (a `using Base::Name;` in the derived class keeps
 x86's code and names; or a local `#pragma warning` for the deliberate ones): open question for the user.
+
+## 6. X3 round 1: D9, D10, the base modules (2026-12-18, branch x64/port1)
+
+**Commits** (each one checked on its own; x86 proof in every message):
+
+| commit | what | x86 proof |
+|---|---|---|
+| ab2a5065 | **D10**: `ENG_ASSERT_SIZE` / `_OFFSET` are the in-memory x86 layout, checked on x86 only (`sizeof(void *) != 4 \|\|`); `ENG_ASSERT_ARCH(value, x86, x64)` is checked on both: gameinfo.h's saved structures (equal on both), SIDNet, CPInterface.h (CPPluginOptions 0x64 / 0x64, CPLiveState 0x2000 / 0x2010, CPInterface 0x10 / 0x18). The hand-written checks of Replay.cpp / CPEnvSim.cpp likewise x86-only. layout/run_tests.py reads the three forms; the MenuPages / page size checks stay (D11) | 25 of 28 images identical; EnvSim, SH3Collisions, sh3.exe data order only (one V1 artifact listed) |
+| 5d872460 | **D9**: `intptr_t Message(int, uintptr_t, uintptr_t)` (360 signatures), `CreateInstance` / Sound's `New` / `sRuntimeClass::Create` with `uintptr_t` (193), 174 caller casts | all 28 images byte-identical; V1 PASS; exported names unchanged |
+| 83325c1c | **Kernel** compiles and links for x64 (below) | 27 of 28 identical, Kernel.dll included; sh3.exe data order only |
+| 2b0c1bae | **property, FileManager, Utils** (MessageNet, StateMachine needed nothing past D9) | identical |
+| b14c2a6a | **D15**: x64 bases 0x140000000 (sh3.exe) / 0x180000000 (DLLs), `/DYNAMICBASE /HIGHENTROPYVA`; the projects' fixed bases x86 only | identical |
+| 22d5a7c3 | x64 fixes found by the x64 tests and the view check (below) | 27 of 28 identical; Kernel.dll one register swap (sCamera::LowRender) |
+| (this) | tests: x64 Kernel suites, layout views; this section | no image change |
+
+**Status of the base modules on x64** (`build_vs.cmd -Arch x64 -Project X`, D12's errors on; all link):
+
+| module | x64 | changes beyond D9 | x64 tests |
+|---|---|---|---|
+| Kernel | links | `size_t` allocation; `sRuntimeInstance::ID` stays two uints (an 8-byte ID pair) and the pointers 1.4b kept in it go through `EngIdPtr` / `EngSetIdPtr` (x64: a member `pID[2]`); sController's flags `bool *`; Bind's user / Init3DEngine's hwnd / GetEngineCaps / sAssocTable values pointer-sized; cServer sockets `uintptr_t`; Math.cpp's two `__asm` functions in C for x64 (x86 keeps the asm); the bindhash key compare; the key controllers' client view (`source`), sConicLight's padding, `frameInfo`, the materials written in place, the depth-sort pool (pointers in float slots); `/include` names and `.CRT$XCL` per architecture | K1, K3, late binding (whose traces equal x86's byte for byte) |
+| MessageNet | links | none | (no x64 suite yet) |
+| FileManager | links | `_findfirst` handles, IniFile.cpp's ID[0] pointer (`EngIdPtr`) | (no x64 suite yet) |
+| Utils | links | `_findfirst`, CFullHSweepFinder::Message, CTimeComprManager's listener (an int that carried a pointer) | |
+| property | links | the offsets and lists passed through Message / Bind; its sBind view | |
+| StateMachine | links | none | |
+
+**D13**: not needed in these modules. Their x86 maps link no x87 float-to-int helper (`_ftol2`, `_ftol2_sse`,
+`_ftoul2_legacy`); MessageNet only the CRT's `__ftol3` (double to `__int64`, the same results as x64's `cvttsd2si
+r64`). Their `(int)` casts are inline `cvttss2si` / `cvttsd2si` on x86 (SSE2) as on x64. The helper comes with the
+first module whose map shows one of those helpers (sh3.exe, EnvSim, SH3Collisions: `(int)floor(x)`, see
+vs/shared/ftol_compat.cpp).
+
+**D14**: `ENG_HIDES(4263)` / `ENG_HIDES(4264)` (Kernel.h) is `__pragma(warning(suppress: w))` on x64 and empty on
+x86; it marks the deliberate hides on the line the compiler reports (C4264 on the class line, C4263 on the member):
+the four in Kernel.h (sTexture, sVertexProgram, sPixelShader: `Load(void)`; sCamera: `Render(void)`). The other 23
+lines are in modules not yet ported.
+
+**What the compiler does not see.** D12 catches a pointer cast to an int, not a pointer that travels through an int
+by type punning (`*(T **)&intField`, `((T **)d)[i]` over 4-byte slots, a key compared as `unsigned int` words, a
+client view with `int` where the DLL view has a pointer). Every such site in the base modules was found by the x64
+tests or by a search for the patterns and is fixed above. Two checks now guard it: the x64 runs of the Kernel suites
+and `src/tests/layout/run_views.py` (each module's client and DLL views must have equal layouts, x86 and x64). The
+next modules need the same search.
+
+**Tests.** `vs2022.set_arch('x64')` (src/tests/vs2022.py) builds test programs and images for x64 (an x64 sh3libm,
+no ftol_compat, D12's errors); `run_all.py --x64` builds an x64 Kernel.dll for the Kernel suites in `X64_SUITES`
+(K1, K3, late binding) and runs `layout views`. `run_all.py --toolchain both --x64 --jobs 3`: 87 runs, all PASS
+(VC7.1, VS2022, and x64: K1, K3, late binding, layout, layout views; five suites needed `SH3_THIRD_PARTY` set and
+passed on the rerun). `re/tools/test_coverage.py` PASS. `pytest re/tests` from this worktree: 86 passed, 7 skipped,
+10 failed, all in test_emucheck.py; the untouched base tree (d7acbbae) fails the same 10 from here (environment;
+test_build_sh3exe_data skips: no build/implib).
+
+**Open, for the next rounds**: SendNetMessage (SH3Sim) still takes ints; the other modules' `ID[]` pointer users
+(DamageEffects' `*(sObject **)&cur->ID[0]`, Label.h) must use `EngIdPtr`; CAIPoint's `m_pNotify`; D11 (MenuPages'
+x86-sized stand-ins); the SeaFFT asm; movietex's FFmpeg loader (section 2).

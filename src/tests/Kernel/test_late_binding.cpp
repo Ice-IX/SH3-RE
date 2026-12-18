@@ -142,7 +142,7 @@ struct BindView : public sRuntimeInstance
     sRuntimeInstance *owner;
     sRuntimeInstance **target;
     sRuntimeInstance **list;
-    int user;
+    intptr_t user;      // (pointer-sized: Bind's user, X3)
     void (__cdecl *callback)(sBind *);
 };
 
@@ -277,7 +277,7 @@ static void Report(sBind *b0, const char *what)
     BindView *b = (BindView *)b0;
     int s = SlotNo(b->target);      // no slot: the pass wrote the object into the binding's target field
     int got = s >= 0 ? TagOf(*b->target) : TagOf((void *)b->target);
-    T("cb %s user %d slot %d list %s -> %d", what, b->user, s, ListName(b->list), got);
+    T("cb %s user %d slot %d list %s -> %d", what, (int)b->user, s, ListName(b->list), got);
 }
 static void __cdecl CbRecord(sBind *b) { Report(b, "record"); }
 static void __cdecl CbCreate(sBind *b0)
@@ -387,9 +387,9 @@ static void Bind1(int k, bool solve)
             int j = Rnd(s_nObj);
             if (s_obj[j] && s_kind[j] == 2 && !((sObject *)s_obj[j])->parent) {
                 sObject *child = (sObject *)s_obj[j];
-                // (Bind's user is an int in Kernel's interface; Load.cpp passes the child object in it, so must we)
+                // (Bind's user is an intptr_t in Kernel's interface; Load.cpp passes the child object in it, so must we)
                 child->Bind(id, (sRuntimeInstance **)&child->parent, (sRuntimeInstance **)&sObject::globallist, solve,
-                            s_assign, (int)child);
+                            s_assign, (intptr_t)child);
                 return;
             }
         }
@@ -438,7 +438,7 @@ static void Dump(int pass)
         BindView *b = (BindView *)p;
         // AssignBinding's and AddVisibleSector's user is an object (the child, the sector): named by its tag
         bool obj = b->callback == s_assign || b->callback == s_visible;
-        int user = obj ? TagOf((const void *)b->user) : b->user;
+        int user = obj ? TagOf((const void *)b->user) : (int)b->user;
         T("pending %d: user %s%d owner %d slot %d list %s id %x:%x", n, obj ? "object " : "", user, TagOf(b->owner),
           SlotNo(b->target),
           ListName(b->list), b->ID[0], b->ID[1]);

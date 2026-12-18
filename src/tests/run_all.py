@@ -15,7 +15,8 @@ X64_SUITES: those whose runner can build and run its tests as x64 programs.  Mos
 for x64 only after the port, X3); a suite joins with an entry there.  Its x64 run is `<runner> --vs2022 <the entry's
 arguments>`; an entry of [] means the suite's --vs2022 run already covers x64 (layout: its x64 probes and
 test_x64_blockers.cpp), so when the VS2022 column runs too, the x64 column shows that run's result.  The Kernel suites
-(@kernel) have no x64 Kernel.dll yet and are not in X64_SUITES.
+in X64_SUITES (@kernel, X3) get an x64 Kernel.dll of their own (build_vs.cmd -Arch x64 -Project Kernel, into
+OUT\x64\kernel_dll) and their runner's --x64.
 Exit status 0 = every suite run passed.
 """
 import argparse
@@ -43,6 +44,7 @@ SUITES = [
     ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
     ('formats', r'formats\run_tests.py', [], 'tc'),
     ('layout', r'layout\run_tests.py', [], 'tc'),
+    ('layout views', r'layout\run_views.py', [], 'tc'),     # X3: client and DLL views of a module's classes agree
     ('game/font', r'game\font\run_tests.py', [], 'tc'),
     ('game/gameinfo', r'game\gameinfo\run_tests.py', [], 'tc'),
     ('game/GameInfoSensor', r'game\GameInfoSensor\run_tests.py', [], 'tc'),
@@ -88,6 +90,10 @@ TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
 # run; [] = the suite's --vs2022 run builds and checks its x64 part itself (no second run when that column runs too)
 X64_SUITES = {
     'layout': [],     # src/tests/layout: LAYOUT_TABLE.tsv's x64 column and test_x64_blockers.cpp on x64
+    'layout views': [],     # its --vs2022 run checks the x64 views too
+    'Kernel K1': ['--x64'],     # X3: the controllers on the x64 Kernel.dll
+    'Kernel K3': ['--x64'],     # X3: the K3 fixes on the x64 Kernel.dll
+    'Kernel late binding': ['--x64'],     # X3: the late-binding solver (bindhash, EngIdPtr) on the x64 Kernel.dll
 }
 
 
@@ -96,11 +102,11 @@ def build_kernel(tc, out):
     bdir = os.path.join(out, tc, 'kernel_dll')
     log = os.path.join(out, tc, 'kernel_dll.log')
     os.makedirs(os.path.dirname(log), exist_ok=True)
-    if tc == 'vs2022':
+    if tc in ('vs2022', 'x64'):
         sys.path.insert(0, HERE)
         import vs2022
         try:
-            vs2022.build_images(['Kernel'], bdir)
+            vs2022.build_images(['Kernel'], bdir, arch='x64' if tc == 'x64' else 'x86')
             text, ok = 'build_vs.cmd -Project Kernel -Out %s: ok\n' % bdir, True
         except SystemExit as e:
             text, ok = str(e), False
@@ -162,7 +168,8 @@ def main(argv=None):
         suites = [s for s in SUITES if any(s[0].lower() == k or s[0].lower().startswith(k) for k in keys)]
     kernel = {}
     if any(s[2][:1] == ['@kernel'] for s in suites):
-        for tc in tcs:
+        x64k = a.x64 and any(s[2][:1] == ['@kernel'] and s[0] in X64_SUITES for s in suites)
+        for tc in tcs + (['x64'] if x64k else []):
             dll, err = build_kernel(tc, out)
             kernel[tc] = dll
             print('Kernel.dll (%s): %s' % (TC_NAMES[tc], dll or err))

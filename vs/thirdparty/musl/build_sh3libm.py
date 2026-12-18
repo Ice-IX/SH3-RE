@@ -49,14 +49,16 @@ def sources(root=None):
     return out
 
 
-def compile_flags(root=None):
+def compile_flags(root=None, arch='x86'):
     inc = os.path.join(HERE, 'include')
-    return FLAGS + ['/FI' + os.path.join(VS, 'shared', 'toolchain_check.h'), '/FI' + os.path.join(inc, 'musl_names.h'),
+    flags = FLAGS if arch == 'x86' else [f for f in FLAGS if f != '/arch:SSE2']     # (x64: SSE2 without a switch)
+    return flags + ['/FI' + os.path.join(VS, 'shared', 'toolchain_check.h'), '/FI' + os.path.join(inc, 'musl_names.h'),
                     '/I', inc, '/I', os.path.join(VS, 'shared'), '/I', os.path.join(musl_dir(root), 'src', 'internal')]
 
 
-def build(out, root=None, log=print):
-    """sh3libm.lib in `out` (made only when out of date); returns its path."""
+def build(out, root=None, log=print, arch='x86'):
+    """sh3libm.lib in `out` (made only when out of date); returns its path.  arch: x86 or x64 (stage 3c X3: the
+    native test suites' x64 runs, ../../../src/tests/vs2022.py)."""
     sys.path.insert(0, VS)
     import vs_toolset
     srcs = sources(root)
@@ -83,15 +85,15 @@ def build(out, root=None, log=print):
         try:
             if os.path.isfile(lib) and os.path.getmtime(lib) >= newest:
                 return lib                                          # built by the other process meanwhile
-            return _build(srcs, lib, out, root, vs_toolset, log)
+            return _build(srcs, lib, out, root, vs_toolset, log, arch)
         finally:
             lk.seek(0)
             msvcrt.locking(lk.fileno(), msvcrt.LK_UNLCK, 1)
 
 
-def _build(srcs, lib, out, root, vs_toolset, log):
-    t = vs_toolset.toolset()
-    flags = compile_flags(root)
+def _build(srcs, lib, out, root, vs_toolset, log, arch='x86'):
+    t = vs_toolset.toolset(arch)
+    flags = compile_flags(root, arch)
     objs = []
     for s in srcs:
         obj = os.path.join(out, os.path.splitext(os.path.basename(s))[0] + '.obj')
