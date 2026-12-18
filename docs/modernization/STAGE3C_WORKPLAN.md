@@ -201,3 +201,105 @@ test_build_sh3exe_data skips: no build/implib).
 **Open, for the next rounds**: SendNetMessage (SH3Sim) still takes ints; the other modules' `ID[]` pointer users
 (DamageEffects' `*(sObject **)&cur->ID[0]`, Label.h) must use `EngIdPtr`; CAIPoint's `m_pNotify`; D11 (MenuPages'
 x86-sized stand-ins); the SeaFFT asm; movietex's FFmpeg loader (section 2).
+
+## 7. X3 round 2a: the plugins, DrawLib, Particles, EffectManagers, SH3Controllers, Sound, SH3Sound, Multiplayer, movietex (2026-12-18, branch x64/port2a)
+
+**Commits** (each one checked on its own; x86 proof in every message: `build_vs.cmd -Arch x86`, then
+`image_same --dirs` against the build before):
+
+| commit | what | x86 proof |
+|---|---|---|
+| 7c84bc74 | anim, StateMachineCtl, BezierWaypoint, LipsSync, Intro, CameraManager link; CameraBehavior and EventCamera compile clean in their own files (below) | all 28 images byte-identical |
+| cc8e89c5 | Sound links; SH3Sound and SH3Controllers compile clean in their own files | all 28 byte-identical |
+| ff57c15e | DrawLib, Particles, EffectManagers link (DrawLib and Particles needed nothing past D9); the foreign views of EffectManagers and LipsSync; `layout/run_views.py` checks foreign views (FOREIGN) | all 28 byte-identical |
+| 01a476e9 | Multiplayer links | all 28 byte-identical |
+| 3ff6b1bd | movietex links: x64 plays Bink with FFmpeg 9.x, loaded at run time (D5-D7); `movietex FFmpeg` suite | all 28 byte-identical |
+| (this) | this section | no image change |
+
+The VC7.1 functional build (`build_all_dlls.py`, SH3_CLTMP_ANYLEN=1) builds all 27 images of this tree and every
+check_dll check passes.
+
+**Status on x64** (`build_vs.cmd -Arch x64 -Project X`, D12's errors on):
+
+| module | x64 | changes beyond D9 |
+|---|---|---|
+| anim | links | none |
+| StateMachineCtl | links | D14: StateMachineWrapper::Load() |
+| BezierWaypoint | links | none |
+| LipsSync | links | MorphCtl (its view of Kernel's sFloatArrayController): `frameInfo` slots pointer-sized |
+| Intro | links | SetWindowLongPtr / GWLP_WNDPROC |
+| CameraManager | links | sMessageSweep, ActivateCamera / DeactivateCamera, the sector pointer in m_nStatus |
+| CameraBehavior | compiles in its own files; links with part B merged | sMessageSweep (CBCommon.h), FollowPath, ShocksCollision |
+| EventCamera | compiles in its own files; links with part B merged | CTerrainCollider::m_nNotify, m_nTargetPoint casts (the fields are part B's) |
+| DrawLib, Particles | link | none |
+| EffectManagers | links | the views of CGameSim, CShipDamageState, ColisionableObject (below) |
+| Sound | links | SetEnvironment, SoundSystemMessage / ISoundCallback, `_findfirst`, D14 (CPlaylist::Stop, SoundList::Reset) |
+| SH3Sound | compiles in its own files; links with part B merged | CObjectSweep, CreateSoundSource / MessageAll owners, D14 (SdMusic::Load) |
+| SH3Controllers | compiles in its own files; links with part B merged | BumpMap's saved vertex colours, Label (EngIdPtr), ShellCounter, WaterReflection, the constructors' id0 |
+| Multiplayer | links | the page interface (OnMessage, GetY), Client / Master interfaces, the page objects' storage, CGSSocket's SOCKET |
+| movietex | links | the FFmpeg loader (bink_ffmpeg.h) |
+
+"Links with part B merged": a trial merge of x64/port2b (73496031) into this branch (one conflict, in
+run_views.py: both rounds added to it) builds every image of the solution for x64 but movietex (the trial was made
+before 3ff6b1bd); the FOREIGN view checks pass on that tree too.
+
+**x64 bugs found** (pointers through ints or views of the wrong size; none is visible to D12, found from the C4244
+`intptr_t` warnings, the punning patterns and the view checks):
+- sMessageSweep (CameraManager, CameraBehavior): forwarded pointers and pointer answers cut to 32 bits; CFollowPath's
+  IFollowPath *, ShocksCollision's IHitListeners * likewise.
+- Sound: SetEnvironment's name pointer in an unsigned int (and the EAX id written back into it); the file-read
+  callback of SoundSystemMessage.
+- SH3Sound: the sweep's answer; CreateSoundSource's owner; MessageAll's volume address.
+- SH3Controllers: BumpMap restored only the low half of the vertex colour pointer; Label's id0 and its runtime class
+  in ID[1] (now EngSetIdPtr / EngIdPtr); ShellCounter's unit compare; WaterReflection's pprev test.
+- EffectManagers InteriorSMProxy read CGameSim::m_player at the x86 offset (x64 +0x840 instead of +0xA30): now the
+  real class. IDamageState / SHullState (views of CShipDamageState, ColisionableObject): x86 padding, so the hull and
+  its hit points were read from the wrong place. Per-architecture padding.
+- LipsSync MorphCtl: the target count read from the wrong `frameInfo` slot.
+- Multiplayer: IPage::OnMessage's argument (sh3.exe passes a pointer: INetState::Command) and GetY (the local
+  player's SPagePlayer *) cut to 32 bits; the players iterator, Connect's strings, the client callback, the replay
+  packet pointer likewise. Master.cpp's view of CPageNetSession, the storage of the global page object, was 0x406C
+  bytes: the real class is 0x80D0 on x64, so its constructor overran the global by 16 KB. CGSSocket::m_hSocket was
+  an unsigned int: on x64 INVALID_SOCKET never compared equal, so a closed socket counted as open.
+
+**D13**: of these modules only Sound's x86 map links an x87 float-to-int helper (`__ftol2_sse`); its conversions are
+left as they are, for part B's shared helper. The others link none.
+
+**D14**: ENG_HIDES on StateMachineWrapper::Load, CPlaylist::Stop, SoundList::Reset, SdMusic::Load (class line 4264,
+member 4263).
+
+**Foreign views.** `layout/run_views.py` now also compares a module's partial declarations of other modules' classes
+with the real ones, member by member, on x86 and x64 (FOREIGN: EffectManagers' IDamageState, SHullState,
+SParticleCtl, ISoundCtl; LipsSync's MorphCtl, MorphSetData; Multiplayer's four page objects by size; CPageModeB's
+view is 0x14 against the class's 0x10 on x86, accepted as storage with room to spare). New headers in its client / DLL list: BezierWaypoint.h,
+CameraManager.h, Intro.h, DrawLib.h, SoundCommon.h.
+
+**movietex on x64** (section 2's plan; D5-D7). x86 keeps binkw32.dll unchanged. On x64, movietex/bink_ffmpeg.h
+implements movietex's nine Bink calls on FFmpeg 9.x, loaded from the game folder by name (avformat-63, avcodec-63,
+avutil-61, swscale-10; avcodec-63 imports swresample-7.dll, which must be there too). Our own declarations of the
+9.x x64 ABI (eight struct members), checked against the 9.1 DLLs; no FFmpeg header or code in the repository. Output
+as RAD's: RGBA with A = 0, rows bottom-up, the header's size, frame count and rate, NO_PRELOAD_LOOP's wrap,
+BinkWait at the file's rate; FFmpeg's default conversion (swscale, SWS_BICUBIC). D6: without the DLLs every frame is
+black and the log gets one line. Tests (`movietex FFmpeg`, x64 column; FFmpeg from SH3_FFMPEG_DIR):
+- missing DLLs: the movie opens black, one log line;
+- FFmpeg 9.1: Steam Back1.bik 256x256, 1619 frames, 25 fps; NO_PRELOAD_LOOP equal to NO_PRELOAD_SEQUENTIAL; the
+  wrap after frame 1619; 50 frames byte-equal to `ffmpeg -pix_fmt rgba` with the rows reversed and A = 0;
+- against RAD (bink_ref.py, binkw32.dll emulated): a mean difference of 0.5 as they are, 11 with R and B swapped,
+  24-28 with the rows the other way up. RAD's buffer is RGBA; bink_ref.py's BGRA remark is corrected.
+
+**Tests.** `run_all.py --toolchain both --x64 --jobs 3` (SH3_THIRD_PARTY, SH3_FFMPEG_DIR set; SH3_CLTMP_ROOT a short
+root, `E:\SH3\build\t2a`: a root under the worktree is too long for cltmp's fixed 34-character TMP): 90 runs, all PASS
+after one fix: `layout`'s VS2022 run found CCameraManager 0x178 bytes on x64 against the table's 0x170 (m_nStatus,
+the sector pointer, is intptr_t now; an in-memory class), LAYOUT_TABLE.tsv's x64 column updated with this section.
+`movietex FFmpeg` runs in all three columns (the x86 ones SKIP), `layout views` with the FOREIGN checks.
+`re/tools/test_coverage.py` PASS. `pytest re/tests`: 83 passed, 10 skipped, 10 failed, all in test_emucheck.py (the
+environmental ten of round 1).
+
+**Open, for part B and later rounds**
+- sh3.exe's CNetRequest::m_session (SH3/Pages/NetSettings.h; PageComLobby.cpp:295 writes `(int)s`) is Multiplayer's
+  SPageEntry::m_nValue, now intptr_t: it must become intptr_t too, or the two disagree on x64.
+- Seen outside this round's modules: Menu/UnitPicker.cpp:313's DialMouse view (an int where the real member is a
+  float), SH3/Pages/PageDeckgun.cpp's `(int)&part`.
+- CLobbyLan / CLobbyRemote keep socket handles in ints (valid: handles fit in 32 bits, INVALID_SOCKET is -1).
+- The Sound MP3 / OGG comparisons have no x64 run (they load a VC7.1 x86 reference DLL into the same process).
+- Before the menu movie can be watched on x64: the FFmpeg DLLs in the game folder are the user's to provide (D7).

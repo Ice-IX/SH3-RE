@@ -276,7 +276,7 @@ StateMachine/StateMachine.h	CArgsParser		0xa4	0x148	dll
 StateMachine/StateMachine.h	CGraphElem		0xc	0x18	dll
 Utils/GameplaySettings.h	GameplaySettings		0xb4	0xb4	dll
 Utils/utlString.h	CString		0xc	0x18	dll
-camera/CameraManager.h	CCameraManager		0xb0	0x170	dll
+camera/CameraManager.h	CCameraManager		0xb0	0x178	dll
 camera/GameCameras.h	CCamUserData		0x54	0xb0	dll
 game/CrewRec.h	SCrewRec		0xe4	0xe4	save+mod
 game/CrewRec.h	SCrewRec	m_grade	0x48	0x48	save+mod
