@@ -30,7 +30,7 @@ public:
 
     MenuItem* m_eventCamGroup;  // +0x108  0x23010000  Name=Event cam: the inset's group, shown while the camera shows an event
     IEventCamera* m_camera;     // +0x10c
-    int m_eventView;            // +0x110  the camera's answer to -0x60 (EventCamera.h: the event view object), passed with MenuCmd's (de)activate commands
+    intptr_t m_eventView;       // +0x110  the camera's answer to -0x60 (EventCamera.h: the event view object, &m_Target: a pointer), passed with MenuCmd's (de)activate commands
     float m_view[4];            // +0x114  viewport (fractions of the screen)
     bool m_debug;               // +0x124
     bool m_bMainView;           // +0x125  the event is shown in the main view (MenuCmd's "activate event cam"): the camera's post effect, no inset
