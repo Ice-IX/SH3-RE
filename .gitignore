@@ -5,6 +5,7 @@
 !/.gitattributes
 !/README.md
 !/NOTICE
+!/LICENSE
 !/docs/
 !/build.ps1
 !/build.cmd
