@@ -57,7 +57,7 @@ void CPageHelp::Draw(void* cam)
 {
     if (m_state == 1) {
         if (!g_b5449a8_y9)
-            SH3Commands::NotifyContextChanged((unsigned short)(int)cam);
+            SH3Commands::NotifyContextChanged((unsigned short)(intptr_t)cam);
         if (m_visible)
             MenuGroup::Draw(cam);
     }
@@ -214,3 +214,4 @@ void CPageHelp::SaveScrollOrigin()
     MenuGroup::SaveScrollOrigin();
     LoadHelp();
 }
+ENG_X64(MenuItem* CPageHelp_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageHelp(parent, name); })   // D11: the x64 factory (MenuPages.h)

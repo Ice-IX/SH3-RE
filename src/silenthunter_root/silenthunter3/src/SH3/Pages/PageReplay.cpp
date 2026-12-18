@@ -69,7 +69,7 @@ void CPageReplay::ScanDir(const char* dir, int depth, int type)
     char sub[MAX_PATH];
     char pattern[MAX_PATH];
     sprintf(pattern, "%s/*.rep", dir);
-    long h = _findfirst(pattern, &fd);
+    intptr_t h = _findfirst(pattern, &fd);
     if (h == -1)
         return;
     do {

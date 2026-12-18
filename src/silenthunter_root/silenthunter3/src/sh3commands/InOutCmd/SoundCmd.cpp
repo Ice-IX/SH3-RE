@@ -193,7 +193,7 @@ void SoundCmd::Stop()
 }
 
 // FUNCTION: SH3 0x00514cd0
-void SoundCmd::Execute(int cmd, int p1, int p2, int p3)
+void SoundCmd::Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     if (g_pGame->m_sound && !(cmd & CMDF_CREW))
         ExecuteCmd(cmd, *(float *)&p1);

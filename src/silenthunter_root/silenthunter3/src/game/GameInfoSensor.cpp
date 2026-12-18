@@ -167,7 +167,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
             if (!gi->m_lastDetector || (cmdr_AIFight *)gi->m_lastDetector != m_sensors)
             {
                 gi->m_bMayBeDetected = true;
-                m_sim->m_gameInfo->m_lastDetector = (int)m_sensors;
+                m_sim->m_gameInfo->m_lastDetector = (intptr_t)m_sensors;
             }
         }
         else

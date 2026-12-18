@@ -243,4 +243,4 @@ public:
     MenuItem* m_pDateText;                  // +0xc18  0x07000025 the date line (Action)
     char m_szDate[0x34];                    // +0xc1c  its text
 };
-typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_equipOffers[7] (SH3B-35)
+typedef char CPageUboat_size_check[sizeof(void *) != 4 || sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_equipOffers[7] (SH3B-35)

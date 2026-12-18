@@ -17,11 +17,11 @@ public:
         ExportClass("unit_Airplane", "unit_Airplane controller.", (RuntimeCategory)1001,
             new CGroupProp("Wings", "Wings settings.", 0,
                 new CCopyProp("drag", "float", "Wings' efficiency coeficient.", (void *)offsetof(unit_Airplane, m_fDrag), 4,
-                new CArrayProp("Left", "Visual front left wing objects.", (void *)offsetof(unit_Airplane, m_Wings), 2, 4,
+                new CArrayProp("Left", "Visual front left wing objects.", (void *)offsetof(unit_Airplane, m_Wings), 2, sizeof(char *),
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Right", "Visual front right wing objects.", (void *)offsetof(unit_Airplane, m_Wings[1].m_pObjects), 2, 4,
+                new CArrayProp("Right", "Visual front right wing objects.", (void *)offsetof(unit_Airplane, m_Wings[1].m_pObjects), 2, sizeof(char *),
                     new CAllocStrProp("", "", 0, 0),
-                new CArrayProp("Back", "Visual back wing objects.", (void *)offsetof(unit_Airplane, m_Wings[2].m_pObjects), 2, 4,
+                new CArrayProp("Back", "Visual back wing objects.", (void *)offsetof(unit_Airplane, m_Wings[2].m_pObjects), 2, sizeof(char *),
                     new CAllocStrProp("", "", 0, 0), 0)))), 0));
     }
     virtual unsigned int GetClassID() { return AIRPLANE_CLASSID; }
@@ -134,7 +134,7 @@ int unit_Airplane::Init()
     int r = unit_Ship::Init();
     if (r)
         return r;
-    m_nSoundCtl = (int)SimFindCtlHere((sObject *)target, 0x39D3571B);
+    m_nSoundCtl = (intptr_t)SimFindCtlHere((sObject *)target, 0x39D3571B);
     float tn = (float)tan(0.08726646f);
     float v = m_Engine.m_fMaxSpeed;
     float cd = (m_Engine.m_fDrag - tn * m_fMassKg * 9.81f / (((v < 0 ? -v : v) + 1.0f) * v)) * 813.00812f;

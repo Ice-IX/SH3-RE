@@ -50,7 +50,7 @@ struct CSinkSweep : public sVirtual
 #include "../Kernel/FastMath.h"   // FastSqrt
 inline CZonesProps *ZonesProps(sRuntimeInstance *p) { return ((CZonesPropsData *)p)->m_pProps; }
 
-typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
+typedef intptr_t (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);   // X3: pointer-sized (sh3.exe's callbacks return the zone state)
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);            // SH3ZonesCtrl.cpp
 void UpdateZones(sObject *obj);                                     // SH3ZonesCtrl.cpp
 sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, float *normal, float *depth, unsigned int flags);  // SH3ColManager.cpp
@@ -116,12 +116,12 @@ sRuntimeClass *ColisionableObject::GetRuntimeClass()
 // FUNCTION: SH3COLLISIONS 0x100017b0
 // Start's zone check: warns about zone types that destroy the ship or affect the flotation of an
 // object without a controller.   // our name
-static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
+static intptr_t CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
 {
     ColisionableObject *col = (ColisionableObject *)ctx;
     if (!col)
         return 0;
-    STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (int)zone_) CZoneState *zone = zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
+    STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (intptr_t)zone_) CZoneState *zone = zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
     sObject *self = (sObject *)col->target;
     CZonesProps *props = ZonesProps(col->m_pZonesProps);
     if (obj == self) {
@@ -134,7 +134,7 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
             WriteLog("The object %s on ship %s has a zone which affect flotability. This might be useles!\n",
                 obj->name ? obj->name : "NO NAME", self->name ? self->name : "NO NAME");
     }
-    return (int)zone_;
+    return (intptr_t)zone_;
 }
 
 // FUNCTION: SH3COLLISIONS 0x100018f0
@@ -152,7 +152,7 @@ float ColisionableObject::GetArmor(CZone *zone, CZoneType *type)
 intptr_t CMsgSender::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sRuntimeInstance *inst = (sRuntimeInstance *)p1;
-    int res = inst ? inst->Message(m_nMsg, m_p1, m_p2) : 0;
+    intptr_t res = inst ? inst->Message(m_nMsg, m_p1, m_p2) : 0;
     return m_bStop ? res : 0;
 }
 
@@ -164,7 +164,7 @@ void SetNetHierarchy(sObject *obj, bool set, bool breakable)
         bool net[2];
         net[0] = breakable;
         net[1] = set;
-        CMsgSender sender(MSG_COL_SETNET, (unsigned int)net, 0, false);
+        CMsgSender sender(MSG_COL_SETNET, (uintptr_t)net, 0, false);
         utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D);
     }
 }
@@ -339,7 +339,7 @@ void ColisionableObject::Break(float *pos)
         }
     }
     off[0] = m_bBreakable; off[1] = false;
-    { CMsgSender sender(MSG_COL_SETNET, (unsigned int)off, 0, false);
+    { CMsgSender sender(MSG_COL_SETNET, (uintptr_t)off, 0, false);
     utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D); }   // (the sender dies before the node leaves the list)
     m_Node.Remove();
     for (i = 0; i < 2; i++) {

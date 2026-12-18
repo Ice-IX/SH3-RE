@@ -132,9 +132,9 @@ void SH3Commands::Action(float dt)
     m_cmds[0] = m_cmds[1];
     m_cmds[1] = tmp;
     for (int k = 0; k < 3; k++) {
-        tmp = m_params[0][k];
+        intptr_t *ptmp = m_params[0][k];
         m_params[0][k] = m_params[1][k];
-        m_params[1][k] = tmp;
+        m_params[1][k] = ptmp;
     }
 
     int i;
@@ -323,7 +323,7 @@ unsigned short SH3Commands::PushContext(const char *name)
 }
 
 // FUNCTION: SH3 0x0050fa20
-bool SendCommand(int cmd, int p1, int p2, int p3)
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     return SH3Commands::PostCommand(cmd, p1, p2, p3);
 }
@@ -468,7 +468,7 @@ SH3Commands::~SH3Commands()
 }
 
 // FUNCTION: SH3 0x0050f780
-bool SH3Commands::PostCommand(int cmd, int p1, int p2, int p3)
+bool SH3Commands::PostCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     if (CmdLogOn())
         CmdLog("post cmd=%08x %s p=%x,%x,%x incontext=%d", cmd, cmd ? GetCommandName(CMD_ID(cmd)) : "-", p1, p2, p3,

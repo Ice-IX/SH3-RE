@@ -42,7 +42,7 @@ public:
     virtual void OnContextChanged(unsigned short context) {}    // slot 14
     virtual void LoadConfig(CIniFile *ini) {}                   // slot 15
     virtual void Update() = 0;                                  // slot 16
-    virtual void Execute(int cmd, int p1, int p2, int p3) = 0;  // slot 17
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3) = 0;  // slot 17
 
     bool m_registered;     // +0x40
 };
@@ -111,13 +111,13 @@ public:
     static void NotifyContextChanged(unsigned short context);
     static unsigned short PopContext();
     static bool IsContextActive(const char *name);
-    static bool PostCommand(int cmd, int p1, int p2, int p3);
+    static bool PostCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
     static void SetLanguage(int language);
 
     int   m_cmdBuf[2 * MAX_QUEUED_COMMANDS];                     // +0x040
-    int   m_paramBuf[3][2 * MAX_QUEUED_COMMANDS];                // +0x140
+    intptr_t m_paramBuf[3][2 * MAX_QUEUED_COMMANDS];                // +0x140
     int  *m_cmds[2];                                             // +0x440 [0] posting, [1] executing
-    int  *m_params[2][3];                                        // +0x448
+    intptr_t *m_params[2][3];                                        // +0x448
     int   m_nbContexts;                                          // +0x460
     char **m_contextNames;                                       // +0x464
     unsigned short m_cmdContexts[CMD_COUNT];                     // +0x468
@@ -132,7 +132,7 @@ public:
 
 int GetCrewGroup(const char *name);
 int GetCrewMemberOfCommand(unsigned int cmd);
-bool SendCommand(int cmd, int p1, int p2, int p3);
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
 unsigned short EnterContext(const char *name);
 
 #endif

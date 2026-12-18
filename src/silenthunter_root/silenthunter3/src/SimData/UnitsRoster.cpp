@@ -608,7 +608,7 @@ void CCountry::LoadRoster(char *dir, TVector<void *> *list)
     strcat(mask, "\\*");
     strcat(mask, s_szCfgExt);
     _finddata_t fd;
-    long h = _findfirst(mask, &fd);
+    intptr_t h = _findfirst(mask, &fd);
     if (h == -1)
     {
         _findclose(h);
@@ -673,7 +673,7 @@ void CUnitsRoster::Load()
     strcpy(mask, s_szRosterDir);
     strcat(mask, "*");
     _finddata_t fd;
-    long h = _findfirst(mask, &fd);
+    intptr_t h = _findfirst(mask, &fd);
     if (h == -1)
     {
         _findclose(h);

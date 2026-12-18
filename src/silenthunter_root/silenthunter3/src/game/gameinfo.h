@@ -594,7 +594,7 @@ public:
     int        m_side;              // +0x1feab8  the player's side (1 / 2: enemies are the other one)
     float      m_hull;              // +0x1feabc  maximum hull integrity of the player's boat (200 until known)
     int        m_reportTimer;       // +0x1feac0  (a float) seconds since the last report tick of UpdateReports (10 s)
-    int        m_lastDetector;      // +0x1feac4  (cmdr_AIFight *) the unarmed ship that raised m_bMayBeDetected last
+    intptr_t   m_lastDetector;      // +0x1feac4  (cmdr_AIFight *) the unarmed ship that raised m_bMayBeDetected last
     bool       m_torpedoFiredLatch; // +0x1feac8  m_bTorpedoFired latched (TakeAlarmFlags)
     bool       m_launchRequestLatch; // +0x1feac9  m_bLaunchRequest latched
     bool       m_bContinueAfterFinal; // +0x1feaca  "Continue" chosen on the mission final page: no automatic final (0x4d)

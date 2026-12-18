@@ -15,7 +15,7 @@ public:
     typedef TRuntime<CObjectRemains, OBJECTREMAINS_CLASSID, sController, CRuntimeProps> Base;
 
     char  m_szObject[0x40];         // +0x48  "Object": the remains object's name
-    int   m_nTemplate;              // +0x88  the remains template object (CloneObject source)
+    intptr_t m_nTemplate;           // +0x88  the remains template object (CloneObject source)
     int   m_unused_8C;              // +0x8C  set 0 by the ctor, copied; nothing reads it (all modules checked)
     bool  m_bReady;                 // +0x90  the remains template was found
 

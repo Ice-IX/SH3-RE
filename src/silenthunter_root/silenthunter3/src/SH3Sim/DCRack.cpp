@@ -20,7 +20,7 @@
 class CSimDCRackNet : public CSimNetCtl
 {
 public:
-    int m_nWaitList;                        // +0x84  the drops waiting for the rack (SSimWaitMsg)
+    intptr_t m_nWaitList;                   // +0x84  the drops waiting for the rack (SSimWaitMsg)
 
     CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_nWaitList = 0; }
     virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0
@@ -28,7 +28,7 @@ public:
     virtual bool IsKindOf(unsigned int id);                                 // 0x10029ad0
     virtual void Action(float dt);                                          // 0x1002aac0
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x1002aa30
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x1002a970
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x1002a970
     virtual void Refresh();                                                 // 0x1002a8d0
     virtual void SerializeState(CMsgStream *s);                             // 0x1002ab20
 };
@@ -101,7 +101,7 @@ int wpn_DCRack::Init()
     if (CSimController::Init())
         return 1;
     Bind();
-    m_nRackObj = (int)target;
+    m_nRackObj = (intptr_t)target;
     sObject *o = SimFindNamed((sObject *)target, m_pBarrel);
     m_pBarrel = (char *)o;
     if (!o)
@@ -112,7 +112,7 @@ int wpn_DCRack::Init()
     running = false;
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pRacks);
     float *v = m_vReleaseVel;
     v[0] = v[1] = v[2] = 0;
@@ -273,8 +273,8 @@ void wpn_DCRack::Update(float dt)
 // SSimAutoList put into a list at once.
 struct SSimWaitMsg : public sAutoList
 {
-    int m_nMsg;
-    SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nMsg = (int)m; }
+    intptr_t m_nMsg;
+    SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nMsg = (intptr_t)m; }
 };
 
 // The compiler-generated members: the ??_G calls the dtor, which empties the wait list (Refresh's loop)
@@ -306,7 +306,7 @@ void CSimDCRackNet::Refresh()
 }
 
 // FUNCTION: SH3SIM 0x1002a970
-int CSimDCRackNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimDCRackNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x975) {
         wpn_DCRack *r = (wpn_DCRack *)m_pCtl;

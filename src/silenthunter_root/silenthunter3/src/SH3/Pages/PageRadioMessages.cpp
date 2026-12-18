@@ -226,3 +226,4 @@ inline CLogbook* Log(CMisLog CMisUnitsConfig::* log)
 {
     return &(g_pGame->m_sim->m_units->*log);
 }
+ENG_X64(MenuItem* CPageRadioMessages_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageRadioMessages(parent, name); })   // D11: the x64 factory (MenuPages.h)

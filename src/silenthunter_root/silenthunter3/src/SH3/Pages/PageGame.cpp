@@ -11,7 +11,7 @@
 #include "../../Stability/LoadTimeHooks.h"   // [Debug] LoadTimeLog: the load and its phases (LT_*)
 bool StateDumpEnabled(); void StateDumpLoadBegin(int mode); void StateDumpLoadEnd(int mode);   // [Debug] StateDump (Stability/StateDump.h; declared here, on a line that was empty, so no line moves)
 // FUNCTION: SH3 0x0044bf30
-inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
+inline CMessageFinder::CMessageFinder(int msg, uintptr_t p1, uintptr_t p2)
 {
     m_msg = msg;
     m_p1 = p1;
@@ -22,7 +22,7 @@ inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
 // FUNCTION: SH3 0x0044bf60
 intptr_t CMessageFinder::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
-    int r = p1 ? ((sVirtual*)p1)->Message(m_msg, m_p1, m_p2) : 0;
+    intptr_t r = p1 ? ((sVirtual*)p1)->Message(m_msg, m_p1, m_p2) : 0;
     return m_enabled ? r : 0;
 }
 
@@ -67,21 +67,21 @@ void TransformPoint(float* out, Transform3D* tr, float* v)
 intptr_t CChildSweeper::Message(int msg, uintptr_t p1, uintptr_t p2)
 {
     sObject* obj = (sObject*)p1;
-    int r;
+    intptr_t r;
     if ((m_flags & 2) && (r = m_finder->Message(m_msg, p1, p2)) != 0)
         return r;
-    if ((m_flags & 4) && (r = (int)((sAutoList*)obj->subObjects)->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 4) && (r = (intptr_t)((sAutoList*)obj->subObjects)->Sweep(m_finder, m_msg)) != 0)
         return r;
-    if ((m_flags & 8) && (r = (int)((sAutoList*)obj->controllers)->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 8) && (r = (intptr_t)((sAutoList*)obj->controllers)->Sweep(m_finder, m_msg)) != 0)
         return r;
-    if ((m_flags & 0x10) && (r = (int)((sAutoList*)obj->renderControllers)->Sweep(m_finder, m_msg)) != 0)
+    if ((m_flags & 0x10) && (r = (intptr_t)((sAutoList*)obj->renderControllers)->Sweep(m_finder, m_msg)) != 0)
         return r;
     return 0;
 }
 
 // The session's "0xab0550ba" value (of `obj`, or of the multiplayer session's object).
 // FUNCTION: SH3 0x0044c160
-int GetMultiplayerValue(sVirtual* obj)
+intptr_t GetMultiplayerValue(sVirtual* obj)
 {
     if (!obj) {
         IMultiplayerSession* session = GetMultiplayerMaster();
@@ -223,7 +223,7 @@ void CPageGame::Action(float dt)
         sRefTarget* flags = GetLibrary(0x2ab52f64)->Get(0x226e57a4);
         if (flags)
             flags = (sRefTarget*)flags->Message(0x7dbc4114, 0, 0);
-        m_reportFlags = (int)flags;
+        m_reportFlags = (intptr_t)flags;
     }
     MsgNet::IMessenger* messenger = MsgNet::GetDefaultMessenger();
     if (messenger)
@@ -519,7 +519,7 @@ void CPageGame::ResetAlpha()
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
     }
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_controlRoom ? 12 : 9, 0, 0, 0);
-    m_cmdPageMgr = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
+    m_cmdPageMgr = g_pGame->m_panel ? (intptr_t)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
     LT_LOAD_READY();                // [Debug] LoadTimeLog: the load ends at the next frame
 }

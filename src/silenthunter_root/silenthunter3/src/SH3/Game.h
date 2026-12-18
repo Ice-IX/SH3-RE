@@ -28,7 +28,7 @@ struct ISoundList {             // "Sound.SoundList" runtime instance
 };
 struct ICameraManager {         // "CameraManager" runtime instance, CGame::m_cameraManager
     virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual int Query(unsigned id, int a, int b);       // slot 3 (+0x0c)  0xce48e025: float bits
+    virtual intptr_t Query(unsigned id, intptr_t a, intptr_t b);       // slot 3 (+0x0c)  0xce48e025: float bits
     virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
     virtual void _v08(); virtual void _v09(); virtual void _v10();
     virtual void Activate();                            // slot 11 (+0x2c)
@@ -97,13 +97,13 @@ public:
     void InitShellGuns();                                  // 0x402ad0  CPageShell::InitGuns
     void HidePanel();                                      // 0x403d10
     void AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*names)[35]);   // 0x403020
-    bool RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, int, int mode, bool flag);  // 0x4033c0
+    bool RequestSlot(int index, CDummySlot* slots, ISlotRequester* requester, intptr_t, int mode, bool flag);  // 0x4033c0
     void DetachSlot(int index, CDummySlot* slots);         // 0x403450
     void AttachModel(int index, CDummySlot* slots, char* dummyName, char* modelName);   // 0x403490
     void DeleteSlotObjects(int count, CDummySlot* slots);  // 0x403540
     void SetupSlot(int index, CDummySlot* slots, int* types, bool active);  // 0x403580
     void SetupAllSlots();                                  // 0x403780
-    void OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester, int, int* types, int event);  // 0x403820
+    void OnSlotEvent(int index, CDummySlot* slots, ISlotRequester* requester, intptr_t, int* types, int event);  // 0x403820
     void DetachSlotCH(int index);                          // 0x403940
     void DetachSlotRA(int index);                          // 0x403990
     void DetachSlotUZO(int index);                         // 0x4039e0

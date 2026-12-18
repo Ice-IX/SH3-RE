@@ -58,7 +58,7 @@ public:
     virtual float Distance2(float *p, float *closest) = 0;
 };
 struct SColVec3 { float v[3]; };    // our name: a vector copied as a whole (*(SColVec3 *)d = *(SColVec3 *)s)
-class CBoxZone : public CZone
+ENG_HIDES(4264) class CBoxZone : public CZone   // its implicit operator= (CBoxZone) hides CZone's virtual operator=(const CZone &), as in 1.4b
 {
 public:
     float m_vMin[3];                // +0x1C  "Min"
@@ -78,9 +78,9 @@ public:
     virtual float GetHalfSize(int axis);
     virtual void GetSize(float *out);
     virtual float Distance2(float *p, float *closest);
-};
+ENG_HIDES(4263) };   // (the implicit move / copy assignment: C4263 is reported here)
 struct SSphereShape { float m_vCenter[3]; float m_fRadius; };    // the sphere as one 16-byte base
-class CSphereZone : public CZone, public SSphereShape
+ENG_HIDES(4264) class CSphereZone : public CZone, public SSphereShape   // as CBoxZone
 {
 public:
     // float m_vCenter[3];          // +0x1C  "Center"
@@ -102,7 +102,7 @@ public:
     virtual void GetSize(float *out);
     virtual float Distance2(float *p, float *closest);
     bool Contains(float *p);        // ColisionableObject.cpp (0x100022f0)
-};
+ENG_HIDES(4263) };   // (as CBoxZone)
 
 
 // The receiver of Validate's bad zones.   // our name
@@ -198,7 +198,7 @@ class CZonesCtrl : public sRefTarget, public IRuntimeSwitch
 {
 public:
     CZonesMesh  *m_pMesh;           // +0x2C
-    int          m_nOwner;          // +0x30  (sObject *) the object the zones belong to (UpdateZones)
+    intptr_t     m_nOwner;          // +0x30  (sObject *) the object the zones belong to (UpdateZones)
     int          m_nCargo;          // +0x34  the cargo choice (CZoneType::GetCargo's argument; 1 at start)
     CZoneState  *m_pStates;         // +0x38
     TListNode<CZonesCtrl> m_node;   // +0x3C

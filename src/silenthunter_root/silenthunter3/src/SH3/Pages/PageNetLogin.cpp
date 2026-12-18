@@ -65,7 +65,7 @@ void CPageNetLogin::SetLogin(char* session)
 
 // The same for an Ubi.com session (`id` is the CUbiSession pointer) with the Ubi.com name.
 // FUNCTION: SH3 0x00486b80
-void CPageNetLogin::SetJoin(int id)
+void CPageNetLogin::SetJoin(intptr_t id)
 {
     if (!id)
         return;

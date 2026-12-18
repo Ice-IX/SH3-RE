@@ -185,7 +185,7 @@ bool CPageEffects::OnHit(SRayHit* hit)
     return false;
 }
 
-typedef char size_check_CPageEffects[sizeof(CPageEffects) == 0x144 ? 1 : -1];
+typedef char size_check_CPageEffects[sizeof(void *) != 4 || sizeof(CPageEffects) == 0x144 ? 1 : -1];
 
 // Folded (ICF) with the shared `ret 4` (0x516bd0): the vftable slot points there.
 void CPageEffects::Draw(void* cam)

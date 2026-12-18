@@ -43,7 +43,7 @@ cmdr_AIUnit::cmdr_AIUnit(sRuntimeInstance **list, sObject *owner) : CSimLinked(l
     m_pRecord = 0;
     m_nKind = 0;
     m_nAttackers = 0;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_fSkill = 1.0f;
     m_fTerrainHeight = -500.0f;
 }
@@ -54,7 +54,7 @@ cmdr_AIUnit::cmdr_AIUnit(cmdr_AIUnit &other) : CSimLinked(other)
     m_nScanMark = 0;
     m_pRecord = 0;
     m_nKind = other.m_nKind;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_fSkill = other.m_fSkill;
     m_fTerrainHeight = -500.0f;
     m_dHostile = other.m_dHostile;

@@ -6,7 +6,7 @@
 #include "PagesM_ext.h"
 #include "PageNetClassament.h"
 #include "../../Stability/Stability.h"
-typedef char size_check_CPageNetClassament[sizeof(CPageNetClassament) == 0x10c ? 1 : -1];
+typedef char size_check_CPageNetClassament[sizeof(void *) != 4 || sizeof(CPageNetClassament) == 0x10c ? 1 : -1];
 
 // A row of the classament: the totals of one player.
 struct CClassEntry {

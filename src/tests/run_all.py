@@ -85,6 +85,10 @@ SUITES = [
     ('Stability fix_a native', r'Stability\run_fixa_native.py', [], 'tc'),     # round 2: native tests of fix_a's slice
     ('Stability T7 fixb', r'Stability\run_t7_fixb.py', [], 'both'),     # round 2 slice fix_b: as Stability T7
     ('Stability fixb native', r'Stability\native_fixb\run_native_fixb.py', [], 'tc'),     # round 2 slice fix_b: the file-reading switches
+    # --- X3 round 2b (stage 3c: SimData, EnvSim, SH3Collisions, MissionEngine, SH3Sim, sh3.exe) ---
+    ('Modernization ftol D13', r'Modernization\run_ftol.py', [], 'both'),     # SH3_FTOL on x64 = x86's x87 casts
+    ('game SeaFFT x64 kernels', r'game\SeaFFT\run_seafft.py', [], 'both'),     # x64's intrinsics = x86's SSE asm
+    # --- end X3 round 2b ---
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
 # --x64: the suites that run as x64 programs (the VS2022 x64 compiler), with the arguments added to --vs2022 for that

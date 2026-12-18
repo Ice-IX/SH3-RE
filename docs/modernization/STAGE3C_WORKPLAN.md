@@ -303,3 +303,132 @@ environmental ten of round 1).
 - CLobbyLan / CLobbyRemote keep socket handles in ints (valid: handles fit in 32 bits, INVALID_SOCKET is -1).
 - The Sound MP3 / OGG comparisons have no x64 run (they load a VC7.1 x86 reference DLL into the same process).
 - Before the menu movie can be watched on x64: the FFmpeg DLLs in the game folder are the user's to provide (D7).
+
+## 8. X3 round 2b: SimData, EnvSim, SH3Collisions, MissionEngine, SH3Sim, sh3.exe (2026-12-18, branch x64/port2b)
+
+Round 2 part B, from 961d8c40, alongside part A (the drawing, sound, camera and multiplayer modules). Part A's files
+were not touched.
+
+**Commits** (each one checked on its own; the x86 proof is in every message, against 961d8c40's images):
+
+| commit | what | x86 proof |
+|---|---|---|
+| 54cf69a9 | **SimData**: `CTypeID::m_lTypeID` pointer-sized on x64 (`ENG_X64_OR_X86(intptr_t, long)`: sh3.exe and SH3Sim keep pointers in it, a commander through `*(cmdr_AIUnit **)&m_lTypeID`); `_findfirst` handles; D14 on CCountry::Save / Load; `layout/run_views.py` checks the SimData.h and MissionEngine.h views | all 28 images identical |
+| 1096539a | **D13**: Modernization/Ftol.h (`SH3_FTOL` / `_FTOS` / `_FTOUL` / `_FTOLL` / `_FTOULL`: the plain cast on x86 and VC7.1, `_mm_cvttsd_si64` then the low bits on x64); `vs/ftol_sites.py` lists the x86 helper call sites per function; `src/tests/Modernization/run_ftol.py` proves x64 = x86 | no image source changed |
+| 4ba01af8 | **EnvSim**: Modernization/FloatState.h's `SH3_SET_X87_PC()` (`_controlfp(.., _MCW_PC)` on x86, nothing on x64, whose CRT rejects `_MCW_PC`: JulianDay, sh3.exe's DoFrame); D13 in EnvDate::SetZoneFromLongitude | all 28 identical |
+| d20c5326 | **SH3Collisions**: ZoneFn returns `intptr_t`; CMsgSender pointer-sized; owner / template / notify fields; DamageEffects' clone mark through `EngIdPtr` / `EngSetIdPtr`; Kernel.h (shared, one line): x64's `EngSetIdPtr` also writes the low dword to `ID[i]` as x86 does; D13 in CCellGrid::Locate (2); D14 (CBoxZone, CSphereZone, cmdr_AIFight::Assign) | all 28 identical |
+| 73496031 | **SH3Sim**: 15 pointer-carrying fields `intptr_t`; ReportContact, SendNetMessage, SimMessageAll pointer-sized; CAIPoint's `m_pNotify`; CArrayProp element size | all 28 identical |
+| a1f0c175 | **sh3.exe** compiles for x64: D11, the SeaFFT intrinsics plus their test, pointer-sized command / message interfaces and fields (below) | all 28 identical |
+| 03dbb4b8 | gameinfo.h (shared, one line): `CGameInfo::m_lastDetector` is `intptr_t` | all 28 identical |
+| ff9607b2 | sh3.exe: D13 (2 sites), D2, D3 | 27 identical; sh3.exe data order only: CommunityPatches.obj's literals in another order (no function moved or resized; 28 instructions in 13 functions differ only in the address of a moved CommunityPatches datum) |
+| fae1f52c | PageTorpedo writes the tube's initial torpedo type into the whole pointer slot | sh3.exe as in ff9607b2, the other 27 identical |
+| 48016745 | part A's findings: CNetRequest::m_session `intptr_t` (Multiplayer's SPageEntry::m_nValue carries the CUbiSession *); UnitPicker's DialMouse view checked (int over Dial's float: deliberate, the float's bits are the command parameter; comment only) | sh3.exe as in ff9607b2, the other 27 identical |
+| 516b4d21 | SimData.h has ENG_X64_OR_X86 / ENG_HIDES itself when Kernel.h is not included first (tests include it alone; 7 blank lines taken, `__LINE__` unchanged); LAYOUT_TABLE.tsv's x64 column (wpn_Cannon, CGameInfo's members after m_lastDetector +8) | sh3.exe as in ff9607b2, the other 27 identical |
+| 74a173df | re/tests/test_float_state.py reads `SH3_SET_X87_PC()`; a broken FloatState.h comment line | sh3.exe as in ff9607b2, the other 27 identical |
+| (this) | this section | no image change |
+
+**Status on x64** (`build_vs.cmd -Arch x64 -Project X`, D12's errors on):
+
+| module | x64 | notes |
+|---|---|---|
+| SimData | links | MissionEngine needed nothing of its own past SimData.h |
+| MissionEngine | links | |
+| EnvSim | links | no pointer punning found; the weather messages are written field by field |
+| SH3Collisions | links | |
+| SH3Sim | links | no D13 site |
+| sh3.exe | **compiles, does not link** | all of sh3.exe's own TUs compile with 0 errors. Two part A headers it includes still fail under D12: Sound/Playlist.h (C4263 / C4264 at lines 72 / 20, `CPlaylist::Stop`, which needs `ENG_HIDES`) and SH3Sound/SdCommon.h (lines 84-91, CObjectSweep's `int r` and `(int)` casts of `sAutoList *`, which need `intptr_t`). The TUs that include them (MisUnits.cpp and the sound users) compile only with those two fixed. The link also needs part A's x64 Intro.lib (Intro/Windowless.cpp: `GWL_WNDPROC` / `SetWindowLong`) and movietex (its Bink imports) |
+
+**sh3.exe in detail:**
+
+- **D11** (SH3/MenuPages.h): on x64, `MENU_PAGE_CLASS(name, size)` declares the class and specialises
+  `TMenuRuntimeClass<name>` to call `name##_New`, a one-line factory (`ENG_X64(...)`) appended to each of the 26 page
+  .cpp files. Before this, the x86-sized stand-in's byte array was negative or too small, and the runtime class would
+  have allocated x86 sizes for x64 objects. **x86 keeps the stand-ins** (D11 said they go): they keep x86
+  byte-identical. The 14 hand-written page size checks are x86-only (D10).
+- **SeaFFT** (game/SeaFFT.cpp): the forward / inverse / 2D SSE kernels and the cpuid test have an intrinsics version
+  on x64 (and on x86 with `SH3_SEAFFT_INTRINSICS`); x86 keeps the asm.
+  - `src/tests/game/SeaFFT/run_seafft.py` builds three programs: x86 asm, x86 intrinsics, and x64. It runs 2000
+    random 64x64 grids through 12 transforms each and compares the outputs bit for bit: equal. A mutation (the sign
+    flip dropped) fails it.
+  - run_all suite: `game SeaFFT x64 kernels`.
+  - The SSE inverse is the forward kernel, as in the original: kept.
+- **CAIPoint::m_pNotify**: the save and the network contact message keep their 4-byte field. On reading, x64 clears
+  the 8-byte slot first. The formats are unchanged.
+- **D13**: the x86 map has two `_ftol2_sse` sites: CPageBarracks::ShowCrewPage (InitFigure's voice,
+  `(int)RandomFloat(..)`) and CommunityPatches::Apply (`(int)Clamp(..)`). Both are `SH3_FTOL` now. The includes take
+  a blank line each, so no `__LINE__` moves.
+- **D2**: VoiceCommand.dll is 32-bit only. On x64, VoiceCmd does not load it, and when `[SETTINGS] VoiceCommand` is
+  on it writes one log line.
+- **D3**: on x64, the .act loader reads each plugin's PE header (`ActLoadX64`, SH3/input.cpp). A non-AMD64 file is
+  skipped, as a failed load, with the log line "Plugin X skipped: not an x64 module (it needs the x86 build)".
+- **Pointer-sized interfaces** (`intptr_t` / `uintptr_t`, which is `int` on x86, so mangling and code are unchanged):
+  - the command path: SendCommand, PostCommand, Execute (12 overrides), ExecuteCmd, HandleCommand, DoCommand, the
+    SH3Commands parameter buffers, and MenuCmd's current / previous parameters;
+  - the crew orders queue: QueueOrder, PopOrder, Params;
+  - SendGameMessage and CMessageFinder;
+  - GetPlayerContactPlatform, GetSessionState, GetMultiplayerValue;
+  - CUnitPicker::SetTarget, CGame::RequestSlot / OnSlotEvent, CMapTools, CNetChat, CRadioMessageList::Update, and
+    MenuEditBox's charset;
+  - ICameraManager::Query, sh3's view of CameraManager's Message;
+  - fields: CPageGame, CPageLayout, CPageEffects, PeriscopeView's gauges, CGunCrewTask's targets, CameraCmd's cycle
+    target.
+- **D14**: MenuMovie.h (`ENG_HIDES(4264)` on the class line, `ENG_HIDES(4263)` on Load).
+
+**x64 bugs found and fixed** (each would have broken x64, not x86):
+
+| where | what | found by |
+|---|---|---|
+| SimData CTypeID | a commander pointer written through `*(cmdr_AIUnit **)&m_lTypeID` into a 4-byte long (8 bytes written) | punning search |
+| SimData, sh3.exe (`_findfirst`) | handles kept in `long`, truncated: 3 + 26 sites | compiler (C4244 review) |
+| SH3Sim CArrayProp | `char *m_pObjects[2]` (Airplane wings, Ship rudders, Submarine diveplanes) used element size 4, so the second name landed in the first pointer's high half | punning search |
+| SH3Sim CAIPoint | `m_pNotify` read back with a 4-byte read into a stale 8-byte slot | task item, search |
+| SH3Collisions ZoneFn | sh3.exe's deck-gun callbacks return a `CZoneState *` through an int-returning callback, and only the low dword was tested | compiler |
+| SH3Collisions DamageEffects | the clone mark `*(sObject **)&ID[0]` | punning search |
+| EnvSim / sh3.exe | `_controlfp(.., _MCW_PC)` hits the x64 CRT's invalid-parameter handler: a crash at the first JulianDay / frame | review of the x87 code |
+| sh3.exe MisEvTrigObj | CCountTrigger / CDestroyObjective merge SimData's CTrigClassDestroyed (`char *`, long, long) and CTrigTonnage (3 longs) into one int view. The two layouts differ on x64; the tonnage functions now read CTrigTonnage / CObjTonnage's own fields | client-view check |
+| sh3.exe orders queue | CMD_WA_Engage_target queues an `sUnitContact *` in int parameters | compiler |
+| sh3.exe ICameraManager | the view had ints where CameraManager's Message has pointers (PageDeckgun passes `&part`) | compiler |
+| sh3.exe PageTorpedo | the tube's initial type written through `*(int *)&m_pTorpedo`, which left the high half | punning search |
+| gameinfo.h | `m_lastDetector` holds a `cmdr_AIFight *` in an int | compiler |
+| sh3.exe CNetRequest | `m_session` carries the Ubi.com lobby's `CUbiSession *` in an int | compiler; part A's Multiplayer view check |
+
+**Saved and network structures on x64.** None changed size or layout:
+- CAIPoint keeps its 4-byte save and network field.
+- `CTypeID::m_lTypeID` widens, but it is only in memory: it is not written as a struct, and the editor-layer save
+  tests it only for zero.
+- gameinfo.h's saved records keep their `ENG_ASSERT_ARCH` checks unchanged. `m_lastDetector` is not part of a saved
+  record.
+
+**Shared header edits**: Kernel.h (`EngSetIdPtr`, d20c5326), gameinfo.h (`m_lastDetector`, 03dbb4b8). Each is one
+line in its own clearly described commit. FloatState.h and Ftol.h are new Modernization headers.
+
+**Checked and left** (the C4244 review: 292 intptr-to-int warnings in sh3.exe on x64, mostly menu IDs):
+- CCrewAI::Dispatch / OnMessage keep `int a, b, c` (no handler passes a pointer).
+- SendGameMessage's result stays an int.
+- Unused parameters and IDs are cast with `(int)(intptr_t)` and a comment.
+- `CSaveDamageMessage::m_pData` is an int counter, always used through `int *`.
+
+**Open:**
+- **Part A** (as seen from this branch, which has none of part A's commits):
+  - Sound/Playlist.h and SH3Sound/SdCommon.h, above.
+  - Intro.lib on x64 (Windowless.cpp `GWLP_WNDPROC` / `SetWindowLongPtr`).
+  - EventCamera.cpp:185 `(int)this` into SH3Collisions' `m_nNotify` must become `(intptr_t)this`.
+  - Sound.act's libvorbis has 6 D13 sites.
+- **Multiplayer**: sh3.exe's CNetRequest::m_session is `intptr_t` now (48016745). Its x64 layout matches
+  Multiplayer's only once `SPageEntry::m_nValue` is pointer-sized there too (part A's side).
+- **sh3.exe x64 link**: waits for the items above, on a tree that has both parts merged. Once it links, the remaining checks are a run_views entry for
+  sh3's own client views and an x64 run.
+- **User decision (D11)**: x86 keeps the stand-in arrays for byte identity. Dropping them on x86 too would change
+  sh3.exe's x86 code.
+
+**Tests.**
+- `run_all.py --toolchain both --x64 --jobs 3` with `SH3_THIRD_PARTY` set: 89 runs, all PASS. This includes the new
+  `game SeaFFT x64 kernels` and `Modernization ftol D13`.
+  - Without `SH3_THIRD_PARTY`, the Sound and Stability fix_a suites and invariants/fn_dll fail on the libvorbis
+    includes (environment, as in round 1).
+  - The first run also showed formats / layout failing on SimData.h included alone (fixed in 516b4d21) and the
+    layout table's x64 column (rewritten).
+- `re/tools/test_coverage.py` PASS (CHECKLIST.md drift not committed).
+- `pytest re/tests`: 83 passed, 10 skipped, 10 failed, all in test_emucheck.py (environment, as in round 1).
+  test_float_state needed the SH3_SET_X87_PC text (74a173df).
+- The five linking modules were rebuilt for x64 at the end: 0 errors.

@@ -21,7 +21,7 @@ extern CPageMessage* g_pExitPrompt_r3;                                          
 
 // ---- Game.cpp: file-local helpers (same declarations as workers F/G/H).
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
-int GetSessionState(IMultiplayerSession* session);                              // 0x403f40
+intptr_t GetSessionState(IMultiplayerSession* session);                              // 0x403f40
 
 inline sRuntimeInstance* FindGameObjectL(unsigned id)     // not static: no unreferenced local copy per object
 {

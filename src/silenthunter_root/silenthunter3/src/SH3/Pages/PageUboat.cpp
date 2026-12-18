@@ -1094,7 +1094,7 @@ void CPageUboat::ScanEmblems()
         char ext[5];
         if (g_playerExperience >= GIU()->m_secondRankRenown) {
             _finddata_t fd;
-            long h = _findfirst("data/emblems/subemblems/*.tga", &fd);
+            intptr_t h = _findfirst("data/emblems/subemblems/*.tga", &fd);
             if (h == -1) {
                 _findclose(h);
                 return;

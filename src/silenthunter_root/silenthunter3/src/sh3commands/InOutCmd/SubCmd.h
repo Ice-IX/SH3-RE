@@ -18,7 +18,7 @@ public:
     virtual void Reset();
     virtual void Stop();
     virtual void Update();
-    virtual void Execute(int cmd, int p1, int p2, int p3)
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
     {
         if (!(cmd & CMDF_CREW))
             ExecuteCmd(cmd, p1, p2, p3);
@@ -35,7 +35,7 @@ public:
     // MsgNet::ISaveLoad
     virtual int InstantSave(MsgNet::IMessenger *messenger, char const *const file, char const *const name);
 
-    int ExecuteCmd(int cmd, int p1, int p2, int p3);
+    int ExecuteCmd(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
 
     void ShowMessage(int type, int textID, int category, int value, bool once);
     void ShowMessageText(int type, int textID, int category, int valueTextID, bool once);

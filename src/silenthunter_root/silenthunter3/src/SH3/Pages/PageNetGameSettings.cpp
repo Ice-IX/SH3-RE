@@ -6,7 +6,7 @@
 #include "PageNetGameSettings.h"
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
-typedef char size_check_CPageNetGameSettings[sizeof(CPageNetGameSettings) == 0x2a24 ? 1 : -1];
+typedef char size_check_CPageNetGameSettings[sizeof(void *) != 4 || sizeof(CPageNetGameSettings) == 0x2a24 ? 1 : -1];
 
 // Fills the list with the subfolder names of m_dir (one per mission).
 // FUNCTION: SH3 0x00487350
@@ -18,7 +18,7 @@ void CPageNetGameSettings::ScanDir(MenuListBox* list)
     if (!list)
         return;
     list->Clear();
-    long h = _findfirst(pattern, &fd);
+    intptr_t h = _findfirst(pattern, &fd);
     if (h == -1) {
         _findclose(h);
         return;

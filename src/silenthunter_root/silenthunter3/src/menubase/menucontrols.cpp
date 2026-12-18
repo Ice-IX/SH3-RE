@@ -2134,7 +2134,7 @@ void MenuSlider::Action(float dt)
 
 // FUNCTION: SH3 0x004d5780
 MenuEditBox::MenuEditBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxLen,
-                         int p6, bool p7)
+                         intptr_t p6, bool p7)
     : MenuControl(parent, name ? name : g_MenuTypeNames[11], id)
 {
     m_count = 4;

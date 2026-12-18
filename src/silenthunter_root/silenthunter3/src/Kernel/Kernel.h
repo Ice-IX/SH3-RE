@@ -429,7 +429,7 @@ struct KERNEL_API sRuntimeInstance : public sAutoList
     static sRuntimeInstance *globallist;
 };
 ENG_ASSERT_SIZE(sRuntimeInstance, 0x18);   // X3: EngIdPtr / EngSetIdPtr (next line): a pointer kept in ID[i] (bind hash entries, sAutoPointer; x64: pID[i])
-inline void *EngIdPtr(const sRuntimeInstance *r, int i) { return ENG_X64_OR_X86(r->pID[i], (void *)(uintptr_t)r->ID[i]); } inline void EngSetIdPtr(sRuntimeInstance *r, int i, const void *v) { ENG_X64_OR_X86(r->pID[i] = (void *)v, r->ID[i] = (unsigned int)(uintptr_t)v); }
+inline void *EngIdPtr(const sRuntimeInstance *r, int i) { return ENG_X64_OR_X86(r->pID[i], (void *)(uintptr_t)r->ID[i]); } inline void EngSetIdPtr(sRuntimeInstance *r, int i, const void *v) { ENG_X64_OR_X86((r->pID[i] = (void *)v, r->ID[i] = (unsigned int)(uintptr_t)v), r->ID[i] = (unsigned int)(uintptr_t)v); }   // (x64: ID[i] too gets the low dword, as on x86: an ID search no longer matches the old ID)
 // ---------------------------------------------------------------------------
 // sRefTarget - named, reference-counted instance owning controllers.
 // vtable: + [9] Action [10] DeleteMe

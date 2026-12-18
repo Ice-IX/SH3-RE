@@ -13,7 +13,7 @@ public:
     virtual bool IsKindOf(unsigned int classID);  // INOUTCMD_ISKINDOF(KeyCmd)
     virtual void LoadConfig(CIniFile *ini);     // reads the [Commands] key bindings
     virtual void Update();                      // polls sInput, posts bound commands
-    virtual void Execute(int cmd, int p1, int p2, int p3);
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
     KeyCommand *m_keys;     // +0x44 new[]'ed, MaxKeyCommandsNb entries
     int         m_nbKeys;   // +0x48
 };

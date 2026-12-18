@@ -712,3 +712,4 @@ intptr_t CPageRecognitionManual::Message(int msg, uintptr_t a, uintptr_t b)
     }
     return MenuGroup::Message(msg, a, b);
 }
+ENG_X64(MenuItem* CPageRecognitionManual_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageRecognitionManual(parent, name); })   // D11: the x64 factory (MenuPages.h)

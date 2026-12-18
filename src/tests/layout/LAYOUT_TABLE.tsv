@@ -182,7 +182,7 @@ Sim/Cannon.h	SCannonAmmoStore	m_nRounds	0x4	0x8	dll
 Sim/Cannon.h	SCannonAmmoStore	m_pShell	0x0	0x0	dll
 Sim/Cannon.h	wpn_Cannon	m_AmmoStore	0x138	0x220	dll
 Sim/Cannon.h	wpn_Cannon	m_nAmmoStore	0x138	0x220	dll
-Sim/Cannon.h	wpn_Cannon	m_nAmmoType	0x1a0	0x2bc	dll
+Sim/Cannon.h	wpn_Cannon	m_nAmmoType	0x1a0	0x2c0	dll
 Sim/Cannon.h	wpn_Cannon	m_nGunType	0x134	0x21c	dll
 Sim/Cannon.h	wpn_Cannon	m_pAmmo	0x190	0x2a8	dll
 Sim/SimUnit.h	SSimFound	m_p	0x0	0x0	dll
@@ -297,26 +297,26 @@ game/GameSim.h	CGameSim	m_water	0x2a8	0x3b8	mod
 game/GameSim.h	CSceneLoader		0x235c	0x2388	mod
 game/gameinfo.h	CGameInfo	m_academyBonus	0x1d98c4	0x1dbea8	save
 game/gameinfo.h	CGameInfo	m_aceTonnage	0x1e88ac	0x1eb228	save
-game/gameinfo.h	CGameInfo	m_ammoTypes	0x1ff910	0x202290	save
-game/gameinfo.h	CGameInfo	m_colors	0x1feb0c	0x20148c	save
+game/gameinfo.h	CGameInfo	m_ammoTypes	0x1ff910	0x202298	save
+game/gameinfo.h	CGameInfo	m_colors	0x1feb0c	0x201494	save
 game/gameinfo.h	CGameInfo	m_compCrew	0x1da0c8	0x1dca30	save
 game/gameinfo.h	CGameInfo	m_departurePointLong	0x1d9e50	0x1dc7b8	save
-game/gameinfo.h	CGameInfo	m_equip	0x2029b0	0x205330	save
+game/gameinfo.h	CGameInfo	m_equip	0x2029b0	0x205338	save
 game/gameinfo.h	CGameInfo	m_examLimits	0x1d9d1c	0x1dc680	save
-game/gameinfo.h	CGameInfo	m_flotillas	0x236358	0x238cd8	save
-game/gameinfo.h	CGameInfo	m_flotillasByYear	0x281358	0x283cd8	save
-game/gameinfo.h	CGameInfo	m_gunCfg	0x1ffaf0	0x202470	save
+game/gameinfo.h	CGameInfo	m_flotillas	0x236358	0x238ce0	save
+game/gameinfo.h	CGameInfo	m_flotillasByYear	0x281358	0x283ce0	save
+game/gameinfo.h	CGameInfo	m_gunCfg	0x1ffaf0	0x202478	save
 game/gameinfo.h	CGameInfo	m_hull	0x1feabc	0x201438	save
-game/gameinfo.h	CGameInfo	m_id	0x28183a	0x2841be	save
+game/gameinfo.h	CGameInfo	m_id	0x28183a	0x2841c6	save
 game/gameinfo.h	CGameInfo	m_lineColors	0x1da380	0x1dccfc	save
 game/gameinfo.h	CGameInfo	m_msgTemplates	0xec	0x150	save
 game/gameinfo.h	CGameInfo	m_openComp	0x1fe9d0	0x20134c	save
 game/gameinfo.h	CGameInfo	m_patrols	0x1d9944	0x1dbf28	save
-game/gameinfo.h	CGameInfo	m_playerSub	0x281830	0x2841b0	save
+game/gameinfo.h	CGameInfo	m_playerSub	0x281830	0x2841b8	save
 game/gameinfo.h	CGameInfo	m_renownStep	0x1d9b08	0x1dc2a8	save
-game/gameinfo.h	CGameInfo	m_special	0x225000	0x227980	save
-game/gameinfo.h	CGameInfo	m_subClassName	0x236328	0x238ca8	save
-game/gameinfo.h	CGameInfo	m_subCrewSlots	0x281510	0x283e90	save
+game/gameinfo.h	CGameInfo	m_special	0x225000	0x227988	save
+game/gameinfo.h	CGameInfo	m_subClassName	0x236328	0x238cb0	save
+game/gameinfo.h	CGameInfo	m_subCrewSlots	0x281510	0x283e98	save
 game/gameinfo.h	CGameInfo	m_transferFlotilla	0x1d9900	0x1dbee4	save
 game/gameinfo.h	CGameInfo	m_usedHeads	0x1cc294	0x1ce878	save
 game/gameinfo.h	CMsgRecord		0xbd8	0xbe8	save

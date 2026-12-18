@@ -34,7 +34,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SIMTORPEDONET_CLASSID || CSimAmmoNet::IsKindOf(id); }
     virtual void Action(float dt);                                          // 0x10023d60
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10024090
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x10023fb0
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x10023fb0
     virtual void Refresh();                                                 // 0x10023cf0
     virtual void SerializeState(CMsgStream *s);                             // 0x10024300
 };

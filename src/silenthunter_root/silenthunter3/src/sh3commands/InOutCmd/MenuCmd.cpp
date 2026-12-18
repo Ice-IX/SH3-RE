@@ -96,7 +96,7 @@ void MenuCmd::Reset()
 }
 
 // FUNCTION: SH3 0x0050fef0
-int MenuCmd::HandleCommand(int cmd, int p1, int p2)
+int MenuCmd::HandleCommand(int cmd, intptr_t p1, intptr_t p2)
 {
     cmd = CMD_ID(cmd);
     if (CmdLogOn())
@@ -180,7 +180,7 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
         break;
     case CMD_Deactivate_event_cam:
         {
-            int prev = m_curCmd, param = m_curParam;
+            int prev = m_curCmd; intptr_t param = m_curParam;
             m_curParam = 0;
             m_curCmd = 0;
             SendCommand(prev, param, 0, 0);

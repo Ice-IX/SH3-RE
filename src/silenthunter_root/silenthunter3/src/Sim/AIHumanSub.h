@@ -24,7 +24,7 @@ public:
     virtual void Update(float dt) { cmdr_AIUnit::Update(dt); }
     // slot 32 is cmdr_AIFight's `return true` (0x10001020) in 1.4b's table, not cmdr_AIShip's
     // submarine-contact orders (ReportContact 0x1001aae0).
-    virtual bool ReportContact(int) { return true; }                                // 32 (0x10001020)
+    virtual bool ReportContact(intptr_t) { return true; }                                // 32 (0x10001020)
 };
 
 #endif // SIM_AIHUMANSUB_H

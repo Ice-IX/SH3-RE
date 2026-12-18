@@ -35,7 +35,7 @@ extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.c
 
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
 void __cdecl ShowGameMessage(int channel, int id, int arg);                 // 0x4b8490
-bool SendCommand(int cmd, int a, int b, int c);                         // 0x50fa20
+bool SendCommand(int cmd, intptr_t a, intptr_t b, intptr_t c);                         // 0x50fa20
 bool __cdecl IsInRange(sController* ctl, sUnitContact* c, float range);         // 0x4c23e0 (CrewAI.cpp)
 bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* result);  // 0x4c2310 (MisFight.cpp; returns bool in al)
 
@@ -47,7 +47,7 @@ bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* re
 CSubTargeting* g_pSubWeapon;        // 0x5546c4
 bool g_bRealismRecognition;         // 0x5546c8
 // (0x5547f0 is g_pAimedContact, declared above)
-int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
+intptr_t GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
 bool TargetWithAAGun(sUnitContact* c);
 bool PointInBox(float* box, float* p);
 

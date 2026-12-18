@@ -48,13 +48,13 @@ public:
     virtual void Reset();
     virtual void LoadConfig(CIniFile *ini); virtual void OnContextChanged(unsigned short context);
     virtual void Update() {}
-    virtual void Execute(int cmd, int p1, int p2, int p3);
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
 
-    struct Params { int p[3]; };    // p1, p2, p3 of the order (copied by loops in PopOrder)
+    struct Params { intptr_t p[3]; };    // p1, p2, p3 of the order (copied by loops in PopOrder)
 
     static int  GetStation(int member);
-    static bool QueueOrder(int cmd, int p1, int p2, int p3);
-    static int  PopOrder(int member, int *params);
+    static bool QueueOrder(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
+    static int  PopOrder(int member, intptr_t *params);
     static bool PeekOrder(char *name, void *unit, int *p1, int *p2, int *p3);
     static void Report(int station, int msg, int type, float value);
 

@@ -8,14 +8,14 @@
 
 #include "menucontrols.h"
 
-#define MENU_PAGE_CLASS(name, size) \
-    class name : public MenuItem { \
-    public: \
-        name(MenuItem* parent, const char* pageName); \
-        virtual MenuItem* CloneItem(MenuItem* parent); \
-    private: \
-        char _data[(size) - sizeof(MenuItem)]; \
-    };
+#define MENU_PAGE_STANDIN(name, size) class name : public MenuItem { public: name(MenuItem* parent, const char* pageName); virtual MenuItem* CloneItem(MenuItem* parent); private: char _data[(size) - sizeof(MenuItem)]; };
+// x64 (D11): no opaque x86-sized stand-in; the page's TMenuRuntimeClass calls name##_New, a factory at the end of
+// the page's own .cpp (the real class, its real size).  x86 keeps the stand-in (the same code as before).
+#define MENU_PAGE_FACTORY(name) class name; MenuItem* name##_New(MenuItem* parent, const char* pageName); \
+    template <> class TMenuRuntimeClass<name> : public CMenuRuntimeClass { public: \
+        TMenuRuntimeClass(unsigned int id, const char* n) : CMenuRuntimeClass(id, n) {} \
+        virtual MenuItem* Create(MenuItem* parent, const char* n) { return name##_New(parent, n ? n : m_name); } };
+#define MENU_PAGE_CLASS(name, size) ENG_X64_OR_X86(MENU_PAGE_FACTORY(name), MENU_PAGE_STANDIN(name, size))
 
 #include "Pages/PageBackground.h"                       // ctor 0x44b020, "Page background", 0x110
 // CPageForeground: Pages/PageBackground.h // ctor 0x44af80, "Page foreground", 0x108

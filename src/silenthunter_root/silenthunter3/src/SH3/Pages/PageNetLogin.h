@@ -16,7 +16,7 @@ public:
     virtual void SaveScrollOrigin();
 
     void SetLogin(char* session);
-    void SetJoin(int id);
+    void SetJoin(intptr_t id);
 
     MenuEditBox* m_password;    // +0x108  0x56000004 (masked)
     CNetRequest* m_login;      // +0x10c  pending LAN join request, or NULL

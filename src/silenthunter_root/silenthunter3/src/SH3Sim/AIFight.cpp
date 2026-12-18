@@ -143,7 +143,7 @@ void CAIPoint::Reset()
 {
     m_nLevel = 0;
     m_nUnseenTimeBits = 0;
-    m_pNotify = (void *)(m_nLastFlags = 0);
+    m_pNotify = (void *)(intptr_t)(m_nLastFlags = 0);
     m_nKind = 0;
     SimUnlink(&m_Link);
     memset(&m_nRateBits0, 0, 16);
@@ -480,7 +480,7 @@ void cmdr_AIFight::Scan(float dt)
             cmdr_AIUnit *u = (cmdr_AIUnit *)p->m_Link.m_pTarget;
             next = (CAIPoint *)p->next;
             if (u && SimAIEnemy(this, u)) {
-                u->m_nScanMark = (int)this;
+                u->m_nScanMark = (intptr_t)this;
                 p->m_nLastFlags = p->m_nFlags & 0xF;
                 p->m_nFlags = 0;
                 Detect(p, u, m_fSinceScan);
@@ -505,7 +505,7 @@ void cmdr_AIFight::Scan(float dt)
             cmdr_AIUnit *u = (cmdr_AIUnit *)it->m_nMember;
             if (!u || !SimAIEnemy(this, u))
                 continue;
-            if (u->m_nScanMark != (int)this) {
+            if (u->m_nScanMark != (intptr_t)this) {
                 Detect(p, u, m_fSinceScan);
                 unsigned int f = p->m_nFlags;
                 if (f & 0xF) {
@@ -586,7 +586,7 @@ void cmdr_AIFight::ShareContact()
         p->CopyFrom(m_pContacts);
         p->m_nFlags = 0;
         if (ol != lead)
-            ((cmdr_AIFight *)ol)->ReportContact((int)p);
+            ((cmdr_AIFight *)ol)->ReportContact((intptr_t)p);
         return;
     }
 }

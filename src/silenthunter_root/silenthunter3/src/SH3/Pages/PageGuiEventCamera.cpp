@@ -77,3 +77,4 @@ void CPageGuiEventCamera::Draw(void* c)
     cam->EndDrawPrimitive(); MOD_UI_REAPPLY(cam)
     MenuGroup::Draw(cam);
 }
+ENG_X64(MenuItem* CPageGuiEventCamera_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageGuiEventCamera(parent, name); })   // D11: the x64 factory (MenuPages.h)

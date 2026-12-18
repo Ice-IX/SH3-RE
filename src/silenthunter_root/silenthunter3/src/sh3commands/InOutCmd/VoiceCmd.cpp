@@ -150,11 +150,11 @@ void VoiceCmd::OnVoiceCommand(int cmd)
 // FUNCTION: SH3 0x00515f90
 void VoiceCmd::Init()
 {
-    s_hVoiceDll = LoadLibraryA("VoiceCommand.dll");
+    s_hVoiceDll = ENG_X64_OR_X86(0, LoadLibraryA("VoiceCommand.dll"));   // D2: VoiceCommand.dll is 32-bit only
     if (s_hVoiceDll)
         s_pfnCreateObject = (CreateObjectImpFn)GetProcAddress(s_hVoiceDll, "CreateObjectImp");
     if (g_MainCfg.GetPrivateProfileYesNo("SETTINGS", "VoiceCommand", false)) {
-        m_voice = s_pfnCreateObject ? s_pfnCreateObject(1001) : 0;
+        m_voice = s_pfnCreateObject ? s_pfnCreateObject(1001) : 0; ENG_X64(if (WriteMessage) WriteMessage((char *)"VoiceCommand: unavailable in the x64 build (VoiceCommand.dll is 32-bit only)\n");)
         if (m_voice) {
             m_voice->SetSink(this);
             for (int i = 0; i < NB_VOICE_PHRASES; i++)

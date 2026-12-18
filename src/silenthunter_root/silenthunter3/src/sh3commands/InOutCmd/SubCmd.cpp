@@ -784,7 +784,7 @@ inline int FloatToIndex(float x)
 // FUNCTION: SH3 0x00512570  (switch on CMD_ID(cmd) - 0x16, byte table 0x513864 -> jump table 0x5136c8)
 // Every order is first offered to the crew AI (Game +0x7f0).  p1..p3 carry float bits for the
 // float orders.  Derived orders recurse into ExecuteCmd or are posted with SendCommand.
-int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
+int SubCmd::ExecuteCmd(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     if (cmd) {
         UpdateSub();

@@ -197,7 +197,7 @@ CIniFile g_flotillaIni_8;              // 0x5fee88
 void CountCareerFiles(int *count)
 {
     _finddata_t fd;
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -214,7 +214,7 @@ void CountCareerFiles(int *count)
 bool HasCareersFile()
 {
     _finddata_t fd;
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return false;
@@ -684,7 +684,7 @@ void CGameInfo::DeleteFolder(const char *dir)
     char path[260];
     _finddata_t fd;
     sprintf(path, "%s\\*", dir);
-    long h = _findfirst(path, &fd);
+    intptr_t h = _findfirst(path, &fd);
     if (h != -1) {
         do {
             if (fd.name[0] != '.') {
@@ -1507,7 +1507,7 @@ void CGameInfo::DeleteFiles(const char *dir, const char *name)
     int res = chdir(dir);
     if (res == -1)
         return;
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h); STAB_DO(chdir(cwd))     // GW-DeleteFiles: back to the old folder
         return;
@@ -1871,7 +1871,7 @@ void FindHeadModels(bool helmet, bool officer, _finddata_t nation, _finddata_t k
 {
     _finddata_t fd;
     chdir(kind.name);
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h); STAB_DO(chdir(".."))   // SIM-218: back out of the kind folder
         return;
@@ -1899,7 +1899,7 @@ void FindHeadModels(bool helmet, bool officer, _finddata_t nation, _finddata_t k
 void FindHeadFiles(const char *dir, char *datFile, char *tgaFile)
 {
     _finddata_t fd;
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -1919,7 +1919,7 @@ void FindHeadFiles(const char *dir, char *datFile, char *tgaFile)
 void CollectTgaFiles(const char *dir, char (*names)[100], int *count)
 {
     _finddata_t fd;
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -1944,7 +1944,7 @@ void ScanHeadFolder(SHeadSet *set, const char *dir, int kind, bool officer)
     char (*names)[100] = set->m_tga[kind];
     *count = 0; STAB_DO(set->m_dat[kind][0] = 0)   // SIM-218: no stale model name
     memset(names, 0, sizeof(set->m_tga[kind]));
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -1996,7 +1996,7 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
     for (int i = 0; i < 20; i++)
         set->m_nHeadTga[i] = 0;
     // One entry per nation folder: head model + textures, headphones, helmet; then bodies and caskets.
-    long h = _findfirst("*", &nation);
+    intptr_t h = _findfirst("*", &nation);
     if (h == -1) {
         _findclose(h);
         return;
@@ -2004,7 +2004,7 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
     do { STAB_DO(if (set->m_nNations >= 20) break)   // SIM-218: 20 nation folders
         if ((nation.attrib & _A_SUBDIR) && strcmp(nation.name, ".") != 0 && strcmp(nation.name, "..") != 0) {
             chdir(nation.name);
-            long h2 = _findfirst("*", &kind);
+            intptr_t h2 = _findfirst("*", &kind);
             if (h2 == -1) {
                 _findclose(h2); STAB_DO(_findclose(h); if (res == 0) chdir(cwd))   // SIM-218
                 return;
@@ -2769,7 +2769,7 @@ void CGameInfo::LoadCareerList()
     getcwd(cwd, 260);           // (was cwd[256] + getcwd(cwd, 256) when on: failed for a 256..259-char cwd, chdir(cwd) then used garbage)
     sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
     int res = chdir(dir);
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
@@ -2798,7 +2798,7 @@ void CGameInfo::LoadCareerList()
         getcwd(cwd2, 260);
         sprintf(dir2, "%s/data/Cfg/Careers", GetUserPath());
         res = chdir(dir2);
-        long h2 = _findfirst("*", &fd2);
+        intptr_t h2 = _findfirst("*", &fd2);
         if (h2 == -1) {
             _findclose(h2);
             return;
@@ -4609,7 +4609,7 @@ void CGameInfo::FindCareerSlot(int *out)
         getcwd(cwd, 260);
         sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
         int res = chdir(dir);
-        long h = _findfirst("*", &fd);
+        intptr_t h = _findfirst("*", &fd);
         if (h == -1) {
             _findclose(h);
             return;
@@ -4657,7 +4657,7 @@ void CGameInfo::NewCareerSlot(int *out)
         getcwd(cwd, 260);
         sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
         int res = chdir(dir);
-        long h = _findfirst("*", &fd);
+        intptr_t h = _findfirst("*", &fd);
         if (h == -1) {
             _findclose(h);
             return;
@@ -4705,7 +4705,7 @@ void CGameInfo::GetSavedFilesPerPatrol(int patrol)
         return;
     }
     STAB_DO(StabCleanSaveLeftovers())     // the leftovers of an interrupted save are not listed as saves (StabFile.h)
-    long h = _findfirst("*", &fd);
+    intptr_t h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h); STAB_DO(chdir(cwd); m_patrols[career][patrol].m_nSaves = 0)     // GW-GetSavedFilesPerPatrol: cwd back, no stale count
         return;
@@ -4947,10 +4947,10 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *u
                 }
             }
             UpdateGauge(z->m_pPoint->m_fLevel, z->m_pPoint->m_fFlood, g_zoneGaugeIdx[type], &nIntact, &nDamaged, &nWorse,
-                        atSurface, z->m_pPoint->m_nType, msg, (int)unused);
+                        atSurface, z->m_pPoint->m_nType, msg, (int)(intptr_t)unused);
         }
     }
-    UpdateHull(sim, &hullIntact, &nDamaged, &nWorse, atSurface, msg, (int)unused);
+    UpdateHull(sim, &hullIntact, &nDamaged, &nWorse, atSurface, msg, (int)(intptr_t)unused);
     if (!hullIntact)
         hullDamaged = true;
     for (i = 0; i < 44; i++) {
@@ -5253,7 +5253,7 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     if ((g_gameMode == 0 || g_gameMode == 6) && !m_bContinueAfterFinal && sim->m_units->m_bObjectivesDone && !atSurface && !m_bPlayerDetected)
         *state = 0x4d;
     if (m_unreportedHits > 0)   // priority: hits on the enemy, new enemy contacts, then the per-state monitoring below
-        GetHullMessage(state, damage, atSurface, (int)sim);
+        GetHullMessage(state, damage, atSurface, (int)(intptr_t)sim);
     else if (UpdateEnemyContacts())
         *state = 0x16 + ReportVariant(damage, atSurface);
     else {

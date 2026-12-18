@@ -9,7 +9,7 @@
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 
-typedef char size_check_CPageNetMissionSettings[sizeof(CPageNetMissionSettings) == 0x1c8 ? 1 : -1];
+typedef char size_check_CPageNetMissionSettings[sizeof(void *) != 4 || sizeof(CPageNetMissionSettings) == 0x1c8 ? 1 : -1];
 
 // Menu string ids of each list box's choices (the binder shows entry [value]).
 static const int s_offOn[2] = { 0xb, 0xa };

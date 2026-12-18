@@ -344,7 +344,7 @@ void CPageMuseum::SelectClass()
 
 // ---- SimData.dll (SimData.h, through PagesI_ext.h): CPlatform, CPlatformsLibrary, CMission, CUnit; called through
 // the 0x4d67xx thunks (SIMDATA_API is empty outside SimData.dll)
-bool SendCommand(int cmd, int a, int b, int c);                 // 0x50fa20 (sh3commands)
+bool SendCommand(int cmd, intptr_t a, intptr_t b, intptr_t c);                 // 0x50fa20 (sh3commands)
 
 // simdata\SimExternalData.h's inline StrDup (its EngAlloc __FILE__/__LINE__, line 112).
 inline char* StrDupMU(char const* s)
@@ -429,7 +429,7 @@ void CPageMuseum::ShowUnit()
     for (int k = 0; k < nu->m_waypoints.m_size; k++)
         nu->m_waypoints.m_data[k]->m_fY = alt;
     cfg->SetupUnit(nu);
-    SendCommand(0x44, (int)nu->m_pObject, 0, 0);
+    SendCommand(0x44, (intptr_t)nu->m_pObject, 0, 0);
     if (g_pGame->m_panel && g_pGame->m_panel->running)
         g_pGame->m_panel->Action(0.016666668f);
     g_pGame->m_sim->Action(0.016666668f);

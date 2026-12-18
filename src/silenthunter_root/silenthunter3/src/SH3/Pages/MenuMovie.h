@@ -14,7 +14,7 @@ class CLogText;         // Mission/Logging.h: a log book entry (the log pages la
 
 // "Movie" (0x40e, 0x23c bytes): a Bink movie played into the item's first bitmap.  Hidden
 // (and the background mask shown) while one of 26 game pages is open.
-class CMenuMovie : public MenuItem {
+ENG_HIDES(4264) class CMenuMovie : public MenuItem {   // Load(int, char *, ...) overloads sRuntimeInstance::Load(char *, int)
 public:
     CMenuMovie(MenuItem* parent, const char* name, unsigned int id);   // 0x448dd0
     CMenuMovie(CMenuMovie& src, MenuItem* parent);                     // 0x448f70
@@ -26,7 +26,7 @@ public:
     virtual void Action(float dt);                                      // 0x449290
     virtual void Draw(void* cam);                                       // 0x449120
     // Opens a Bink movie (texFlags/texFormat/color are passed to the bitmap slot).
-    void Load(int a, char* file, int texFlags, int texFormat, int color);   // 0x449ed0
+    ENG_HIDES(4263) void Load(int a, char* file, int texFlags, int texFormat, int color);   // 0x449ed0
 
     movietex* m_movie;                  // +0x0c8
     char m_file[0x100];                 // +0x0cc  MovieName (menu ini)

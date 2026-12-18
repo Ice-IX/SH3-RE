@@ -128,12 +128,12 @@ void CPageDeckgun::Action(float dt)
                     part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 0x11);
                     part.m_id = 0x11;
                     part.m_8 = false;
-                    cm->Query(0xce48e005, (int)&part, 0);
+                    cm->Query(0xce48e005, (intptr_t)&part, 0);
                 } else if (zoom < s_fTwo && m_zoom >= s_fTwo) {
                     part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 7);
                     part.m_id = 7;
                     part.m_8 = false;
-                    cm->Query(0xce48e005, (int)&part, 0);
+                    cm->Query(0xce48e005, (intptr_t)&part, 0);
                 }
                 cm->Query(0xce48e01f, z, 0);
                 m_zoom = zoom;
@@ -343,3 +343,4 @@ void CPageDeckgun::Refresh()
     Back();
     SendCommand(0xc3, 0, 0, 0);
 }
+ENG_X64(MenuItem* CPageDeckgun_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageDeckgun(parent, name); })   // D11: the x64 factory (MenuPages.h)

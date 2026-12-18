@@ -33,7 +33,7 @@ inline void SetButtonBitmap(MenuButton* b, int i, char* file, unsigned int texFl
 }
 
 // ---- sh3commands (SH3Commands.cpp)
-bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);                              // 0x50fa20
 
 // ---- the simulation front end (CGameSim, g_pGame->m_sim) and its career, seen with the
 // fields these TUs use (Game.cpp declares the same objects with other fields).

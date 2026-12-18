@@ -67,10 +67,10 @@ struct CMsgFinder : public sVirtual
 struct CMsgSender : public sVirtual
 {
     int          m_nMsg;            // +0x04
-    unsigned int m_p1;              // +0x08
-    unsigned int m_p2;              // +0x0C
+    uintptr_t    m_p1;              // +0x08  (x64: pointer-sized: a pointer travels in it)
+    uintptr_t    m_p2;              // +0x0C
     bool         m_bStop;           // +0x10  the sweep stops at the first answer
-    CMsgSender(int msg, unsigned int p1, unsigned int p2, bool stop) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bStop = stop; }
+    CMsgSender(int msg, uintptr_t p1, uintptr_t p2, bool stop) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bStop = stop; }
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
 };
 

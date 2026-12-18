@@ -688,7 +688,7 @@ void SimForAllCtls(sObject *obj, SimCtlFn fn, sRuntimeInstance *except, unsigned
 // Sends a message to obj, its sub-objects and controllers and, recursively, to its children
 // (id != 0: only to receivers of that class).
 // FUNCTION: SH3SIM 0x100027d0
-void SimMessageAll(sRefTarget *obj, int msg, unsigned int p1, unsigned int p2, unsigned int id)
+void SimMessageAll(sRefTarget *obj, int msg, uintptr_t p1, uintptr_t p2, unsigned int id)
 {
     if (!obj)
         return;

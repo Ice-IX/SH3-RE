@@ -185,7 +185,7 @@ void CPageLayout::OnCrewEvent(int what)
 {
     switch (what) {
     case 2:
-        SendCommand(0x20111, (int)m_nCrewMenuUnit, 0, 0);   // the contact pointer as the command's int argument (x64: 3c)
+        SendCommand(0x20111, (intptr_t)m_nCrewMenuUnit, 0, 0);   // the contact pointer as the command's int argument (x64: 3c)
         break;
     case 3:
         SendCommand(0x200a6, 0, 0, 0);
@@ -638,11 +638,11 @@ void CPageLayout::UpdateCrewButtons()
         MenuItem* focus = g_MenuFocus_p3;
         if (focus) {
             if (m_openButton != -1 && focus->m_parent && focus->m_parent->m_parent == m_pLayoutButtons[m_openButton]->m_parent) {
-                if (m_focusEntry == (int)focus)
+                if (m_focusEntry == (intptr_t)focus)
                     return;
                 ShowLayoutItem(FindByID(0x3f0b0000, 0, false), false, true);
                 ShowLayoutItem(m_pOpenCrewMenu, false, false);
-                m_focusEntry = (int)g_MenuFocus_p3;
+                m_focusEntry = (intptr_t)g_MenuFocus_p3;
                 m_pOpenCrewMenu = 0;
                 return;
             }
@@ -1293,3 +1293,4 @@ intptr_t CPageLayout::Message(int msg, uintptr_t a, uintptr_t b)
 def:
     return MenuGroup::Message(msg, a, b);
 }
+ENG_X64(MenuItem* CPageLayout_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageLayout(parent, name); })   // D11: the x64 factory (MenuPages.h)

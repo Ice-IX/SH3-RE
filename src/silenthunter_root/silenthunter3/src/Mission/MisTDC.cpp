@@ -447,7 +447,7 @@ bool CTDC::SetBearing(float v, bool solve, bool force)
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;     // 0x5547ec (MisSelection.cpp)
 float AddAngles(float a, float b);          // 0x4bc400 (MissionGenerator.cpp)
-bool SendCommand(int cmd, int p1, int p2, int p3);   // 0x50fa20, SH3Commands.h
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);   // 0x50fa20, SH3Commands.h
 
 // True when the observed target is inside the firing envelope (range 300..1000 m, gyro
 // within +-15 deg (+-25 when wide), angle on the bow 45..100 deg).

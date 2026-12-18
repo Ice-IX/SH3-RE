@@ -97,7 +97,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SIMBOMBNET_CLASSID || CSimAmmoNet::IsKindOf(id); }
     virtual void Action(float) {}
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10023aa0
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x10023990
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x10023990
     virtual void SerializeState(CMsgStream *s);                            // 0x10023bc0
 };
 

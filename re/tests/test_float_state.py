@@ -20,12 +20,12 @@ sys.path.insert(0, os.path.join(REPO, 'vs'))
 
 def test_doframe_resets_mxcsr():
     main = open(os.path.join(SRC, 'SH3', 'Main.cpp'), encoding='latin-1').read()
-    assert '    _controlfp(SH3_X87_PC, _MCW_PC); SH3_FRAME_MXCSR();' in main
+    assert '    SH3_SET_X87_PC(); SH3_FRAME_MXCSR();' in main          # (SH3_SET_X87_PC: _controlfp(SH3_X87_PC, _MCW_PC), x86 only)
     # the header comes before its use (Cleanup C9 removed the file's #line directive, which it used to precede)
     assert main.index('#include "../Modernization/FloatState.h"') < main.index('SH3_FRAME_MXCSR();')
     assert main.count('SH3_FRAME_MXCSR()') == 1
     envmgr = open(os.path.join(SRC, 'EnvSim', 'SEnvMgr.cpp'), encoding='latin-1').read()
-    assert '    _controlfp(SH3_X87_PC, 0x30000);' in envmgr          # JulianDay: the same precision
+    assert '    SH3_SET_X87_PC();' in envmgr          # JulianDay: the same precision
     assert '../Modernization/FloatState.h' in open(os.path.join(SRC, 'EnvSim', 'CPEnvSim.h')).read()
 
 

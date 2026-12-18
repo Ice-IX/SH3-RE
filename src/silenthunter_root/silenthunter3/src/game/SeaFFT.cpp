@@ -83,6 +83,123 @@ void SeaFFT2D(int n, SeaComplex *d, SeaFFTFunc fft)
 __declspec(align(16)) float g_sseSign[4] = { -1.0f, 1.0f, -1.0f, 1.0f };   // 0x541cc0
 __declspec(align(16)) float g_sseLast[4] = { 1.0f, 1.0f, -1.0f, -1.0f };   // 0x541cd0
 
+#if defined(_M_X64) || defined(SH3_SEAFFT_INTRINSICS)
+// x64 (X3 round 2b; no inline asm there): the three SSE kernels below in intrinsics, operation for operation the
+// arithmetic of the asm in the #else branch (the same loads, shuffles, products, sums and stores in the same order),
+// so the results are equal bit for bit.  x86 keeps the asm; src/tests/game/run_seafft.py builds both (x86 asm,
+// x86 and x64 intrinsics) and compares their outputs.  SH3_SEAFFT_INTRINSICS: the test's x86 intrinsics build.
+#include <intrin.h>
+#include <xmmintrin.h>
+
+// One radix-2 pass over 2n complex values: d[i] = d[i] + d[i + n], d[i + n] = (d[i] - d[i + n]) * twiddle[n + i],
+// two complex values per step.  As the asm: the product is (tw.im tw.re) * (di di) * (-1 1) + (dr dr) * tw.
+static void SeaFFTPass_SSE(int n, SeaComplex *d)
+{
+    const __m128 sign = _mm_load_ps(g_sseSign);
+    int c = 0, e = n;
+    do {
+        __m128 a = _mm_load_ps(&d[c].re);
+        __m128 b = _mm_load_ps(&d[e].re);
+        __m128 tw = _mm_load_ps(&g_seaTwiddle_p0[e].re);
+        _mm_store_ps(&d[c].re, _mm_add_ps(a, b));
+        __m128 diff = _mm_sub_ps(a, b);
+        __m128 re = _mm_shuffle_ps(diff, diff, 0xa0);
+        __m128 im = _mm_shuffle_ps(diff, diff, 0xf5);
+        __m128 ts = _mm_shuffle_ps(tw, tw, 0xb1);
+        _mm_store_ps(&d[e].re, _mm_add_ps(_mm_mul_ps(_mm_mul_ps(ts, im), sign), _mm_mul_ps(re, tw)));
+        c += 2;
+        e += 2;
+    } while (c != n);
+}
+
+// The last pass (spans of 2, twiddle 1) over d[0..3]: (a + b, a - b) of the pairs (d[0], d[1]) and (d[2], d[3]).
+static void SeaFFTLast_SSE(SeaComplex *d)
+{
+    const __m128 last = _mm_load_ps(g_sseLast);
+    __m128 x1 = _mm_load_ps(&d[0].re);
+    __m128 x2 = _mm_load_ps(&d[2].re);
+    __m128 x3 = _mm_shuffle_ps(x1, x1, 0xee);
+    __m128 x4 = _mm_shuffle_ps(x2, x2, 0xee);
+    x1 = _mm_shuffle_ps(x1, x1, 0x44);
+    x2 = _mm_shuffle_ps(x2, x2, 0x44);
+    x3 = _mm_mul_ps(x3, last);
+    x4 = _mm_mul_ps(x4, last);
+    _mm_store_ps(&d[0].re, _mm_add_ps(x1, x3));
+    _mm_store_ps(&d[2].re, _mm_add_ps(x2, x4));
+}
+
+// FUNCTION: SH3 0x00505cf0
+void SeaFFT_SSE(int n, SeaComplex *d)
+{
+    for (;;) {
+        n >>= 1;
+        SeaFFTPass_SSE(n, d);
+        if (n == 2)
+            break;
+        SeaFFT_SSE(n, d);
+        d += n;
+    }
+    SeaFFTLast_SSE(d);
+}
+
+// FUNCTION: SH3 0x00505db0
+void SeaFFTInv_SSE(int n, SeaComplex *d)   // (the original's SSE inverse is the forward kernel: g_sseSign, as SeaFFT_SSE)
+{
+    for (;;) {
+        n >>= 1;
+        SeaFFTPass_SSE(n, d);
+        if (n == 2)
+            break;
+        SeaFFTInv_SSE(n, d);
+        d += n;
+    }
+    SeaFFTLast_SSE(d);
+}
+
+// FUNCTION: SH3 0x00505e70
+void SeaFFT2D_SSE(int n, SeaComplex *d, SeaFFTFunc fft)
+{
+    int col;
+    for (col = 0; col < SEA_N; col += 2) {
+        // columns col and col + 1, two rows (0x200 bytes apart) per step, into the two buffers; the row step is
+        // n * 16 bytes and the count n * 8 bytes of buffer, as the asm (n is SEA_N)
+        char *p = (char *)(d + col);
+        int c;
+        for (c = 0; c != n * 8; c += 0x10, p += n * 16) {
+            __m128 x1 = _mm_load_ps((float *)p);
+            __m128 x2 = _mm_load_ps((float *)(p + 0x200));
+            _mm_store_ps((float *)((char *)g_seaTmp0_g7 + c), _mm_shuffle_ps(x1, x2, 0x44));
+            _mm_store_ps((float *)((char *)g_seaTmp1_m2 + c), _mm_shuffle_ps(x1, x2, 0xee));
+        }
+        fft(n, g_seaTmp0_g7);
+        fft(n, g_seaTmp1_m2);
+        p = (char *)(d + col);
+        for (c = 0; c != n * 8; c += 0x10, p += n * 16) {
+            __m128 x1 = _mm_load_ps((float *)((char *)g_seaTmp0_g7 + c));
+            __m128 x2 = _mm_load_ps((float *)((char *)g_seaTmp1_m2 + c));
+            _mm_store_ps((float *)p, _mm_shuffle_ps(x1, x2, 0x44));
+            _mm_store_ps((float *)(p + 0x200), _mm_shuffle_ps(x1, x2, 0xee));
+        }
+    }
+    for (col = 0; col < SEA_N; col++)
+        fft(n, d + col * SEA_N);
+}
+
+// The SSE kernels if cpuid reports SSE (edx bit 25), as the asm in InitSeaFFT (always so on x64).
+static void SeaFFTSelect()
+{
+    int r[4];
+    __cpuid(r, 0);
+    if (!r[0])
+        return;
+    __cpuid(r, 1);
+    if (!(r[3] & 0x2000000))
+        return;
+    g_seaFFT = SeaFFT_SSE;
+    g_seaFFTInv = SeaFFTInv_SSE;
+    g_seaFFT2D = SeaFFT2D_SSE;
+}
+#else
 // FUNCTION: SH3 0x00505cf0
 void SeaFFT_SSE(int n, SeaComplex *d)
 {
@@ -244,6 +361,7 @@ void SeaFFT2D_SSE(int n, SeaComplex *d, SeaFFTFunc fft)
     for (col = 0; col < SEA_N; col++)
         fft(n, d + col * SEA_N);
 }
+#endif
 
 // Static initialisation: the twiddle factors (stored per butterfly span, [span + j] =
 // e^(i pi j / span); the span is taken from the float exponent of k) and the 6-bit bit-reversal
@@ -270,6 +388,9 @@ int InitSeaFFT()
 
     }
     g_seaBitRev_x5[SEA_N - 1] = SEA_N - 1;
+#if defined(_M_X64) || defined(SH3_SEAFFT_INTRINSICS)
+    SeaFFTSelect();
+#else
     __asm {
         push eax
         push ebx
@@ -292,6 +413,7 @@ int InitSeaFFT()
         pop ebx
         pop eax
     }
+#endif
     return 0;
 }
 

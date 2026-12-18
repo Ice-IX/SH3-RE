@@ -168,7 +168,7 @@ public:
     SSimAutoList *m_pRacks, *m_pKGuns, *m_pHedgehogs;   // +0x330  the ship's depth-charge racks, K-guns and hedgehogs
                                             //         (their m_List; m_nMember the weapon)
     float     m_fRefPower;                  // +0x33C  reference power for GetNoise (W; default 2,238,000 = 3000 hp)
-    int       m_nSoundCtl, m_nEventCamera;  // +0x340  controllers found in Init: the unit's sound controller (SdShipCtl 0x2FF3EF98 on the target; unit_Submarine 0x2F93727A, unit_Airplane SdAirplane 0x39D3571B: engine messages 4/5/6), the game's event camera (EVENTCAMERA_CLASSID 0x37C60C06: launch and hedgehog events)
+    intptr_t  m_nSoundCtl, m_nEventCamera;  // +0x340  controllers found in Init: the unit's sound controller (SdShipCtl 0x2FF3EF98 on the target; unit_Submarine 0x2F93727A, unit_Airplane SdAirplane 0x39D3571B: engine messages 4/5/6), the game's event camera (EVENTCAMERA_CLASSID 0x37C60C06: launch and hedgehog events)
 
     unit_Ship(sRuntimeInstance **list, sObject *owner);                    // 0x10006bc0
     unit_Ship(unit_Ship &other);                                           // 0x10006d00

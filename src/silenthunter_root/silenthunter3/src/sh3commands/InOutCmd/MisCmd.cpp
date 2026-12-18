@@ -53,7 +53,7 @@ void MisCmd::Reset()
 
 
 // FUNCTION: SH3 0x005142e0
-int MisCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
+int MisCmd::ExecuteCmd(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
 {
     if (!cmd)
         return -1;
@@ -101,7 +101,7 @@ void MisCmd::CheckClosestContacts()
         if (c) {
             GetTimeComprManager()->SetTimeCompr(CP_MISCMD_TC_MODE(i), 1.0f);
             int sent; STAB_DO(sent = 0)   // SH3A-32: SendGameMessage leaves it unset when the panel page is missing
-            SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, (unsigned)c, &sent);
+            SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, (uintptr_t)c, &sent);
             if (sent)
                 g_pContactsMgr->ClearClosest(i);
         }

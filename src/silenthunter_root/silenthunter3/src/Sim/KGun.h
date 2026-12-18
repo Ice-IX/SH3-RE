@@ -19,7 +19,7 @@ class wpn_KGun : public CSimAttached
 {
 public:
     char     *m_pBarrel;                    // +0xAC  owned by the original instance; "Barrel" name, then the arbor/charge object
-    int       m_nFireEffect;                // +0xB0  "fire_effect" prototype
+    intptr_t  m_nFireEffect;                // +0xB0  "fire_effect" prototype
     int       m_nRecs;                      // +0xB4  "ammo_storage": (amun_DepthCharge prototype, charges left)
     SKGunRec *m_pRecs;                      // +0xB8  owned
     int       m_nItems;                     // +0xBC  "ranges" count

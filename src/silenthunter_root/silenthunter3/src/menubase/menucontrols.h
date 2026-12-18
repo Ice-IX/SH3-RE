@@ -321,7 +321,7 @@ class MenuEditBox : public MenuControl {
 public:
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuEditBox(*this, parent); }
-    int m_charset;          // +0x100  the characters accepted (a char*; 0: any)
+    intptr_t m_charset;     // +0x100  the characters accepted (a char*; 0: any)
     bool m_editing;         // +0x104
     int m_maxLen;           // +0x108
     int m_cursor;           // +0x10c
@@ -329,7 +329,7 @@ public:
                             //        (CaptainLog, CareerMain, SaveInGame, SetPlayerName); nothing reads it
     bool m_password;        // +0x111  drawn as '*'
     int m_ownsBuffer;       // +0x114
-    MenuEditBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxLen, int p6, bool p7);
+    MenuEditBox(MenuItem* parent, const char* name, unsigned int id, int focusable, int maxLen, intptr_t p6, bool p7);
     MenuEditBox(MenuEditBox& src, MenuItem* parent);
     virtual ~MenuEditBox();
     virtual unsigned int GetClassID();

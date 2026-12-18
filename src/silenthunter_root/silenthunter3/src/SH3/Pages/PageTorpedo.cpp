@@ -734,7 +734,7 @@ void CPageTorpedo::InitRoom()
                 MessageBoxA(0, buf, "Engine Message", 0);
                 STAB_DO(m_slotType[29 + fore] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
-            *(int*)&m_pTorpSys->m_pTubes[i].m_pTorpedo = m_slotType[29 + fore];
+            m_pTorpSys->m_pTubes[i].m_pTorpedo = (CSimController*)(intptr_t)m_slotType[29 + fore];   // (x64: the whole slot)
             g_pGame->m_sim->m_gameInfo->m_foreTube[i] = m_slotType[29 + fore];
             fore++;
         } else {
@@ -743,7 +743,7 @@ void CPageTorpedo::InitRoom()
                 MessageBoxA(0, buf, "Engine Message", 0);
                 STAB_DO(m_slotType[35 + aft] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
-            *(int*)&m_pTorpSys->m_pTubes[i].m_pTorpedo = m_slotType[35 + aft];
+            m_pTorpSys->m_pTubes[i].m_pTorpedo = (CSimController*)(intptr_t)m_slotType[35 + aft];   // (x64: the whole slot)
             // A3-G1-43 (A): the aft tube's own number (i is the overall tube number: with 4 fore tubes the store
             // landed in m_foreResIntern[2..3], which the fore-room loop above had just filled; m_aftTubes has 2 entries)
             if (!StabOn())

@@ -102,7 +102,7 @@ int wpn_KGun::Init()
     STAB_DO(if (o->geometry) o->geometry->minRenderDim = 1.0f) STAB_ORIG(o->geometry->minRenderDim = 1.0f)   // SIM-115: no geometry
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pKGuns);
     return 0;
 }
@@ -223,7 +223,7 @@ void wpn_KGun::Update(float dt)
 // is declared.
 
 // FUNCTION: SH3SIM 0x1002ad90
-int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimKGunNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x976) {
         sKGunFireMsg *m = new sKGunFireMsg(false);

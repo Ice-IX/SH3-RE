@@ -211,3 +211,4 @@ void CPageConsole::Draw(void* cam)
 }
 
 // FUNCTION: SH3 0x004791d0 CPageConsole::`scalar deleting destructor'
+ENG_X64(MenuItem* CPageConsole_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageConsole(parent, name); })   // D11: the x64 factory (MenuPages.h)

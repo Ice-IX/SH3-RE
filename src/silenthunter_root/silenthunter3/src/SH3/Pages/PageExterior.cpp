@@ -55,7 +55,7 @@ bool CPageExterior::PickTarget(sCamera* cam, int x, int y)
 {
     Focusable3DObj* unit = g_pUnitPicker->Pick(cam, x, y, true);
     if (unit) {
-        CUnitPicker::SetTarget((int)unit->target);
+        CUnitPicker::SetTarget((intptr_t)unit->target);
         return true;
     }
     CUnitPicker::SetTarget(0);
@@ -82,7 +82,7 @@ void CPageExterior::OnRightClick()
     if (g_pUnitPicker->m_hovered) {
         Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);
         if (unit)
-            CUnitPicker::SetTarget((int)unit->target);
+            CUnitPicker::SetTarget((intptr_t)unit->target);
         else
             CUnitPicker::SetTarget(0);
         return;
@@ -164,7 +164,8 @@ inline void CPageExterior::PickCenter()
 {
     Focusable3DObj* unit = g_pUnitPicker->Pick(0, 0, 0, true);
     if (unit)
-        CUnitPicker::SetTarget((int)unit->target);
+        CUnitPicker::SetTarget((intptr_t)unit->target);
     else
         CUnitPicker::SetTarget(0);
 }
+ENG_X64(MenuItem* CPageExterior_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageExterior(parent, name); })   // D11: the x64 factory (MenuPages.h)

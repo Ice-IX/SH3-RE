@@ -94,7 +94,7 @@ int wpn_Hedgehog::Init()
     Bind();
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_List.Link((sAutoList **)&((unit_Ship *)m_Link.m_pTarget)->m_pHedgehogs);
     float v = (float)sqrt((m_fMaxRange + 1.0f) * 9.8100004f);
     m_fLaunchSpeed = v;
@@ -304,7 +304,7 @@ void wpn_Hedgehog::Update(float dt)
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
 // FUNCTION: SH3SIM 0x1002b4b0
-int CSimHedgehogNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimHedgehogNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x977) {
         sHedgehogFireMsg *m = new sHedgehogFireMsg(false);

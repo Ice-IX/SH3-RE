@@ -63,7 +63,7 @@ class CPageBarracks { public:           // the barracks page 0x67000000 (also CG
 #include "../_pending_game_decls.h"     // SH3Commands
 void StopTime(bool stop, bool force);   // 0x403f90 (Game.cpp)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Game.cpp)
-bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);              // 0x50fa20 (sh3commands)
 
 // ---- the career object (game/gameinfo.h's CGameInfo at CGameSim+0x83c): CCareer, SPatrol,
 // SCareer, SGunCfg and CLogbook: game/gameinfo.h (through ../GameShared.h).

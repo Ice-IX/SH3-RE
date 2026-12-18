@@ -19,7 +19,7 @@ struct SDCRackRec
 class wpn_DCRack : public CSimAttached
 {
 public:
-    int         m_nRackObj;                 // +0xAC  the rack's own object (its controllers run the animation)
+    intptr_t    m_nRackObj;                 // +0xAC  the rack's own object (its controllers run the animation)
     char       *m_pBarrel;                  // +0xB0  owned by the original instance; "Barrel" name, then the charge's visual object on the rack
     int         m_nRecs;                    // +0xB4  "ammo_storage" count
     SDCRackRec *m_pRecs;                    // +0xB8  owned

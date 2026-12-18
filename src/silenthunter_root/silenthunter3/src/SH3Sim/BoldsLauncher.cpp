@@ -27,7 +27,7 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SIMBOLDSNET_CLASSID || CSimNetCtl::IsKindOf(id); }
     virtual void Action(float) {}
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x1002ccd0
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x1002cc30
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x1002cc30
     virtual void SerializeState(CMsgStream *s);                            // 0x1002cd10
 };
 
@@ -156,7 +156,7 @@ int wpn_BoldsLauncher::Init()
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 
 // FUNCTION: SH3SIM 0x1002cc30
-int CSimBoldsNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimBoldsNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x97B) {
         sBoldFireMsg *m = new sBoldFireMsg(false);

@@ -31,7 +31,7 @@ public:
     int           m_nSeed;          // +0xB0  the received sinking seed (CDamageObjMessage)
     float         m_fSendTimer;     // +0xB4
 
-    DamageEffects(sRuntimeInstance **list, unsigned int owner, int);
+    DamageEffects(sRuntimeInstance **list, uintptr_t owner, int);
     DamageEffects(DamageEffects &other);
     virtual ~DamageEffects();
     virtual unsigned int GetClassID() { return DAMAGEEFFECTS_CLASSID; }

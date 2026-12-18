@@ -8,7 +8,7 @@
 #include "PageNetLogin.h"
 #include "PageStatus.h"
 
-typedef char size_check_CPageComLobby[sizeof(CPageComLobby) == 0x1a0 ? 1 : -1];
+typedef char size_check_CPageComLobby[sizeof(void *) != 4 || sizeof(CPageComLobby) == 0x1a0 ? 1 : -1];
 
 // Menu string ids of the session type (CNetSettings::m_sessionType) and of the realism preset (m_options[0]).
 static const int s_gameTypeStr[2] = { 0xbf5, 0xbf6 };           // 0x52606c
@@ -286,13 +286,13 @@ intptr_t CPageComLobby::Message(int msg, uintptr_t a, uintptr_t b)
             master->SetHost(1);
             if (s->m_locked) {
                 CPageNetLogin* login = (CPageNetLogin*)GetGameObject(0x56000000);
-                login->SetJoin((int)s);
+                login->SetJoin((intptr_t)s);
                 login->ResetAlpha();
                 break;
             }
             INetState* state = (INetState*)GetSessionState(master);
             CNetRequest* r = state->NewJoin();
-            r->m_session = (int)s;
+            r->m_session = (intptr_t)s;
             strcpy(r->m_name, game->GetLocalPlayer()->m_name);
             strcpy(r->m_password, s->m_password);
             if (!state->Command(3, r)) {

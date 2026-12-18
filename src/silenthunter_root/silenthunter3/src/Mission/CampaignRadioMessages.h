@@ -83,7 +83,7 @@ struct CRadioMessageList {
     virtual ~CRadioMessageList();
     void Load(char* file);
     void Seek(int year, int month);
-    void Update(int x, int y, long date, long time);
+    void Update(intptr_t x, intptr_t y, long date, long time);
 };
 
 #endif // CAMPAIGNRADIOMESSAGES_H

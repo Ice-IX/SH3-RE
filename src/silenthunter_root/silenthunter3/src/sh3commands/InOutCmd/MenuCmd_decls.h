@@ -29,7 +29,7 @@ extern CMenu *g_pMenu;         // 0x554534
 extern CRadioReports *g_pRadioReports;   // 0x55408c
 
 // sh3.exe free functions (cdecl).
-sRuntimeInstance *SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int *result);  // 0x402b50
+sRuntimeInstance *SendGameMessage(unsigned id, int msg, uintptr_t p1, uintptr_t p2, int *result);  // 0x402b50
 bool IsPageActive(unsigned int id);                              // 0x402b00
 sRuntimeInstance *GetGameObject(unsigned int id);                    // 0x4028a0
 bool IsTimeStopped();                                            // 0x4028d0 (Game.cpp)
@@ -38,7 +38,7 @@ void IncreaseTimeCompression();                                  // 0x404010
 void ReduceTimeCompression();                                    // 0x404080
 void NormalTimeCompression();                                    // 0x402900
 class MenuPage; MenuPage *ShowGamePage(unsigned int id, bool show, float delay);      // 0x404400
-unsigned int GetPageOfCommand(int cmd, int *param);              // 0x4ad7a0
+unsigned int GetPageOfCommand(int cmd, intptr_t *param);              // 0x4ad7a0
 int GetPrevCameraCommand(int cmd);                               // 0x4ad830
 void BroadcastMenuCommand(unsigned int msg, int cmd);            // 0x4a38c0
 

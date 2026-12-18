@@ -19,7 +19,7 @@ static void* s_stabZoomCam;     // the camera object that got the hover's zoom-i
 #include "UnitPicker.h"                 // CUnitList, Focusable3DObj, CUnitPicker
 
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
-bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
+bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);              // 0x50fa20 (sh3commands)
 extern CMenuFontList* g_pMenuFonts;                             // 0x544998 (Game.cpp)
 
 #include "../SH3/MessageFinder.h"   // CMessageFinder (0x44bf30): a message finder swept over an object tree
@@ -64,11 +64,11 @@ bool InitUnitOrders(void* unit)
 {
     if (g_pUnitList) {
         for (int i = 0; i < 6; i++) {
-            int u = g_pUnitList->m_units[i];
-            if (u == (int)unit)
+            intptr_t u = g_pUnitList->m_units[i];
+            if (u == (intptr_t)unit)
                 break;
             if (!u) {
-                g_pUnitList->m_units[i] = (int)unit;
+                g_pUnitList->m_units[i] = (intptr_t)unit;
                 return true;
             }
         }
@@ -78,7 +78,7 @@ bool InitUnitOrders(void* unit)
 
 // Marks `unit' as the selected crew unit (-1 if it is not in the list).
 // FUNCTION: SH3 0x004a2a30
-void CUnitPicker::SetTarget(int unit)
+void CUnitPicker::SetTarget(intptr_t unit)
 {
     if (g_pUnitList) {
         g_pUnitList->m_sel = -1;
@@ -95,7 +95,7 @@ void CUnitPicker::SetTarget(int unit)
 bool IsCameraFollowing(void* unit)
 {
     if (g_pUnitList && g_pUnitList->m_sel != -1)
-        return (int)unit == g_pUnitList->m_units[g_pUnitList->m_sel];
+        return (intptr_t)unit == g_pUnitList->m_units[g_pUnitList->m_sel];
     return false;
 }
 
@@ -295,7 +295,7 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         if (cmd)
             SH3Commands::PostCommand(cmd, m_selected->m_nParam, 1, 0);
     }
-    g_pGame->m_cameraManager->Query(0xce48e007, m_hovered ? (int)m_hovered->target : 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e007, m_hovered ? (intptr_t)m_hovered->target : 0, 0);
     return u;
 }
 
@@ -310,13 +310,13 @@ void CUnitPicker::DragTo(void* cam, Focusable3DObj* unit, int x, int y, bool but
         pt[0] = (float)x;
         pt[1] = (float)y;
         if (IsSelectable(unit) && unit->HitTest((sCamera*)cam, pt, false) != 0.0f) {
-            struct { float x, y; bool button; int cmd, param; } drag;
+            struct { float x, y; bool button; int cmd, param; } drag;   // SH3Controllers' DialMouse; param = its float value's bits (the commands read *(float *)&p1), 4 bytes on x64 too
             drag.x = pt[0];
             drag.y = pt[1];
             drag.button = button;
             drag.cmd = 0;
             drag.param = 0;
-            CMessageFinder finder(0xf763dfb7, (unsigned int)&drag, 0);
+            CMessageFinder finder(0xf763dfb7, (uintptr_t)&drag, 0);
             SweepObjects((sObject*)unit->m_pLink, &finder, 0, 0x1d);
             if (drag.cmd)
                 SendCommand(drag.cmd | 0x40000, drag.param, 0, 0);

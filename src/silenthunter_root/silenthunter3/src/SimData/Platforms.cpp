@@ -838,7 +838,7 @@ void CPlatformsLibrary::LoadPlatforms(char *dir, TVector<void *> *, int kind)
     strcpy(mask, dir);
     strcat(mask, "*");
     _finddata_t fd;
-    long h = _findfirst(mask, &fd);
+    intptr_t h = _findfirst(mask, &fd);
     if (h == -1)
         { _findclose(h); STAB_DO(return) }      // MIS-24: no pass over the uninitialised fd
     do

@@ -183,7 +183,7 @@ bool CPageInterior::PickUnit(sCamera* cam, int x, int y)
     if (unit) {
         ReleaseScreen();
         if (IsPickable(unit))
-            CUnitPicker::SetTarget((int)unit->target);
+            CUnitPicker::SetTarget((intptr_t)unit->target);
         return true;
     }
     CUnitPicker::SetTarget(0);
@@ -354,3 +354,4 @@ void CPageInterior::Draw(void* c)
 inline CMapView* MapViewAt(int i) { return g_mapViews ? g_mapViews[i] : 0; }
 inline bool IsPickable(Focusable3DObj* u) { return g_pUnitPicker->IsSelectable(u); }
 inline bool GunActive(CSonarStation* g) { return g->IsActive(); }
+ENG_X64(MenuItem* CPageInterior_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageInterior(parent, name); })   // D11: the x64 factory (MenuPages.h)

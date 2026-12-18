@@ -12,7 +12,7 @@
 #include "../SH3Collisions/SH3ZonesProps.h"
 
 
-bool SendCommand(int cmd, int a, int b, int c);                           // 0x50fa20
+bool SendCommand(int cmd, intptr_t a, intptr_t b, intptr_t c);                           // 0x50fa20
 void TransformPoint(float* out, Transform3D* matrix, float* in);          // 0x44c080 (PageGame.cpp)
 
 // Selection_GetWorldPos writes a CEarthCoords (m_dX/m_dZ/m_fY) and normalises it (CEarthCoords::NormalizeCoords 0x4ab1e0,

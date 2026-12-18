@@ -266,7 +266,7 @@ sObject *CGameSim::CreateUnitObject(CUnit *unit, char *cls)
         if (unit->m_nCommander == 1)
         {
             m_player = obj;
-            CSensorsCtl *sensors = new CSensorsCtl((sRuntimeInstance **)&obj->renderControllers, (unsigned int)this);
+            CSensorsCtl *sensors = new CSensorsCtl((sRuntimeInstance **)&obj->renderControllers, (unsigned int)(uintptr_t)this);
             sensors->Assign(obj, 0, 0);
             sensors->Reset();
         }
@@ -419,7 +419,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
     if (!fig->m_body->geometry->materials[1]->textures[0])
     {
         char name[] = "RankDecoxxxxxxxx";
-        itoa((int)fig->m_body, name + 8, 16);
+        itoa((int)(intptr_t)fig->m_body, name + 8, 16);   // (x64: the low 32 bits; the name has room for 8 hex places)
         fig->m_rankTex = Tex.AddTexture(name, 0, (MatFlag)0x28, (TexFormat)5, 0x100, 0x20,
                                         (DataFormat)6, (TexType)0, 1, true);
         fig->m_body->geometry->ReplaceMaterial(1, (sMaterial *)fig->m_body->geometry->materials[1]->Clone());
@@ -1144,7 +1144,7 @@ void CGameSim::LoadObjectLibrary()
         while (i < sizeof(g_unitFileExt) / sizeof(g_unitFileExt[0]))
         {
             _finddata_t fd;
-            long h = _findfirst(g_unitFileExt[i], &fd);
+            intptr_t h = _findfirst(g_unitFileExt[i], &fd);
             if (h != -1)
             {
                 do
@@ -1163,7 +1163,7 @@ void CGameSim::LoadObjectLibrary()
     if (!err)
     {
         _finddata_t fd;
-        long h = _findfirst("*.anm", &fd);
+        intptr_t h = _findfirst("*.anm", &fd);
         if (h != -1)
         {
             do

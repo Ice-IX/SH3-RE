@@ -74,3 +74,6 @@ public:
     bool m_unused_871;  // +0x871  set to false by the ctor, never read (all modules)
     bool m_unused_872;  // +0x872  set to false by the ctor, never read
 };
+#if defined(_M_X64)
+HMODULE ActLoadX64(const char *name);   // input.cpp: D3, x86 plugins are skipped with a log line
+#endif

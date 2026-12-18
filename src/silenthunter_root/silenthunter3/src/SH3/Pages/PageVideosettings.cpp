@@ -207,3 +207,4 @@ void CPageVideosettings::Refresh()
     MenuPage::Refresh();
     Show(false, 0.1f, true);
 }
+ENG_X64(MenuItem* CPageVideosettings_New(MenuItem* parent, const char* name) { return new(__FILE__, __LINE__) CPageVideosettings(parent, name); })   // D11: the x64 factory (MenuPages.h)

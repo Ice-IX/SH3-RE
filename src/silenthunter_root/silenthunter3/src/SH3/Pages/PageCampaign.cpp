@@ -299,4 +299,4 @@ void CPageCampaign::ResetAlpha()
     UpdateDescription();
 }
 
-typedef char size_check_CPageCampaign[sizeof(CPageCampaign) == 0x2ca4 ? 1 : -1];
+typedef char size_check_CPageCampaign[sizeof(void *) != 4 || sizeof(CPageCampaign) == 0x2ca4 ? 1 : -1];

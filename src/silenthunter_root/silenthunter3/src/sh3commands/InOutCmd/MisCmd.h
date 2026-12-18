@@ -16,9 +16,9 @@ public:
     INOUTCMD_ISKINDOF(MisCmd)
     virtual void Reset();
     virtual void Update();
-    virtual void Execute(int cmd, int p1, int p2, int p3) { if (!(cmd & CMDF_CREW)) ExecuteCmd(cmd, p1, p2, p3); }
+    virtual void Execute(int cmd, intptr_t p1, intptr_t p2, intptr_t p3) { if (!(cmd & CMDF_CREW)) ExecuteCmd(cmd, p1, p2, p3); }
 
-    int ExecuteCmd(int cmd, int p1, int p2, int p3);
+    int ExecuteCmd(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);
     void CheckClosestContacts();
     void ReportContact(sUnitContact *contact, int category, int msg, int msgNone, bool shortForm, bool inKm);
     sUnitContact *FindNearestContact(unsigned int classMask, bool (*filter)(int unitType));

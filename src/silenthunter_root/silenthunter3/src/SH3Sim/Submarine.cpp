@@ -49,12 +49,12 @@ unit_SubmarineClass::unit_SubmarineClass()
 {
     ExportClass("unit_Submarine", "Submarine Render Controller.", (RuntimeCategory)1001,
         new CGroupProp("Front_diveplane", "Front diveplane settings.", 0,
-            new CArrayProp("Objects", "Visual front diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes), 2, 4,
+            new CArrayProp("Objects", "Visual front diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes), 2, sizeof(char *),
                 new CAllocStrProp("", "", 0,0),
             new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[0].m_fDrag), 4,
             new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor (should be 0).", (void *)offsetof(unit_Submarine, m_Planes[0].m_fPropFact), 4,0))),
         new CGroupProp("Rear_diveplane", "Rear diveplane settings.", 0,
-            new CArrayProp("Objects", "Visual rear diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes[1].m_pObjects), 2, 4,
+            new CArrayProp("Objects", "Visual rear diveplane objects.", (void *)offsetof(unit_Submarine, m_Planes[1].m_pObjects), 2, sizeof(char *),
                 new CAllocStrProp("", "", 0,0),
             new CCopyProp("drag", "float", "Diveplane's efficiency coeficient.", (void *)offsetof(unit_Submarine, m_Planes[1].m_fDrag), 4,
             new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Submarine, m_Planes[1].m_fPropFact), 4,0))),
@@ -120,7 +120,7 @@ int unit_Submarine::Init()
     int r = unit_Ship::Init();
     if (r)
         return r;
-    m_nSoundCtl = (int)SimFindCtl((sObject *)target, 0x2F93727A, false);
+    m_nSoundCtl = (intptr_t)SimFindCtl((sObject *)target, 0x2F93727A, false);
     m_fAirDepth += m_Coef[1].m_fDraught;
     m_Fuel.m_pDamage = &g_fSimNullRef;
     // the fuel: the range at the given speed as the energy for it

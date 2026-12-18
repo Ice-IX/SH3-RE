@@ -84,7 +84,7 @@ CActLoader::CActLoader()
             h = _findfirst("*.act", &fd);
             int k = 0;
             do {
-                m_modules[k++] = CP_LOAD_ACT(fd.name);   // LoadLibraryA (community-patch build: unless [General] SkipActs names it)
+                m_modules[k++] = ENG_X64_OR_X86(ActLoadX64(fd.name), CP_LOAD_ACT(fd.name));   // LoadLibraryA (community-patch build: unless [General] SkipActs names it)
             } while (_findnext(h, &fd) == 0);
             _findclose(h);
         }
@@ -310,3 +310,28 @@ CActLoader::~CActLoader()
         EngFree(m_modules);
     IManagerInit::GetInitManager()->DeinitGroup(0xc7e74714);
 }
+#if defined(_M_X64)
+#include <stdio.h>
+// D3 (x64): a plugin built for x86 cannot load into the x64 game: it is skipped (NULL, as a failed load) with a log
+// line naming it; the mods that ship their own 32-bit .act need the x86 build.
+HMODULE ActLoadX64(const char *name)   // (declared in input.h)
+{
+    WORD machine = 0;
+    if (FILE *f = fopen(name, "rb")) {
+        IMAGE_DOS_HEADER dos;
+        IMAGE_NT_HEADERS64 nt;
+        if (fread(&dos, sizeof(dos), 1, f) == 1 && dos.e_magic == IMAGE_DOS_SIGNATURE && fseek(f, dos.e_lfanew, SEEK_SET) == 0 &&
+            fread(&nt, sizeof(nt.Signature) + sizeof(nt.FileHeader), 1, f) == 1 && nt.Signature == IMAGE_NT_SIGNATURE)
+            machine = nt.FileHeader.Machine;
+        fclose(f);
+    }
+    if (machine != IMAGE_FILE_MACHINE_AMD64) {
+        char msg[300];
+        sprintf(msg, "Plugin %.200s skipped: not an x64 module (it needs the x86 build)\n", name);
+        if (WriteMessage)
+            WriteMessage(msg);
+        return NULL;
+    }
+    return CP_LOAD_ACT(name);
+}
+#endif
