@@ -44,7 +44,7 @@
       <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
     </ClCompile>
     <Link>
-      <BaseAddress>0x00400000</BaseAddress>
+      <BaseAddress Condition="'$(Platform)' != 'x64'">0x00400000</BaseAddress>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <LargeAddressAware>true</LargeAddressAware>
       <AdditionalDependencies>version.lib;wsock32.lib;kernel32.lib;user32.lib;advapi32.lib;shell32.lib</AdditionalDependencies>

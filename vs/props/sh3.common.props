@@ -64,10 +64,9 @@
       <TargetMachine Condition="'$(Platform)' != 'x64'">MachineX86</TargetMachine>
       <TargetMachine Condition="'$(Platform)' == 'x64'">MachineX64</TargetMachine>
       <SubSystem>Windows</SubSystem>
-      <!-- fixed bases and no ASLR in 3a (decision 5, Q7): crash addresses stay comparable with the maps.
-           The per-image base (DLLs 0x10000000, sh3.exe 0x400000) is set by the project.  x64 keeps both for now
-           (STAGE3C_WORKPLAN X2): the linker accepts a fixed base below 4 GB (it may warn LNK4281: a base above 4 GB
-           is preferred for x64 images); revisit when the x64 images link (X3). -->
+      <!-- x86: fixed bases and no ASLR in 3a (decision 5, Q7): crash addresses stay comparable with the maps.
+           The per-image base (DLLs 0x10000000, sh3.exe 0x400000) is set by the project (x86 only).  x64: D15
+           below -->
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <DataExecutionPrevention>true</DataExecutionPrevention>
       <OptimizeReferences>true</OptimizeReferences>
@@ -94,6 +93,15 @@
       <OmitFramePointers />
       <TreatSpecificWarningsAsErrors>$(SH3X64WarningsAsErrors);%(TreatSpecificWarningsAsErrors)</TreatSpecificWarningsAsErrors>
     </ClCompile>
+    <!-- D15 (STAGE3C_WORKPLAN, X3): bases above 4 GB with ASLR (/DYNAMICBASE /HIGHENTROPYVA), so that a pointer
+         cut to 32 bits fails at once in testing: sh3.exe 0x140000000, every DLL / plugin 0x180000000 (the x64
+         linker's defaults; the loader relocates the DLLs) -->
+    <Link>
+      <BaseAddress Condition="'$(ConfigurationType)' == 'Application'">0x140000000</BaseAddress>
+      <BaseAddress Condition="'$(ConfigurationType)' != 'Application'">0x180000000</BaseAddress>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <AdditionalOptions>/HIGHENTROPYVA %(AdditionalOptions)</AdditionalOptions>
+    </Link>
   </ItemDefinitionGroup>
 
   <!-- VC7.1 cast semantics (STAGE3A_WORKPLAN 3.3): compiled into every x86 image as a plain object; never /GL.

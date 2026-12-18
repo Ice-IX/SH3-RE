@@ -42,7 +42,7 @@
       <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
     </ClCompile>
     <Link>
-      <BaseAddress>0x10000000</BaseAddress>
+      <BaseAddress Condition="'$(Platform)' != 'x64'">0x10000000</BaseAddress>
       <AdditionalDependencies>kernel32.lib</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>

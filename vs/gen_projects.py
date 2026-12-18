@@ -416,7 +416,8 @@ def vcxproj(img, names):
     a('      <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>')     # /Zc:inline-: ZC_INLINE_OFF
     a('    </ClCompile>')
     a('    <Link>')
-    a('      <BaseAddress>0x%08X</BaseAddress>' % img['base'])
+    # (x86's fixed base; x64's is sh3.common.props' (D15: above 4 GB, ASLR))
+    a('      <BaseAddress Condition="\'$(Platform)\' != \'x64\'">0x%08X</BaseAddress>' % img['base'])
     if img['icf']:
         a('      <EnableCOMDATFolding>true</EnableCOMDATFolding>')
     if img['ltcg']:
