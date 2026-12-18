@@ -1,6 +1,24 @@
 NOTICE
 
-1. LGPL code in this repository's history
+1. What the licence in LICENSE covers
+
+   LICENSE (MIT No Attribution) applies to the work of this project's contributors: the source code, tools,
+   tests, build scripts and documentation written for this project, to the extent the contributors hold rights
+   in them.
+
+   Silent Hunter III, its program files, game data, art, sounds, movies, names and trademarks belong to Ubisoft
+   (and, for third-party components of the original game, to their owners). This repository contains none of
+   the original game's files. LICENSE grants no rights in Ubisoft's material or in
+   anyone else's; it covers only what the contributors can license. This project is not useful without a legally-
+   obtained copy of Silent Hunter III.
+
+   Features modelled on community patches and mods (among them H.sie's, Stiebler's and the GWX team's) are
+   re-implementations written for this project; the names of those works and their authors' own files remain
+   theirs.
+
+   This project is not affiliated with or endorsed by Ubisoft.
+
+2. LGPL code in this repository's history
 
    The commits from 50ca9637 (2026-11-25, "Stage 1: every game DLL and plugin built from source") up to, but not
    including, 6e09148b (2026-12-17, "third_party: ... LAME 3.96.1 removed") contain the folder
@@ -21,7 +39,7 @@ NOTICE
    this repository either. No LAME source code was ever committed: the build took its excerpts from the
    release archive at build time.
 
-2. Third-party code in the built images
+3. Third-party code in the built images
 
    The images this project builds contain third-party libraries (libogg, libvorbis, dr_mp3 and, in the VS2022
    build, musl's math functions). None of their code is in this repository: the build downloads the release
