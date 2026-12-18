@@ -73,7 +73,7 @@ void CPageNetLogin::SetJoin(intptr_t id)
     if (m_join)
         state->FreeJoin(m_join);
     m_join = state->NewJoin();
-    m_join->m_session = (int)id;   // x64: truncated (see NetSettings.h m_session)
+    m_join->m_session = id;
     strcpy(m_join->m_name, GetSessionGame()->GetLocalPlayer()->m_name);
     m_join->m_password[0] = 0;
 }

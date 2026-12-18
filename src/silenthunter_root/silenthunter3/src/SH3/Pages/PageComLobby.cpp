@@ -292,7 +292,7 @@ intptr_t CPageComLobby::Message(int msg, uintptr_t a, uintptr_t b)
             }
             INetState* state = (INetState*)GetSessionState(master);
             CNetRequest* r = state->NewJoin();
-            r->m_session = (int)(intptr_t)s;   // x64: truncated (see NetSettings.h m_session)
+            r->m_session = (intptr_t)s;
             strcpy(r->m_name, game->GetLocalPlayer()->m_name);
             strcpy(r->m_password, s->m_password);
             if (!state->Command(3, r)) {
