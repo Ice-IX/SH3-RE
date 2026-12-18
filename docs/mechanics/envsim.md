@@ -104,7 +104,17 @@ are:
   * within 20 degrees of the equator the seasons matter less.
 * **Wind drift.** The current wind turns toward its target at `WindHeadingChangeSpeed` (taking the
   short way round) and changes speed at `WindSpeedChangeSpeed`. While an active ship entry is
-  found, the target wind is capped at 6 m/s; what that entry is exactly is uncertain.
+  found, the target wind is capped at 6 m/s; what that entry is exactly is uncertain. The heading
+  goes to the clouds and to GlobalWind at every change; the sea's wind direction (which the sea's
+  ripples, the rain and the flags use) is written by `UpdateWaves`, which runs only while the wind
+  speed changes, so in 1.4b it stays behind while the speed sits at MaxWind / MinWind (GC-18; with
+  `[Stability] FixSeaWindDirection` it is written at every heading change).
+* **Clouds.** The cloud textures scroll at time compression x wind speed x 0.0005 texture widths
+  per second. In 1.4b they scroll toward the direction the wind comes FROM, and a weather change's
+  front (the transition texture, turned by heading + 90 degrees) appears downwind and sweeps upwind
+  (GC-17; the dome's texture coordinates run u = east, v = south and the vertex program adds the
+  scroll offset, so the picture moves against the offset). With `[Stability] FixCloudDriftDirection`
+  the clouds drift downwind and the front comes from upwind.
 * **Lightning.** `Flash` runs under rain clouds when the storm factor (`m_f3d8`) exceeds 0.5. Every
   `MinTime` to `MaxTime` seconds it places a strike effect at `Height`, between `MinDistance` and
   `MaxDistance` from the camera. A strike outside the view is kept with a 30% chance.
@@ -118,8 +128,8 @@ are:
 
 * Each drop gets a random size between `MinSize` and `MaxSize` and a fall speed of `FallSpeed` x
   sqrt(12.8 x size).
-* Drops are blown by the global wind (scaled) plus a random gust wind (the "RandomWind" group: a new
-  gust every `ChangeTimeMin` to `ChangeTimeMax` s).
+* Drops are blown by the sea's wind (its direction and speed, scaled) plus a random gust wind (the
+  "RandomWind" group: a new gust every `ChangeTimeMin` to `ChangeTimeMax` s).
 * The rain intensity follows its target at `RainIntensityChangeSpeed`. Intensity x DropsNumber
   drops are drawn as lines from `HeadColor` to `TailColor`.
 * Rain is not drawn in the water reflection pass.
@@ -136,7 +146,10 @@ current wind and written into the game's sea:
 * LargeWavesCoef, SeaSpeed;
 * ReflIntensity (times the clouds' reflection intensity), ReflBias, WindCoef.
 
-The waves run downwind (heading + 180 degrees). The "SeaFoam" group (`UseSlope`, increase and
+The waves run downwind (heading + 180 degrees): `UpdateWaves` writes that direction into the sea,
+where the ripple scroll, the rain and the flags read it; the large waves take it only when the
+wave surface is rebuilt. `UpdateWaves` runs only while the wind speed changes (see Wind drift above,
+GC-18). The "SeaFoam" group (`UseSlope`, increase and
 decrease speeds, angle limits, texture scales, animation speed, foam wind speed) is passed to the
 game's foam.
 

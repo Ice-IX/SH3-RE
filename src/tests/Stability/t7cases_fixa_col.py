@@ -2246,7 +2246,8 @@ PTV = 'imp:kernel.dll!?ProjectToViewport@sCamera@@QAE_NPAM0@Z'
 def _rainbr_off(pair):
     """the function statics s_pos, s_dir, s_view and the guard mapped; Transform3D(bool) as in _cpart_on"""
     import emucheck
-    _map_range(pair, 0x10020188, 0x1002224c, 0x50)
+    # (ours: unnamed, right after g_RainClass in .bss; found from it, the image layout moves it)
+    _map_range(pair, 0x10020188, pair.new.by_name['?g_RainClass@@3VRainClass@@A'] + 0x1c, 0x50)
     emucheck.INTRINSICS[T3D_CTOR] = b'\x8a\x44\x24\x04\x88\x41\x30\x8b\xc1\xc2\x04\x00'
     emucheck.SILENT.add(T3D_CTOR)
     return [_rainbr(3), _rainbr(0), _rainbr(4, 0.5)]

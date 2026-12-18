@@ -5,7 +5,7 @@
 #include <math.h>
 #include <string.h>
 
-char *g_szCloudsProgram =            // .data 0x1001d070
+char *g_szCloudsProgram =           // .data 0x1001d070
     "vs.1.1\n"
     "dcl_position\tv0\n"
     "dcl_normal\t\tv1\n"
@@ -206,7 +206,9 @@ void Clouds::SetWindHeading(float heading)
     m_fWindHeading = heading;
 }
 
-// Per tick: on the first tick load the textures; then scroll the clouds downwind by
+STAB_SWITCH(FixCloudDriftDirection, 1)   // GC-17 (Action, BeforeRender); here, after the constructors: their new() line numbers stay
+
+// Per tick: on the first tick load the textures; then scroll the clouds with the wind (1.4b: upwind, GC-17) by
 // time compression * wind speed (m/s) * 0.0005 texture widths per second, and run the weather
 // transition: m_fTransition goes from -0.5 to 1.5 at the same rate, after which the new weather
 // is current.  m_fRainDarkening (0..0.5) is the rain darkening while rain clouds come or go.
@@ -256,6 +258,12 @@ void Clouds::Action(float dt)
     }
     // scroll the clouds with the wind
     float d = (float)m_nTimeScale * m_fWindSpeed * g_f1001d074 * dt;
+    // GC-17 (B, FixCloudDriftDirection): the vertex program ADDS (U, V) to the dome's texture coordinates, which
+    // run u = east, v = south (scene.dat's cloud dome), so the picture moves by -(U, V): 1.4b's U += east, V -= north
+    // of the downwind vector moves the clouds upwind.  The fix scrolls the other way (U -= east, V += north); the
+    // wrap below brings a decreasing U / V back into [0, 1) as well
+    if (STAB_FIX(FixCloudDriftDirection))
+        d = -d;
     float c = cosf(m_fScrollAngle);
     float s = sinf(m_fScrollAngle);
     float dir[2];
@@ -385,6 +393,16 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         mat->textures[1] = m_pTransitionTexture;
         float c2 = cosf(m_fWindAngle);
         float s2 = sinf(m_fWindAngle);
+        // GC-17 (B, FixCloudDriftDirection): TEXCOORD1.x = cos(a) u + sin(a) v + m_fTransition with a = heading + 90,
+        // i.e. (cos a, sin a) is the downwind direction in (u, v); m_fTransition grows, so the weather front (a line
+        // of constant TEXCOORD1.x) moves upwind and the new weather appears on the downwind side first.  Turned by
+        // 180 degrees (a = heading - 90; the dome's texture coordinates are a disc around 0, so the range swept is
+        // the same) the front comes from upwind and moves downwind with the clouds.  m_fWindAngle itself (sent in
+        // the weather message) keeps 1.4b's value
+        if (STAB_FIX(FixCloudDriftDirection)) {
+            c2 = -c2;
+            s2 = -s2;
+        }
         tex2.t[1] = 0;
         tex2.t[0] = m_fTransition;
         tex2.m[0][0] = c2;
