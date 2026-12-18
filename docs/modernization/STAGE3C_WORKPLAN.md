@@ -18,6 +18,16 @@ STAGE3_PLAN.md section "3c: x86_64"; this document is the work order and the dec
 
 Skipped by the user: an in-game V3 of C11/C12 before the port.
 
+After the audit (X64_AUDIT.md, its open questions; the user, 2026-12-17):
+
+| # | Question | Decision |
+|---|---|---|
+| D9 | `Message` / `CreateInstance` to pointer-sized types | One commit across all modules (a base and its overrides must change together); `uintptr_t` / `intptr_t` only, never `ULONG_PTR` / `DWORD_PTR` / `LONG_PTR` (they mangle differently on x86). Proof: x86 V1 codegen-only, exported names equal |
+| D10 | `ENG_ASSERT_*` layout checks | The checks of in-memory structures become x86-only; save, network and mod structures keep architecture-neutral checks; the interfaces between our own modules (CPInterface.h etc.) are asserted per architecture |
+| D11 | The menu page stand-ins (`SH3/MenuPages.h`) | Factory functions in the page files; the opaque x86-sized byte arrays go (x86: codegen-only) |
+| D12 | x64 warnings | The pointer-truncation warnings (C4311, C4312, C4302, C4826) and C4263 / C4264 (an override that no longer overrides) are errors in the x64 configuration |
+| D13 | Float-to-int of out-of-range values (`(int)3e9`: x86's ftol gives -1294967296, x64 0x80000000) | A shared helper that gives x86's result on both architectures |
+
 ## 2. The menu movie (Bink) on x64
 
 - The only Bink file the game plays is `data\Movies\BackGrnd\Back1.bik` (movietex, the menu background): Steam
