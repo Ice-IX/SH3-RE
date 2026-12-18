@@ -308,7 +308,7 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
 done:
     if (m_nFaces) {
         m_nFaces++;
-        m_pFaces = (sObject **)EngAlloc(m_nFaces * 4 + 4, 0, 0);
+        m_pFaces = (sObject **)EngAlloc(m_nFaces * sizeof(sObject *) + sizeof(sObject *), 0, 0);
     }
     short k = 0;
     if (m_pFaces) {

@@ -270,8 +270,8 @@ void CPlaylist::Setup()
     if (!m_nFiles)
         return;
 
-    m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__);
-    memset(m_ppSounds, 0, m_nFiles << 2);
+    m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles * sizeof(SoundSourceCtl *), __FILE__, __LINE__);
+    memset(m_ppSounds, 0, m_nFiles * sizeof(SoundSourceCtl *));
     if (m_nPlayMode == 2)
         m_nCurrent = !m_nFiles ? 0 : Random32() * 251 % (unsigned int)m_nFiles;
     else

@@ -919,7 +919,7 @@ void CZoneState::AddLink(CZoneState *z)
         if (z == m_pLinks[i])
             break;
     m_nLinks++;
-    CZoneState **links = (CZoneState **)EngAlloc(m_nLinks * 4, 0, 0);
+    CZoneState **links = (CZoneState **)EngAlloc(m_nLinks * sizeof(CZoneState *), 0, 0);
     if (m_pLinks) {
         for (i = 0; i < m_nLinks - 1; i++)
             links[i] = m_pLinks[i];

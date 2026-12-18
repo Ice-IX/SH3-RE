@@ -122,7 +122,7 @@ CWaterObject::CWaterObject(sObject *parent, sRuntimeInstance **list) : sObject(p
     geometry->faceIndices = (int (*)[3])new(__FILE__, __LINE__) char[geometry->numFaces * 12];
     geometry->faceFlags = (unsigned char *)new(__FILE__, __LINE__) char[geometry->numFaces];
     memset(geometry->faceFlags, 0, geometry->numFaces);
-    geometry->materials = (sMaterial **)new(__FILE__, __LINE__) char[4];
+    geometry->materials = (sMaterial **)new(__FILE__, __LINE__) char[sizeof(sMaterial *)];
     geometry->materials[0] = new(__FILE__, __LINE__) sMaterial((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 2, 0, 0);
     geometry->materials[0]->refcount++;
     geometry->vertexColors = new(__FILE__, __LINE__) char[geometry->numVertices * 4];

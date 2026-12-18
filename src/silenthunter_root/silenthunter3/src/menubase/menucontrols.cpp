@@ -2440,7 +2440,7 @@ MenuListBox::MenuListBox(MenuItem* parent, const char* name, unsigned int id, in
     m_type = type;
     m_itemLen = itemLen;
 
-    m_items = (char**)EngAlloc(maxItems * 4, __FILE__, __LINE__);
+    m_items = (char**)EngAlloc(maxItems * sizeof(char*), __FILE__, __LINE__);
     for (i = 0; i < m_maxItems; i++)
         m_items[i] = 0;
     if (m_type == 1) {
@@ -2680,7 +2680,7 @@ void MenuListBox::Grow(int n)
     STAB_RET(n <= 0)   // UI-11: no block allocated (and leaked) for no growth
 
 
-    char** items = (char**)EngAlloc(sz * 4, __FILE__, __LINE__);
+    char** items = (char**)EngAlloc(sz * sizeof(char*), __FILE__, __LINE__);
     if (!items || n <= 0)
         return;
     int i;

@@ -128,7 +128,7 @@ void SdPlaylist::Action(float dt)
                     Trace("SND: Warning: [%s] not found in the library (playlist)\n", m_szName);
             }
 
-            m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles << 2, __FILE__, __LINE__);
+            m_ppSounds = (SoundSourceCtl **)EngAlloc(m_nFiles * sizeof(SoundSourceCtl *), __FILE__, __LINE__);
             if (m_ppSounds) {
                 for (int i = 0; i < m_nFiles; i++) {
                     m_ppSounds[i] = (SoundSourceCtl *)cls->New(0, 0, 0);

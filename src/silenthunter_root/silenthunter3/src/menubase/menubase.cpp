@@ -90,7 +90,7 @@ void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned
 {
     char msg[256];
     if (i >= m_count) {
-        MenuMaterial** mats = (MenuMaterial**)EngAlloc(i * 4 + 4, __FILE__, __LINE__);
+        MenuMaterial** mats = (MenuMaterial**)EngAlloc(i * sizeof(MenuMaterial*) + sizeof(MenuMaterial*), __FILE__, __LINE__);
         float (*uv)[4] = (float(*)[4])EngAlloc((i + 1) * 16, __FILE__, __LINE__);
         for (int k = 0; k <= i; k++) {
             mats[k] = k < m_count ? m_mats[k] : 0;

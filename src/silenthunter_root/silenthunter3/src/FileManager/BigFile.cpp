@@ -286,7 +286,7 @@ void CBigFileManager::OpenBigFile(char const *index, bool useDir)
     fclose(f);
     if (n == size) {
         SBigArchive *a = new SBigArchive;
-        SBigArchive **list = (SBigArchive **)EngAlloc((m_nArchives + 1) * 4, 0, 0);
+        SBigArchive **list = (SBigArchive **)EngAlloc((m_nArchives + 1) * sizeof(SBigArchive *), 0, 0);
         for (int i = 0; i < m_nArchives; i++)
             list[i] = m_ppArchives[i];
         list[m_nArchives] = a;
@@ -302,7 +302,7 @@ void CBigFileManager::OpenBigFile(char const *index, bool useDir)
             a->dir = (char *)EngAlloc(strlen(dir) + 1, 0, 0);
             strcpy(a->dir, dir);
         }
-        a->entries = (SBigFileEntry **)EngAlloc(a->count * 4, 0, 0);
+        a->entries = (SBigFileEntry **)EngAlloc(a->count * sizeof(SBigFileEntry *), 0, 0);
         int offset = 0;
         for (unsigned int i = 0; i < a->count; i++) {
             int len = strlen(p);

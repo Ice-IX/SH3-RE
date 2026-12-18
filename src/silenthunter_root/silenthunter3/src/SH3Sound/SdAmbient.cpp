@@ -320,7 +320,7 @@ void SdAmbientVol::Action(float dt)
         return;
     if (!m_bFlag) {
         if (sRuntimeClass::GetRuntimeClass("SoundSource") && m_pSounds && m_nSounds > 0) {
-            m_ppSources = (SoundSourceCtl **)EngAlloc(m_nSounds << 2, __FILE__, __LINE__);
+            m_ppSources = (SoundSourceCtl **)EngAlloc(m_nSounds * sizeof(SoundSourceCtl *), __FILE__, __LINE__);
             for (int i = 0; i < m_nSounds; i++) {
                 char *id = m_pSounds[i].m_szIdentifier; m_ppSources[i] = FindSoundSource(obj, id); }
         }

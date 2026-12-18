@@ -667,7 +667,7 @@ void CTerrainSector::PlaceMines()
     int key = LOC_GRID_KEY(m_gridX, m_gridY); STAB_RET(!m_terrain->m_scene->m_libObjects->FindByName("Dummy") || !m_terrain->m_scene->m_libObjects->FindByName("NavalMine"))   // SIM-225: no mines without the library objects
     CWaterGeometry *geom = new CWaterGeometry;
     geom->numMaterials = 1;
-    geom->materials = (sMaterial **)EngAlloc(4, 0, 0);
+    geom->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), 0, 0);
     geom->materials[0] = new sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     sObject *dummy = (sObject *)m_terrain->m_scene->m_libObjects->FindByName("Dummy")->Clone();
     dummy->ChangeParent(this, true);
@@ -701,7 +701,7 @@ void CTerrainSector::PlaceNets()
     int key = LOC_GRID_KEY(m_gridX, m_gridY); STAB_RET(!m_terrain->m_scene->m_libObjects->FindByName("AntiSubNetDummy") || !m_terrain->m_scene->m_libObjects->FindByName("Col_AntiSubNet"))   // SIM-225: no nets without the library objects
     CWaterGeometry *geom = new CWaterGeometry;
     geom->numMaterials = 1;
-    geom->materials = (sMaterial **)EngAlloc(4, 0, 0);
+    geom->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), 0, 0);
     geom->materials[0] = new sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     sObject *dummy = (sObject *)m_terrain->m_scene->m_libObjects->FindByName("AntiSubNetDummy")->Clone();
     dummy->ChangeParent(this, true);
@@ -960,7 +960,7 @@ void CTerrain::Update(float dt)
     {
         // sectors outside the new window are reused for the missing cells
         CTerrainSector **unused = new CTerrainSector*[m_numSectors];
-        memset(unused, 0, m_numSectors * 4);
+        memset(unused, 0, m_numSectors * sizeof(CTerrainSector *));
         int numUnused = 0;
         int i;
         for (i = 0; i < m_numSectors; i++)

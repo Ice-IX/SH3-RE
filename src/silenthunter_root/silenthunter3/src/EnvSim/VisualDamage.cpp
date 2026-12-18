@@ -176,8 +176,8 @@ bool VisualDamage::OnHit(SRayHit *ev, float level)
     if (dst->vertices) {
         mat = dst->numMaterials;
         dst->numMaterials = mat + 1;
-        sMaterial **mats = (sMaterial **)EngAlloc((mat + 1) * 4, __FILE__, __LINE__);
-        memcpy(mats, dst->materials, mat * 4);
+        sMaterial **mats = (sMaterial **)EngAlloc((mat + 1) * sizeof(sMaterial *), __FILE__, __LINE__);
+        memcpy(mats, dst->materials, mat * sizeof(sMaterial *));
         EngFree(dst->materials);
         dst->materials = mats;
         dst->materials[mat] = (sMaterial *)mats[mat - 1]->Clone();
