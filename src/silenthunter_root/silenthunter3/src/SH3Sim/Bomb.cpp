@@ -63,7 +63,7 @@ int amun_Bomb::Init()
         plane = SimFindCtl(o, AIRPLANE_CLASSID, false);
     if (!plane)
         return 1;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_List.Link((sAutoList **)&((unit_Airplane *)plane)->m_pBombs);
     ((unit_Airplane *)plane)->m_nBombs++;
     m_Link.Set((sRefTarget *)plane);

@@ -26,7 +26,7 @@ void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m)
 // angles and velocity once (sBombFireMsg); the remote copy releases its own bomb there and
 // advances it by the message's age.
 // FUNCTION: SH3SIM 0x10023990
-int CSimBombNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimBombNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == SIMMSG_BOMBDROP) {
         amun_Bomb *bomb = (amun_Bomb *)m_pCtl;
@@ -293,7 +293,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
             }
             SimPutInt(s, p->m_nLevel);
             SimPutInt(s, p->m_nUnseenTimeBits);
-            SimPutInt(s, (unsigned int)p->m_pNotify);
+            SimPutInt(s, (unsigned int)(uintptr_t)p->m_pNotify);   // (the flags word: 4 bytes on both)
             SimPutInt(s, p->m_nLastFlags);
             SimPutInt(s, p->m_nKind);
             SimWriteFloats(s, p->m_afRate, 4);
@@ -346,7 +346,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
             }
             SimGetIntI(s, &p->m_nLevel);
             SimGetIntI(s, &p->m_nUnseenTimeBits);
-            SimGetIntI(s, &p->m_pNotify);
+            ENG_X64(p->m_pNotify = 0;) SimGetIntI(s, &p->m_pNotify);   // (x64: 4 bytes into the 8-byte slot: the high half cleared first)
             SimGetIntI(s, &p->m_nLastFlags);
             SimGetIntI(s, &p->m_nKind);
             SimReadFloats(s, p->m_afRate, 4);
@@ -367,7 +367,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
 // The ship commander's current contact point, sent as a burst of six after it changes (p1: the
 // point; none clears the slave's).
 // FUNCTION: SH3SIM 0x100252b0
-int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimAIShipNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x981) {
         CAIPoint *p = (CAIPoint *)p1;
@@ -386,7 +386,7 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
                 m->m_Unit.id = 0xFFFF;
                 m->m_Unit.machine = 0xFF;
             }
-            m->m_nNotify = p ? (int)p->m_pNotify : 0;
+            m->m_nNotify = p ? (int)(uintptr_t)p->m_pNotify : 0;
             m->m_fUnseenTime = p ? *(float *)&p->m_nUnseenTimeBits : 0;
             m->m_fRange = p ? *(float *)&p->m_nRangeBits : 0;
             if (p)
@@ -411,7 +411,7 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
         sContactMsg *m = (sContactMsg *)msg;
         cmdr_AIShip *a = (cmdr_AIShip *)m_pCtl;
         if (!a->m_nTargetPoint)
-            a->m_nTargetPoint = (int)a->NewPoint();
+            a->m_nTargetPoint = (intptr_t)a->NewPoint();
         CSimController *c = 0;
         if (m->m_Unit.id != 0xFFFF && m->m_Unit.machine != 0xFF) {
             CSimNetCtl *n = static_cast<CSimNetCtl *>(((CSimIDFind *)GetDefaultIDManager())->FindObject(m->m_Unit));
@@ -419,7 +419,7 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
                 c = n->m_pCtl;
         }
         ((CAIPoint *)a->m_nTargetPoint)->SetUnit(c);
-        ((CAIPoint *)a->m_nTargetPoint)->m_pNotify = (void *)m->m_nNotify;
+        ((CAIPoint *)a->m_nTargetPoint)->m_pNotify = (void *)(uintptr_t)(unsigned int)m->m_nNotify;
         *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nUnseenTimeBits = m->m_fUnseenTime;
         *(float *)&((CAIPoint *)a->m_nTargetPoint)->m_nRangeBits = m->m_fRange;
         CAIPoint *p = (CAIPoint *)a->m_nTargetPoint;
@@ -547,7 +547,7 @@ void CSimTorpedoNet::SerializeState(CMsgStream *s)
 #define SIMMSG_TORPEDOEXPL      0x97F       // the torpedo exploded at p1 (float[3], scene)   // our name
 
 // FUNCTION: SH3SIM 0x10023fb0
-int CSimTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimTorpedoNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == SIMMSG_TORPEDOEXPL) {
         CSimController *t = m_pCtl;

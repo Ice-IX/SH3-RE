@@ -81,7 +81,7 @@ public:
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2);
     virtual void Action(float dt);
     virtual int OnNetMessage(CSimMsg *msg);                                 // 14  received
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 15  master side
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 15  master side
     virtual void Refresh() {}                                              // 16
     virtual void SerializeState(CMsgStream *s);                            // 17
     // IBaseObject / IMessage
@@ -102,7 +102,7 @@ public:
 class CSimManNet : public CSimNetCtl
 {
 public:
-    int m_nSaveNext;                        // +0x84  (sObject *) the next world child SerializeState writes (InstantSave sets the world's first child, Refresh clears it)
+    intptr_t m_nSaveNext;                   // +0x84  (sObject *) the next world child SerializeState writes (InstantSave sets the world's first child, Refresh clears it)
 
     CSimManNet(CSimController *ctl) : CSimNetCtl(ctl) { m_nSaveNext = 0; }
     virtual unsigned int GetClassID() { return SIMMANNET_CLASSID; }
@@ -271,7 +271,7 @@ void SimStopCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int 
 void SimResetCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimRunCtls(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 void SimForAllCtls(sObject *obj, SimCtlFn fn, sRuntimeInstance *except, unsigned int id, bool invert);
-void SimMessageAll(sRefTarget *obj, int msg, unsigned int p1, unsigned int p2, unsigned int id);
+void SimMessageAll(sRefTarget *obj, int msg, uintptr_t p1, uintptr_t p2, unsigned int id);
 void SimSetVisible(sObject *obj, bool visible);   // (called by obj_Extensible::Update)
 void SimSetVisibleIf(sObject *obj, int key, bool visible);
 sObject *SimFindByName(sObject *obj, const char *name);
@@ -280,8 +280,8 @@ void SimUpdateMatrices(sObject *obj, int flags, bool act);
 // An auto list with a counter or owner (obj_Hydro, wpn_Cannon) (vftable 0x10033e10; its ??_G is the ICF survivor 0x10019320).
 struct SSimAutoList : public sAutoList
 {
-    union { int m_nMember; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller; the weapon, bomb and commander lists: that object)
-    SSimAutoList() : sAutoList(0) { m_nMember = 0; }   SSimAutoList(sAutoList **list, int c) : sAutoList(list) { m_nMember = c; }   // (cmdr_AIShip::ReportContact's role lists)
+    union { intptr_t m_nMember; CSimController *m_pCtl; };    // +0x0C  the member (a unit list: its controller; the weapon, bomb and commander lists: that object)
+    SSimAutoList() : sAutoList(0) { m_nMember = 0; }   SSimAutoList(sAutoList **list, intptr_t c) : sAutoList(list) { m_nMember = c; }   // (cmdr_AIShip::ReportContact's role lists)
 };
 
 // Clear a link: detach from the target and notify the owner (CSimLink's inline pattern; AICmdr.h and

@@ -46,7 +46,7 @@ public:
     virtual unsigned int GetClassID() { return SIMCANNONNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMCANNONNET_CLASSID || CSimTurretNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10029f00
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x10029e40
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x10029e40
     virtual void Refresh();                                                 // 0x10029e00
     virtual void SerializeState(CMsgStream *s);                             // 0x10029fe0
 };
@@ -158,7 +158,7 @@ STAB_SWITCH(FixNetMultiBarrelShots, 1)
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
     m_pArmament = 0;
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_nGunType = other.m_nGunType;
     memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
     m_pGunBarrel = other.m_pGunBarrel;
@@ -807,7 +807,7 @@ void CSimCannonNet::Refresh()
 }
 
 // FUNCTION: SH3SIM 0x10029e40
-int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimCannonNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x973) {
         *(char *)&m_Fire.m_nAmmoType = (char)p1;

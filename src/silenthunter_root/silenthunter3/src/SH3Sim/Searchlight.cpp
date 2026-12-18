@@ -22,7 +22,7 @@ public:
     virtual unsigned int GetClassID() { return SIMSEARCHLIGHTNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMSEARCHLIGHTNET_CLASSID || CSimTurretNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10029d90
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x10029ce0
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x10029ce0
     virtual void SerializeState(CMsgStream *s);                             // 0x10029dd0
 };
 
@@ -95,7 +95,7 @@ int wpn_Searchlight::Init()
 // FUNCTION: SH3SIM 0x10011160
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed)
 {
-    l->m_nTargetPos = (int)aim;
+    l->m_nTargetPos = (intptr_t)aim;
     l->m_vSweep[1] = speed;
     float s = l->m_vSweep[0] != 0.0f ? l->m_vSweep[0] : SimRandom(-1.0f, 1.0f);
     l->m_vSweep[0] = (s < 0.0f ? -1.0f : 1.0f) * range;
@@ -159,7 +159,7 @@ void wpn_Searchlight::Update(float dt)
 // The net side's members are TU 30's (SimNet.cpp range 0x10029ce0-0x10029df0); written here, where
 // the class is declared.
 // FUNCTION: SH3SIM 0x10029ce0
-int CSimSearchlightNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimSearchlightNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x974) {
         sSearchlightFireMsg *m = new sSearchlightFireMsg(false);

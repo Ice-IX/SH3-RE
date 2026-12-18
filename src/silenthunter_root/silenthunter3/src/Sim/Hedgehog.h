@@ -13,7 +13,7 @@ class wpn_Hedgehog : public CSimAttached
 {
 public:
     sObject *m_pBombProto;                  // +0xAC  "bomb": the charge's prototype object
-    int      m_nFireEffect, m_nLaunches;    // +0xB0  "fire_effect" prototype (an sObject), "launches" (salvos left)
+    intptr_t m_nFireEffect; int m_nLaunches;    // +0xB0  "fire_effect" prototype (an sObject), "launches" (salvos left)
     float    m_fMaxRange, m_fDiameter;      // +0xB8  172, 61: "max_range", "diameter" (m)
     SSimAutoList m_List;                    // +0xC0  in the ship's list of hedgehogs (unit_Ship::m_pHedgehogs)
     amun_DepthCharge *m_pBombs[24];         // +0xD0  the loaded bombs (their controllers), two per spigot pair

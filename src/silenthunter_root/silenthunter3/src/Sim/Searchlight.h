@@ -14,7 +14,7 @@ public:
     SSimAutoList m_List;                    // +0x11C  (+0x128: the owner)
     SSimArmament *m_pArmament;              // +0x12C  the owning unit's armament interface found by Init (the light registers in its m_pLights)
     char    *m_pBeam;                       // +0x130  "beam"
-    int      m_nTargetPos;                  // +0x134  (float *) the target position (m) or 0
+    intptr_t m_nTargetPos;                  // +0x134  (float *) the target position (m) or 0
     float    m_vSweep[3];                   // +0x138  the sweep: signed amplitude (rad), speed (rad/s), current offset
 
     wpn_Searchlight(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
@@ -23,11 +23,11 @@ public:
         m_pBeam = 0;
         m_nTargetPos = 0;
         m_vSweep[0] = m_vSweep[1] = m_vSweep[2] = 0;
-        m_List.m_nMember = (int)this;
+        m_List.m_nMember = (intptr_t)this;
     }
     wpn_Searchlight(wpn_Searchlight &other) : obj_Turret(other)
     {
-        m_List.m_nMember = (int)this;
+        m_List.m_nMember = (intptr_t)this;
         m_pArmament = 0;
         m_pBeam = other.m_pBeam;
         m_nTargetPos = 0;

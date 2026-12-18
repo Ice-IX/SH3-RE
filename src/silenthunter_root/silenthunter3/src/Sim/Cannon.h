@@ -47,7 +47,7 @@ public:
     char    *m_pReloadAnim;                 // +0x188  owned; "anm_reload" name, then its animation controller
     int      m_nAmmo;                       // +0x18C  "Muzzles" count
     SCannonAmmo *m_pAmmo;                   // +0x190  owned; the muzzle positions (m; scene units after Init)
-    int      m_nMuzzleFlash;                // +0x194  "Fire/effect": the muzzle flash prototype
+    intptr_t m_nMuzzleFlash;                // +0x194  "Fire/effect": the muzzle flash prototype
     bool     m_unused_198, m_bDropOutOfSector;    // +0x198  m_unused_198: set false by both ctors and copied, nothing reads it (all modules checked); m_bDropOutOfSector: drop the salvo order when the target leaves the fire sectors
     int      m_nRoundsOrdered, m_nAmmoType, m_nNextMuzzle, m_nShotInterval, m_nShotWait; // +0x19C  rounds still ordered, ammo type, next muzzle, (float) shot interval, (float) interval countdown
     float    m_fTravTol, m_fElevTol;        // +0x1B0  1, 1: "trav_tolerance", "elev_tolerance" (deg; rad after Init)
@@ -63,7 +63,7 @@ public:
     wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)
     {
         m_pArmament = 0;
-        m_List.m_nMember = (int)this;
+        m_List.m_nMember = (intptr_t)this;
         m_fElevMin = -4.0f;
         m_fElevMax = 45.0f;
         m_nGunType = 0;

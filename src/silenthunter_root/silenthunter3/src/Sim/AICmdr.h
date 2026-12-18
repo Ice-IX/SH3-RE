@@ -106,7 +106,7 @@ public:
     virtual unsigned int GetClassID() { return SIMAISHIPNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAISHIPNET_CLASSID || CSimAIFightNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10025400
-    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x100252b0
+    virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);  // 0x100252b0
 };
 
 // A point of a fight commander's lists (0xa8 bytes, vftable 0x10036858; ctor 0x10016950, Reset
@@ -154,7 +154,7 @@ class cmdr_AIUnit : public CSimLinked
 {
 public:
     bool          m_unused_9C;              // +0x9C  set false by both ctors and copied; nothing reads it (all modules checked)
-    int           m_nScanMark;              // +0xA0  scan marker: the fight commander that already holds this unit as a contact
+    intptr_t      m_nScanMark;              // +0xA0  scan marker: the fight commander that already holds this unit as a contact
     CUnit        *m_pRecord;                // +0xA4  the unit's mission record (its SSimFound::m_p)
     int           m_nKind;                  // +0xA8  from the group type (SimAIKind, AIUnit.cpp: 0..6)
     SSimAutoList  m_List;                   // +0xAC  m_nMember: this; in the list of all commanders (s_p45988)
@@ -247,7 +247,7 @@ public:
     virtual void ClearPoints();                                            // 29 0x100179d0
     virtual void Scan(float dt);                                           // 30 0x10017a30
     virtual void ShareContact();                                                   // 31 0x10017e80
-    virtual bool ReportContact(int) { return true; }                                // 32 (0x10001020)
+    virtual bool ReportContact(intptr_t) { return true; }                                // 32 (0x10001020)
     virtual void FireControl();                                                   // 33 0x10018170
     virtual void CountDownTimer(float dt);                                           // 34 0x10018d00
 
@@ -294,10 +294,10 @@ class CAIShipGroup;   // AIShip.cpp
 class cmdr_AIShip : public cmdr_AIFight
 {
 public:
-    int           m_nShip;                  // +0xF8  the ship (CSimUnit) commanded
-    int           m_nTargetPoint;           // +0xFC  the chosen target contact (CAIPoint *)
+    intptr_t      m_nShip;                  // +0xF8  the ship (CSimUnit) commanded
+    intptr_t      m_nTargetPoint;           // +0xFC  the chosen target contact (CAIPoint *)
     CSimCountLink m_Target;                 // +0x100 the target unit, counted as one attacker of it
-    int           m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (Scan); nonzero: evading
+    intptr_t      m_nTorpedoSeen;           // +0x148 the incoming torpedo spotted last (Scan); nonzero: evading
     sVirtual     *m_pOrders;                // +0x14C  owned; the order list (CAIShipOrder, AIShip.cpp)
     SSimAutoList  m_List2;                  // +0x150  m_nMember: this; the entry in the followed group's members
     sVirtual     *m_pLedGroups;             // +0x160  owned; the groups this ship leads (CAIShipGroup)
@@ -326,7 +326,7 @@ public:
     virtual CAIPoint *NewPoint();                                          // 28 0x1001a220
     virtual void ClearPoints();                                            // 29 0x1001a420
     virtual void Scan(float dt);                                           // 30 0x1001a490
-    virtual bool ReportContact(int);                                                // 32 0x1001aae0
+    virtual bool ReportContact(intptr_t);                                                // 32 0x1001aae0
     virtual void ChooseTarget();                                                   // 35 0x1001a2b0
     virtual void RunGroups(float dt);                                           // 36 0x1001a830
     virtual void Navigate(float dt);                                           // 37 0x1001cab0

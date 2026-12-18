@@ -128,7 +128,7 @@ float CPSimWolfpack(float pr, const float *maxRange, const void *target, float d
         l->wolfpackTargets[1] = o;
         return 0.0f;
     }
-    if (!((unsigned)o & 0x100))
+    if (!((uintptr_t)o & 0x100))
         return 0.0f;
     const CGameSim *game = ((const CSimController *)fight)->m_pGame;
     unsigned char m = game ? (unsigned char)game->m_time.wMinute & 0xf : 0;   // (GWX's cave: the minute's low byte)

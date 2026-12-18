@@ -850,7 +850,7 @@ inline void SimRunDoor(char *door, bool open)
 }
 
 // FUNCTION: SH3SIM 0x1002b770
-int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimSubTorpedoNet::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     CSimMsg *m;
     if (msg == 0x978) {

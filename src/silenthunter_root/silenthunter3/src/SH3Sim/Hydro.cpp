@@ -303,7 +303,7 @@ int obj_Hydro::Init()
         SimMul(m_vP, m_Frame.r, m_vP);
         SimScale(m_vV, m_vP, m_fMass);
     }
-    m_List.m_nMember = (int)this;
+    m_List.m_nMember = (intptr_t)this;
     m_List.Link((sAutoList **)&s_p44980);
     ToTarget(false);
     return 0;

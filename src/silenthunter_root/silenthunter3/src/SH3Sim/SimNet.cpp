@@ -172,7 +172,7 @@ void CSimNetCtl::Send(sRefTarget *obj, int create, unsigned int id)
     unsigned char world = GetDefaultIDManager()->SetCrtWorld(m_ID.machine);
     a[0] = m_pCtl->m_bMaster;
     a[1] = (unsigned char)create;
-    SimMessageAll(obj, SIMMSG_SETNET, (unsigned int)a, 0, id);
+    SimMessageAll(obj, SIMMSG_SETNET, (uintptr_t)a, 0, id);
     GetDefaultIDManager()->SetCrtWorld(world);
 }
 
@@ -196,7 +196,7 @@ bool CSimNetCtl::HandleMessage(IBaseObject *sender)
 }
 
 // FUNCTION: SH3SIM 0x1002d240
-int CSimNetCtl::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
+int CSimNetCtl::SendNetMessage(int msg, uintptr_t p1, uintptr_t p2)
 {
     if (msg == 0x96C) {
         sObjDestroyMsg *m = new sObjDestroyMsg(false);
@@ -335,7 +335,7 @@ void CSimManNet::Refresh()
 // FUNCTION: SH3SIM 0x1002d590
 int CSimManNet::InstantSave(IMessenger *messenger, char const *const file, char const *const name)
 {
-    m_nSaveNext = (int)m_pCtl->m_pGame->m_loader->World()->child;
+    m_nSaveNext = (intptr_t)m_pCtl->m_pGame->m_loader->World()->child;
     return CSimNetCtl::InstantSave(messenger, file, name);
 }
 
@@ -373,7 +373,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
 {
     if (s->writing) {
         unsigned int start = SimBlockBeginI(s);
-        for (; m_nSaveNext; m_nSaveNext = (int)((sObject *)m_nSaveNext)->sibling) {
+        for (; m_nSaveNext; m_nSaveNext = (intptr_t)((sObject *)m_nSaveNext)->sibling) {
             CSimAmmo *c = (CSimAmmo *)SimFindCtlHere((sObject *)m_nSaveNext, SIMCONTROLLER_CLASSID);
             if (c && c->m_bStarted && !c->m_pNet) {
                 if (s->size - s->pos < 0x96) {

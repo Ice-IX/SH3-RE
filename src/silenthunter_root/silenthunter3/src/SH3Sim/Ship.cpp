@@ -61,7 +61,7 @@ unit_ShipClass::unit_ShipClass()
             new CCopyProp("eng_power", "float", "Engine's max power [bhp].", (void *)offsetof(unit_Ship, m_Engine.m_fEngPower), 4,
             new CCopyProp("eng_rpm", "float", "Engine's max turation [rpm].", (void *)offsetof(unit_Ship, m_Engine.m_fEngRpm), 4,0))))),
         new CGroupProp("Rudders", "Rudders settings.", 0,
-            new CArrayProp("Objects", "Visual rudder objects.", (void *)offsetof(unit_Ship, m_Rudders.m_pObjects), 2, 4,
+            new CArrayProp("Objects", "Visual rudder objects.", (void *)offsetof(unit_Ship, m_Rudders.m_pObjects), 2, sizeof(char *),
                 new CAllocStrProp("", "", 0,0),
             new CCopyProp("drag", "float", "Rudders' efficiency coeficient.", (void *)offsetof(unit_Ship, m_Rudders.m_fDrag), 4,
             new CCopyProp("prop_fact", "float", "Propulsion (propeller) influence factor.", (void *)offsetof(unit_Ship, m_Rudders.m_fPropFact), 4,0))),0)));
@@ -324,8 +324,8 @@ int unit_Ship::Init()
     if (r)
         return r;
     m_nLight = 0;
-    m_nSoundCtl = (int)SimFindCtl((sObject *)target, 0x2FF3EF98, false);
-    m_nEventCamera = (int)ShipFind((sObject *)m_pGame, 0x37C60C06);
+    m_nSoundCtl = (intptr_t)SimFindCtl((sObject *)target, 0x2FF3EF98, false);
+    m_nEventCamera = (intptr_t)ShipFind((sObject *)m_pGame, 0x37C60C06);
     m_Rudders.Attach(this, 0, 2);
     m_Rudders.m_vPos[1] = m_Coef[0].m_fDraught * 0.5f - m_fGCHeight;
     m_Engine.Init(this);

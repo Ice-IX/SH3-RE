@@ -51,7 +51,7 @@ public:
     virtual void LeaveFormation() { cmdr_AIUnit::LeaveFormation(); }
     // slot 32 is cmdr_AIFight's `return true` (0x10001020) in 1.4b's table, not cmdr_AIShip's
     // submarine-contact orders (ReportContact 0x1001aae0): an airplane takes no group orders.
-    virtual bool ReportContact(int) { return true; }                                // 32 (0x10001020)
+    virtual bool ReportContact(intptr_t) { return true; }                                // 32 (0x10001020)
     virtual void Navigate(float dt);                                           // 37 0x10015a00
     virtual void AvoidCollisions() {}                                                 // 38 (0x10026810)
     virtual void CheckDamage();                                                   // 39 0x10016170

@@ -50,6 +50,6 @@ public:
 
 // The plain net side of a weapon (0x84 bytes): no messages of its own; Action does nothing, the
 // other slots are in TU 30.
-#define SIM_WEAPON_NET(NAME, ID)     class NAME : public CSimNetCtl     {     public:         NAME(CSimController *ctl) : CSimNetCtl(ctl) {}         virtual unsigned int GetClassID() { return ID; }         virtual bool IsKindOf(unsigned int id) { return id == ID || CSimNetCtl::IsKindOf(id); }         virtual void Action(float) {}         virtual int OnNetMessage(CSimMsg *msg);         virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);         virtual void SerializeState(CMsgStream *s);     };
+#define SIM_WEAPON_NET(NAME, ID)     class NAME : public CSimNetCtl     {     public:         NAME(CSimController *ctl) : CSimNetCtl(ctl) {}         virtual unsigned int GetClassID() { return ID; }         virtual bool IsKindOf(unsigned int id) { return id == ID || CSimNetCtl::IsKindOf(id); }         virtual void Action(float) {}         virtual int OnNetMessage(CSimMsg *msg);         virtual int SendNetMessage(int msg, uintptr_t p1, uintptr_t p2);         virtual void SerializeState(CMsgStream *s);     };
 
 #endif // SIM_SIMATTACHED_H

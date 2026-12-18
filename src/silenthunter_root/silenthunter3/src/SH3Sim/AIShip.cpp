@@ -244,7 +244,7 @@ cmdr_AIShip::cmdr_AIShip(sRuntimeInstance **list, sObject *owner) : cmdr_AIFight
     m_nTorpedoSeen = 0;
     m_pOrders = 0;
     m_pLedGroups = (sVirtual *)(m_pFollowGroup = 0);
-    m_List2.m_nMember = (int)this;
+    m_List2.m_nMember = (intptr_t)this;
     m_fMaxDCDepth = 100.0f;
     m_fStationSide = m_fStationUp = m_fStationAlong = 0;
     m_fHeadingX = m_fHeadingY = m_fHeadingZ = 0;
@@ -259,7 +259,7 @@ cmdr_AIShip::cmdr_AIShip(cmdr_AIShip &other) : cmdr_AIFight(other)
     m_nTargetPoint = 0;
     m_nTorpedoSeen = 0;
     m_pOrders = 0;
-    m_List2.m_nMember = (int)this;
+    m_List2.m_nMember = (intptr_t)this;
     m_pLedGroups = (sVirtual *)(m_pFollowGroup = 0);
     m_fMaxDCDepth = m_pGame->m_time.wYear < 1942 ? 100.0f : 500.0f;
     m_fStationSide = m_fStationUp = m_fStationAlong = 0;
@@ -402,7 +402,7 @@ int cmdr_AIShip::Init()
         return r;
     if (!m_Link.m_pTarget->IsKindOf(0x2DD99997))
         { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pArmament->m_pWeapons; w; w = (SSimAutoList *)w->next) if (((CSimAttached *)w->m_nMember)->m_pCrewFactor == &m_fSkill) ((CSimAttached *)w->m_nMember)->m_pCrewFactor = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
-    m_nShip = (int)m_Link.m_pTarget;
+    m_nShip = (intptr_t)m_Link.m_pTarget;
     m_nStationDistBits = 0;
     m_fStationSide = m_fStationUp = m_fStationAlong = 0;
     m_fHeadingX = m_fHeadingY = m_fHeadingZ = 0;
@@ -606,7 +606,7 @@ intptr_t cmdr_AIShip::Message(int msg, uintptr_t p1, uintptr_t p2)
                 SimMad3(&p->m_fPosX, v, dist, ((CSimUnit *)m_nShip)->m_Frame.t);
                 p->m_nSpeedBits = 0;
                 Activate(p);
-                if (!ReportContact((int)p) && s_pSimMan->m_fLight < 0.21f)
+                if (!ReportContact((intptr_t)p) && s_pSimMan->m_fLight < 0.21f)
                     Engage(&p->m_fPosX, 0, 0);
             }
         }
@@ -724,7 +724,7 @@ void cmdr_AIShip::Scan(float dt)
     cmdr_AIFight::Scan(dt);
     if (m_fSinceScan != 0)
         return;
-    int old = m_nTorpedoSeen;
+    intptr_t old = m_nTorpedoSeen;
     m_nTorpedoSeen = 0;
     for (SSimAutoList *e = (SSimAutoList *)s_p44984; e; e = (SSimAutoList *)e->next) {
         amun_Torpedo *n = (amun_Torpedo *)e->m_nMember;
@@ -760,10 +760,10 @@ void cmdr_AIShip::Scan(float dt)
                 tm *= s_pSimMan->m_fWaves + 1.0f;
                 if (m_pContacts)
                     tm *= 0.4f;
-                if ((int)n == old)
+                if ((intptr_t)n == old)
                     tm *= 0.01f;
                 if (SimRandExp() * tm < t) {
-                    m_nTorpedoSeen = (int)n;
+                    m_nTorpedoSeen = (intptr_t)n;
                     CUnit *g;
                     cmdr_AIUnit *c;
                     if (!m_pContacts && n->m_Link.m_pTarget && (g = AIHydro(n->m_Link.m_pTarget)->m_p) != 0 &&
@@ -876,7 +876,7 @@ inline void SimAIShipTurnAway(cmdr_AIShip *me, cmdr_AIShip *c)
 // 3 search (p unconfirmed), 4 a night search ahead of the convoy (only when p is near and ahead);
 // the chosen role's group gets the ships, their points and their orders.
 // FUNCTION: SH3SIM 0x1001aae0
-bool cmdr_AIShip::ReportContact(int pp)
+bool cmdr_AIShip::ReportContact(intptr_t pp)
 {
     CAIPoint *p = (CAIPoint *)pp;
     CUnitGroup *f = m_pRecord->m_pGroup;
@@ -988,7 +988,7 @@ found:
                 do {
                     cmdr_AIShip *c = SimAIShipNearest((SSimAutoList *)list, pos, &d, 3.402823466e+38f);
                     if (c)
-                        new SSimAutoList(&roles[k], (int)c);
+                        new SSimAutoList(&roles[k], (intptr_t)c);
                 } while (--m);
             }
             break;
@@ -1001,7 +1001,7 @@ found:
                     do {
                         cmdr_AIShip *c = SimAIShipNearest((SSimAutoList *)list, pos, &d, 3.402823466e+38f);
                         if (c)
-                            new SSimAutoList(&roles[k], (int)c);
+                            new SSimAutoList(&roles[k], (intptr_t)c);
                     } while (--m);
                 }
                 for (sAutoList *e = list; e; e = e->next)
@@ -1018,7 +1018,7 @@ found:
                 float d = 0;
                 cmdr_AIShip *c = SimAIShipNearest((SSimAutoList *)list, pos, &d, 3.402823466e+38f);
                 if (c)
-                    new SSimAutoList(&roles[k], (int)c);
+                    new SSimAutoList(&roles[k], (intptr_t)c);
             }
             break;
         case 3:
@@ -1028,7 +1028,7 @@ found:
                 for (sAutoList *e = list; e; e = e->next) {
                     cmdr_AIShip *c = (cmdr_AIShip *)((SSimAutoList *)e)->m_nMember;
                     if (!(*(float *)&c->m_nStationDistBits > 500.0f) && !(c->m_fStationAlong < box[2]))
-                        new SSimAutoList(&roles[k], (int)c);
+                        new SSimAutoList(&roles[k], (intptr_t)c);
                 }
             }
             break;
@@ -1062,7 +1062,7 @@ found:
             }
             if (p->m_nLevel > q->m_nLevel)
                 q->CopyFrom(p);
-            c->m_nTargetPoint = (int)q;
+            c->m_nTargetPoint = (intptr_t)q;
         }
         ng->m_Point.CopyFrom(p);
         p->m_nFlags |= 0x40;
@@ -1142,7 +1142,7 @@ void cmdr_AIShip::ChooseTarget()
 {
     if (!m_bContactsScanned)
         return;
-    int old = m_nTargetPoint;
+    intptr_t old = m_nTargetPoint;
     m_nTargetPoint = 0;
     m_Target.Clear();
     CAIPoint *p = m_pContacts;
@@ -1154,7 +1154,7 @@ void cmdr_AIShip::ChooseTarget()
             int pr = g_aAIShipPrio[m_nKind][p->m_nKind];
             int n = p->m_Link.m_pTarget ? ((cmdr_AIUnit *)p->m_Link.m_pTarget)->m_nAttackers + 1 : 0x7FFFFFFF;
             if (pr >= bestPrio && (pr != bestPrio || (n <= bestN && (bestN != n || !(p->m_fDist + 100.0f > bestDist))))) {   // NaN: taken, as 1.4b
-                m_nTargetPoint = (int)p;
+                m_nTargetPoint = (intptr_t)p;
                 bestDist = p->m_fDist;
                 bestPrio = pr;
                 bestN = n;
@@ -1163,9 +1163,9 @@ void cmdr_AIShip::ChooseTarget()
         } while (p);
         p = m_pContacts;
         do {
-            STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->ReportContact((int)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->ReportContact((int)p))   // SIM-04 / SIM-16
+            STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->ReportContact((intptr_t)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->ReportContact((intptr_t)p))   // SIM-04 / SIM-16
             if (m_pFollowGroup && p->m_Link.m_pTarget == m_pFollowGroup->m_Point.m_Link.m_pTarget)
-                m_nTargetPoint = (int)p;
+                m_nTargetPoint = (intptr_t)p;
             p = (CAIPoint *)p->next;
         } while (p);
         cmdr_AIUnit *u;
