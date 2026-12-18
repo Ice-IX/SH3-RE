@@ -17,11 +17,9 @@
 // compiler-generated and therefore not declared.
 #ifndef SIMDATA_SIMDATA_H
 #define SIMDATA_SIMDATA_H
-
 #if _MSC_VER > 1000
 #pragma once
 #endif
-
 #ifndef SIMDATA_EXPORTS
 #include <windows.h>
 #else
@@ -39,7 +37,6 @@ extern "C" __declspec(dllimport) double __cdecl sqrt(double);
 // DLL build: SimExternalData.h is not part of the PCH; every TU includes it after StdAfx.h
 char *StrDup(char const *s);
 #endif
-
 #ifdef SIMDATA_EXPORTS
 #define SIMDATA_API __declspec(dllexport)
 #define SIMDATA_DATA
@@ -62,8 +59,14 @@ char *StrDup(char const *s);
 #define ENG_NO_IMPLICIT_MOVE(T)
 #endif
 #endif
+#if !defined(ENG_X64_OR_X86) && defined(_WIN64)   // as Kernel.h, which comes first in every image (a test may include this header alone); 7 blank lines went for these, so __LINE__ below is unchanged
+#define ENG_HIDES(w) __pragma(warning(suppress: w))
+#define ENG_X64_OR_X86(x64, x86) x64
+#elif !defined(ENG_X64_OR_X86)
+#define ENG_HIDES(w)
+#define ENG_X64_OR_X86(x64, x86) x86
+#endif
 class CIniFile;   // FileManager.dll
-
 enum EUnitType { EUnitType_0 };
 enum EUnitSide { EUnitSide_0 };
 enum EUnitCommander { EUnitCommander_0 };
@@ -76,7 +79,6 @@ enum EObjectiveType { EObjectiveType_0 };
 enum ETonnageType { ETonnageType_0 };
 enum ETrigObjState { ETrigObjState_0 };
 enum ETrigger { ETrigger_0 };
-
 class CAir;
 class CAirGroup;
 class CCargoList;
@@ -133,7 +135,6 @@ class CUsedNamesMap;
 class CWaypoint;
 class CWaypointList;
 struct sNameInfo;
-
 #ifdef SIMDATA_EXPORTS
 class SIMDATA_API CTypeID
 {
@@ -150,7 +151,6 @@ public:
     CTypeID();
     CTypeID(CTypeID *);
 };
-
 #else
 // sh3.exe does not import CTypeID/CEarthCoords: it has its own vtables (CTypeID 0x5264d0,
 // CEarthCoords 0x5264e4) and inline bodies (GetTypeID returns 0x10000000/0x20000000), so the
