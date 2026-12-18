@@ -109,7 +109,7 @@ The table is version 1; besides the hooks it has two members for the test harnes
 FixLateBindingIndex=1
 ```
 
-Default 0. The entry: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-71).
+Default 1 (the user, 2026-12-17, after the measurements of section 5). The entry: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-71).
 
 **What the original does** (1.4b Kernel.dll, checked in the binary): `sRuntimeInstance::Bind` (0x100185c0) puts a
 pending binding (an ID, where to write the object, which list to search, a callback) at the head of a list.
@@ -181,4 +181,26 @@ other programs that use the disk. Every start rewrites `LoadTimes.log`, so renam
    times vary between runs. A new mission start (instead of the save) is welcome as a second load in each run.
 
 Send back the log files and say which save (harbour, convoy, how many ships) and which mod (GWX, OneAlex, stock) it
-was. The logs contain only times, counts and file names of the game folder.
+was. The logs contain only times, counts and file names, mostly of the game folder; files read from the user's
+profile (GameplaySettings.cfg under Documents) appear with their full path, which includes the Windows user name.
+
+## 5. Measurements (the user, 2026-12-17)
+
+A game start and a new patrol start (a Type VII), a GWX-based install with other mods, VS2022 build 98c22971:
+
+| | FixLateBindingIndex=0 | =1 |
+|---|---|---|
+| game start, to the first frame | 17.26 s | 16.52 s |
+| of it the late-binding passes (214) | 0.72 s | 0.17 s |
+| patrol start, to the first frame | 14.57 s | 12.48 s |
+| of it the late-binding passes (162) | 2.07 s | 0.42 s |
+| of it CMisUnitsConfig::SpawnUnits | 6.62 s | 5.13 s |
+
+Both runs resolved the same references (287 at the game start, 4 of 23,801 pending checks at the patrol start) with
+the same lookup and miss counts. A run with LateBindingCheck=1 showed no MISMATCHES line. The default became 1.
+
+Not yet measured: the museum. What the logs show is left: the textures (519 files, 8.4 s at the patrol start, of
+which reading the files 0.04 s: decoding / mipmaps / creating them), the scene files (.dat, about 10 s, overlapping
+the textures) and the submarine interior (5.2 s; NSS_Uboat7_CR.dat alone 3.2 s). The text parsing of section 5.3a
+hypothesis 1 (fgetc) does not show: ini and text files take under 0.3 s per load.
+

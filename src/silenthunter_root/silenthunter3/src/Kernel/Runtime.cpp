@@ -12,7 +12,7 @@
 // [Stability] FixLateBindingIndex (KRN-71, docs/stability/LOAD_TIMES.md): SolveLateBindings's full passes find the
 // bound objects through an index (LateBindIndex.cpp) that returns the object the search returns, instead of a linear
 // search of the world per pending binding
-STAB_SWITCH(FixLateBindingIndex, 0)
+STAB_SWITCH(FixLateBindingIndex, 1)
 
 sRuntimeClass *sRuntimeClass::list = 0;                 // 0x10077678
 sBind *sRuntimeInstance::bindlist = 0;                  // 0x1007767c

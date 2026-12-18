@@ -214,7 +214,7 @@ const SdSwitch kSwitches[] = {
     {"FixGlobalWindOnEffects", 1}, {"FixGridSquareNumbers", 1}, {"FixGunCrewFriendlyTargets", 1},
     {"FixGunLockKeepsType", 1}, {"FixHireOfficerPost", 1}, {"FixHudClockDate", 0}, {"FixIndicatorLamps", 1},
     {"FixInteriorSwayInit", 0}, {"FixInteriorTextureEffects", 0}, {"FixKernelControllers", 1},
-    {"FixLargeMessages", 0}, {"FixLateBindingIndex", 0}, {"FixLateWarQuit", 1}, {"FixLongOneLineText", 1}, {"FixLookoutDeadAhead", 1},
+    {"FixLargeMessages", 0}, {"FixLateBindingIndex", 1}, {"FixLateWarQuit", 1}, {"FixLongOneLineText", 1}, {"FixLookoutDeadAhead", 1},
     {"FixLookoutSweepSpeed", 1}, {"FixMapGridDarkLines", 1},
     {"FixMapKeyScrollSpeed", 1},
     {"FixMapToolsNameRead", 1}, {"FixMapZoomSort", 1}, {"FixMedalExperienceSum", 0}, {"FixMedalHighlight", 1},
