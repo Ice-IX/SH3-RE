@@ -18,6 +18,7 @@
 // "hsie.periscope_vibration"); no patch code is copied.
 #ifndef CPHSIESENSORS_H
 #define CPHSIESENSORS_H
+#include "../Modernization/X87Float.h"   // x87float (WatchOfficerRange; X3 round 4)
 
 #ifdef CP_ENABLED
 #include "CPHooks.h"
@@ -69,7 +70,7 @@ namespace hooks
 // hsie.wp_range_inaccuracy: range = vanilla's observed range (m); returns the one to store
 float TdcObservedRange(float range);
 // hsie.wo_range_inaccuracy: hundreds = (int)(distance / 100 m); returns the value to print
-float WatchOfficerRange(float hundreds, bool inKm);
+x87float WatchOfficerRange(float hundreds, bool inKm);
 // hsie.radar_fix: once per scene the station starts switched off; returns the (possibly cleared) flag
 bool  RadarStationManned(bool* manned);
 // hsie.radar_fix: the off path's m_bManned (vanilla false; kept while the boat is shallow)

@@ -1107,7 +1107,7 @@ void CGameSim::DrawMuseum()
                       "%u RunningKeyCtls\n%u StdParticles\n%u FastParticle\n\n%4.4f %%MECH CPU\n",
                 m_stats.numObjects, m_stats.numControllers, m_stats.numType1, m_stats.numType2,
                 m_stats.numKeyCtl, m_stats.numKeyCtlRunning, m_stats.sizeType1, m_stats.sizeType2,
-                (double)(m_timer->GetSeconds(10) * 6000.0f));
+                (double)((x87float)m_timer->GetSeconds(10) * 6000.0f));
         cam->BeginDrawPrimitive(&s_statsBack, 4, false);
         cam->DrawBitmap(250.0f, (float)m_camera.viewportBottom - m_camera.viewportTop - 200.0f, 140.0f, 120.0f,
                         -1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);

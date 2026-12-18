@@ -257,10 +257,10 @@ float TdcObservedRange(float range)
 }
 
 // H.sie V16B1: hsie.wo_range_inaccuracy (MisCmd::ReportContact, cave 0x6331a2)
-float WatchOfficerRange(float hundreds, bool inKm)
+x87float WatchOfficerRange(float hundreds, bool inKm)   // (x86 returns the product unrounded; ReportContact prints it as a double: X87Float.h)
 {
     if (!g_cp.hsie.woRangeInaccuracy)
-        return inKm ? hundreds * 0.1f : hundreds * 100.0f;
+        return inKm ? (x87float)hundreds * 0.1f : (x87float)hundreds * 100.0f;
     return hsie::WatchOfficerRangeOf(hundreds, inKm, g_cp.hsie.fixWOKmRounding);
 }
 
