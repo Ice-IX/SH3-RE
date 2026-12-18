@@ -163,7 +163,7 @@ bool DoFrame()
 {
     // FUNCTION: SH3 0x0051bdc0
     static sMaterial s_fpsMaterial(0x50, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
-    _controlfp(SH3_X87_PC, _MCW_PC); SH3_FRAME_MXCSR();     // 3b: x87 precision 53-bit in VS2022 (64 in VC7.1), and the SSE control register (Modernization/FloatState.h)
+    SH3_SET_X87_PC(); SH3_FRAME_MXCSR();     // 3b: x87 precision 53-bit in VS2022 (64 in VC7.1), and the SSE control register (Modernization/FloatState.h)
     memcpy(g_GameInput.prevKeys, g_GameInput.keys, sizeof(g_GameInput.keys));
     StabInputFrameStart();   // A3-G1-10, A3-G1-11: last frame's deferred releases, an unconsumed double click (input.cpp)
     MSG msg;

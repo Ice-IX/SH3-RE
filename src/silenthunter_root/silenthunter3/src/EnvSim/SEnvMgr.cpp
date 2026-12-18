@@ -914,7 +914,7 @@ bool DrawStars(sCamera *cam, float scale, float daylight)
 // FUNCTION: ENVSIM 0x10007340
 void EnvDate::SetZoneFromLongitude(float lon)
 {
-    m_nZone = (int)floor(0.06666667f * (lon * 57.295784f) + 0.5f);
+    m_nZone = SH3_FTOL(floor(0.06666667f * (lon * 57.295784f) + 0.5f));     // D13: x86's _ftol2_sse result on x64 too
 }
 
 // Changes the time zone, moving the local time with it
@@ -977,7 +977,7 @@ double EnvDate::JulianDay()
     double jd = floor((y + 4716.0) * 365.25);
     _clearfp();
     _controlfp(0, 0x300);
-    _controlfp(SH3_X87_PC, 0x30000);     // 3b: 53-bit in the VS2022 build (Modernization/FloatState.h), 64-bit (0) as the original in VC7.1
+    SH3_SET_X87_PC();     // (x64: none, Modernization/FloatState.h) 3b: 53-bit in the VS2022 build (Modernization/FloatState.h), 64-bit (0) as the original in VC7.1
     return jd + d + floor((m + 1) * 30.6001) + b - 1524.5;
 }
 

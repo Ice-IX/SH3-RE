@@ -9,7 +9,7 @@
 // sets 64-bit (_PC_64, 0), kept by the VC7.1 build. The VS2022 build uses 53-bit (_PC_53, the user's decision
 // 2026-12-08): the x87 code cl still makes under /arch:SSE2 (a float / double return value arrives in st0 and the
 // expression may finish there) then rounds as SSE2 and x64 do, but for values near overflow / underflow (the x87's
-// wider exponent). (x64, 3c: _controlfp does not take _MCW_PC there; those lines need a guard.)
+/// wider exponent). x64 (3c) has no x87 precision control (its _controlfp rejects _MCW_PC: the invalid-parameter/n// handler), so those lines are SH3_SET_X87_PC(): _controlfp(SH3_X87_PC, _MCW_PC) on x86, nothing on x64.
 #ifndef SH3_FLOATSTATE_H
 #define SH3_FLOATSTATE_H
 
@@ -26,5 +26,13 @@
 #else
 #define SH3_FRAME_MXCSR() ((void)0)
 #endif
+
+#if defined(_M_X64)
+#define SH3_SET_X87_PC() ((void)0)
+#else
+#define SH3_SET_X87_PC() _controlfp(SH3_X87_PC, 0x00030000u /* _MCW_PC */)
+#endif
+
+#include "Ftol.h"     // SH3_FTOL (D13): x86's float-to-int results on x64
 
 #endif
