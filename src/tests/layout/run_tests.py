@@ -5,8 +5,11 @@ tests (test_x64_blockers.cpp: SubTorpedoSys kept pointers and torpedo types in i
 returned a pointer as an int; both fixed with typed members / a char * return), on x86 and x64.
 
 Usage: python run_tests.py [--vs2022] [--write] | --status
-  * the rows: every ENG_ASSERT_SIZE / ENG_ASSERT_OFFSET of the boundary headers (HEADERS) and the EXTRA rows (saved
-    or shared structures without an assertion in their header; the x86 value from the header's documented offsets);
+  * the rows: every ENG_ASSERT_SIZE / ENG_ASSERT_OFFSET / ENG_ASSERT_ARCH of the boundary headers (HEADERS) and the
+    EXTRA rows (saved or shared structures without an assertion in their header; the x86 value from the header's
+    documented offsets).  D10 (STAGE3C_WORKPLAN): ENG_ASSERT_SIZE / _OFFSET are the in-memory x86 layout (checked on
+    x86 only); ENG_ASSERT_ARCH(sizeof(T) or offsetof(T, m), x86, x64) is checked on both: its x64 value must equal
+    the x64 probe's (save / network / mod structures, the interfaces between our own modules);
   * a probe program per header (the assertions compiled out, every row printed as sizeof / offsetof) built by the
     toolchain of the run (VC7.1, or VS2022 x86 with --vs2022) and run: each x86 value must equal the asserted one and
     the committed table (LAYOUT_TABLE.tsv); a difference fails;
@@ -57,6 +60,7 @@ HEADERS = [
     ('game/GameSim.h', 'mod'),                  # sh3.exe's simulation object (H.sie / Stiebler patches read it)
     ('game/gameinfo.h', 'save'),                # CGameInfo::Serialize (the .isf), the crew and message records
     ('SH3/Pages/PageBarracks.h', 'save'),       # CPageNetObject (the barracks' instant-save message)
+    ('CommunityPatches/CPInterface.h', 'mod'),  # the exe <-> plugin interface (ENG_ASSERT_ARCH: per architecture)
 ]
 FM_DEFINES = ['FM_USE_ARCHIVE', 'FM_USE_BIGFILEMANAGER', 'FM_USE_CFGCRYPT', 'FM_USE_FOLDERMANAGER', 'FM_USE_INIFILE',
               'FM_USE_LOCALPROTO', 'FM_USE_STDFILE', 'FM_USE_STRUCTS', 'FM_USE_TEXTFILE']
@@ -97,12 +101,12 @@ EXTRA = [
         ('SCannonAmmo', '', 0x0c), ('wpn_Cannon', 'm_AmmoStore', 0x138), ('wpn_Cannon', 'm_nAmmoStore', 0x138),
         ('wpn_Cannon', 'm_nGunType', 0x134), ('wpn_Cannon', 'm_pAmmo', 0x190), ('wpn_Cannon', 'm_nAmmoType', 0x1a0)]),
     ('CommunityPatches/CPInterface.h', [], 'mod', [
-        # the exe <-> plugin interface (asserted by size in the header; the offsets are H.sie's .pdata layout)
-        ('CPPluginOptions', '', 0x64), ('CPLiveState', '', 0x2000), ('CPLiveState', 'sh3simTorpedoes', 0x004),
+        # the exe <-> plugin interface (the sizes: the header's ENG_ASSERT_ARCH; the offsets are H.sie's .pdata layout)
+        ('CPLiveState', 'sh3simTorpedoes', 0x004),
         ('CPLiveState', 'guiDials', 0x008), ('CPLiveState', 'windSpeed', 0x104),
         ('CPLiveState', 'periscopeVibration', 0x138), ('CPLiveState', 'wolfpackTargets', 0x174),
         ('CPLiveState', 'smokeSpeechPending', 0x1002), ('CPLiveState', 'asdicMinSurface', 0x103b),
-        ('CPLiveState', 'fidoSpeechPending', 0x108a), ('CPInterface', '', 0x10), ('CPInterface', 'live', 0x0c)]),
+        ('CPLiveState', 'fidoSpeechPending', 0x108a), ('CPInterface', 'live', 0x0c)]),
     ('Menu/SaveDate.h', ['<stdio.h>'], 'save', [
         # <save>.dte: SSaveDate::Write writes the five ints raw
         ('SSaveDate', '', 0x14), ('SSaveDate', 'm_minute', 0x10)]),
@@ -131,7 +135,8 @@ EXTRA = [
 PROBE_DEFINES = {'movietex/movietex.h': ['MOVIETEX_EXPORTS']}
 PROBE_PRE = {'movietex/movietex.h': ['property/property.h']}   # (as movietex.cpp includes it)
 
-ASSERT = re.compile(r'^\s*ENG_ASSERT_(SIZE|OFFSET)\(\s*(.*)\)\s*;', re.M)
+ASSERT = re.compile(r'\bENG_ASSERT_(SIZE|OFFSET|ARCH)\(')
+ARCH_VALUE = re.compile(r'^(sizeof|offsetof)\s*\((.*)\)$', re.S)
 
 
 def split_args(s):
@@ -150,28 +155,49 @@ def split_args(s):
     return out
 
 
+def balanced(text, i):
+    """The text from i (just after an opening parenthesis) to its closing one."""
+    depth = 1
+    for j in range(i, len(text)):
+        if text[j] == '(':
+            depth += 1
+        elif text[j] == ')':
+            depth -= 1
+            if not depth:
+                return text[i:j]
+    return text[i:]
+
+
 def header_rows(rel):
+    """[(type, member or '', the asserted value as an expression, checked on x64 too)]"""
     text = open(os.path.join(GAME, rel), encoding='latin1').read()
     text = re.sub(r'//[^\n]*', '', text)
+    text = re.sub(r'^\s*#[^\n]*', '', text, flags=re.M)      # (the macros' own definitions)
     rows = []
     for m in ASSERT.finditer(text):
-        a = split_args(m.group(2))
+        a = split_args(balanced(text, m.end()))
         if m.group(1) == 'SIZE' and len(a) == 2:
-            rows.append((a[0], '', a[1]))
+            rows.append((a[0], '', a[1], False))
         elif m.group(1) == 'OFFSET' and len(a) == 3:
-            rows.append((a[0], a[1], a[2]))
+            rows.append((a[0], a[1], a[2], False))
+        elif m.group(1) == 'ARCH' and len(a) == 3:
+            v = ARCH_VALUE.match(a[0].strip())
+            va = split_args(v.group(2))
+            asserted = '(sizeof(void *) == 4 ? (%s) : (%s))' % (a[1], a[2])
+            rows.append((va[0], va[1] if v.group(1) == 'offsetof' else '', asserted, True))
     return rows
 
 
 def all_groups():
     """[(header, pre-includes, category, rows)]"""
     groups = [(h, PROBE_PRE.get(h, []), cat, header_rows(h)) for h, cat in HEADERS]
-    return groups + [(h, pre, cat, rows) for h, pre, cat, rows in EXTRA]
+    return groups + [(h, pre, cat, [(t, m, v, False) for t, m, v in rows]) for h, pre, cat, rows in EXTRA]
 
 
 def probe_source(header, pre, rows):
     lines = ['// generated by src/tests/layout/run_tests.py: the layout rows of %s' % header,
              '#define ENG_STATIC_ASSERT(c)', '#define ENG_ASSERT_SIZE(t, n)', '#define ENG_ASSERT_OFFSET(t, m, n)',
+             '#define ENG_ASSERT_ARCH(v, x86, x64)',
              '#define _CRT_SECURE_NO_WARNINGS']
     lines += ['#define %s' % d for d in FM_DEFINES]
     lines += ['#include <stddef.h>', '#include <stdio.h>', '#include <windows.h>']
@@ -185,7 +211,7 @@ def probe_source(header, pre, rows):
     for ns in sorted(set(re.findall(r'^namespace\s+(\w+)\s*\{', text, re.M))):
         lines.append('using namespace %s;' % ns)
     lines.append('int main()\n{')
-    for t, m, asserted in rows:     # (the asserted value is an expression in some headers: the probe evaluates it)
+    for t, m, asserted, _ in rows:  # (the asserted value is an expression in some headers: the probe evaluates it)
         expr = '(unsigned)sizeof(%s)' % t if not m else '(unsigned)offsetof(%s, %s)' % (t, m)
         lines.append('    printf("%%s\\t%%s\\t%%u\\t%%u\\n", "%s", "%s", %s, (unsigned)(%s));' % (
             t, m.replace('"', ''), expr, asserted))
@@ -295,7 +321,7 @@ NOTES = {
                    'later field moves by 8 (by 0x10 after wolfpackTargets) and the block is 0x2010; nothing reads the '
                    'fixed addresses since v1.3 and it is never saved.  Recommendation for 3c: keep the field order, '
                    'drop the fixed-offset padding on x64 (or move the pointers behind the ints); the header\'s size '
-                   'check (ENG_ASSERT_SIZE) is x86\'s',
+                   'check is ENG_ASSERT_ARCH (D10: 0x2000 on x86, 0x2010 on x64)',
     'CPInterface': 'exe <-> plugin interface (in-process; `size` is the exe\'s sizeof, the plugin refuses a smaller '
                    'one): two pointers, 0x18 bytes on x64; consistent within one architecture, never saved',
     'CPPluginOptions': 'exe <-> plugin options (ints and floats only): the same on x64',
@@ -408,12 +434,14 @@ def main(argv):
             vals = run_probe(exe) if ok else {}
             if not ok:
                 errors[(header, arch)] = err
-            for t, m, _ in rows:
+            for t, m, _, both in rows:
                 v = vals.get((t, m))
                 r = results.setdefault((header, t, m), {'cat': cat})
                 r[arch] = v[0] if v else None
                 if v and arch != 'x64':
                     r['asserted'] = v[1]
+                elif v and both:
+                    r['asserted64'] = v[1]      # ENG_ASSERT_ARCH's x64 value
     tab = read_table()
     bad = 0
     x86key = 'x86' if use_vs else 'vc71'
@@ -436,6 +464,9 @@ def main(argv):
         if use_vs:
             v64 = r.get('x64')
             s64 = 'n/c' if v64 is None else '%#x' % v64
+            if v64 is not None and v64 != r.get('asserted64', v64):
+                print('x64 %s %s %s: %#x, asserted %#x' % (key[0], key[1], key[2] or '(size)', v64, r['asserted64']))
+                bad += 1
             if t and not write and t[4] != s64:
                 print('x64 %s %s %s: %s, the table has %s' % (key[0], key[1], key[2] or '(size)', s64, t[4]))
                 bad += 1

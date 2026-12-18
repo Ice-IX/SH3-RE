@@ -53,7 +53,7 @@ struct CPStieblerState
 };
 CPStieblerState g_cpStiebler = { 0, 2, 0, 0, 0, 0 };
 
-typedef char CPEnvSimFogOffset[offsetof(SEnvMgr, m_fog) == 0x2B8 ? 1 : -1];
+typedef char CPEnvSimFogOffset[sizeof(void *) != 4 || offsetof(SEnvMgr, m_fog) == 0x2B8 ? 1 : -1];   // (x86: D10)
 
 // == SEnvMgr.cpp's / Flash.cpp's RandomRange (EnvSim 0x10003290, the function GWX's caves call)
 static float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }

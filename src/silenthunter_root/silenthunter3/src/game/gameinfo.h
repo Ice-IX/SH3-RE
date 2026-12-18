@@ -166,7 +166,7 @@ struct SPatrol
     PAD(0x6dd1, 0x6dd4);
     int   m_nbDaysInBase;           // +0x6dd4  NbDaysInBase
 };
-ENG_ASSERT_SIZE(SPatrol, 0x6dd8);
+ENG_ASSERT_ARCH(sizeof(SPatrol), 0x6dd8, 0x6dd8);
 
 // One flotilla of a career (Careers.cfg Flotilla%d, ...InFlotilla%d), 0x14 bytes.
 struct SCareerFlotilla
@@ -272,7 +272,7 @@ struct SCareer
     bool   m_warOver;               // +0x5c9  WarOver
     PAD(0x5ca, 0x5d0);
 };
-ENG_ASSERT_SIZE(SCareer, 0x5d0);
+ENG_ASSERT_ARCH(sizeof(SCareer), 0x5d0, 0x5d0);
 // ------------------------------------------------- crew models and boat configuration (basic.cfg)
 
 // Head model files of a crew nationality folder (data/Crew/Head/...).
@@ -292,7 +292,7 @@ struct SHeadSet
     int  m_nTga[2];                 // +0x77dc
     char m_tga[2][10][100];         // +0x77e4
 };
-ENG_ASSERT_SIZE(SHeadSet, 0x7fb4);
+ENG_ASSERT_ARCH(sizeof(SHeadSet), 0x7fb4, 0x7fb4);
 
 // The (nation, head) pairs of a head set in use (0x3cc bytes; CPageBarracks picks the heads of new crew
 // members outside them).
@@ -302,7 +302,7 @@ struct SHeadPool
     int  m_head[121];               // +0x1e4
     int  m_n;                       // +0x3c8
 };
-ENG_ASSERT_SIZE(SHeadPool, 0x3cc);
+ENG_ASSERT_ARCH(sizeof(SHeadPool), 0x3cc, 0x3cc);
 
 // One compartment of a boat type: a "Comp%d" record of a [SUBMARINE%d] section of basic.cfg
 // (0x370 bytes).  m_slots are the crew slot ids of the compartment (the value of the key named
@@ -317,7 +317,7 @@ struct SCompartmentCfg
     int   m_count;                  // +0x330  "Nb%d"
     int   m_timeRecovery[15];       // +0x334  "TimeRecovery%d%d" (days of leave)
 };
-ENG_ASSERT_SIZE(SCompartmentCfg, 0x370);
+ENG_ASSERT_ARCH(sizeof(SCompartmentCfg), 0x370, 0x370);
 
 // [TORPEDO_TYPE%d] of basic.cfg (0x18 bytes).
 struct STorpedoType
@@ -340,7 +340,7 @@ struct SConingType
     PAD(0xcc, 0xd8);
     float m_renown;                 // +0xd8 "Renown"
 };
-ENG_ASSERT_SIZE(SConingType, 0xdc);
+ENG_ASSERT_ARCH(sizeof(SConingType), 0xdc, 0xdc);
 
 // [AMMO_TYPE%d] of basic.cfg (0x20 bytes).
 struct SAmmoType
@@ -358,7 +358,7 @@ struct SGunCfg
     int   m_idx[20];                // +0x008 "Idx%d"
     char  m_dummy[20][50];          // +0x058 "Dummy%d"
 };
-ENG_ASSERT_SIZE(SGunCfg, 0x440);
+ENG_ASSERT_ARCH(sizeof(SGunCfg), 0x440, 0x440);
 
 // [EQUIP%d] / [SPECIAL%d] sections of basic.cfg (0x3708 bytes).
 struct SEquipCfg
@@ -375,7 +375,7 @@ struct SEquipCfg
     char  m_name[20][20][30];       // +0x07d8 "Name%d%d" / "Name%d"
     float m_value[20];              // +0x36b8 "SpeedBoost%d" (EQUIP0) / "Energy%d" (EQUIP1)
 };
-ENG_ASSERT_SIZE(SEquipCfg, 0x3708);
+ENG_ASSERT_ARCH(sizeof(SEquipCfg), 0x3708, 0x3708);
 
 // Per starting date of a flotilla (Flotilla.cfg, 0x58 bytes).
 struct SFlotillaSub
@@ -416,7 +416,7 @@ struct SFlotillaCfg
     SFlotillaSub m_subs[10];        // +0x748c
     PAD(0x77fc, 0x7800);
 };
-ENG_ASSERT_SIZE(SFlotillaCfg, 0x7800);
+ENG_ASSERT_ARCH(sizeof(SFlotillaCfg), 0x7800, 0x7800);
 
 // ------------------------------------------------------------------------- CGameInfo
 class CGameInfo : public CMessage, public IExplosive, public ISaveLoad

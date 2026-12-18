@@ -16,11 +16,7 @@
 //   4. a torpedo type kept in a pointer field (the .sim's "torpedo" property writes 4 bytes at the start of the tube's
 //      m_pTorpedo and of each storage place; the port page writes the places with TorpTypeSlot): TorpTypeOf reads
 //      it back, -1..10, also when only the low 32 bits were written over other bytes.
-#if defined(_WIN64)     // the headers' x86 layout assertions (the x64 layout is LAYOUT_TABLE.tsv's)
-#define ENG_STATIC_ASSERT(c)
-#define ENG_ASSERT_SIZE(t, n)
-#define ENG_ASSERT_OFFSET(t, m, n)
-#endif
+// (the headers' layout assertions: ENG_ASSERT_SIZE / _OFFSET check x86 only, ENG_ASSERT_ARCH both: D10)
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>

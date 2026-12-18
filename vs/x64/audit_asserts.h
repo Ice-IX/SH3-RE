@@ -20,4 +20,5 @@ template <> struct [[deprecated("SH3_X64_AUDIT_ASSERT_FAILS")]] sh3_x64_audit_as
 #endif
 #define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
+#define ENG_ASSERT_ARCH(value, x86, x64) ENG_STATIC_ASSERT((value) == (sizeof(void *) == 4 ? (x86) : (x64)))
 #endif

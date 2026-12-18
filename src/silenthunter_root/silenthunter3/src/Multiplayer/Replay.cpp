@@ -542,7 +542,7 @@ bool CReplayReader::Open(char *name)
 // --- the writer ---
 
 // (CReplayWriter: Replay.h)
-typedef char StabReplayWriterFits[sizeof(CReplayWriter) <= 0x8138 ? 1 : -1];   // the original's size (Master.cpp allocates it)
+typedef char StabReplayWriterFits[sizeof(void *) != 4 || sizeof(CReplayWriter) <= 0x8138 ? 1 : -1];   // the original's size (x86; in memory only: D10)
 
 // A2-MP-02: the state of the file written so far: 0 = open and complete (every chunk written, the buffer flushed
 // without error), 1 = no file and nothing lost, 2 = data lost (a dropped chunk, a write, flush or close error).

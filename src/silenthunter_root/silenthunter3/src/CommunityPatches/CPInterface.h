@@ -16,14 +16,14 @@
 #define CP_INTERFACE_EXPORT  "CP_GetInterface"
 #define CP_INTERFACE_VERSION 1
 
-// The size checks below: Kernel.h's ENG_STATIC_ASSERT (repeated here: plain C / C++), which the layout probe
-// (src/tests/layout) defines empty to read the sizes another target gives.
-#ifndef ENG_STATIC_ASSERT
+// The size checks below: Kernel.h's ENG_STATIC_ASSERT (repeated here: plain C / C++), which the layout probe (src/tests/layout) defines empty to read the sizes another target gives.
+#ifndef ENG_STATIC_ASSERT   // compile-time checks usable by VC7.1 (no static_assert).  D10 (docs/modernization/STAGE3C_WORKPLAN.md): ENG_ASSERT_SIZE / _OFFSET = the in-memory x86 layout, checked on x86 only; ENG_ASSERT_ARCH(sizeof / offsetof, x86, x64) = checked on both (save / network / mod structures, our modules' interfaces)
 #define ENG_CAT2_(a, b) a##b
 #define ENG_CAT_(a, b) ENG_CAT2_(a, b)
 #define ENG_STATIC_ASSERT(cond) typedef char ENG_CAT_(eng_static_assert_, __LINE__)[(cond) ? 1 : -1]
-#define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
-#define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
+#define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(void *) != 4 || sizeof(type) == (size))
+#define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(sizeof(void *) != 4 || offsetof(type, member) == (off))
+#define ENG_ASSERT_ARCH(value, x86, x64) ENG_STATIC_ASSERT((value) == (sizeof(void *) == 4 ? (x86) : (x64)))
 #endif
 
 #pragma pack(push, 4)
@@ -101,7 +101,7 @@ struct CPPluginOptions {
     int   foggyStormsCalmWindMax;           // [Stiebler] FoggyStormsCalmWindMax (m/s; variant 1; 0..15)
     int   foggyStormsRerollWindMax;         // [Stiebler] FoggyStormsRerollWindMax (m/s; variant 1; 0..15)
 };
-ENG_ASSERT_SIZE(CPPluginOptions, 0x64);
+ENG_ASSERT_ARCH(sizeof(CPPluginOptions), 0x64, 0x64);   // (ints and floats: the same on both architectures)
 #pragma pack(pop)
 
 // The live state the exe and the plugins exchange (the exe reaches it as CP_SHARED, CPShared.h).  Its
@@ -145,7 +145,7 @@ struct CPLiveState {
     char  _sceneEnd[0x2000 - 0x1f00];   // 0x1f00 end of the per-scene part: Stiebler's persistent words (kept)
 };
 #pragma pack(pop)
-ENG_ASSERT_SIZE(CPLiveState, 0x2000);   // (x86; on x64 the pointers before 0x00c move every later field: LAYOUT_TABLE.tsv)
+ENG_ASSERT_ARCH(sizeof(CPLiveState), 0x2000, 0x2010);   // (per architecture, D10: on x64 the pointers before 0x00c move every later field by 8, by 0x10 after wolfpackTargets: LAYOUT_TABLE.tsv)
 
 struct CPInterface {
     unsigned version;                       // CP_INTERFACE_VERSION
@@ -153,7 +153,7 @@ struct CPInterface {
     const CPPluginOptions* options;         // never NULL
     CPLiveState* live;                      // never NULL; zeroed at start-up, fields cleared at LoadScene
 };
-
+ENG_ASSERT_ARCH(sizeof(CPInterface), 0x10, 0x18);   // (per architecture, D10: two pointers)
 typedef const CPInterface* (__cdecl* CPGetInterfaceFn)(void);
 
 #ifdef __cplusplus
