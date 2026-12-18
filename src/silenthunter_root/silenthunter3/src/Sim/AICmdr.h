@@ -139,7 +139,7 @@ public:
     {
         m_nLevel = 0;
         m_nUnseenTimeBits = 0;
-        m_pNotify = (void *)(m_nLastFlags = 0);
+        m_pNotify = (void *)(intptr_t)(m_nLastFlags = 0);
         m_nKind = 0;
         SimUnlink(&m_Link);
         memset(&m_nRateBits0, 0, 16);
@@ -202,7 +202,7 @@ public:
 };
 
 // The fight commander (0xf8 bytes, vftable 0x10036968, 35 slots).
-class cmdr_AIFight : public cmdr_AIUnit
+ENG_HIDES(4264) class cmdr_AIFight : public cmdr_AIUnit   // Assign(wpn_Cannon *, ...) overloads sController::Assign(void *, bool *, bool *), as in 1.4b
 {
 public:
     SSimArmament *m_pArmament;              // +0xD8  the unit's +0x178 interface
@@ -255,7 +255,7 @@ public:
     void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (our name)
     void Activate(CAIPoint *p);                                            // 0x10016890 (our name)
     bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (our name)
-    void Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (our name)
+    ENG_HIDES(4263) void Assign(wpn_Cannon *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (our name)
 };
 
 class cmdr_AIFightClass : public cmdr_AIUnitClass

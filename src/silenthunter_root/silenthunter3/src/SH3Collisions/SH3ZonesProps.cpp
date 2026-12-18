@@ -246,7 +246,7 @@ CZonesProps::CZonesProps(int types, int def) : sRefTarget(0)
 //                  variation of AmmoDamageInfo), Armor Level Factor, Collision Factor
 // Distances in metres are divided by 10 on load (the collision code's units) and multiplied
 // back on save.  Effect objects are looked up in the scene root's object library (+0xB4).
-CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : sRuntimeInstance(list)
+CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, uintptr_t owner) : sRuntimeInstance(list)
 {
     m_pProps = 0;
     if (g_pZonesProps) {

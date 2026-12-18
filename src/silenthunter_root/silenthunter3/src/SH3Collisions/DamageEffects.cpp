@@ -49,7 +49,7 @@ struct SZoneNet
 #include "../Sim/Hydro.h"   // obj_Hydro (SH3Sim's floating body; was the CHydroV view)
 #include "ScalableParticleEffect.h"   // ScalableParticleEffect (was the CEffectCtlV view: its Start is Bind)
 
-typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
+typedef intptr_t (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);   // X3: pointer-sized (sh3.exe's callbacks return the zone state)
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);            // SH3ZonesCtrl.cpp
 void ReparentChildren(sObject *obj, sObject *parent);               // DamageMessages.cpp
 void SetNetHierarchy(sObject *obj, bool set, bool breakable);       // ColisionableObject.cpp
@@ -90,7 +90,7 @@ struct SLinkCtx
 
 // FUNCTION: SH3COLLISIONS 0x10005220
 // Damages the zones linked to a flooded zone.   // our name
-static int DamageLinked(sObject *obj, CZoneState *zone, void *ctx_)
+static intptr_t DamageLinked(sObject *obj, CZoneState *zone, void *ctx_)
 {
     SLinkCtx *ctx = (SLinkCtx *)ctx_;
     if (!ctx->m_pCol)
@@ -99,7 +99,7 @@ static int DamageLinked(sObject *obj, CZoneState *zone, void *ctx_)
         zone->SetDamage(1.0f, obj->world.t[0] < 0.0f, ctx->m_pZone->m_nType, 0);
         ctx->m_pCol->CreateDamage(obj, zone, 0);
     }
-    return (int)zone;       // (non-zero: SweepZones goes on; as CheckZone)
+    return (intptr_t)zone;       // (non-zero: SweepZones goes on; as CheckZone)
 }
 
 // FUNCTION: SH3COLLISIONS 0x100052a0
@@ -352,7 +352,7 @@ bool CDamageMessage::OnReceive(IMessenger *messenger)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10005ff0
-DamageEffects::DamageEffects(sRuntimeInstance **list, unsigned int owner, int) : sController(list), CDamageMessage(true)
+DamageEffects::DamageEffects(sRuntimeInstance **list, uintptr_t owner, int) : sController(list), CDamageMessage(true)
 {
     m_bStarted = false;
     m_nState = 0;
@@ -462,7 +462,7 @@ void DamageEffects::StartEffect(CZoneState *zone, float *pos)
         return;
     }
     if (cur) {
-        if (*(sObject **)&cur->ID[0] == (*fx)[found].m_pEffect)
+        if ((sObject *)EngIdPtr(cur, 0) == (*fx)[found].m_pEffect)
             return;
         ReparentChildren((sObject *)cur, obj);
     }
@@ -486,7 +486,7 @@ void DamageEffects::StartEffect(CZoneState *zone, float *pos)
     sObject *clone = utl::CloneObject((*fx)[found].m_pEffect, obj, &p);
     if (!clone)
         return;
-    clone->ID[0] = (unsigned int)(*fx)[found].m_pEffect;
+    EngSetIdPtr(clone, 0, (*fx)[found].m_pEffect);
     zone->m_Effect.Assign(clone, 0, 0, 0);
     ScalableParticleEffect *ctl = (ScalableParticleEffect *)clone->controllers->FindByID(0, SCALABLEPARTICLEEFFECT_CLASSID, 0);
     if (!ctl)

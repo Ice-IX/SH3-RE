@@ -15,7 +15,7 @@
 #define MSG_ZP_GETSWEEP     0x249855BF
 
 struct CZoneState;
-typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
+typedef intptr_t (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);   // X3: pointer-sized (sh3.exe's callbacks return the zone state)
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);      // SH3ZonesCtrl.cpp
 
 // A cargo type: the explosion of a zone filled with it is multiplied by m_fFactor.  // our names
@@ -119,7 +119,7 @@ class CZonesPropsData : public sRuntimeInstance, public IZonesSweep
 public:
     CZonesProps *m_pProps;          // +0x1C
 
-    CZonesPropsData(sRuntimeInstance **list, unsigned int owner);
+    CZonesPropsData(sRuntimeInstance **list, uintptr_t owner);
     inline CZonesPropsData(CZonesPropsData &other) : sRuntimeInstance(other)
     {
         m_pProps = g_pZonesProps;

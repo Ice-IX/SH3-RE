@@ -45,7 +45,7 @@ void CObjectRemains::Action(float dt)
     }
 found:
     if (!m_bReady && strlen(m_szObject)) {
-        m_nTemplate = (int)utl::FindSubObjectByName(search, m_szObject);
+        m_nTemplate = (intptr_t)utl::FindSubObjectByName(search, m_szObject);
         if (!m_nTemplate)
             Trace("No object %s found for damaged object %s\n", m_szObject, obj->name);
     }
@@ -110,7 +110,7 @@ sObject *CObjectRemains::CreateRemains()
         return 0;
     sObject *remains = utl::CloneObject((sObject *)m_nTemplate, obj->parent, (float (*)[3])obj->local.t);
     if (remains) {
-        CMsgSender sender(MSG_PLACE_REMAINS, (unsigned int)remains, 0, true);
+        CMsgSender sender(MSG_PLACE_REMAINS, (uintptr_t)remains, 0, true);
         utl::FullHSweep::Sweep(obj, &sender, 0, 5);
         memcpy(remains->local.m, obj->local.m, sizeof(obj->local.m));
         remains->local.flag = true;

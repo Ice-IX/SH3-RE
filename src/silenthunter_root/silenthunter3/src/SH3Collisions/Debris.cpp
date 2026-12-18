@@ -40,11 +40,11 @@ public:
     float m_fDepth;                 // +0x48  state 0: highest height so far; then the depth (y, below 0) at which it fades
     float m_fTimer;                 // +0x4C  seconds left afloat (state 1)
     float m_fFade;                  // +0x50  opacity during the fade (1 -> 0 in one second)
-    unsigned int m_nOwner;          // +0x54
+    uintptr_t    m_nOwner;          // +0x54  the owner object (a pointer: obj_Hydro's / DamageEffects' id0)
     CZonesCtrl *m_pZones;           // +0x58
     TListNode<Debris> m_node;       // +0x5C
 
-    Debris(sRuntimeInstance **list, unsigned int owner);
+    Debris(sRuntimeInstance **list, uintptr_t owner);
     Debris(Debris &other);
     virtual ~Debris() {}
     virtual unsigned int GetClassID();
@@ -77,7 +77,7 @@ DebrisClass g_DebrisClass;
 sRuntimeClass *Debris::GetRuntimeClass() { return &g_DebrisClass; }
 
 // FUNCTION: SH3COLLISIONS 0x10007a00
-Debris::Debris(sRuntimeInstance **list, unsigned int owner) : sController(list)
+Debris::Debris(sRuntimeInstance **list, uintptr_t owner) : sController(list)
 {
     m_nOwner = owner;
     m_fFade = 1.0f;

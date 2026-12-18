@@ -150,7 +150,7 @@ intptr_t CZonesCtrlClass::Message(int msg, uintptr_t p1, uintptr_t p2)
 // FUNCTION: SH3COLLISIONS 0x1000e420
 void CZonesCtrlClass::Enable(bool enable) { s_bEnabled = enable; }
 
-typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
+typedef intptr_t (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);   // X3: pointer-sized (sh3.exe's callbacks return the zone state)
 
 // Calls fn(object, zone state, ctx) for every zone of obj and of its whole subtree (children,
 // and the siblings of everything below the start object); stops at the first zone for which fn
@@ -700,7 +700,7 @@ void UpdateZones(sObject *obj)
     }
     CZonesCtrl *z = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
     if (z) {
-        z->m_nOwner = (int)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
+        z->m_nOwner = (intptr_t)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
         z->m_node.Remove();
         if (s_pObjList && z->m_pMesh->m_pColSpheres)
             s_pObjList->Add(&z->m_node);

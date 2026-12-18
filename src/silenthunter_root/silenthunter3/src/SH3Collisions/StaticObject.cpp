@@ -14,7 +14,7 @@
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
 #define GAMEROOT_CLASSID      0x775ABC28     // the game's scene root (game/scene.h)
-
+#include "../Modernization/Ftol.h"   // SH3_FTOL (D13)
 #include "StaticObject.h"   // CStaticObject, CCellGrid, Vec3 (cleanup C5)
 
 // A cell entry while the grid is built (8 bytes).
@@ -121,12 +121,12 @@ void GrowBox(float *box, float *p)     // our name
 // FUNCTION: SH3COLLISIONS 0x10013540
 void CCellGrid::Locate(float *p, int *x, int *z)
 {
-    *x = (int)floor((p[0] - m_vMin.x) / m_fCell);
+    *x = SH3_FTOL(floor((p[0] - m_vMin.x) / m_fCell));     // D13: x86's _ftol2_sse result on x64 too
     if (*x < 0)
         *x = 0;
     if (*x >= m_nWidth)
         *x = m_nWidth - 1;
-    *z = (int)floor((p[2] - m_vMin.z) / m_fCell);
+    *z = SH3_FTOL(floor((p[2] - m_vMin.z) / m_fCell));
     if (*z < 0)
         *z = 0;
     if (*z >= m_nHeight)
