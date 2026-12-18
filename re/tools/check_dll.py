@@ -112,7 +112,7 @@ _LOADTIMES = 'LoadTimes.cpp: [Debug] LoadTimeLog (the private heap, the clock, L
 ALLOWED_NEW_IMPORTS['kernel'].update({k: _LOADTIMES for k in (
     'kernel32.dll!HeapAlloc', 'kernel32.dll!HeapCreate', 'kernel32.dll!HeapReAlloc', 'kernel32.dll!HeapFree',
     'kernel32.dll!QueryPerformanceFrequency', 'kernel32.dll!SetFilePointer', 'kernel32.dll!WriteFile',
-    'msvcr71.dll!strncpy', 'msvcr71.dll!_vsnprintf')})
+    'msvcr71.dll!strncpy')})   # _vsnprintf: the original imports it already
 ALLOWED_NEW_IMPORTS['filemanager'].update({
     'kernel32.dll!QueryPerformanceCounter': 'IniFile.cpp / FileManager.cpp: [Debug] LoadTimeLog (the clock)'})
 

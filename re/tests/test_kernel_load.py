@@ -84,7 +84,7 @@ class KernelLoad(unittest.TestCase):
         for f in compared:
             st = diff[f]
             self.assertEqual(st['diff'], 0, '%s: %s' % (f, st['examples']))
-            self.assertEqual(st['exact'] + st['close'] + st['known'], CASES, f)
+            self.assertEqual(st['exact'] + st['close'] + st['known'], CASES + st.get('replay', 0), f)   # + recorded inputs (T2)
 
     def test_broken_copy_fails(self):
         """Negative check on a modified copy of OUR build (never of the original): dwrev made the identity
