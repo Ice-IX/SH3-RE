@@ -37,7 +37,7 @@ public:
     virtual void StartThread() = 0;                          // 13
     virtual void StopThread() = 0;
     virtual IPage *GetCurrentPage() = 0;                      // 15
-    virtual int GetClientCallback() = 0;
+    virtual intptr_t GetClientCallback() = 0;
     virtual CReplayMux *CreateRecorder() = 0;                       // 17
     virtual CReplayReader *CreateReader() = 0;
     virtual CReplayWriter *CreateWriterA() = 0;

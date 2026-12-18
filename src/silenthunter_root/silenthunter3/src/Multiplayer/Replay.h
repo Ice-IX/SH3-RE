@@ -91,7 +91,7 @@ public:
     virtual void ClearSourceC();                            // 9
     virtual void SetMachine(unsigned char machine);                        // 10
     virtual unsigned char GetMachine();                      // 11
-    virtual int Write(int data, int size, bool a, unsigned char machine, bool b, bool c, bool d);  // 12
+    virtual int Write(intptr_t data, int size, bool a, unsigned char machine, bool b, bool c, bool d);  // 12
 };
 
 // The play time of the reader and the writer (our view), in seconds: both advance together; the

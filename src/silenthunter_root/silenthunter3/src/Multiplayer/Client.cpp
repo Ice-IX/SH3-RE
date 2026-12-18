@@ -589,18 +589,18 @@ bool CMPStream::SerializeShort(short *v)
 // Player iteration: the iterator is a heap int (the next index, starting after slot 0, which is
 // returned as `first`); EndPlayers frees it.
 // FUNCTION: MULTIPLAYER 0x10001d90
-int CClient::BeginPlayers(SPlayerId **first)
+intptr_t CClient::BeginPlayers(SPlayerId **first)
 {
     int *it = new int;
     if (!it)
         return -1;
     *it = 1;
     *first = m_Players;
-    return (int)it;
+    return (intptr_t)it;
 }
 
 // FUNCTION: MULTIPLAYER 0x10001dd0
-int CClient::EndPlayers(int it)
+int CClient::EndPlayers(intptr_t it)
 {
     if (it == -1)
         return 0;
@@ -758,7 +758,7 @@ void CClient::StabBarrierDone(int id)
 // (view slot "Start" = the library's StartTime).
 // (mode 1 sets the library's flag argument; its meaning is not established.)
 // FUNCTION: MULTIPLAYER 0x100020a0
-short CClient::Connect(int a, int b, int c, int d, int mode)
+short CClient::Connect(intptr_t a, int b, intptr_t c, intptr_t d, int mode)
 {
     Reset();
     short r = CreateGameClient(&m_pClient);

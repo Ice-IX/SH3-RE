@@ -37,9 +37,9 @@ class IClientPlayers                                        // +0x18, ID 0xAB055
 public:
     virtual ~IClientPlayers() {}
     virtual int GetPlayerCount() = 0;                       // 1
-    virtual int BeginPlayers(SPlayerId **first) = 0;        // 2
+    virtual intptr_t BeginPlayers(SPlayerId **first) = 0;   // 2  (X3: the iterator is a heap pointer)
     virtual int NextPlayer(SPlayerId **p, int *it) = 0;     // 3
-    virtual int EndPlayers(int it) = 0;                     // 4
+    virtual int EndPlayers(intptr_t it) = 0;                // 4
     virtual SPlayerId *FindPlayer(int id) = 0;              // 5
     virtual SPlayerId *FindPlayerBySlot(short slot) = 0;    // 6
     virtual int GetMyId() = 0;                              // 7
@@ -62,7 +62,7 @@ class IClientConnection                                     // +0x1C, ID 0xAB044
 public:
     virtual ~IClientConnection() {}
     virtual int Action(float dt) = 0;                       // 1
-    virtual short Connect(int a, int b, int c, int d, int mode) = 0;    // 2
+    virtual short Connect(intptr_t a, int b, intptr_t c, intptr_t d, int mode) = 0;    // 2  (X3: a, c, d are strings)
     virtual short Disconnect() = 0;                         // 3
     virtual bool IsConnected() = 0;                         // 4 (bool: the pages test al)
     virtual bool IsJoined() = 0;                            // 5
@@ -146,9 +146,9 @@ public:
 
     // IClientPlayers
     virtual int GetPlayerCount();
-    virtual int BeginPlayers(SPlayerId **first);
+    virtual intptr_t BeginPlayers(SPlayerId **first);
     virtual int NextPlayer(SPlayerId **p, int *it);
-    virtual int EndPlayers(int it);
+    virtual int EndPlayers(intptr_t it);
     virtual SPlayerId *FindPlayer(int id);
     virtual SPlayerId *FindPlayerBySlot(short slot);
     virtual int GetMyId();
@@ -170,7 +170,7 @@ public:
 
     // IClientConnection
     virtual int Action(float dt);
-    virtual short Connect(int a, int b, int c, int d, int mode);
+    virtual short Connect(intptr_t a, int b, intptr_t c, intptr_t d, int mode);
     virtual short Disconnect();
     virtual bool IsConnected();
     virtual bool IsJoined();

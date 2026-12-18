@@ -103,7 +103,7 @@ SPagePlayer *CPageNetSession::GetPlayer(int i, bool b)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c700
-int CPageNetSession::GetY()
+intptr_t CPageNetSession::GetY()
 {
     return m_nY;
 }
@@ -138,7 +138,7 @@ void CPageNetSession::ClearPlayersB()
 
 // The master's objects, queried through its runtime class (our names).
 // FUNCTION: MULTIPLAYER 0x1000c800
-int GetConnection(sRuntimeInstance *client)
+intptr_t GetConnection(sRuntimeInstance *client)
 {
     if (!client) {
         IMaster *m = QueryMaster();
@@ -195,10 +195,10 @@ void CPageNetSession::PollJoining(int dt)
         }
         MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m2->GetClientCallback());   // the client's net callback, see Master.cpp
         IClientConnection *c = (IClientConnection *)GetConnection(0);
-        short res = c->Connect((int)r->m_Session.m_szAltAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
+        short res = c->Connect((intptr_t)r->m_Session.m_szAltAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (intptr_t)r->m_szUser, (intptr_t)r->m_Session.m_szPassword, 0);
         // a connection error (-1100..-1106) on the first address: try the host's other address
         if (res >= -1106 && res <= -1100)
-            res = c->Connect((int)r->m_Session.m_szAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
+            res = c->Connect((intptr_t)r->m_Session.m_szAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (intptr_t)r->m_szUser, (intptr_t)r->m_Session.m_szPassword, 0);
         if (res < 0) {
             SetB(res);
             OnMessage(0, 0);
@@ -316,7 +316,7 @@ void CPageNetSession::PollLoading(int dt)
 
 // Request 1: open the LAN lobby and ask for its session list.
 // FUNCTION: MULTIPLAYER 0x1000cfb0
-bool CPageNetSession::Connect(int arg)
+bool CPageNetSession::Connect(intptr_t arg)
 {
     if (GetC() != 0)
         return false;
@@ -353,7 +353,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
         return false;
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     IClientConnection *cn = QueryConnection();
-    if (cn->Connect((int)s->m_szAddress, (unsigned short)s->m_nPort, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
+    if (cn->Connect((intptr_t)s->m_szAddress, (unsigned short)s->m_nPort, (intptr_t)e->m_Name, (intptr_t)e->m_Text, 0) < 0) {
         m->ReleaseClient();
         return false;
     }
@@ -427,7 +427,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
-    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_szHostName, (int)rec->m_szPassword, 0) < 0) {
+    if (cn->Connect((intptr_t)"127.0.0.1", port, (intptr_t)rec->m_szHostName, (intptr_t)rec->m_szPassword, 0) < 0) {
         m->ReleaseClient();
         m->ReleaseServer();
         return false;
@@ -600,7 +600,7 @@ void CPageNetSession::PollGame(int dt)
     SPagePlayer *list[PAGE_MAX_PLAYERS];
     unsigned int count = 0;
     SPlayerId *cp = 0;
-    int it = pl->BeginPlayers(&cp);
+    intptr_t it = pl->BeginPlayers(&cp);
     if (it != -1) {
         while (cp) {
             for (unsigned int i = 0; i < m_nPlayersA; i++)
@@ -626,7 +626,7 @@ found:
     int id = pl->GetMyId();
     for (unsigned int j = 0; j < m_nPlayersA; j++)
         if (m_PlayersA[j]->m_nId == id) {
-            m_nY = (int)m_PlayersA[j];
+            m_nY = (intptr_t)m_PlayersA[j];
             break;
         }
     NextId();
@@ -669,7 +669,7 @@ void CPageNetSession::PollRunning(int dt)
 // Leave the current state (request 0): release what the state holds and fall back (recursively
 // through the ubi.com lobby states).
 // FUNCTION: MULTIPLAYER 0x1000df40
-bool CPageNetSession::Leave(int arg)
+bool CPageNetSession::Leave(intptr_t arg)
 {
     IMaster *m;
     ILobby *l;
@@ -866,7 +866,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
-    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_szHostName, (int)rec->m_szPassword, 0) < 0) {
+    if (cn->Connect((intptr_t)"127.0.0.1", port, (intptr_t)rec->m_szHostName, (intptr_t)rec->m_szPassword, 0) < 0) {
         SetB(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
@@ -962,7 +962,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000eb40
-bool CPageNetSession::OnMessage(int msg, int arg)
+bool CPageNetSession::OnMessage(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:

@@ -17,7 +17,8 @@ Foreign views (X3 round 2a, FOREIGN below): a module that reads another module's
 declaration (padding up to the members it uses) must find each member where the real class has it.  The view's TU
 and the real class's TU are compiled apart (/Zs, layout only, D12's /we left out: part of the real headers belongs
 to modules not yet ported), and each pair (view member, real member) must have the same offset on x86 and x64.  A
-real member `name+Np` is N pointer-sized slots after `name` (an array element).
+real member `name+Np` is N pointer-sized slots after `name` (an array element); `(size)` is the class size, and
+a third element 'ge' accepts a view at least as large (storage for the real object).
 """
 import os
 import re
@@ -67,6 +68,14 @@ FOREIGN = [
       ('m_unused_60', 'frameInfo+1p'), ('m_unused_64', 'frameInfo+2p'), ('m_nTargets', 'frameInfo+3p')]),
     ('LipsSync MorphSetData / AnimationObject', [r'LipsSync\EyeBall.cpp'], 'MorphSetData', [r'anim\anim.h'],
      'AnimationObject', [('m_pData', 'm_pData'), ('m_nSize', 'm_nSize')]),
+    ('Multiplayer Master.cpp CPageNetSession / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageNetSession',
+     [r'Multiplayer\Pages.h'], 'CPageNetSession', [('(size)', '(size)')]),
+    ('Multiplayer Master.cpp CPageModeA / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeA',
+     [r'Multiplayer\Pages.h'], 'CPageModeA', [('(size)', '(size)')]),
+    ('Multiplayer Master.cpp CPageModeB / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeB',
+     [r'Multiplayer\Pages.h'], 'CPageModeB', [('(size)', '(size)', 'ge')]),   # x86: 0x14 / 0x10, room to spare
+    ('Multiplayer Master.cpp CPageModeC / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeC',
+     [r'Multiplayer\Pages.h'], 'CPageModeC', [('(size)', '(size)')]),
 ]
 FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine']
 
@@ -119,6 +128,8 @@ def check(arch, out):
 
 def member(cls, name, ptr):
     """The offset of member `name` (`name+Np`: N pointer slots on) in a layout, the outermost occurrence."""
+    if name == '(size)':
+        return cls['(size)']
     m = re.match(r'(\w+)(?:\+(\d+)p)?$', name)
     hits = sorted((int(k.split(':')[0]), v) for k, v in cls.items() if k.split(':', 1)[-1] == m.group(1))
     if not hits:
@@ -143,9 +154,10 @@ def check_foreign(arch, out):
                 raise SystemExit('views: %s: no layout of %s (%s)' % (name, cls, side))
             lay.append(res[cls])
         bad = []
-        for vm, rm in pairs:
+        for pair in pairs:
+            vm, rm = pair[:2]
             a, b = member(lay[0], vm, ptr), member(lay[1], rm, ptr)
-            if a is None or b is None or a != b:
+            if a is None or b is None or (a < b if pair[2:] == ('ge',) else a != b):
                 bad.append('%s %s / %s %s' % (vm, a, rm, b))
         for line in bad:
             print('FAIL %s foreign %s: %s' % (arch, name, line))

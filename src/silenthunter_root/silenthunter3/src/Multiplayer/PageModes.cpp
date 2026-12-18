@@ -55,7 +55,7 @@ CPageModeA::CPageModeA()
 // reports the player count to the caller, opens the .rep as the recorder's only source and seeds
 // the random generator with the replay's seed.  This machine becomes world/machine 0, not server.
 // FUNCTION: MULTIPLAYER 0x1000ee60
-bool CPageModeA::Load(int arg)
+bool CPageModeA::Load(intptr_t arg)
 {
     if (GetC())
         return false;
@@ -118,7 +118,7 @@ bool CPageModeA::Load(int arg)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f120
-bool CPageModeA::OnMessage(int msg, int arg)
+bool CPageModeA::OnMessage(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -145,7 +145,7 @@ CPageModeB::CPageModeB()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f200
-bool CPageModeB::Cancel(int arg)
+bool CPageModeB::Cancel(intptr_t arg)
 {
     return Abort();
 }
@@ -180,7 +180,7 @@ bool CPageModeB::Sync(IMaster *m, CReplayReader *r)
 // Loads a saved game (.sav), its replay (.rsf) and the player settings (.psc) and plays the save
 // (our name).
 // FUNCTION: MULTIPLAYER 0x1000f320
-bool CPageModeB::Start(int arg)
+bool CPageModeB::Start(intptr_t arg)
 {
     if (GetC())
         return false;
@@ -227,7 +227,7 @@ bool CPageModeB::Start(int arg)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f590
-bool CPageModeB::Seed(int arg)
+bool CPageModeB::Seed(intptr_t arg)
 {
     if (GetC() != 1)
         return false;
@@ -239,7 +239,7 @@ bool CPageModeB::Seed(int arg)
 // Plays the save to its end, then continues the game from it: the replay goes on into replay.tmp and
 // save.tmp (our name).
 // FUNCTION: MULTIPLAYER 0x1000f610
-bool CPageModeB::Run(int arg)
+bool CPageModeB::Run(intptr_t arg)
 {
     if (GetC() != 2)
         return false;
@@ -290,7 +290,7 @@ bool CPageModeB::Run(int arg)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f8b0
-bool CPageModeB::OnMessage(int msg, int arg)
+bool CPageModeB::OnMessage(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -321,7 +321,7 @@ CPageModeC::CPageModeC()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000fa80
-bool CPageModeC::Cancel(int arg)
+bool CPageModeC::Cancel(intptr_t arg)
 {
     return Abort();
 }
@@ -329,7 +329,7 @@ bool CPageModeC::Cancel(int arg)
 // Starts a new recorded game: the replay goes into replay.tmp and save.tmp with a new random seed
 // (our name).
 // FUNCTION: MULTIPLAYER 0x1000fad0
-bool CPageModeC::Save(int arg)
+bool CPageModeC::Save(intptr_t arg)
 {
     if (GetC())
         return false;
@@ -368,7 +368,7 @@ bool CPageModeC::Save(int arg)
 // Saves the running game: the save and replay files (.sav, .rsf), the player settings (.psc) and the
 // objects' own save (.isf); the save file is then reopened to continue (our name).
 // FUNCTION: MULTIPLAYER 0x1000fc40
-bool CPageModeC::Load(int arg)
+bool CPageModeC::Load(intptr_t arg)
 {
     if (GetC() != 1)
         return false;
@@ -489,7 +489,7 @@ out:
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ff50
-bool CPageModeC::OnMessage(int msg, int arg)
+bool CPageModeC::OnMessage(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:

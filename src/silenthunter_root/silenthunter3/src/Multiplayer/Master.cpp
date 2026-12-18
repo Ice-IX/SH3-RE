@@ -77,7 +77,7 @@ public:
     CPageNetSession();                                       // 0x1000c540
     virtual ~CPageNetSession();                              // 0x1000ece0
     virtual void Poll(int dt);                               // 0x1000ed30 (dt: the master's float, passed as its bits)
-    char m_Data[0x406c - 4];
+    char m_Data[ENG_X64_OR_X86(0x80d0, 0x406c) - sizeof(void *)];   // X3: Pages.h's size on x64 too (layout/run_views.py)
 };
 class CPageModeA : public CPageBase
 {
@@ -167,7 +167,7 @@ public:
     virtual void StartThread();
     virtual void StopThread();
     virtual IPage *GetCurrentPage();
-    virtual int GetClientCallback();
+    virtual intptr_t GetClientCallback();
     virtual CReplayMux *CreateRecorder();
     virtual CReplayReader *CreateReader();
     virtual CReplayWriter *CreateWriterA();
@@ -497,10 +497,10 @@ IPage *Master::GetCurrentPage()
 
 // The client's GetCallback (slot 11 of its connection interface): the pages pass the result to the messenger as its network callback.
 // FUNCTION: MULTIPLAYER 0x100082b0
-int Master::GetClientCallback()
+intptr_t Master::GetClientCallback()
 {
     if (m_pClient)
-        return (int)m_pClient->GetCallback();
+        return (intptr_t)m_pClient->GetCallback();
     return 0;
 }
 

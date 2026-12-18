@@ -117,7 +117,7 @@ void CPageBase::Reset()
 // player) and the player count (.nop).  Allowed in master modes 0 and 1 while a replay reader
 // exists; arg points to SSavePaths (directory and base name).  The name StartGame is ours.
 // FUNCTION: MULTIPLAYER 0x1000c2a0
-bool CPageBase::StartGame(int arg)
+bool CPageBase::StartGame(intptr_t arg)
 {
     SSavePaths *p = (SSavePaths *)arg;
     bool ok = true;

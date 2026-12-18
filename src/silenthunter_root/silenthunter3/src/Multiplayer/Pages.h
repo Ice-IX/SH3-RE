@@ -36,7 +36,7 @@ struct SPageEntry
 {
     char m_Name[0x100];         // +0x000
     char m_Text[0x100];         // +0x100
-    int  m_nValue;              // +0x200
+    intptr_t m_nValue;          // +0x200 (request 3: an SRemoteSession *; sh3.exe's CNetRequest::m_session)
 
     SPageEntry();
 };
@@ -156,7 +156,7 @@ public:
     virtual void Poll(int dt) = 0;                          // 1
     virtual int GetC() = 0;                                 // 2
     virtual int GetB() = 0;                                 // 3
-    virtual bool OnMessage(int msg, int arg) = 0;           // 4
+    virtual bool OnMessage(int msg, intptr_t arg) = 0;      // 4  (X3: arg is often a pointer; sh3.exe's INetState::Command)
     virtual int GetId() = 0;                                // 5
     virtual void SetCallback(IPageCallback *cb) = 0;        // 6
     virtual unsigned int GetSessionCount() = 0;             // 7
@@ -166,7 +166,7 @@ public:
     virtual unsigned int GetPlayerCount(bool b) = 0;        // 11
     virtual SPagePlayer *GetPlayer(int i, bool b) = 0;      // 12
     virtual SPagePlayer *FindPlayer(int id, bool b) = 0;    // 13
-    virtual int GetY() = 0;                                 // 14
+    virtual intptr_t GetY() = 0;                            // 14  (X3: the local player's SPagePlayer *)
     virtual int GetMaster(bool slot) = 0;                   // 15
     virtual CPageRecord *NewRecord() = 0;                   // 16
     virtual bool DeleteRecord(CPageRecord *r) = 0;          // 17
@@ -220,7 +220,7 @@ public:
 
     void NextId();
     bool InitNet(unsigned char world, unsigned char machine, bool server);
-    bool StartGame(int arg);                                // 0x1000c2a0
+    bool StartGame(intptr_t arg);                                // 0x1000c2a0
 };
 
 // --- the three local pages (vftables 0x1004fb68, 0x1004fbd8, 0x1004fc78; PageModes.cpp).  The class
@@ -233,7 +233,7 @@ public:
     virtual unsigned int GetPlayerCount(bool b) { return PLAYERS; } \
     virtual SPagePlayer *GetPlayer(int i, bool b) { return 0; } \
     virtual SPagePlayer *FindPlayer(int id, bool b) { return 0; } \
-    virtual int GetY() { return 0; }
+    virtual intptr_t GetY() { return 0; }
 
 class CPageModeA : public CPageBase
 {
@@ -241,9 +241,9 @@ public:
     CPageModeA();
     virtual ~CPageModeA();
     virtual void Poll(int dt) {}
-    virtual bool OnMessage(int msg, int arg);
+    virtual bool OnMessage(int msg, intptr_t arg);
     PAGE_LOCAL_SLOTS(0)
-    bool Load(int arg);                                     // 0x1000ee60
+    bool Load(intptr_t arg);                                     // 0x1000ee60
     bool Abort()
     {
         switch (GetC()) {
@@ -263,13 +263,13 @@ public:
     CPageModeB();
     virtual ~CPageModeB();
     virtual void Poll(int dt) { GetC(); }
-    virtual bool OnMessage(int msg, int arg);
+    virtual bool OnMessage(int msg, intptr_t arg);
     PAGE_LOCAL_SLOTS(1)
-    bool Cancel(int arg);                                   // 0x1000f200
+    bool Cancel(intptr_t arg);                                   // 0x1000f200
     bool Sync(IMaster *m, CReplayReader *r);   // 0x1000f230 (PageModes.cpp)
-    bool Start(int arg);                                    // 0x1000f320
-    bool Seed(int arg);                                     // 0x1000f590
-    bool Run(int arg);                                      // 0x1000f610
+    bool Start(intptr_t arg);                                    // 0x1000f320
+    bool Seed(intptr_t arg);                                     // 0x1000f590
+    bool Run(intptr_t arg);                                      // 0x1000f610
     bool Abort()
     {
         switch (GetC()) {
@@ -294,11 +294,11 @@ public:
     CPageModeC();
     virtual ~CPageModeC();
     virtual void Poll(int dt) { GetC(); }
-    virtual bool OnMessage(int msg, int arg);
+    virtual bool OnMessage(int msg, intptr_t arg);
     PAGE_LOCAL_SLOTS(1)
-    bool Cancel(int arg);                                   // 0x1000fa80
-    bool Save(int arg);                                     // 0x1000fad0
-    bool Load(int arg);                                     // 0x1000fc40
+    bool Cancel(intptr_t arg);                                   // 0x1000fa80
+    bool Save(intptr_t arg);                                     // 0x1000fad0
+    bool Load(intptr_t arg);                                     // 0x1000fc40
     bool Abort()
     {
         switch (GetC()) {
@@ -327,7 +327,7 @@ public:
     SPagePlayer  *m_PlayersA[PAGE_MAX_PLAYERS];     // +0x4014 players of the current session
     unsigned int  m_nPlayersA;                      // +0x4034
     CPageRecord  *m_pX;                             // +0x4038
-    int           m_nY;                             // +0x403C the local player's entry of m_PlayersA
+    intptr_t      m_nY;                             // +0x403C the local player's entry of m_PlayersA
     SPagePlayer  *m_PlayersB[PAGE_MAX_PLAYERS];     // +0x4040 roster frozen at the game start
     unsigned int  m_nPlayersB;                      // +0x4060
     IGSDownload      *m_pDownload;                          // +0x4064 file exchange while loading
@@ -342,7 +342,7 @@ public:
     virtual unsigned int GetPlayerCount(bool b);
     virtual SPagePlayer *GetPlayer(int i, bool b);
     virtual SPagePlayer *FindPlayer(int id, bool b);
-    virtual int GetY();
+    virtual intptr_t GetY();
     virtual void SetC(int c);
 
     virtual ~CPageNetSession();
@@ -350,9 +350,9 @@ public:
     void ClearSessions();                                   // 0x1000d540
     void ClearPlayers();                                    // 0x1000d5c0
     void CheckServer(int arg);                              // 0x1000cc20
-    bool Connect(int arg);                                  // 0x1000cfb0
-    bool Leave(int arg);                                    // 0x1000df40
-    virtual bool OnMessage(int msg, int arg);               // 4
+    bool Connect(intptr_t arg);                                  // 0x1000cfb0
+    bool Leave(intptr_t arg);                                    // 0x1000df40
+    virtual bool OnMessage(int msg, intptr_t arg);               // 4
     // the other requests of OnMessage (not written; our names)
     bool Request2(SPageEntry *e);                                 // 0x1000d050
     bool Request3(SPageEntry *e);                                 // 0x1000d1e0

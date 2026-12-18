@@ -52,7 +52,7 @@ class CGSSocket
 {
 public:
     int            m_nType;     // +0x04: GSSOCK_TCP / GSSOCK_UDP
-    unsigned int   m_hSocket;   // +0x08
+    uintptr_t      m_hSocket;   // +0x08  (X3: a SOCKET; as unsigned int, x64 never saw it equal INVALID_SOCKET)
     bool           m_bConnected;// +0x0C
     CGSAddress     m_Addr;      // +0x10: the peer
 

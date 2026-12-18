@@ -65,7 +65,7 @@ float CReplayMux::GetTime()
 // FUNCTION: MULTIPLAYER 0x1000ac60
 int CReplayMux::SendNetChunk(void *data, unsigned int size, bool reliable, unsigned char machine)
 {
-    return Write((int)data, size, reliable, machine, 1, 1, 1);
+    return Write((intptr_t)data, size, reliable, machine, 1, 1, 1);
 }
 
 // Incoming packet for the messenger: from source A, logged to B and C.
@@ -78,7 +78,7 @@ void CReplayMux::GetChunk(void **data, unsigned int *size, unsigned char *machin
     if (m_pSourceA)
         m_pSourceA->GetChunk(data, size, machine);
     if (*data)
-        Write((int)*data, *size, 0, *machine, 0, 1, 1);
+        Write((intptr_t)*data, *size, 0, *machine, 0, 1, 1);
 }
 
 // FUNCTION: MULTIPLAYER 0x1000acf0
@@ -127,7 +127,7 @@ unsigned char CReplayMux::GetMachine()
 // The chunk is a header byte and messages (a big-endian word: the length in the low 10 bits, the
 // type for GetMessageDest); each message goes to the streams of the destinations it is sent to.
 // FUNCTION: MULTIPLAYER 0x1000adb0
-int CReplayMux::Write(int data, int size, bool a, unsigned char machine, bool b, bool c, bool d)
+int CReplayMux::Write(intptr_t data, int size, bool a, unsigned char machine, bool b, bool c, bool d)
 {
     unsigned short w;
     m_StreamA.Init(m_Buffer, 0x1000, true);
