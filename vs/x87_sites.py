@@ -12,6 +12,11 @@ Per function with x87 arithmetic (our code; --all: library objects too): the num
 the chained ones, and the chained ones with a float (dword) memory operand: the sites where x64 may differ from x86
 unless the source computes that expression in double on x64 (SEnvMgr.cpp SphericalToCartesian, X4).  Reads the
 images and maps as data only.  Exit status 0.
+
+--tsv keeps the columns after the six it writes (status, note: X3 round 4, STAGE3C_WORKPLAN section 10) from the
+file it replaces, by image and function, and the rows of that file that it does not find but that carry a status
+(the cross-function sites of section 10: unrounded float returns, float results stored as double, which this
+script does not count).
 """
 import argparse
 import bisect
@@ -91,10 +96,24 @@ def main(argv=None):
             if fch:
                 print('  float chain %2d/%2d  %s (%s)' % (fch, ar, fn, obj))
     if a.tsv:
+        head, keep, extra = ['image', 'function', 'obj', 'x87_arith', 'chained', 'float_chained'], {}, []
+        if os.path.exists(a.tsv):
+            with open(a.tsv, newline='') as f:
+                old = [line.rstrip('\r\n').split('\t') for line in f if line.strip()]
+            if old and old[0][:6] == head:
+                head += old[0][6:]
+                for r in old[1:]:
+                    keep[(r[0], r[1])] = r
+        n = len(head)
+        found = set((r[0], r[1]) for r in rows)
         with open(a.tsv, 'w', newline='\n') as f:
-            f.write('image\tfunction\tobj\tx87_arith\tchained\tfloat_chained\n')
+            f.write('\t'.join(head) + '\n')
             for r in rows:
-                f.write('\t'.join(map(str, r)) + '\n')
+                o = keep.get((r[0], r[1]), [])
+                f.write('\t'.join(list(map(str, r)) + (o[6:] + [''] * n)[:n - 6]) + '\n')
+            for k, o in keep.items():
+                if k not in found and any(o[6:]):
+                    f.write('\t'.join((o + [''] * n)[:n]) + '\n')
     print('total: %d function(s), %d with chains, %d with float chains'
           % (len(rows), sum(1 for r in rows if r[4]), sum(1 for r in rows if r[5])))
     return 0

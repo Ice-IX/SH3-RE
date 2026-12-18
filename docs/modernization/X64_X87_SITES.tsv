@@ -1,191 +1,194 @@
-image	function	obj	x87_arith	chained	float_chained
-CameraBehavior.act	?Action@CAxisRotation@@UAEXM@Z	AxisRotation.obj	1	0	0
-CameraBehavior.act	?Action@CFreeMove@@UAEXM@Z	FreeMove.obj	1	0	0
-CameraBehavior.act	?Message@CFreeMove@@UAEHHII@Z	FreeMove.obj	1	0	0
-CameraBehavior.act	?Action@CRestrictedRotation@@UAEXM@Z	RestrictedRotation.obj	2	0	0
-CameraBehavior.act	?OnHit@CShocksCollision@@UAE_NPAUSRayHit@@@Z	ShocksCollision.obj	2	1	1
-DrawLib.dll	?Ellipse@CDrawingLines@@QAEXMMMMM@Z	DrawingObjects.obj	8	4	4
-DrawLib.dll	?EllipseArc@CDrawingLines@@QAEXMMMMMMM_N@Z	DrawingObjects.obj	20	10	10
-EffectManagers.act	?Execute@HullIntegrity@@UAE_NPAXPAD@Z	InteriorSMProxy.obj	2	0	0
-EnvSim.act	?Action@Flash@@UAEXM@Z	Flash.obj	3	0	0
-EnvSim.act	?SetWind@GlobalWind@@SAXMM@Z	GlobalWind.obj	1	0	0
-EnvSim.act	?Action@Rain@@UAEXM@Z	Rain.obj	4	2	2
-EnvSim.act	?InitDrops@Rain@@QAEXXZ	Rain.obj	2	0	0
-EnvSim.act	?Animate@SEnvMgr@@QAEXM@Z	SEnvMgr.obj	7	2	2
-EnvSim.act	?DayFraction@@YANPAUEnvDate@@@Z	SEnvMgr.obj	2	1	0
-EnvSim.act	?HorizontalCoords@@YAXNMMNNPAM0@Z	SEnvMgr.obj	4	2	0
-EnvSim.act	?InitStarBrightness@@YAXXZ	SEnvMgr.obj	1	0	0
-EnvSim.act	?MoonEquatorial@@YAXNPAN0@Z	SEnvMgr.obj	13	4	0
-EnvSim.act	?MoonHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z	SEnvMgr.obj	4	2	0
-EnvSim.act	?MoonLatitudeTerms@@YANNNNNNN@Z	SEnvMgr.obj	65	29	0
-EnvSim.act	?MoonLongitudeTerms@@YANNNNNNN@Z	SEnvMgr.obj	57	24	0
-EnvSim.act	?Nutation@@YAXNPAN0@Z	SEnvMgr.obj	12	5	0
-EnvSim.act	?SphericalToCartesian@@YAXMMMPAM@Z	SEnvMgr.obj	5	2	2
-EnvSim.act	?StarPositions@@YAXMMPAUEnvDate@@M@Z	SEnvMgr.obj	8	3	0
-EnvSim.act	?SunEquatorial@@YAXNPAN0@Z	SEnvMgr.obj	7	2	0
-EnvSim.act	?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z	SEnvMgr.obj	2	1	0
-EnvSim.act	?UpdateWaves@SEnvMgr@@QAEXM@Z	SEnvMgr.obj	2	0	0
-EnvSim.act	?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z	CPEnvSim.obj	1	0	0
-EnvSim.act	?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z	CPEnvSim.obj	1	0	0
-EventCamera.act	??0CEventCamera@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z	EventCamera.obj	2	1	1
-EventCamera.act	?Message@CEventCamera@@UAEHHII@Z	EventCamera.obj	2	0	0
-Kernel.dll	?InitCacheData@sQuatController@@QAEXH@Z	Kernel.obj	1	0	0
-Kernel.dll	?GetDefBezierTangents@@YAMPAMHHH0@Z	Math.obj	2	1	1
-Kernel.dll	?ChooseFormat@@YA?AW4_D3DFORMAT@@W41@K_NW4_D3DRESOURCETYPE@@@Z	TEXMGR_dx.obj	2	1	1
-LipsSync.act	?Action@EyeBall@@UAEXM@Z	EyeBall.obj	1	0	0
-MissionEngine.dll	?EvolveRandomGroupInstance@CMissionEngine@@AAEXPAVCRandomUnitGroupInst@@PAVCRandomUnitGroup@@N@Z	MissionEngine.obj	3	0	0
-MissionEngine.dll	?EvolveUnit@CMissionEngine@@AAEXPAVCUnit@@N@Z	MissionEngine.obj	3	0	0
-Multiplayer.act	?Action@NetworkTester@@UAEXM@Z	NetworkTester.obj	1	0	0
-Multiplayer.act	?GetTime@CReplayReader@@UAEMXZ	Replay.obj	2	1	1
-Particles.act	?CreateParticles@ParticleGenerator@@QAEXPAUParticleDesc@@HMP6AXPAUParticle@@0PAV1@M@ZHH@Z	ParticleGenerator.obj	2	1	1
-Particles.act	?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z	ParticleGenerator.obj	4	0	0
-Particles.act	?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z	ParticleGenerator.obj	2	0	0
-SH3Collisions.act	?HitDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@0PAUSRayHit@@H@Z	ColisionableObject.obj	1	0	0
-SH3Collisions.act	?ZoneDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@PAUSRayHit@@PAUsObject@@H@Z	ColisionableObject.obj	2	0	0
-SH3Collisions.act	?SetDamage@CZoneState@@UAEMM_NHM@Z	DamageEffects.obj	1	0	0
-SH3Collisions.act	?Action@SH3ColManager@@UAEXM@Z	SH3ColManager.obj	7	2	2
-SH3Collisions.act	?ImpulseBetween@@YAXPAVCSimUnit@@0MPAM1PAUSColPair@@@Z	SH3ColManager.obj	3	1	1
-SH3Collisions.act	?SphereOverlap@@YAMPAM00000@Z	SH3ColManager.obj	2	1	1
-SH3Collisions.act	?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z	SH3ColManager.obj	1	0	0
-SH3Collisions.act	?Distance2@CSphereZone@@UAEMPAM0@Z	SH3ZonesCtrl.obj	2	0	0
-SH3Collisions.act	?FindNearest@CZonesCtrl@@QAEPAV1@PAMM0PAHIPAUsObject@@@Z	SH3ZonesCtrl.obj	1	0	0
-SH3Collisions.act	?GetHalfSize@CBoxZone@@UAEMH@Z	SH3ZonesCtrl.obj	2	1	1
-SH3Collisions.act	??0CZonesPropsData@@QAE@PAPAUsRuntimeInstance@@I@Z	SH3ZonesProps.obj	2	0	0
-SH3Controllers.act	?Action@BirdCtrl@@UAEXM@Z	BirdCtrl.obj	1	0	0
-SH3Controllers.act	?Inv@@YAMM@Z	BirdCtrl.obj	1	0	0
-SH3Controllers.act	?Sqr@@YAMM@Z	BirdCtrl.obj	1	0	0
-SH3Controllers.act	?UpdateFlock@BirdCtrl@@QAEXM@Z	BirdCtrl.obj	2	0	0
-SH3Controllers.act	?DialExp@@YAMMM@Z	Dial.obj	1	0	0
-SH3Controllers.act	?DialLog@@YAMMM@Z	Dial.obj	1	0	0
-SH3Controllers.act	?SetAngle@CDial@@QAEMPAMPAH_N@Z	Dial.obj	1	0	0
-SH3Controllers.act	?HitTest@Focusable3DObj@@UAEMPAUsCamera@@PAM_N@Z	Focusable3DObj.obj	1	0	0
-SH3Controllers.act	?Update@CRadarView@@QAEXMM@Z	RadarView.obj	1	0	0
-SH3Controllers.act	?AfterRender@SearchLightEffect@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z	SearchLightEffect.obj	1	0	0
-SH3Controllers.act	?SpotKey@@YAMMMM@Z	SearchLightEffect.obj	2	1	1
-SH3Sim.act	??0SSimCfgLoader@@QAE@XZ	Sim.obj	2	0	0
-SH3Sim.act	?DrawDebugText@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z	Airplane.obj	1	0	0
-SH3Sim.act	?Update@obj_Hydro@@UAEXM@Z	Hydro.obj	2	1	1
-SH3Sim.act	?GetLight@unit_Ship@@UAEMPAM@Z	Ship.obj	1	0	0
-SH3Sim.act	?GetWetArea@unit_Ship@@UAEMPAMMM@Z	Ship.obj	2	0	0
-SH3Sim.act	?GetNoise@unit_Ship@@UAEMXZ	Ship.obj	1	0	0
-SH3Sim.act	?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z	Ship.obj	2	1	1
-SH3Sim.act	?DrawDebugText@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z	Ship.obj	1	0	0
-SH3Sim.act	?GetWetArea@unit_Submarine@@UAEMPAMMM@Z	Submarine.obj	3	0	0
-SH3Sim.act	?DrawDebugText@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z	Submarine.obj	1	0	0
-SH3Sim.act	?Init@wpn_Cannon@@UAEHXZ	Cannon.obj	3	1	1
-SH3Sim.act	?ElevationFor@wpn_Cannon@@UAEMMM@Z	Cannon.obj	2	1	1
-SH3Sim.act	?LoadSpigots@wpn_Hedgehog@@UAE_NXZ	Hedgehog.obj	4	1	1
-SH3Sim.act	?SolveTDC@wpn_SubTorpedoSys@@UAEXXZ	SubTorpedoSys.obj	4	1	1
-SH3Sim.act	?SimRandExp@@YAMXZ	AIAirplane.obj	1	0	0
-SH3Sim.act	?Navigate@cmdr_AIAirplane@@UAEXM@Z	AIAirplane.obj	5	2	2
-SH3Sim.act	?Detect@cmdr_AIFight@@QAEXPAVCAIPoint@@PAVcmdr_AIUnit@@M@Z	AIFight.obj	5	0	0
-SH3Sim.act	?Scan@cmdr_AIShip@@UAEXM@Z	AIShip.obj	2	1	1
-SH3Sim.act	?RunGroups@cmdr_AIShip@@UAEXM@Z	AIShip.obj	2	1	1
-SH3Sim.act	?SimAIShipAttack@@YGXPAVcmdr_AIShip@@PAVCAIPoint@@PAM22M@Z	AIShip.obj	3	1	1
-SH3Sim.act	?Update@amun_Torpedo@@UAEXM@Z	Torpedo.obj	2	0	0
-SH3Sim.act	?CPSimShipSpeed@@YANN@Z	CPSim.obj	2	0	0
-SH3Sound.act	?Action@SdMusic@@UAEXM@Z	SdMusic.obj	1	0	0
-SH3Sound.act	?Action@SdSplashWave@@UAEXM@Z	SdSplashWave.obj	2	1	1
-SH3Sound.act	?Action@SHSound@@UAEXM@Z	SHSound.obj	1	0	0
-SH3Sound.act	?BeforeRender@SonarCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z	SonarCtl.obj	8	4	4
-SimData.dll	?AngleTo@CEarthCoords@@QAEMAAV1@@Z	MissionObjects.obj	1	0	0
-SimData.dll	?RandomizeWithDistance@CMapPos@@QAEXM@Z	MissionObjects.obj	2	0	0
-SimData.dll	?UpdateRandomWaypoints@CWaypointList@@QAEXXZ	MissionObjects.obj	2	0	0
-SimData.dll	?VertAngleTo@CEarthCoords@@QAEMAAV1@@Z	MissionObjects.obj	1	0	0
-SimData.dll	?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z	Units.obj	8	4	0
-Sound.act	?Update@CPlaylist@@QAEXM@Z	Playlist.obj	1	0	0
-sh3.exe	??__Eg_AirStrike@@YAXXZ	MisUnitsDestroyed.obj	1	0	0
-sh3.exe	?Update@CGameInput@@QAEXM@Z	input.obj	1	0	0
-sh3.exe	?OnSlotEvent@CGame@@QAEXHPAUCDummySlot@@PAUISlotRequester@@HPAHH@Z	Game.obj	1	0	0
-sh3.exe	?Update@CGame@@QAEXM_N@Z	Game.obj	2	1	1
-sh3.exe	?GetNetErrorText@@YAPADH@Z	NetSettings.obj	1	0	0
-sh3.exe	?Action@CPageBarracks@@UAEXM@Z	PageBarracks.obj	1	0	0
-sh3.exe	?FatigueRate@CPageBarracks@@QAEMM@Z	PageBarracks.obj	2	1	1
-sh3.exe	?RadioSkill@CPageBarracks@@QAEMH@Z	PageBarracks.obj	2	0	0
-sh3.exe	?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z	MenuUtils.obj	24	12	12
-sh3.exe	?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM_N@Z	MenuUtils.obj	24	12	12
-sh3.exe	?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z	MenuUtils.obj	16	8	8
-sh3.exe	?DrawCircle@@YAXPAUsCamera@@MMMIM@Z	MenuUtils.obj	8	4	4
-sh3.exe	?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z	MenuUtils.obj	12	6	6
-sh3.exe	?ResetAlpha@CPageMain@@UAEXXZ	PageMain.obj	1	0	0
-sh3.exe	?Action@CPageGame@@UAEXM@Z	PageGame.obj	1	0	0
-sh3.exe	?Action@CPageEventCamera@@UAEXM@Z	PageEventCamera.obj	1	0	0
-sh3.exe	?SaveScrollOrigin@CPageEventCamera@@UAEXXZ	PageEventCamera.obj	4	0	0
-sh3.exe	?ResetAlpha@CPageCareerNew@@UAEXXZ	PageCareerNew.obj	1	0	0
-sh3.exe	?ResetAlpha@CPageSettingsMenu@@UAEXXZ	PageSettingsMenu.obj	1	0	0
-sh3.exe	?ResetAlpha@CPageSetPlayerName@@UAEXXZ	PageSetPlayerName.obj	1	0	0
-sh3.exe	?ResetAlpha@CPageSettings@@UAEXXZ	PageSettings.obj	1	0	0
-sh3.exe	?AngleToVolume@@YAHM@Z	PageAudioSettings.obj	1	0	0
-sh3.exe	?Message@CPageFore@@UAEHHII@Z	PageFore.obj	3	1	1
-sh3.exe	?ResetAlpha@CPageFore@@UAEXXZ	PageFore.obj	1	0	0
-sh3.exe	?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z	PageEffects.obj	1	0	0
-sh3.exe	?ResetAlpha@CPageVideosettings@@UAEXXZ	PageVideosettings.obj	1	0	0
-sh3.exe	?ResetAlpha@CPageSelMission@@UAEXXZ	PageSelMission.obj	1	0	0
-sh3.exe	?UpdateMarker@CPageAttackMap@@QAEXXZ	PageAttackMap.obj	2	0	0
-sh3.exe	?UpdateDials@CPageLayout@@QAEXM@Z	PageLayout.obj	1	0	0
-sh3.exe	?UpdateZoomMarks@CPageLayout@@QAEXM@Z	PageLayout.obj	1	0	0
-sh3.exe	?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z	RadioReports.obj	1	0	0
-sh3.exe	?AngleTo@CEarthCoords@@QAEMAAV1@@Z	RadioReports.obj	1	0	0
-sh3.exe	?BearingTo@@YAMPAVCEarthCoords@@M0@Z	RadioReports.obj	1	0	0
-sh3.exe	?IsBowAspect@@YA_NPAVCEarthCoords@@PAM0M@Z	RadioReports.obj	1	0	0
-sh3.exe	?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z	RadioReports.obj	1	0	0
-sh3.exe	?Start@CLoadingPage@@QAEXPAD@Z	PageLoading.obj	1	0	0
-sh3.exe	?AppendSubAL@CMapGrid@@QAEXHN@Z	MapGrid.obj	1	0	0
-sh3.exe	?AppendSubAN@CMapGrid@@QAEXHN@Z	MapGrid.obj	1	0	0
-sh3.exe	?AppendSubAO@CMapGrid@@QAEXHN@Z	MapGrid.obj	2	1	0
-sh3.exe	?Action@CGuiDials@@QAEXM@Z	Dials.obj	5	0	0
-sh3.exe	?GetValue@CDial@@QAEMPAH@Z	Dials.obj	1	0	0
-sh3.exe	?SetAngle@CDial@@QAEMPAMPAH_N@Z	Dials.obj	2	0	0
-sh3.exe	?DrawAttackView@CAttackMapView@@QAEXPAUsCamera@@@Z	NavMap.obj	14	1	1
-sh3.exe	?ScreenToMapX@CMapView@@UAEMM@Z	NavMap.obj	2	1	1
-sh3.exe	?ScreenToMapY@CMapView@@UAEMM@Z	NavMap.obj	2	1	1
-sh3.exe	?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z	MapTools.obj	1	0	0
-sh3.exe	?Action@CPeriscopeKeys@@QAEXM@Z	PeriscopeView.obj	1	0	0
-sh3.exe	?CanRaise@CPeriscopeView@@QAE_NXZ	PeriscopeView.obj	1	0	0
-sh3.exe	?CanZoomOut@CPeriscopeView@@QAE_NXZ	PeriscopeView.obj	3	1	0
-sh3.exe	?Update@CPeriscopeView@@QAEXPAX@Z	PeriscopeView.obj	1	0	0
-sh3.exe	?Observe@CTDC@@QAEXPAUsUnitContact@@0_N1@Z	MisTDC.obj	1	0	0
-sh3.exe	?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z	MisTDC.obj	1	0	0
-sh3.exe	?GetObjectHeading@@YAMPAUsController@@@Z	UnitUtils.obj	2	1	1
-sh3.exe	?GetSpeedKnots@@YAMPAVunit_Ship@@@Z	UnitUtils.obj	1	0	0
-sh3.exe	?GetUnitDepth@@YAMPAVunit_Ship@@@Z	UnitUtils.obj	1	0	0
-sh3.exe	?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z	MissionGenerator.obj	5	2	0
-sh3.exe	?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z	MisFight.obj	5	0	0
-sh3.exe	?AAGunAim@CGunCrewTask@@QAEXXZ	CrewAI.obj	2	0	0
-sh3.exe	?AAGunFire@CGunCrewTask@@QAEXXZ	CrewAI.obj	3	0	0
-sh3.exe	?Attack@CAttackTask@@QAEXM@Z	CrewAI.obj	1	0	0
-sh3.exe	?CanAAGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0
-sh3.exe	?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0
-sh3.exe	?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z	CrewAI.obj	1	0	0
-sh3.exe	?ComputeDeckGunAim@CGunCrewTask@@QAEXM@Z	CrewAI.obj	10	2	2
-sh3.exe	?DeckGunAim@CGunCrewTask@@QAEXXZ	CrewAI.obj	1	0	0
-sh3.exe	?DeckGunFire@CGunCrewTask@@QAEXXZ	CrewAI.obj	2	0	0
-sh3.exe	?DetectContact@CRadarStation@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z	CrewAI.obj	5	1	1
-sh3.exe	?ElevationTo@@YAMPAVCEarthCoords@@M0@Z	CrewAI.obj	1	0	0
-sh3.exe	?IsAircraftApproaching@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0
-sh3.exe	?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z	CrewAI.obj	1	0	0
-sh3.exe	?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z	CrewAI.obj	1	0	0
-sh3.exe	?Turn@CAttackTask@@QAEXH@Z	CrewAI.obj	1	0	0
-sh3.exe	?Action@CGameSim@@UAEXM@Z	scene.obj	3	1	1
-sh3.exe	?DrawMuseum@CGameSim@@QAEXXZ	scene.obj	3	0	0
-sh3.exe	?Init@CGameInfo@@QAEXXZ	gameinfo.obj	3	0	0
-sh3.exe	?GetHeight@CWaterObject@@UAEMMM@Z	WaterObject.obj	1	0	0
-sh3.exe	?Render@CSunHalo@@QAEXPAUsCamera@@@Z	SunHalo.obj	8	4	4
-sh3.exe	?Gauss@CSeaWaves@@QAEMXZ	Sea.obj	2	0	0
-sh3.exe	?Init@CSeaWaves@@UAEXXZ	Sea.obj	2	0	0
-sh3.exe	?AddForestObjects@CTerrainSector@@QAEXXZ	Terrain.obj	1	0	0
-sh3.exe	?PlaceLocations@CTerrainSector@@QAEXXZ	Terrain.obj	1	0	0
-sh3.exe	?Load@CNets@@QAEXPAVCMission@@@Z	MineFields.obj	2	0	0
-sh3.exe	?ExecuteCmd@SubCmd@@QAEHHHHH@Z	SubCmd.obj	1	0	0
-sh3.exe	?FireTorpedo@SubCmd@@QAE_NXZ	SubCmd.obj	1	0	0
-sh3.exe	?ReportTargetRange@SubCmd@@QAEX_N0@Z	SubCmd.obj	2	1	1
-sh3.exe	?Action@CSensorsCtl@@UAEXM@Z	Sensors.obj	2	1	1
-sh3.exe	?Detect@CSensorsCtl@@QAEXPAVCSimUnit@@PAUsUnitContact@@PAVCUnit@@PAVcmdr_AIFight@@KM@Z	Sensors.obj	7	1	1
-sh3.exe	?UpdateSensorStates@CSensorsCtl@@QAEXM@Z	Sensors.obj	1	0	0
-sh3.exe	?AtLeastOnceOf@core@cp@@YANMM@Z	CPHsieCoreCalc.obj	1	0	0
-sh3.exe	?RepairStepOf@crew@cp@@YAMMM@Z	CPHsieCrewCalc.obj	1	0	0
-sh3.exe	?WatchOfficerRange@hooks@cp@@YAMM_N@Z	CPHsieSensors.obj	1	0	0
-sh3.exe	?DieselProbabilityOf@hsie@cp@@YANMHABUDieselParams@12@@Z	CPHsieSensorsCalc.obj	2	1	1
-sh3.exe	?WatchOfficerRangeOf@hsie@cp@@YAMM_N0@Z	CPHsieSensorsCalc.obj	1	0	0
-sh3.exe	?PlaceOneOf@wolfpack@cp@@YAXMMNNPAN0@Z	CPWolfpackCalc.obj	4	2	0
-sh3.exe	??RDumpUnit@?A0x7fca7792@@QAEXPBVCUnit@@PBDHH@Z	StateDump.obj	1	0	0
+image	function	obj	x87_arith	chained	float_chained	status	note
+CameraBehavior.act	?Action@CAxisRotation@@UAEXM@Z	AxisRotation.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+CameraBehavior.act	?Action@CFreeMove@@UAEXM@Z	FreeMove.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+CameraBehavior.act	?Message@CFreeMove@@UAEHHII@Z	FreeMove.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+CameraBehavior.act	?Action@CRestrictedRotation@@UAEXM@Z	RestrictedRotation.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+CameraBehavior.act	?OnHit@CShocksCollision@@UAE_NPAUSRayHit@@@Z	ShocksCollision.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); GetDamage(..) * m_fCoef * 0.2f
+DrawLib.dll	?Ellipse@CDrawingLines@@QAEXMMMMM@Z	DrawingObjects.obj	8	4	4	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); fastcos / fastsin * r + c
+DrawLib.dll	?EllipseArc@CDrawingLines@@QAEXMMMMMMM_N@Z	DrawingObjects.obj	20	10	10	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); fastcos / fastsin * r + c
+EffectManagers.act	?Execute@HullIntegrity@@UAE_NPAXPAD@Z	InteriorSMProxy.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?Action@Flash@@UAEXM@Z	Flash.obj	3	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?SetWind@GlobalWind@@SAXMM@Z	GlobalWind.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?Action@Rain@@UAEXM@Z	Rain.obj	4	2	2	fixed+test	x87float at the store; run_diff_x64 x87.add_mul (t_x87.cpp: the form, compiled as the site, x86 checked); wind += cosf / sinf * speed (x86 adds the product unrounded)
+EnvSim.act	?InitDrops@Rain@@QAEXXZ	Rain.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?Animate@SEnvMgr@@QAEXM@Z	SEnvMgr.obj	7	2	2	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); RandomRange(..) * a * b, 3 sites
+EnvSim.act	?DayFraction@@YANPAUEnvDate@@@Z	SEnvMgr.obj	2	1	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?HorizontalCoords@@YAXNMMNNPAM0@Z	SEnvMgr.obj	4	2	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?InitStarBrightness@@YAXXZ	SEnvMgr.obj	1	0	0	not needed	a double expression (1.0f / exp(..))
+EnvSim.act	?MoonEquatorial@@YAXNPAN0@Z	SEnvMgr.obj	13	4	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?MoonHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z	SEnvMgr.obj	4	2	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?MoonLatitudeTerms@@YANNNNNNN@Z	SEnvMgr.obj	65	29	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?MoonLongitudeTerms@@YANNNNNNN@Z	SEnvMgr.obj	57	24	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?Nutation@@YAXNPAN0@Z	SEnvMgr.obj	12	5	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?SphericalToCartesian@@YAXMMMPAM@Z	SEnvMgr.obj	5	2	2	fixed+test	fixed in 29f22e80 (double on x64); run_diff_x64 image case SphericalToCartesian and x87.mul3
+EnvSim.act	?StarPositions@@YAXMMPAUEnvDate@@M@Z	SEnvMgr.obj	8	3	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?SunEquatorial@@YAXNPAN0@Z	SEnvMgr.obj	7	2	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z	SEnvMgr.obj	2	1	0	not needed	double chains (the astronomy in double, no float operand): rounds as SSE2 double; run_diff_x64 image cases EQUAL (the function, or MoonEquatorial / SunHorizontal that call it)
+EnvSim.act	?UpdateWaves@SEnvMgr@@QAEXM@Z	SEnvMgr.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z	CPEnvSim.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EnvSim.act	?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z	CPEnvSim.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+EventCamera.act	??0CEventCamera@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z	EventCamera.obj	2	1	1	not needed	((float)atan(0.5) + (float)atan(0.5)) * 57.295784f: the first step is exact (x + x), constant inputs
+EventCamera.act	?Message@CEventCamera@@UAEHHII@Z	EventCamera.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+Kernel.dll	?InitCacheData@sQuatController@@QAEXH@Z	Kernel.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+Kernel.dll	?GetDefBezierTangents@@YAMPAMHHH0@Z	Math.obj	2	1	1	not needed	its second step is * 0.5 (exact); returned unrounded, but no caller of ours goes on with the result (stored); run_diff_x64 image case EQUAL
+Kernel.dll	?ChooseFormat@@YA?AW4_D3DFORMAT@@W41@K_NW4_D3DRESOURCETYPE@@@Z	TEXMGR_dx.obj	2	1	1	not a site	texture code (hands off), and the "chain" is a jump table decoded as code (fiadd)
+LipsSync.act	?Action@EyeBall@@UAEXM@Z	EyeBall.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+MissionEngine.dll	?EvolveRandomGroupInstance@CMissionEngine@@AAEXPAVCRandomUnitGroupInst@@PAVCRandomUnitGroup@@N@Z	MissionEngine.obj	3	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+MissionEngine.dll	?EvolveUnit@CMissionEngine@@AAEXPAVCUnit@@N@Z	MissionEngine.obj	3	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+Multiplayer.act	?Action@NetworkTester@@UAEXM@Z	NetworkTester.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+Multiplayer.act	?GetTime@CReplayReader@@UAEMXZ	Replay.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_subsub (t_x87.cpp: the form, compiled as the site, x86 checked); end - (start - offset), (float) in the function: callers that store get the x86 bits; INetTransport callers that go on with it: section 10 open list
+Particles.act	?CreateParticles@ParticleGenerator@@QAEXPAUParticleDesc@@HMP6AXPAUParticle@@0PAV1@M@ZHH@Z	ParticleGenerator.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); OverLife(..) * m_DensityScale * Value
+Particles.act	?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z	ParticleGenerator.obj	4	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+Particles.act	?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z	ParticleGenerator.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Collisions.act	?HitDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@0PAUSRayHit@@H@Z	ColisionableObject.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Collisions.act	?ZoneDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@PAUSRayHit@@PAUsObject@@H@Z	ColisionableObject.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Collisions.act	?SetDamage@CZoneState@@UAEMM_NHM@Z	DamageEffects.obj	1	0	0	open (user decision)	returns unrounded (virtual); open list
+SH3Collisions.act	?Action@SH3ColManager@@UAEXM@Z	SH3ColManager.obj	7	2	2	fixed+test	x87float at the store; run_diff_x64 x87.neg_mul3 (t_x87.cpp: the form, compiled as the site, x86 checked) and x87.mul3; the inlined ImpulseOnSurface: j = -((e + 1) * GetImpulseFactor * vn), ft = GetImpulseFactor * tl * 0.1
+SH3Collisions.act	?ImpulseBetween@@YAXPAVCSimUnit@@0MPAM1PAUSColPair@@@Z	SH3ColManager.obj	3	1	1	fixed+test	x87float at the store; run_diff_x64 x87.neg_mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); j = -((e + 1) * GetPairImpulseFactor * vn)
+SH3Collisions.act	?SphereOverlap@@YAMPAM00000@Z	SH3ColManager.obj	2	1	1	fixed+test	returns x87float (r1 + r2 - sqrt unrounded on x86); run_diff_x64 image case SphereOverlap (the returned double, point, normal: EQUAL) and x87.ret_add / ret_add_sub
+SH3Collisions.act	?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z	SH3ColManager.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Collisions.act	?Distance2@CSphereZone@@UAEMPAM0@Z	SH3ZonesCtrl.obj	2	0	0	open (user decision)	returns a single operation unrounded (virtual): exact when the caller stores; open list
+SH3Collisions.act	?FindNearest@CZonesCtrl@@QAEPAV1@PAMM0PAHIPAUsObject@@@Z	SH3ZonesCtrl.obj	1	0	0	fixed+test	r - SphereOverlap(..) (SphereOverlap returns x87float): x87.ret_add_sub, image case SphereOverlap
+SH3Collisions.act	?GetHalfSize@CBoxZone@@UAEMH@Z	SH3ZonesCtrl.obj	2	1	1	open (user decision)	returns (max - min) * 0.5 unrounded (virtual); callers that go on with it (ComputeDeckGunAim, DamageEffects) see the 53-bit value on x86: section 10 open list
+SH3Collisions.act	??0CZonesPropsData@@QAE@PAPAUsRuntimeInstance@@I@Z	SH3ZonesProps.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?Action@BirdCtrl@@UAEXM@Z	BirdCtrl.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?Inv@@YAMM@Z	BirdCtrl.obj	1	0	0	not needed	1 / x returned unrounded: one operation, the callers store it
+SH3Controllers.act	?Sqr@@YAMM@Z	BirdCtrl.obj	1	0	0	not needed	x * x returned unrounded (exact): the callers store it
+SH3Controllers.act	?UpdateFlock@BirdCtrl@@QAEXM@Z	BirdCtrl.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?DialExp@@YAMMM@Z	Dial.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?DialLog@@YAMMM@Z	Dial.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?SetAngle@CDial@@QAEMPAMPAH_N@Z	Dial.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?HitTest@Focusable3DObj@@UAEMPAUsCamera@@PAM_N@Z	Focusable3DObj.obj	1	0	0	open (user decision)	returns unrounded (virtual); open list
+SH3Controllers.act	?Update@CRadarView@@QAEXMM@Z	RadarView.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?AfterRender@SearchLightEffect@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z	SearchLightEffect.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Controllers.act	?SpotKey@@YAMMMM@Z	SearchLightEffect.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul_div (t_x87.cpp: the form, compiled as the site, x86 checked); b * range / a, (float) in the function (the caller stores)
+SH3Sim.act	??0SSimCfgLoader@@QAE@XZ	Sim.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?DrawDebugText@unit_Airplane@@UAEXPAUsCamera@@HHPAD@Z	Airplane.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?Update@obj_Hydro@@UAEXM@Z	Hydro.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.sub_mul (t_x87.cpp: the form, compiled as the site, x86 checked); (pi - atan2) * 57.295784f
+SH3Sim.act	?GetLight@unit_Ship@@UAEMPAM@Z	Ship.obj	1	0	0	open (user decision)	returns a product unrounded (virtual); cmdr_AIFight::Detect and CSensorsCtl::Detect go on with it: open list
+SH3Sim.act	?GetWetArea@unit_Ship@@UAEMPAMMM@Z	Ship.obj	2	0	0	open (user decision)	returns unrounded (virtual); cmdr_AIFight::Detect and unit_Submarine::GetWetArea go on with it: open list
+SH3Sim.act	?GetNoise@unit_Ship@@UAEMXZ	Ship.obj	1	0	0	open (user decision)	returns a product unrounded (virtual); cmdr_AIFight::Detect goes on with it: open list
+SH3Sim.act	?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z	Ship.obj	2	1	1	not needed	GetImpulseFactor * 0.5f (exact), then * vn: one rounding on both
+SH3Sim.act	?DrawDebugText@unit_Ship@@UAEXPAUsCamera@@HHPAD@Z	Ship.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?GetWetArea@unit_Submarine@@UAEMPAMMM@Z	Submarine.obj	3	0	0	open (user decision)	CSimUnit::GetWetArea(..) + area, unrounded in and out (virtual): open list
+SH3Sim.act	?DrawDebugText@unit_Submarine@@UAEXPAUsCamera@@HHPAD@Z	Submarine.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?Init@wpn_Cannon@@UAEHXZ	Cannon.obj	3	1	1	fixed+test	x87float at the store; run_diff_x64 x87.div_mul (t_x87.cpp: the form, compiled as the site, x86 checked); range / (cos(a) * v)
+SH3Sim.act	?ElevationFor@wpn_Cannon@@UAEMMM@Z	Cannon.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); log(m) * g * ic, stored before the add
+SH3Sim.act	?LoadSpigots@wpn_Hedgehog@@UAE_NXZ	Hedgehog.obj	4	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); cos(elev) * h + zoff
+SH3Sim.act	?SolveTDC@wpn_SubTorpedoSys@@UAEXXZ	SubTorpedoSys.obj	4	1	1	fixed+test	x87float at the store; run_diff_x64 x87.sum_sub_mul (t_x87.cpp: the form, compiled as the site, x86 checked); (vy * T + Y) - sin(a) * 95
+SH3Sim.act	?SimRandExp@@YAMXZ	AIAirplane.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?Navigate@cmdr_AIAirplane@@UAEXM@Z	AIAirplane.obj	5	2	2	fixed+test	x87float at the store; run_diff_x64 x87.sum_sub_mul (t_x87.cpp: the form, compiled as the site, x86 checked) and x87.ret_sub; (y + box) - tan(..) * dist; SimRandExpX87() * step
+SH3Sim.act	?Detect@cmdr_AIFight@@QAEXPAVCAIPoint@@PAVcmdr_AIUnit@@M@Z	AIFight.obj	5	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?Scan@cmdr_AIShip@@UAEXM@Z	AIShip.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_sub_less (t_x87.cpp: the form, compiled as the site, x86 checked); SimRandExpX87() * tm < t (SimRandExp inlined: 22.18 - log, then * k, stored, compared)
+SH3Sim.act	?RunGroups@cmdr_AIShip@@UAEXM@Z	AIShip.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_sub_less (t_x87.cpp: the form, compiled as the site, x86 checked); SimRandExpX87() * 600 < dt
+SH3Sim.act	?SimAIShipAttack@@YGXPAVcmdr_AIShip@@PAVCAIPoint@@PAM22M@Z	AIShip.obj	3	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_sub_less (t_x87.cpp: the form, compiled as the site, x86 checked); SimRandExpX87() * rate < dt
+SH3Sim.act	?Update@amun_Torpedo@@UAEXM@Z	Torpedo.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sim.act	?CPSimShipSpeed@@YANN@Z	CPSim.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sound.act	?Action@SdMusic@@UAEXM@Z	SdMusic.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sound.act	?Action@SdSplashWave@@UAEXM@Z	SdSplashWave.obj	2	1	1	fixed+static	Clamp(..) * 0.4f + 0.6f is an x87 chain in SH3Sound.act (stored, then SSE): the form mad; t_x87.cpp cannot have that line compile so (cl takes SSE for all of it there)
+SH3Sound.act	?Action@SHSound@@UAEXM@Z	SHSound.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SH3Sound.act	?BeforeRender@SonarCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z	SonarCtl.obj	8	4	4	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); fastcos / fastsin * r + c, 4 sites
+SimData.dll	?AngleTo@CEarthCoords@@QAEMAAV1@@Z	MissionObjects.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SimData.dll	?RandomizeWithDistance@CMapPos@@QAEXM@Z	MissionObjects.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SimData.dll	?UpdateRandomWaypoints@CWaypointList@@QAEXXZ	MissionObjects.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SimData.dll	?VertAngleTo@CEarthCoords@@QAEMAAV1@@Z	MissionObjects.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+SimData.dll	?ArrangeGroupUnits@CUnitGroup@@QAEXAAVCUnitNamesList@@0HH@Z	Units.obj	8	4	0	not needed	double chains (qword operands and stores)
+Sound.act	?Update@CPlaylist@@QAEXM@Z	Playlist.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	??__Eg_AirStrike@@YAXXZ	MisUnitsDestroyed.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Update@CGameInput@@QAEXM@Z	input.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?OnSlotEvent@CGame@@QAEXHPAUCDummySlot@@PAUISlotRequester@@HPAHH@Z	Game.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Update@CGame@@QAEXM_N@Z	Game.obj	2	1	1	not needed	GetTimeCompr * dt (exact in 53 bits) * (1 / 32) (exact): one rounding on both
+sh3.exe	?GetNetErrorText@@YAPADH@Z	NetSettings.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Action@CPageBarracks@@UAEXM@Z	PageBarracks.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?FatigueRate@CPageBarracks@@QAEMM@Z	PageBarracks.obj	2	1	1	not needed	k * dt is exact in 53 bits, returned unrounded; the callers store it (no chain)
+sh3.exe	?RadioSkill@CPageBarracks@@QAEMH@Z	PageBarracks.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM@Z	MenuUtils.obj	24	12	12	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); fastcos / fastsin * r + c, 12 sites
+sh3.exe	?DrawArc@CThickLine@@QAEXPAUsCamera@@MMMMMM_N@Z	MenuUtils.obj	24	12	12	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); 12 sites
+sh3.exe	?DrawArcLine@@YAXPAUsCamera@@MMMMMIM@Z	MenuUtils.obj	16	8	8	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); 8 sites
+sh3.exe	?DrawCircle@@YAXPAUsCamera@@MMMIM@Z	MenuUtils.obj	8	4	4	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); 4 sites
+sh3.exe	?DrawCircle@CThickLine@@QAEXPAUsCamera@@MMMM@Z	MenuUtils.obj	12	6	6	fixed+test	x87float at the store; run_diff_x64 x87.mad (t_x87.cpp: the form, compiled as the site, x86 checked); 6 sites
+sh3.exe	?ResetAlpha@CPageMain@@UAEXXZ	PageMain.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Action@CPageGame@@UAEXM@Z	PageGame.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Action@CPageEventCamera@@UAEXM@Z	PageEventCamera.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?SaveScrollOrigin@CPageEventCamera@@UAEXXZ	PageEventCamera.obj	4	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageCareerNew@@UAEXXZ	PageCareerNew.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageSettingsMenu@@UAEXXZ	PageSettingsMenu.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageSetPlayerName@@UAEXXZ	PageSetPlayerName.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageSettings@@UAEXXZ	PageSettings.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AngleToVolume@@YAHM@Z	PageAudioSettings.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Message@CPageFore@@UAEHHII@Z	PageFore.obj	3	1	1	fixed+test	x87float at the store; run_diff_x64 x87.sub_add (t_x87.cpp: the form, compiled as the site, x86 checked); Mod_LayoutW(1024) - x + w
+sh3.exe	?ResetAlpha@CPageFore@@UAEXXZ	PageFore.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?OnHit@CPageEffects@@UAE_NPAUSRayHit@@@Z	PageEffects.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageVideosettings@@UAEXXZ	PageVideosettings.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ResetAlpha@CPageSelMission@@UAEXXZ	PageSelMission.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?UpdateMarker@CPageAttackMap@@QAEXXZ	PageAttackMap.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?UpdateDials@CPageLayout@@QAEXM@Z	PageLayout.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?UpdateZoomMarks@CPageLayout@@QAEXM@Z	PageLayout.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AddContact@CRadioReports@@QAEXPAUsUnitContact@@@Z	RadioReports.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AngleTo@CEarthCoords@@QAEMAAV1@@Z	RadioReports.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?BearingTo@@YAMPAVCEarthCoords@@M0@Z	RadioReports.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?IsBowAspect@@YA_NPAVCEarthCoords@@PAM0M@Z	RadioReports.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?IsSternAspect@@YA_NPAVCEarthCoords@@PAM0M@Z	RadioReports.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Start@CLoadingPage@@QAEXPAD@Z	PageLoading.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AppendSubAL@CMapGrid@@QAEXHN@Z	MapGrid.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AppendSubAN@CMapGrid@@QAEXHN@Z	MapGrid.obj	1	0	0	not a site	jump-table data decoded as code (the "int conversion")
+sh3.exe	?AppendSubAO@CMapGrid@@QAEXHN@Z	MapGrid.obj	2	1	0	not a site	jump-table data decoded as code
+sh3.exe	?Action@CGuiDials@@QAEXM@Z	Dials.obj	5	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?GetValue@CDial@@QAEMPAH@Z	Dials.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?SetAngle@CDial@@QAEMPAMPAH_N@Z	Dials.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?DrawAttackView@CAttackMapView@@QAEXPAUsCamera@@@Z	NavMap.obj	14	1	1	not needed	angle - GetF5c() * 0.5f: the * 0.5 is exact, one rounding on both; its other x87 operations are single operations on rounded call results
+sh3.exe	?ScreenToMapX@CMapView@@UAEMM@Z	NavMap.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_mad_double (t_x87.cpp: the form, compiled as the site, x86 checked); returns x87float (x * scale + off unrounded on x86); SetCursor passes it to Center(double, double); the other callers store
+sh3.exe	?ScreenToMapY@CMapView@@UAEMM@Z	NavMap.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.ret_mad_double (t_x87.cpp: the form, compiled as the site, x86 checked); as ScreenToMapX
+sh3.exe	?Draw@CMapAngle@@UAEXPAUsCamera@@MMPAM1M_N@Z	MapTools.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Action@CPeriscopeKeys@@QAEXM@Z	PeriscopeView.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?CanRaise@CPeriscopeView@@QAE_NXZ	PeriscopeView.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?CanZoomOut@CPeriscopeView@@QAE_NXZ	PeriscopeView.obj	3	1	0	not needed	double chains (qword operands and stores): rounds as SSE2 double
+sh3.exe	?Update@CPeriscopeView@@QAEXPAX@Z	PeriscopeView.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Observe@CTDC@@QAEXPAUsUnitContact@@0_N1@Z	MisTDC.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?RelativeBearing@@YAMPAVCEarthCoords@@M0@Z	MisTDC.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?GetObjectHeading@@YAMPAUsController@@@Z	UnitUtils.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.sub_mul (t_x87.cpp: the form, compiled as the site, x86 checked); (pi - atan2) * 57.29, (float) in the function (the callers store)
+sh3.exe	?GetSpeedKnots@@YAMPAVunit_Ship@@@Z	UnitUtils.obj	1	0	0	not needed	speed * k (exact) returned unrounded; every caller stores it or compares the stored float
+sh3.exe	?GetUnitDepth@@YAMPAVunit_Ship@@@Z	UnitUtils.obj	1	0	0	not needed	a - b returned unrounded; every caller stores it or compares the stored float
+sh3.exe	?PlaceNear@CMissionGenerator@@QAEXPAVCUnit@@MVCEarthCoords@@N@Z	MissionGenerator.obj	5	2	0	not needed	double chains (sin / cos * r + x on doubles)
+sh3.exe	?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z	MisFight.obj	5	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AAGunAim@CGunCrewTask@@QAEXXZ	CrewAI.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AAGunFire@CGunCrewTask@@QAEXXZ	CrewAI.obj	3	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Attack@CAttackTask@@QAEXM@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?CanAAGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?CanDeckGunsAim@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?CheckGunTarget@@YA_NPAUsController@@PAUsUnitContact@@HPAH@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ComputeDeckGunAim@CGunCrewTask@@QAEXM@Z	CrewAI.obj	10	2	2	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); GetHalfSize(1) * range * 10, both copies; GetHalfSize itself returns unrounded: open list
+sh3.exe	?DeckGunAim@CGunCrewTask@@QAEXXZ	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?DeckGunFire@CGunCrewTask@@QAEXXZ	CrewAI.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?DetectContact@CRadarStation@@QAE_NPAVCSensorData@@PAUsController@@PAUsUnitContact@@PAVCUnit@@PAM4@Z	CrewAI.obj	5	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul_div (t_x87.cpp: the form, compiled as the site, x86 checked); AngleDifference * halfWidth / (slope * 2)
+sh3.exe	?ElevationTo@@YAMPAVCEarthCoords@@M0@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?IsAircraftApproaching@@YA_NPAUsUnitContact@@PAVCGunCrewTask@@@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?SelectAttack@@YAXPAVCTargetTask@@PAVCCrewAI@@HAAPAUsUnitContact@@AAM@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?SelectInSights@@YAXPAVCGunCrewTask@@PAVCCrewAI@@PAVunit_Ship@@@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Turn@CAttackTask@@QAEXH@Z	CrewAI.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Action@CGameSim@@UAEXM@Z	scene.obj	3	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul_sub (t_x87.cpp: the form, compiled as the site, x86 checked); GetTimeCompr * dt - done
+sh3.exe	?DrawMuseum@CGameSim@@QAEXXZ	scene.obj	3	0	0	fixed+static	GetSeconds(10) * 6000 printed as a double: (double)((x87float)..), the exact product on both
+sh3.exe	?Init@CGameInfo@@QAEXXZ	gameinfo.obj	3	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?GetHeight@CWaterObject@@UAEMMM@Z	WaterObject.obj	1	0	0	open (user decision)	returns h * k unrounded (virtual, also declared by foreign views in Sensors.cpp); callers that go on with it: open list
+sh3.exe	?Render@CSunHalo@@QAEXPAUsCamera@@@Z	SunHalo.obj	8	4	4	fixed+test	x87float at the store; run_diff_x64 x87.add_mul (t_x87.cpp: the form, compiled as the site, x86 checked); p + cosf(..) * r, 4 sites (the sinf ones are SSE)
+sh3.exe	?Gauss@CSeaWaves@@QAEMXZ	Sea.obj	2	0	0	fixed+test	x87float at the store; run_diff_x64 x87.ret_mul (t_x87.cpp: the form, compiled as the site, x86 checked); returns x87float (fastcos * s unrounded on x86); Init: h = Gauss() * amp
+sh3.exe	?Init@CSeaWaves@@UAEXXZ	Sea.obj	2	0	0	fixed+test	x87float at the store; run_diff_x64 x87.ret_mul (t_x87.cpp: the form, compiled as the site, x86 checked); (float)(Gauss() * amp)
+sh3.exe	?AddForestObjects@CTerrainSector@@QAEXXZ	Terrain.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?PlaceLocations@CTerrainSector@@QAEXXZ	Terrain.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?Load@CNets@@QAEXPAVCMission@@@Z	MineFields.obj	2	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ExecuteCmd@SubCmd@@QAEHHHHH@Z	SubCmd.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?FireTorpedo@SubCmd@@QAE_NXZ	SubCmd.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?ReportTargetRange@SubCmd@@QAEX_N0@Z	SubCmd.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.add1_mul (t_x87.cpp: the form, compiled as the site, x86 checked); (RandomFloat + 1) * range
+sh3.exe	?Action@CSensorsCtl@@UAEXM@Z	Sensors.obj	2	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul3 (t_x87.cpp: the form, compiled as the site, x86 checked); SensorNightFog * visibility * 10
+sh3.exe	?Detect@CSensorsCtl@@QAEXPAVCSimUnit@@PAUsUnitContact@@PAVCUnit@@PAVcmdr_AIFight@@KM@Z	Sensors.obj	7	1	1	fixed+test	x87float at the store; run_diff_x64 x87.mul_pdiv (t_x87.cpp: the form, compiled as the site, x86 checked); prob * (GetLight / factor); GetLight itself returns unrounded: open list
+sh3.exe	?UpdateSensorStates@CSensorsCtl@@QAEXM@Z	Sensors.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?AtLeastOnceOf@core@cp@@YANMM@Z	CPHsieCoreCalc.obj	1	0	0	not needed	a double expression (1 - pow(..)): cp.AtLeastOnceOf EQUAL
+sh3.exe	?RepairStepOf@crew@cp@@YAMMM@Z	CPHsieCrewCalc.obj	1	0	0	not needed	one operation returned unrounded; the callers store it (cp.RepairStepOf EQUAL)
+sh3.exe	?WatchOfficerRange@hooks@cp@@YAMM_N@Z	CPHsieSensors.obj	1	0	0	fixed+static	returns x87float: hundreds * 0.1f / 100 unrounded on x86, printed as a double by ReportContact; the exact product on both
+sh3.exe	?DieselProbabilityOf@hsie@cp@@YANMHABUDieselParams@12@@Z	CPHsieSensorsCalc.obj	2	1	1	not needed	a double chain (pow): rounds as SSE2 double
+sh3.exe	?WatchOfficerRangeOf@hsie@cp@@YAMM_N0@Z	CPHsieSensorsCalc.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?PlaceOneOf@wolfpack@cp@@YAXMMNNPAN0@Z	CPWolfpackCalc.obj	4	2	0	not needed	double chains (sin / cos * r + x on doubles)
+sh3.exe	??RDumpUnit@?A0x7fca7792@@QAEXPBVCUnit@@PBDHH@Z	StateDump.obj	1	0	0	not needed	single x87 operations (each stored to a float, or on doubles): one rounding to 53 then to 24 bits equals SSE's one rounding (53 >= 2 * 24 + 2)
+sh3.exe	?BarracksDecayStep@hooks@cp@@YAMMPAM@Z	CPHsieCrew.obj	0	0	0	not needed	returns RepairStepOf(..) (one operation) unrounded; the callers store it
+sh3.exe	?ReportContact@MisCmd@@QAEXPAUsUnitContact@@HHH_N1@Z	MisCmd.obj	0	0	0	fixed+static	prints WatchOfficerRange(..) as a double: see WatchOfficerRange
+sh3.exe	?SetCursor@CMapView@@UAEXPAM@Z	NavMap.obj	0	0	0	fixed+test	Center(ScreenToMapX(..), ..) takes the unrounded value as a double: x87.ret_mad_double

@@ -560,3 +560,112 @@ Suites left x86-only, and why:
 - Stability fix_a native on x64: the fakes to rewrite.
 - The complete run_all and the full image-side differential: rerun when memory allows.
 - FtolLog does nothing on x64 (documented in CP ini fallback).
+
+## 10. X3 round 4: the x87 float chains (2026-12-18, branch x64/port4)
+
+From 29f22e80. The user's decision on section 9's finding: **(b)**, x64 computes in double where x86 chains float operations on the x87 stack, and so gets x86's bits. x86 stays as it is.
+
+**Commits** (the x86 proof is in every message, against 29f22e80's 28 images):
+
+| commit | what | x86 proof |
+|---|---|---|
+| e9da227e | **x87float** (Modernization/X87Float.h, included at the end of Kernel.h) and the fixes of the in-function chains and of four cross-function ones (below) | 24 identical; EnvSim and SH3Sim codegen only, Multiplayer and SH3Collisions data order only (below) |
+| 9ba2baa5 | **the tests**: `diff/t_x87.cpp` (the expression forms, x86 = x64 bit for bit), SphereOverlap as an image case of `run_diff_x64.py` (SH3Collisions.act, this runner only); its coverage row | no image change |
+| 0bd03a30 | WatchOfficerRange and DrawMuseum (a float product passed on as a double) | sh3.exe identical (the only image these sources are in); the others as after e9da227e |
+| (this commit) | `vs/x87_flow.py` (the cross-function analysis); X64_X87_SITES.tsv status and note columns (`x87_sites.py --tsv` keeps them); this section | no image change |
+
+**The mechanism.** `x87float` is `float` on x86 and `double` on x64 (Modernization/X87Float.h). A site is written as `(float)((x87float)fastcos(a) * r + x)`:
+- x86: the casts are to float, so the source means what it meant. The compiler makes the same code (the image comparisons).
+- x64: double steps and one conversion where x86 stores. A 53-bit x87 step followed by the store equals a double step followed by the conversion: the same significand, and the exponents of these chains (products of at most a few floats) stay far inside double's range, so x87's wider exponent never matters.
+- The include is at the end of Kernel.h, which every module includes first, so no source line moves (`__LINE__` is in the images). CPHsieSensors.h includes it too (t_cp.cpp of the differential has no Kernel.h).
+- A function that returns its float unrounded in ST0 on x86, and whose callers go on with it, returns `x87float`: double on x64 (the callers convert where x86 stores).
+
+**Which sites.** `x87_sites.py` follows one function at a time. Three things it does not see, found by `vs/x87_flow.py` (an x87 stack-tag pass over the x86 images; the unrounded returners it finds are fed back, so their callers are seen too):
+- **unrounded float returns**: `fld; fmul; ret`. The caller gets 53 bits. If it stores the value, nothing changes; if it goes on with it, that is a chain across the call;
+- a float expression **stored as a double** (`fstp qword`: a printf argument, a double parameter);
+- a float expression converted to int.
+
+Whether x86 takes x87 or SSE for an expression is the compiler's choice at each place (a value already in ST0 from a call tends to stay there). So every fix was checked in the x86 disassembly of its site, and the cast is placed where that code stores.
+
+**Fixed** (X64_X87_SITES.tsv `status`):
+- **With a test** (42 TSV rows). The form tests are `run_diff_x64.py`'s exe side, tables `x87.<form>`, from `diff/t_x87.cpp`: one table per expression form of the sites, written as the sites write them, compiled for x86 and x64 with the sh3.exe TU flags, compared bit for bit. The x86 code of every form was checked to be the x87 chain of its sites. The inputs are random floats of every magnitude plus signed zeros, subnormals, the float limits and infinities.
+
+  | form (table x87.*) | the sites |
+  |---|---|
+  | mad: `R * a + b` | DrawLib Ellipse / EllipseArc, MenuUtils (DrawArc x2, DrawArcLine, DrawCircle x2: 42 lines), SonarCtl::BeforeRender (4), wpn_Hedgehog::LoadSpigots |
+  | add_mul: `b + R * a` | CSunHalo::Render (4), Rain::Action |
+  | mul3: `R * a * b` | SEnvMgr::Animate (3), CreateParticles, CShocksCollision::OnHit, CSensorsCtl::Action, ComputeDeckGunAim (2), the inlined ImpulseOnSurface ft (SH3ColManager::Action), wpn_Cannon::ElevationFor, SphericalToCartesian |
+  | neg_mul3: `-((e + 1) * R * v)` | ImpulseOnSurface j (SH3ColManager::Action), ImpulseBetween j |
+  | sub_mul: `(k - R) * a` | obj_Hydro::Update, GetObjectHeading |
+  | add1_mul: `(R + 1) * a` | SubCmd::ReportTargetRange |
+  | div_mul: `a / (R * b)` | wpn_Cannon::Init |
+  | sum_sub_mul: `(a + b) - R * c` | cmdr_AIAirplane::Navigate, wpn_SubTorpedoSys::SolveTDC |
+  | mul_sub: `R * a - b` | CGameSim::Action |
+  | sub_add: `R - a + b` | CPageFore::Message |
+  | mul_div: `R * a / b` | CRadarStation::DetectContact, SpotKey |
+  | mul_pdiv: `c * (R / a)` | CSensorsCtl::Detect |
+  | ret_mul, ret_sub, ret_add, ret_add_sub, ret_subsub, ret_mad_double, ret_sub_less | the unrounded returners and their callers: CSeaWaves::Gauss / Init, SimRandExpX87 (Navigate, cmdr_AIShip::Scan, RunGroups, SimAIShipAttack), SphereOverlap (SH3ColManager, CZonesCtrl::FindNearest), CReplayReader::GetTime, CMapView::ScreenToMapX / Y (SetCursor passes them on as doubles) |
+
+  Without the fix, x64 (float steps) would differ from x86 in 9 % (mad) to 26 % (mul3, mul_div) of such random inputs.
+  Function tests: **SphereOverlap** is now an image case of `run_diff_x64.py` (SH3Collisions.act loads with the listed images; this runner only). Its returned double (x86: ST0 as a double, x64: xmm0), contact point and normal are equal. SphericalToCartesian's case is unchanged.
+- **With a static argument only** (4 TSV rows):
+  - SdSplashWave::Action: `Clamp(..) * 0.4f + 0.6f` is an x87 chain in SH3Sound.act (stored, then SSE). That is the form mad, but t_x87.cpp cannot have this line compile the same way (cl takes SSE for all of it there).
+  - WatchOfficerRange (the CP hook) returns `hundreds * 0.1f` or `* 100` unrounded, and ReportContact prints it as a double. It now returns `x87float`: the exact product on both.
+  - CGameSim::DrawMuseum: `GetSeconds(10) * 6000` printed as a double, `(double)((x87float)..)`: the exact product on both (a debug display).
+  - SetCursor is tested through x87.ret_mad_double.
+
+**Not needed** (135 TSV rows), by reason:
+- **Single x87 operations** (106): one operation on floats, rounded to 53 then to 24 bits, equals SSE's one rounding (53 >= 2 * 24 + 2).
+- **Double chains and double expressions** (17): the EnvSim astronomy (DayFraction, HorizontalCoords, Moon*, Nutation, StarPositions, Sun*: 10), ArrangeGroupUnits, CanZoomOut, PlaceNear, PlaceOneOf, DieselProbabilityOf, AtLeastOnceOf, InitStarBrightness. x87 at 53 bits on doubles is SSE2 double; the EnvSim ones are EQUAL in the image cases, AtLeastOnceOf in t_cp.
+- **Exact steps** (6): CEventCamera's constructor (`atan + atan`: x + x, constant inputs), SAirWing::Act (`* 0.5`), CGame::Update (`G * dt * (1 / 32)`), CAttackMapView::DrawAttackView (`angle - F5c * 0.5`), FatigueRate (`k * dt`, returned unrounded, stored by the callers), GetDefBezierTangents (`* 0.5`, returned unrounded, stored; its image case is EQUAL).
+- **Unrounded returns whose callers only store** (6): GetSpeedKnots, GetUnitDepth, Inv, Sqr, RepairStepOf, BarracksDecayStep.
+- **Not a site** (3): Kernel ChooseFormat (texture code, hands off, and its "chain" is a jump table decoded as code), MapGrid AppendSubAN / AppendSubAO (jump-table data).
+
+**Open: a user decision (9 TSV rows).** The virtual functions that return their float unrounded on x86:
+- CBoxZone::GetHalfSize, CSphereZone::Distance2, CWaterObject::GetHeight;
+- unit_Ship::GetLight / GetNoise / GetWetArea, unit_Submarine::GetWetArea;
+- Focusable3DObj::HitTest, CZoneState::SetDamage.
+
+Where a caller only stores the result, x64 already matches for the single-operation ones: the result is exact, or one 53-bit rounding followed by the store (all but unit_Submarine::GetWetArea, which itself goes on with CSimUnit::GetWetArea's unrounded result). Where a caller goes on with it on the x87 stack, x86 uses the 53-bit value; x64 uses the float. The callers that do (`x87_flow.py --ruse`) are:
+- cmdr_AIFight::Detect (GetWetArea - min, GetLight * f, GetNoise * f);
+- CSensorsCtl::Detect (GetLight / f; its own chain is fixed);
+- ComputeDeckGunAim (GetHalfSize; its own chain is fixed);
+- amun_Torpedo::Update (y - GetHeight >= 0);
+- unit_Submarine::GetWetArea (CSimUnit::GetWetArea + area).
+
+To match those too, the functions would return `x87float`, so on x64 they return a double. That changes virtual signatures on x64:
+- every override and every caller has to follow;
+- GetHeight is also declared by foreign views (Sensors.cpp `virtual float GetHeight` at +44), which would have to change with it, or an x64 caller reads a double as a float.
+
+x86 would be unchanged. The question for the user: change these x64 virtual return types (and the views), or accept the last-bit differences at those callers. CReplayReader::GetTime is fixed inside itself (callers that store get x86's bits); a caller through INetTransport that goes on with it would be in the same class.
+
+The other single operations on call results of unknown callees (`--ruse`) were checked in the source: their callees return rounded floats (GetDamage, GetF5c, GetSeconds, CTerrain::GetHeight, Mod_LayoutW, RandomFloat ...), or the "use" is data (MessageNet GetStat: bytes after a noreturn call).
+
+**Not fixed, and why:**
+- the virtual unrounded returners above (a user decision);
+- ChooseFormat: texture code (hands off), and not a site.
+
+**x86 image differences** (against 29f22e80; all 28 compared after each commit):
+
+| image | class | what |
+|---|---|---|
+| EnvSim.act | codegen only | Rain::Action: register and address choices (`lea ecx, [esi + 0xfab4]` kept and used, where the old code re-addressed `[esi + 0xfab4]`), and a 1-byte longer nop before a loop |
+| SH3Sim.act | codegen only | cmdr_AIAirplane::Navigate: xmm0 and xmm2 swapped in two `mulss` (the same operations) |
+| Multiplayer.act | data order only | CSimpleCrypt's tables s_KeyA..H / s_PermIndex in another .rdata order, and the addresses that refer to them |
+| SH3Collisions.act | data order only | g_pZonesProps / g_ZonesPropsClass before the s_stabSw_* switches in .data, and the addresses that refer to them |
+
+All other 24 images are byte-identical: sh3.exe, DrawLib, SH3Sound, CameraBehavior, Particles and SH3Controllers among them. Every function's disassembly is equal with addresses masked, except Rain::Action and Navigate.
+
+**x64:** no new C4244 / C4305 warning.
+
+**Tests.**
+- **x86**: full `-Arch both` build after the last source commit; 28 images compared with 29f22e80's: 24 byte-identical, the 4 of the table above (codegen only / data order only). x64: 0 errors.
+- **run_diff_x64.py --quick**: 134 equal (114 before, plus the 19 `x87.*` tables and SphereOverlap), 6 known (crt sinh / cosh / tanh, as before), 0 unexplained.
+  - The full run (200000 samples) was stopped by the session for low memory after 57 rows: 52 equal, 5 known, 0 unexplained (as in section 9; the new tables had not printed yet).
+- **run_all.py --toolchain both --x64 --jobs 2**: all 114 runs pass. They passed over three invocations: the first had 59 failures, all "No space left on device" (E: full) plus invariants/coverage (SphereOverlap's differential row, added in 9ba2baa5). The test build folders of this worktree were then moved off E:, and the failed suites were rerun: 61 runs, then 36 runs, 0 failed.
+- **re/tools/test_coverage.py**: PASS (its CHECKLIST.md rewrite not committed).
+- `vs/x87_flow.py` reproduces the analysis of this section from 29f22e80's x86 images; `vs/x87_sites.py --tsv` rewrites X64_X87_SITES.tsv with the status columns kept (checked: the same file).
+
+**Open:**
+- the virtual unrounded returners (above): the user's decision;
+- after any change to these sources, rerun `vs/x87_sites.py` and `vs/x87_flow.py` on the x86 build. The compiler may move a site between x87 and SSE, and the cast must sit where the x86 code stores.
