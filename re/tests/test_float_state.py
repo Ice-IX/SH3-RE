@@ -1,7 +1,7 @@
 """The SSE control register at the start of every frame (Modernization/FloatState.h, STAGE3_PLAN 3b step 2):
 
   * DoFrame (SH3/Main.cpp) calls SH3_FRAME_MXCSR() on the line that resets the x87 control word, and the header is
-    included in front of the file's #line directive (no __LINE__ below it moves);
+    included in front of that use;
   * SEnvMgr.cpp's JulianDay sets the same x87 precision, SH3_X87_PC (53-bit in VS2022, 64-bit in VC7.1);
   * built as the VS2022 images are (/arch:SSE2), the macro puts back 0x1F80 after the control register was changed
     (flush-to-zero, denormals-are-zero, round up, an unmasked exception, sticky flags), and a denormal survives
@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.join(REPO, 'vs'))
 def test_doframe_resets_mxcsr():
     main = open(os.path.join(SRC, 'SH3', 'Main.cpp'), encoding='latin-1').read()
     assert '    _controlfp(SH3_X87_PC, _MCW_PC); SH3_FRAME_MXCSR();' in main
-    assert main.index('#include "../Modernization/FloatState.h"') < main.index('#line 16')
+    # the header comes before its use (Cleanup C9 removed the file's #line directive, which it used to precede)
+    assert main.index('#include "../Modernization/FloatState.h"') < main.index('SH3_FRAME_MXCSR();')
     assert main.count('SH3_FRAME_MXCSR()') == 1
     envmgr = open(os.path.join(SRC, 'EnvSim', 'SEnvMgr.cpp'), encoding='latin-1').read()
     assert '    _controlfp(SH3_X87_PC, 0x30000);' in envmgr          # JulianDay: the same precision
