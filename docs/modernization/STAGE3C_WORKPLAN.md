@@ -701,7 +701,7 @@ The base and sibling overrides (CSimUnit::GetWetArea / GetLight / GetNoise, unit
 **Tests.**
 - `diff/img_cases.py` x87_virtual_cases: the real functions on both architectures, with buffers laid out per architecture (8-byte pointer fixups on x64, `Case.arch_layout`). The cases cover CBoxZone::GetHalfSize / Distance2, CSphereZone::Distance2, CZoneState::SetDamage, unit_Ship / unit_Submarine::GetWetArea, unit_Ship::GetNoise and Focusable3DObj::HitTest. The returned double and the buffers written are equal bit for bit. Per function, 51 to 320 of 400 cases return a value that is not a float, so a float return on x64 would differ.
 - `diff/t_x87.cpp` RunX87Virtual: the callers' chains through a virtual call, compiled as the sites (x86 disassembly checked): x87.v_height, v_halfsize, v_wetarea, v_light, v_noise. GetLight and GetHeight have no image case (scene lights; sh3.exe), so for their bodies this test is the only check. Each body is one exact or single 53-bit operation.
-- Found, not from this change: Focusable3DObj::HitTest writes a NaN with the other sign on x64 for degenerate inf inputs (x86 0xffc00000, x64 0x7fc00000).
+- Found, not from this change: Focusable3DObj::HitTest writes a NaN with the other sign on x64 for degenerate inf inputs (x86 0xffc00000, x64 0x7fc00000). **Accepted by the user (2026-12-18)** as a known difference: every reader treats either NaN the same, and the value is not saved.
 
 **x86 image differences**: none. After each commit and after the full `-Arch both` build, all 28 images are byte-identical to 87843c7e's.
 
@@ -712,7 +712,7 @@ X64_X87_SITES.tsv: the nine rows are now `fixed+test`; no row is open.
 - run_diff_x64.py --quick: 76 exe-side tables equal, all image cases equal, 6 known, 0 unexplained.
 - test_coverage.py: PASS.
 - run_views.py --vs2022: passed.
-- run_all.py --toolchain both --x64 --jobs 2: stopped by the session for low memory after 23 runs, all PASS and none failed. The full run is still to be done.
+- run_all.py --toolchain both --x64 --jobs 1 (main checkout, after the merge, 0a59ae8c): 114 runs, all PASS.
 - The full run_diff_x64.py (not --quick): not run, because memory was short.
 
-**Open:** the full run_all and the full run_diff_x64 on a machine with enough memory.
+**Open:** the full run_diff_x64 (stopped twice by the session for low memory; the quick run is clean).
