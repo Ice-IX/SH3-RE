@@ -71,6 +71,18 @@ int main()
     cur.dmSize = sizeof cur;
     EnumDisplaySettingsA(NULL, ENUM_CURRENT_SETTINGS, &cur);
     int dw = (int)cur.dmPelsWidth, dh = (int)cur.dmPelsHeight;
+    // the desktop size as a listed 32-bit mode (a resized VM window, for one, is not): the fullscreen checks
+    // at the desktop size need it, else Mod_ReadVideoConfig rightly falls back
+    bool deskListed = false;
+    {
+        DEVMODEA m;
+        memset(&m, 0, sizeof m);
+        m.dmSize = sizeof m;
+        for (DWORD i = 0; !deskListed && EnumDisplaySettingsA(NULL, i, &m); i++)
+            deskListed = (int)m.dmPelsWidth == dw && (int)m.dmPelsHeight == dh && m.dmBitsPerPel == 32;
+        if (!deskListed)
+            printf("note: the desktop size %dx%d is not a listed display mode: the fullscreen checks at it are skipped\n", dw, dh);
+    }
     char body[512];
     unsigned w, h;
     bool fs;
@@ -95,12 +107,12 @@ int main()
     Ini(body);
     fs = false;
     Mod_ReadVideoConfig(w, h, fs, false);
-    CHECK(g.mode == kWindowFullscreen && fs && (int)w == dw && (int)h == dh);
+    CHECK(!deskListed || (g.mode == kWindowFullscreen && fs && (int)w == dw && (int)h == dh));
     // Fullscreen with a refresh rate no display offers: dropped
     sprintf(body, "Width=%d\r\nHeight=%d\r\nWindowMode=Fullscreen\r\nRefreshRate=7\r\n", dw, dh);
     Ini(body);
     Mod_ReadVideoConfig(w, h, fs, false);
-    CHECK(fs && g.cfg.refreshRate == 0 && (int)w == dw);
+    CHECK(!deskListed || (fs && g.cfg.refreshRate == 0 && (int)w == dw));
     // Borderless at the desktop size: no mode switch
     sprintf(body, "Width=%d\r\nHeight=%d\r\nWindowMode=Borderless\r\n", dw, dh);
     Ini(body);
