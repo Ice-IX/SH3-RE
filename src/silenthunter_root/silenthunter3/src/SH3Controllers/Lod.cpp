@@ -15,9 +15,16 @@ public:
 // FUNCTION: SH3CONTROLLERS 0x1000a8f0
 sTexture *CreateLodTexture(Lod *lod)
 {
+#ifdef _WIN64
+    char name[] = "TexLodaaaaaaaaaaaaaaaa";     // x64 audit PI-02: the whole address (the low 32 bits could repeat)
+    return Tex.AddTexture(_ui64toa((unsigned __int64)(uintptr_t)lod, name + 6, 16), 0, (MatFlag)0x20, (TexFormat)5, 0x80, 0x40, (DataFormat)6,
+                          (TexType)0, 1, true);
+#else
     char name[] = "TexLodaaaaaaaa";
     return Tex.AddTexture(itoa((int)(intptr_t)lod, name + 6, 16), 0, (MatFlag)0x20, (TexFormat)5, 0x80, 0x40, (DataFormat)6,
                           (TexType)0, 1, true);
+#endif
+#line 21   // (the line numbers of the build before PI-02: __LINE__ below)
 }
 
 LodClass g_LodClass;

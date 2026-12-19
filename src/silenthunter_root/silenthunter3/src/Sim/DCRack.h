@@ -46,7 +46,7 @@ public:
         m_nRackObj = 0;
         m_pBarrel = other.m_pBarrel;
         m_nRecs = other.m_nRecs;
-        unsigned int size = m_nRecs * 8;
+        unsigned int size = m_nRecs * sizeof(SDCRackRec);     // x64: 16-byte records (was * 8)
         if (other.m_pRecs && size) {
             m_pRecs = (SDCRackRec *)EngAlloc(size, 0, 0);
             memcpy(m_pRecs, other.m_pRecs, size);

@@ -394,7 +394,7 @@ intptr_t CEventCamera::Message(int msg, uintptr_t p1, uintptr_t p2)
         return (intptr_t)&m_Target;
     case -95: {
         if (!p1) return 0;
-        UpdateEnabled(); memset((void *)p1, 0, 12);
+        UpdateEnabled(); memset((void *)p1, 0, 3 * sizeof(sRefTarget *));   // x64: the whole record (was 12)
         float *blur = (float *)p1; sRefTarget **obj = (sRefTarget **)p1;
         blur[0] = Clamp(0.0f, 1.0f, m_fBlurIntensity / m_fBlurDuration * m_fBlurTime); obj[1] = m_pCameraObj ? m_pCameraObj->Get() : 0;
         obj[2] = m_pTargetObj ? m_pTargetObj->Get() : 0;

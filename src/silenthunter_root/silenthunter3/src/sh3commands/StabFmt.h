@@ -13,6 +13,14 @@
 #ifndef STABFMT_H
 #define STABFMT_H
 
+// The variadic slots of a double: two 4-byte stack slots on x86, one 8-byte slot on x64 (every variadic
+// argument takes one; without this the model's slots ran ahead of printf's after a double, x64 audit DECL-1)
+#ifdef _WIN64
+#define STABFMT_DSLOTS 1
+#else
+#define STABFMT_DSLOTS 2
+#endif
+
 // StabFmtNeed: the longest output the call can produce, with its terminator (0: not safe at any size)
 static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int slen)
 {
@@ -23,7 +31,8 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
     for (; *kinds && ns < 62; kinds++) {
         if (*kinds == 'f') {
             slots[ns++] = 'F';
-            slots[ns++] = 'f';
+            if (STABFMT_DSLOTS == 2)
+                slots[ns++] = 'f';
         } else
             slots[ns++] = *kinds == 's' ? 'S' : 'i';
     }
@@ -88,7 +97,7 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
             if (cur >= ns || slots[cur] != 'F')
                 return 0;
             unsigned int n = c == 'F' ? 13 + (hasPrec ? prec : 6) : 12 + (hasPrec ? prec : 13);
-            cur += 2;
+            cur += STABFMT_DSLOTS;
             total += width > n ? width : n;
             continue;
         }
@@ -130,7 +139,7 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
             if (cur >= ns || slots[cur] != 'F')
                 return 0;
             n = (c == 'f' ? 13 : 20) + (hasPrec ? prec : 6);
-            cur += 2;
+            cur += STABFMT_DSLOTS;
             break;
         case 's':
             if (wide || cur >= ns || slots[cur] != 'S')

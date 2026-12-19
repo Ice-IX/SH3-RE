@@ -418,8 +418,14 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
     STAB_DO(if (!fig->m_body || !fig->m_body->geometry || fig->m_body->geometry->numMaterials < 2) { body->Action(0.0f); return body; }) SetTexture(fig->m_body->geometry, bodyTex, 2);   // SIM-217: no "Body" part: the bare body
     if (!fig->m_body->geometry->materials[1]->textures[0])
     {
+#ifdef _WIN64
+        char name[] = "RankDecoxxxxxxxxxxxxxxxx";
+        _ui64toa((unsigned __int64)(uintptr_t)fig->m_body, name + 8, 16);   // x64 audit PI-02: the whole address (two figures
+                                                                            // 4 GB apart shared one texture by the low 32 bits)
+#else
         char name[] = "RankDecoxxxxxxxx";
-        itoa((int)(intptr_t)fig->m_body, name + 8, 16);   // (x64: the low 32 bits; the name has room for 8 hex places)
+        itoa((int)(intptr_t)fig->m_body, name + 8, 16);
+#endif
         fig->m_rankTex = Tex.AddTexture(name, 0, (MatFlag)0x28, (TexFormat)5, 0x100, 0x20,
                                         (DataFormat)6, (TexType)0, 1, true);
         fig->m_body->geometry->ReplaceMaterial(1, (sMaterial *)fig->m_body->geometry->materials[1]->Clone());

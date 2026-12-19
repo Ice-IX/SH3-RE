@@ -87,11 +87,12 @@ void CPageEventCamera::Action(float dt)
             SH3Commands::PostCommand(0x22, 0, 0, 0);
     }
     if (m_bMainView) {
-        float t[3];
+        sRefTarget *t[3];       // x64: the message fills {float blur; target pointers [1], [2]} (was float t[3]:
+                                //      12 bytes, the handler wrote 24)
         m_camera->Message(-0x5f, (uintptr_t)t, 0);
-        if (t[0] > 0.0f) {
+        if (*(float *)&t[0] > 0.0f) {
             SimC()->m_postEffectMode = 2;
-            SimC()->m_postEffect = t[0];
+            SimC()->m_postEffect = *(float *)&t[0];
         }
     }
     STAB_DO(if (m_eventCamGroup) m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15

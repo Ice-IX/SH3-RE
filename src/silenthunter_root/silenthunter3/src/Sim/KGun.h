@@ -49,7 +49,7 @@ public:
         m_pBarrel = other.m_pBarrel;
         m_nFireEffect = other.m_nFireEffect;
         m_nRecs = other.m_nRecs;
-        m_pRecs = (SKGunRec *)SimDupBlock(other.m_pRecs, m_nRecs * 8);
+        m_pRecs = (SKGunRec *)SimDupBlock(other.m_pRecs, m_nRecs * sizeof(SKGunRec));     // x64: 16-byte records (was * 8)
         m_nItems = other.m_nItems;
         m_pItems = (float *)SimDupBlock(other.m_pItems, m_nItems * 4);
         m_fDepth = other.m_fDepth;

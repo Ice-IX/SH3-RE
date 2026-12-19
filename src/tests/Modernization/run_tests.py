@@ -20,6 +20,7 @@ MOD = os.path.join(ROOT, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'Mo
 DIST_INI = os.path.join(ROOT, 'dist', 'communitypatches.ini')
 TESTS = {
     'test_mod_calc.cpp': [os.path.join(MOD, 'ModCalc.cpp')],
+    'test_stabfmt.cpp': [],      # x64 audit DECL-1: StabFmt.h's slot model per architecture
 }
 
 

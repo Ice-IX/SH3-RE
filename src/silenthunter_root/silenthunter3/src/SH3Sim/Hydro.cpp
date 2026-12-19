@@ -112,7 +112,7 @@ obj_Hydro::obj_Hydro(obj_Hydro &other) : CSimUnit(other), m_vBodyVel(other.m_vBo
     memcpy(m_anPointsBits, other.m_anPointsBits, sizeof(m_anPointsBits));
     m_nPoints = other.m_nPoints;
     m_nWet = other.m_nWet;
-    unsigned int size = m_nWet * 20;
+    unsigned int size = m_nWet * sizeof(SHydroWet);     // x64: 24-byte records (was * 20)
     if (other.m_pWet && size) {
         m_pWet = (SHydroWet *)EngAlloc(size, 0, 0);
         memcpy(m_pWet, other.m_pWet, size);
