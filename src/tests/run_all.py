@@ -68,6 +68,7 @@ SUITES = [
     ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
     ('Kernel late binding', r'Kernel\run_lb_tests.py', ['@kernel', 'lb'], 'tc'),     # KRN-71 FixLateBindingIndex
     ('Kernel scene load', r'Kernel\run_scene_load.py', ['@kernel', 'scene'], 'tc'),     # 3c section 12: every game scene file (x64; x86: SKIP)
+    ('guard heap', r'guardheap\run_guardheap.py', [], 'tc'),     # 3c section 12: GuardHeap.h catches what it should (x64; x86: SKIP)
     ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
     ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),
     ('Kernel MATH inv', r'Kernel\run_math_inv.py', ['@kernel', 'mathinv'], 'tc'),
@@ -110,6 +111,7 @@ X64_SUITES = {
     'Kernel K3': ['--x64'],     # X3: the K3 fixes on the x64 Kernel.dll
     'Kernel late binding': ['--x64'],     # X3: the late-binding solver (bindhash, EngIdPtr) on the x64 Kernel.dll
     'Kernel scene load': ['--x64'],     # section 12: Kernel's scene loader over the Steam and GWX scene files
+    'guard heap': ['--x64'],     # section 12: the guarded heap's own cases
 }
 # X3 round 2a (anim, DrawLib, Particles, EffectManagers, camera, EventCamera, BezierWaypoint, LipsSync, Intro,
 # StateMachineCtl, SH3Controllers, Sound, SH3Sound, Multiplayer, movietex): their native suites with an x64 run.  (The

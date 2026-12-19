@@ -7,19 +7,22 @@
 // compiled so goes here: Kernel's EngAlloc / EngFree (Object.cpp, Math.cpp: malloc, _msize, free) and with them every
 // engine operator new / delete, the tests' EngAlloc / EngFree fakes (malloc / free), and the game's own CRT calls.
 //
-// Every block gets a region of its own (VirtualAlloc), and
+// Every block has a region of its own (VirtualAlloc), and
 //   - its bytes are filled with 0xCD (an uninitialised pointer is 0xCDCDCDCDCDCDCDCD: not canonical, it faults);
 //   - its end (rounded up to 16 bytes, so the pointer stays 16-byte aligned) touches a no-access page: a write or
 //     read past the 16-byte-rounded end faults at the instruction;
 //   - the up to 15 bytes between the size and the rounded end are a canary (0xFD), checked when the block is freed
 //     or reallocated: an overrun into them is reported then (not at the instruction);
-//   - a freed block is decommitted and its address range kept reserved: a use after free faults, a second free is
-//     reported.
-// A block's header (magic, size) is at the start of its region; free / _msize / realloc find it with VirtualQuery,
-// so a block can be freed by any module that includes this header (Kernel.dll, the test program), with no shared
-// state.  A pointer that is not a guard block (memory from the CRT itself: a CRT-internal allocation, a module built
-// without this header) goes to the CRT's own function, as the shared CRT heap of the game allowed.  An underrun (a
-// write before the block) is not detected.
+//   - a freed block is filled with 0xDD (a pointer read from it after the free faults) and waits in a quarantine
+//     (the oldest SH3G_QUARANTINE freed regions of its size) before its region is used again; when it is, the 0xDD
+//     fill is checked (a write after the free is reported).  A second free, or _msize / realloc of a freed block, is
+//     reported.  A region that does not fit the quarantine is decommitted (later accesses fault).
+// A block's header (magic, size, state) is at the start of its region, and a tag before the block points to it, so
+// free / _msize / realloc know a block of this heap without shared state: a block can be freed by any module that
+// includes this header (Kernel.dll, the test program).  A pointer that is not one (memory from the CRT itself: a
+// CRT-internal allocation, a module built without this header) goes to the CRT's own function, as the shared CRT
+// heap of the game allowed.  The quarantine is shared by the process's modules (a named file mapping per process).
+// An underrun (a write before the block) is not detected.
 //
 // The header avoids <windows.h> (it is forced into every TU): it declares the few kernel32 functions it calls with
 // windows.h's exact types, so a later #include <windows.h> redeclares them compatibly.
@@ -39,6 +42,7 @@ extern "C" {
 #endif
 struct _MEMORY_BASIC_INFORMATION;
 struct _EXCEPTION_POINTERS;
+struct _SECURITY_ATTRIBUTES;
 __declspec(dllimport) void *__stdcall VirtualAlloc(void *, unsigned __int64, unsigned long, unsigned long);
 __declspec(dllimport) int __stdcall VirtualFree(void *, unsigned __int64, unsigned long);
 __declspec(dllimport) unsigned __int64 __stdcall VirtualQuery(const void *, struct _MEMORY_BASIC_INFORMATION *,
@@ -46,9 +50,16 @@ __declspec(dllimport) unsigned __int64 __stdcall VirtualQuery(const void *, stru
 __declspec(dllimport) unsigned int __stdcall SetErrorMode(unsigned int);
 __declspec(dllimport) void *__stdcall AddVectoredExceptionHandler(unsigned long,
                                                                  long (__stdcall *)(struct _EXCEPTION_POINTERS *));
-__declspec(dllimport) unsigned long __stdcall GetEnvironmentVariableA(const char *, char *, unsigned long);
-__declspec(dllimport) int __stdcall SetEnvironmentVariableA(const char *, const char *);
 __declspec(dllimport) unsigned long __stdcall GetCurrentProcessId(void);
+__declspec(dllimport) void *__stdcall CreateFileMappingA(void *, struct _SECURITY_ATTRIBUTES *, unsigned long,
+                                                        unsigned long, unsigned long, const char *);
+__declspec(dllimport) unsigned long __stdcall GetLastError(void);
+__declspec(dllimport) void *__stdcall MapViewOfFile(void *, unsigned long, unsigned long, unsigned long,
+                                                   unsigned __int64);
+__declspec(dllimport) int __stdcall SwitchToThread(void);
+long _InterlockedCompareExchange(long volatile *, long, long);
+long _InterlockedExchange(long volatile *, long);
+#pragma intrinsic(_InterlockedCompareExchange, _InterlockedExchange)
 #ifdef __cplusplus
 }
 #endif
@@ -66,17 +77,30 @@ typedef struct sh3g_hdr {
     unsigned __int64 magic[2];
     void *user;
     size_t size, rsize, commit;
+    int state;                  // 1 live, 2 freed (in the quarantine)
 } sh3g_hdr;
 
 #define SH3G_PAGE       4096u
 #define SH3G_MAGIC0     0x5041454844524147ull       /* "GARDHEAP" */
 #define SH3G_MAGIC1     0x6B636F6C42334853ull       /* "SH3Block" */
+#define SH3G_TAG        0x4741544B636F6C42ull       /* "BlockTAG": the 16 bytes before a block: tag, header */
 #define SH3G_FILL       0xCD
 #define SH3G_CANARY     0xFD
+#define SH3G_FREED      0xDD
+#define SH3G_CLASSES    16          // regions of 1..16 committed pages are reused
+#define SH3G_RING       2048
+#define SH3G_QUARANTINE 512         // a freed region of a class is reused after this many more were freed
+
+// the process-wide quarantine (one per process: a named file mapping that every module's copy of this header opens)
+typedef struct sh3g_pool {
+    volatile long lock;
+    unsigned int head[SH3G_CLASSES], count[SH3G_CLASSES];
+    char *ring[SH3G_CLASSES][SH3G_RING];
+} sh3g_pool;
 
 static __inline void sh3g_fatal(const char *what, const void *p)
 {
-    fprintf(stderr, "\nguard heap: %s (%p)\n", what, p);
+    fprintf(stderr, "%s (block %p)\n", what, p);     // after the caller's "guard heap: ..." text
     fflush(stderr);
     fflush(stdout);
     _exit(98);
@@ -100,43 +124,85 @@ static __inline long __stdcall sh3g_onfault(struct _EXCEPTION_POINTERS *ep)
     fprintf(stderr, "\nguard heap: access violation at %p (module base %p + 0x%llx), %s %p%s\n", addr,
             m.AllocationBase, (unsigned long long)((const char *)addr - (const char *)m.AllocationBase),
             info[0] == 1 ? "writing" : info[0] == 8 ? "executing" : "reading", (void *)info[1],
-            info[1] == ~0ull ? " (a non-canonical address: 0xCDCD... is the guard heap's fill of new memory)" : "");
+            info[1] == ~0ull ? " (a non-canonical address: 0xCDCD... is new memory, 0xDDDD... freed memory)" : "");
     fflush(stderr);
     return 0;
 }
 
-static __inline void sh3g_init(void)
+// the process's pool, opened once per TU; the process's first opener installs the fault handler
+static __inline sh3g_pool *sh3g_getpool(void)
 {
-    static int done;    // one per TU; the handler once per process (an environment variable of the process)
-    char v[16], me[16];
+    static sh3g_pool *pool;
+    static int done;
     if (!done) {
+        char name[64];
+        void *h;
         done = 1;
-        sprintf(me, "%lu", GetCurrentProcessId());      // (a child process inherits the variable: not its own)
-        if (!GetEnvironmentVariableA("SH3_GUARD_HEAP_VEH", v, sizeof v) || strcmp(v, me)) {
-            SetEnvironmentVariableA("SH3_GUARD_HEAP_VEH", me);
-            SetErrorMode(0x0001 | 0x0002);      // SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX: no crash dialog
-            AddVectoredExceptionHandler(1, sh3g_onfault);
+        sprintf(name, "Local\\sh3_guard_heap_%lu", GetCurrentProcessId());
+        h = CreateFileMappingA((void *)(__int64)-1, 0, 0x04 /* PAGE_READWRITE */, 0, (unsigned long)sizeof(sh3g_pool),
+                               name);
+        if (h) {
+            int first = GetLastError() != 183;  /* ERROR_ALREADY_EXISTS */
+            pool = (sh3g_pool *)MapViewOfFile(h, 0x0006 /* FILE_MAP_READ | FILE_MAP_WRITE */, 0, 0, 0);
+            if (first) {
+                SetErrorMode(0x0001 | 0x0002);  // SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX: no crash dialog
+                AddVectoredExceptionHandler(1, sh3g_onfault);
+            }
         }
     }
+    return pool;
+}
+
+static __inline void sh3g_lock(sh3g_pool *pl)
+{
+    while (_InterlockedCompareExchange(&pl->lock, 1, 0))
+        SwitchToThread();
+}
+
+static __inline void sh3g_unlock(sh3g_pool *pl)
+{
+    _InterlockedExchange(&pl->lock, 0);
 }
 
 static __inline void *sh3g_malloc(size_t size)
 {
     size_t rsize = size <= 16 ? 16 : (size + 15) & ~(size_t)15;
-    size_t commit, total;
-    char *base, *user;
+    size_t commit, cls;
+    char *base = 0, *user;
     sh3g_hdr *h;
-    sh3g_init();
+    sh3g_pool *pl = sh3g_getpool();
     if (size > ((size_t)1 << 40))
         return 0;
-    commit = (rsize + sizeof(sh3g_hdr) + SH3G_PAGE - 1) & ~(size_t)(SH3G_PAGE - 1);
-    total = commit + SH3G_PAGE;
-    base = (char *)VirtualAlloc(0, total, 0x2000 /* MEM_RESERVE */, 0x01 /* PAGE_NOACCESS */);
-    if (!base)
-        return 0;
-    if (!VirtualAlloc(base, commit, 0x1000 /* MEM_COMMIT */, 0x04 /* PAGE_READWRITE */)) {
-        VirtualFree(base, 0, 0x8000 /* MEM_RELEASE */);
-        return 0;
+    commit = (rsize + sizeof(sh3g_hdr) + 16 + SH3G_PAGE - 1) & ~(size_t)(SH3G_PAGE - 1);
+    cls = commit / SH3G_PAGE - 1;
+    if (pl && cls < SH3G_CLASSES) {
+        sh3g_lock(pl);
+        if (pl->count[cls] > SH3G_QUARANTINE) {
+            base = pl->ring[cls][pl->head[cls]];
+            pl->head[cls] = (pl->head[cls] + 1) % SH3G_RING;
+            pl->count[cls]--;
+        }
+        sh3g_unlock(pl);
+    }
+    if (base) {     // a region out of the quarantine: its freed block must still hold the 0xDD fill
+        const unsigned char *o;
+        size_t i;
+        h = (sh3g_hdr *)base;
+        o = (const unsigned char *)h->user;
+        for (i = 0; i < h->rsize; i++)
+            if (o[i] != SH3G_FREED) {
+                fprintf(stderr, "\nguard heap: write after free: byte %llu of a freed block of %llu bytes",
+                        (unsigned long long)i, (unsigned long long)h->size);
+                sh3g_fatal("", h->user);
+            }
+    } else {
+        base = (char *)VirtualAlloc(0, commit + SH3G_PAGE, 0x2000 /* MEM_RESERVE */, 0x01 /* PAGE_NOACCESS */);
+        if (!base)
+            return 0;
+        if (!VirtualAlloc(base, commit, 0x1000 /* MEM_COMMIT */, 0x04 /* PAGE_READWRITE */)) {
+            VirtualFree(base, 0, 0x8000 /* MEM_RELEASE */);
+            return 0;
+        }
     }
     user = base + commit - rsize;
     h = (sh3g_hdr *)base;
@@ -146,39 +212,44 @@ static __inline void *sh3g_malloc(size_t size)
     h->size = size;
     h->rsize = rsize;
     h->commit = commit;
+    h->state = 1;
+    ((unsigned __int64 *)user)[-2] = SH3G_TAG;
+    ((sh3g_hdr **)user)[-1] = h;
     memset(user, SH3G_FILL, size);
     memset(user + size, SH3G_CANARY, rsize - size);
     return user;
 }
 
-// p's header; 0 when p is not a guard block (CRT memory).  A freed guard block or a pointer into one is fatal.
+// p's header; 0 when p is not a block of this heap (CRT memory)
 static __inline sh3g_hdr *sh3g_find(const void *p, const char *op)
 {
-    sh3g_mbi m, b;
-    sh3g_hdr *h;
-    if (!p)
+    const unsigned __int64 *t = (const unsigned __int64 *)p - 2;
+    sh3g_hdr *h = 0;
+    int bad = 0;
+    if (!p || ((size_t)p & 15))
         return 0;
-    memset(&m, 0, sizeof m);
-    if (!VirtualQuery(p, (struct _MEMORY_BASIC_INFORMATION *)&m, sizeof m))
-        return 0;
-    if (m.State != 0x1000 /* MEM_COMMIT */) {
+    __try {
+        if (t[0] == SH3G_TAG) {
+            h = (sh3g_hdr *)t[1];
+            if (h->magic[0] != SH3G_MAGIC0 || h->magic[1] != SH3G_MAGIC1 || h->user != p)
+                h = 0;
+        }
+    } __except (1) {
+        h = 0;
+        bad = 1;
+    }
+    if (bad) {      // the 16 bytes before p cannot be read: a decommitted block of this heap, or not heap memory
+        sh3g_mbi m;
+        memset(&m, 0, sizeof m);
+        VirtualQuery(t, (struct _MEMORY_BASIC_INFORMATION *)&m, sizeof m);
         if (m.State == 0x2000 /* MEM_RESERVE */ && m.Type == 0x20000 /* MEM_PRIVATE */) {
-            fprintf(stderr, "\nguard heap: %s of a freed block (use after free / double free)", op);
+            fprintf(stderr, "\nguard heap: %s of a freed (decommitted) block", op);
             sh3g_fatal("", p);
         }
         return 0;
     }
-    if (m.Type != 0x20000 /* MEM_PRIVATE */ || !m.AllocationBase)
-        return 0;
-    memset(&b, 0, sizeof b);
-    if (!VirtualQuery(m.AllocationBase, (struct _MEMORY_BASIC_INFORMATION *)&b, sizeof b) || b.State != 0x1000
-        || (b.Protect & (0x01 | 0x100)) /* PAGE_NOACCESS, PAGE_GUARD */ || !(b.Protect & (0x02 | 0x04 | 0x20 | 0x40)))
-        return 0;
-    h = (sh3g_hdr *)m.AllocationBase;
-    if (h->magic[0] != SH3G_MAGIC0 || h->magic[1] != SH3G_MAGIC1)
-        return 0;
-    if (h->user != p) {
-        fprintf(stderr, "\nguard heap: %s of a pointer inside a block (block %p, size %llu)", op, h->user,
+    if (h && h->state != 1) {
+        fprintf(stderr, "\nguard heap: %s of a freed block (double free / use after free), size %llu", op,
                 (unsigned long long)h->size);
         sh3g_fatal("", p);
     }
@@ -200,12 +271,29 @@ static __inline void sh3g_check(const sh3g_hdr *h, const char *op)
 static __inline void sh3g_free(void *p)
 {
     sh3g_hdr *h = sh3g_find(p, "free");
+    sh3g_pool *pl;
+    size_t cls;
+    int kept = 0;
     if (!h) {
         free(p);
         return;
     }
     sh3g_check(h, "free");
-    VirtualFree(h, h->commit, 0x4000 /* MEM_DECOMMIT */);     // the range stays reserved: later accesses fault
+    memset(h->user, SH3G_FREED, h->rsize);
+    h->state = 2;
+    cls = h->commit / SH3G_PAGE - 1;
+    pl = sh3g_getpool();
+    if (pl && cls < SH3G_CLASSES) {
+        sh3g_lock(pl);
+        if (pl->count[cls] < SH3G_RING) {
+            pl->ring[cls][(pl->head[cls] + pl->count[cls]) % SH3G_RING] = (char *)h;
+            pl->count[cls]++;
+            kept = 1;
+        }
+        sh3g_unlock(pl);
+    }
+    if (!kept)
+        VirtualFree(h, h->commit, 0x4000 /* MEM_DECOMMIT */);     // the range stays reserved: later accesses fault
 }
 
 static __inline size_t sh3g_msize(void *p)
