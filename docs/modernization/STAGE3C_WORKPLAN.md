@@ -716,3 +716,56 @@ X64_X87_SITES.tsv: the nine rows are now `fixed+test`; no row is open.
 - The full run_diff_x64.py (not --quick), run by the user on 47009373: 147 tables / functions equal, 6 known, 0 unexplained; x86-only: 20 exe-side tables, 5 image cases. PASS.
 
 **Open:** none from this round.
+
+## 13. X3 round 6: foreign views (2026-12-19)
+
+The last two in-game x64 crashes (8f4af865 EvLaunch, fd417819 GameInfoSensor) were a class of their own: code that reads one type's memory through another type whose x86 offsets coincide. Two static checks now look for the class everywhere; the views they find are tied to their owners on both architectures by `layout/run_views.py`, and the checks run in run_all.
+
+### Check 1: class-ID casts (`vs/classid_casts.py`)
+
+From the sources (comments removed, every `#if` branch seen) it builds
+- class ID -> class: `GetClassID() { return X; }` (in-class and `Class::GetClassID`), IsKindOf bodies (`id == X || Base::IsKindOf(id)`), template bases `TRuntime<Class, ID, Base, ..>` / `TRuntimeCtl` / `TConfiguratorCtl`, and function-like macros that declare a class with an ID (`SIM_WEAPON_NET`); X through the file's `#define`s, enums (class-scoped first, `enum { CLASS_ID = .. }`) and its `#include`s, then the whole tree. Runtime-class objects (sRuntimeClass descendants return their instances' ID) are left out; a class without its own GetClassID has its first base's. Result: 311 IDs, 720 classes.
+- the inheritance graph from the class heads (typedef'd template bases resolved; IsKindOf's `Base::` only where no head names a base).
+- every lookup with a class-ID argument: `FindByID(0, ID, ..)`, `FindSubObjectByID(0, ..)`, `HFindByID(0, ..)` (first argument 0: MenuItem::FindByID and instance-ID lookups are other functions), `SimFindCtl`, `SimFindCtlHere`, `ShipFind`, `ShipFindAll`, `SubFind`, `HydroFind`, `FindInHierarchy`, `FindCtl`, ElasticPendulum's `FindController(id, ..)` and CSimLinked's `FindController(0, id, 0)` (p != 0 returns the SIMMSG_QUERYKIND answer, not the class: skipped). The result type is the cast around the call (C cast, `static_cast` / `reinterpret_cast`; not when `->member` follows the call), else the declared type of the variable or member it is assigned to, then the casts of that local in the next 60 lines (until reassigned) or of that member anywhere in the module; an `(intptr_t)` kept in an integer member is followed the same way.
+- `R->IsKindOf(ID)` followed by a cast `(T *)R`: in an if / while condition the rest of it and the controlled statement (negated, `if (!R->IsKindOf(..))`: the rest of the block), otherwise the rest of the statement; a cast that fits another ID tested on R in the same condition passes.
+
+A use is a hit when T is a class of the tree but neither the class with that ID (or a descendant keeping it) nor a base of one (a base reached only through a second base is a hit too); a downcast to a descendant is reported as `downcast`. 257 lookups (12 with a non-constant ID: wrappers, `de->GetClassID()`, data-driven IDs), 395 result types checked, 148 IsKindOf + cast sites. **11 hits**, triaged in `docs/modernization/X64_CLASSID_CASTS.tsv` (file, line, id, found, cast, kind, status, note; rows match on file / id / found / cast / kind, so line moves do not matter):
+
+| status | count | sites |
+|---|---|---|
+| bug-fixed | 1 (+2 on record) | scene.cpp SFogUserData (below); EvLaunch.cpp (8f4af865, now declared `CSimAmmo *`), EventCamera.cpp OnHit (below) |
+| harmless (view-checked) | 9 | ISoundCtl, MorphSetData, CSpeechCtl, ISpeechCtl (3), ICameraManager, SUnitObject, IAnimationControl: views tied by run_views FOREIGN / FOREIGN_VIRTUAL |
+| harmless | 1 | SimNet.cpp CSimManNet::SerializeState: any CSimController cast to CSimAmmo, only CSimController members read before the switch on GetClassID |
+| false positive | 0 | (the cases met while writing the check are handled by the rules above: a cast of `Find(..)->Message(..)`, a lookup in a `?:` condition, IsKindOf windows that ran into the next statement) |
+
+### Check 2: view structs (`vs/view_structs.py`)
+
+Candidates (169): every class / struct with a body in a `*_decls.h`, `*_ext.h`, `_pending_*.h` or `*Stub*.h` header (decls); one whose head line or comment lines above it say "view", name another module's file or image (`Foo.act`, `Module/File.h`) or give "x86 +0x.." (comment); a class name with bodies in two modules (duplicate); a struct declared in a .cpp that something is cast to there (cast); a struct whose first member is a pad array (pad-first); every view of run_views.py's FOREIGN / FOREIGN_VIRTUAL (run_views). The inventory `docs/modernization/X64_VIEW_STRUCTS.tsv` (view, file, reasons, owner, check, note) gives each a check:
+
+| check | count | meaning |
+|---|---|---|
+| FOREIGN | 31 | run_views.py compiles view and owner apart and compares the members' offsets on x86 and x64 |
+| FOREIGN_VIRTUAL | 18 | run_views.py compares the vftable slot, the return type and (new) the parameters' calling-convention classes |
+| neutral | 37 | no pointer-sized, padded or int-for-pointer member on either side (float blocks, int records, file records), or a virtual view with pointer / no parameters and no owner in this tree |
+| not-a-view | 82 | the module's own type, a class deriving the real one with helpers only, the owner side of a view, macro-declared stand-ins |
+| x86-only | 1 | SObjectActionInt (MisUnits.cpp): x64 calls sObject::Action itself (below) |
+| real-header | 1 | SOrdnanceDates, removed (below) |
+
+`layout/run_views.py` extensions: a foreign TU line starting with `#` is written as is (a `#define DRAWLIB_EXPORTS` the view needs); FOREIGN_VIRTUAL compiles each distinct TU once (all its asserts together), takes `view type|real type` returns (two pointers) and an optional ninth element, the parameters' ABI classes (`i` up to 4-byte integer, `p` pointer-sized, `q` 8 bytes, `f` float, `d` double) checked by static_assert on both sides: an `int` passed for an `int *` is the same class on x86 and fails on x64 (checked with a deliberately wrong entry); `--part=headers|foreign|virtual` runs one part. New entries: FOREIGN SFogUserData / FogParameters, property sBind / Kernel sBind, sh3commands CamTargetMsg / CameraManager sActivateParams, GameInfoSensor STorpA0 / sh3commands STorpedoTarget; FOREIGN_VIRTUAL ISoundCtl::Enable, CSpeechCtl::Speak, ISpeechCtl::Play / PlayNumber, ICameraManager::Query / Activate / Release / SetFreeCamera, IAnimationControl::Play / SetSpeed / IsPlaying, StateMachineCtl's ILipsSync::Say / ChangeSet, IFacial::ChangeSet, IEyeball::SetTarget, IFontDraw::Draw, IRadarFont::Print / GetHeight, IEngLoaderCallbacks::LoadQuiet, CSMOwner / SMOwner / ISMOwner -> SME::IStateMachine::GetUserData, CEventViewCam::Update / SetActive, ISelection::GetData, camera's sBezier::GetPoint.
+
+### The x64 bugs found and fixed
+
+| file | what | x64 effect |
+|---|---|---|
+| game/scene.cpp | `SFogUserData { char _pad[0x18]; SFogParams fog; }` over SH3Controllers' FogParameters (a sRuntimeInstance + FogParams): the pad was x86's sizeof(sRuntimeInstance). Now `struct SFogUserData : public sRuntimeInstance { SFogParams fog; }` | the interior fog read 0x20 bytes short of m_Params (inside sRuntimeInstance) |
+| SimData/SimData.cpp | FilterByDate read ordnance units (0x20005000) through `SOrdnanceDates { char _a[0x54]; long m_nEntryDate, m_nEntryTime, m_nExitDate; }`; now COrdnanceUnit (SimData.h, the same TU) | the date filter read x86 +0x54 / +0x5C; x64 m_nEntryDate is at +0x7C |
+| SH3/Pages/PageUZO.cpp | the UZO overlay's value was `GetData() + 0xdac` of the selection's slot-16 object (CSimController::GetSimMan): _SimMan::m_fLight's x86 offset. Now `&((_SimMan*)sel->GetData())->m_fLight` | read inside m_aLights (x64 m_fLight +0x1B58) |
+| DrawLib/DrawingObjects.h, SH3Controllers/RadarView.h | IFontDraw::Draw and IRadarFont::Print, views of sh3.exe's CFontBase::Render, declared its last four parameters `int, int, int, int`; Render takes `bool additive, int *lines, int *drawn, int firstLine` and writes through lines / drawn when they are not 0. Now `int additive, int *lines, int *drawn, int firstLine` | a literal 0 passed as int on the stack leaves the upper half of the 8-byte slot undefined: Render could write through a garbage pointer (DrawLib text, radar range labels) |
+| Mission/MisUnits.cpp | SetupUnit called sObject::Action (slot 9) through `SObjectActionInt::Action(int)` with 0 (kept on x86: VS2022 stores a float 0 differently, V1). x64 now calls `unit->m_pObject->Action(0.0f)` (ENG_X64_OR_X86) | the int went to rdx, Action reads dt from xmm1 (garbage dt for network clients' inactive objects) |
+| EventCamera/EventCamera.cpp | CHitListener::OnHit read the torpedo controller's object as `((sObject *)m_pSource)->parent`; now `((sController *)m_pSource)->target` | none (the two members have the same offset on x86 and x64); fixed as the same class of read |
+
+**x86 image differences**: none. After the fixes, the full `-Arch both` build: all 28 x86 images SAME as the baseline (`image_same.py --dirs`); no codegen-only differences.
+
+**Tests.** `src/tests/Modernization/run_view_checks.py` runs both checks with `--check` (exit 1 on a hit / candidate without a triage row); in run_all as 'Modernization view checks' ('both': sources only, run once). The views are compiled by 'layout views' (run_views.py, x86 and x64 with --vs2022). Updating: `python -I vs/classid_casts.py --update` / `python -I vs/view_structs.py --update` rewrite the TSVs with the current hits, keeping the triage columns (fixed rows stay on record).
+
+**Limits** (best effort, by design): the result type is followed through one assignment (a local, a member in its module), not through function returns or containers; IsKindOf scopes are syntactic; the view candidates come from naming, comments and casts, so a view that is none of these (an own-looking struct over foreign memory) is found only by check 1 or by review. Raw offset arithmetic (`(char *)p + 0x..`) is not a check of its own; a grep for it found only PageUZO.cpp (fixed) and file-buffer reads.

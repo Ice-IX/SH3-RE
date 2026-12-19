@@ -1,0 +1,171 @@
+view	file	reasons	owner	check	note
+sVec3	BezierWaypoint/BezierWaypoint.cpp	cast,duplicate		neutral	floats copied as a block
+CBezierWPProps	BezierWaypoint/BezierWaypoint.h	comment		not-a-view	BezierWaypoint's own runtime class
+sBezier	BezierWaypoint/BezierWaypoint.h	duplicate		not-a-view	the owner of the camera view (FollowPath.h; FOREIGN_VIRTUAL GetPoint)
+HsieSaved	CommunityPatches/CommunityPatchState.h	comment,pad-first	game/CrewRec.h SCrewRec (g_crew[1])	neutral	over SCrewRec, which has no pointer member (0xe4 bytes on both)
+CLinePoint	DrawLib/DrawingObjects.cpp	cast		not-a-view	DrawLib's own list element
+IFontDraw	DrawLib/DrawingObjects.h	comment,run_views	game/font.h CFontBase::Render	FOREIGN_VIRTUAL	x64 bug fixed here: lines / drawn were int (an int 0 for an int * leaves half the stack slot undefined; Render writes through them)
+IDamageState	EffectManagers/EffectManagers.h	run_views	SH3Collisions/ShipDamageState.h CShipDamageState	FOREIGN	
+SHullState	EffectManagers/EffectManagers.h	comment,pad-first,run_views	SH3Collisions/ColisionableObject.h ColisionableObject	FOREIGN	
+ISoundCtl	EffectManagers/InteriorEffectsManager.cpp	cast,run_views	Sound/SSource.h SoundSourceCtl	FOREIGN	
+SParticleCtl	EffectManagers/InteriorEffectsManager.cpp	cast,comment,pad-first,run_views	Particles/ParticleGenerator.h ParticleGeneratorBase	FOREIGN	
+RainVec	EnvSim/Rain.cpp	cast		neutral	floats copied as a block
+SkyTileDesc	EnvSim/Sky.h	comment	EnvSim/SEnvMgr.h EnvSkyParams	neutral	three 4-byte members on both sides
+sFloatKey	Kernel/Kernel.cpp	cast		neutral	two floats of the load data
+sBind	Kernel/KernelImpl.h	duplicate		not-a-view	the owner of property.dll's view (FOREIGN)
+sVec3	Kernel/KernelImpl.h	duplicate		neutral	floats copied as a block
+Entry	Kernel/LateBindIndex.cpp	cast		not-a-view	Kernel's own index entry
+Load	Kernel/LoadTimes.cpp	cast		not-a-view	Kernel's own record
+PassRec	Kernel/LoadTimes.cpp	cast		not-a-view	Kernel's own record
+MsFormats	Kernel/MultiSample.cpp	cast		not-a-view	Kernel's own context record
+sPrimVertex	Kernel/OTLENG_dx.CPP	cast	D3D FVF 0x452 vertex	neutral	floats / DWORD
+sTexPair	Kernel/OTLENG_dx.CPP	cast		neutral	two floats
+sTri	Kernel/OTLENG_dx.CPP	cast		neutral	three shorts
+Header	Kernel/cServer/cServer.cpp	cast	cServer packet	neutral	three ints read from a buffer
+MorphSetData	LipsSync/EyeBall.cpp	cast,run_views	anim/anim.h AnimationObject	FOREIGN	
+IEyeball	LipsSync/EyeBall.h	comment,duplicate		not-a-view	the owner of the StateMachineCtl view (FOREIGN_VIRTUAL SetTarget)
+IFacial	LipsSync/FacialExpression.h	comment,duplicate		not-a-view	the owner of the StateMachineCtl view (FOREIGN_VIRTUAL ChangeSet)
+MorphCtl	LipsSync/LipsSync.h	comment,run_views	Kernel/Kernel.h sFloatArrayController	FOREIGN	
+CSpeechCtl	LipsSync/LipsSyncCtl.h	run_views	SH3Sound/SdSpeechCtl.cpp SdSpeechCtl	FOREIGN_VIRTUAL	
+ILipsSync	LipsSync/LipsSyncCtl.h	comment,duplicate		not-a-view	the owner of the StateMachineCtl view (FOREIGN_VIRTUAL Say / ChangeSet)
+CDial	Menu/Gui/Dials.h	duplicate		not-a-view	sh3.exe's own dial (0x54 bytes); SH3Controllers has its own copy (DialCore.h, 0x48), no memory shared
+SDialSnd	Menu/Gui/Dials.h	duplicate		not-a-view	own record (int, float), as SH3Controllers DialCore.h
+CNetChat	Menu/ListModelCtl_ext.h	decls		not-a-view	sh3.exe's own controller
+CMapTool	Menu/MapTools.h	comment		not-a-view	sh3.exe's own class
+CPeriscopeView	Menu/Periscope.h	comment		not-a-view	the class itself (its comment says so)
+CSaveStream	Menu/SaveMsgs.cpp	cast	MsgNet::CMsgStream	not-a-view	derives the real stream, adds helpers only
+ISpeechCtl	Menu/SoundSM.cpp	cast,run_views	StateMachineCtl/StateMachineCtl.h SMActionInst	FOREIGN_VIRTUAL	
+Name	Menu/SoundSM.cpp	duplicate	SME::CAction	not-a-view	macro-declared actions deriving the real CAction
+CNetStream	MessageNet/Messenger.h	duplicate		not-a-view	MessageNet's own stream (the same name as sh3.exe's helper, a different class)
+SRadioKey	Mission/CampaignRadioMessages.cpp	pad-first		not-a-view	a local key record (on the stack), no foreign memory
+SObjectActionInt	Mission/MisUnits.cpp	cast,comment	Kernel sObject::Action(float)	x86-only	x64 bug fixed here: the int view passed dt in rdx, sObject::Action reads xmm1; x64 calls sObject::Action(0.0f), x86 keeps the view (V1)
+ISMOwner	Mission/SM_Mission.cpp	cast,run_views	StateMachine/StateMachine.h SME::IStateMachine	FOREIGN_VIRTUAL	
+ITargetSector	Mission/SM_Mission.cpp	cast	(no implementation in this tree)	neutral	pointer parameters only
+View	Modernization/ModCalc.h	comment		not-a-view	own record
+ViewEntry	Modernization/Modernization.cpp	comment		not-a-view	own record
+IGSRemoteCallbacks	Multiplayer/GameServiceSDK/GSLobbyRemote.h	comment	GameService SDK (GSLobbyStub.cpp, this tree)	not-a-view	one declaration, defined by the stand-in (GSLobbyStub.cpp)
+SGSLanStub	Multiplayer/GameServiceSDK/GSLobbyStub.cpp	cast		not-a-view	the stand-in's own state (int) in the library's member bytes
+CGSIniFile	Multiplayer/GameServiceSDK/GSSdk.h	comment	GameService SDK (GSIniFile.cpp, this tree)	not-a-view	declares the SDK functions; m_Data is opaque storage, no member read across modules
+CGSLobbyLan	Multiplayer/Lobbies.h	comment	GameService SDK (GSLobbyStub.cpp, this tree)	not-a-view	the stand-in library defines the members (GSLobbyStub.cpp): one declaration for both sides
+SRouter	Multiplayer/Lobbies.h	comment	GSDownload.ini router entry	neutral	char array + two shorts
+CPageBase	Multiplayer/Master.cpp	comment	Pages.h CPageBase	FOREIGN	base of the four page views (their sizes: FOREIGN CPageNetSession / CPageModeA-C)
+CPageModeA	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeA	FOREIGN	
+CPageModeB	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeB	FOREIGN	
+CPageModeC	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeC	FOREIGN	
+CPageNetSession	Multiplayer/Master.cpp	duplicate,run_views	Multiplayer/Pages.h CPageNetSession	FOREIGN	
+Master	Multiplayer/Master.cpp	cast		not-a-view	the class itself (thread parameter)
+SStabWorker	Multiplayer/Master.cpp	cast		not-a-view	own thread parameter
+CNTMessage	Multiplayer/NetworkTester.cpp	cast		not-a-view	Multiplayer's own message class
+SLoadInfo	Multiplayer/PageModes.cpp	cast,comment	sh3.exe's command 0xc9 argument	neutral	ints
+SLoadPaths	Multiplayer/PageModes.cpp	cast	sh3.exe PageLoadCareer.cpp SLoadSaveArgs {char *dir, *name}	neutral	pointer members on both sides (m_pInfo past the sender's two: as on x86)
+SStartParams	Multiplayer/PageNetSession.cpp	cast,comment	Mission/MisUnitsConfig.h CMisUnitsConfig::SNetSlots (command 6)	neutral	four ints on both sides
+CPageModeA	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeA	FOREIGN	
+CPageModeB	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeB	FOREIGN	
+CPageModeC	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeC	FOREIGN	
+CPageNetSession	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageNetSession	FOREIGN	
+SPagePlayer	Multiplayer/Pages.h	comment		not-a-view	the owner of the sh3 CNetPlayerInfo view (FOREIGN)
+STimer	Multiplayer/Replay.h	comment		not-a-view	own record (two floats)
+BBox	Particles/ParticleGenerator.cpp	cast	sGeometry bboxMin/bboxMax	neutral	six floats copied as a block
+BitmapParticleData	Particles/ParticleGenerator.cpp	cast		not-a-view	Particles' own pool element
+ObjectParticleData	Particles/ParticleGenerator.cpp	cast		not-a-view	Particles' own pool element
+SSlotPos	SH3/CrewData.h	comment		neutral	two ints
+ICameraManager	SH3/Game.h	run_views	camera/CameraManager.h CCameraManager	FOREIGN_VIRTUAL	
+name	SH3/MenuPages.h	duplicate	MenuItem	not-a-view	macro-declared page stand-ins deriving the real MenuItem
+CNetSessionInfo	SH3/Pages/NetSessionInfo.h	run_views	Multiplayer/Pages.h CPageRecord	FOREIGN	
+CNetPlayerInfo	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h SPagePlayer	FOREIGN	
+CNetRequest	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h SPageEntry	FOREIGN	
+CNetSessionDesc	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h CPageRecord	FOREIGN	
+INetPlayer	SH3/Pages/NetSettings.h	run_views	Multiplayer/Lobbies.h CGSConnectInfo	FOREIGN	
+CNetStream	SH3/Pages/NetStream.h	duplicate	MsgNet::CMsgStream	not-a-view	sh3.exe's helper class on the real CMsgStream; the name is also MessageNet's own stream (Messenger.h), a different class
+CBarracksStream	SH3/Pages/PageBarracks_ext.h	decls	MsgNet::CMsgStream	not-a-view	derives the real stream, adds inline helpers only
+CUbiSession	SH3/Pages/PageComLobby.cpp	run_views	Multiplayer/RemoteSession.h SRemoteSession	FOREIGN	
+CCryptName	SH3/Pages/PageComMain.cpp	cast	user.dat record	neutral	char array copied out of a file buffer
+CCryptPassword	SH3/Pages/PageComMain.cpp	cast	user.dat record	neutral	char array copied out of a file buffer
+CEventViewCam	SH3/Pages/PageEventCamera.cpp	cast,run_views	Kernel/Kernel.h sCamera	FOREIGN_VIRTUAL	
+CSaveEntry	SH3/Pages/PageLoadInMission.cpp	cast		not-a-view	the page's own list element
+CGameSettingsMessage	SH3/Pages/PageNetSession.cpp	cast		not-a-view	sh3.exe's own message class
+CNetStreamS	SH3/Pages/PageNetSession.cpp	cast	MsgNet::CMsgStream	not-a-view	derives the real stream, adds helpers only
+CPageNetSession	SH3/Pages/PageNetSession.h	duplicate		not-a-view	sh3.exe's own page (the same name as Multiplayer's CPageNetSession, a different class)
+CPNSTextMessage	SH3/Pages/PageNetSync.cpp	cast		not-a-view	sh3.exe's own message class
+CSyncCtl	SH3/Pages/PageNetSync_ext.h	decls	SH3Sim sub state controller (0x3420F55B)	neutral	one virtual call, no parameters, no result used (the slot index is the same on x64)
+CSyncMission	SH3/Pages/PageNetSync_ext.h	decls,pad-first,run_views	Mission/MisUnitsConfig.h CMisUnitsConfig	FOREIGN	
+CSyncUnit	SH3/Pages/PageNetSync_ext.h	decls,pad-first,run_views	SimData/SimData.h CUnit	FOREIGN	
+CPageUboat	SH3/Pages/PageTorpedo_ext.h	decls	PageUboat.h	not-a-view	non-virtual member declaration only
+CVec3	SH3/Pages/PagesF_ext.h	decls		neutral	three floats
+ISelection	SH3/Pages/PagesF_ext.h	decls,run_views	Sim/Sim.h CSimController::GetSimMan	FOREIGN_VIRTUAL	x64 bug fixed here: PageUZO read GetData() + 0xdac, now _SimMan::m_fLight
+CPageBarracks	SH3/Pages/PagesK_ext.h	decls	PageBarracks.h CPageBarracks	not-a-view	non-virtual member declarations only (same image, the calls bind by name)
+CListBoxH	SH3/Pages/PagesL_ext.h	decls	MenuListBox	not-a-view	derives the real MenuListBox, adds inline helpers only
+CMsgFinder	SH3Collisions/ColisionableObject.h	duplicate		not-a-view	each module's own sweep functor (also Utils/ObjectUtils.cpp)
+SLinkCtx	SH3Collisions/DamageEffects.cpp	cast		not-a-view	own callback context
+SZoneNet	SH3Collisions/DamageEffects.cpp	cast	CDamageMessage bytes	neutral	three bytes
+SVec3	SH3Collisions/SH3CollisionEffects.cpp	cast		neutral	floats copied as a block
+CDial	SH3Controllers/DialCore.h	duplicate		not-a-view	SH3Controllers' own dial; sh3.exe has its own class (Dials.h), no memory shared
+SDialSnd	SH3Controllers/DialCore.h	duplicate		not-a-view	own record (int, float), as sh3.exe Dials.h
+EnvF3	SH3Controllers/EnvData.cpp	cast		neutral	floats copied as a block (own members)
+EnvF4	SH3Controllers/EnvData.cpp	cast		neutral	floats copied as a block (own members)
+IRadarFont	SH3Controllers/RadarView.h	comment,run_views	game/font.h CFontBase::Render / GetLineHeight	FOREIGN_VIRTUAL	x64 bug fixed here: as IFontDraw
+SMOwner	SH3Controllers/SM_WatchMan.cpp	cast,run_views	StateMachine/StateMachine.h SME::IStateMachine	FOREIGN_VIRTUAL	
+WRPlane	SH3Controllers/WaterReflection.cpp	cast		neutral	floats copied as a block
+CAIShipGo	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CAIShipGroup	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own class (one TU)
+CAIShipOrder	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CAIShipPos	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CAIShipTurn	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CAIShipWait	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CAIShipZig	SH3Sim/AIShip.cpp	cast		not-a-view	SH3Sim's own order classes (one TU)
+CSimSea	SH3Sim/SimCalls.h	run_views	game/GameSim.h CWaterObject	FOREIGN_VIRTUAL	
+AmbVolEntry	SH3Sound/SdAmbient.cpp	cast		not-a-view	the controller's own property record (EngAlloc'd array)
+MusicState	SH3Sound/SdMusic.cpp	cast		not-a-view	the controller's own record
+SdMusic	SH3Sound/SdMusic.cpp	cast		not-a-view	the class itself
+SCrewState	Sensors/Sensors.cpp	pad-first,run_views	game/gameinfo.h CGameInfo	FOREIGN	
+SGeomBox	Sensors/Sensors.cpp	pad-first,run_views	Kernel/Kernel.h sGeometry	FOREIGN	
+SUnitNode	Sensors/Sensors.cpp	cast,pad-first,run_views	Kernel/Kernel.h sObject	FOREIGN	
+SUnitObject	Sensors/Sensors.cpp	cast,pad-first,run_views	game/GameSim.h CGameSim	FOREIGN	
+SWaterSurface	Sensors/Sensors.cpp	comment,run_views	game/GameSim.h CWaterObject	FOREIGN_VIRTUAL	
+obj_Sensor	Sim/Sensor.h	comment		not-a-view	SH3Sim's own class
+STorpTube	Sim/SubTorpedoSys.h	comment		not-a-view	SH3Sim's own record (the int unions are its own views)
+SSub358	Sim/Submarine.h	comment		not-a-view	SH3Sim's own record (the union is its own int / float view)
+PrepareArgs	Sound/Playlist.cpp	cast		not-a-view	own thread parameter
+ISoundCallback	Sound/SoundFile.cpp	cast	sVirtual::Message (slot 3)	neutral	Notify(int, uintptr_t, uintptr_t) = Message(int, uintptr_t, uintptr_t)
+CInstanceHandle	StateMachine/StateMachine.cpp	cast		not-a-view	StateMachine's own class behind the opaque IInstanceHandle
+name	StateMachineCtl/AnimActions.cpp	duplicate	SME::CAction	not-a-view	macro-declared actions deriving the real CAction
+CFakeCond	StateMachineCtl/FakeActionCtl.cpp	cast		not-a-view	the module's own list element
+CQueuedAnim	StateMachineCtl/SMActionInst.cpp	cast		not-a-view	the module's own list element
+IAnimationControl	StateMachineCtl/StateMachineCtl.h	comment,run_views	anim/anim.h AnimationControl	FOREIGN_VIRTUAL	
+IEyeball	StateMachineCtl/StateMachineCtl.h	duplicate,run_views	LipsSync/EyeBall.h IEyeball	FOREIGN_VIRTUAL	
+IFacial	StateMachineCtl/StateMachineCtl.h	duplicate,run_views	LipsSync/FacialExpression.h IFacial	FOREIGN_VIRTUAL	
+ILipsSync	StateMachineCtl/StateMachineCtl.h	comment,duplicate,run_views	LipsSync/LipsSyncCtl.h ILipsSync	FOREIGN_VIRTUAL	
+CConsoleInit	StateMachineCtl/StateMachineWrapper.cpp	comment		not-a-view	the module's own init object
+IConsole	StateMachineCtl/StateMachineWrapper.cpp	cast	Mission/GameConsole.h (the game console)	neutral	char * / pointer parameters, as GameConsole.h (both views of the same interface)
+StateMachineClassInst	StateMachineCtl/StateMachineWrapper.cpp	cast		not-a-view	the class itself
+IEngLoaderCallbacks	Utils/Language.cpp	cast,run_views	game/scene.h CSceneEngLoader	FOREIGN_VIRTUAL	
+CMsgFinder	Utils/ObjectUtils.cpp	duplicate		not-a-view	each module's own sweep functor (also SH3Collisions)
+ICloneHandler	Utils/ObjectUtils.cpp	cast	(no implementation in this tree)	neutral	pointer parameters and result only; slot 0
+CComprStream	Utils/TimeCompr.cpp	cast	MsgNet::CMsgStream	not-a-view	derives the real stream, adds inline helpers only
+sBezier	camera/CameraBehavior/FollowPath.h	comment,duplicate,run_views	BezierWaypoint/BezierWaypoint.h sBezier	FOREIGN_VIRTUAL	
+IHeightLimit	camera/CameraBehavior/FreeMove.cpp	cast	(no implementation in this tree)	neutral	pointer parameters only; slot 0
+CReportShared	camera/CameraBehavior/ReportCamera.cpp	cast		not-a-view	CameraBehavior's own flags object (m_pFlags created here)
+sActivateParams	camera/CameraManager.cpp	cast		not-a-view	the owner of the sh3commands CamTargetMsg view (FOREIGN)
+CRuntimeCamUserData	camera/GameCameras.h	comment		not-a-view	the module's own runtime class
+STorpA0	game/GameInfoSensor_decls.h	decls,run_views	sh3commands STorpedoTarget	FOREIGN	x64 bug fixed in fd417819 (three void *)
+CGameInfoStream	game/gameinfo.cpp	cast,comment	MsgNet::CMsgStream	not-a-view	derives the real stream, adds helpers only
+SCompartmentCfg	game/gameinfo.h	comment		not-a-view	sh3.exe's own config record
+CDummySlot	game/gameinfo_decls.h	decls		not-a-view	sh3.exe's own UZO slot record (real sAutoPointer / sObject * members)
+SAwardedMedal	game/gameinfo_decls.h	decls		neutral	ints
+SEquipItem	game/gameinfo_decls.h	decls		neutral	ints
+SFatigueCoef	game/gameinfo_decls.h	decls		neutral	floats
+SSubmarineCfg	game/gameinfo_decls.h	decls		not-a-view	sh3.exe's own config table (ints, chars)
+SFogUserData	game/scene.cpp	cast,comment,run_views	SH3Controllers/Fog.h FogParameters	FOREIGN	x64 bug fixed here: a 0x18 pad (x86 sizeof(sRuntimeInstance)) stood for the base; now derives sRuntimeInstance
+sBind	property/property.cpp	cast,comment,duplicate,run_views	Kernel/KernelImpl.h sBind	FOREIGN	
+sInstRef	property/property.cpp	cast		not-a-view	property's own bind user data
+CAIActionRegister	sh3commands/InOutCmd/AI_SM_Actions.cpp	comment		not-a-view	derives the real SME::CActionRegister
+Name	sh3commands/InOutCmd/AI_SM_Actions.h	duplicate	SME::CAction	not-a-view	macro-declared actions deriving the real CAction
+CamTargetMsg	sh3commands/InOutCmd/CameraCmd_decls.h	decls,run_views	camera/CameraManager.cpp sActivateParams	FOREIGN	
+sMessageData	sh3commands/InOutCmd/MisCmd_decls.h	decls		neutral	ints
+CSMOwner	sh3commands/InOutCmd/SMOwner.h	run_views	StateMachine/StateMachine.h SME::IStateMachine	FOREIGN_VIRTUAL	
+IMultiplayer	sh3commands/InOutCmd/SubCmd_decls.h	decls	Multiplayer/Master.h IMaster::GetMode (slot 31)	neutral	int GetMode(), no parameters
+MsgParams	sh3commands/InOutCmd/SubCmd_decls.h	decls		neutral	ints
+STorpedoTarget	sh3commands/InOutCmd/SubCmd_decls.h	decls		not-a-view	the owner of the GameInfoSensor STorpA0 view (FOREIGN)
+IVoiceCommand	sh3commands/InOutCmd/VoiceCmd_decls.h	decls	VoiceCommand.dll (not in this tree)	neutral	int / pointer / bool parameters; an x64 VoiceCommand.dll does not exist
+IVoiceCommandSink	sh3commands/InOutCmd/VoiceCmd_decls.h	decls		not-a-view	sh3.exe's own sink interface (implemented here)
+SOrdnanceDates	SimData/SimData.cpp	(gone)	SimData.h COrdnanceUnit	real-header	x64 bug fixed here: a view padding to x86 +0x54 for m_nEntryDate (x64 +0x7C); FilterByDate now casts to COrdnanceUnit
