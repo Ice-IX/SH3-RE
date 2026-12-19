@@ -287,6 +287,11 @@ def _rng_on(pair, f):
     rets = {'?MissionUnits@stiebler@cp@@YAPAXXZ': obj(1), '?PlayerSub@core@cp@@YAPAVunit_Submarine@@XZ': obj(2),
             '?GridRequestOf@stiebler@cp@@YAH_N0NNM0@Z': 2923, '?GridDenyOf@stiebler@cp@@YA_NIM@Z': 0,
             '?PickGridOf@stiebler@cp@@YAPBDPBDI_N1@Z': obj(3), RNG_ALLOC: obj(4)}
+    # (an allocator intrinsic an earlier case of the list left in place is put aside: EngAlloc / EngFree traced here)
+    aside = {k: emucheck.INTRINSICS.pop(k) for k in list(emucheck.INTRINSICS) if 'engalloc' in k.lower() or
+             'engfree' in k.lower()}
+    silent = {k for k in emucheck.SILENT if 'engalloc' in k.lower() or 'engfree' in k.lower()}
+    emucheck.SILENT.difference_update(silent)
     emucheck.INTRINSICS['?Depth@core@cp@@YAMXZ'] = b'\xd9\xee\xc3'      # fldz: at the surface
     emucheck.RET_OF.update(rets)
     try:
@@ -315,6 +320,8 @@ def _rng_on(pair, f):
                         returned(r) and ok and written(r, obj(1) + 0x31, 2) == b'\0\0'))
     finally:
         emucheck.INTRINSICS.pop('?Depth@core@cp@@YAMXZ', None)
+        emucheck.INTRINSICS.update(aside)
+        emucheck.SILENT.update(silent)
         for n in rets:
             emucheck.RET_OF.pop(n, None)
     return out
