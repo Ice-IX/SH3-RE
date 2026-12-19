@@ -716,3 +716,79 @@ X64_X87_SITES.tsv: the nine rows are now `fixed+test`; no row is open.
 - The full run_diff_x64.py (not --quick), run by the user on 47009373: 147 tables / functions equal, 6 known, 0 unexplained; x86-only: 20 exe-side tables, 5 image cases. PASS.
 
 **Open:** none from this round.
+
+## 12. Guard heap: a test allocator that makes x64 heap bugs fail at once (2026-12-18, branch x64/guardheap)
+
+A test-only allocator for the x64 test builds that makes heap overruns, uninitialised reads, use after free and truncated pointers fail at the faulting instruction (or at the free). It also adds a Kernel scene-load test over the real game files. Nothing here goes into a shipped image: with the define off, all 28 x86 images are byte-identical to the branch point's, and the x64 images differ only by the merged fixes (below).
+
+**The allocator: `Modernization/GuardHeap.h`.** No source includes it. Under `run_all.py --x64 --guard-heap`, `vs2022.py` adds `CL=/DSH3_GUARD_HEAP /FI<GuardHeap.h>` to every x64 cl of the runs. It does the same for the Kernel.dll those runs load (`OUT\x64\kernel_dll_guard`) and for `build_images` (MSBuild: into `<out>_guard`, because MSBuild would not notice a changed CL). Macros replace `malloc`, `calloc`, `realloc`, `free`, `_msize`, `_strdup` and `strdup`. Kernel's EngAlloc / EngFree use malloc / _msize / free, so every engine `new` / `delete` goes through the guard, as do the tests' EngAlloc fakes and the game's own CRT calls.
+- **New memory** is filled with 0xCD. A pointer read from it is 0xCDCDCDCDCDCDCDCD, which is non-canonical, so following it faults.
+- **The block's end** is rounded up to 16 bytes and touches a no-access page, so a read or write past it faults at the instruction. The up to 15 bytes of slack hold a canary (0xFD), which is checked at free / realloc.
+- **Freed memory** is filled with 0xDD and waits in a process-wide quarantine before its region is reused. The quarantine is a named file mapping per process, shared by every module's copy of the header; 16 page-size classes, a ring of 2048, reuse after 512. On reuse the fill is checked (write after free). A double free and `_msize` / `realloc` of a freed block are fatal (exit 98). A region that does not fit the quarantine is decommitted, so later accesses fault.
+- **The `_msize` contract:** a tag in the 16 bytes before each block points to its header, so free / _msize / realloc recognise a guarded block from any module. Anything else (CRT-internal memory, a module built without the header) goes to the CRT's own function, as the shared CRT heap of the game allowed.
+- **The low 4 GB:** the process's first allocation reserves every free region below 4 GB (nothing committed). Every later allocation then lands above 4 GB: guard blocks, the CRT heap's growth, any VirtualAlloc. A pointer cut to 32 bits (an `(int)` / `(unsigned)` cast of a pointer-carrying `uintptr_t`, a 4-byte slot) no longer compares equal, and following it faults. `SH3_GUARD_LOW4G=0` turns this off.
+- **The commit budget:** every guarded block commits a page or more. FileManager's ini round-trip test keeps hundreds of thousands of small blocks alive at once, and guarded it ran the machine out of commit (the next suite's cl failed with C1060). Past `SH3_GUARD_BUDGET_MB` (default 1536) of committed guarded memory per process, new blocks come from the CRT: still filled with 0xCD, but with no guard page, canary or quarantine. `SH3_GUARD_VERBOSE=1` prints a line when that starts.
+- **Reports:** a vectored handler prints each access violation's module file, offset and accessed address, and sets SetErrorMode so no crash dialog appears. The heap's own reports name the block and exit with 98.
+- **Not covered:** underruns (writes before a block); overruns into the 1-15 byte slack, until the free; blocks past the budget; Intro.dll and StateMachine.dll (static CRT, their own heaps); Kernel's private HeapAlloc heaps (LateBindIndex, LoadTimes); and reads of the wrong field inside an object large enough (the foreign-view class, below).
+- **Its own test:** `guardheap/run_guardheap.py` (run_all suite "guard heap", x64) has 9 cases, each with the exit status it must give: ok, overrun, slack, double, uaf_write, uaf_read, uninit, truncate, budget.
+
+**Allocators per x64 image** (dumpbin /imports):
+- Most images import only EngAlloc / EngFree.
+- Kernel.dll: malloc, free, _msize, plus HeapAlloc (LateBindIndex and LoadTimes, private heaps).
+- MessageNet.dll: CRT malloc / free (its own operator new).
+- Multiplayer.act: malloc / free / realloc (GSAlloc, A2-MP-10's worker).
+- Sound.act: calloc / malloc / realloc / free and GlobalAlloc (libvorbis, Wave.c).
+- movietex.act: _strdup, calloc, malloc, free.
+- sh3.exe: free / realloc (MisUnits s_pLastAttackers).
+- Intro.dll and StateMachine.dll: static CRT.
+
+Every place that mixes malloc / free with EngAlloc / EngFree was checked: MisUnits realloc, LobbyRemote GSAlloc / GSFree / GSRealloc, Master SStabWorker, Replay s_stabCap. Each pairs its own calls; none frees one family's block with the other.
+
+**The scene-load test: `Kernel/run_scene_load.py`** (run_all suite "Kernel scene load", x64; x86 SKIPs). `test_scene_load.exe` drives cEngAnswer::Answer, that is Load.cpp, sGeometry::Load and CreateDrawList, over every scene file (magic a4 0d 6d 71; .dat / .sim / .dsd / .zon / .anm) below the Steam install's and GWX's data folders, read-only. It runs in an empty work folder.
+- **Fake D3D9:** a CINTERFACE vtable of generic x64 stubs, with Kernel.dll's IAT entry for Direct3DCreate9 redirected in-process. Buffers are malloc'ed at their requested size and Lock bounds-checks them.
+- **Textures:** texture data chunks are dropped, so texture code is not exercised (it is off limits).
+- **`--build-plugins`** (what run_all uses) builds every x64 image and loads the 17 x64 plugins first, as sh3.exe's CActLoader does. Their runtime classes register, so the files' controllers are created and load their properties through CRuntimeProps::Load.
+- **The world** sits in a zeroed block the size of a CGameSim or more, because plugin controllers read CGameSim members from the world.
+- **Finders:** after each scene, every named object is looked up with FindByName and every object with FindByID (the finders' Sweep over sObject::globallist), and the result must match.
+- **Diagnostics:** an access violation prints the call stack (module + offset, x64 unwind). `SCENE_TRACE=1` prints each controller's class as it loads.
+- **Result:** all 2304 files load (Steam + GWX), with at most 735 objects / 589 geometries in one scene, and all 76236 lookups are correct.
+- **The menu path** (menubase, fonts) is not reached by any suite that runs under the guard.
+
+**What the guard proved.** Each fix below was reverted temporarily: the guarded test faulted without it and passed with it.
+
+| fix | without it, under the guard |
+|---|---|
+| df94ffd4 CreateDrawList header `nEntries * 5 + 1` / sPointSpriteGeometry | write fault on the guard page in sGeometry::CreateDrawList (ADB_JU87Stuka.dat) |
+| 76c2ba5a tcIndex memset | CreateDrawList reads 0xCDCD... (scene.dat) |
+| 76c2ba5a sMaterial memset | ~sMaterial reads 0xCDCD... (scene.dsd) |
+| f1d7ebd3 property-table element sizes | CAllocStrProp::LoadValue <- CArrayProp <- CAllocListProp faults in FacialExpression's table (OFF_Head01.dat) |
+| f0b7a8a0 sStdNameFinder::Message `(int)p1` | the finder check follows the sign-extended pointer FFFFFFFF8A4F0F40 and faults (scene.dat) |
+
+**Bugs found by the guard:**
+- **8057790a (game, x64 only), cherry-picked to SH3-Modernization-x64 as 1e198d5b.** LipsSyncCtl.h's CListProp "MorphSetNames" (`char **`) gave its element size as 4, which f1d7ebd3's sweep missed. On x64 every crew head's LipsSync controller overran its name list. Found by the scene test with the plugins loaded: a fault in CAllocStrProp::LoadValue on OFF_Head01.dat. Now `sizeof(char *)`; x86 unchanged. All other literal element sizes in the property tables were checked against their element types and are right.
+- **4ed06ede (test bug).** test_fmt_mpmsg built its count-9 stream by serializing an 8-slot SStartInfo with m_nPlayers = 9, so the writer read a ninth player past `new SStartInfo`. Its writer-side object now has the same padding as its reader side. MP-102 is unchanged and still reported as a finding.
+- **Harness artefacts, not game bugs.** SH3Collisions' CZonesPropsData reads CGameSim::m_equipmentLib from the world, which in the game is always a CGameSim; the harness world is now a zeroed CGameSim-sized block.
+- **Texture code (report only, not changed).** sTexture::Load -> ScaleImage does not check CreateOffscreenPlainSurface's result after D3DXLoadSurfaceFromMemory: a failed creation is dereferenced (seen with the fake device, before the harness dropped texture data). There may also be an overrun in ScaleImage's `memcpy(dst ? dst : src, ..., nw * nh)` when it scales up; this is unverified (ValidDim uses `1 << Log2`, probably rounding down).
+
+**Foreign views (8f4af865's class): could run_views.py catch them?** Not as it stands. FOREIGN and FOREIGN_VIRTUAL check the pairs someone has listed: a view class, a real class and the members that must coincide, compiled apart, on x86 and x64. They do not discover views. EvLaunchTorpedo's `((sObject *)ammo)->renderControllers` is not a declared view class. It is an existing, unrelated type used as a lens because the x86 offsets happen to coincide (+0xA0), so no table entry exists for it until someone finds the cast. Once found, a FOREIGN entry (`sObject.renderControllers` / `CSimAmmo.m_pTargetInfo`) would pin it, and would have failed on x64 (0xE0 vs 0xA0). Finding such casts needs a source pass instead: casts between unrelated class pointers (neither a base of the other) followed by a member access, for example a clang AST matcher or a grep for `((T *)x)->` where x's type is known. The guard heap catches this class only when the misread offset lies past the end of the real object. A read inside it just returns the wrong field.
+
+**x86 image differences:** none. After the full `-Arch both` build on d78aac5a (with SH3-Modernization-x64 at 8f4af865 merged), all 28 x86 images are SAME as 76c2ba5a's (`image_same.py --dirs`).
+
+**x64 image differences** against the branch point (Kernel.dll from df94ffd4, the rest from 76c2ba5a). Each comes from a merged fix:
+- anim (1 byte), BezierWaypoint (1 byte), EnvSim (1448 bytes), EffectManagers: f1d7ebd3.
+- LipsSync: f1d7ebd3 and 8057790a / 1e198d5b.
+- Kernel.dll (12 bytes): f0b7a8a0.
+- EventCamera (2 bytes): 8f4af865.
+- SH3Collisions: 8261ec05 (RayHit).
+- SH3Sim: 76d24fb0, a8097dae and 8261ec05 (AIFight).
+- The other 19 images: SAME.
+
+**Test runs** (on d78aac5a and 4ed06ede, worktree):
+- Full `-Arch both` build: 0 errors. The C4244 warnings are the ones already in SH3-Modernization-x64's sources, which this branch matches except for GuardHeap.h.
+- run_all.py --toolchain both --x64 --jobs 1: 120 runs, all PASS (it includes the two new suites).
+- run_all.py --toolchain none --x64 --guard-heap --jobs 1, all 28 x64 runs: 27 PASS. formats failed in fmt_mpmsg (the test bug, fixed in 4ed06ede).
+- After 4ed06ede and the last merge, a guarded rerun of formats, Kernel scene load and guard heap: 3 runs, all PASS.
+- Guarded, formats takes about 90 minutes (the fmt_*_stab programs run three settings each). The whole guarded run takes about 3.5 hours.
+- test_coverage.py: PASS. Its regenerated CHECKLIST.md differs from the committed one in counts unrelated to this branch and was not committed.
+
+**Open:** none needing a decision. Optional later work: discovering foreign views by a source pass (above), and running the guard over a suite that reaches the menu path (menubase, fonts).
