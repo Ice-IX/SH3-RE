@@ -23,7 +23,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | sh3.exe: core, careers, pages A-F | SH3A | 38 | 26 | 17 | 3 | 23 | 0 | 21 |
 | sh3.exe: pages F-Z | SH3B | 35 | 17 | 18 | 3 | 14 | 1 | 16 |
 | SH3Sim / Sim / game | SIM | 49 | 14 | 33 | 2 | 14 | 3 | 11 |
-| Mission / SimData / StateMachine | MIS | 61 | 17 | 46 | 3 | 5 | 3 | 21 |
+| Mission / SimData / StateMachine | MIS | 62 | 17 | 47 | 3 | 5 | 3 | 21 |
 | Multiplayer (saves) / MessageNet / Sensors | MP | 51 | 4 | 18 | 5 | 20 | 5 | 7 |
 | SH3Collisions / EnvSim / controllers | COL | 58 | 23 | 41 | 4 | 15 | 2 | 19 |
 | Menu / camera / commands / movies | UI | 39 | 10 | 19 | 3 | 17 | 2 | 8 |
@@ -33,7 +33,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
 | gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
 | gap pass: Kernel render states / math / sound | GE | 21 | 8 | 11 | 0 | 1 | 2 | 15 |
-| **total** | | **444** | **141**  (140 after SIM-06 was withdrawn) | 261 | 29 | 128 | 24 | 143 |
+| **total** | | **445** | **141**  (140 after SIM-06 was withdrawn) | 262 | 29 | 128 | 24 | 143 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -72,7 +72,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STABILITY_FIXES.md), grouped by cause class: 440 are fixed, 48 are not (not a bug, unreachable, or moved to B). Each entry carries a "Cause review" line.
 
-### A: crash (254)
+### A: crash (255)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -330,6 +330,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GE-24](#ge-24) | crash | H | GE | gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images |
 | [GE-29](#ge-29) | crash | H | GE | A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget) |
 | [MIS-78](#mis-78) | crash | E | MIS | The hydrophone station keeps a raw pointer to its last target unit after the unit is deleted |
+| [MIS-79](#mis-79) | crash | E | MIS | The hydrophone station reads SonarCtl::m_pBest after the sonar target it points to was freed in the same frame |
 
 ### A: hang (27)
 
@@ -4376,6 +4377,18 @@ Notes (checked, no bug):
 - What: the station keeps the last locked unit; the unit can be deleted while the station is closed.
 - Trigger/effect: lock a ship on the hydrophone, leave the station (or the target leaves the list); the unit is deleted (sunk ship breaking up, traffic at its last waypoint, mission engine despawn); then a range estimate, sonar ping or the interior station button: ReportTarget reads the freed unit (crash).
 - Fix idea: clear m_pTarget in ForgetUnit.
+
+#### MIS-79: The hydrophone station reads SonarCtl::m_pBest after the sonar target it points to was freed in the same frame
+
+- Where: SH3Sound/SonarCtl.cpp SonarCtl::Action (m_pBest); Mission/MisUnits.cpp CSonarStation::UpdateTarget
+- Origin: original (found 2026-12-19 by the use-after-free sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-79)
+- Kind: crash (use after free: page heap; a one-frame wrong lock otherwise)
+- Confidence: E
+- What: SonarCtl::m_pBest (SH3Sound/SonarCtl.h, +0x74) is reset only at the top of SonarCtl::Action, which runs once per frame inside CGameSim::Action's scene walk (World's children, newest first). Units added before the player boat are actioned after it in the same pass; SdShipCtl::Action deletes the hydrophone sound targets in the frame the ship starts sinking, and deferred removals end the ship's Action. PageGame::Action then calls CSonarStation::UpdateTarget (Mission/MisUnits.cpp, SH3 0x004bc120), which reads m_pBest->target.
+- Trigger/effect: the player at the hydrophone while the loudest heard target is freed after SonarCtl::Action in the same frame: a ship (spawned before the player boat) starting to sink, its 30 s removal, or an explosion effect with a "hyd" sound under it ending: one read from a freed SonarTarget compared with a unit's object: on a normal heap at worst a wrong lock for one frame; under page heap / AppVerifier an access violation.
+- Fix idea: use m_pBest only when it is still in g_pSonarList.
 
 ### Multiplayer (saves) / MessageNet / Sensors (MP)
 

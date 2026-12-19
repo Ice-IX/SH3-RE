@@ -1294,12 +1294,17 @@ void CSonarStation::UpdateTarget()
         return;
     if (m_pSonar->m_bOn) {
         unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
+        SonarTarget* best = m_pSonar->m_pBest;
+        // MIS-79: m_pBest is reset only by SonarCtl::Action; a target freed later in the same frame (a ship
+        // starting to sink, the 30 s removal, an effect ending) was read here.  A live one is in the list
+        // (~SonarTarget unlinks itself).
+        STAB_DO(bool live = false; for (sAutoList* q = m_pSonar->GetTargets(); q; q = q->next) if ((SonarTarget*)((CListLink*)q)->m_pOwner == best) { live = true; break; } if (!live) best = 0)
         for (sAutoList* n = m_pSonar->GetTargets(); n; n = n->next) {
             sObject* h = (sObject*)((SonarTarget*)((CListLink*)n)->m_pOwner)->target;
             CUnitInstance* obj = (CUnitInstance*)h->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
             sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_unit) : 0;
-            if (m_pSonar->m_pBest && obj
-                && m_pSonar->m_pBest->target == obj->m_unit->m_pObject) {
+            if (best && obj
+                && best->target == obj->m_unit->m_pObject) {
                 locked = obj->m_unit;
                 m_pContact = c;
             }
