@@ -669,3 +669,50 @@ All other 24 images are byte-identical: sh3.exe, DrawLib, SH3Sound, CameraBehavi
 **Open:**
 - the virtual unrounded returners (above): the user's decision;
 - after any change to these sources, rerun `vs/x87_sites.py` and `vs/x87_flow.py` on the x86 build. The compiler may move a site between x87 and SSE, and the cast must sit where the x86 code stores.
+
+## 11. X3 round 5: the x87 virtual returns (2026-12-18, branch x64/port5)
+
+The user's decision on section 10's open list: the nine virtual functions that x86 returns unrounded in ST0 return `x87float` (double on x64, float on x86), and every declaration, override, caller and view follows. x86 is unchanged: the signatures, mangled names and code are the same (`x87float` is float there).
+
+**The functions** (bodies checked in the x86 disassembly of 87843c7e):
+
+| function | x86 body | source now |
+|---|---|---|
+| CBoxZone::GetHalfSize | fld, fsub, fmul 0.5 | `((x87float)max - min) * 0.5f` |
+| CSphereZone::Distance2 | r * r | `(x87float)r * r` (CBoxZone::Distance2 rounds, but shares the CZone slot) |
+| CZoneState::SetDamage | damage - 1 | `(x87float)damage - 1.0f` |
+| unit_Ship::GetLight / GetWetArea | CSimUnit part (rounded) + own | the CSimUnit part + own, in x87float |
+| unit_Submarine::GetWetArea | CSimUnit part + area | the same |
+| unit_Ship::GetNoise | load + 1e-6 | `(x87float)load + 1e-6f` |
+| CWaterObject::GetHeight | vertex y * ScaleY | `(x87float)y * ScaleY` |
+| Focusable3DObj::HitTest | t * 10 | `(x87float)t * 10.0f` |
+
+The base and sibling overrides (CSimUnit::GetWetArea / GetLight / GetNoise, unit_Submarine::GetNoise, amun_Bold) return x87float too; their bodies round, so on x64 they return a float's value as a double.
+
+**Views.** Sensors.cpp `SWaterSurface::GetHeight` (+44) and SH3Sim's `CSimSea::Height` (SimCalls.h) are views of CWaterObject::GetHeight: both x87float. `layout/run_views.py` checks them now (FOREIGN_VIRTUAL): the vftable slot from the layout report and the return type by a static_assert, x86 and x64 (slot 17; checked that a float view fails on x64).
+
+**The callers**, each read in the x86 disassembly:
+- x86 stores the result (fstp dword) and goes on with the float: `(float)` at the call. DamageEffects, ColisionableObject, amun_Bold, unit_Submarine::GetNoise, CameraEffects, Dials, ComputeHorizon, FloatingObject, UnderWaterObj, UnitMark, WaterReflection, the CSimSea callers in unit_Ship / unit_Submarine, CUnitPicker::DragTo.
+- x86 goes on on the x87 stack and stores after one or two steps: the chain stays x87float and is converted where x86 stores. UpdateSensorStates (`GetHeight * 10 <= h`), CPeriscopeKeys::Action (`GetHeight * 4`), amun_Torpedo::Update (`y - GetHeight >= 0`), cmdr_AIFight::Detect (`GetWetArea - min`; `GetLight * f`, `GetNoise * f` converted at SimMin / SimClamp's float parameter). ComputeDeckGunAim and CSensorsCtl::Detect were written so in round 4.
+- discarded results (SetDamage in CrashDamage, CSinkSweep and others): nothing to do.
+
+`X87_STORED(e)` (X87Float.h): `(float)(e)` on x64, `e` on x86. In amun_Torpedo::Update an explicit `(float)` made the x86 compiler schedule two unrelated SSE sums differently; the macro keeps x86 byte-identical. In cmdr_AIFight::Detect explicit casts changed x86's register allocation; there the implicit conversion stays (commented).
+
+**Tests.**
+- `diff/img_cases.py` x87_virtual_cases: the real functions on both architectures, with buffers laid out per architecture (8-byte pointer fixups on x64, `Case.arch_layout`). The cases cover CBoxZone::GetHalfSize / Distance2, CSphereZone::Distance2, CZoneState::SetDamage, unit_Ship / unit_Submarine::GetWetArea, unit_Ship::GetNoise and Focusable3DObj::HitTest. The returned double and the buffers written are equal bit for bit. Per function, 51 to 320 of 400 cases return a value that is not a float, so a float return on x64 would differ.
+- `diff/t_x87.cpp` RunX87Virtual: the callers' chains through a virtual call, compiled as the sites (x86 disassembly checked): x87.v_height, v_halfsize, v_wetarea, v_light, v_noise. GetLight and GetHeight have no image case (scene lights; sh3.exe), so for their bodies this test is the only check. Each body is one exact or single 53-bit operation.
+- Found, not from this change: Focusable3DObj::HitTest writes a NaN with the other sign on x64 for degenerate inf inputs (x86 0xffc00000, x64 0x7fc00000).
+
+**x86 image differences**: none. After each commit and after the full `-Arch both` build, all 28 images are byte-identical to 87843c7e's.
+
+X64_X87_SITES.tsv: the nine rows are now `fixed+test`; no row is open.
+
+**Test runs.**
+- Full `-Arch both` build: 0 errors, no C4244 / C4305. All 28 x86 images are SAME as 87843c7e's (`image_same.py --dirs`).
+- run_diff_x64.py --quick: 76 exe-side tables equal, all image cases equal, 6 known, 0 unexplained.
+- test_coverage.py: PASS.
+- run_views.py --vs2022: passed.
+- run_all.py --toolchain both --x64 --jobs 2: stopped by the session for low memory after 23 runs, all PASS and none failed. The full run is still to be done.
+- The full run_diff_x64.py (not --quick): not run, because memory was short.
+
+**Open:** the full run_all and the full run_diff_x64 on a machine with enough memory.
