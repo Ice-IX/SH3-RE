@@ -1316,7 +1316,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** lock a ship on the hydrophone, leave the station (or the target leaves the list); the unit is deleted (sunk ship breaking up, traffic at its last waypoint, mission engine despawn); then a range estimate, sonar ping or the interior station button.
 - **Effect:** ReportTarget reads m_nSide, m_pObject and m_fHeading of the freed unit and walks its object tree: a crash, or a contact keyed to a dead unit if the memory was reused.
 - **Fix:** Mission/MisContacts.cpp CContactsManager::ForgetUnit, gated by [Stability] Enabled: the station's m_pTarget is cleared when it is the unit being forgotten (both deletion routes call ForgetUnit). ReportTarget already returns for no target.
-- **Test:** none of its own (read in review).
+- **Test:** T7 emulator case `CContactsManager::ForgetUnit` (Stability/t7cases_fixb_5.py): normal inputs equal 1.4b; forgetting the station's target unit clears m_pTarget (1.4b keeps it), another locked unit is kept.
 
 ### MIS-79: The hydrophone station reads SonarCtl::m_pBest after the sonar target it points to was freed in the same frame
 
@@ -1325,7 +1325,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** the player at the hydrophone while the loudest heard target is freed after SonarCtl::Action in the same frame: a ship (spawned before the player boat) starting to sink, its 30 s removal, or an explosion effect with a "hyd" sound under it ending.
 - **Effect:** one read from a freed SonarTarget compared with a unit's object: on a normal heap at worst a wrong lock for one frame; under page heap / AppVerifier an access violation.
 - **Fix:** Mission/MisUnits.cpp UpdateTarget, gated by [Stability] Enabled: m_pBest is used only when it is one of g_pSonarList's owners (~SonarTarget unlinks itself, so a live one always is; normal paths unchanged).
-- **Test:** none of its own (read in review).
+- **Test:** T7 emulator case `CSonarStation::UpdateTarget` (Stability/t7cases_fixb_5.py): normal inputs equal 1.4b; a freed m_pBest that is not in g_pSonarList but still names a listed target locks nothing (1.4b locks the unit).
 
 ## Array and index bounds (111)
 
@@ -4964,7 +4964,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a career path that saves before any of the setters ran in that session (seen with a first-patrol career save at sea; new careers started in port got real coordinates in the reporter's test).
 - **Effect:** heap garbage in the career record and in Careers.cfg (zeros on most normal heaps, 0xC0 bytes under page heap); the loading screen's "Departure Point ..., Heading ..." shows it (see [SH3A-62](#sh3a-62)). A career that already holds the garbage keeps it.
 - **Fix:** game/gameinfo.cpp, CGameInfo constructor, gated by [Stability] Enabled: the three members start at 0 (what a fresh heap block usually held for 1.4b).
-- **Test:** none of its own (the constructor reads the player's config files); x86 compare: sh3.exe changes by this constructor only.
+- **Test:** T7 emulator case `CGameInfo::CGameInfo (SH3A-63 / SH3A-64)` (Stability/t7cases_fixb_5.py, the inputs of SH3A-23's case): normal inputs equal 1.4b; on a block of 0xC0 bytes the three members are 0 (1.4b: not written). x86 compare: sh3.exe changes by this constructor only.
 - **Notes:** a sweep for other members of this kind (read, copied or saved before they are first written) was started the same day.
 
 ### SH3A-64: CGameInfo leaves more members uninitialised: crew flags 22-65 (saved to the .sav), the career-change and quit-after-save flags, the current port
@@ -4978,7 +4978,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** the paths above in a game session's first career actions. Latent on a normal heap: CGameInfo (about 2.5 MB) is above the size for which the Windows heap hands out fresh zeroed pages, so 1.4b read zeros; page heap, AppVerifier or a debug CRT show garbage.
 - **Effect:** garbage crew flags in the save file and the reports; spurious career file rewrites at patrol end; a skipped career patrol end.
 - **Fix:** game/gameinfo.cpp, CGameInfo constructor, gated by [Stability] Enabled: the four start at 0 / false (what 1.4b read on a normal heap).
-- **Test:** none of its own (the constructor reads the player's config files).
+- **Test:** T7 emulator case `CGameInfo::CGameInfo (SH3A-63 / SH3A-64)` (Stability/t7cases_fixb_5.py): on a block of 0xC0 bytes the four are 0 (1.4b: not written).
 
 ## Integer errors: divide by zero, overflow, sign (14)
 
@@ -5919,7 +5919,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** the message queue still holding 10000 messages after Post's own Update (a stalled multiplayer session, the load fast-forward).
 - **Effect:** 40-200 bytes per refused message while the queue is stalled.
 - **Fix:** MessageNet/Message.cpp, gated by [Stability] Enabled: DeleteMe() before returning false (DeleteMe keeps static and 0x80-flagged messages).
-- **Test:** none of its own (a rare path; read in review).
+- **Test:** T7 emulator case `CMessenger::Post (full queue)` (Stability/t7cases_fixa_mp.py): normal inputs equal 1.4b; a queue still full after Post's Update deletes the message, a drained one queues it.
 
 ### UI-49: ShowRadioMessage leaks its text buffer when there is no player unit
 
@@ -5928,7 +5928,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a radio message (campaign radio, mission event, BdU reply, Stiebler BdU radio) with no player unit: multiplayer, an observer state, a mission without a player boat.
 - **Effect:** about 1 KB plus the text per such message.
 - **Fix:** Menu/RadioReports.cpp, gated by [Stability] Enabled: delete[] when there is no player unit.
-- **Test:** none of its own (a rare path; read in review).
+- **Test:** T7 emulator case `CRadioReports::ShowRadioMessage` (Stability/t7cases_fixb_5.py): normal inputs equal 1.4b (UI-12's formatting as silent copies); with no player unit the buffer is freed, with one it is freed once.
 
 ### A4-CPK-01: Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours)
 
@@ -5937,7 +5937,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a patrol order string shorter than 4 characters when the grid patch picks a new grid.
 - **Effect:** 1-4 bytes plus a heap block once per such patrol.
 - **Fix:** CommunityPatches/CPPatrolGrid.cpp: the old string is freed (EngFree) before the new one is installed.
-- **Test:** none of its own (a rare path; read in review).
+- **Test:** T7 on-only case `cp::hooks::RequestNewGrid` (Stability/t7cases_fixb_5.py): a 3-character order is replaced and the old string freed; no order: nothing freed; a 4-character order is overwritten in place.
 
 ## Struct, vtable and view layout mismatches (2)
 
@@ -6628,7 +6628,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** every frame of every game outside a multiplayer session (single player, the menus).
 - **Effect:** none in a normal run (both calls fail with ERROR_INVALID_HANDLE); with Application Verifier's Handles check the process stops on the first frame (verifier stop 0x303, "NULL handle passed as parameter"), dumps sh3.exe.45896.dmp (x86) and sh3.exe.41088.dmp (x64).
 - **Fix:** Multiplayer/Master.cpp, gated by [Stability] Enabled: wait and release only when m_hMutex is set. In a session nothing changes.
-- **Test:** none of its own (read in review; the user's Application Verifier run).
+- **Test:** T7 emulator case `Master::Action` (Stability/t7cases_fixa_mp.py): normal inputs equal 1.4b; with no mutex neither call is made (1.4b passes NULL to both). The user's Application Verifier run.
 
 ## Reconstruction corrections (8)
 
