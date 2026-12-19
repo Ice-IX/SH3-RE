@@ -100,7 +100,7 @@ SUITES = [
     ('Sound OGG x86 vs x64', r'Sound\run_ogg_x64.py', [], 'both'),     # D13 in Sound: libvorbis's x87-helper sites; x86 = x64 decoding
     ('Diff x64', r'diff\run_diff_x64.py', ['--quick'], 'both'),     # X4: the function differential, VS2022 x64 = x86 bit for bit
     # --- end X3 round 3 / X4 ---
-    ('Modernization view checks', r'Modernization\run_view_checks.py', [], 'both'),     # X3 round 6: class-ID casts, view structs (sources only)
+    ('Modernization view checks', r'Modernization\run_view_checks.py', [], 'both'),     # X3 round 6: class-ID casts, view structs (sources only), union views (VS2022 x86 / x64 layouts)
 ]
 TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022', 'x64': 'VS2022 x64'}
 # --x64: the suites that run as x64 programs (the VS2022 x64 compiler), with the arguments added to --vs2022 for that
