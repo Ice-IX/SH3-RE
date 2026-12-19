@@ -12,7 +12,7 @@
 EnvColorsClass::EnvColorsClass()
 {
     ExportClass("EnvColors", "EnvColors User Data.", (RuntimeCategory)1002,
-        new(__FILE__, __LINE__) CListProp("WeatherTypes", "List of different weather types", (void *)offsetof(EnvColors, m_pWeatherTypes), (void *)offsetof(EnvColors, m_nWeatherTypes), 8,
+        new(__FILE__, __LINE__) CListProp("WeatherTypes", "List of different weather types", (void *)offsetof(EnvColors, m_pWeatherTypes), (void *)offsetof(EnvColors, m_nWeatherTypes), sizeof(EnvWeatherType),
             new(__FILE__, __LINE__) CGroupProp("Colors", "Colors for diferent sun positions", 0,
                 new(__FILE__, __LINE__) CListProp("Colors", "Colors for diferent sun positions", (void *)offsetof(EnvWeatherType, colors), (void *)offsetof(EnvWeatherType, count), sizeof(EnvColorSet),
                     new(__FILE__, __LINE__) CGroupProp(0, 0, 0,

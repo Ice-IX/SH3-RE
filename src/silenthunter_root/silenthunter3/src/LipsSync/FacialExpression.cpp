@@ -132,7 +132,7 @@ FacialExpressionClass::FacialExpressionClass()
         new CCopyProp("SpeedUp", "float", "Time for eyelid to open", &((FacialExpression *)0)->m_fSpeedUp, 4,
         new CCopyProp("StayDown", "float", "Time the eyelid is closed", &((FacialExpression *)0)->m_fStayDown, 4,
         new CListProp("ExpressionNames", "Define the expression names (right click -> add new entry)",
-                      &((FacialExpression *)0)->m_ppNames, &((FacialExpression *)0)->m_nNames, 4,
+                      &((FacialExpression *)0)->m_ppNames, &((FacialExpression *)0)->m_nNames, sizeof(char *),
             new CAllocStrProp("Expression", "Name of the expression", 0, 0), 0))))))));
 }
 

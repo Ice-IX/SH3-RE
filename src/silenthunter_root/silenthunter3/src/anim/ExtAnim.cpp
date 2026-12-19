@@ -160,7 +160,7 @@ MngExtAnimClass::MngExtAnimClass()
         new(__FILE__, __LINE__) CCopyProp("MinValue", "float", "Min value to map to zero time of ctl", &((MngExtAnim *)0)->m_fMin, 4,
         new(__FILE__, __LINE__) CCopyProp("MaxValue", "float", "Max value to map to end time of ctl", &((MngExtAnim *)0)->m_fMax, 4,
         new(__FILE__, __LINE__) CAllocStrProp("AnimGroup", "Name of the animation group", &((MngExtAnim *)0)->m_pszGroup,
-        new(__FILE__, __LINE__) CListProp("AnimList", "Define the animation names used (right click -> add new entry)", &((MngExtAnim *)0)->m_ppNames, &((MngExtAnim *)0)->m_nNames, 4,
+        new(__FILE__, __LINE__) CListProp("AnimList", "Define the animation names used (right click -> add new entry)", &((MngExtAnim *)0)->m_ppNames, &((MngExtAnim *)0)->m_nNames, sizeof(char *),
             new(__FILE__, __LINE__) CAllocStrProp("AnimName", "Name of the animation to link to", 0, NULL), NULL)))));
 }
 // FUNCTION: ANIM 0x10002400
