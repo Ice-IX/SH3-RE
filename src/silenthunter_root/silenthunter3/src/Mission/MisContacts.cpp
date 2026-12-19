@@ -405,6 +405,7 @@ void ResetContactDisplayInfo(sUnitContact* c)
 // FUNCTION: SH3 0x004b2ad0
 void CContactsManager::ForgetUnit(CTypeID* unit)
 {
+    STAB_DO(if (g_pSubWeapon && g_pSubWeapon->m_pSonarStation && g_pSubWeapon->m_pSonarStation->m_pTarget == (CUnit*)unit) g_pSubWeapon->m_pSonarStation->m_pTarget = 0)   // MIS-78: the hydrophone kept the deleted unit (both deletion routes come here)
     sUnitContact* c = LookupContact(unit);
     if (c) {
         if (g_pSelectedContact == c)

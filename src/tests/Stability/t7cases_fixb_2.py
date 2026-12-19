@@ -3674,7 +3674,7 @@ def _gct(patrols, careers):
     None: no file); new answers obj(0x40); the rest stubs (Init, the record resets, the crew heads)."""
     gi = obj(0x30)
     sizes = [s for s in (patrols, careers) if s is not None]
-    ov = {gi: bytes(0x1000), gi + 0x1d9000: bytes(0x27000), obj(0x40): bytes(0x100), obj(0x44): bytes(8),
+    ov = {gi: bytes(0x1000), gi + 0x1d9000: bytes(0x27000), gi + 0x281000: bytes(0x1000), obj(0x40): bytes(0x100), obj(0x44): bytes(8),
           GCT_CNT: bytes(0x40), GCT_CNT + 0x10: b''.join(P(s) for s in sizes),
           GCT_CNT + 0x20: P(patrols is not None) + P(careers is not None)}
     return (regs(ecx=gi), [obj(0x41), 0] + [0] * 10, ov,
@@ -3712,7 +3712,11 @@ def _gct_trigger(pair, f):
 
 acase2('CGameInfo::CGameInfo', 'sh3exe', 0x004fdda0, GCT_SYM, 'void', 'SH3A-23', _gct_normal, _gct_trigger,
        'trigger: Size 0 in Patrols.cfg / Careers.cfg, fewer career than patrol slots',
-       own_reads=[(0x0051d7b4, 0x0051d7b8)])      # (1.4b's SIDNet constructor iat slot)
+       own_reads=[(0x0051d7b4, 0x0051d7b8),      # (1.4b's SIDNet constructor iat slot)
+                  # SH3A-63 / SH3A-64: our clears that store the members' own 0: m_crtPort + the departure point,
+                  # m_quitAfterSave, m_crewFlags[22..65], m_careerChangePending
+                  (obj(0x30) + 0x1d9e4c, obj(0x30) + 0x1d9e64), (obj(0x30) + 0x1da37c, obj(0x30) + 0x1da37d),
+                  (obj(0x30) + 0x1da43c + 22, obj(0x30) + 0x1da43c + 0x42), (obj(0x30) + 0x281838, obj(0x30) + 0x281839)])
 
 
 # --------------------------------------------------------------------------- sh3.exe: CPageShell::Action (SH3B-39)

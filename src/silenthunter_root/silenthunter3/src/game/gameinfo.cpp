@@ -462,6 +462,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     m_yearIdx = -1;
     m_selPatrol = 0;
     m_patrolArea[0] = 0;
+    STAB_DO(m_departurePointLong = 0.0; m_departurePointLat = 0.0; m_departurePointHeading = 0.0f)   // SH3A-63: never set before UpdateCareerStatus / SaveCareer / LoadCareer copy them into a career record (Careers.cfg got heap garbage)
     Init();
     // Patrol counters; m_sim is the owner (the game sim view); listens to the game event source.
     for (i = 0; i < 7; i++)
@@ -513,6 +514,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         m_crewFlags[i] = false;
         m_crewFlags[i + 11] = false;
     }
+    STAB_DO(for (i = 22; i < 0x42; i++) m_crewFlags[i] = false; m_careerChangePending = false; m_quitAfterSave = false; m_crtPort = 0)   // SH3A-64: read (Serialize to the .sav, PageFinal, the event reports) before any setter ran
     m_usedHeads[0].m_n = 0;
     m_usedHeads[1].m_n = 0;
     m_flotillaIdx = -1;

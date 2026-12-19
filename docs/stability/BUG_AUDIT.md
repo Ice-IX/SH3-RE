@@ -20,20 +20,20 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 
 | Area | IDs | A | B | crash | hang | corruption | leak | wrong |
 |---|---|---|---|---|---|---|---|---|
-| sh3.exe: core, careers, pages A-F | SH3A | 36 | 26 | 17 | 3 | 21 | 0 | 21 |
+| sh3.exe: core, careers, pages A-F | SH3A | 38 | 26 | 17 | 3 | 23 | 0 | 21 |
 | sh3.exe: pages F-Z | SH3B | 35 | 17 | 18 | 3 | 14 | 1 | 16 |
 | SH3Sim / Sim / game | SIM | 49 | 14 | 33 | 2 | 14 | 3 | 11 |
-| Mission / SimData / StateMachine | MIS | 60 | 17 | 45 | 3 | 5 | 3 | 21 |
-| Multiplayer (saves) / MessageNet / Sensors | MP | 50 | 4 | 18 | 5 | 20 | 4 | 7 |
+| Mission / SimData / StateMachine | MIS | 61 | 17 | 46 | 3 | 5 | 3 | 21 |
+| Multiplayer (saves) / MessageNet / Sensors | MP | 51 | 4 | 18 | 5 | 20 | 5 | 7 |
 | SH3Collisions / EnvSim / controllers | COL | 58 | 23 | 41 | 4 | 15 | 2 | 19 |
-| Menu / camera / commands / movies | UI | 38 | 10 | 19 | 3 | 17 | 1 | 8 |
-| Kernel / FileManager / Utils / sound / our patches | KRN | 33 | 5 | 20 | 2 | 10 | 1 | 5 |
+| Menu / camera / commands / movies | UI | 39 | 10 | 19 | 3 | 17 | 2 | 8 |
+| Kernel / FileManager / Utils / sound / our patches | KRN | 34 | 5 | 20 | 2 | 10 | 2 | 5 |
 | gap pass: sh3.exe partly read pages | GA | 13 | 4 | 8 | 1 | 4 | 0 | 4 |
 | gap pass: sh3.exe grep-only pages | GB | 17 | 1 | 12 | 1 | 2 | 2 | 1 |
 | gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
 | gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
 | gap pass: Kernel render states / math / sound | GE | 21 | 8 | 11 | 0 | 1 | 2 | 15 |
-| **total** | | **438** | **141**  (140 after SIM-06 was withdrawn) | 260 | 29 | 126 | 21 | 143 |
+| **total** | | **444** | **141**  (140 after SIM-06 was withdrawn) | 261 | 29 | 128 | 24 | 143 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -72,7 +72,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STABILITY_FIXES.md), grouped by cause class: 440 are fixed, 48 are not (not a bug, unreachable, or moved to B). Each entry carries a "Cause review" line.
 
-### A: crash (253)
+### A: crash (254)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -329,6 +329,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GE-20](#ge-20) | crash | H | GE | vertex/pixel shader Load dereferences the error buffer that D3DXAssembleShader may not create |
 | [GE-24](#ge-24) | crash | H | GE | gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images |
 | [GE-29](#ge-29) | crash | H | GE | A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget) |
+| [MIS-78](#mis-78) | crash | E | MIS | The hydrophone station keeps a raw pointer to its last target unit after the unit is deleted |
 
 ### A: hang (27)
 
@@ -362,7 +363,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GA-14](#ga-14) | hang | H | GA | GetCompassName can loop forever on a huge negative or -infinite heading |
 | [GB-07](#gb-07) | hang | H | GB | Host start: StartGame is re-run every frame while the game info says "starting" and Command(6) fails |
 
-### A: corruption (110)
+### A: corruption (112)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -476,8 +477,10 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GD-11](#gd-11) | corruption | H | GD | AxisRotation: "Axe" is clamped with `> 3`, so Axe = 3 indexes past the 3-float arrays (one of them a stack write) |
 | [GE-05](#ge-05) | corruption | H | GE | unbounded path copies for sound files |
 | [SH3A-62](#sh3a-62) | corruption | E | SH3A | A career save at sea in the first patrol shows the departure point of the memory before the career records |
+| [SH3A-63](#sh3a-63) | corruption | E | SH3A | CGameInfo never initialises the departure point; career records and Careers.cfg get heap garbage |
+| [SH3A-64](#sh3a-64) | corruption | E | SH3A | CGameInfo leaves more members uninitialised: crew flags 22-65 (saved to the .sav), the career-change and quit-after-save flags, the current port |
 
-### A: leak (18)
+### A: leak (21)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -499,6 +502,9 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GB-11](#gb-11) | leak | H | GB | Session page registers itself as a MessageNet object on every open and never releases the id |
 | [GB-13](#gb-13) | leak | H | GB | Multiplayer main page: a failed Ubi.com connect leaves m_shutdown false (session and listener kept after Back) |
 | [GE-14](#ge-14) | leak | H | GE | scene-start (dt == 0) re-creation does not free the previous controllers (unsettled) |
+| [MP-119](#mp-119) | leak | E | MP | CMessenger::Post leaks a message it refuses because the queue stays full |
+| [UI-49](#ui-49) | leak | E | UI | ShowRadioMessage leaks its text buffer when there is no player unit |
+| [A4-CPK-01](#a4-cpk-01) | leak | E | KRN | Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours) |
 
 ### A: wrong (30)
 
@@ -1514,6 +1520,30 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - What: the loading screen's patrol description of a first-patrol save at sea takes the departure point, heading and port name from record -1.
 - Trigger/effect: zeros (x86) or garbage (x64) in "Departure Point ..., Heading ..." on GWX's loading screen.
 - Fix idea: use record 0 when cur is 0.
+
+#### SH3A-63: CGameInfo never initialises the departure point; career records and Careers.cfg get heap garbage
+
+- Where: game/gameinfo.cpp CGameInfo::CGameInfo (the three members are not set); SH3/Pages/CareerUtils.cpp UpdateCareerStatus / SaveCareer and CGameInfo::LoadCareer copy them into career records
+- Origin: original (found 2026-12-19; added after the audits)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-63)
+- Kind: corruption (uninitialised data written to career saves)
+- Confidence: E
+- What: the departure point copied into career records and Careers.cfg is uninitialised heap memory when no setter ran in that session.
+- Trigger/effect: garbage departure point in Careers.cfg and on the loading screen (0xC0 values under page heap).
+- Fix idea: zero the three members in the constructor.
+
+#### SH3A-64: CGameInfo leaves more members uninitialised: crew flags 22-65 (saved to the .sav), the career-change and quit-after-save flags, the current port
+
+- Where: game/gameinfo.cpp CGameInfo::CGameInfo; readers CGameInfo::Serialize, SH3/Pages/PageFinal.cpp, the event reports
+- Origin: original (found 2026-12-19 by the uninitialised-data sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-64)
+- Kind: corruption (uninitialised data written to saves / deciding career-file writes)
+- Confidence: E
+- What: m_crewFlags[22..65], m_careerChangePending, m_quitAfterSave and m_crtPort are read before any setter on some paths.
+- Trigger/effect: latent on a normal heap (fresh zeroed pages); garbage under page heap.
+- Fix idea: zero them in the constructor.
 
 ### sh3.exe: pages F-Z (SH3B)
 
@@ -4335,6 +4365,18 @@ Notes (checked, no bug):
 - Fix idea: null tests and early returns.
 
 
+#### MIS-78: The hydrophone station keeps a raw pointer to its last target unit after the unit is deleted
+
+- Where: Mission/SonarStation.h CSonarStation::m_pTarget; Mission/MisUnits.cpp UpdateTarget / ReportTarget; the deletion routes CMisUnitsConfig::OnUnitRemoved and OnEngineUnitRemoved
+- Origin: original (found 2026-12-19 by the use-after-free sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-78)
+- Kind: crash (use after free)
+- Confidence: E
+- What: the station keeps the last locked unit; the unit can be deleted while the station is closed.
+- Trigger/effect: lock a ship on the hydrophone, leave the station (or the target leaves the list); the unit is deleted (sunk ship breaking up, traffic at its last waypoint, mission engine despawn); then a range estimate, sonar ping or the interior station button: ReportTarget reads the freed unit (crash).
+- Fix idea: clear m_pTarget in ForgetUnit.
+
 ### Multiplayer (saves) / MessageNet / Sensors (MP)
 
 <a id="mp-01"></a>
@@ -4991,6 +5033,18 @@ Notes (checked, no bug):
 - Fix idea: cap the queue, or drop messages while no transport consumes them.
 
 <a id="mp-201"></a>
+#### MP-119: CMessenger::Post leaks a message it refuses because the queue stays full
+
+- Where: MessageNet/Message.cpp CMessenger::Post (MESSAGENET 0x10004a90)
+- Origin: original (found 2026-12-19 by the leak sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-119)
+- Kind: leak
+- Confidence: E
+- What: Post returns false without msg->DeleteMe() when the queue is still full after its nested Update; every caller posts `new X` and forgets the pointer. The `!m_transport` path just above does delete.
+- Trigger/effect: the message queue still holding 10000 messages after Post's own Update (a stalled multiplayer session, the load fast-forward); 40-200 bytes per refused message while the queue is stalled.
+- Fix idea: MessageNet/Message.cpp, gated by [Stability] Enabled: DeleteMe() before returning false (DeleteMe keeps static and 0x80-flagged messages).
+
 #### MP-201: The server log formats user text three times (format-string crash)
 
 - Where: Multiplayer/GameService/Source/GameServer.cpp:226-236 CGameServer::Log (0x10039ea0); GSTrace.cpp:85-91 STraceLog::Error (0x10041510)
@@ -6793,6 +6847,18 @@ Notes (checked, no bug):
 - Fix idea: destroy the old ini only after the remap, or reload the menus.
 
 
+#### UI-49: ShowRadioMessage leaks its text buffer when there is no player unit
+
+- Where: Menu/RadioReports.cpp CRadioReports::ShowRadioMessage (SH3 0x004917d0)
+- Origin: original (found 2026-12-19 by the leak sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-49)
+- Kind: leak
+- Confidence: E
+- What: the buffer `new char[strlen(text) + 0x400]` is allocated before the player-unit test; the only delete[] is inside it.
+- Trigger/effect: a radio message (campaign radio, mission event, BdU reply, Stiebler BdU radio) with no player unit: multiplayer, an observer state, a mission without a player boat; about 1 KB plus the text per such message.
+- Fix idea: Menu/RadioReports.cpp, gated by [Stability] Enabled: delete[] when there is no player unit.
+
 ### Kernel / FileManager / Utils / sound / our patches (KRN)
 
 <a id="krn-01"></a>
@@ -7323,6 +7389,18 @@ Notes (checked, no bug):
 - Trigger/effect: alt-tab out of full screen and back (any device loss): the game ends without saving as soon as the device is restored.
 - Fix idea: continue on 2; quit (with a message) only on a failed reset. Switchable, default off until tested (GAMEPLAY_FIXES.md).
 - Behaviour review: visible, gets a switch (found in the cause review, 2026-11-27); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-70)
+
+#### A4-CPK-01: Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours)
+
+- Where: CommunityPatches/CPPatrolGrid.cpp (Stiebler 4C patrol grid, order id 2923)
+- Origin: ours (found 2026-12-19 by the leak sweep)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#a4-cpk-01)
+- Kind: leak
+- Confidence: E
+- What: a new 5-byte block replaces m_pszPatrolArea; CMisUnitsConfig::Reset frees only the current pointer, so the old StrDup / EngAlloc string was lost (our community-patch code).
+- Trigger/effect: a patrol order string shorter than 4 characters when the grid patch picks a new grid; 1-4 bytes plus a heap block once per such patrol.
+- Fix idea: CommunityPatches/CPPatrolGrid.cpp: the old string is freed (EngFree) before the new one is installed.
 
 ### gap pass: sh3.exe partly read pages (GA)
 

@@ -105,20 +105,20 @@ The numbers include the entries added by the second and third audits (2026-11-28
 |---|---|---|
 | Our own code (reconstruction or community-patch code we wrote) | 28 | 0 |
 | File, handle and working-directory handling (saves and configs) | 22 | 0 |
-| Object lifetime: use after free, dangling pointers, double free | 47 | 9 |
+| Object lifetime: use after free, dangling pointers, double free | 48 | 9 |
 | Array and index bounds | 111 | 5 |
 | String and format copies into fixed buffers | 53 | 2 |
 | Null pointer dereferences | 110 | 7 |
-| Uninitialised data | 24 | 5 |
+| Uninitialised data | 26 | 5 |
 | Integer errors: divide by zero, overflow, sign | 14 | 0 |
 | Floating point: NaN, infinity, domain errors | 11 | 2 |
 | Hangs: loops and waits that never end | 29 | 2 |
 | Threads and races | 5 | 0 |
-| Leaks | 15 | 3 |
+| Leaks | 18 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
 | Wrong tests and wrong variables (no gameplay effect) | 53 | 21 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **532** | **76** |
+| **total** | **538** | **76** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -735,7 +735,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test added (a held `.sh3bak`: `StabDiscardSaveSet` returns 0 and keeps the temporaries; after the handle is closed it finishes). The review read the code and found it correct. Not run in the game.
 - **Notes:** in the game the stricter pre-check changes nothing: the recovery has finished or the save has failed before the commit runs. Related: [A3-FIX-01](#a3-fix-01).
 
-## Object lifetime: use after free, dangling pointers, double free (47)
+## Object lifetime: use after free, dangling pointers, double free (48)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -786,6 +786,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [A2-CPK-01](#a2-cpk-01) | Kernel / graphics device reset | A second device reset after a failed one releases a render target's depth surface twice | a render target with a depth buffer exists and the device reset fails once (alt-tab twice, lock screen, UAC prompt) |
 | [A3-G2-01](#a3-g2-01) | Menu / navigation map tools | Shift+Delete on an unfinished ruler, compass or protractor line leaves freed points in use | Shift+Delete on the navigation map while the second point of a ruler / range / angle still follows the mouse |
 | [GE-29](#ge-29) | Kernel render states / math / sound | A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget) | a ship whose own model has no sound with the SonarTarget's identifier ("hyd"), while a child effect with such a sound (a depth charge explosion) is attached to it and then deleted |
+| [MIS-78](#mis-78) | Mission / SimData / StateMachine | The hydrophone station keeps a raw pointer to its last target unit after the unit is deleted | lock a ship on the hydrophone, leave the station (or the target leaves the list); the unit is deleted (sunk ship breaking up, traffic at its last waypoint, mission engine despawn); then a range estimate, sonar ping or the interior station button |
 
 <a id="col-03"></a>
 ### COL-03: An Explossive object deletes itself immediately, inside the scene traversal (possible chain-explosion CTD)
@@ -1306,6 +1307,15 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** SH3Sound/SonarCtl.h:21-25, SonarCtl.cpp:29-36, 43-44, 51, 146: a new member `sAutoPointer m_SoundRef` follows the found sound (Assign in the first frame), and `SonarTarget::Sound()` refreshes m_pSound from it before every use (0 once the sound is deleted). The readers use Sound(): SonarTarget::Action, SonarCtl::Action, SdShipCtl.cpp:159, 177-179, 214 and SdSubCtl.cpp:231. Gated by [Stability] Enabled: with Enabled=0 Sound() returns m_pSound as 1.4b read it (the member is still there: the class is 0x2c bytes larger). While the sound lives nothing changes; the target does not pick another sound when it is gone (as 1.4b, it searches only once).
 - **Test:** T7 emulator case `SonarTarget::Action` (Stability/t7cases_fixb_1.py): normal inputs equal to 1.4b; a deleted looping or one-shot sound gets no Play and no store, m_pSound becomes 0. Not reproduced in the game (the user's crash needs the timing above).
 - **Notes:** a ship could still take a child effect's sound while it lives (the hydrophone then hears the effect's sound for that ship): kept, that is 1.4b's search. GE-07 (category B) is the sinking clean-up in the same function.
+
+### MIS-78: The hydrophone station keeps a raw pointer to its last target unit after the unit is deleted
+
+- **Verdict:** confirmed (original 1.4b bug, found 2026-12-19 by the use-after-free sweep)
+- **Cause:** CSonarStation::m_pTarget (Mission/SonarStation.h, +0x14) is a raw CUnit *. UpdateTarget (Mission/MisUnits.cpp, SH3 0x004bc120) refreshes it only while the hydrophone is active with targets; its early return clears m_pContact but keeps m_pTarget. Nothing clears it when the unit is deleted: CMisUnitsConfig::OnUnitRemoved (the unit instance removed, then CMission::DeleteUnit) and OnEngineUnitRemoved (the mission engine) both only reach CContactsManager::ForgetUnit.
+- **Trigger:** lock a ship on the hydrophone, leave the station (or the target leaves the list); the unit is deleted (sunk ship breaking up, traffic at its last waypoint, mission engine despawn); then a range estimate, sonar ping or the interior station button.
+- **Effect:** ReportTarget reads m_nSide, m_pObject and m_fHeading of the freed unit and walks its object tree: a crash, or a contact keyed to a dead unit if the memory was reused.
+- **Fix:** Mission/MisContacts.cpp CContactsManager::ForgetUnit, gated by [Stability] Enabled: the station's m_pTarget is cleared when it is the unit being forgotten (both deletion routes call ForgetUnit). ReportTarget already returns for no target.
+- **Test:** none of its own (read in review).
 
 ## Array and index bounds (111)
 
@@ -4643,7 +4653,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** by reading. Not run.
 - **Notes:** related: [KRN-01](#krn-01), [KRN-07](#krn-07), [COL-69](#col-69), [A2-CPK-02](#a2-cpk-02). A2-CPK-18 (limits of build_exe.py's alignment check) is a note about a build tool: no code change.
 
-## Uninitialised data (24)
+## Uninitialised data (26)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -4671,6 +4681,8 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [A3-G1-32](#a3-g1-32) | sh3.exe / barracks | Station check-box widths uninitialised for a text language outside 0..2 | main.cfg [SETTINGS] TextsLanguage hand-edited to a value below 0 or above 2 |
 | [A3-G2-11](#a3-g2-11) | game / crew reports | A repeated crew report re-dates the waiting one with an uninitialised date and time | the same crew report is queued again while its first copy still waits to be spoken |
 | [A3-SIDE-13](#a3-side-13) | Kernel.dll | A model with fewer vertex colours than vertices got random colours for the rest | a .dat geometry chunk with a short colour list; none in stock or GWX data |
+| [SH3A-63](#sh3a-63) | sh3.exe: core, careers, pages A-F | CGameInfo never initialises the departure point; career records and Careers.cfg get heap garbage | a career saved before the departure point was set in that session (first-patrol save at sea) |
+| [SH3A-64](#sh3a-64) | sh3.exe: core, careers, pages A-F | CGameInfo leaves more members uninitialised: crew flags 22-65 (saved to the .sav), the career-change and quit-after-save flags, the current port | first career actions of a session (save, patrol end) |
 
 <a id="col-52"></a>
 ### COL-52: BirdCtrl copy constructor copies m_bInit but not the bird objects
@@ -4934,6 +4946,29 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** under `[Stability] Enabled`, Kernel/Load.cpp:650-655: the rest of a newly allocated array is set to opaque white (0xffffffff). An array that already existed keeps its old entries, as KRN-05 left it.
 - **Test:** the chunk survey above; read by the review. Not run.
 - **Notes:** related: KRN-05.
+
+### SH3A-63: CGameInfo never initialises the departure point; career records and Careers.cfg get heap garbage
+
+- **Verdict:** confirmed (original 1.4b bug, found 2026-12-19 from a GWX career whose Careers.cfg held DeparturePointLong = DeparturePointLat = -8577.505882 and DeparturePointHeading = -6.023529: the double and the float with every byte 0xC0, page heap's fill of a new allocation)
+- **Cause:** CGameInfo is allocated with `new` (game/scene.cpp:99), and its constructor (game/gameinfo.cpp, SH3 CGameInfo::CGameInfo) never sets m_departurePointLong, m_departurePointLat and m_departurePointHeading. They are set only by UpdateCareerRank (the flotilla's base entry, a patrol started in port), PageFinal (a non-flotilla base at the end of a patrol), PageTransfer and CGameInfo::Init (read back from Careers.cfg). UpdateCareerStatus and ::SaveCareer (SH3/Pages/CareerUtils.cpp) copy them into the current career record unconditionally, and CGameInfo::LoadCareer copies them into record 0 for a first-patrol save at sea; SaveCareerSection then writes them to Careers.cfg, and every later session reads the garbage back.
+- **Trigger:** a career path that saves before any of the setters ran in that session (seen with a first-patrol career save at sea; new careers started in port got real coordinates in the reporter's test).
+- **Effect:** heap garbage in the career record and in Careers.cfg (zeros on most normal heaps, 0xC0 bytes under page heap); the loading screen's "Departure Point ..., Heading ..." shows it (see [SH3A-62](#sh3a-62)). A career that already holds the garbage keeps it.
+- **Fix:** game/gameinfo.cpp, CGameInfo constructor, gated by [Stability] Enabled: the three members start at 0 (what a fresh heap block usually held for 1.4b).
+- **Test:** none of its own (the constructor reads the player's config files); x86 compare: sh3.exe changes by this constructor only.
+- **Notes:** a sweep for other members of this kind (read, copied or saved before they are first written) was started the same day.
+
+### SH3A-64: CGameInfo leaves more members uninitialised: crew flags 22-65 (saved to the .sav), the career-change and quit-after-save flags, the current port
+
+- **Verdict:** confirmed (original 1.4b bugs, found 2026-12-19 by the uninitialised-data sweep after [SH3A-63](#sh3a-63))
+- **Cause:** the CGameInfo constructor (heap, `new` in game/scene.cpp:99; EngAlloc is plain malloc) sets m_crewFlags[0..21] only, and never m_careerChangePending, m_quitAfterSave or m_crtPort.
+  - m_crewFlags[22..65]: CGameInfo::Serialize writes all 66 to the save (game/gameinfo.cpp:5574); the event reports (IsFlagSet46a / HasPendingFlags) and CheckDamageStatus read them; the first clear is CPageBarracks' crew update.
+  - m_careerChangePending: written by LoadCareer, NewCareerSlot, DeleteCurrentCareer and two pages, not by SetDatesForCareer. Continuing a career in port in a fresh session (PageCareerNew -> SetDatesForCareer) and ending the patrol reaches PageFinal.cpp:208, which on a nonzero value runs ReInitCareerFile, SaveCareer and SaveAcademyResults (extra writes to Careers.cfg, the crew file and NavalAcademy.log).
+  - m_quitAfterSave: written only by PageSaveInGame; PageFinal's SAVE_AND_QUIT() reads it when the boat is lost in a session where the save-in-game page never ran (masked by FixSaveExitFlag's paths only where they run): a nonzero value skips the career patrol end.
+  - m_crtPort: every read traced runs after a setter; zeroed for safety.
+- **Trigger:** the paths above in a game session's first career actions. Latent on a normal heap: CGameInfo (about 2.5 MB) is above the size for which the Windows heap hands out fresh zeroed pages, so 1.4b read zeros; page heap, AppVerifier or a debug CRT show garbage.
+- **Effect:** garbage crew flags in the save file and the reports; spurious career file rewrites at patrol end; a skipped career patrol end.
+- **Fix:** game/gameinfo.cpp, CGameInfo constructor, gated by [Stability] Enabled: the four start at 0 / false (what 1.4b read on a normal heap).
+- **Test:** none of its own (the constructor reads the player's config files).
 
 ## Integer errors: divide by zero, overflow, sign (14)
 
@@ -5679,7 +5714,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** by reading (audit 3 fix_round.md: found correct; its A3-FIX-05 notes that a left worker's handle and the mutex are not released when the master is deleted, a nit). Not run.
 - **Notes:** related: [MP-14](#mp-14), A3-FIX-05.
 
-## Leaks (15)
+## Leaks (18)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -5698,6 +5733,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [GD-01](#gd-01) | camera behaviours / map / GameService | FollowPath's target object "CameraTarget#" is never deleted: a hidden object, its FollowPath and its message monitor leak for every event-camera event | the event camera (EventCamera.cpp:411-418) creates a FollowPath with a target waypoint name for every camera e... |
 | [GD-02](#gd-02) | camera behaviours / map / GameService | FollowPath re-initialisation adds another CFollowPathMsgMonitor each time | a FollowPath with a target that is stopped and restarted (camera deactivate/reactivate via 0xCE48E004/E005, Sc... |
 | [A3-G1-44](#a3-g1-44) | sh3.exe / U-boat page | Emblem list never closes its file search | every fill of the emblem tab of the U-boat page once the personal-emblem rank is reached |
+| [MP-119](#mp-119) | Multiplayer (saves) / MessageNet / Sensors | CMessenger::Post leaks a message it refuses because the queue stays full | the message queue still holding 10000 messages after Post's own Update (a stalled multiplayer session, the load fast-forward) |
+| [UI-49](#ui-49) | Menu / camera / commands / movies | ShowRadioMessage leaks its text buffer when there is no player unit | a radio message (campaign radio, mission event, BdU reply, Stiebler BdU radio) with no player unit: multiplayer, an observer state, a mission without a player boat |
+| [A4-CPK-01](#a4-cpk-01) | Kernel / FileManager / Utils / sound / our patches | Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours) | a patrol order string shorter than 4 characters when the grid patch picks a new grid |
 
 <a id="col-81"></a>
 ### COL-81: Label never finds its cached entry (leak and repeated ini parsing)
@@ -5863,6 +5901,33 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** PageUboat.cpp:1190: `STAB_DO(_findclose(h))` after the loop. Gated by [Stability] Enabled.
 - **Test:** code reading. Not run in the game.
 - **Notes:** the `_findclose(-1)` on the failure path and the early return that skips the flotilla emblem belong to SH3B-34.
+
+### MP-119: CMessenger::Post leaks a message it refuses because the queue stays full
+
+- **Verdict:** confirmed (original 1.4b bug, found 2026-12-19 by the leak sweep)
+- **Cause:** Post returns false without msg->DeleteMe() when the queue is still full after its nested Update; every caller posts `new X` and forgets the pointer. The `!m_transport` path just above does delete.
+- **Trigger:** the message queue still holding 10000 messages after Post's own Update (a stalled multiplayer session, the load fast-forward).
+- **Effect:** 40-200 bytes per refused message while the queue is stalled.
+- **Fix:** MessageNet/Message.cpp, gated by [Stability] Enabled: DeleteMe() before returning false (DeleteMe keeps static and 0x80-flagged messages).
+- **Test:** none of its own (a rare path; read in review).
+
+### UI-49: ShowRadioMessage leaks its text buffer when there is no player unit
+
+- **Verdict:** confirmed (original 1.4b bug, found 2026-12-19 by the leak sweep)
+- **Cause:** the buffer `new char[strlen(text) + 0x400]` is allocated before the player-unit test; the only delete[] is inside it.
+- **Trigger:** a radio message (campaign radio, mission event, BdU reply, Stiebler BdU radio) with no player unit: multiplayer, an observer state, a mission without a player boat.
+- **Effect:** about 1 KB plus the text per such message.
+- **Fix:** Menu/RadioReports.cpp, gated by [Stability] Enabled: delete[] when there is no player unit.
+- **Test:** none of its own (a rare path; read in review).
+
+### A4-CPK-01: Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours)
+
+- **Verdict:** confirmed (ours, found 2026-12-19 by the leak sweep)
+- **Cause:** a new 5-byte block replaces m_pszPatrolArea; CMisUnitsConfig::Reset frees only the current pointer, so the old StrDup / EngAlloc string was lost (our community-patch code).
+- **Trigger:** a patrol order string shorter than 4 characters when the grid patch picks a new grid.
+- **Effect:** 1-4 bytes plus a heap block once per such patrol.
+- **Fix:** CommunityPatches/CPPatrolGrid.cpp: the old string is freed (EngFree) before the new one is installed.
+- **Test:** none of its own (a rare path; read in review).
 
 ## Struct, vtable and view layout mismatches (2)
 

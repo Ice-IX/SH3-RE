@@ -91,7 +91,9 @@ void RequestNewGrid()
             if (p) {
                 memcpy(p, g, 4);
                 p[4] = 0;
-                u->m_pszPatrolArea = p;                       // (the old string, if any, is left to CMisUnitsConfig)
+                if (cur)
+                    EngFree((void*)cur);                      // A4-CPK-01: the old (StrDup / EngAlloc) string was leaked;
+                u->m_pszPatrolArea = p;                       // CMisUnitsConfig::Reset frees only the current one
             }
         }
         u->m_bGridReached = false;

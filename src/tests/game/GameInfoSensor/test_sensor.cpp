@@ -18,7 +18,7 @@ static int s_failed, s_run;
         }                                                                    \
     } while (0)
 
-static STorpA0 s_valid = { 0, &s_valid, &s_valid };   // the target block: both id words set
+static STorpA0 s_valid = { 0, 0x1234, 0x5678 };   // the target block: both id words set (unsigned ids since fd417819)
 
 static CGameInfoTorpedo *MakeTorpedo(float range, float time, bool hasTarget)
 {

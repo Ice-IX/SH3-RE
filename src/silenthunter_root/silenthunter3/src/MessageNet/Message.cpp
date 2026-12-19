@@ -963,8 +963,10 @@ bool CMessenger::Post(IMessage *msg, float delay, unsigned int reserved)
     msg->Set_TimePosted(now);
     if (msg->CheckFlags(0x80))
         return false;
-    if (m_queue.size() >= m_maxQueue && (unsigned int)Update() >= m_maxQueue)
+    if (m_queue.size() >= m_maxQueue && (unsigned int)Update() >= m_maxQueue) {
+        STAB_DO(msg->DeleteMe())   // MP-119: a refused message was leaked (every caller posts `new X` and drops it)
         return false;
+    }
     msg->OnEnterInQueue(this);
     msg->SetOrgFlags(msg->GetAllFlags());
     float wait;

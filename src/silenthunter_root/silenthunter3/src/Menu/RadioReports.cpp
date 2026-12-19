@@ -426,6 +426,7 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, (uintptr_t)entry->m_pszText, 0);   // the text pointer as the message's int argument (an x64 issue: 3c)
         delete[] msg;
     }
+    STAB_DO(if (!sim->m_units->m_pPlayerUnit) delete[] msg)   // UI-49: no player unit: the buffer was leaked
 }
 
 // FUNCTION: SH3 0x00491980
