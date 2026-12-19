@@ -105,7 +105,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 |---|---|---|
 | Our own code (reconstruction or community-patch code we wrote) | 28 | 0 |
 | File, handle and working-directory handling (saves and configs) | 22 | 0 |
-| Object lifetime: use after free, dangling pointers, double free | 46 | 9 |
+| Object lifetime: use after free, dangling pointers, double free | 47 | 9 |
 | Array and index bounds | 110 | 5 |
 | String and format copies into fixed buffers | 53 | 2 |
 | Null pointer dereferences | 110 | 7 |
@@ -118,7 +118,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Struct, vtable and view layout mismatches | 2 | 0 |
 | Wrong tests and wrong variables (no gameplay effect) | 53 | 21 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **530** | **76** |
+| **total** | **531** | **76** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -735,7 +735,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test added (a held `.sh3bak`: `StabDiscardSaveSet` returns 0 and keeps the temporaries; after the handle is closed it finishes). The review read the code and found it correct. Not run in the game.
 - **Notes:** in the game the stricter pre-check changes nothing: the recovery has finished or the save has failed before the commit runs. Related: [A3-FIX-01](#a3-fix-01).
 
-## Object lifetime: use after free, dangling pointers, double free (46)
+## Object lifetime: use after free, dangling pointers, double free (47)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -785,6 +785,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [KRN-44](#krn-44) | Kernel / FileManager / Utils / sound / our code | SdMusic destructor waits at most 3 s for the loader thread, then frees what the thread writes | leaving the 3D scene/quitting while a music track is being read (StartLoad runs at state changes and track end... |
 | [A2-CPK-01](#a2-cpk-01) | Kernel / graphics device reset | A second device reset after a failed one releases a render target's depth surface twice | a render target with a depth buffer exists and the device reset fails once (alt-tab twice, lock screen, UAC prompt) |
 | [A3-G2-01](#a3-g2-01) | Menu / navigation map tools | Shift+Delete on an unfinished ruler, compass or protractor line leaves freed points in use | Shift+Delete on the navigation map while the second point of a ruler / range / angle still follows the mouse |
+| [GE-29](#ge-29) | Kernel render states / math / sound | A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget) | a ship whose own model has no sound with the SonarTarget's identifier ("hyd"), while a child effect with such a sound (a depth charge explosion) is attached to it and then deleted |
 
 <a id="col-03"></a>
 ### COL-03: An Explossive object deletes itself immediately, inside the scene traversal (possible chain-explosion CTD)
@@ -1294,6 +1295,17 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** Menu/MapTools.h:108, 125, 140 and Menu/MapTools.cpp:322-343: the three tools get a `Hide()` override that forgets the unfinished line (`m_40 = 0`, angle also `m_44 = 0`) and then calls `CMapTool::Hide()`. The clears are gated by [Stability] Enabled; with Enabled=0 the overrides do exactly what `CMapTool::Hide` does. No new vtable slot (overrides of an existing virtual).
 - **Test:** code reading of the whole path (verification.md 4.5); the review of the fix round checked the three overrides. Not run in the game: that the Delete key reaches the handler with Shift held is assumed from the plain-Delete path; the fix does nothing if it does not.
 - **Notes:** none.
+
+<a id="ge-29"></a>
+### GE-29: A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget)
+
+- **Verdict:** confirmed (original 1.4b bug, found in a crash dump on 2026-12-18: the x64 build with page heap, GWX, a save loaded a second time; not caused by the port)
+- **Cause:** SonarTarget::Action (SH3SOUND 0x10009030), first frame: `m_pSound = FindSound(target, m_szIdent)`. FindSound (0x10008e60) searches the target's controllers and then its children depth first, so a ship model without a sound of that identifier (default "hyd") takes the first matching SoundSourceCtl of any child object. The pointer is kept raw for the target's lifetime and read every frame by SonarTarget::Action (Play / the play flag), SonarCtl::Action (0x10009250: minRadius, SetVolume), SdShipCtl::Action (0x10005c90: SetPitch, and the sinking clean-up deletes it) and SdSubCtl::Action (0x10007460: SetPitch). Nothing clears it when that sound is deleted.
+- **Trigger:** seen with GWX's "NCAC" (its sounds: Sink, Engine, Propeller, Shipwake, mix, Sink_hyd; no "hyd"): FindSound found the "hyd" sound of a "@Depthcharge_explosion" effect attached below the ship (SoundSourceCtl identifier "hyd"); the effect was deleted when it ended, and the next read went through the freed sound. Whether a child effect is there at the target's first frame depends on load timing (in the dump: the second load of the same save), so it is rare and data-dependent; stock ships carry their own "hyd" sound.
+- **Effect:** a virtual call or a store through a freed SoundSourceCtl: a CTD, or heap corruption when the memory was reused.
+- **Fix:** SH3Sound/SonarCtl.h:21-25, SonarCtl.cpp:29-36, 43-44, 51, 146: a new member `sAutoPointer m_SoundRef` follows the found sound (Assign in the first frame), and `SonarTarget::Sound()` refreshes m_pSound from it before every use (0 once the sound is deleted). The readers use Sound(): SonarTarget::Action, SonarCtl::Action, SdShipCtl.cpp:159, 177-179, 214 and SdSubCtl.cpp:231. Gated by [Stability] Enabled: with Enabled=0 Sound() returns m_pSound as 1.4b read it (the member is still there: the class is 0x2c bytes larger). While the sound lives nothing changes; the target does not pick another sound when it is gone (as 1.4b, it searches only once).
+- **Test:** T7 emulator case `SonarTarget::Action` (Stability/t7cases_fixb_1.py): normal inputs equal to 1.4b; a deleted looping or one-shot sound gets no Play and no store, m_pSound becomes 0. Not reproduced in the game (the user's crash needs the timing above).
+- **Notes:** a ship could still take a child effect's sound while it lives (the hydrophone then hears the effect's sound for that ship): kept, that is 1.4b's search. GE-07 (category B) is the sinking clean-up in the same function.
 
 ## Array and index bounds (110)
 

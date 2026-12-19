@@ -1378,7 +1378,9 @@ _SDM_SLOTS = [0, 0]     # our WaitForSingleObject and Sleep IAT slots (by name: 
 def _iat_slot_unlocated(on):
     """Both builds load an IAT slot at 0x1000B020 in the prologue (1.4b: Sleep's, ours: WaitForSingleObject's,
     hoisted before the loop): the comparer names reads by import, so the same slot read differs by name.  For this
-    case's normal runs that one read is dropped on both sides (codegen only); restored by the trigger (run last)."""
+    case's normal runs that one read is dropped on both sides (codegen only); restored by the trigger (run last).
+    Our Sleep slot is dropped too: since GE-29's Kernel imports it can sit at 0x1000B020 itself, where own_reads
+    (one side only) no longer drops it."""
     import emucheck
     if on and not _COMPARE:
         _COMPARE.append(emucheck.compare)
@@ -1386,6 +1388,7 @@ def _iat_slot_unlocated(on):
         def compare(t, ra, rb, *a, **k):
             ra['reads'].pop((0x1000b020, 4), None)          # (1.4b's Sleep slot)
             rb['reads'].pop((_SDM_SLOTS[0], 4), None)       # (our WaitForSingleObject slot)
+            rb['reads'].pop((_SDM_SLOTS[1], 4), None)       # (our Sleep slot: the calls are still compared)
             return _COMPARE[0](t, ra, rb, *a, **k)
         emucheck.compare = compare
     elif not on and _COMPARE:

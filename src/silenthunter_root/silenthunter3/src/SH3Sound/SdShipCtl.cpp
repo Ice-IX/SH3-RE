@@ -156,7 +156,7 @@ void SdShipCtl::Action(float dt)
         if (m_pSound[4]) m_pSound[4]->Message(1, 0, 0);
         m_pSound[4] = 0;
         if (m_pHydro) {
-            sVirtual *h = SdSonar(m_pHydro)->m_pSound;
+            sVirtual *h = SdSonar(m_pHydro)->Sound();     // GE-29: 0 once the sound is deleted (1.4b: m_pSound)
             if (h) {
                 if (STAB_FIX(FixSinkingShipHydrophone))
                     h->Message(1, 0, 0);    // GE-07 (B, FixSinkingShipHydrophone): stop the loop before deleting it
@@ -174,9 +174,9 @@ void SdShipCtl::Action(float dt)
             // for "Sink_hyd" (0 until its first Action), so the "hyd_propeller" sound is never deleted and, if it
             // was playing, loops on at its last volume until the wreck is removed.  The fix tests the propeller
             // target's own sound and stops it before deleting it.
-            if (STAB_FIX(FixSinkingShipHydrophone) ? SdSonar(m_pHydroProp)->m_pSound != 0
-                                                   : SdSonar(m_pHydro)->m_pSound != 0) {
-                sVirtual *h = SdSonar(m_pHydroProp)->m_pSound;
+            if (STAB_FIX(FixSinkingShipHydrophone) ? SdSonar(m_pHydroProp)->Sound() != 0     // GE-29: Sound()
+                                                   : SdSonar(m_pHydro)->Sound() != 0) {
+                sVirtual *h = SdSonar(m_pHydroProp)->Sound();
                 if (h && STAB_FIX(FixSinkingShipHydrophone))
                     h->Message(1, 0, 0);
                 if (h)
@@ -211,7 +211,7 @@ void SdShipCtl::Action(float dt)
             *vol = 0.0f;
     }
     sController *h = m_pHydro;
-    if (h && SdSonar(h)->m_pSound) {
+    if (h && SdSonar(h)->Sound()) {     // GE-29: a deleted sound is not touched (1.4b: m_pSound)
         if (!m_bSinking) {
             SdSonar(h)->m_fVolume = *vol;
             SdSonar(m_pHydro)->m_pSound->SetPitch(m_fPitch);

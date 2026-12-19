@@ -3663,3 +3663,36 @@ acase('CPageBarracks::Message', 'sh3exe', 0x0042f3e0, '?Message@CPageBarracks@@U
       'trigger: a swapped officer carries his new post\'s category', module=MOD,
       switches=['FixCrewSwapCompartment'],
       follow=[(0x0043def0, "?MapRankIndex@@YAHH@Z")], pops={obj(5) + 0x800 + 16 * 2: 4, obj(3) + 0x800 + 16 * 14: 20})
+
+
+# --------------------------------------------------------------------------- SH3Sound: SonarTarget's sound (GE-29)
+# SonarTarget: m_bFlag +0x44, m_pSound +0x88, m_bHeard +0x8c, m_bWasHeard +0x8d; ours only: m_SoundRef +0x98 (its
+# ref +0xc0).  The sound obj(1): vtable obj(2) (Play slot 15, thiscall, 2 arguments), loop +0x242, play +0x243.
+def _st(loop, heard, was, play=1, alive=True):
+    """SonarTarget::Action after the first frame: this obj(0), m_pSound obj(1); ours' m_SoundRef.ref -> the cell
+    obj(9) holding obj(1) (the sound alive) or 0 (the sound deleted: 1.4b's m_pSound still points at it)."""
+    ov = {obj(0) + 0x44: b'\1', obj(0) + 0x88: P(obj(1)) + bytes([heard, was]), obj(0) + 0xc0: P(obj(9)),
+          obj(9): P(obj(1) if alive else 0), obj(1): P(obj(2)), obj(1) + 0x242: bytes([loop, play])}
+    ov.update(fake_vtable(obj(2), 20))
+    return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov
+
+
+def _st_plays(r):
+    return calls_to(r, slot(obj(2), 15))
+
+
+ST_NORMAL = [(1, 1, 0), (1, 0, 1), (1, 1, 1), (1, 0, 0), (0, 1, 0, 1), (0, 1, 0, 0), (0, 0, 0, 1)]
+acase('SonarTarget::Action', 'sh3sound', 0x10009030, '?Action@SonarTarget@@UAEXM@Z', 'void', 'GE-29',
+      lambda: [_st(*s) for s in ST_NORMAL],
+      trig([('a looping sound deleted (m_SoundRef 0) as the target becomes heard: no Play, m_pSound 0 (1.4b: Play '
+             'through the freed sound)', _st(1, 1, 0, 1, False),
+             lambda r, o: returned(r) and not _st_plays(r) and wint(r, obj(0) + 0x88) == 0 and len(_st_plays(o)) == 1),
+            ('a one-shot sound deleted while heard: no Play and nothing written into it (1.4b: Play and a play '
+             'flag store into the freed sound)', _st(0, 1, 0, 1, False),
+             lambda r, o: returned(r) and not _st_plays(r) and no_obj_writes(r, obj(1), obj(1) + 0x1000) and
+             len(_st_plays(o)) == 1),
+            ('the sound alive: Play(heard, 1) as 1.4b', _st(1, 1, 0),
+             lambda r, o: returned(r) and len(_st_plays(r)) == 1 and _st_plays(r)[0]['args'][:2] == [1, 1])]),
+      'trigger: m_pSound is refreshed from m_SoundRef, 0 once the sound is deleted', module=MOD,
+      pops={obj(2) + 0x800 + 16 * 15: 8}, own_reads=[(obj(0) + 0x88, obj(0) + 0x8c), (obj(0) + 0xc0, obj(0) + 0xc4),
+                                                       (obj(9), obj(9) + 4)])

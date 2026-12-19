@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "SonarCtl.h"
+#include "../Stability/Stability.h"
 sAutoList *g_pSonarList;            // every SonarTarget
 // s_Circle / s_bCircle are BeforeRender's local statics: SonarCtl.obj's main .bss holds only g_pSonarList
 // (0x1000fac4, 4-aligned); the circle table (0x1000fac8) and its flag (0x1000fbb8) have their own sections.
@@ -25,18 +26,29 @@ SonarTarget::SonarTarget(SonarTarget &other) : TRuntime<SonarTarget, 948706226, 
     m_pSound = 0; m_bHeard = other.m_bHeard; m_bWasHeard = false; m_pLink = 0;
     m_fVolume = 100.0f;
 }
+// GE-29 (new, ours): the target's sound.  With the fixes on m_pSound is refreshed from m_SoundRef, which Kernel
+// clears when the sound is deleted (1.4b read m_pSound as it was: a freed sound of a deleted child effect).
+SoundSourceCtl *SonarTarget::Sound()
+{
+    if (StabOn())
+        m_pSound = (SoundSourceCtl *)m_SoundRef.Get();
+    return m_pSound;
+}
+
 // FUNCTION: SH3SOUND 0x10009030
 void SonarTarget::Action(float)
 {
     if (!m_bFlag) {
         m_pSound = FindSound((sObject *)target, m_szIdent);
+        if (m_pSound && StabOn())
+            m_SoundRef.Assign(m_pSound, 0, 0, 0);       // GE-29: follow the sound's lifetime
         if (m_pSound && !m_pSound->loop) { m_pSound->Play(0, 0); m_pSound->play = true; }
         m_pLink = new(__FILE__, __LINE__) CListLink(&g_pSonarList, this);
         m_bFlag = true;
         return;
     }
     // +0x242 is SoundInfo::loop, +0x243 SoundInfo::play (here: a one-shot waiting to be heard)
-    SoundSourceCtl *s = m_pSound;
+    SoundSourceCtl *s = Sound();        // GE-29: 0 once the sound is deleted (1.4b: m_pSound)
     if (s) {
         if (s->loop) {
             if (m_bHeard != m_bWasHeard) {
@@ -131,7 +143,7 @@ void SonarCtl::Action(float)
     for (sAutoList *l = g_pSonarList; l; l = l->next) {
         SonarTarget *t = (SonarTarget *)((CListLink *)l)->m_pOwner;
         sObject *o = (sObject *)t->target;
-        if (!o || !t->m_pSound)
+        if (!o || !t->Sound())          // GE-29: a deleted sound is skipped (1.4b: t->m_pSound)
             continue;
         float dx = obj->world.t[0] - o->world.t[0], dy = obj->world.t[1] - o->world.t[1], dz = obj->world.t[2] - o->world.t[2];
         float d2 = dx * dx + dy * dy + dz * dz;

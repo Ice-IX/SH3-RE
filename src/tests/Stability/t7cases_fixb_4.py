@@ -1577,11 +1577,15 @@ def _ssc(prop_sound=True, hydro_sound=True, y=-1.0):
     +0x44 set, m_bSinking +0x88 0, no other sounds, no engine): m_pHydro +0x70 obj(2) (its loop +0x88 obj(4)),
     m_pHydroProp +0x74 obj(3) (its "hyd_propeller" loop +0x88 obj(5)); every object its own vtable (obj(2) obj(10),
     obj(3) obj(11), obj(4) obj(8), obj(5) obj(9): slot 0 the deleting destructor, slot 3 Message); the new
-    "SonarTarget" CreateController answers is obj(12) (no sound yet)."""
+    "SonarTarget" CreateController answers is obj(12) (no sound yet).  Ours only (GE-29): each SonarTarget's
+    m_SoundRef.ref +0xc0 -> a cell holding its sound (obj(13) for obj(2), obj(14) for obj(3), obj(15) = 0 for the
+    new obj(12)); SonarTarget::Sound() is followed."""
     ov = {obj(0) + 0x2c: P(obj(1)), obj(0) + 0x44: b'\x01', obj(0) + 0x58: bytes(0x14), obj(0) + 0x6c: P(0) +
           P(obj(2)) + P(obj(3)), obj(0) + 0x88: b'\x00', obj(1) + 0x94: P(f32_(y)),
           obj(2): P(obj(10)), obj(2) + 0x88: P(obj(4) if hydro_sound else 0), obj(3): P(obj(11)),
-          obj(3) + 0x88: P(obj(5) if prop_sound else 0), obj(4): P(obj(8)), obj(5): P(obj(9)), obj(12) + 0x88: P(0)}
+          obj(3) + 0x88: P(obj(5) if prop_sound else 0), obj(4): P(obj(8)), obj(5): P(obj(9)), obj(12) + 0x88: P(0),
+          obj(2) + 0xc0: P(obj(13)), obj(3) + 0xc0: P(obj(14)), obj(12) + 0xc0: P(obj(15)),
+          obj(13): P(obj(4) if hydro_sound else 0), obj(14): P(obj(5) if prop_sound else 0), obj(15): P(0)}
     for v in (8, 9, 10, 11):
         ov.update(fake_vtable(obj(v), 8))
     return regs(ecx=obj(0)), [f32_(0.1)] + [0] * 11, ov, {SSC_CREATE: obj(12)}
@@ -1618,7 +1622,9 @@ def _ssc_on(pair, f):
 bcase('SdShipCtl::Action', 'sh3sound', 0x10005c90, SSC_SYM, 'void', 'FixSinkingShipHydrophone', 'GE-07',
       lambda pair: (_ssc_setup(pair), [_ssc(), _ssc(False), _ssc(True, False)])[1], _ssc_on,
       'a sinking ship\'s hydrophone loops are stopped and deleted (the propeller loop no longer plays on)',
-      pops=SSC_POPS)
+      pops=SSC_POPS, follow=[(None, '?Sound@SonarTarget@@QAEPAVSoundSourceCtl@@XZ')],     # (GE-29: ours only)
+      own_reads=[(obj(v) + 0x88, obj(v) + 0x8c) for v in (2, 3, 12)] +
+      [(obj(v) + 0xc0, obj(v) + 0xc4) for v in (2, 3, 12)] + [(obj(13), obj(16))])
 
 
 # --------------------------------------------------------------------------- sh3.exe: CSensorsCtl::Detect (FixSensorDivisions MP-25, FixSensorArcWrap MP-26)

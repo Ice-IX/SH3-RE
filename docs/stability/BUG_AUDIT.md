@@ -32,8 +32,8 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | gap pass: sh3.exe grep-only pages | GB | 17 | 1 | 12 | 1 | 2 | 2 | 1 |
 | gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
 | gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
-| gap pass: Kernel render states / math / sound | GE | 20 | 8 | 10 | 0 | 1 | 2 | 15 |
-| **total** | | **436** | **141**  (140 after SIM-06 was withdrawn) | 259 | 29 | 125 | 21 | 143 |
+| gap pass: Kernel render states / math / sound | GE | 21 | 8 | 11 | 0 | 1 | 2 | 15 |
+| **total** | | **437** | **141**  (140 after SIM-06 was withdrawn) | 260 | 29 | 125 | 21 | 143 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -72,7 +72,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STABILITY_FIXES.md), grouped by cause class: 440 are fixed, 48 are not (not a bug, unreachable, or moved to B). Each entry carries a "Cause review" line.
 
-### A: crash (252)
+### A: crash (253)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -328,6 +328,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GE-15](#ge-15) | crash | H | GE | the MP3 frame reader can move its read position past the valid data (memmove underflow) |
 | [GE-20](#ge-20) | crash | H | GE | vertex/pixel shader Load dereferences the error buffer that D3DXAssembleShader may not create |
 | [GE-24](#ge-24) | crash | H | GE | gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images |
+| [GE-29](#ge-29) | crash | H | GE | A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget) |
 
 ### A: hang (27)
 
@@ -8681,6 +8682,19 @@ Notes (checked, no bug):
 - What: MatrixToQuat takes `sqrt(m[i][i] - m[j][j] - m[k][k] + 1)` with no clamp; a scaled or slightly non-orthonormal matrix with trace <= 0 can make it negative, which gives NaN. FastNormalize leaves `r` unwritten when `|v|^2 <= 1e-37` (callers with r != v: SEnvMgr.cpp:1865, Sky.cpp:97, Sun.cpp:102 then use stale or uninitialised data), and it has no Newton step (about 3.4 % error by design). PointProjectionOnLine divides by `|b - a|^2` without a test (no caller found outside Kernel). Normalize, ToRadAngles, QuatToVersorAngle and the acos/asin uses are guarded (SafeAcos/SafeAsin, zero-length tests), and sintab lookups are masked (no out-of-range index for any input).
 - Trigger/effect: rare NaN rotations from data with scaled matrices; stale sun/moon/sky direction for a zero vector.
 - Fix idea: clamp the sqrt argument at 0; set r = 0 (or a default axis) in FastNormalize's else branch.
+
+<a id="ge-29"></a>
+#### GE-29: A ship's hydrophone target keeps a raw pointer to a child effect's sound (SonarTarget)
+
+- Where: SH3Sound/SonarCtl.cpp SonarTarget::Action (SH3SOUND 0x10009030: `m_pSound = FindSound(...)`, kept raw), FindSound (0x10008e60: the target and its children, depth first); the readers SonarCtl::Action (0x10009250), SdShipCtl::Action (0x10005c90), SdSubCtl::Action (0x10007460)
+- Origin: original (found 2026-12-18 in a crash dump of the x64 build; added after the audits)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-29)
+- Kind: crash (use-after-free)
+- Confidence: H (data- and timing-dependent)
+- What: a ship model without its own "hyd" sound takes the "hyd" sound of a child effect (GWX's depth charge explosion); when the effect ends and is deleted, the SonarTarget and the ship / submarine sound controllers keep using the freed sound.
+- Trigger/effect: CTD after loading a save near depth charge explosions, with a GWX ship that lacks "hyd".
+- Fix idea: hold the sound in an sAutoPointer and refresh the raw pointer before use.
 
 ## Already documented elsewhere (re-listed by the reviews)
 

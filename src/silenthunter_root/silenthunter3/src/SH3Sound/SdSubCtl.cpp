@@ -228,7 +228,7 @@ void SdSubCtl::Action(float dt)
     }
     float *vol = &m_fVolume;
     sController *h = m_pHydro;
-    if (h && SdSonar(h)->m_pSound) {
+    if (h && SdSonar(h)->Sound()) {     // GE-29: a deleted sound is not touched (1.4b: m_pSound)
         SdSonar(h)->m_fVolume = *vol;
         SdSonar(m_pHydro)->m_pSound->SetPitch(m_fPitch);
     }

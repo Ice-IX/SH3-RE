@@ -18,6 +18,11 @@ public:
     bool         m_bWasHeard;       // +0x8D
     float        m_fVolume;         // +0x90  100: source level (percent), set by the ship/submarine controllers from the engine
     CListLink   *m_pLink;           // +0x94  registration in g_pSonarList
+    // GE-29 (new member, fixes on only): the lifetime of the sound FindSound picked.  FindSound searches the
+    // children too, so a ship without its own "hyd" sound takes one of a child effect (a depth charge explosion);
+    // when that effect is deleted m_pSound dangled.  Sound() refreshes m_pSound from it before use.
+    sAutoPointer m_SoundRef;
+    SoundSourceCtl *Sound();        // GE-29: m_pSound (with the fixes on: 0 once that sound is deleted)
     SonarTarget(sRuntimeInstance **list, sObject *owner);
     SonarTarget(SonarTarget &other);
     virtual inline ~SonarTarget() { if (m_pLink) delete m_pLink; }   // inlined into ??_G (no standalone copy)
