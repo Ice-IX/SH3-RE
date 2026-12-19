@@ -17,6 +17,10 @@
 //     (the oldest SH3G_QUARANTINE freed regions of its size) before its region is used again; when it is, the 0xDD
 //     fill is checked (a write after the free is reported).  A second free, or _msize / realloc of a freed block, is
 //     reported.  A region that does not fit the quarantine is decommitted (later accesses fault).
+// Every block commits a page or more, so a test that keeps many small blocks would run the machine out of commit:
+// past a budget of committed guarded memory (SH3_GUARD_BUDGET_MB, default 1536; the process's blocks and its
+// quarantine), new blocks come from the CRT, filled with 0xCD but without the guard page, canary or quarantine
+// (SH3_GUARD_VERBOSE=1: a line when that starts).
 // A block's header (magic, size, state) is at the start of its region, and a tag before the block points to it, so
 // free / _msize / realloc know a block of this heap without shared state: a block can be freed by any module that
 // includes this header (Kernel.dll, the test program).  A pointer that is not one (memory from the CRT itself: a
@@ -96,6 +100,8 @@ typedef struct sh3g_hdr {
 // the process-wide quarantine (one per process: a named file mapping that every module's copy of this header opens)
 typedef struct sh3g_pool {
     volatile long lock;
+    int full_said;
+    unsigned __int64 committed, budget;     // committed bytes of the guarded regions (live and quarantined); the cap
     unsigned int head[SH3G_CLASSES], count[SH3G_CLASSES];
     char *ring[SH3G_CLASSES][SH3G_RING];
 } sh3g_pool;
@@ -176,6 +182,10 @@ static __inline sh3g_pool *sh3g_getpool(void)
         if (h) {
             int first = GetLastError() != 183;  /* ERROR_ALREADY_EXISTS */
             pool = (sh3g_pool *)MapViewOfFile(h, 0x0006 /* FILE_MAP_READ | FILE_MAP_WRITE */, 0, 0, 0);
+            if (pool && !pool->budget) {
+                const char *b = getenv("SH3_GUARD_BUDGET_MB");
+                pool->budget = (unsigned __int64)(b && atoi(b) > 0 ? atoi(b) : 1536) << 20;
+            }
             if (first) {
                 SetErrorMode(0x0001 | 0x0002);  // SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX: no crash dialog
                 AddVectoredExceptionHandler(1, sh3g_onfault);
@@ -229,11 +239,35 @@ static __inline void *sh3g_malloc(size_t size)
                 sh3g_fatal("", h->user);
             }
     } else {
+        int full = 0;
+        if (pl) {   // the budget: past it, a CRT block (0xCD-filled, not guarded)
+            sh3g_lock(pl);
+            if (pl->committed + commit > pl->budget) {
+                full = 1;
+                if (!pl->full_said && (pl->full_said = 1, getenv("SH3_GUARD_VERBOSE")))
+                    fprintf(stderr, "guard heap: %llu MB committed: later blocks are CRT blocks, not guarded\n",
+                            (unsigned long long)(pl->committed >> 20));
+            } else
+                pl->committed += commit;
+            sh3g_unlock(pl);
+        }
+        if (full) {
+            user = (char *)malloc(size);
+            if (user)
+                memset(user, SH3G_FILL, size);
+            return user;
+        }
         base = (char *)VirtualAlloc(0, commit + SH3G_PAGE, 0x2000 /* MEM_RESERVE */, 0x01 /* PAGE_NOACCESS */);
-        if (!base)
-            return 0;
-        if (!VirtualAlloc(base, commit, 0x1000 /* MEM_COMMIT */, 0x04 /* PAGE_READWRITE */)) {
+        if (base && !VirtualAlloc(base, commit, 0x1000 /* MEM_COMMIT */, 0x04 /* PAGE_READWRITE */)) {
             VirtualFree(base, 0, 0x8000 /* MEM_RELEASE */);
+            base = 0;
+        }
+        if (!base) {
+            if (pl) {
+                sh3g_lock(pl);
+                pl->committed -= commit;
+                sh3g_unlock(pl);
+            }
             return 0;
         }
     }
@@ -325,8 +359,14 @@ static __inline void sh3g_free(void *p)
         }
         sh3g_unlock(pl);
     }
-    if (!kept)
+    if (!kept) {
+        if (pl) {
+            sh3g_lock(pl);
+            pl->committed -= h->commit;
+            sh3g_unlock(pl);
+        }
         VirtualFree(h, h->commit, 0x4000 /* MEM_DECOMMIT */);     // the range stays reserved: later accesses fault
+    }
 }
 
 static __inline size_t sh3g_msize(void *p)

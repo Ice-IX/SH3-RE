@@ -9,6 +9,7 @@
  *   uaf_write   a write after free, seen when the region is reused (exit 98)
  *   uaf_read    a pointer read after free and followed: access violation (the 0xDD fill)
  *   uninit      a pointer read from new memory and followed: access violation (the 0xCD fill)
+ *   budget      past the commit budget (SH3_GUARD_BUDGET_MB=1 here) blocks are CRT blocks: filled, sized, freed
  *   truncate    a pointer cut to 32 bits ((int) cast) and followed: access violation (the low 4 GB are reserved)
  */
 #include <stdio.h>
@@ -76,6 +77,23 @@ int main(int argc, char **argv)
     if (!strcmp(c, "ok")) {
         case_ok();
         printf("guard heap: %s\n", fails ? "FAILED" : "all checks passed");
+        return fails ? 1 : 0;
+    }
+    if (!strcmp(c, "budget")) {   /* before this process's first allocation: the budget is read then */
+        static unsigned char *blocks[2000];
+        int i, crt = 0;
+        _putenv("SH3_GUARD_BUDGET_MB=1");
+        for (i = 0; i < 2000; i++) {
+            blocks[i] = (unsigned char *)malloc(100);
+            CHECK(blocks[i] && blocks[i][0] == 0xCD && blocks[i][99] == 0xCD && _msize(blocks[i]) == 100);
+            crt += (size_t)blocks[i] % 4096 != 4096 - 112;     /* a guarded block of 100 ends 12 bytes before a page */
+        }
+        CHECK(crt > 1000);          /* 1 MB: at most 256 guarded blocks of a page */
+        blocks[1999] = (unsigned char *)realloc(blocks[1999], 5000);
+        CHECK(blocks[1999] && blocks[1999][0] == 0xCD);
+        for (i = 0; i < 2000; i++)
+            free(blocks[i]);
+        printf("guard heap: budget: %d of 2000 blocks from the CRT; %s\n", crt, fails ? "FAILED" : "all checks passed");
         return fails ? 1 : 0;
     }
     if (!strcmp(c, "overrun")) {

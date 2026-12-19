@@ -18,7 +18,7 @@ import vs2022  # noqa: E402
 
 AV = 0xC0000005
 CASES = [('ok', 0), ('overrun', AV), ('slack', 98), ('double', 98), ('uaf_write', 98), ('uaf_read', AV),
-         ('uninit', AV), ('truncate', AV)]
+         ('uninit', AV), ('truncate', AV), ('budget', 0)]
 
 
 def main():
