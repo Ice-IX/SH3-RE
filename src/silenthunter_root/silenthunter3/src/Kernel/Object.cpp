@@ -35,7 +35,7 @@ sGeometry::sGeometry(sRuntimeInstance **list) : sRefTarget(list)
     vertices = 0; normals = 0; faces = 0; faceIndices = 0; faceFlags = 0; texCoords = 0;
     numVertices = 0; numFaces = 0; numTexCoords = 0; numMaterials = 0; materials = 0;
     specularColors = 0; vertexColors = 0; faceOrder = 0; source = 0; verticesChanged = 1;
-    memset(tcIndex, 0, 16);
+    memset(tcIndex, 0, sizeof(tcIndex));   // x64: four pointers (x86: 16 bytes)
     strips = 0; drawList = 0; geoFlags = 0; sharedFlags = 3; texCoordDim = 2;
     memset(bboxMin, 0, 24); memset(center, 0, 16);
     minRenderDim = fDefMinRenderDim;
@@ -896,7 +896,7 @@ sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float 
     transparent = (c & 0xff) < 0xff || (flags & 1);
     twoSided = (flags >> 1) & 1;
     alphaTest = (flags >> 6) & 1;
-    memset(&textures[1], 0, 12);
+    memset(&textures[1], 0, 3 * sizeof(sTexture *));   // x64: the three pointers (x86: 12 bytes)
     used = 0;
     memset(texFactor, 0, 16);
     texEnv[0][0] = 0x284c00;
@@ -912,7 +912,7 @@ sMaterial::sMaterial(unsigned int c, unsigned int p2, float f3, float f4, float 
 // FUNCTION: KERNEL 0x1000f300
 sMaterial::sMaterial(sMaterial &o) : sRefTarget(o)
 {
-    memcpy(&color, &o.color, 0x80);
+    memcpy(&color, &o.color, (char *)(&alphaTest + 1) - (char *)&color);   // color .. alphaTest (x86: 0x80 bytes)
     for (int i = 0; i < 4; i++)
         if (textures[i])
             textures[i]->refcount++;
