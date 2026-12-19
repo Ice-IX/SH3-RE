@@ -713,6 +713,6 @@ X64_X87_SITES.tsv: the nine rows are now `fixed+test`; no row is open.
 - test_coverage.py: PASS.
 - run_views.py --vs2022: passed.
 - run_all.py --toolchain both --x64 --jobs 1 (main checkout, after the merge, 0a59ae8c): 114 runs, all PASS.
-- The full run_diff_x64.py (not --quick): not run, because memory was short.
+- The full run_diff_x64.py (not --quick), run by the user on 47009373: 147 tables / functions equal, 6 known, 0 unexplained; x86-only: 20 exe-side tables, 5 image cases. PASS.
 
-**Open:** the full run_diff_x64 (stopped twice by the session for low memory; the quick run is clean).
+**Open:** none from this round.
