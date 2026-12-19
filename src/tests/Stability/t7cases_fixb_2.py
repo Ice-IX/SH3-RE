@@ -39,7 +39,9 @@ def _direct_calls(side, va):
     import capstone
     b = side.image_bytes[va - side.lo:side.extent(va) - side.lo]
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
-    return [int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x')]
+    # (a call target outside the image is a switch jump table after the last ret decoded as code: skipped)
+    return [t for t in (int(i.op_str, 16) for i in md.disasm(b, va) if i.mnemonic == 'call' and i.op_str.startswith('0x'))
+            if side.lo <= t < side.hi]
 
 
 def name_callees(pair, ova, sym, skip=()):
