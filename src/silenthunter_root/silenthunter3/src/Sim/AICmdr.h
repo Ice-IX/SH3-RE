@@ -212,7 +212,7 @@ public:
     union { int m_nSinceScanBits; float m_fSinceScan; }; // +0xE4  the time since the last scan
     CAIPoint *m_pContacts;                  // +0xE8  the contact list (Scan, Activate; sh3.exe's sensors page and ShellCounter read it)
     CAIPoint *m_pFreePoints;                // +0xEC  the free points NewPoint reuses (Scan moves dropped contacts here)
-    union { int m_nUnitsAddr; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
+    union { intptr_t m_nUnitsAddr; SSimAutoList *m_pUnits; };   // +0xF0  the guns engaged (wpn_Cannon's +0x11C)
     float     m_fEngageWait;                // +0xF4  Engage refuses while nonzero; CountDownTimer runs it to 0 (1.4b never sets it nonzero: only 0 stores)
 
     obj_Sensor *GetSensor(int type);        // sh3.exe's (0x4a50f0, Menu/NavMap.cpp): m_pArmament's sensor of a type, or 0

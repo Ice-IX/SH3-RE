@@ -120,7 +120,7 @@ unit_Ship::unit_Ship(sRuntimeInstance **list, sObject *owner) : obj_Hydro(list, 
 unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_Rudders(other.m_Rudders), m_Engine(other.m_Engine)
 {
     m_nRecs = other.m_nRecs;
-    unsigned int size = m_nRecs << 5;
+    unsigned int size = m_nRecs * sizeof(SShipRec);   // x64: SShipRec is 0x30 (x86 0x20, m_nRecs << 5)
     if (other.m_pRecs && size) {
         m_pRecs = (SShipRec *)EngAlloc(size, 0, 0);
         memcpy(m_pRecs, other.m_pRecs, size);

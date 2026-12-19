@@ -10,6 +10,7 @@
 #include "../Sim/SimScene.h"         // CGameSim (the owner: m_player)
 #include "../Sim/AICmdr.h"            // cmdr_AIShip, CAIPoint, CSimLinked (EvLaunchBomb: the airplane's AI and its target)
 #include "../Sim/Airplane.h"          // unit_Airplane (its bomb bay and speed)
+#include "../Sim/Amun.h"              // CSimAmmo::m_pTargetInfo (EvLaunchTorpedo: the torpedo's aimed target)
 void Sub3(float *out, float *a, float *b);
 
 // FUNCTION: EVENTCAMERA 0x10002c20
@@ -180,9 +181,9 @@ void EvLaunchTorpedo::Action(float dt)
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
         STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         if (m_pEventCamera) {
-            sObject *s = (sObject *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);
+            sObject *s = (sObject *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);   // the torpedo controller (amun_Torpedo, a CSimAmmo; x64: its m_pTargetInfo, x86 +0xA0, was read as sObject::renderControllers)
             int *id;
-            if (s && (id = (int *)s->renderControllers) != 0) {
+            if (s && (id = (int *)((CSimAmmo *)s)->m_pTargetInfo) != 0) {
                 sRuntimeInstance *t = m_pOwner->HFindByID(id[1], id[2], 0, 1);
                 if (t) m_Target.Assign((sRefTarget *)t, 0, 0, 0);
             }
