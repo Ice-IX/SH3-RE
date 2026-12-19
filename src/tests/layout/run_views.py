@@ -24,6 +24,12 @@ a third element 'ge' accepts a view at least as large (storage for the real obje
 Foreign virtual views (X3 round 5): a module that calls another module's virtual function through its own
 declaration (FOREIGN_VIRTUAL below) must have it in the real function's vftable slot (the layout report's vftable)
 and with its return type (a static_assert in the same compile): on x86 and x64.
+
+X3 round 6 (STAGE3C_WORKPLAN section 13, the inventories of vs/classid_casts.py and vs/view_structs.py): a foreign
+virtual view may also give its parameters' calling-convention classes (ABI below), checked on both sides: an int the
+view passes for a pointer or a float is the same slot on x86 and another register / half a stack slot on x64.  Each
+distinct TU of the virtual views is compiled once.  A TU line starting with '#' is written as is (a #define the view
+needs).  --part=headers|foreign|virtual runs one part.
 """
 import os
 import re
@@ -131,19 +137,97 @@ FOREIGN = [
      [('m_pObject', 'm_pObject')]),
     ('sh3 PageNetSync CSyncMission / CMisUnitsConfig', [r'SH3\Pages\PageNetSync.cpp'], 'CSyncMission',
      [r'Mission\MisUnitsConfig.h'], 'CMisUnitsConfig', [('m_units', 'm_pPlayers')]),
+    # X3 round 6 (STAGE3C_WORKPLAN section 13: vs/view_structs.py's inventory, docs/modernization/X64_VIEW_STRUCTS.tsv)
+    ('sh3 scene SFogUserData / FogParameters', [r'game\scene.cpp'], 'SFogUserData', [r'SH3Controllers\Fog.h'],
+     'FogParameters', [('fog', 'm_Params'), ('(size)', '(size)')]),
+    ('property sBind / Kernel sBind', [r'property\property.cpp'], 'sBind', [r'Kernel\Kernel.h', r'Kernel\KernelImpl.h'],
+     'sBind', [('target', 'target'), ('userData', 'user'), ('(size)', '(size)')]),
+    ('sh3commands CamTargetMsg / CameraManager sActivateParams', [r'sh3commands\InOutCmd\CameraCmd_decls.h'],
+     'CamTargetMsg', ['#define CAMERAMANAGER_EXPORTS', r'camera\CameraManager.cpp'], 'sActivateParams',
+     [('id', 'type'), ('target', 'target'), ('flag', 'keepPosition')]),
+    ('sh3 GameInfoSensor STorpA0 / sh3commands STorpedoTarget', [r'game\GameInfoSensor_decls.h'], 'STorpA0',
+     [r'sh3commands\InOutCmd\SubCmd_decls.h'], 'STorpedoTarget',
+     [('m_zoneCategory', 'part'), ('m_targetIdLo', 'id'), ('m_targetIdHi', 'id+4b')]),
 ]
 FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine', 'SH3', 'Menubase', 'Menu']
 # Foreign virtual views (X3 round 5, STAGE3C_WORKPLAN section 11): a module that calls another module's virtual
 # function through its own declaration must name the real function's vftable slot and return type.  The x87 float
 # returners return x87float (double on x64): a view that still said float would read a double's low half on x64.
 # (name, the view's TU includes, view class, view function, the real class's TU includes, real class, function, the
-# return type both must have)
+# return type both must have ('view type|real type': two that return alike, e.g. two pointers)[, the parameters'
+# calling-convention classes, ABI above: X3 round 6, a 0 passed as int for an int * or an int for a float lands in
+# another register or half a stack slot on x64])
+_CFONT = [r'Kernel\Kernel.h', r'game\font.h']
+_SME = [r'Kernel\Kernel.h', r'StateMachine\StateMachine.h']
 FOREIGN_VIRTUAL = [
     ('sh3 Sensors SWaterSurface::GetHeight / CWaterObject', [r'Sensors\Sensors.cpp'], 'SWaterSurface', 'GetHeight',
      [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
     ('SH3Sim CSimSea::Height / CWaterObject', [r'Kernel\Kernel.h', r'SH3Sim\SimMessages.h', r'SH3Sim\SimCalls.h'],
      'CSimSea', 'Height', [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
+    # X3 round 6 (STAGE3C_WORKPLAN section 13: the virtual views of X64_CLASSID_CASTS.tsv / X64_VIEW_STRUCTS.tsv)
+    ('EffectManagers ISoundCtl::Enable / SoundSourceCtl::Play', [r'EffectManagers\InteriorEffectsManager.cpp'],
+     'ISoundCtl', 'Enable', [r'Sound\SSource.h'], 'SoundSourceCtl', 'Play', 'void', 'i i'),
+    ('LipsSync CSpeechCtl::Speak / SdSpeechCtl::Speak', [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'CSpeechCtl',
+     'Speak', [r'SH3Sound\SdSpeechCtl.cpp'], 'SdSpeechCtl', 'Speak', 'void', 'p'),
+    ('sh3 SoundSM ISpeechCtl::Play / SMActionInst::PlayPhrase', [r'Menu\SoundSM.cpp'], 'ISpeechCtl', 'Play',
+     [r'StateMachineCtl\StateMachineCtl.h'], 'SMActionInst', 'PlayPhrase', 'bool', 'p'),
+    ('sh3 SoundSM ISpeechCtl::PlayNumber / SMActionInst::SayNumber', [r'Menu\SoundSM.cpp'], 'ISpeechCtl', 'PlayNumber',
+     [r'StateMachineCtl\StateMachineCtl.h'], 'SMActionInst', 'SayNumber', 'bool', 'i p'),
+    ('sh3 Game ICameraManager::Query / CCameraManager::Message', [r'SH3\Game.h'], 'ICameraManager', 'Query',
+     [r'camera\CameraManager.h'], 'CCameraManager', 'Message', 'intptr_t', 'i p p'),
+    ('sh3 Game ICameraManager::Activate / CCameraManager::Reset', [r'SH3\Game.h'], 'ICameraManager', 'Activate',
+     [r'camera\CameraManager.h'], 'CCameraManager', 'Reset', 'void', ''),
+    ('sh3 Game ICameraManager::Release / CCameraManager::Stop', [r'SH3\Game.h'], 'ICameraManager', 'Release',
+     [r'camera\CameraManager.h'], 'CCameraManager', 'Stop', 'void', ''),
+    ('sh3 Game ICameraManager::SetFreeCamera / CCameraManager::SetSettings', [r'SH3\Game.h'], 'ICameraManager',
+     'SetFreeCamera', [r'camera\CameraManager.h'], 'CCameraManager', 'SetSettings', 'void', 'i'),
+    ('StateMachineCtl IAnimationControl::Play / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
+     'IAnimationControl', 'Play', [r'anim\anim.h'], 'AnimationControl', 'Play', 'int', 'p i f'),
+    ('StateMachineCtl IAnimationControl::SetSpeed / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
+     'IAnimationControl', 'SetSpeed', [r'anim\anim.h'], 'AnimationControl', 'SetSpeed', 'bool', 'p f'),
+    ('StateMachineCtl IAnimationControl::IsPlaying / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
+     'IAnimationControl', 'IsPlaying', [r'anim\anim.h'], 'AnimationControl', 'IsPlaying', 'bool', ''),
+    ('StateMachineCtl ILipsSync::Say / LipsSync ILipsSync', [r'StateMachineCtl\StateMachineCtl.h'], 'ILipsSync', 'Say',
+     [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'ILipsSync', 'Say', 'bool', 'p'),
+    ('StateMachineCtl ILipsSync::ChangeSet / LipsSync ILipsSync', [r'StateMachineCtl\StateMachineCtl.h'], 'ILipsSync',
+     'ChangeSet', [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'ILipsSync', 'ChangeSet', 'bool', 'p'),
+    ('StateMachineCtl IFacial::ChangeSet / LipsSync IFacial', [r'StateMachineCtl\StateMachineCtl.h'], 'IFacial',
+     'ChangeSet', [r'Kernel\Kernel.h', r'LipsSync\FacialExpression.h'], 'IFacial', 'ChangeSet', 'bool', 'p'),
+    ('StateMachineCtl IEyeball::SetTarget / LipsSync IEyeball', [r'StateMachineCtl\StateMachineCtl.h'], 'IEyeball',
+     'SetTarget', [r'Kernel\Kernel.h', r'LipsSync\EyeBall.h'], 'IEyeball', 'SetTarget', 'void', 'p i'),
+    ('DrawLib IFontDraw::Draw / CFontBase::Render', ['#define DRAWLIB_EXPORTS', r'Kernel\Kernel.h', r'DrawLib\DrawLib.h',
+     r'DrawLib\DrawingObjects.h'], 'IFontDraw', 'Draw', _CFONT, 'CFontBase', 'Render', 'void|int',
+     'p f f f f p i i f f i p p i'),
+    ('SH3Controllers IRadarFont::Print / CFontBase::Render', [r'SH3Controllers\RadarView.cpp'],
+     'IRadarFont', 'Print', _CFONT, 'CFontBase', 'Render', 'void|int', 'p f f f f p i i f f i p p i'),
+    ('SH3Controllers IRadarFont::GetHeight / CFontBase::GetLineHeight', [r'SH3Controllers\RadarView.cpp'],
+     'IRadarFont', 'GetHeight', _CFONT, 'CFontBase', 'GetLineHeight', 'int', 'f'),
+    ('Utils IEngLoaderCallbacks::LoadQuiet / CSceneEngLoader', [r'Utils\Language.cpp'], 'IEngLoaderCallbacks',
+     'LoadQuiet', [r'game\scene.h'], 'CSceneEngLoader', 'LoadQuiet', 'void', 'p'),
+    ('sh3commands CSMOwner::GetUnit / SME::IStateMachine::GetUserData', [r'Kernel\Kernel.h', r'StateMachine\StateMachine.h',
+     r'sh3commands\InOutCmd\SMOwner.h'], 'CSMOwner', 'GetUnit', _SME, 'SME::IStateMachine', 'GetUserData',
+     'sRefTarget *|void *', ''),
+    ('SH3Controllers SMOwner::GetUnit / SME::IStateMachine::GetUserData', [r'SH3Controllers\SM_WatchMan.cpp'], 'SMOwner',
+     'GetUnit', _SME, 'SME::IStateMachine', 'GetUserData', 'sRefTarget *|void *', ''),
+    ('sh3 SM_Mission ISMOwner::GetObject / SME::IStateMachine::GetUserData', [r'Mission\SM_Mission.cpp'], 'ISMOwner',
+     'GetObjectA', _SME, 'SME::IStateMachine', 'GetUserData', 'sRefTarget *|void *', ''),     # (windows.h's GetObject macro)
+    ('sh3 PageEventCamera CEventViewCam::Update / sCamera::ComputeCurrentSector', [r'SH3\Pages\PageEventCamera.cpp'],
+     'CEventViewCam', 'Update', [r'Kernel\Kernel.h'], 'sCamera', 'ComputeCurrentSector', 'void', 'p'),
+    ('sh3 PageEventCamera CEventViewCam::SetActive / sCamera', [r'SH3\Pages\PageEventCamera.cpp'], 'CEventViewCam',
+     'SetActive', [r'Kernel\Kernel.h'], 'sCamera', 'SetActive', 'void', ''),
+    ('sh3 PagesF ISelection::GetData / CSimController::GetSimMan', [r'SH3\Pages\PagesF_ext.h'], 'ISelection', 'GetData',
+     [r'Kernel\Kernel.h', r'Sim\Sim.h'], 'CSimController', 'GetSimMan', 'char *|_SimMan *', ''),
+    ('camera FollowPath sBezier::GetPoint / BezierWaypoint sBezier', [r'Kernel\Kernel.h', r'camera\CameraBehavior\FollowPath.h'],
+     'sBezier', 'GetPoint', [r'Kernel\Kernel.h', r'BezierWaypoint\BezierWaypoint.h'], 'sBezier', 'GetPoint', 'void', 'p f'),
 ]
+
+
+def inc_line(h):
+    """a foreign TU's line for h: '<x>' a system header, '#...' the line itself (a #define the view needs), else a
+    header below GAME"""
+    if h.startswith('#'):
+        return h + '\n'
+    return '#include %s\n' % (h if h.startswith('<') else '"%s"' % os.path.join(GAME, h))
 
 
 def layouts(src, out, defs, foreign=False):
@@ -215,7 +299,7 @@ def check_foreign(arch, out):
             with open(src, 'w') as f:
                 f.write('#include <windows.h>\n#include <stddef.h>\n')
                 for h in incs:
-                    f.write('#include %s\n' % (h if h.startswith('<') else '"%s"' % os.path.join(GAME, h)))
+                    f.write(inc_line(h))
             res = layouts(src, out, [], foreign=True)
             if cls not in res:
                 raise SystemExit('views: %s: no layout of %s (%s)' % (name, cls, side))
@@ -233,14 +317,36 @@ def check_foreign(arch, out):
     return fails
 
 
-def vslot(src, out, cls, fn, ret):
-    """(the vftable index of cls::fn or None, whether fn returns ret) from one /Zs compile of src"""
-    with open(src, 'a') as f:
-        f.write('#include <type_traits>\n'
+# a parameter's calling-convention class (FOREIGN_VIRTUAL's args, both sides): i an integer of up to 4 bytes (one
+# slot either way), p pointer-sized (pointers, references, intptr_t), q 8 bytes, f float, d double
+ABI = {'i': '4', 'p': '(int)sizeof(void *)', 'q': '8', 'f': '104', 'd': '108'}
+
+
+def side_of(text, i):
+    """'A|B' (view | real) or one text for both"""
+    return text.split('|')[i].strip() if '|' in text else text
+
+
+def vslots(src, out, incs, checks):
+    """{(cls, fn): vftable index} of one /Zs compile of the includes, and the set of failed checks: checks is
+    [(tag, cls, fn, ret, args)] (args None: not checked), each a static_assert on cls::fn's return type and, with
+    args, its parameter types (X3 round 6: a float the view passes as an int arrives in another register on x64)"""
+    with open(src, 'w') as f:
+        f.write('#include <windows.h>\n#include <stddef.h>\n')
+        for h in incs:
+            f.write(inc_line(h))
+        f.write('#include <tuple>\n#include <type_traits>\n'
                 'template <class T> struct sh3_ret_of;\n'
-                'template <class R, class C, class... A> struct sh3_ret_of<R (C::*)(A...)> { typedef R type; };\n'
-                'static_assert(std::is_same<sh3_ret_of<decltype(&%s::%s)>::type, %s>::value, "SH3_VIEW_RET");\n'
-                % (cls, fn, ret))
+                'template <class T> struct sh3_abi { enum { value = std::is_reference<T>::value ? (int)sizeof(void *) : '
+                'std::is_floating_point<T>::value ? 100 + (int)sizeof(T) : sizeof(T) <= 4 ? 4 : (int)sizeof(T) }; };\n'
+                'template <class R, class C, class... A> struct sh3_ret_of<R (C::*)(A...)> { typedef R type; '
+                'typedef std::tuple<std::integral_constant<int, sh3_abi<A>::value>...> args; };\n')
+        for tag, cls, fn, ret, args in checks:
+            f.write('static_assert(std::is_same<sh3_ret_of<decltype(&%s::%s)>::type, %s>::value, "SH3_VIEW_RET_%s");\n'
+                    % (cls, fn, ret, tag))
+            if args is not None:
+                f.write('static_assert(std::is_same<sh3_ret_of<decltype(&%s::%s)>::args, std::tuple<%s>>::value, "SH3_VIEW_ARGS_%s");\n'
+                        % (cls, fn, ', '.join('std::integral_constant<int, %s>' % ABI[c] for c in args.split()), tag))
     flags = [f for f in vs2022.compile_flags() if not f.startswith('/we')]
     inc = []
     for d in FOREIGN_INC:
@@ -248,41 +354,55 @@ def vslot(src, out, cls, fn, ret):
     r = vs2022.run([vs2022.cl(), '/nologo', '/c', '/Zs', '/MD', '/O2', '/I', GAME, '/I', os.path.join(GAME, 'Kernel'),
                     '/I', LIBINC] + inc + flags + ['/d1reportAllClassLayout', src], out)
     text = r.stdout + r.stderr
-    if r.returncode and 'SH3_VIEW_RET' not in text:
-        raise SystemExit('views: %s does not compile\n%s' % (src, '\n'.join(l for l in text.splitlines() if ' error ' in l)[:3000]))
-    slot, cur = None, None
+    errors = [l for l in text.splitlines() if ' error ' in l]
+    failed = set(m.group(1) for l in errors for m in [re.search(r'SH3_VIEW_(?:RET|ARGS)_(\w+)', l)] if m)
+    if r.returncode and any('SH3_VIEW_' not in l for l in errors):
+        raise SystemExit('views: %s does not compile\n%s' % (src, '\n'.join(l for l in errors if 'SH3_VIEW_' not in l)[:3000]))
+    want = {(c[1], c[2]) for c in checks}
+    slots, cur = {}, None
     for line in r.stdout.splitlines():
-        m = re.match(r'(\w+)::\$vftable@', line)
+        m = re.match(r'([\w:]+)::\$vftable@', line)
         if m:
             cur = m.group(1)
             continue
-        m = re.match(r'\s*(\d+)\t\| &(\w+)::(\w+)\s*$', line)
-        if m and cur == cls and m.group(3) == fn:
-            slot = int(m.group(1))
-    return slot, 'SH3_VIEW_RET' not in text
+        m = re.match(r'\s*(\d+)\t\| &.*::(\w+)\s*$', line)
+        if m and (cur, m.group(2)) in want:
+            slots[(cur, m.group(2))] = int(m.group(1))
+    return slots, failed
 
 
 def check_virtual(arch, out):
     vs2022.set_arch(arch)
     fails = 0
-    for i, (name, vinc, vcls, vfn, rinc, rcls, rfn, ret) in enumerate(FOREIGN_VIRTUAL):
-        res = []
-        for side, incs, cls, fn in (('view', vinc, vcls, vfn), ('real', rinc, rcls, rfn)):
-            src = os.path.join(out, 'virtual_%d_%s.cpp' % (i, side))
-            with open(src, 'w') as f:
-                f.write('#include <windows.h>\n#include <stddef.h>\n')
-                for h in incs:
-                    f.write('#include %s\n' % (h if h.startswith('<') else '"%s"' % os.path.join(GAME, h)))
-            res.append(vslot(src, out, cls, fn, ret))
+    res = {}        # (side, i) -> (slot, failed)
+    for s, side in enumerate(('view', 'real')):
+        groups = {}
+        for i, e in enumerate(FOREIGN_VIRTUAL):
+            incs = tuple(e[1] if s == 0 else e[4])
+            groups.setdefault(incs, []).append(i)
+        for g, (incs, idx) in enumerate(sorted(groups.items())):
+            checks = []
+            for i in idx:
+                e = FOREIGN_VIRTUAL[i]
+                cls, fn = (e[2], e[3]) if s == 0 else (e[5], e[6])
+                checks.append(('%d' % i, cls, fn, side_of(e[7], s), side_of(e[8], s) if len(e) > 8 else None))
+            slots, failed = vslots(os.path.join(out, 'virtual_%s_%d.cpp' % (side, g)), out, incs, checks)
+            for i, c in zip(idx, checks):
+                res[(side, i)] = (slots.get((c[1], c[2])), c[0] in failed)
+    for i, e in enumerate(FOREIGN_VIRTUAL):
+        name = e[0]
+        (vs, vbad), (rs, rbad) = res[('view', i)], res[('real', i)]
         bad = []
-        if res[0][0] is None or res[0][0] != res[1][0]:
-            bad.append('slot %s / %s' % (res[0][0], res[1][0]))
-        for (s, ok), side in zip(res, ('view', 'real')):
-            if not ok:
-                bad.append('the %s does not return %s' % (side, ret))
+        if vs is None or vs != rs:
+            bad.append('slot %s / %s' % (vs, rs))
+        for b, side in ((vbad, 'view'), (rbad, 'real')):
+            if b:
+                bad.append('the %s does not return %s%s' % (side, side_of(e[7], side == 'real'),
+                                                            ' or take (%s)' % side_of(e[8], side == 'real') if len(e) > 8 else ''))
         for line in bad:
             print('FAIL %s foreign virtual %s: %s' % (arch, name, line))
-        print('%s foreign virtual %s: slot %s, returns %s: %s' % (arch, name, res[1][0], ret, 'ok' if not bad else 'differ'))
+        print('%s foreign virtual %s: slot %s, returns %s%s: %s' % (arch, name, rs, e[7], ' (%s)' % e[8] if len(e) > 8 else '',
+                                                                 'ok' if not bad else 'differ'))
         fails += len(bad)
     return fails
 
@@ -292,8 +412,11 @@ def main(argv=None):
     out = os.path.join(HERE, 'build', 'views')
     os.makedirs(out, exist_ok=True)
     archs = ['x86', 'x64'] if '--vs2022' in argv else ['x86']
-    fails = sum(check(arch, out) for arch in archs) + sum(check_foreign(arch, out) for arch in archs)
-    fails += sum(check_virtual(arch, out) for arch in archs)
+    parts = [a.split('=', 1)[1] for a in argv if a.startswith('--part=')] or ['headers', 'foreign', 'virtual']   # (--part=X: one part only)
+    fails = 0
+    for part, fn in (('headers', check), ('foreign', check_foreign), ('virtual', check_virtual)):
+        if part in parts:
+            fails += sum(fn(arch, out) for arch in archs)
     print('views: %s' % ('passed' if not fails else 'FAILED (%d)' % fails))
     return 1 if fails else 0
 

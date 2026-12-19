@@ -388,7 +388,7 @@ void CMisUnitsConfig::SetupUnit(CUnit* unit)
     g_pSim->m_simData->m_platforms.FindPlatform(unit);
     unit->m_pObject = g_pSim->CreateUnitObject(unit, unit->m_pszClass);
     if (unit != m_pPlayerUnit && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-        ((SObjectActionInt*)unit->m_pObject)->Action(0);
+        ENG_X64_OR_X86(unit->m_pObject->Action(0.0f), ((SObjectActionInt*)unit->m_pObject)->Action(0));   // x64: the int view passed 0 in rdx, sObject::Action reads its float dt from xmm1 (X64_VIEW_STRUCTS.tsv)
     unit->m_bSpawned = false;
     unit->m_bPersistent = true;
 }

@@ -41,7 +41,7 @@ void CPageUZO::ResetAlpha()
 {
     CPeriscopePage::ResetAlpha();
     ISelection* sel = STAB_SEL(g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0, (ISelection*)g_pSubWeapon->GetSelectionB());   // GB-17
-    m_wetness = sel && sel->GetData() ? (float*)(sel->GetData() + 0xdac) : 0;
+    m_wetness = sel && sel->GetData() ? &((_SimMan*)sel->GetData())->m_fLight : 0;   // x64: was GetData() + 0xdac, _SimMan::m_fLight's x86 offset (x64 +0x1B58; X64_VIEW_STRUCTS.tsv)
     CMessageFinder finder(0xb858fe17, 1, 0);
     utl::FullHSweep::Sweep(g_pGame->m_sim->m_player, &finder, 0, 0x11);
 }
@@ -59,7 +59,7 @@ void CPageUZO::Action(float dt)
 {
     if (m_state != 1)
         return;
-    float wet; STAB_DO(ISelection* sel = g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0; m_wetness = sel && sel->GetData() ? (float*)(sel->GetData() + 0xdac) : 0) wet = m_wetness ? *m_wetness : 1.0f;   // GB-17: the selection re-read every frame before the read (the cached object may be gone)
+    float wet; STAB_DO(ISelection* sel = g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0; m_wetness = sel && sel->GetData() ? &((_SimMan*)sel->GetData())->m_fLight : 0) wet = m_wetness ? *m_wetness : 1.0f;   // GB-17: the selection re-read every frame before the read (the cached object may be gone)
     if (wet != m_wet) {
         m_wet = wet;
         float alpha = __max(0.0f, __min(1.0f, 1.0f - wet)) * m_alpha0;

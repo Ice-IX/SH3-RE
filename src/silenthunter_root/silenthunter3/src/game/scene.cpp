@@ -941,8 +941,9 @@ void CGameSim::LoadMuseumScene()
 // Renders the scene through the main camera (also used by the museum pages): one or two passes, gradient, fade, stats.
 inline void SetQuadPos(float* p, float x, float y, float z) { p[0] = x; p[1] = y; p[2] = z; }
 inline float LerpF(float a, float b, float t) { return (b - a) * t + a; }
-// View of the "FogParameters" user data of an interior sector (SH3Controllers/Fog.h: FogParams m_Params at +0x18).
-struct SFogUserData { char _pad_0x00[0x18]; SFogParams fog; };
+// View of the "FogParameters" user data of an interior sector (SH3Controllers/Fog.h: FogParams m_Params after the sRuntimeInstance, x86 +0x18).
+// x64: was a 0x18-byte pad (x86 sizeof(sRuntimeInstance)), the fog read 0x20 bytes short of m_Params (X64_CLASSID_CASTS.tsv; layout/run_views.py FOREIGN).
+struct SFogUserData : public sRuntimeInstance { SFogParams fog; };
 inline void ScaleVec(float *d, float *s, float *k) { d[0] = s[0] * k[0]; d[1] = s[1] * k[1]; d[2] = s[2] * k[2]; }
 // The camera matrix, read again for each of the two points (sh3.exe 0x4d95f3).
 inline Transform3D *CamWorld(CGameSim *g) { return g ? &g->m_camera.world : 0; }

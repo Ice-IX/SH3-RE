@@ -470,7 +470,7 @@ bool CHitListener::OnHit(SRayHit *hit)
 {
     CEventCamera *ec = m_pOwner;
     if (ec && ec->m_bActive && ec->m_nEvent == 5 && (sObject *)hit->m_pSource && ((sObject *)hit->m_pSource)->IsKindOf(0x2F39AE75))
-        ec->OnHit(((sObject *)hit->m_pSource)->parent);
+        ec->OnHit((sObject *)((sController *)hit->m_pSource)->target);   // the torpedo controller's object (was read as sObject::parent: the same offset on x86 and x64, X64_CLASSID_CASTS.tsv)
     return false;
 }
 // FUNCTION: EVENTCAMERA 0x100019f0
