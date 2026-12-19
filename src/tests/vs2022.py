@@ -21,6 +21,10 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
   * set_arch('x64')   (stage 3c X3) the x64 runs of a suite: the same toolset's x64 compiler and libraries, an x64
                       sh3libm.lib, build_images with -Arch x64, no ftol_compat (x86-only x87 helpers)
   * --x64 in sys.argv (X4) sets x64 at import; build_name() the runner's build folder name per architecture
+  * guard_heap()      (stage 3c, STAGE3C_WORKPLAN section 12) SH3_GUARD_HEAP=1 in the environment (run_all.py
+                      --guard-heap) on x64: every cl run with the toolset's environment or by build_images gets
+                      /DSH3_GUARD_HEAP /FI Modernization\GuardHeap.h (the CL environment variable), so the test
+                      programs, the project TUs they compile and the images built for them use the guarded heap
 """
 import os
 import re
@@ -193,6 +197,25 @@ def build_name():
     return 'vs2022' if ARCH == 'x86' else 'vs2022_x64'
 
 
+GUARD_HEAP_H = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'Modernization', 'GuardHeap.h')
+
+
+def guard_heap(arch=None):
+    """True when the guarded heap is on: SH3_GUARD_HEAP=1 (run_all.py --guard-heap) and an x64 build."""
+    return os.environ.get('SH3_GUARD_HEAP') == '1' and (arch or ARCH) == 'x64'
+
+
+def guard_env(env, arch=None):
+    """env with the guarded heap's cl options in CL (cl.exe adds them to its command line), when guard_heap()"""
+    if not guard_heap(arch):
+        return env
+    env = dict(env)
+    opt = '/DSH3_GUARD_HEAP /FI' + GUARD_HEAP_H
+    if opt not in env.get('CL', ''):
+        env['CL'] = (env.get('CL', '') + ' ' + opt).strip()
+    return env
+
+
 def tools():
     """The toolset; its LIB also holds sh3libm.lib (built here when out of date), which every program compiled with
     compile_flags() links by name (vs\\shared\\sh3_math.h's #pragma comment(lib)), as every image does."""
@@ -206,7 +229,7 @@ def tools():
                                       arch=ARCH)
         except RuntimeError as e:
             raise SystemExit(str(e))
-        t['env'] = dict(t['env'], LIB=os.path.dirname(lib) + ';' + t['env']['LIB'])
+        t['env'] = guard_env(dict(t['env'], LIB=os.path.dirname(lib) + ';' + t['env']['LIB']))
         _TOOLS = t
     return _TOOLS
 
@@ -259,12 +282,17 @@ def ftol_obj(outdir):
 
 def build_images(projects, out, tools_dir=None, arglog=False, arch=None):
     """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else %SH3_TOOLS%, else E:\\tools); arglog: the
-    instrumented build of TEST_PLAN T2 (-ArgLog); arch: x86 / x64 (default: set_arch's)."""
+    instrumented build of TEST_PLAN T2 (-ArgLog); arch: x86 / x64 (default: set_arch's).  With guard_heap(), the
+    images are built with the guarded heap into out + '_guard' (MSBuild would not see the CL change in out); the
+    folder used is returned."""
     arch = arch or ARCH
+    env = guard_env(dict(os.environ), arch)
+    if guard_heap(arch):
+        out = out.rstrip('\\/') + '_guard'
     tools_dir = tools_dir or os.environ.get('SH3_TOOLS') or r'E:\tools'
     cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out, '-Project',
            ','.join(projects)] + (['-ArgLog'] if arglog else []) + (['-Arch', 'x64'] if arch == 'x64' else [])
-    r = subprocess.run(cmd, capture_output=True, text=True, errors='replace')
+    r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=env)
     if r.returncode:
         raise SystemExit('build_vs.cmd failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-3000:]))
     return out

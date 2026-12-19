@@ -1,7 +1,7 @@
 r"""run_all.py: every native test suite on VC7.1, on VS2022 or on both (stage 3a WP8 item 1,
 docs/modernization/STAGE3A_WORKPLAN.md section 6 step 1).
 
-Usage: python run_all.py [--toolchain vc71|vs2022|both] [--x64] [--jobs N] [--only NAME[,NAME...]] [--out DIR]
+Usage: python run_all.py [--toolchain vc71|vs2022|both|none] [--x64 [--guard-heap]] [--jobs N] [--only NAME[,NAME...]] [--out DIR]
 
 Each suite's own runner is started once per toolchain (`<runner> [--vs2022]`) in a fresh process; its output goes
 to OUT\<toolchain>\<suite>.log (default OUT = src\tests\build\all, ignored by git) and its exit status decides PASS / FAIL.  At the
@@ -17,6 +17,11 @@ arguments>`; an entry of [] means the suite's --vs2022 run already covers x64 (l
 test_x64_blockers.cpp), so when the VS2022 column runs too, the x64 column shows that run's result.  The Kernel suites
 in X64_SUITES (@kernel, X3) get an x64 Kernel.dll of their own (build_vs.cmd -Arch x64 -Project Kernel, into
 OUT\x64\kernel_dll) and their runner's --x64.
+--guard-heap (stage 3c, STAGE3C_WORKPLAN section 12) runs the x64 column with SH3_GUARD_HEAP=1: its test programs,
+the TUs they compile and its Kernel.dll (OUT\x64\kernel_dll_guard) are built with Modernization\GuardHeap.h, the
+guarded, poisoning heap (src/tests/vs2022.py guard_heap).  The VC7.1 / VS2022 x86 columns and the 'both'
+differentials are not affected; an x64 entry of [] shows the (unguarded) VS2022 run as before.  --toolchain none
+(with --x64): only the x64 column, without the 'both' differentials.
 Exit status 0 = every suite run passed.
 """
 import argparse
@@ -62,6 +67,7 @@ SUITES = [
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
     ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
     ('Kernel late binding', r'Kernel\run_lb_tests.py', ['@kernel', 'lb'], 'tc'),     # KRN-71 FixLateBindingIndex
+    ('Kernel scene load', r'Kernel\run_scene_load.py', ['@kernel', 'scene'], 'tc'),     # 3c section 12: every game scene file (x64; x86: SKIP)
     ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
     ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),
     ('Kernel MATH inv', r'Kernel\run_math_inv.py', ['@kernel', 'mathinv'], 'tc'),
@@ -103,6 +109,7 @@ X64_SUITES = {
     'Kernel K1': ['--x64'],     # X3: the controllers on the x64 Kernel.dll
     'Kernel K3': ['--x64'],     # X3: the K3 fixes on the x64 Kernel.dll
     'Kernel late binding': ['--x64'],     # X3: the late-binding solver (bindhash, EngIdPtr) on the x64 Kernel.dll
+    'Kernel scene load': ['--x64'],     # section 12: Kernel's scene loader over the Steam and GWX scene files
 }
 # X3 round 2a (anim, DrawLib, Particles, EffectManagers, camera, EventCamera, BezierWaypoint, LipsSync, Intro,
 # StateMachineCtl, SH3Controllers, Sound, SH3Sound, Multiplayer, movietex): their native suites with an x64 run.  (The
@@ -124,19 +131,45 @@ X64_SUITES.update({name: ['--x64'] for name in (
     'sh3commands')})
 
 
+GUARD = False     # --guard-heap: the x64 column with SH3_GUARD_HEAP=1
+
+
+def tc_dir(tc):
+    """the output folder name of a column: x64_guard for the x64 column with --guard-heap"""
+    return 'x64_guard' if GUARD and tc == 'x64' else tc
+
+
+def tc_env(tc):
+    """the environment of a column's runs: SH3_GUARD_HEAP=1 only for the x64 column with --guard-heap"""
+    env = dict(os.environ)
+    env.pop('SH3_GUARD_HEAP', None)
+    if GUARD and tc == 'x64':
+        env['SH3_GUARD_HEAP'] = '1'
+    return env
+
+
 def build_kernel(tc, out):
-    """Kernel.dll of one toolchain into OUT\\<tc>\\kernel_dll; returns (dll path, None) or (None, error text)."""
+    """Kernel.dll of one toolchain into OUT\\<tc>\\kernel_dll (guard heap: kernel_dll_guard); returns (dll path,
+    None) or (None, error text)."""
     bdir = os.path.join(out, tc, 'kernel_dll')
-    log = os.path.join(out, tc, 'kernel_dll.log')
+    log = os.path.join(out, tc_dir(tc), 'kernel_dll.log')
     os.makedirs(os.path.dirname(log), exist_ok=True)
     if tc in ('vs2022', 'x64'):
         sys.path.insert(0, HERE)
         import vs2022
+        saved = os.environ.get('SH3_GUARD_HEAP')
+        os.environ.pop('SH3_GUARD_HEAP', None)
+        if GUARD and tc == 'x64':
+            os.environ['SH3_GUARD_HEAP'] = '1'      # build_images: the guarded heap, into kernel_dll_guard
         try:
-            vs2022.build_images(['Kernel'], bdir, arch='x64' if tc == 'x64' else 'x86')
+            bdir = vs2022.build_images(['Kernel'], bdir, arch='x64' if tc == 'x64' else 'x86')
             text, ok = 'build_vs.cmd -Project Kernel -Out %s: ok\n' % bdir, True
         except SystemExit as e:
             text, ok = str(e), False
+        finally:
+            os.environ.pop('SH3_GUARD_HEAP', None)
+            if saved is not None:
+                os.environ['SH3_GUARD_HEAP'] = saved
     else:
         env = dict(os.environ)
         env.setdefault('SH3MATCH_TMP', os.path.join(out, tc, 'kernel_tmp'))
@@ -154,7 +187,7 @@ def run_suite(name, runner, extra, tc, out, kernel):
     if extra[:1] == ['@kernel']:
         if kernel.get(tc) is None:
             return name, tc, 'FAIL', 0.0, 'no Kernel.dll'
-        args = ['--dll', kernel[tc], '--out', os.path.join(out, tc, 'kernel_' + extra[1])] + list(extra[2:])
+        args = ['--dll', kernel[tc], '--out', os.path.join(out, tc_dir(tc), 'kernel_' + extra[1])] + list(extra[2:])
     else:
         args = list(extra)
     if tc == 'vs2022':
@@ -162,12 +195,12 @@ def run_suite(name, runner, extra, tc, out, kernel):
     elif tc == 'x64':
         args += ['--vs2022'] + list(X64_SUITES[name])
     script = os.path.join(HERE, runner)
-    log = os.path.join(out, tc, name.replace('/', '_').replace(' ', '_').replace('-', '') + '.log')
+    log = os.path.join(out, tc_dir(tc), name.replace('/', '_').replace(' ', '_').replace('-', '') + '.log')
     os.makedirs(os.path.dirname(log), exist_ok=True)
     t0 = time.time()
     try:
         r = subprocess.run([sys.executable, script] + args, cwd=os.path.dirname(script), capture_output=True,
-                           text=True, errors='replace', timeout=3 * 3600)
+                           text=True, errors='replace', timeout=3 * 3600, env=tc_env(tc))
         text, rc = r.stdout + r.stderr, r.returncode
     except subprocess.TimeoutExpired as e:
         text, rc = '%s\nTIMEOUT' % (e.stdout or ''), -1
@@ -181,14 +214,23 @@ def run_suite(name, runner, extra, tc, out, kernel):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--toolchain', choices=('vc71', 'vs2022', 'both'), default='both')
+    ap.add_argument('--toolchain', choices=('vc71', 'vs2022', 'both', 'none'), default='both',
+                    help='none: with --x64, only the x64 column (no differentials)')
     ap.add_argument('--x64', action='store_true', help='also the VS2022 x64 runs of the suites in X64_SUITES')
+    ap.add_argument('--guard-heap', action='store_true',
+                    help='with --x64: the x64 column on the guarded heap (STAGE3C_WORKPLAN section 12)')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--only', help='comma-separated suite names (or name prefixes, e.g. Kernel,game/)')
     ap.add_argument('--out', default=os.path.join(HERE, 'build', 'all'))
     a = ap.parse_args(argv)
+    global GUARD
+    GUARD = a.guard_heap
+    if GUARD and not a.x64:
+        ap.error('--guard-heap needs --x64')
     out = os.path.abspath(a.out)
-    tcs = ['vc71', 'vs2022'] if a.toolchain == 'both' else [a.toolchain]
+    if a.toolchain == 'none' and not a.x64:
+        ap.error('--toolchain none needs --x64')
+    tcs = ['vc71', 'vs2022'] if a.toolchain == 'both' else [] if a.toolchain == 'none' else [a.toolchain]
     suites = SUITES
     if a.only:
         keys = [k.strip().lower() for k in a.only.split(',') if k.strip()]
@@ -199,12 +241,13 @@ def main(argv=None):
         for tc in tcs + (['x64'] if x64k else []):
             dll, err = build_kernel(tc, out)
             kernel[tc] = dll
-            print('Kernel.dll (%s): %s' % (TC_NAMES[tc], dll or err))
+            print('Kernel.dll (%s%s): %s' % (TC_NAMES[tc], ', guard heap' if tc_dir(tc) != tc else '', dll or err))
             sys.stdout.flush()
     jobs = []
     for name, runner, extra, mode in suites:
         if mode == 'both':
-            jobs.append((name, runner, extra, 'both'))
+            if tcs:
+                jobs.append((name, runner, extra, 'both'))
         else:
             jobs += [(name, runner, extra, tc) for tc in tcs]
         # the x64 column: a run of its own, unless the suite's VS2022 run (in this call) already covers x64

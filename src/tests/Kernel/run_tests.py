@@ -163,7 +163,7 @@ def build_dll_vs2022(out):
     """Kernel.dll built by build_vs.cmd into OUT\\vs2022 (--vs2022 without --dll)."""
     bdir = os.path.join(out, 'vs2022')
     log('build_vs.cmd -Project Kernel -Out %s' % bdir)
-    vs2022.build_images(['Kernel'], bdir)
+    bdir = vs2022.build_images(['Kernel'], bdir)     # (the guarded heap: bdir + '_guard')
     return os.path.join(bdir, 'Kernel.dll')
 
 
