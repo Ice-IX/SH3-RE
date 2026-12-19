@@ -310,6 +310,35 @@ static int CountList(sRuntimeInstance *l)
     return n;
 }
 
+// FindByName / FindByID over the loaded objects: each named object found by its name, each object by its IDs (the
+// finders' Sweep over sObject::globallist).  The guarded heap puts every object above 4 GB (GuardHeap.h reserves the
+// low 4 GB), so a finder that hands back a pointer cut to 32 bits (f0b7a8a0) gives a pointer that does not match, or
+// faults.  Returns the number of lookups that did not give an object with that name / those IDs.
+static long CheckFinders(long *lookups)
+{
+    long bad = 0;
+    sRefTarget *head = (sRefTarget *)sObject::globallist;
+    for (sRefTarget *o = head; o; o = (sRefTarget *)o->next) {
+        if (o->name && o->name[0]) {
+            sRefTarget *r = head->FindByName(o->name);
+            ++*lookups;
+            if (!r || !r->name || strcmp(r->name, o->name)) {
+                if (bad++ < 5)
+                    printf("  FAIL FindByName(\"%s\") gave %p (the object is %p)\n", o->name, (void *)r, (void *)o);
+            }
+        }
+        if (o->ID[0]) {
+            sRuntimeInstance *r = head->FindByID(o->ID[0], o->ID[1], 0);
+            ++*lookups;
+            if (!r || r->ID[0] != o->ID[0] || r->ID[1] != o->ID[1]) {
+                if (bad++ < 5)
+                    printf("  FAIL FindByID(%08x, %08x) gave %p (the object is %p)\n", o->ID[0], o->ID[1], (void *)r, (void *)o);
+            }
+        }
+    }
+    return bad;
+}
+
 // an access violation: the call stack (module + offset per frame, x64 unwind data), then the process ends as before
 static LONG WINAPI OnFault(EXCEPTION_POINTERS *ep)
 {
@@ -391,6 +420,7 @@ int main(int argc, char **argv)
     loader->SetWorld(world);
     char line[1024];
     int files = 0, scenes = 0, rejected = 0, maxObjects = 0, maxGeometries = 0;
+    long finderBad = 0, lookups = 0;
     while (fgets(line, sizeof line, lf)) {
         size_t n = strlen(line);
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r'))
@@ -404,6 +434,7 @@ int main(int argc, char **argv)
             int o = CountList(sObject::globallist), g = CountList(sGeometry::globallist);
             printf("  ok: %d objects, %d geometries, %d materials, %ld buffers\n", o, g,
                    CountList(sMaterial::globallist), g_buffers);
+            finderBad += CheckFinders(&lookups);
             if (o > maxObjects) maxObjects = o;
             if (g > maxGeometries) maxGeometries = g;
         } else {
@@ -419,5 +450,10 @@ int main(int argc, char **argv)
     printf("scene load: %d files, %d loaded, %d rejected; at most %d objects / %d geometries in one scene; "
            "%lld buffer bytes created; %ld texture-data chunks dropped\n", files, scenes, rejected, maxObjects,
            maxGeometries, g_bufferBytes, loader->texChunks);
+    printf("finders: %ld FindByName / FindByID lookups, %ld wrong\n", lookups, finderBad);
+    if (finderBad) {
+        printf("FAIL %ld finder lookups gave the wrong object\n", finderBad);
+        return 1;
+    }
     return 0;
 }

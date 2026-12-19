@@ -105,7 +105,7 @@ def main(argv=None):
     with open(logf, 'w', newline='\n') as f:
         f.write(r.stdout + r.stderr)
     lines = r.stdout.splitlines()
-    tail = [l for l in lines if l.startswith(('scene load:', 'cleared:', 'FAIL', 'plugins:', 'plugin '))]
+    tail = [l for l in lines if l.startswith(('scene load:', 'cleared:', 'FAIL', 'plugins:', 'plugin ', 'finders:'))]
     if a.plugins and not r.returncode and not any(l.startswith('plugins:') and l.endswith(', 0 not') for l in lines):
         print('scene load: FAIL (a plugin did not load)')
         print('\n'.join(tail))

@@ -134,7 +134,34 @@ static __inline long __stdcall sh3g_onfault(struct _EXCEPTION_POINTERS *ep)
     return 0;
 }
 
-// the process's pool, opened once per TU; the process's first opener installs the fault handler
+// The low 4 GB: every free region below 4 GB is reserved (no access, nothing committed), so every later allocation
+// of the process (this heap's blocks, the CRT heap's growth, any VirtualAlloc) gets an address above 4 GB.  A pointer
+// cut to 32 bits ((int) / (unsigned) casts of a uintptr_t, a 4-byte slot) then no longer matches, and as a pointer
+// it points into the reserved low range: an access faults.  SH3_GUARD_LOW4G=0 leaves the low 4 GB alone.
+static __inline void sh3g_reserve_low(void)
+{
+    const char *e = getenv("SH3_GUARD_LOW4G");
+    char *a = (char *)0x10000;
+    sh3g_mbi m;
+    if (e && e[0] == '0')
+        return;
+    while ((unsigned __int64)a < 0x100000000ull && VirtualQuery(a, (struct _MEMORY_BASIC_INFORMATION *)&m, sizeof m)) {
+        char *next = (char *)m.BaseAddress + m.RegionSize;
+        if (m.State == 0x10000 /* MEM_FREE */) {
+            // regions start on the 64 KB allocation granularity; the part below 4 GB
+            char *b = (char *)(((unsigned __int64)m.BaseAddress + 0xFFFF) & ~0xFFFFull);
+            char *t = (unsigned __int64)next > 0x100000000ull ? (char *)0x100000000ull : next;
+            if (t > b)
+                VirtualAlloc(b, (unsigned __int64)(t - b), 0x2000 /* MEM_RESERVE */, 0x01 /* PAGE_NOACCESS */);
+        }
+        if (next <= a)
+            break;
+        a = next;
+    }
+}
+
+// the process's pool, opened once per TU; the process's first opener installs the fault handler and reserves the
+// low 4 GB
 static __inline sh3g_pool *sh3g_getpool(void)
 {
     static sh3g_pool *pool;
@@ -152,6 +179,7 @@ static __inline sh3g_pool *sh3g_getpool(void)
             if (first) {
                 SetErrorMode(0x0001 | 0x0002);  // SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX: no crash dialog
                 AddVectoredExceptionHandler(1, sh3g_onfault);
+                sh3g_reserve_low();
             }
         }
     }

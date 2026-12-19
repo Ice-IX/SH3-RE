@@ -9,6 +9,7 @@
  *   uaf_write   a write after free, seen when the region is reused (exit 98)
  *   uaf_read    a pointer read after free and followed: access violation (the 0xDD fill)
  *   uninit      a pointer read from new memory and followed: access violation (the 0xCD fill)
+ *   truncate    a pointer cut to 32 bits ((int) cast) and followed: access violation (the low 4 GB are reserved)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +56,15 @@ static void case_ok(void)
         free(q);
     }
     free(0);
+    {   /* the low 4 GB are reserved: this heap's blocks and the CRT heap's new memory are above 4 GB */
+        void *big = HeapAlloc((HANDLE)_get_heap_handle(), 0, 4 << 20);
+        unsigned char *p = (unsigned char *)malloc(8);
+        CHECK((unsigned long long)(size_t)p >= 0x100000000ull);
+        CHECK(big && (unsigned long long)(size_t)big >= 0x100000000ull);
+        CHECK(VirtualAlloc(0, 65536, MEM_RESERVE, PAGE_NOACCESS) >= (void *)0x100000000ull);
+        HeapFree((HANDLE)_get_heap_handle(), 0, big);
+        free(p);
+    }
     for (i = 0; i < 5000; i++)     /* reuse out of the quarantine */
         free(malloc(24));
 }
@@ -95,6 +105,10 @@ int main(int argc, char **argv)
     } else if (!strcmp(c, "uninit")) {
         char **p = (char **)malloc(sizeof(char *) * 4);
         printf("%d\n", *(volatile char *)p[3]);
+    } else if (!strcmp(c, "truncate")) {
+        char *p = (char *)malloc(16);
+        char *q = (char *)(size_t)(int)(size_t)p;     /* the x64 bug class: (int) of a pointer-carrying uintptr_t */
+        printf("%d\n", *(volatile char *)q);
     }
     printf("no fault\n");
     return 0;
