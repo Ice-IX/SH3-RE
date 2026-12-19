@@ -82,6 +82,9 @@ port carry over is not checked yet. Keep your old game folder for your running c
    then copy everything from the output folder next to its `sh3.exe`. The player's machine needs the
    **Microsoft Visual C++ 2015-2022 Redistributable (x86)** and `d3dx9_43.dll` (the **DirectX End-User
    Runtime**).
+   * **x64 build** (`-Arch x64`, output `build\vs2022\x64\Release\`, stage 3c, not play-tested yet): a separate
+     copy of the game folder, the x64 redistributable, and FFmpeg 9.x for the menu movie (the output's
+     `get_ffmpeg.ps1` fetches it); the steps and what differs: [dist/README_x64.txt](dist/README_x64.txt).
    * **GWX:** our plugins replace GWX's patched ones (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`,
      `SH3Collisions.act`, `SH3Sound.act`, `FileManager.dll`); GWX's patched copies must not be used with
      this build. Remove GWX's `d3d9.dll` / `d3d9.ini`. Keep GWX's data files. `hsie.act` may stay: the

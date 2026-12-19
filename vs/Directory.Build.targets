@@ -42,5 +42,7 @@
   <!-- the community-patch options next to sh3.exe (build_exe.py does the same for the VC7.1 build) -->
   <Target Name="SH3CopyIni" AfterTargets="Build" Condition="'$(SH3CopyIni)' == 'true'">
     <Copy SourceFiles="$(SH3RepoDir)dist\communitypatches.ini;$(SH3RepoDir)dist\THIRD_PARTY_NOTICES.txt" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <!-- x64 (stage 3c): the install notes and the FFmpeg download script (D7) -->
+    <Copy Condition="'$(Platform)' == 'x64'" SourceFiles="$(SH3RepoDir)dist\README_x64.txt;$(SH3RepoDir)dist\get_ffmpeg.ps1" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

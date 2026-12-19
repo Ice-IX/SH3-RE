@@ -325,12 +325,13 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 
 ### x64 build (stage 3c)
 
-**State (2026-12-17, step X2 of [modernization/STAGE3C_WORKPLAN.md](modernization/STAGE3C_WORKPLAN.md)):** the
-solution and every project have a Release / x64 configuration, but the game's sources are not ported yet (X3), so the
-x64 build **does not compile**: only `sh3libm` does. Use it to see the port's state, not to play.
+**State (2026-12-18, X3 and X4 of [modernization/STAGE3C_WORKPLAN.md](modernization/STAGE3C_WORKPLAN.md) done):**
+every image builds for x64, the x64 test columns pass (`run_all.py --x64`), and the function differential finds x64
+equal to our x86 build. It has not been played yet (X5): install it into a separate copy of the game folder as
+`dist/README_x64.txt` says (the build copies that file and `get_ffmpeg.ps1` into the x64 output folder).
 
 ```
-build_vs.cmd -Tools E:\tools -Arch x64                         (into build\vs2022\x64\Release; stops at the first errors)
+build_vs.cmd -Tools E:\tools -Arch x64                         (into build\vs2022\x64\Release)
 build_vs.cmd -Tools E:\tools -Arch x64 -Target Compile         (compile every project, no link: the port's status)
 build_vs.cmd -Tools E:\tools -Arch both                        (x86 into build\vs2022\Release, then x64)
 ```
@@ -346,13 +347,19 @@ What differs from x86 (everything else is the same, from the same generated proj
   `SH3X64WarningsAsErrors` in `vs\Directory.Build.props`). The x86 build is unchanged (`/W3`).
 * D3DX from `<tools>\dxsdk_jun10\Lib\x64\d3dx9.lib` (extracted by the same setup step); libogg / libvorbis built
   for x64 (`build_third_party.py --arch x64`) into `<Out>\obj\thirdparty`.
-* Left out: `vs\shared\ftol_compat.cpp` (naked x87 helpers, x86 only) and RAD's `binkw32.lib` (32-bit; movietex.act
-  will not link on x64 until X3's FFmpeg loader replaces it). Fixed bases and `/DYNAMICBASE:NO` are kept for now.
+* Left out: `vs\shared\ftol_compat.cpp` (naked x87 helpers, x86 only) and RAD's `binkw32.lib` (32-bit). On x64
+  movietex.act plays the menu movie with FFmpeg 9.x, loaded at run time from the game folder (D5-D7; the player
+  fetches it with `dist/get_ffmpeg.ps1`: avformat-63, avcodec-63, avutil-61, swscale-10 and swresample-7). The
+  suite `movietex FFmpeg` needs `SH3_FFMPEG_DIR` set to a folder with those DLLs, else its FFmpeg part prints SKIP.
+* D15: x64 images load above 4 GB (bases 0x140000000 / 0x180000000) with `/DYNAMICBASE /HIGHENTROPYVA`; the
+  fixed bases and `/DYNAMICBASE:NO` stay x86 only.
+* The player's machine needs the Visual C++ 2015-2022 Redistributable **(x64)** and the x64 `d3dx9_43.dll`
+  (DirectX End-User Runtime).
 * `-Target Compile` builds the target `ClCompile` of every project with `BuildProjectReferences=false`, so a
   project's errors do not stop the others. Within one project MSBuild stops at the first failing batch of TUs.
 
-The layout assertions (`ENG_ASSERT_*`) of the in-memory x86 structures fail on x64 and stop most TUs at the
-100-error limit; `vs\x64\audit_compile.py` (the X1 audit) compiles with them turned into warnings.
+The layout assertions of the in-memory x86 structures (`ENG_ASSERT_SIZE` / `_OFFSET`) are checked on x86 only;
+saved, network and interface structures use `ENG_ASSERT_ARCH(value, x86, x64)` (D10).
 
 ### How it is put together
 
