@@ -212,7 +212,7 @@ void SShip300::Init(unit_Ship *ship)
         m_fDrag = power / SimDrag(speed, speed);
     if (ship->m_nRecs) {
         m_pRpmRatios = EngAlloc(ship->m_nRecs * 4, 0, 0);
-        m_pPropDamage = EngAlloc(ship->m_nRecs * 4, 0, 0);
+        m_pPropDamage = EngAlloc(ship->m_nRecs * sizeof(float *), 0, 0);   // x64: pointers (x86: 4 bytes each)
         for (int i = 0; i < ship->m_nRecs; i++) {
             ((int *)m_pRpmRatios)[i] = 0;
             ((float **)m_pPropDamage)[i] = &g_fSimNullRef;
