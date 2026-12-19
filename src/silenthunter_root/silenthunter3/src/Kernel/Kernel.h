@@ -1779,7 +1779,7 @@ struct KERNEL_API sStdNameFinder : public sVirtual
     virtual intptr_t Message(int msg, uintptr_t p1, uintptr_t p2)
     {
         if (((sRefTarget *)p1)->name && !strcmp(((sRefTarget *)p1)->name, name))
-            return (int)p1;
+            return (intptr_t)p1;   // x64: the whole pointer
         return 0;
     }
     sStdNameFinder(char *n) : name(n) {}
