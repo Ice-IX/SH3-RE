@@ -69,14 +69,6 @@ char *FormatTime(int hour, int minute)
     return s_szTime;
 }
 
-// Ordnance units keep their date window at +0x54/+0x5c (layout not declared yet).
-struct SOrdnanceDates {
-    char _a[0x54];
-    long m_nEntryDate;          // +54
-    long m_nEntryTime;          // +58
-    long m_nExitDate;           // +5c
-};
-
 // true when the object is present at some point of [from, to].
 // FUNCTION: SIMDATA 0x10013a20
 bool FilterByDate(CTypeID *obj, long from, long to)
@@ -101,7 +93,7 @@ bool FilterByDate(CTypeID *obj, long from, long to)
         break;
     }
     case 0x20005000: {
-        SOrdnanceDates *o = (SOrdnanceDates *)obj;
+        COrdnanceUnit *o = (COrdnanceUnit *)obj;   // x64: was a view padding to x86 +0x54 (SOrdnanceDates), x64 m_nEntryDate is at +0x7C (X64_VIEW_STRUCTS.tsv)
         if (o->m_nEntryDate > to || o->m_nExitDate < from)
             return false;
         break;

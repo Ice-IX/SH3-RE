@@ -19,7 +19,7 @@ struct IFontDraw
     virtual void vf00();
     virtual void Reload();
     virtual void Draw(sCamera *cam, float x, float y, float w, float h, char *text, unsigned short flags,
-                      unsigned int color, float sx, float sy, int, int, int, int);
+                      unsigned int color, float sx, float sy, int additive, int *lines, int *drawn, int firstLine);   // x64: lines / drawn were int (CFontBase::Render writes through them when not 0: a 0 passed as int left the upper half of the 8-byte slot undefined)
 };
 #endif
 

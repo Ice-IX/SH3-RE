@@ -181,9 +181,9 @@ void EvLaunchTorpedo::Action(float dt)
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
         STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         if (m_pEventCamera) {
-            sObject *s = (sObject *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);   // the torpedo controller (amun_Torpedo, a CSimAmmo; x64: its m_pTargetInfo, x86 +0xA0, was read as sObject::renderControllers)
+            CSimAmmo *s = (CSimAmmo *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);   // the torpedo controller (amun_Torpedo, a CSimAmmo; x64: its m_pTargetInfo, x86 +0xA0, was read as sObject::renderControllers)
             int *id;
-            if (s && (id = (int *)((CSimAmmo *)s)->m_pTargetInfo) != 0) {
+            if (s && (id = (int *)s->m_pTargetInfo) != 0) {
                 sRuntimeInstance *t = m_pOwner->HFindByID(id[1], id[2], 0, 1);
                 if (t) m_Target.Assign((sRefTarget *)t, 0, 0, 0);
             }

@@ -19,7 +19,7 @@ struct IRadarFont
     virtual void _v0() = 0;
     virtual void _v1() = 0;
     virtual void Print(sCamera *cam, float x, float y, float w, float h, char *text, int align,
-                          unsigned int color, float sx, float sy, int, int, int, int) = 0;    // 2
+                          unsigned int color, float sx, float sy, int additive, int *lines, int *drawn, int firstLine) = 0;    // 2 (CFontBase::Render; x64: lines / drawn were int, as in DrawLib's IFontDraw)
     virtual void _v3() = 0;
     virtual int  GetHeight(float scale) = 0;                                                    // 4
 };
