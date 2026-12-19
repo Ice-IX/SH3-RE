@@ -1705,3 +1705,13 @@ GC-17	differential	src/tests/Stability/t7cases.py Clouds::BeforeRender	category 
 GC-17	test	src/tests/Stability/t7cases.py Clouds::BeforeRender	category B (FixCloudDriftDirection): on: the weather-change front constants c6 / c7 are turned by 180 degrees (heading - 90), so the front moves downwind; 1.4b: upwind (GC-17)
 GC-18	differential	src/tests/Stability/t7cases.py SEnvMgr::Animate	category B (FixSeaWindDirection): off (Enabled=0) = the emulated 1.4b SEnvMgr::Animate on inputs that reach the switch (run_t7.py, VC7.1 build)
 GC-18	test	src/tests/Stability/t7cases.py SEnvMgr::Animate	category B (FixSeaWindDirection): on: every heading change writes the sea's wind direction (the downwind vector of the new heading), also with the speed at MaxWind / MinWind where 1.4b leaves it stale; UpdateWaves is called as often as with the switch off (GC-18)
+GE-29	open		read in review (2026-12-19); no T7 case yet
+SH3A-62	open		read in review (2026-12-19); no T7 case yet
+SH3A-63	open		read in review (2026-12-19); the CGameInfo constructor writes are exempted in the SH3A-23 T7 case (t7cases_fixb_2.py _gct own_reads); no case of its own yet
+SH3A-64	open		read in review (2026-12-19); the CGameInfo constructor writes are exempted in the SH3A-23 T7 case (t7cases_fixb_2.py _gct own_reads); no case of its own yet
+MP-119	open		read in review (2026-12-19, leak sweep); no T7 case yet
+UI-49	open		read in review (2026-12-19, leak sweep); no T7 case yet
+A4-CPK-01	open		read in review (2026-12-19, leak sweep); no T7 case yet
+MIS-78	open		read in review (2026-12-19, use-after-free sweep); no T7 case yet
+MIS-79	open		read in review (2026-12-19, use-after-free sweep); no T7 case yet
+MP-120	open		read in review (2026-12-19, Application Verifier stop 0x303 in the user's x86 and x64 runs); no T7 case yet

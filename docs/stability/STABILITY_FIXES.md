@@ -116,9 +116,9 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Threads and races | 5 | 0 |
 | Leaks | 18 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
-| Wrong tests and wrong variables (no gameplay effect) | 53 | 21 |
+| Wrong tests and wrong variables (no gameplay effect) | 54 | 21 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **539** | **76** |
+| **total** | **540** | **76** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -5969,7 +5969,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test: fill tab 4 and tab 5 lists in both orders and compare counts.
 - **Notes:** low priority; keep the layout in the byte-matching build.
 
-## Wrong tests and wrong variables (no gameplay effect) (53)
+## Wrong tests and wrong variables (no gameplay effect) (54)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -6026,6 +6026,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [A3-G2-17](#a3-g2-17) | game / career files | Days in base of a patrol record are read from the submarine file instead of Patrols.cfg | every read of the patrol records (ReadPatrolsFile); no visible effect shown |
 | [A3-G2-19](#a3-g2-19) | game / career files | A profile without Patrols.cfg keeps the previous profile's patrol record in memory | start-up scan of the other players' career folders when one has no Patrols.cfg |
 | [V-01](#v-01) | sh3.exe careers | At sea when the last flotilla's period ends, the game quits to the desktop without a message | a career patrol still running on 1 July 1945 (stock data) or 31 May 1945 (GWX); not confirmed by a run |
+| [MP-120](#mp-120) | Multiplayer (saves) / MessageNet / Sensors | Master::Action waits on and releases a NULL mutex every frame outside a multiplayer session | every frame of every game outside a multiplayer session (single player, the menus). |
 
 <a id="col-10"></a>
 ### COL-10: Validate's bad-box report reads the sphere array out of bounds (crash consequence of a KNOWN bug)
@@ -6619,6 +6620,15 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** under `[Stability] Enabled`: `UpdateCareerAfterDays` (CareerUtils.cpp:1269-1281), when the list is empty, makes the flotilla selected before (or, if that is no known id, the one that ends last) the only list entry and returns; `exit(0)` remains only with `Enabled=0` or without any flotilla data. `UpdateCareerDate` (:1315-1318) does not clear the list when no flotilla is available at the date: no transfer, no message, the boat keeps its flotilla and base. The patrol end then closes the career through the existing "war over" test (date on or after 8 May 1945: true for both data sets).
 - **Test:** by reading (fix log fixes_game.md; the review lists it under "checked and found correct"). Not run. PLAYTEST.md section 5: a long career to the war's end at sea.
 - **Notes:** with mod data whose last flotilla ends before 8 May 1945 the career goes on with the ended flotilla (the original left the game there). The second exit of the function (after the "No more flotillas available" box) is no longer reachable with the fixes on and was left. Related: [SH3A-10](GAMEPLAY_FIXES.md#sh3a-10), [SH3B-21](#sh3b-21), A3-G1-09 (FixFlotillaLastDay shares the helper `StabFlotillaAt`).
+
+### MP-120: Master::Action waits on and releases a NULL mutex every frame outside a multiplayer session
+
+- **Verdict:** confirmed (original 1.4b bug, found 2026-12-19 from an Application Verifier stop in the user's x86 and x64 runs)
+- **Cause:** Action calls WaitForSingleObject(m_hMutex, INFINITE) and ReleaseMutex(m_hMutex) without a test (1.4b 0x10007ee4); the mutex is created only when a session starts (Master.cpp, the session start paths), so outside a session both get a NULL handle.
+- **Trigger:** every frame of every game outside a multiplayer session (single player, the menus).
+- **Effect:** none in a normal run (both calls fail with ERROR_INVALID_HANDLE); with Application Verifier's Handles check the process stops on the first frame (verifier stop 0x303, "NULL handle passed as parameter"), dumps sh3.exe.45896.dmp (x86) and sh3.exe.41088.dmp (x64).
+- **Fix:** Multiplayer/Master.cpp, gated by [Stability] Enabled: wait and release only when m_hMutex is set. In a session nothing changes.
+- **Test:** none of its own (read in review; the user's Application Verifier run).
 
 ## Reconstruction corrections (8)
 

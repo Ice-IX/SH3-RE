@@ -4,7 +4,7 @@ Every fix id that the stage-2 code carries has a row in this file: the category 
 
 One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled`. The category B round (agents B1-B6, the same day) fixed the category A parts of some category B entries without a switch: rows marked "(A part)"; the B fixes themselves are in GAMEPLAY_FIXES.md.
 
-The first table (453 rows; the three tables below have 56, 84 and 111 more): moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 418, partly fixed: 23, kept as is: 1, not a bug: 5, not fixed: 1
+The first table (454 rows; the three tables below have 56, 84 and 111 more): moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 419, partly fixed: 23, kept as is: 1, not a bug: 5, not fixed: 1
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -155,6 +155,7 @@ The first table (453 rows; the three tables below have 56, 84 and 111 more): mov
 | SH3A-64 | fixed | lead | game/gameinfo.cpp CGameInfo constructor: m_crewFlags[22..65], m_careerChangePending, m_quitAfterSave, m_crtPort start at 0 (2026-12-19) |
 | MP-119 | fixed | lead | MessageNet/Message.cpp CMessenger::Post: a message refused for a full queue is deleted (DeleteMe) (2026-12-19) |
 | UI-49 | fixed | lead | Menu/RadioReports.cpp ShowRadioMessage: the buffer is freed when there is no player unit (2026-12-19) |
+| MP-120 | fixed | lead | Multiplayer/Master.cpp Master::Action: the mutex is waited on and released only when it exists (outside a session it is NULL) (2026-12-19) |
 | A4-CPK-01 | fixed | lead | CommunityPatches/CPPatrolGrid.cpp: the replaced short patrol order is freed (ours) (2026-12-19) |
 | MIS-78 | fixed | lead | Mission/MisContacts.cpp ForgetUnit: the hydrophone station's m_pTarget is cleared when its unit is forgotten (2026-12-19) |
 | MIS-79 | fixed | lead | Mission/MisUnits.cpp UpdateTarget: SonarCtl::m_pBest is used only when it is still in g_pSonarList (2026-12-19) |

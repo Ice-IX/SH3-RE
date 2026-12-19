@@ -288,7 +288,10 @@ sRuntimeClass *Master::GetRuntimeClass()
 // FUNCTION: MULTIPLAYER 0x10007ee0
 void Master::Action(float dt)
 {
-    WaitForSingleObject(m_hMutex, INFINITE);
+    // MP-120: the mutex exists only with a session; in single player 1.4b waits on and releases a NULL handle every
+    // frame (the calls fail harmlessly; Application Verifier stops the process on them)
+    if (STAB_SEL(m_hMutex != 0, true))
+        WaitForSingleObject(m_hMutex, INFINITE);
     if (m_pLobby)
         m_pLobby->Poll(dt);
     if (m_pServer)
@@ -314,7 +317,8 @@ void Master::Action(float dt)
     if (m_pClient && m_pClient->m_nReason)
         g_PageNetSession.SetB(m_pClient->m_nReason);
     STAB_DO(if (m_pClient) StabMpPoll())    // MP-20: log the messages MessageNet had to drop (a session: the messenger exists)
-    ReleaseMutex(m_hMutex);
+    if (STAB_SEL(m_hMutex != 0, true))   // MP-120
+        ReleaseMutex(m_hMutex);
 }
 
 // Interface query: IID_MASTER returns the IMaster interface.

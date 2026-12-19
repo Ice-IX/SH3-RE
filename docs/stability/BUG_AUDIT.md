@@ -24,7 +24,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | sh3.exe: pages F-Z | SH3B | 35 | 17 | 18 | 3 | 14 | 1 | 16 |
 | SH3Sim / Sim / game | SIM | 49 | 14 | 33 | 2 | 14 | 3 | 11 |
 | Mission / SimData / StateMachine | MIS | 62 | 17 | 47 | 3 | 5 | 3 | 21 |
-| Multiplayer (saves) / MessageNet / Sensors | MP | 51 | 4 | 18 | 5 | 20 | 5 | 7 |
+| Multiplayer (saves) / MessageNet / Sensors | MP | 52 | 4 | 18 | 5 | 20 | 5 | 8 |
 | SH3Collisions / EnvSim / controllers | COL | 58 | 23 | 41 | 4 | 15 | 2 | 19 |
 | Menu / camera / commands / movies | UI | 39 | 10 | 19 | 3 | 17 | 2 | 8 |
 | Kernel / FileManager / Utils / sound / our patches | KRN | 34 | 5 | 20 | 2 | 10 | 2 | 5 |
@@ -33,7 +33,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
 | gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
 | gap pass: Kernel render states / math / sound | GE | 21 | 8 | 11 | 0 | 1 | 2 | 15 |
-| **total** | | **445** | **141**  (140 after SIM-06 was withdrawn) | 262 | 29 | 128 | 24 | 143 |
+| **total** | | **446** | **141**  (140 after SIM-06 was withdrawn) | 262 | 29 | 128 | 24 | 144 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -507,7 +507,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [UI-49](#ui-49) | leak | E | UI | ShowRadioMessage leaks its text buffer when there is no player unit |
 | [A4-CPK-01](#a4-cpk-01) | leak | E | KRN | Stiebler patrol grid: a short patrol order is replaced without freeing the old string (ours) |
 
-### A: wrong (30)
+### A: wrong (31)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -712,6 +712,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 | [GD-13](#gd-13) | wrong | H | GD | CameraParams zoom steps have no lower bound: the field of view can reach 0 or go negative |
 | [GE-08](#ge-08) | wrong | H | GE | active-sonar ping ranking uses stale state of escorts that no longer track the player |
 | [GE-16](#ge-16) | wrong | H | GE | degenerate (zero-area) faces are "hit" at distance 0 with a zero normal in sphere/mesh tests |
+| [MP-120](#mp-120) | wrong | E | MP | Master::Action waits on and releases a NULL mutex every frame outside a multiplayer session |
 
 ## Entries
 
@@ -5057,6 +5058,18 @@ Notes (checked, no bug):
 - What: Post returns false without msg->DeleteMe() when the queue is still full after its nested Update; every caller posts `new X` and forgets the pointer. The `!m_transport` path just above does delete.
 - Trigger/effect: the message queue still holding 10000 messages after Post's own Update (a stalled multiplayer session, the load fast-forward); 40-200 bytes per refused message while the queue is stalled.
 - Fix idea: MessageNet/Message.cpp, gated by [Stability] Enabled: DeleteMe() before returning false (DeleteMe keeps static and 0x80-flagged messages).
+
+#### MP-120: Master::Action waits on and releases a NULL mutex every frame outside a multiplayer session
+
+- Where: Multiplayer/Master.cpp Master::Action (MULTIPLAYER 0x10007ee0)
+- Origin: original (found 2026-12-19 from an Application Verifier stop in the user's x86 and x64 runs)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-120)
+- Kind: wrong
+- Confidence: E
+- What: Action calls WaitForSingleObject(m_hMutex, INFINITE) and ReleaseMutex(m_hMutex) unconditionally (1.4b 0x10007ee4: `mov eax,[esi+0x2058]; push -1; push eax; call WaitForSingleObject`); the mutex is created only when a session starts, so outside one both calls get a NULL handle.
+- Trigger/effect: every frame of every game outside a multiplayer session (single player, the menus); both calls fail with ERROR_INVALID_HANDLE and nothing else happens, but Application Verifier (Handles check) stops the process on the first frame (stop 0x303, NULL handle).
+- Fix idea: Multiplayer/Master.cpp, gated by [Stability] Enabled: wait and release only when m_hMutex is set.
 
 #### MP-201: The server log formats user text three times (format-string crash)
 
