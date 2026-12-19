@@ -114,7 +114,7 @@ inline LipsSyncClass::LipsSyncClass()
                 new CCopyProp("Key", "input", "Key code", &((SPhraseKey *)0)->m_nKey, 4,
                 new CStrProp("PhraseName", "Name of the phrase to play", ((SPhraseKey *)0)->m_szPhrase, sizeof(((SPhraseKey *)0)->m_szPhrase), 0)), 0),
         new CListProp("MorphSetNames", "Define the morph set names (right click -> add new entry)",
-                      &((LipsSync *)0)->m_ppSetNames, &((LipsSync *)0)->m_nSetNames, 4,
+                      &((LipsSync *)0)->m_ppSetNames, &((LipsSync *)0)->m_nSetNames, sizeof(char *),
             new CAllocStrProp("SetName", "Name of the morph set", 0, 0), 0)));
 }
 
