@@ -1401,10 +1401,10 @@ void CGameInfo::CountDamage(CGameSim *sim, int flood, int *compartments, int *dm
     if (!flood) {
         for (SSimAutoList *n = unit->SSimArmament::m_pWeapons; n; n = (SSimAutoList *)n->next) {
             wpn_Cannon *r = (wpn_Cannon *)n->m_pCtl;
-            if (r->m_nAmmoStore[1]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[1]; else *dmgB += r->m_nAmmoStore[1]; }
-            if (r->m_nAmmoStore[3]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[3]; else *dmgB += r->m_nAmmoStore[3]; }
-            if (r->m_nAmmoStore[5]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[5]; else *dmgB += r->m_nAmmoStore[5]; }
-            if (r->m_nAmmoStore[7]) { if (!r->m_nGunType) *dmgA += r->m_nAmmoStore[7]; else *dmgB += r->m_nAmmoStore[7]; }
+            if (r->m_AmmoStore[0].m_nRounds) { if (!r->m_nGunType) *dmgA += r->m_AmmoStore[0].m_nRounds; else *dmgB += r->m_AmmoStore[0].m_nRounds; }
+            if (r->m_AmmoStore[1].m_nRounds) { if (!r->m_nGunType) *dmgA += r->m_AmmoStore[1].m_nRounds; else *dmgB += r->m_AmmoStore[1].m_nRounds; }
+            if (r->m_AmmoStore[2].m_nRounds) { if (!r->m_nGunType) *dmgA += r->m_AmmoStore[2].m_nRounds; else *dmgB += r->m_AmmoStore[2].m_nRounds; }
+            if (r->m_AmmoStore[3].m_nRounds) { if (!r->m_nGunType) *dmgA += r->m_AmmoStore[3].m_nRounds; else *dmgB += r->m_AmmoStore[3].m_nRounds; }
         }
     }
     for (int k = 0; k < 2; k++) {

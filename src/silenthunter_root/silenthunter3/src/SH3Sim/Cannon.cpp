@@ -133,7 +133,6 @@ wpn_CannonClass::wpn_CannonClass()
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fMaxRange, 0x1c8);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_fDrag, 0x1c0);
 ENG_ASSERT_OFFSET(wpn_Cannon, m_AmmoStore, 0x138);
-ENG_ASSERT_OFFSET(wpn_Cannon, m_nAmmoStore, 0x138);
 ENG_ASSERT_SIZE(SCannonAmmoStore, 0x8);
 ENG_ASSERT_OFFSET(SCannonAmmoStore, m_pShell, 0x0);
 ENG_ASSERT_OFFSET(SCannonAmmoStore, m_nRounds, 0x4);
@@ -160,7 +159,7 @@ wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
     m_pArmament = 0;
     m_List.m_nMember = (intptr_t)this;
     m_nGunType = other.m_nGunType;
-    memcpy(m_nAmmoStore, other.m_nAmmoStore, sizeof(m_nAmmoStore));
+    memcpy(m_AmmoStore, other.m_AmmoStore, sizeof(m_AmmoStore));
     m_pGunBarrel = other.m_pGunBarrel;
     m_fRecoilTime = other.m_fRecoilTime;
     m_nRecoilBits = 0;

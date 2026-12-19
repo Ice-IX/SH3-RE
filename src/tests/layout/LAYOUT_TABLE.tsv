@@ -181,7 +181,6 @@ Sim/Cannon.h	SCannonAmmoStore		0x8	0x10	dll
 Sim/Cannon.h	SCannonAmmoStore	m_nRounds	0x4	0x8	dll
 Sim/Cannon.h	SCannonAmmoStore	m_pShell	0x0	0x0	dll
 Sim/Cannon.h	wpn_Cannon	m_AmmoStore	0x138	0x220	dll
-Sim/Cannon.h	wpn_Cannon	m_nAmmoStore	0x138	0x220	dll
 Sim/Cannon.h	wpn_Cannon	m_nAmmoType	0x1a0	0x2c0	dll
 Sim/Cannon.h	wpn_Cannon	m_nGunType	0x134	0x21c	dll
 Sim/Cannon.h	wpn_Cannon	m_pAmmo	0x190	0x2a8	dll

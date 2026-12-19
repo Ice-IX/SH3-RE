@@ -1543,14 +1543,14 @@ void CGunCrewTask::DeckGunFire()
         if (g->m_nGunType != 0 || (g->m_nMode & 2))
             continue;
         if (((sUnitContact*)m_nDeckTarget)->m_type >= 0 && ((sUnitContact*)m_nDeckTarget)->m_type <= 13) {
-            if (g->m_nAmmoStore[1])
+            if (g->m_AmmoStore[0].m_nRounds)
                 g->SelectAmmo(0);
-            else if (g->m_nAmmoStore[3])
+            else if (g->m_AmmoStore[1].m_nRounds)
                 g->SelectAmmo(1);
         } else {
-            if (g->m_nAmmoStore[3])
+            if (g->m_AmmoStore[1].m_nRounds)
                 g->SelectAmmo(1);
-            else if (g->m_nAmmoStore[1])
+            else if (g->m_AmmoStore[0].m_nRounds)
                 g->SelectAmmo(0);
         }
         if (g->m_fRecoil != 0.0f || g->m_fReloadLeft != 0.0f || !g->m_nClipLeft)
@@ -1780,9 +1780,9 @@ void CGunCrewTask::AAGunFire()
         wpn_Cannon* g = (wpn_Cannon*)n->m_nMember;
         if (g->m_nGunType != 1 || (g->m_nMode & 2))
             continue;
-        if (g->m_nAmmoStore[5])
+        if (g->m_AmmoStore[2].m_nRounds)
             g->SelectAmmo(2);
-        else if (g->m_nAmmoStore[3])
+        else if (g->m_AmmoStore[1].m_nRounds)
             g->SelectAmmo(1);
         else
             g->SelectAmmo(0);

@@ -98,7 +98,7 @@ EXTRA = [
         # SH3Sim's gun, read by sh3.exe (the gun pages, the crew AI, the career's ammunition): the ammo_storage
         # groups (C11: the shell prototype a pointer, no longer an int; sh3.exe's int view reads the rounds)
         ('SCannonAmmoStore', '', 0x08), ('SCannonAmmoStore', 'm_pShell', 0x00), ('SCannonAmmoStore', 'm_nRounds', 0x04),
-        ('SCannonAmmo', '', 0x0c), ('wpn_Cannon', 'm_AmmoStore', 0x138), ('wpn_Cannon', 'm_nAmmoStore', 0x138),
+        ('SCannonAmmo', '', 0x0c), ('wpn_Cannon', 'm_AmmoStore', 0x138),
         ('wpn_Cannon', 'm_nGunType', 0x134), ('wpn_Cannon', 'm_pAmmo', 0x190), ('wpn_Cannon', 'm_nAmmoType', 0x1a0)]),
     ('CommunityPatches/CPInterface.h', [], 'mod', [
         # the exe <-> plugin interface (the sizes: the header's ENG_ASSERT_ARCH; the offsets are H.sie's .pdata layout)
@@ -360,8 +360,9 @@ NOTES = {
     'STorpPair': 'the reserve\'s places are amun_Torpedo ** (were read as int * by Reload and RadioReports); '
                  'test_x64_blockers.cpp; saved as types',
     'SCannonAmmoStore': 'wpn_Cannon\'s ammo_storage group (C11): the shell prototype is an sObject * (was an int); 0x10 '
-                        'bytes on x64, so sh3.exe\'s int view m_nAmmoStore[2k + 1] (the rounds) is x86-only and must '
-                        'become m_AmmoStore[k].m_nRounds in 3c; in memory only (the career keeps rounds as values)',
+                        'bytes on x64, so sh3.exe\'s int view m_nAmmoStore[2k + 1] (the rounds) wrote into the shell pointer\'s '
+                        'high half on x64 (the deck gun crash of 2026-12-19); removed, every user reads '
+                        'm_AmmoStore[k].m_nRounds; in memory only (the career keeps rounds as values)',
     'wpn_SubTorpedoSys': 'm_pEjectEffect is an sObject * (was the int m_nEjectEffect holding the property\'s object); '
                          'the .sim properties\' offsets are offsetof (were x86 constants); test_x64_blockers.cpp',
 }

@@ -12,7 +12,7 @@ extern CMenuFontList* g_pMenuFonts;             // 0x544998
 // Mission: the player's weapon.
 #include "../Mission/SubTargeting.h"
 
-#include "../Sim/Cannon.h"   // wpn_Cannon: the selected gun (m_nAmmoStore ammo pairs, m_nClipSize / m_nClipLeft clip, m_fReloadTime / m_fReloadLeft reload, m_nAmmoType the ammo type)
+#include "../Sim/Cannon.h"   // wpn_Cannon: the selected gun (m_AmmoStore ammo rounds, m_nClipSize / m_nClipLeft clip, m_fReloadTime / m_fReloadLeft reload, m_nAmmoType the ammo type)
 
 #include "../game/font.h"   // CFont / CFontBase (font.cpp)
 static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
@@ -53,10 +53,10 @@ bool CGunSight::Select(void* p, int ammo)
         return false;
     if (ammo < 0)
         { ammo = gun->m_nAmmoType; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
-    if (gun->m_nAmmoStore[ammo * 2 + 1] <= 0)
+    if (gun->m_AmmoStore[ammo].m_nRounds <= 0)
         return false;
     for (int i = 0; i < m_count; i++)
-        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_nAmmoStore[i * 2 + 1] != 0;
+        ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_AmmoStore[i].m_nRounds != 0;
     gun->SelectAmmo(ammo);
     int cur = gun->m_nAmmoType;
     if (STAB_SEL(cur >= 0 && cur < m_count && m_items[cur], m_items[cur]))   // UI-41: a gun with more ammo types than buttons (m_items holds m_count)
@@ -117,7 +117,7 @@ void CGunSight::Draw(void* c, void* p)
     sprintf(buf, "%d", gun->m_nClipLeft);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 4, 0xeeeeeeee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
-    sprintf(buf, "%d", gun->m_nAmmoStore[gun->m_nAmmoType * 2 + 1]);
+    sprintf(buf, "%d", gun->m_AmmoStore[gun->m_nAmmoType].m_nRounds);
     g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 6, 0x777777ee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
 }

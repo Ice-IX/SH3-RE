@@ -30,10 +30,9 @@ public:
     SSimArmament *m_pArmament;              // +0x12C  the owning unit's armament interface found by Init (the gun registers in its m_pWeapons); its m_nLight is set to 1.0 on each shot with a muzzle flash
     int      m_nMode;                       // +0x130  mode flags (SetMode): bit 0 active/automatic, bit 1 manual (fire on the ordered angles)
     int      m_nGunType;                    // +0x134  "type": 0 Cannon, 1 AAGun
-    union {                                 // +0x138  "ammo_storage" for AP, HE, AA, SS
-        SCannonAmmoStore m_AmmoStore[4];
-        int  m_nAmmoStore[8];               //         sh3.exe's view of the same: the rounds at [2k + 1] (x86 layout)
-    };
+    SCannonAmmoStore m_AmmoStore[4];        // +0x138  "ammo_storage" for AP, HE, AA, SS (x64: the int[8] view sh3.exe
+                                            //         used, rounds at [2k + 1], is gone: there [2k + 1] is the
+                                            //         high half of m_pShell; every user reads m_nRounds)
     char    *m_pGunBarrel;                  // +0x158  owned; the "barrel" object (name, then the sObject)
     float    m_vBarrelRest[3];              // +0x15C  the barrel's rest position
     float    m_fRecoilTime;                 // +0x168  0.5: "recoil_time" (s)
@@ -67,7 +66,7 @@ public:
         m_fElevMin = -4.0f;
         m_fElevMax = 45.0f;
         m_nGunType = 0;
-        memset(m_nAmmoStore, 0, sizeof(m_nAmmoStore));
+        memset(m_AmmoStore, 0, sizeof(m_AmmoStore));
         m_pGunBarrel = 0;
         m_fRecoilTime = 0.5f;
         m_nRecoilBits = 0;
