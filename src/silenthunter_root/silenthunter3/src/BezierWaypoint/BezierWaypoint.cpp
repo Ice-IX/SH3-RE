@@ -25,7 +25,7 @@ CBezierWPProps::CBezierWPProps(char *name)
         new(__FILE__, __LINE__) CCopyProp("Speed", "float", "Speed", &((BezierWP *)0)->m_fSpeed, 4,
         new(__FILE__, __LINE__) CCopyProp("WaitTime", "float", "Waiting time", &((BezierWP *)0)->m_fWaitTime, 4,
         new(__FILE__, __LINE__) CCopyProp("Flags", "enum { LinInterpSpeed = 1 }", "Misc flags", &((BezierWP *)0)->m_nFlags, 4,
-        new(__FILE__, __LINE__) CListProp("Events", "Generate events", &((BezierWP *)0)->m_pEvents, &((BezierWP *)0)->m_nEvents, 8,
+        new(__FILE__, __LINE__) CListProp("Events", "Generate events", &((BezierWP *)0)->m_pEvents, &((BezierWP *)0)->m_nEvents, sizeof(sBezierEvent),
             new(__FILE__, __LINE__) CGroupProp("", "", 0,
             new(__FILE__, __LINE__) CAllocStrProp("SetName", "Name of the morph set", &((sBezierEvent *)0)->name,
             new(__FILE__, __LINE__) CCopyProp("Coef", "float", "Coef between 0 and 1", &((sBezierEvent *)0)->coef, 4, NULL)), NULL),

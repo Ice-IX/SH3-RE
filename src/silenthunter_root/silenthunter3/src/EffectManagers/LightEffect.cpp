@@ -133,8 +133,8 @@ static void AllocSets(void *list, unsigned int count, bool alloc)
 template <> inline TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass::RuntimeClass()
 {
     ExportClass("LightEffect", "Light Effect controller", (RuntimeCategory)1000,
-        new CAllocListProp("Categories", "List of effect categories", (void *)offsetof(CLightEffect, m_pSets), (void *)offsetof(CLightEffect, m_nSets), 8, AllocSets,
-            new CAllocListProp("Effects", "Effects to play", (void *)0, (void *)4, 8, AllocSteps,
+        new CAllocListProp("Categories", "List of effect categories", (void *)offsetof(CLightEffect, m_pSets), (void *)offsetof(CLightEffect, m_nSets), sizeof(SLightSet), AllocSets,
+            new CAllocListProp("Effects", "Effects to play", (void *)offsetof(SLightSet, m_pSteps), (void *)offsetof(SLightSet, m_nSteps), sizeof(SLightStep), AllocSteps,
                 new CGroupProp(0, 0, 0,
                     new CCopyProp("Value", "float", "The multiplier to apply on light", (void *)0, 4,
                     new CCopyProp("Time", "float", "The time this multiplier is active", (void *)4, 4, 0)), 0), 0),
