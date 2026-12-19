@@ -8,6 +8,7 @@ i (int, equal), b (bool: low byte, equal), x (raw dword, equal); where ('eax',) 
 ('buf', i, off) ('dump', j, off).  Every case also has the discrete outputs fault, control word after the call
 and the x87 stack top after it (equal).
 """
+import math
 import os
 import random
 import re
@@ -516,5 +517,197 @@ def sh3col_cases(names, n, seed):
         for i in range(3):
             c.out('point%d' % i, 'f', 'buf', pt, 4 * i)
             c.out('normal%d' % i, 'f', 'buf', nm, 4 * i)
+        cases.append(c)
+    return cases
+
+
+# ------------------------------------------------------------------ the x87 virtual returners (run_diff_x64.py only)
+# X3 round 5 (STAGE3C_WORKPLAN section 11): virtual functions that x86 returns unrounded in ST0 and x64 (x87float) as
+# a double.  The cases build the objects in the layout of their image's architecture (the offsets below, (x86, x64),
+# from the VS2022 layout report, /d1reportAllClassLayout, of the real headers), pointers between the buffers included
+# (imgdrv: 4 / 8 bytes; Case.arch_layout).  The result is compared as the double (x86: ST0 stored as a double, the
+# unrounded value; x64: xmm0), with what the function writes.
+VOFF = {
+    # CZone / CBoxZone / CSphereZone (SH3Collisions/SH3ZonesCtrl.h)
+    'box.min': (0x1c, 0x28), 'box.max': (0x28, 0x34), 'sph.center': (0x1c, 0x28), 'sph.radius': (0x28, 0x34),
+    'zone.size': (0x34, 0x40),
+    # CZoneState (SH3ZonesCtrl.h)
+    'zs.level': (0x14, 0x28), 'zs.type': (0x18, 0x2c), 'zs.water': (0x20, 0x34), 'zs.wdelta': (0x54, 0xa0),
+    'zs.wtimer': (0x58, 0xa4), 'zs.delta': (0x5c, 0xa8), 'zs.timer': (0x60, 0xac), 'zs.next': (0x64, 0xb0),
+    'zs.size': (0x68, 0xb8),
+    # sController::target; sObject; sGeometry; sCamera (Kernel/Kernel.h)
+    'target': (0x2c, 0x60), 'obj.geometry': (0x28, 0x58), 'obj.world': (0x6c, 0xac), 'obj.size': (0xb4, 0x100),
+    'geo.bbox': (0x70, 0xd8), 'geo.size': (0xac, 0x120),
+    'cam.world': (0x6c, 0xac), 'cam.viewport': (0xc4, 0x110), 'cam.scale': (0xe4, 0x130), 'cam.size': (0x1dc, 0x288),
+    # CSimUnit / obj_Hydro / unit_Ship / unit_Submarine (Sim/SimUnit.h, Hydro.h, Submarine.h); CSimAttached
+    'u.frame.t': (0xb0, 0x110), 'u.boxmin': (0x10c, 0x170), 'u.boxsize': (0x124, 0x188), 'u.gch': (0x180, 0x230),
+    'u.beam': (0x18c, 0x23c), 'u.draught1': (0x1ac, 0x25c), 'u.recs': (0x320, 0x428), 'u.nrecs': (0x324, 0x430),
+    'u.refpower': (0x33c, 0x458), 'sub.hull': (0x49c, 0x618), 'u.size': (0x4c0, 0x658), 'att.size': (0xac, 0x160),
+    # SShipRec / SShip300 (Sim/Hydro.h)
+    'rec.owner': (0x04, 0x08), 'rec.rate': (0x14, 0x20), 'rec.size': (0x20, 0x30),
+    'eng.power': (0x10, 0x20), 'eng.rpm': (0x14, 0x24), 'eng.size': (0x20, 0x30),
+}
+# the images of these cases, with what they need loaded first (run_diff_x64.X64_IMAGES)
+X87_VIRTUAL_IMAGES = ('SH3Collisions', 'SH3Sim', 'SH3Controllers')
+
+
+def x87_virtual_cases(names, n, seed, x64):
+    """the cases of the x87 virtual returners; names {image: {decorated name: RVA}} of one architecture (the same
+    seed gives both architectures the same values)"""
+    rng = random.Random(seed * 7919 + 11)
+    a = 1 if x64 else 0
+
+    def o(k):
+        return VOFF[k][a]
+
+    def f(lo, hi, edge=0.0625):
+        if rng.random() < edge:
+            return rng.choice((0.0, -0.0, 1e-45, -1e-45, 1e-38, 3.4e38, -3.4e38, 1.0, 0.5))
+        return struct.unpack('<f', struct.pack('<f', rng.uniform(lo, hi)))[0]
+
+    def wide():
+        """a float of magnitude 2^-30 .. 2^30, random sign"""
+        x = rng.choice((-1, 1)) * 2.0 ** rng.uniform(-30, 30)
+        return struct.unpack('<f', struct.pack('<f', x))[0]
+
+    def put(buf, off, *vals):       # (a sum of edge values beyond float's range: the infinity)
+        vals = [v if abs(v) <= 3.4028234663852886e38 else math.copysign(float('inf'), v) for v in vals]
+        struct.pack_into('<%df' % len(vals), buf, off, *vals)
+
+    def case(func, img, prefix):
+        c = Case(func, img + '!' + find_symbol(prefix, names[img]), 't', 'st0')
+        c.arch_layout = True
+        c.out('ret', 'd', 'st0d')
+        return c
+
+    cases = []
+    for k in range(n):
+        # CBoxZone::GetHalfSize: (max - min) * 0.5, the subtraction unrounded
+        c = case('CBoxZone::GetHalfSize', 'SH3Collisions', '?GetHalfSize@CBoxZone@@')
+        z = bytearray(o('zone.size'))
+        put(z, o('box.min'), *[wide() for _ in range(3)])
+        put(z, o('box.max'), *[wide() for _ in range(3)])
+        c.this = c.buf(z)
+        c.dword(k % 4)
+        cases.append(c)
+        # CBoxZone::Distance2 (rounded on x86 too) and the closest point
+        c = case('CBoxZone::Distance2', 'SH3Collisions', '?Distance2@CBoxZone@@')
+        z = bytearray(o('zone.size'))
+        lo = [f(-50, 50) for _ in range(3)]
+        put(z, o('box.min'), *lo)
+        put(z, o('box.max'), *[x + abs(f(0, 30)) for x in lo])
+        c.this = c.buf(z)
+        p = c.buf(struct.pack('<3f', *[f(-80, 80) for _ in range(3)]))
+        cl = c.buf(bytes(12))
+        c.ptr(p)
+        if k % 3:
+            c.ptr(cl)
+        else:
+            c.null()
+        for i in range(3):
+            c.out('closest%d' % i, 'f', 'buf', cl, 4 * i)
+        cases.append(c)
+        # CSphereZone::Distance2: r * r unrounded (r = max(0, -radius): a negative radius gives r > 0)
+        c = case('CSphereZone::Distance2', 'SH3Collisions', '?Distance2@CSphereZone@@')
+        z = bytearray(o('zone.size'))
+        put(z, o('sph.center'), *[f(-50, 50) for _ in range(3)])
+        put(z, o('sph.radius'), wide() if k % 4 else f(0.1, 60))
+        c.this = c.buf(z)
+        p = c.buf(struct.pack('<3f', *[f(-80, 80) for _ in range(3)]))
+        cl = c.buf(bytes(12))
+        c.ptr(p)
+        if k % 2:
+            c.ptr(cl)
+        else:
+            c.null()
+        for i in range(3):
+            c.out('closest%d' % i, 'f', 'buf', cl, 4 * i)
+        cases.append(c)
+        # CZoneState::SetDamage: damage + level - 1 unrounded when the zone overflows; the state it writes
+        c = case('CZoneState::SetDamage', 'SH3Collisions', '?SetDamage@CZoneState@@')
+        s = bytearray(o('zs.size'))
+        put(s, o('zs.level'), f(0, 1.2))
+        put(s, o('zs.water'), f(-0.2, 1.2))
+        for key in ('zs.wdelta', 'zs.wtimer', 'zs.delta', 'zs.timer'):
+            put(s, o(key), f(0, 2) if rng.random() < 0.7 else 0.0)
+        c.this = c.buf(s)
+        q = rng.random()        # (damage + level >= 2^24: damage - 1 is no float)
+        c.fl(f(-1.5, 1.5) if q < 0.4 else (wide() if q < 0.7 else float(struct.unpack('<f', struct.pack('<f', 2.0 ** rng.uniform(20, 60)))[0])))
+        c.dword(k & 1)
+        c.dword(k % 7)
+        c.fl(0.0 if rng.random() < 0.6 else f(0, 5))
+        for key in ('zs.level', 'zs.type', 'zs.water', 'zs.wdelta', 'zs.wtimer', 'zs.delta', 'zs.timer', 'zs.next'):
+            c.out(key, 'x', 'buf', c.this, o(key))
+        cases.append(c)
+        # unit_Ship::GetWetArea / unit_Submarine::GetWetArea: CSimUnit's box area (rounded) + the hull's, unrounded
+        for cls, prefix in (('unit_Ship', '?GetWetArea@unit_Ship@@'), ('unit_Submarine', '?GetWetArea@unit_Submarine@@')):
+            c = case(cls + '::GetWetArea', 'SH3Sim', prefix)
+            u = bytearray(o('u.size'))
+            put(u, o('u.frame.t'), f(-20, 20), f(-30, 5), f(-20, 20))
+            put(u, o('u.boxmin'), f(-6, 0), f(-8, 0), f(-6, 0))
+            put(u, o('u.boxsize'), f(2, 120), f(2, 30), f(2, 120))
+            put(u, o('u.gch'), f(-3, 3))
+            put(u, o('u.beam'), f(3, 20))
+            put(u, o('u.draught1'), f(0, 12))
+            c.this = c.buf(u)
+            geo = bytearray(o('geo.size'))
+            bmin = [f(-5, 0) for _ in range(3)]
+            put(geo, o('geo.bbox'), *(bmin + [x + f(0.1, 6) for x in bmin]))
+            gb, obb = c.buf(geo), c.buf(bytearray(o('obj.size')))
+            c.fix(obb, o('obj.geometry'), gb)
+            if cls == 'unit_Ship':
+                c.fix(c.this, o('target'), obb)
+            else:           # the hull part (m_pHull, a CSimAttached); the masts (m_pParts) none
+                att = c.buf(bytearray(o('att.size')))
+                c.fix(att, o('target'), obb)
+                c.fix(c.this, o('sub.hull'), att)
+            c.ptr(c.buf(struct.pack('<3f', *[f(-1, 1) for _ in range(3)])))
+            lo = f(-40, 0)
+            c.fl(lo)
+            c.fl(lo + abs(f(0, 60)))
+            cases.append(c)
+        # unit_Ship::GetNoise: the propellers' load / (n * refpower) + 1e-6, the addition unrounded
+        c = case('unit_Ship::GetNoise', 'SH3Sim', '?GetNoise@unit_Ship@@')
+        u = bytearray(o('u.size'))
+        nrec = 1 + k % 4
+        struct.pack_into('<i', u, o('u.nrecs'), nrec)
+        put(u, o('u.refpower'), f(1e5, 3e6))
+        c.this = c.buf(u)
+        recs = bytearray(o('rec.size') * nrec)
+        for i in range(nrec):
+            put(recs, i * o('rec.size') + o('rec.rate'), f(-300, 300))
+        rb = c.buf(recs)
+        for i in range(nrec):
+            if rng.random() < 0.9:
+                e = bytearray(o('eng.size'))
+                put(e, o('eng.power'), f(1e5, 2e6))
+                put(e, o('eng.rpm'), f(50, 400))
+                c.fix(rb, i * o('rec.size') + o('rec.owner'), c.buf(e))
+        c.fix(c.this, o('u.recs'), rb)
+        cases.append(c)
+        # Focusable3DObj::HitTest (draw false): 10 * the ray's t unrounded; the face coordinates it writes into pt
+        c = case('Focusable3DObj::HitTest', 'SH3Controllers', '?HitTest@Focusable3DObj@@')
+        geo = bytearray(o('geo.size'))
+        bmin = [f(-2, 0) for _ in range(3)]
+        put(geo, o('geo.bbox'), *(bmin + [x + f(0.05, 3) for x in bmin]))
+        ob = bytearray(o('obj.size'))
+        put(ob, o('obj.world'), 1, 0, 0, 0, 1, 0, 0, 0, 1, f(-3, 3), f(-3, 3), f(-3, 3))
+        if k % 2:       # rotated about y
+            t = rng.uniform(-3.1416, 3.1416)
+            put(ob, o('obj.world'), math.cos(t), 0, -math.sin(t), 0, 1, 0, math.sin(t), 0, math.cos(t))
+        cam = bytearray(o('cam.size'))
+        put(cam, o('cam.world'), 1, 0, 0, 0, 1, 0, 0, 0, 1, f(-1, 1), f(-1, 1), f(-30, -5))
+        put(cam, o('cam.viewport'), 0.0, 0.0, 1024.0, 768.0)
+        put(cam, o('cam.scale'), f(0.5, 2), f(0.5, 2))
+        c.this = c.buf(bytearray(0x100))
+        gb, obb = c.buf(geo), c.buf(ob)
+        c.fix(obb, o('obj.geometry'), gb)
+        c.fix(c.this, o('target'), obb)
+        pt = c.buf(struct.pack('<2f', f(0, 1024), f(0, 768)))
+        c.ptr(c.buf(cam))
+        c.ptr(pt)
+        c.dword(0)
+        c.out('pt0', 'f', 'buf', pt, 0)
+        c.out('pt1', 'f', 'buf', pt, 4)
         cases.append(c)
     return cases

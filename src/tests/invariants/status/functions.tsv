@@ -1266,8 +1266,10 @@ sh3!{anon}::DumpUnit::operator()	test	invariants/run_fn_sh3b.py OWN_TESTS	our [D
 sh3!{anon}::FuelLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer, CPHsieRadio.cpp): no dials / no boat: not low; below 1/3 of the tank (double 0.333333f) or NaN: low; empty capacity (inf): not low
 sh3!{anon}::HullLow	test	invariants/run_fn_sh3b.py OWN_TESTS	our addition (H.sie BdU answer): no sim / player / hull controller: not low; max / current hit points below 0.5: low
 SH3Collisions!CBoxZone::Distance2	test	invariants/run_fn_sim.py CBoxZone::Distance2	emulated against the original 1.4b (0x1000e910): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::Distance2	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the closest point; X3 round 5)
 SH3Collisions!CBoxZone::GetCenter	test	invariants/run_fn_sim.py CBoxZone::GetCenter	emulated against the original 1.4b (0x1000e850): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CBoxZone::GetHalfSize	test	invariants/run_fn_sim.py CBoxZone::GetHalfSize	emulated against the original 1.4b (0x1000e8b0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CBoxZone::GetHalfSize	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the four axes; X3 round 5)
 SH3Collisions!CBoxZone::GetSize	test	invariants/run_fn_sim.py CBoxZone::GetSize	emulated against the original 1.4b (0x1000e8e0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CBoxZone::Grow	test	invariants/run_fn_sim.py CBoxZone::Grow	emulated against the original 1.4b (0x1000e700): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CBoxZone::SetCenter	test	invariants/run_fn_sim.py CBoxZone::SetCenter	emulated against the original 1.4b (0x1000e690): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1302,6 +1304,7 @@ SH3Collisions!CSinkingEffects::Action	test	invariants/run_fn_sim.py CSinkingEffe
 SH3Collisions!CSinkSweep::Message	test	invariants/run_fn_sim.py CSinkSweep::Message	emulated against the original 1.4b (0x10001ad0): 7 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Contains	test	invariants/run_fn_sim.py CSphereZone::Contains	emulated against the original 1.4b (0x100022f0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Distance2	test	invariants/run_fn_sim.py CSphereZone::Distance2	emulated against the original 1.4b (0x1000eb70): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CSphereZone::Distance2	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the closest point; X3 round 5)
 SH3Collisions!CSphereZone::GetSize	test	invariants/run_fn_sim.py CSphereZone::GetSize	emulated against the original 1.4b (0x1000eb50): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Grow	test	invariants/run_fn_sim.py CSphereZone::Grow	emulated against the original 1.4b (0x1000ea70): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CSphereZone::Translate	test	invariants/run_fn_sim.py CSphereZone::Translate	emulated against the original 1.4b (0x1000ea20): 12 generated inputs equal (VC7.1 build, fixes off)
@@ -1320,6 +1323,7 @@ SH3Collisions!CZonesPropsData::CZonesPropsData	test	invariants/run_fn_sim.py CZo
 SH3Collisions!CZonesPropsData::SaveConfig	test	invariants/run_fn_sim.py CZonesPropsData::SaveConfig	one zone type (no category, no effects), two cargo types: emulated against the original 1.4b (0x10010b80): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZoneState::GetTimeToSink	test	invariants/run_fn_sim.py CZoneState::GetTimeToSink	emulated against the original 1.4b (0x100072d0): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!CZoneState::SetDamage	test	invariants/run_fn_sim.py CZoneState::SetDamage	emulated against the original 1.4b (0x10007120): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Collisions!CZoneState::SetDamage	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the zone state it writes; X3 round 5)
 SH3Collisions!CZoneState::Update	test	invariants/run_fn_sim.py CZoneState::Update	emulated against the original 1.4b (0x10007610): 9 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!DamageEffects::Action	test	invariants/run_fn_sim.py DamageEffects::Action	emulated against the original 1.4b (0x10006b30): 11 generated inputs equal (VC7.1 build, fixes off)
 SH3Collisions!DamageEffects::Explode	test	invariants/run_fn_sim.py DamageEffects::Explode	emulated against the original 1.4b (0x100054b0): 10 generated inputs equal (VC7.1 build, fixes off)
@@ -1405,6 +1409,7 @@ SH3Controllers!FadeObject::Action	differential	invariants/run_fn_dll.py SH3Contr
 SH3Controllers!FadeObject::BeforeRender	differential	invariants/run_fn_dll.py SH3Controllers!FadeObject::BeforeRender	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!Flag::Action	differential	invariants/run_fn_dll.py SH3Controllers!Flag::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!Focusable3DObj::HitTest	differential	invariants/run_fn_dll.py SH3Controllers!Focusable3DObj::HitTest	emucheck differential against 1.4b: off = 1.4b: 8 cases, 8 equal, 0 both faulted, 0 both timed out, 0 different
+SH3Controllers!Focusable3DObj::HitTest	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the face coordinates it writes; X3 round 5)
 SH3Controllers!FollowParent::Action	differential	invariants/run_fn_dll.py SH3Controllers!FollowParent::Action	emucheck differential against 1.4b: off = 1.4b: 12 cases, 12 equal, 0 both faulted, 0 both timed out, 0 different
 SH3Controllers!GenSpeedControl::Action	differential	invariants/run_fn_dll.py SH3Controllers!GenSpeedControl::Action	emucheck differential against 1.4b: off = 1.4b: 8 cases, 6 equal, 2 both faulted, 0 both timed out, 0 different
 SH3Controllers!Inv	invariant	invariants/run_fn_dll.py SH3Controllers!Sqr	spec checks of ours in the emulator, in the Sqr case: Inv(0.19999999) = 0x40a00001 (the g_fBirdRepel initialiser), Inv(4), Inv(-0.5)
@@ -1586,7 +1591,9 @@ SH3Sim!unit_Ship::ComputeForces	test	invariants/run_fn_sim.py unit_Ship::Compute
 SH3Sim!unit_Ship::DrawDebugText	test	invariants/run_fn_sim.py unit_Ship::DrawDebugText	emulated against the original 1.4b (0x100081a0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::GetLight	test	invariants/run_fn_sim.py unit_Ship::GetLight	emulated against the original 1.4b (0x100071b0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::GetNoise	test	invariants/run_fn_sim.py unit_Ship::GetNoise	emulated against the original 1.4b (0x100072f0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetNoise	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the propellers in per-architecture records; X3 round 5)
 SH3Sim!unit_Ship::GetWetArea	test	invariants/run_fn_sim.py unit_Ship::GetWetArea	emulated against the original 1.4b (0x100071d0): 12 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Ship::GetWetArea	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the target object and geometry; X3 round 5)
 SH3Sim!unit_Ship::Init	test	invariants/run_fn_sim.py unit_Ship::Init	emulated against the original 1.4b (0x10007450): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::OrderPropeller	test	invariants/run_fn_sim.py unit_Ship::OrderPropeller	emulated against the original 1.4b (0x10007c10): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Ship::UpdateEngines	test	invariants/run_fn_sim.py unit_Ship::UpdateEngines	emulated against the original 1.4b (0x10007d80): 11 generated inputs equal (VC7.1 build, fixes off)
@@ -1595,6 +1602,7 @@ SH3Sim!unit_Submarine::DepthCtl	test	invariants/run_fn_sim.py unit_Submarine::De
 SH3Sim!unit_Submarine::DrawDebugText	test	invariants/run_fn_sim.py unit_Submarine::DrawDebugText	emulated against the original 1.4b (0x1000b450): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::GetNoise	test	invariants/run_fn_sim.py unit_Submarine::GetNoise	emulated against the original 1.4b (0x10009d50): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::GetWetArea	test	invariants/run_fn_sim.py unit_Submarine::GetWetArea	emulated against the original 1.4b (0x10009b20): 5 generated inputs equal (VC7.1 build, fixes off)
+SH3Sim!unit_Submarine::GetWetArea	differential	diff/img_cases.py	VS2022 x64 = x86 bit for bit (run_diff_x64.py image side, img_cases.x87_virtual_cases: the returned double, x86 unrounded in ST0, x64 x87float; the hull part, its object and geometry; X3 round 5)
 SH3Sim!unit_Submarine::Init	test	invariants/run_fn_sim.py unit_Submarine::Init	emulated against the original 1.4b (0x10009230): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::OrderDepth	test	invariants/run_fn_sim.py unit_Submarine::OrderDepth	emulated against the original 1.4b (0x1000abb0): 12 generated inputs equal (VC7.1 build, fixes off)
 SH3Sim!unit_Submarine::UpdateEngines	test	invariants/run_fn_sim.py unit_Submarine::UpdateEngines	emulated against the original 1.4b (0x10009f20): 12 generated inputs equal (VC7.1 build, fixes off)

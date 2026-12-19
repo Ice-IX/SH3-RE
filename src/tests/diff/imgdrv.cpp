@@ -29,7 +29,8 @@
 // x64 (stage 3c X4, run_diff_x64.py; built with imgcall64.asm): one calling convention, `this` the first argument;
 // each argument one 8-byte slot, the first four in both the integer and the xmm register (imgcall64.asm).  The
 // record: eax / edx = the low / high half of rax, st0 = xmm0 (its low 32 bits as the float, all 64 as the double),
-// cw = the case's control word (no x87), sw = 0.  Cases with pointer fixups (x86 struct layouts) are refused.
+// cw = the case's control word (no x87), sw = 0.  A pointer fixup writes 8 bytes: run_diff_x64.py passes only the cases
+// whose buffers are laid out for the architecture (img_cases.py arch_layout: the x87 virtual returners).
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -241,16 +242,10 @@ int main(int argc, char **argv)
         for (unsigned i = 0; i < nb; i++)
             sizes[i] = (unsigned)bufs[i].size() - 16;
         unsigned nf = r.u8();
-#if defined(_M_X64)
-        if (nf) {
-            fprintf(stderr, "imgdrv (x64): case %u: pointer fixups (an x86 struct layout) are not supported\n", c);
-            return 2;
-        }
-#endif
-        for (unsigned i = 0; i < nf; i++) {
-            unsigned b = r.u8(), off = r.u32(), tb = r.u8(), toff = r.u32();
+        for (unsigned i = 0; i < nf; i++) {     // a pointer: 4 bytes on x86, 8 on x64 (run_diff_x64.py passes x64
+            unsigned b = r.u8(), off = r.u32(), tb = r.u8(), toff = r.u32();    // only cases laid out for x64)
             unsigned char *p = &bufs[tb][0] + toff;
-            memcpy(&bufs[b][off], &p, 4);
+            memcpy(&bufs[b][off], &p, sizeof p);
         }
         unsigned th = r.u8();
         unsigned na = r.u8();

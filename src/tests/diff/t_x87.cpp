@@ -27,6 +27,40 @@ static __declspec(noinline) x87float RetAdd(const float* p) { return (x87float)p
 static __declspec(noinline) x87float RetMad(const float* p) { return (x87float)p[0] * p[1] + p[2]; }           // ScreenToMapX
 static __declspec(noinline) float RetSubSub(const float* p) { return (float)(p[0] - ((x87float)p[1] - p[2])); } // GetTime
 
+// X3 round 5 (STAGE3C_WORKPLAN section 11): the virtual unrounded returners, x87float on x64, called through a base
+// pointer the compiler cannot see through (as the game calls them: a vftable slot), with their bodies' last step as
+// the game writes it, and their callers' chains as the game sites write them (the tables x87.v_*).  The functions
+// themselves run on the real images in run_diff_x64.py's image cases (img_cases.x87_virtual_cases); CWaterObject::
+// GetHeight (sh3.exe: no image case) and unit_Ship::GetLight (its scene lights) only here.
+struct VSea { virtual x87float GetHeight(float x, float z) = 0; };                 // CWaterObject::GetHeight (slot 17)
+struct VZone { virtual x87float GetHalfSize(int axis) = 0; };                     // CZone::GetHalfSize
+struct VUnit {                                                                     // CSimUnit (slots 37, 38, 39)
+    virtual x87float GetWetArea(float* dir, float lo, float hi) = 0;
+    virtual x87float GetLight(float* dir) = 0;
+    virtual x87float GetNoise() = 0;
+};
+struct VSeaImpl : VSea {
+    float v, scale;
+    virtual x87float GetHeight(float x, float z) { (void)x; (void)z; return (x87float)R(&v) * scale; }   // vertex y * ScaleY
+};
+struct VZoneImpl : VZone {
+    float mn, mx;
+    virtual x87float GetHalfSize(int axis) { if (axis < 3) return ((x87float)R(&mx) - mn) * 0.5f; return 0.0f; }
+};
+struct VUnitImpl : VUnit {
+    float area, light, load;
+    // CSimUnit::GetWetArea / GetLight (rounded: R) + the ship's part; unit_Ship::GetNoise: its load (rounded) + 1e-6
+    virtual x87float GetWetArea(float* dir, float lo, float hi) { (void)lo; (void)hi; return (x87float)R(dir) + area; }
+    virtual x87float GetLight(float* dir) { return (x87float)R(dir) + light; }
+    virtual x87float GetNoise() { return (x87float)R(&load) + 1e-6f; }
+};
+static VSea* volatile g_vsea;
+static VZone* volatile g_vzone;
+static VUnit* volatile g_vunit;
+static volatile bool g_vflag = true;     // the mast's object (CPeriscopeKeys::Action: obj ? .. : 0)
+static __declspec(noinline) float FMin(float a, float b) { return a < b ? a : b; }                      // SimMin
+static __declspec(noinline) float FClamp(float x, float lo, float hi) { return x < lo ? lo : (x > hi ? hi : x); }  // SimClamp
+
 // edge values mixed into the inputs (one in eight): signed zeros, subnormals, the float limits, infinities
 static const unsigned kEdgeBits[] = { 0x00000000u, 0x80000000u, 0x00000001u, 0x807fffffu, 0x00800000u, 0x7f7fffffu,
                                       0xff7fffffu, 0x7f800000u, 0xff800000u, 0x3f800000u, 0xbf800000u, 0x3f000000u,
@@ -79,6 +113,67 @@ static const Form kForms[] = {
     { "ret_add_sub", 4, F_ret_add_sub }, { "ret_subsub", 3, F_ret_subsub },
 };
 
+// the virtual returners (X3 round 5): the returned value as a double, and the caller chains of the game sites
+static void RunX87Virtual(int n, DrRng& r)
+{
+    VSeaImpl sea;
+    VZoneImpl zone;
+    VUnitImpl unit;
+    g_vsea = &sea;
+    g_vzone = &zone;
+    g_vunit = &unit;
+    DrTable ts = dr_table("x87.v_height", "F:v F:scale F:y F:k d:ret b:torpedo b:sensors f:periscope");
+    DrTable tz = dr_table("x87.v_halfsize", "F:min F:max F:range F:aimy d:ret f:deckgun");
+    DrTable tw = dr_table("x87.v_wetarea", "F:box F:area F:min d:ret f:vis");
+    DrTable tl = dr_table("x87.v_light", "F:base F:light F:f F:pr d:ret f:aifight f:sensors");
+    DrTable tn = dr_table("x87.v_noise", "F:load F:f F:pr d:ret f:aifight");
+    for (int k = 0; k < n; k++) {
+        float p[4];
+        for (int j = 0; j < 4; j++)
+            p[j] = In(r, k + j);
+        dr_fpu_game();
+        // CWaterObject::GetHeight: amun_Torpedo::Update's surface check, CSensorsCtl::UpdateSensorStates' mast
+        // check, CPeriscopeKeys::Action's mark (* 4); the value passed on as a double
+        sea.v = p[0];
+        sea.scale = p[1];
+        double hv = g_vsea->GetHeight(p[2], p[3]);
+        bool torpedo = X87_STORED(p[2] - g_vsea->GetHeight(p[2], p[3])) >= 0;
+        bool sensors = (float)(g_vsea->GetHeight(p[2], p[3]) * 10.0f) <= p[3];
+        float periscope = (g_vflag ? (float)(g_vsea->GetHeight(p[2], p[3]) * 4.0f) : 0.0f) - p[3];
+        dr_f(ts, p[0]); dr_f(ts, p[1]); dr_f(ts, p[2]); dr_f(ts, p[3]);
+        dr_d(ts, hv); dr_b(ts, torpedo); dr_b(ts, sensors); dr_f(ts, periscope);
+        // CBoxZone::GetHalfSize: ComputeDeckGunAim's aim height (AimDeckGunAtTarget1)
+        zone.mn = p[0];
+        zone.mx = p[1];
+        double zv = g_vzone->GetHalfSize(1);
+        float aim = (float)((x87float)g_vzone->GetHalfSize(1) * p[2] * 10.0f);     // (x86: fmul, fmul, fstp; then subss)
+        float deckgun = p[3] - aim;
+        dr_f(tz, p[0]); dr_f(tz, p[1]); dr_f(tz, p[2]); dr_f(tz, p[3]); dr_d(tz, zv); dr_f(tz, deckgun);
+        // unit_Ship / unit_Submarine::GetWetArea: cmdr_AIFight::Detect's visible area
+        unit.area = p[1];
+        double wv = g_vunit->GetWetArea(&p[0], 0.0f, 1.0f);
+        float vis = g_vunit->GetWetArea(&p[0], 0.0f, 1.0f) - p[2];
+        dr_f(tw, p[0]); dr_f(tw, p[1]); dr_f(tw, p[2]); dr_d(tw, wv); dr_f(tw, vis);
+        // unit_Ship::GetLight: cmdr_AIFight::Detect (SimMin(light * factor, 1) * pr), CSensorsCtl::Detect
+        // (prob * (light / factor))
+        unit.light = p[1];
+        double lv = g_vunit->GetLight(&p[0]);
+        float la = FMin(g_vunit->GetLight(&p[0]) * p[2], 1.0f) * p[3];
+        float ls = (float)(p[3] * ((x87float)g_vunit->GetLight(&p[0]) / p[2]));
+        dr_f(tl, p[0]); dr_f(tl, p[1]); dr_f(tl, p[2]); dr_f(tl, p[3]); dr_d(tl, lv); dr_f(tl, la); dr_f(tl, ls);
+        // unit_Ship::GetNoise: cmdr_AIFight::Detect (SimClamp(noise * factor, 0, 1) * pr)
+        unit.load = p[0];
+        double nv = g_vunit->GetNoise();
+        float na = FClamp(g_vunit->GetNoise() * p[1], 0.0f, 1.0f) * p[2];
+        dr_f(tn, p[0]); dr_f(tn, p[1]); dr_f(tn, p[2]); dr_d(tn, nv); dr_f(tn, na);
+    }
+    dr_close(ts);
+    dr_close(tz);
+    dr_close(tw);
+    dr_close(tl);
+    dr_close(tn);
+}
+
 void RunX87(int n)
 {
     DrRng r(0x87F10A7u);
@@ -128,4 +223,5 @@ void RunX87(int n)
         }
         dr_close(t);
     }
+    RunX87Virtual(n, r);
 }

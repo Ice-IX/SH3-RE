@@ -15,7 +15,8 @@ helpers called on ST0, the CRT with SSE2 off) exist on x86 only and are listed a
 (X3 round 4, STAGE3C_WORKPLAN section 10): the expression forms of the x87 float chains of x86, x87float on x64.
 
 Image side: the cases of img_cases.py (Kernel.dll's exported math, EnvSim.act's time / sun / moon / star functions,
-GlobalWind::SetWind; SH3Collisions.act's SphereOverlap, this runner only) generated once per architecture from its
+GlobalWind::SetWind; SH3Collisions.act's SphereOverlap and the x87 virtual returners of SH3Collisions / SH3Sim /
+SH3Controllers, this runner only, laid out per architecture) generated once per architecture from its
 .map (same seed: the same inputs), run by imgdrv.cpp built for x86 (run_diff.build_imgdrv) on the VS2022 x86 images and built for x64 with imgcall64.asm on the x64
 images (build\vs2022\Release and build\vs2022\x64\Release, or --x86-images / --x64-images; missing: SKIP).
 x86-only: SEnvMgr::UpdateTime and wpn_SubTorpedoSys::SolveTDC (their buffers are x86 struct layouts).  The 6.3b
@@ -91,8 +92,10 @@ def build_exe(out, arch):
 # image-side cases that stay x86-only: their buffers are x86 struct layouts (pointer fixups; SEnvMgr at raw offsets)
 IMG_X86_ONLY = ('SEnvMgr::UpdateTime', 'wpn_SubTorpedoSys::SolveTDC')
 # images of this runner only (run_diff.py's VC7.1 / VS2022 pair has no cases in them): SH3Collisions.act for
-# SphereOverlap (X3 round 4, STAGE3C_WORKPLAN section 10)
-X64_IMAGES = [('sh3collisions', 'SH3Collisions.act')]
+# SphereOverlap (X3 round 4, STAGE3C_WORKPLAN section 10); StateMachine.dll and SH3Controllers.act (its import) for
+# Focusable3DObj::HitTest, one of the x87 virtual returners (X3 round 5, section 11: img_cases.x87_virtual_cases)
+X64_IMAGES = [('sh3collisions', 'SH3Collisions.act'), ('statemachine', 'StateMachine.dll'),
+              ('sh3controllers', 'SH3Controllers.act')]
 
 
 def build_imgdrv64(out):
@@ -146,8 +149,11 @@ def image_side(out, a):
         cs += rd.img_cases.envsim_cases(nm['EnvSim'], ncase, a.seed, steps)
         cs += rd.img_cases.sh3sim_cases(nm['SH3Sim'], ncase * 5, a.seed)
         cs += rd.img_cases.sh3col_cases(nm['SH3Collisions'], ncase * 5, a.seed)
+        cs += rd.img_cases.x87_virtual_cases(nm, ncase, a.seed, arch == 'x64')
         cases[arch] = cs
-    keep = [i for i, c in enumerate(cases['x86']) if not c.fixes and not c.func.startswith(IMG_X86_ONLY)]
+    # a case with pointer fixups has x86 struct layouts, except the ones laid out per architecture (arch_layout)
+    keep = [i for i, c in enumerate(cases['x86'])
+            if (not c.fixes or getattr(c, 'arch_layout', False)) and not c.func.startswith(IMG_X86_ONLY)]
     x86_only = sorted(set(c.func for c in cases['x86']) - set(cases['x86'][i].func for i in keep))
     for arch in cases:
         cases[arch] = [cases[arch][i] for i in keep]
