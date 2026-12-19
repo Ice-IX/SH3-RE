@@ -120,6 +120,7 @@ struct sDrawListHeader
     sDrawListEntry e[1];
 };
 #pragma pack(pop)
+ENG_ASSERT_ARCH(sizeof(sDrawListEntry), 5, 9);   // the packed entry (CreateDrawList allocates by it)
 
 // defined in the first half of OTLENG_dx.CPP (state caches also used by the second)
 extern sRuntimeInstance *DrawLists;                 // 0x100775f8

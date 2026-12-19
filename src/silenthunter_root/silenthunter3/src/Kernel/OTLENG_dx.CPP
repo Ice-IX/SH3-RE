@@ -2432,7 +2432,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
     // the next batch (it reads only its own batch), so a geometry that fits 16 bits gets the same draw list.
     const bool stab = StabOn() != 0;
     int nEntries = stab ? n + numFaces * 3 / 65533 + 1 : n;
-    sDrawListHeader *hdr = (sDrawListHeader *)new(__FILE__, __LINE__) char[nEntries * 5 + 1];
+    sDrawListHeader *hdr = (sDrawListHeader *)new(__FILE__, __LINE__) char[nEntries * sizeof(sDrawListEntry) + 1];   // x64: 9-byte entries (x86: 5)
     hdr->count = 0;
     int *idx32 = 0;
     int (*hash32)[8] = 0;
@@ -3036,7 +3036,7 @@ void sPointSpriteGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c
                                        D3DPOOL_MANAGED, &b->dl->vb, 0);
     }
     b->dl->numVertices = numVertices;
-    this->drawList = (sDrawListHeader *)new(__FILE__, __LINE__) char[6];
+    this->drawList = (sDrawListHeader *)new(__FILE__, __LINE__) char[sizeof(sDrawListHeader)];   // x64: 10 bytes (x86: 6)
     this->drawList->count = 1;
     this->drawList->e[0].material = 0;
     this->drawList->e[0].batch = b;
