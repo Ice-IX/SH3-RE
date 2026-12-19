@@ -20,7 +20,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 
 | Area | IDs | A | B | crash | hang | corruption | leak | wrong |
 |---|---|---|---|---|---|---|---|---|
-| sh3.exe: core, careers, pages A-F | SH3A | 35 | 26 | 17 | 3 | 20 | 0 | 21 |
+| sh3.exe: core, careers, pages A-F | SH3A | 36 | 26 | 17 | 3 | 21 | 0 | 21 |
 | sh3.exe: pages F-Z | SH3B | 35 | 17 | 18 | 3 | 14 | 1 | 16 |
 | SH3Sim / Sim / game | SIM | 49 | 14 | 33 | 2 | 14 | 3 | 11 |
 | Mission / SimData / StateMachine | MIS | 60 | 17 | 45 | 3 | 5 | 3 | 21 |
@@ -33,7 +33,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
 | gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
 | gap pass: Kernel render states / math / sound | GE | 21 | 8 | 11 | 0 | 1 | 2 | 15 |
-| **total** | | **437** | **141**  (140 after SIM-06 was withdrawn) | 260 | 29 | 125 | 21 | 143 |
+| **total** | | **438** | **141**  (140 after SIM-06 was withdrawn) | 260 | 29 | 126 | 21 | 143 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -362,7 +362,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GA-14](#ga-14) | hang | H | GA | GetCompassName can loop forever on a huge negative or -infinite heading |
 | [GB-07](#gb-07) | hang | H | GB | Host start: StartGame is re-run every frame while the game info says "starting" and Command(6) fails |
 
-### A: corruption (109)
+### A: corruption (110)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -475,6 +475,7 @@ The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STAB
 | [GB-16](#gb-16) | corruption | H | GB | Session room and LAN lobby read player/session records the master has just freed |
 | [GD-11](#gd-11) | corruption | H | GD | AxisRotation: "Axe" is clamped with `> 3`, so Axe = 3 indexes past the 3-float arrays (one of them a stack write) |
 | [GE-05](#ge-05) | corruption | H | GE | unbounded path copies for sound files |
+| [SH3A-62](#sh3a-62) | corruption | E | SH3A | A career save at sea in the first patrol shows the departure point of the memory before the career records |
 
 ### A: leak (18)
 
@@ -1500,6 +1501,19 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Confidence: E
 - What: the accesses land in the following pads / members at the original offsets, so the matched build is correct, but a rebuild with other layouts, bounds checking or a new compiler (VS2022, x64) would corrupt neighbours.
 - Fix idea: size the views to their real extent (f_5fd860[46], m_694[36], m_2760[12], m_1da452 up to 0x42 bytes).
+
+<a id="sh3a-62"></a>
+#### SH3A-62: A career save at sea in the first patrol shows the departure point of the memory before the career records
+
+- Where: SH3/Pages/CareerUtils.cpp UpdateCareerStatus (SH3 0x004412d0: `m_careers[career][cur - 1]` for m_crtPort -1); game/gameinfo.cpp CGameInfo::LoadCareer (0x004fe8d0: m_crtPort -1 for a save at sea, record cur - 1 filled only for cur > 0)
+- Origin: original (reported 2026-12-19; added after the audits)
+- Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-62)
+- Kind: corruption (read past the start of an array)
+- Confidence: E
+- What: the loading screen's patrol description of a first-patrol save at sea takes the departure point, heading and port name from record -1.
+- Trigger/effect: zeros (x86) or garbage (x64) in "Departure Point ..., Heading ..." on GWX's loading screen.
+- Fix idea: use record 0 when cur is 0.
 
 ### sh3.exe: pages F-Z (SH3B)
 

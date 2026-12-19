@@ -1002,21 +1002,25 @@ void UpdateCareerStatus()
         GIC()->m_careers[career][cur].m_departurePointHeading = GIC()->m_departurePointHeading;
         if (GIC()->m_careers[career][cur].m_crtPort != GIC()->m_startLocation)
             CP_CAREER_NULL_GRID(GIC()->m_patrolArea) strcpy(GIC()->m_patrolArea, "NULL");
-        char* pos = FormatPosition(GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_departurePointLong
+        // SH3A-62: a save at sea (m_crtPort -1) takes the departure point, port and heading from the previous
+        // record, which LoadCareer fills from the current one; in the first patrol there is none (1.4b read
+        // record -1, before the array) and LoadCareer filled record 0 instead.
+        int prev = STAB_SEL(cur > 0 ? cur - 1 : cur, cur - 1);
+        char* pos = FormatPosition(GIC()->m_crtPort == -1 ? GIC()->m_careers[career][prev].m_departurePointLong
                                                        : GIC()->m_careers[career][cur].m_departurePointLong,
-                                   GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_departurePointLat
+                                   GIC()->m_crtPort == -1 ? GIC()->m_careers[career][prev].m_departurePointLat
                                                        : GIC()->m_careers[career][cur].m_departurePointLat,
                                    false);
         char* port;
         if (GIC()->m_crtPort == -1)
-            port = GIC()->m_careers[career][cur - 1].m_portName;
+            port = GIC()->m_careers[career][prev].m_portName;
         else {
             int crt = GIC()->m_careers[career][cur].m_crtPort + 750;
             port = g_MenuStrings.GetString(crt);
         }
         float heading;
         if (GIC()->m_crtPort == -1)
-            heading = *(float*)&GIC()->m_careers[career][cur - 1].m_departurePointHeadingBits;
+            heading = *(float*)&GIC()->m_careers[career][prev].m_departurePointHeadingBits;
         else
             heading = *(float*)&GIC()->m_careers[career][cur].m_departurePointHeadingBits;
         int loc = GIC()->m_patrols[career][cur].m_endLocation;

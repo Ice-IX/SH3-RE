@@ -4,7 +4,7 @@ Every fix id that the stage-2 code carries has a row in this file: the category 
 
 One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled`. The category B round (agents B1-B6, the same day) fixed the category A parts of some category B entries without a switch: rows marked "(A part)"; the B fixes themselves are in GAMEPLAY_FIXES.md.
 
-The first table (445 rows; the three tables below have 56, 84 and 111 more): moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 410, partly fixed: 23, kept as is: 1, not a bug: 5, not fixed: 1
+The first table (446 rows; the three tables below have 56, 84 and 111 more): moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 411, partly fixed: 23, kept as is: 1, not a bug: 5, not fixed: 1
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -150,6 +150,7 @@ The first table (445 rows; the three tables below have 56, 84 and 111 more): mov
 | GE-24 | fixed | PX | Kernel/tga.cpp:156,176,178 the colour map and pixel allocations are tested and the pixel size is computed in 64 bits and capped at 1 GB (every TGA texture: the Kernel texture loader also reads through gliReadTGA); SH3Controllers/Caustics.cpp:47 the COL-74 guard (img NULL / type / size already tested) also rejects img->pixels == NULL (frees the file buffer and the image; no caustics as before) |
 | GE-25 | kept as is | lead | kept as is: the fix would make most 16-bit TGA textures transparent (sTexture::Load also reads them through gliReadTGA); GAMEPLAY_FIXES.md; 2026-11-30: the STABILITY_FIXES entry moved to Not fixed (kept as is); 1.4b's expansion is the same (Kernel 0x1001c23d-0x1001c25e, alpha forced 0xff); gliReadTGA is also the sTexture TGA loader (0x10019cfc), not caustics-only |
 | GE-27 | fixed | P5 | Kernel/Math.cpp:316 COLORBYTE: NaN -> 0 |
+| SH3A-62 | fixed | lead | SH3/Pages/CareerUtils.cpp:1008 UpdateCareerStatus: a first-patrol save at sea (m_crtPort -1, cur 0) reads record 0, not record -1 (2026-12-19) |
 | GE-29 | fixed | lead | SH3Sound/SonarCtl.h / .cpp, SdShipCtl.cpp, SdSubCtl.cpp: SonarTarget follows its sound with an sAutoPointer (m_SoundRef); Sound() refreshes m_pSound before every use (2026-12-19, found in a crash dump) |
 | GE-28 | partly fixed | P5 | Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :429 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (r stays unwritten for a zero vector; writing a default would replace the previous direction that callers get today) |
 | K-ComputeNormals | fixed | P5 | Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals` |

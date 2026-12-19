@@ -3696,3 +3696,85 @@ acase('SonarTarget::Action', 'sh3sound', 0x10009030, '?Action@SonarTarget@@UAEXM
       'trigger: m_pSound is refreshed from m_SoundRef, 0 once the sound is deleted', module=MOD,
       pops={obj(2) + 0x800 + 16 * 15: 8}, own_reads=[(obj(0) + 0x88, obj(0) + 0x8c), (obj(0) + 0xc0, obj(0) + 0xc4),
                                                        (obj(9), obj(9) + 4)])
+
+
+# --------------------------------------------------------------------------- sh3.exe: UpdateCareerStatus (SH3A-62)
+from t7cases_fixb import _game     # noqa: E402
+UCS_SYM = '?UpdateCareerStatus@@YAXXZ'
+UCS_CUR = '?GetCurrentCareer@CGameInfo@@QAEHXZ'
+UCS_POS = '?FormatPosition@@YAPADNN_N@Z'
+UCS_STR = '?GetString@CMenuStrings@@UAEPADH@Z'
+G_GAMEMODE = (0x005fd914, '?g_gameMode@@3HA')
+UCS_RECS = obj(3)       # record -1 (the memory before the career's array: 1.4b reads it) at UCS_RECS, record 0 at +0x5d0
+
+
+def _ucs(cur, crt_port=-1):
+    """UpdateCareerStatus in a career (g_gameMode 1): CGameInfo (_game: obj(0x30)) m_curPatrol +0x1d9b00 = cur,
+    m_patrols[0] +0x1d9944 = obj(1) (0x6dd8-byte records), m_careers[0] +0x1d9b28 = UCS_RECS + 0x5d0 (records
+    -1 .. 1, each 0x5d0: departure long +0x170, lat +0x178, heading +0x180, port name +0x184), m_startLocation
+    +0x1d9e48 = 5, m_crtPort +0x1d9e4c, the departure point +0x1d9e50 / +0x1d9e58 / +0x1d9e60 = (1.5, 2.5, 7).
+    Record -1 holds (11, 22, 33): what 1.4b shows for a first-patrol save at sea; record cur - 1 (cur > 0) is
+    (1.5, 2.5, 7), as LoadCareer copies it.  GetCurrentCareer answers 0, FormatPosition obj(4) ("POS"),
+    GetString obj(5) ("x")."""
+    rec = struct.pack('<dd', 11.0, 22.0) + struct.pack('<f', 33.0) + b'OLD\0'
+    good = struct.pack('<dd', 1.5, 2.5) + struct.pack('<f', 7.0) + b'PRT\0'
+    gi = {0x1d9b00: P(cur), 0x1d9944: P(obj(1)), 0x1d9b28: P(UCS_RECS + 0x5d0), 0x1d9ced: bytes(10),
+          0x1d9e48: P(5) + P(crt_port & M) + struct.pack('<dd', 1.5, 2.5) + struct.pack('<f', 7.0)}
+    ov, data = _game(gi)
+    ov.update({obj(1): bytes(0x6dd8 * 2), UCS_RECS: bytes(0x5d0 * 3), UCS_RECS + 0x170: rec,
+               UCS_RECS + 0x5d0 + 0x170: good if cur > 0 else bytes(len(good)), obj(4): b'POS\0', obj(5): b'x\0'})
+    data = data + [(G_GAMEMODE[0], G_GAMEMODE[1], P(1))]
+    return regs(), [0] * 12, ov, {UCS_CUR: 0, UCS_POS: obj(4), UCS_STR: obj(5)}, data
+
+
+UCS_OWN = []     # (filled by _ucs_n: the sprintf / vsprintf IAT slots, StabFmtNeed's jump table)
+
+
+def _ucs_fmt(on):
+    """UI-12's StabFmtCut replaces 1.4b's sprintf here: sprintf (1.4b) and vsprintf (inside our StabFmtCut) both
+    write 9 'A's, silenced, as CPagePatrolHist::FillPatrolList's case does; on False: restored."""
+    _fph_on(9 if on else None)
+
+
+def _ucs_n(pair):
+    import capstone
+    name_func(pair, 0x004e06d0, UCS_CUR)
+    name_func(pair, 0x00448aa0, UCS_POS)
+    name_func(pair, 0x004ca800, UCS_STR)
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    va = pair.new.by_name[UCS_SYM]
+    b = pair.new.image_bytes[va - pair.new.lo:pair.new.extent(va) - pair.new.lo]
+    calls = [int(x.op_str, 16) for x in md.disasm(b, va) if x.mnemonic == 'call' and x.op_str.startswith('0x')]
+    k = [n for n, t in enumerate(calls) if '?StabFmtCut@@YAPADPADIPBD1IZZ' in pair.new.pe.names.get(t, ())][0]
+    cut = _follow_ours_call(pair, UCS_SYM, k)
+    need = _follow_ours_call(pair, cut, 0)     # (its StabFmtNeed)
+    md.detail = True
+    b = pair.new.image_bytes[need - pair.new.lo:pair.new.extent(need) - pair.new.lo]
+    # (1.4b's sprintf IAT slot; UI-12's StabSLen reads the argument strings on our side only: the boat names,
+    # FormatPosition's and GetString's answers, the patrol area, the records' port names)
+    gi = obj(0x30)
+    UCS_OWN[:] = [(0x0051d70c, 0x0051d710), (obj(4), obj(6)), (gi + 0x1d9ced, gi + 0x1d9cf7),
+                  (UCS_RECS, UCS_RECS + 0x5d0 * 3)] + [
+        (a, a + 0x1400) for a in ours(pair, '?g_BoatNames@@3PAY14BAA@DA')] + [
+        (a, a + 4) for nm in ('__imp__sprintf', '__imp__vsprintf') for a in ours(pair, nm)] + [
+        (x.operands[0].mem.disp, x.operands[0].mem.disp + 0x100) for x in md.disasm(b, need)
+        if x.mnemonic == 'jmp' and x.operands[0].type == capstone.x86.X86_OP_MEM]
+    _ucs_fmt(True)
+    return [_ucs(1), _ucs(2), _ucs(1, 3), _ucs(0, 3)]
+
+
+def _ucs_pos(r):
+    """FormatPosition's (long, lat) of the run."""
+    c = calls_to(r, UCS_POS)
+    return struct.unpack('<dd', struct.pack('<4I', *c[0]['args'][:4])) if c else None
+
+
+acase('UpdateCareerStatus', 'sh3exe', 0x004412d0, UCS_SYM, 'void', 'SH3A-62', _ucs_n,
+      then(trig([('a save at sea in the first patrol (cur 0, m_crtPort -1): the departure point of record 0 (1.4b: '
+                  'record -1, before the array)', _ucs(0),
+                  lambda r, o: returned(r) and _ucs_pos(r) == (1.5, 2.5) and _ucs_pos(o) == (11.0, 22.0)),
+                 ('a save at sea in a later patrol: record cur - 1, as 1.4b', _ucs(1),
+                  lambda r, o: returned(r) and _ucs_pos(r) == _ucs_pos(o) == (1.5, 2.5))]),
+           lambda: _ucs_fmt(False)),
+      'trigger: the description of a first-patrol save at sea reads record 0, not the memory before the array',
+      module=MOD, follow=[(None, '?StabSLen@@YAIPBD000@Z')], own_reads=UCS_OWN)

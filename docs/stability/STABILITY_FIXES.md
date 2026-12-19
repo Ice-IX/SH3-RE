@@ -106,7 +106,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Our own code (reconstruction or community-patch code we wrote) | 28 | 0 |
 | File, handle and working-directory handling (saves and configs) | 22 | 0 |
 | Object lifetime: use after free, dangling pointers, double free | 47 | 9 |
-| Array and index bounds | 110 | 5 |
+| Array and index bounds | 111 | 5 |
 | String and format copies into fixed buffers | 53 | 2 |
 | Null pointer dereferences | 110 | 7 |
 | Uninitialised data | 24 | 5 |
@@ -118,7 +118,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Struct, vtable and view layout mismatches | 2 | 0 |
 | Wrong tests and wrong variables (no gameplay effect) | 53 | 21 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **531** | **76** |
+| **total** | **532** | **76** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -1307,7 +1307,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** T7 emulator case `SonarTarget::Action` (Stability/t7cases_fixb_1.py): normal inputs equal to 1.4b; a deleted looping or one-shot sound gets no Play and no store, m_pSound becomes 0. Not reproduced in the game (the user's crash needs the timing above).
 - **Notes:** a ship could still take a child effect's sound while it lives (the hydrophone then hears the effect's sound for that ship): kept, that is 1.4b's search. GE-07 (category B) is the sinking clean-up in the same function.
 
-## Array and index bounds (110)
+## Array and index bounds (111)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -1421,6 +1421,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [A3-G2-02](#a3-g2-02) | menubase / list boxes | Page Down on an empty list box selects row -1 and reports a selection | mouse over an empty list (e.g. the in-mission save list of a patrol without saves) and Page Down |
 | [A3-SIDE-02](#a3-side-02) | EnvSim.act | Hit marks: the COL-26 limits were tighter than the engine's and a refused mark changed the random sequence | a ship with a very large mesh or very many hits; GWX has unit meshes above the old limit |
 | [A3-REV-05](#a3-rev-05) | SH3Sim.act (multiplayer) | The "torpedo left the tube" message's tube number was used without a range check | a malformed or version-mismatched multiplayer message |
+| [SH3A-62](#sh3a-62) | sh3.exe: core, careers, pages A-F | A career save at sea in the first patrol shows the departure point of the memory before the career records | loading a career save made at sea during the career's first patrol |
 
 <a id="col-04"></a>
 ### COL-04: Loading a save made with other zone data overflows the zone-state array
@@ -2648,6 +2649,17 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** under `[Stability] Enabled`, SH3Sim/SubTorpedoSys.cpp:1101: the message is ignored (`STAB_RETV(..., 1)`) when the index is negative or not below the number of tubes.
 - **Test:** by reading. Not run.
 - **Notes:** related: SIM-106, A3-SIM-01, A3-REV-09 (the index is kept in a `bool` member; stage 3).
+
+<a id="sh3a-62"></a>
+### SH3A-62: A career save at sea in the first patrol shows the departure point of the memory before the career records
+
+- **Verdict:** confirmed (original 1.4b bug, reported 2026-12-19 from GWX's loading screen: x86 shows zeros, x64 small garbage values)
+- **Cause:** UpdateCareerStatus (SH3 0x004412d0) builds the patrol description (menu string 0x2e: boat, departure point, heading, grid, port, end location) that the loading page shows for a career (Menu/PageLoading.cpp:373). With m_crtPort == -1 it takes the departure point, port name and heading from record `m_careers[career][cur - 1]`. CGameInfo::LoadCareer (game/gameinfo.cpp:2384-2396) sets m_crtPort -1 when the record's port does not match its base (a save at sea) and copies the current record's departure point into record cur - 1, but for cur 0 it writes them into record 0, and UpdateCareerStatus still reads record -1: the 0x5d0 bytes before the career's new[] block.
+- **Trigger:** loading a career save made at sea during the career's first patrol.
+- **Effect:** the description shows whatever lies before the array: zeros in the x86 build ("0 00", heading 0), heap header bytes on x64 (e.g. "0 04 W 0 04 S, heading -6"); the port name is read from there too. A read only; nothing is written.
+- **Fix:** SH3/Pages/CareerUtils.cpp:1005-1008, gated by [Stability] Enabled: the previous record is `cur > 0 ? cur - 1 : cur` (record 0, which LoadCareer filled from the career's departure point). Later patrols read record cur - 1 as before.
+- **Test:** T7 emulator case `UpdateCareerStatus` (Stability/t7cases_fixb_1.py): normal inputs equal 1.4b (with UI-12's StabFmtCut run for real); a first-patrol save at sea formats record 0's position (1.4b: record -1's), a later patrol record cur - 1 as 1.4b.
+- **Notes:** the developer notes of [UI-28](GAMEPLAY_FIXES.md#ui-28) assumed m_crtPort == -1 never meets patrol 0; LoadCareer's at-sea path does.
 
 ## String and format copies into fixed buffers (53)
 
