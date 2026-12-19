@@ -91,7 +91,7 @@ cmdr_AIFight::cmdr_AIFight(sRuntimeInstance **list, sObject *owner) : cmdr_AIUni
     m_bTargetInRange = false;
     m_nScanPeriodBits = m_nSinceScanBits = 0;
     m_pContacts = m_pFreePoints = 0;
-    m_nUnitsAddr = 0;
+    m_pUnits = 0;   // x64: the whole pointer (the int view cleared only its low half)
     m_fEngageWait = 0;
     m_bContactsScanned = true;
 }
@@ -102,7 +102,7 @@ cmdr_AIFight::cmdr_AIFight(cmdr_AIFight &other) : cmdr_AIUnit(other)
     m_bTargetInRange = false;
     m_nScanPeriodBits = m_nSinceScanBits = 0;
     m_pContacts = m_pFreePoints = 0;
-    m_nUnitsAddr = 0;
+    m_pUnits = 0;   // x64: the whole pointer (the int view cleared only its low half)
     m_fEngageWait = 0;
     m_bContactsScanned = true;
 }

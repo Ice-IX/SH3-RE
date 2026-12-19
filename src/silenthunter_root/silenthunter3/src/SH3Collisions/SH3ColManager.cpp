@@ -874,7 +874,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                     s_RayHit.m_vFrom[2] = s_RayHit.m_vPoint[2];
                     s_RayHit.m_pSource = source;
                     s_RayHit.m_pColObj = col;
-                    s_RayHit.m_nAmmoAddr = 0;
+                    s_RayHit.m_pAmmo = 0;   // x64: the whole pointer
                     s_RayHit.m_nDamageBits = 0;
                     s_RayHit.m_pBody = col->m_pBody;
                     return &s_RayHit;
@@ -970,7 +970,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                 s_RayHit.m_pSource = source;
                 s_RayHit.m_pColObj = col;
                 s_RayHit.m_pBody = col->m_pBody;
-                s_RayHit.m_nAmmoAddr = 0;
+                s_RayHit.m_pAmmo = 0;   // x64: the whole pointer
                 s_RayHit.m_nDamageBits = 0;
                 return &s_RayHit;
             }
@@ -1012,7 +1012,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
     s_RayHit.m_pObject = 0;
     s_RayHit.m_pBody = 0;
     s_RayHit.m_pColObj = 0;
-    s_RayHit.m_nAmmoAddr = 0;
+    s_RayHit.m_pAmmo = 0;   // x64: the whole pointer
     s_RayHit.m_vFrom[2] = s_RayHit.m_vPoint[2];
     s_RayHit.m_pSource = source;
     s_RayHit.m_nDamageBits = 0;
