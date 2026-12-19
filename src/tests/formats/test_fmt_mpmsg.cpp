@@ -80,11 +80,14 @@ static void Corrupted()
     } else
         printf("SPlayerId: a 40-character name is refused (MP-103 fix)\n");
     // a player count of 9
-    SStartInfo *si = MakeStart();
+    struct GuardedS { SStartInfo si; char guard[0x100]; };
+    GuardedS *ws = new GuardedS;            // the writer too reads a ninth player, past the 8 slots: padding of
+    memset(ws, 0, sizeof *ws);              // zeros behind them (the guarded heap faults on a bare SStartInfo)
+    SStartInfo *si = &ws->si;
     si->m_nPlayers = 9;
     Stream(s, buf, sizeof buf, true);
     si->Serialize((CMPStream *)&s);       // (the writer writes 9 empty players: only the count matters here)
-    struct GuardedS { SStartInfo si; char guard[0x100]; } *gs = new GuardedS;
+    GuardedS *gs = new GuardedS;
     Stream(s, buf, s.pos, false);
     gs->si.Serialize((CMPStream *)&s);
     if (!s.error)
