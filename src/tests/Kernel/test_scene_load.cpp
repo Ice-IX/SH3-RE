@@ -13,7 +13,9 @@
 // drops the texture-data chunks (type 3) that would hand a file's embedded textures to NewTexture.  The device
 // creates no textures either (CreateTexture fails).  The game files are only read.
 //
-// Usage: test_scene_load.exe LISTFILE    LISTFILE: one scene file path per line.  Prints one line per file; exit
+// Usage: test_scene_load.exe LISTFILE [PLUGINDIR]    LISTFILE: one scene file path per line; PLUGINDIR: a build
+// folder whose *.act plugins are loaded first (their runtime classes: the files' controllers of those classes are
+// then created and their properties loaded, CRuntimeProps).  Prints one line per file; exit
 // status 0 when every file was processed (a file the loader rejects - not a scene file - is counted, not an error).
 #define CINTERFACE
 #define COBJMACROS
@@ -22,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <new>
 #include "Kernel.h"
 
 // ------------------------------------------------------------------ the fake Direct3D 9
@@ -284,7 +287,8 @@ static bool RedirectDirect3DCreate9()
 // cEngAnswer as the game's CSceneLoader uses it (a subclass that passes the chunks on), without the texture data
 struct SceneLoader : public cEngAnswer {
     long texChunks;
-    SceneLoader() : cEngAnswer(0), texChunks(0) { }
+    bool trace;
+    SceneLoader() : cEngAnswer(0), texChunks(0), trace(getenv("SCENE_TRACE") != 0) { }
     virtual int Answer(int cmd, int sub, int size)
     {
         if (cmd == 3) {     // texture data for the pending slot: none (the slot stays empty)
@@ -292,6 +296,8 @@ struct SceneLoader : public cEngAnswer {
             pendingTex = 0;
             return 0;
         }
+        if (cmd == 10 && trace && data && size > 0x11)    // SCENE_TRACE=1: each controller's class, before it loads
+            printf("  controller %.64s\n", ((sControllerChunk *)data)->className);
         return cEngAnswer::Answer(cmd, sub, size);
     }
 };
@@ -304,8 +310,40 @@ static int CountList(sRuntimeInstance *l)
     return n;
 }
 
+// an access violation: the call stack (module + offset per frame, x64 unwind data), then the process ends as before
+static LONG WINAPI OnFault(EXCEPTION_POINTERS *ep)
+{
+    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION)
+        return EXCEPTION_CONTINUE_SEARCH;
+    CONTEXT c = *ep->ContextRecord;
+    printf("FAIL access violation; call stack:\n");
+    for (int i = 0; i < 32 && c.Rip; i++) {
+        HMODULE m = 0;
+        char name[MAX_PATH] = "?";
+        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCSTR)c.Rip, &m);
+        if (m)
+            GetModuleFileNameA(m, name, sizeof name);
+        const char *base = strrchr(name, '\\');
+        printf("  #%d %s + 0x%llx\n", i, base ? base + 1 : name, (unsigned long long)(c.Rip - (DWORD64)m));
+        DWORD64 imageBase;
+        PRUNTIME_FUNCTION f = RtlLookupFunctionEntry(c.Rip, &imageBase, 0);
+        if (!f) {       // a leaf function: the return address is at rsp
+            c.Rip = *(DWORD64 *)c.Rsp;
+            c.Rsp += 8;
+            continue;
+        }
+        void *handlerData;
+        DWORD64 establisher;
+        RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, c.Rip, f, &c, &handlerData, &establisher, 0);
+    }
+    fflush(stdout);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 int main(int argc, char **argv)
 {
+    SetUnhandledExceptionFilter(OnFault);
     if (argc < 2) {
         printf("usage: test_scene_load.exe LISTFILE\n");
         return 2;
@@ -320,12 +358,35 @@ int main(int argc, char **argv)
         printf("FAIL Init3DEngine on the fake device\n");
         return 2;
     }
+    if (argc > 2) {     // the plugins (*.act of a build folder) register their runtime classes, as sh3.exe's CActLoader
+        char pat[1024], path[1024];
+        WIN32_FIND_DATAA fd;
+        snprintf(pat, sizeof pat, "%s\\*.act", argv[2]);
+        HANDLE h = FindFirstFileA(pat, &fd);
+        int n = 0, bad = 0;
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                snprintf(path, sizeof path, "%s\\%s", argv[2], fd.cFileName);
+                if (LoadLibraryExA(path, 0, LOAD_WITH_ALTERED_SEARCH_PATH))
+                    n++;
+                else {
+                    bad++;
+                    printf("plugin %s: not loaded (error %lu)\n", fd.cFileName, GetLastError());
+                }
+            } while (FindNextFileA(h, &fd));
+            FindClose(h);
+        }
+        printf("plugins: %d loaded, %d not\n", n, bad);
+    }
     FILE *lf = fopen(argv[1], "r");
     if (!lf) {
         printf("FAIL cannot read %s\n", argv[1]);
         return 2;
     }
-    sObject *world = new sObject(0, 0, 0);      // in no list: the begin chunk's DeleteObjects must not take it
+    // in no list: the begin chunk's DeleteObjects must not take it.  The game's world is a CGameSim (an sObject with
+    // more members after it); plugin controllers read those (SH3Collisions' CZonesPropsData: CGameSim::m_equipmentLib),
+    // so the world here sits in a zeroed block of a CGameSim's size or more (members null: no library, no sim)
+    sObject *world = ::new(calloc(1, 0x4000)) sObject(0, 0, 0);
     SceneLoader *loader = new SceneLoader();
     loader->SetWorld(world);
     char line[1024];

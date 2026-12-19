@@ -61,6 +61,10 @@ def main(argv=None):
     ap.add_argument('--x64', action='store_true', help='Kernel.dll and the program built for x64 (the real run)')
     ap.add_argument('--limit', type=int, default=0, help='only the first N scene files')
     ap.add_argument('--roots', help='semicolon-separated data folders (default: the Steam install and GWX)')
+    ap.add_argument('--plugins', help='a folder of x64 *.act plugins (a build_vs output) to load first')
+    ap.add_argument('--build-plugins', action='store_true',
+                    help='build every x64 image into OUT (with the guarded heap when SH3_GUARD_HEAP=1) and load its '
+                         'plugins and its Kernel.dll (instead of --dll / --plugins)')
     a = ap.parse_args(argv)
     if not a.x64:
         print('scene load: SKIP (x64 only: the fake device relies on the x64 calling convention)')
@@ -75,7 +79,11 @@ def main(argv=None):
     run_tests.use_vs2022(True, 'x64')
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    dll = os.path.abspath(a.dll) if a.dll else run_tests.build_dll_vs2022(out)
+    if a.build_plugins:     # every x64 image (guarded heap: OUT\images_guard); its Kernel.dll and its plugins
+        img = run_tests.vs2022.build_images(None, os.path.join(out, 'images'))
+        dll, a.plugins = os.path.join(img, 'Kernel.dll'), img
+    else:
+        dll = os.path.abspath(a.dll) if a.dll else run_tests.build_dll_vs2022(out)
     ddir = os.path.dirname(dll)
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
@@ -91,13 +99,18 @@ def main(argv=None):
         f.write('\n'.join(files) + '\n')
     print('scene load: %d scene files below %s' % (len(files), '; '.join(roots)))
     sys.stdout.flush()
-    r = subprocess.run([exe, lst], capture_output=True, text=True, errors='replace', cwd=work,
+    r = subprocess.run([exe, lst] + ([os.path.abspath(a.plugins)] if a.plugins else []), capture_output=True, text=True, errors='replace', cwd=work,
                        env=dict(os.environ, PATH=ddir + os.pathsep + os.environ.get('PATH', '')), timeout=3 * 3600)
     logf = os.path.join(out, 'scene_load.log')
     with open(logf, 'w', newline='\n') as f:
         f.write(r.stdout + r.stderr)
     lines = r.stdout.splitlines()
-    tail = [l for l in lines if l.startswith(('scene load:', 'cleared:', 'FAIL'))]
+    tail = [l for l in lines if l.startswith(('scene load:', 'cleared:', 'FAIL', 'plugins:', 'plugin '))]
+    if a.plugins and not r.returncode and not any(l.startswith('plugins:') and l.endswith(', 0 not') for l in lines):
+        print('scene load: FAIL (a plugin did not load)')
+        print('\n'.join(tail))
+        print('log: %s' % logf)
+        return 1
     if r.returncode:
         last = [l for l in lines if l.startswith('load ')][-1:]
         print('scene load: FAIL (exit status 0x%08x)%s' % (r.returncode & 0xffffffff,

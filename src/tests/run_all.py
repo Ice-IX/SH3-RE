@@ -67,7 +67,7 @@ SUITES = [
     ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
     ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
     ('Kernel late binding', r'Kernel\run_lb_tests.py', ['@kernel', 'lb'], 'tc'),     # KRN-71 FixLateBindingIndex
-    ('Kernel scene load', r'Kernel\run_scene_load.py', ['@kernel', 'scene'], 'tc'),     # 3c section 12: every game scene file (x64; x86: SKIP)
+    ('Kernel scene load', r'Kernel\run_scene_load.py', ['@kernel', 'scene', '--build-plugins'], 'tc'),     # 3c section 12: every game scene file, with every plugin of an x64 build (x64; x86: SKIP)
     ('guard heap', r'guardheap\run_guardheap.py', [], 'tc'),     # 3c section 12: GuardHeap.h catches what it should (x64; x86: SKIP)
     ('Kernel CAM', r'Kernel\run_cam_tests.py', ['@kernel', 'cam', '--diff-only'], 'tc'),
     ('Kernel CAM inv', r'Kernel\run_cam_tests.py', ['@kernel', 'caminv', '--inv-only'], 'tc'),

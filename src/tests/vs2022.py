@@ -290,8 +290,9 @@ def build_images(projects, out, tools_dir=None, arglog=False, arch=None):
     if guard_heap(arch):
         out = out.rstrip('\\/') + '_guard'
     tools_dir = tools_dir or os.environ.get('SH3_TOOLS') or r'E:\tools'
-    cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out, '-Project',
-           ','.join(projects)] + (['-ArgLog'] if arglog else []) + (['-Arch', 'x64'] if arch == 'x64' else [])
+    cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out] + \
+        (['-Project', ','.join(projects)] if projects else []) + \
+        (['-ArgLog'] if arglog else []) + (['-Arch', 'x64'] if arch == 'x64' else [])     # (projects None: all)
     r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=env)
     if r.returncode:
         raise SystemExit('build_vs.cmd failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-3000:]))

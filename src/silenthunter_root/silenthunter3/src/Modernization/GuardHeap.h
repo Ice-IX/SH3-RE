@@ -57,6 +57,8 @@ __declspec(dllimport) unsigned long __stdcall GetLastError(void);
 __declspec(dllimport) void *__stdcall MapViewOfFile(void *, unsigned long, unsigned long, unsigned long,
                                                    unsigned __int64);
 __declspec(dllimport) int __stdcall SwitchToThread(void);
+struct HINSTANCE__;
+__declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(struct HINSTANCE__ *, char *, unsigned long);
 long _InterlockedCompareExchange(long volatile *, long, long);
 long _InterlockedExchange(long volatile *, long);
 #pragma intrinsic(_InterlockedCompareExchange, _InterlockedExchange)
@@ -117,12 +119,15 @@ static __inline long __stdcall sh3g_onfault(struct _EXCEPTION_POINTERS *ep)
     void *addr = *(void *const *)(rec + 16);
     const unsigned __int64 *info = (const unsigned __int64 *)(rec + 32);
     sh3g_mbi m;
+    char mod[260];
     if (code != 0xC0000005ul)
         return 0;       // EXCEPTION_CONTINUE_SEARCH
     memset(&m, 0, sizeof m);
     VirtualQuery(addr, (struct _MEMORY_BASIC_INFORMATION *)&m, sizeof m);
-    fprintf(stderr, "\nguard heap: access violation at %p (module base %p + 0x%llx), %s %p%s\n", addr,
-            m.AllocationBase, (unsigned long long)((const char *)addr - (const char *)m.AllocationBase),
+    if (!m.AllocationBase || !GetModuleFileNameA((struct HINSTANCE__ *)m.AllocationBase, mod, sizeof mod))
+        strcpy(mod, "?");
+    fprintf(stderr, "\nguard heap: access violation at %p (%s + 0x%llx), %s %p%s\n", addr, mod,
+            (unsigned long long)((const char *)addr - (const char *)m.AllocationBase),
             info[0] == 1 ? "writing" : info[0] == 8 ? "executing" : "reading", (void *)info[1],
             info[1] == ~0ull ? " (a non-canonical address: 0xCDCD... is new memory, 0xDDDD... freed memory)" : "");
     fflush(stderr);
