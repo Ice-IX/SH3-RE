@@ -28,7 +28,7 @@ void UnderWaterFloatingObject::Action(float dt)
         m_fDepth = obj->local.t[1];
         m_bInit = true;
     }
-    obj->local.t[1] = (m_pWaves ? m_pWaves->GetHeight(obj->world.t[0], obj->world.t[2]) : 0.0f) + m_fDepth;
+    obj->local.t[1] = (m_pWaves ? (float)m_pWaves->GetHeight(obj->world.t[0], obj->world.t[2]) : 0.0f) + m_fDepth;
     obj->local.flag = true;
 }
 

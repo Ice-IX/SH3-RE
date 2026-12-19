@@ -51,11 +51,11 @@ void CCameraEffects::Action(float dt)
         obj->UpdateMatrix(0);
     sObject *cam = m_pOwner;
     if (!m_bFlag) {
-        m_fDepth = obj->world.t[1] - CamSea(cam)->GetHeight(obj->world.t[0], obj->world.t[2]);
+        m_fDepth = obj->world.t[1] - (float)CamSea(cam)->GetHeight(obj->world.t[0], obj->world.t[2]);
         m_bFlag = true;
         return;
     }
-    float d = obj->world.t[1] - CamSea(cam)->GetHeight(obj->world.t[0], obj->world.t[2]);
+    float d = obj->world.t[1] - (float)CamSea(cam)->GetHeight(obj->world.t[0], obj->world.t[2]);
 #ifdef CAMERABEHAVIOR_CP
     // hsie.periscope_vibration (CPCamera.cpp): with the exe's vibration flag the two "crossed the surface"
     // tests see a previous height of -1 (H.sie's cave 0x1000bfd0); the radius tests read the real one

@@ -61,7 +61,7 @@ public:
     virtual void Action(float dt);                              // 0x501ee0
     virtual bool Render(sCamera *cam, Transform3D *tr, bool);   // 0x503400
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool);      // 0x501860
-    virtual float GetHeight(float x, float z);                  // 0x502800 (slot 17) wave height at a scene position (nearest vertex)
+    virtual x87float GetHeight(float x, float z);               // 0x502800 (slot 17) wave height at a scene position (nearest vertex)
 
     void Reset();                                   // 0x5017a0
     void SetDefaults();                             // 0x501830

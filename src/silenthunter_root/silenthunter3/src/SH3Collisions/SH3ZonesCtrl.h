@@ -53,9 +53,9 @@ public:
     virtual void SetExtents(float *v) = 0;
     virtual void SetHalfSize(float s, int axis) = 0;
     virtual float *GetCenter() = 0;
-    virtual float GetHalfSize(int axis) = 0;
+    virtual x87float GetHalfSize(int axis) = 0;
     virtual void GetSize(float *out) = 0;
-    virtual float Distance2(float *p, float *closest) = 0;
+    virtual x87float Distance2(float *p, float *closest) = 0;
 };
 struct SColVec3 { float v[3]; };    // our name: a vector copied as a whole (*(SColVec3 *)d = *(SColVec3 *)s)
 ENG_HIDES(4264) class CBoxZone : public CZone   // its implicit operator= (CBoxZone) hides CZone's virtual operator=(const CZone &), as in 1.4b
@@ -75,9 +75,9 @@ public:
     virtual void SetExtents(float *v);
     virtual void SetHalfSize(float s, int axis);
     virtual float *GetCenter();
-    virtual float GetHalfSize(int axis);
+    virtual x87float GetHalfSize(int axis);
     virtual void GetSize(float *out);
-    virtual float Distance2(float *p, float *closest);
+    virtual x87float Distance2(float *p, float *closest);
 ENG_HIDES(4263) };   // (the implicit move / copy assignment: C4263 is reported here)
 struct SSphereShape { float m_vCenter[3]; float m_fRadius; };    // the sphere as one 16-byte base
 ENG_HIDES(4264) class CSphereZone : public CZone, public SSphereShape   // as CBoxZone
@@ -98,9 +98,9 @@ public:
     virtual void SetExtents(float *v);
     virtual void SetHalfSize(float s, int axis) { m_fRadius = s; }
     virtual float *GetCenter() { return m_vCenter; }
-    virtual float GetHalfSize(int axis) { return m_fRadius; }
+    virtual x87float GetHalfSize(int axis) { return m_fRadius; }
     virtual void GetSize(float *out);
-    virtual float Distance2(float *p, float *closest);
+    virtual x87float Distance2(float *p, float *closest);
     bool Contains(float *p);        // ColisionableObject.cpp (0x100022f0)
 ENG_HIDES(4263) };   // (as CBoxZone)
 
@@ -177,7 +177,7 @@ struct CZoneState
     virtual CZoneType *GetType();                  // 0
     virtual float GetFlood();                       // 1
     virtual float GetTimeToSink();                  // 2
-    virtual float SetDamage(float damage, bool below, int type, float delay);  // 3
+    virtual x87float SetDamage(float damage, bool below, int type, float delay);  // 3 (x87float: x86 returns damage - 1 unrounded)
     ~CZoneState();
     void Unlink(CZoneState *z);
     void AddLink(CZoneState *z);

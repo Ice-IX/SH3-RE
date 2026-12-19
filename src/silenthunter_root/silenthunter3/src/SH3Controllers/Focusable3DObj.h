@@ -29,7 +29,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual intptr_t Message(int msg, uintptr_t a, uintptr_t b);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
-    virtual float HitTest(sCamera *cam, float *pt, bool draw);   // 16: pt (pixels) -> face uv; 10 * ray t
+    virtual x87float HitTest(sCamera *cam, float *pt, bool draw);   // 16: pt (pixels) -> face uv; 10 * ray t
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) Focusable3DObj(*this); }
 };

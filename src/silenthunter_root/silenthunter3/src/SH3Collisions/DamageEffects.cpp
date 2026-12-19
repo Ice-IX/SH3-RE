@@ -166,7 +166,7 @@ void DamageEffects::Explode(CZone *zone)
     s_Info.m_fMaxEF = s_Info.m_fEF * 1.4f;
     // the smallest half size (a min macro: the inner min is evaluated again for the result)
 #define ZMIN(a, b) ((a) < (b) ? (a) : (b))
-    s_Info.m_fMinRadius = ZMIN(ZMIN(zone->GetHalfSize(0), zone->GetHalfSize(1)), zone->GetHalfSize(2));
+    s_Info.m_fMinRadius = ZMIN(ZMIN((float)zone->GetHalfSize(0), (float)zone->GetHalfSize(1)), (float)zone->GetHalfSize(2));
 #undef ZMIN
     float e = s_Info.m_fEF * 0.01f;
     *(unsigned int *)&e = (*(unsigned int *)&e >> 1) + 0x1FBC4B00;
@@ -176,7 +176,7 @@ void DamageEffects::Explode(CZone *zone)
         float *c = zone->GetCenter();
         p[0] = c[0];
         p[1] = c[1];
-        p[2] = c[2]; p[1] += zone->GetHalfSize(1);
+        p[2] = c[2]; p[1] += (float)zone->GetHalfSize(1);
         utl::CloneObject(cargo->m_pExplosion, (sObject *)target, &p);
     }
     float *c = zone->GetCenter();
@@ -468,9 +468,9 @@ void DamageEffects::StartEffect(CZoneState *zone, float *pos)
     }
     float p[3];
     if (!pos) {
-        float hz = zone->m_pZone->GetHalfSize(2);
-        float hy = zone->m_pZone->GetHalfSize(1);
-        float hx = zone->m_pZone->GetHalfSize(0);
+        float hz = (float)zone->m_pZone->GetHalfSize(2);
+        float hy = (float)zone->m_pZone->GetHalfSize(1);
+        float hx = (float)zone->m_pZone->GetHalfSize(0);
         p[0] = RandomRange(-hx, hx);
         p[1] = hy;
         p[2] = RandomRange(-hz, hz);
@@ -787,7 +787,7 @@ void CZoneState::Unlink(CZoneState *z)
 // the timer runs out (several queued hits keep the shortest delay) - this staggers the damage of
 // an explosion by the distance of each zone.
 // FUNCTION: SH3COLLISIONS 0x10007120
-float CZoneState::SetDamage(float damage, bool below, int type, float delay)
+x87float CZoneState::SetDamage(float damage, bool below, int type, float delay)
 {
     float rest = 0.0f;
     if (delay == 0.0f) {
@@ -804,7 +804,7 @@ float CZoneState::SetDamage(float damage, bool below, int type, float delay)
         if (damage > 1.0f) {
             m_fLevel = 1.0f;
             m_nType = type;
-            return damage - 1.0f;
+            return (x87float)damage - 1.0f;     // unrounded on x86 (x87float)
         }
         if (damage < 0.0f) {
             m_fLevel = 0;
@@ -1039,7 +1039,7 @@ void CZoneState::LinkZones(sObject *obj, Transform3D *tr)
                 p[1] = c[1];
                 p[2] = c[2];
                 TransformPoint(p, &tr->m[0][0], p);
-                if (m_pZone->Distance2(p, 0) == 0.0f) {
+                if ((float)m_pZone->Distance2(p, 0) == 0.0f) {
                     z->LinkTo(this);
                     continue;
                 }
@@ -1048,7 +1048,7 @@ void CZoneState::LinkZones(sObject *obj, Transform3D *tr)
                 p[1] = c[1];
                 p[2] = c[2];
                 VectorInverseTransform(p, *tr, p);
-                if (z->m_pZone->Distance2(p, 0) == 0.0f)
+                if ((float)z->m_pZone->Distance2(p, 0) == 0.0f)
                     LinkTo(z);
             }
         }

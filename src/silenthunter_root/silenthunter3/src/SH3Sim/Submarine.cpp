@@ -272,7 +272,7 @@ static inline sGeometry *TargetGeo(void *target) { return ((sObject *)target)->g
 // The wetted area: the hull from its keel to its top (the box of the controller at +0x49C), then
 // the parts above it, each from the level reached so far to its top; plus CSimUnit's.
 // FUNCTION: SH3SIM 0x10009b20
-float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
+x87float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
 {
     float y = m_Frame.t[1] - m_fGCHeight + m_Coef[1].m_fDraught;
     float area = 0;
@@ -301,14 +301,14 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
                           ((TargetGeo(p->target)->bboxMax[0] - TargetGeo(p->target)->bboxMin[0]) * 10.0f) * fx) * fy) * h;
         }
     }
-    return CSimUnit::GetWetArea(dir, lo, hi) + area;
+    return CSimUnit::GetWetArea(dir, lo, hi) + area;     // x87float: unrounded on x86
 }
 
 // The submarine's noise: the propellers' load (unit_Ship::GetNoise) plus m_fExtraNoise unless m_bNoExtraNoise.
 // FUNCTION: SH3SIM 0x10009d50
-float unit_Submarine::GetNoise()
+x87float unit_Submarine::GetNoise()
 {
-    float r = unit_Ship::GetNoise();
+    float r = (float)unit_Ship::GetNoise();
     if (!m_bNoExtraNoise)
         r += m_fExtraNoise;
     return r;
@@ -451,7 +451,7 @@ void unit_Submarine::UpdateEngines(float dt)
                         if (m_fMaxForce != 0 && fabs(need) > m_fMaxForce)
                             need = (need < 0 ? -1.0f : (need > 0 ? 1.0f : 0.0f)) * m_fMaxForce;
                         float *w = ((sObject *)((sController *)r->m_pProp)->target)->world.t;
-                        m_fThrust += ((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1] ? 0.0f : need;
+                        m_fThrust += (float)((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1] ? 0.0f : need;
                     }
                 } else
                     r->m_fEffRate -= dt * r->m_fEffRate;

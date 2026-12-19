@@ -309,7 +309,7 @@ void CUnitPicker::DragTo(void* cam, Focusable3DObj* unit, int x, int y, bool but
         float pt[2];
         pt[0] = (float)x;
         pt[1] = (float)y;
-        if (IsSelectable(unit) && unit->HitTest((sCamera*)cam, pt, false) != 0.0f) {
+        if (IsSelectable(unit) && (float)unit->HitTest((sCamera*)cam, pt, false) != 0.0f) {
             struct { float x, y; bool button; int cmd, param; } drag;   // SH3Controllers' DialMouse; param = its float value's bits (the commands read *(float *)&p1), 4 bytes on x64 too
             drag.x = pt[0];
             drag.y = pt[1];

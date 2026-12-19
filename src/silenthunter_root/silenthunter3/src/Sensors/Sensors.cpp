@@ -66,7 +66,7 @@ struct SWaterSurface {
     virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
     virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
     virtual void _v40();
-    virtual float GetHeight(float x, float z);                      // +44
+    virtual x87float GetHeight(float x, float z);                   // +44 (CWaterObject::GetHeight)
 };
 struct SCrewState {
     char _a[ENG_X64_OR_X86(0x84, 0x6c)];
@@ -177,7 +177,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
         GetSensorParams(s->m_nSensorType);
         sObject* node = (sObject*)s->target;
         s->m_fHeight = node->world.t[1] * 10.0f;
-        if (m_pRootUnit->m_water.GetHeight(node->world.t[0], node->world.t[2]) * 10.0f <= s->m_fHeight)
+        if ((float)(m_pRootUnit->m_water.GetHeight(node->world.t[0], node->world.t[2]) * 10.0f) <= s->m_fHeight)
             s->m_fAboveWater = 1.0f;
         else
             s->m_fAboveWater = 0.0f;

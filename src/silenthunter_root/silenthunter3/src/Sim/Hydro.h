@@ -182,9 +182,9 @@ public:
     virtual int Init();                                                    // 0x10007450
     virtual void CreateNet();                                              // 0x10006f10
     virtual void ComputeForces(float);                                              // 0x10008070
-    virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100071d0
-    virtual float GetLight(float *dir);                                    // 38 0x100071b0
-    virtual float GetNoise();                              // 0x100072f0 (unit_Submarine::GetNoise calls it)
+    virtual x87float GetWetArea(float *dir, float lo, float hi);           // 37 0x100071d0
+    virtual x87float GetLight(float *dir);                                 // 38 0x100071b0
+    virtual x87float GetNoise();                           // 0x100072f0 (unit_Submarine::GetNoise calls it)
     virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);            // 0x100081a0
     virtual int OrderPropeller(float order, int prop);                               // 41 0x10007c10 (a propeller order: 0, 1 bad index, 2 engine stopped; ret 8)
     virtual void UpdateEngines(float dt);                                           // 42 0x10007d80 (called by ComputeForces with dt)

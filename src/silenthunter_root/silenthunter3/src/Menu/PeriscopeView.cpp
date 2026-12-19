@@ -849,7 +849,7 @@ void CPeriscopeKeys::Action(float dt)
     float lim = -(KEYS_F(m_quadB) / (KEYS_F(m_quadA) + KEYS_F(m_quadA)));
     if (m_bottomMark) {
         KEYS_ITEM(m_bottomMark)->m_y -= KEYS_ITEM(m_bottomMark)->m_h;
-        float x = (obj ? terrain->GetHeight(obj->world.t[0], obj->world.t[2]) * 4.0f
+        float x = (obj ? (float)(terrain->GetHeight(obj->world.t[0], obj->world.t[2]) * 4.0f)
                        : 0.0f) - depth;
         x = PV_MIN(x, lim);
         float v = (x * KEYS_F(m_quadA) + KEYS_F(m_quadB)) * x + KEYS_F(m_quadC);

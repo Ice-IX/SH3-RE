@@ -283,10 +283,10 @@ float *CBoxZone::GetCenter()
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000e8b0
-float CBoxZone::GetHalfSize(int axis)
+x87float CBoxZone::GetHalfSize(int axis)
 {
     if (axis < 3)
-        return (m_vMax[axis] - m_vMin[axis]) * 0.5f;
+        return ((x87float)m_vMax[axis] - m_vMin[axis]) * 0.5f;   // unrounded on x86 (x87float)
     return 0.0f;
 }
 
@@ -299,7 +299,7 @@ void CBoxZone::GetSize(float *out)
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000e910
-float CBoxZone::Distance2(float *p, float *closest)
+x87float CBoxZone::Distance2(float *p, float *closest)
 {
     float tmp[3];
     if (!closest)
@@ -355,7 +355,7 @@ void CSphereZone::GetSize(float *out)
 // As in the original, the distance used is max(0, -radius), i.e. always 0 for a real sphere, so
 // the result is 0 and closest is p itself (the direction is normalized with an approximate
 // square root first).
-float CSphereZone::Distance2(float *p, float *closest)
+x87float CSphereZone::Distance2(float *p, float *closest)
 {
     float d[3];
     d[0] = p[0] - m_vCenter[0];
@@ -378,7 +378,7 @@ float CSphereZone::Distance2(float *p, float *closest)
         closest[1] = d[1] * r + p[1];
         closest[2] = d[2] * r + p[2];
     }
-    return r * r;
+    return (x87float)r * r;    // unrounded on x86 (x87float)
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000edf0

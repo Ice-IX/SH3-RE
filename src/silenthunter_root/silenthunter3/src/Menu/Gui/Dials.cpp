@@ -207,7 +207,7 @@ void CGuiDials::Action(float dt)
     m_values[7] = DIALS_SUB->m_Planes[1].m_fCurAngle * 57.295784f;
     m_values[9] = DIALS_SIM->m_time.wSecond / 60.0f + DIALS_SIM->m_time.wMinute;
     m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_time.wHour;
-    m_values[10] = (DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
+    m_values[10] = ((float)DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
     m_values[11] = !m_sub ? 0.0f : (float)(asin(DIALS_SUB->m_Frame.r.m[1][2]) * 57.295784f);
     m_values[12] = (float)(atan2(dir[0], dir[2]) * -57.295784f);
     m_values[13] = m_stopwatch - (int)(m_stopwatch / 60.0f) * 60;

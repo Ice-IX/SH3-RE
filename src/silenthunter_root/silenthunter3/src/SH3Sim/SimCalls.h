@@ -15,7 +15,7 @@ public:
     virtual void S08() = 0; virtual void S09() = 0; virtual void S10() = 0; virtual void S11() = 0;
     virtual void S12() = 0; virtual void S13() = 0; virtual void S14() = 0; virtual void S15() = 0;
     virtual void S16() = 0;
-    virtual float Height(float x, float z) = 0;                            // 17
+    virtual x87float Height(float x, float z) = 0;                         // 17
 };
 
 struct CSimIDFind

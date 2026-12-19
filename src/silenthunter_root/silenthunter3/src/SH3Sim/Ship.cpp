@@ -223,13 +223,13 @@ void SShip300::Init(unit_Ship *ship)
 }
 
 // FUNCTION: SH3SIM 0x100071b0
-float unit_Ship::GetLight(float *dir)
+x87float unit_Ship::GetLight(float *dir)
 {
-    return CSimUnit::GetLight(dir) + *(float *)&m_nLight;
+    return CSimUnit::GetLight(dir) + *(float *)&m_nLight;     // x87float: unrounded on x86
 }
 
 // FUNCTION: SH3SIM 0x100071d0
-float unit_Ship::GetWetArea(float *dir, float lo, float hi)
+x87float unit_Ship::GetWetArea(float *dir, float lo, float hi)
 {
     float area = 0;
     if (target) {
@@ -249,7 +249,7 @@ float unit_Ship::GetWetArea(float *dir, float lo, float hi)
             }
         }
     }
-    return CSimUnit::GetWetArea(dir, lo, hi) + area;
+    return CSimUnit::GetWetArea(dir, lo, hi) + area;     // x87float: unrounded on x86
 }
 
 // A propeller's turn rate as a fraction of its engine's maximum.
@@ -262,7 +262,7 @@ inline float ShipRpmRatio(unit_Ship *s, int i)
 // This is the unit's noise: cmdr_AIFight::Detect multiplies it by the sensor kind's Sim.cfg
 // "Noise factor" (AIFight.cpp).  CSimUnit::GetNoise returns 1e-6 for units without engines.
 // FUNCTION: SH3SIM 0x100072f0
-float unit_Ship::GetNoise()
+x87float unit_Ship::GetNoise()
 {
     float load = 0;
     int n = m_nRecs;
@@ -276,7 +276,7 @@ float unit_Ship::GetNoise()
         }
         load /= n * m_fRefPower;
     }
-    return load + 1e-6f;
+    return (x87float)load + 1e-6f;     // unrounded on x86
 }
 
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState, CZone (were the CSimValueSrc / CSimValueObj views)
@@ -525,7 +525,7 @@ void unit_Ship::UpdateEngines(float dt)
                     use = (use < 0 ? -1.0f : (use > 0 ? 1.0f : 0.0f)) * m_fMaxForce;
                 if (ship) {
                     float *w = ((sObject *)((CSimAttached *)r->m_pProp)->target)->world.t;
-                    if (((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1])
+                    if ((float)((CSimSea *)&m_pGame->m_water)->Height(w[0], w[2]) < w[1])
                         use = 0;
                 }
                 m_fThrust += use;

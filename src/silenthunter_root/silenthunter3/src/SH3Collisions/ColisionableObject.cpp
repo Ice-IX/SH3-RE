@@ -220,7 +220,7 @@ intptr_t CSinkSweep::Message(int msg, uintptr_t p1, uintptr_t p2)
         }
         for (int i = 0; i < n; i++) {
             CZoneState *z = &zones->m_pStates[i];
-            float d = z->m_pZone->Distance2(p, 0);
+            float d = (float)z->m_pZone->Distance2(p, 0);
             z->GetType();
             float level;
             if (z->GetType()->m_fFlotability <= 0.0f)
@@ -564,7 +564,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
             if (!t)
                 continue;
             float closest[3];
-            float d2 = z->m_pZone->Distance2(lp, closest);
+            float d2 = (float)z->m_pZone->Distance2(lp, closest);
             float dist = d2 > FLT_MIN ? FastSqrt(d2) : 0.0f;
             float armor = GetArmor(z->m_pZone, t);
             float dmg = ammo->GetDamage(dist, armor, pen);
@@ -572,7 +572,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
                 if (t->m_nCargo && extra < t->m_fExplodingTime)
                     extra = t->m_fExplodingTime;    // (the delay; the excess damage SetDamage returns is summed)
-                extra = z->SetDamage(zd, closest[1] + obj->world.t[1] < 0.0f, type, extra);
+                extra = (float)z->SetDamage(zd, closest[1] + obj->world.t[1] < 0.0f, type, extra);
                 total = (float)z->GetType()->m_nHitPoints * extra + total;
                 float s = ammo->m_fEF * 100.0f;
                 float dir[3];
@@ -728,7 +728,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
                 return 0.0f;
-            float r = z->SetDamage(hit->m_fDamage * hit->m_pZoneType->m_fDamageFactor, false, type, 0);
+            float r = (float)z->SetDamage(hit->m_fDamage * hit->m_pZoneType->m_fDamageFactor, false, type, 0);
             total = (float)z->GetType()->m_nHitPoints * r + total;
             sObject *o = hit->m_pHit;
             if (!o)

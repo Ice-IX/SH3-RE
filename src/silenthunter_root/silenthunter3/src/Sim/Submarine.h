@@ -238,8 +238,8 @@ public:
     virtual int Init();                                                    // 0x10009230
     virtual void CreateNet();                                              // 0x10009200
     virtual void ComputeForces(float);                                              // 0x1000ad20
-    virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x10009b20
-    virtual float GetNoise();                                                  // 0x10009d50
+    virtual x87float GetWetArea(float *dir, float lo, float hi);           // 37 0x10009b20
+    virtual x87float GetNoise();                                               // 0x10009d50
     virtual void DrawDebugText(sCamera *cam, int x, int y, char *buf);            // 0x1000b450
     virtual void UpdateEngines(float dt);                                           // 0x10009f20
     virtual void OrderDepth(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)

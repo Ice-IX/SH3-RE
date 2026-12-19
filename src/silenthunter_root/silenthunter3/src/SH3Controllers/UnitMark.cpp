@@ -95,7 +95,7 @@ bool CUnitMark::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         return true;
     const float depth = STAB_SEL(m_fDepthW, m_fDepth), xdim = STAB_SEL(m_fXDimW, m_fXDim),
                 ydim = STAB_SEL(m_fYDimW, m_fYDim);     // COL-88
-    float h = __max(m_fWaterY, (&CtlScene(m_pOwner)->m_water)->GetHeight(obj->world.t[0], obj->world.t[2]));
+    float h = __max(m_fWaterY, (float)(&CtlScene(m_pOwner)->m_water)->GetHeight(obj->world.t[0], obj->world.t[2]));
     m_fWaterY = h;
     float dx = obj->world.t[0] - cam->world.t[0];
     float dy = obj->world.t[1] - cam->world.t[1];

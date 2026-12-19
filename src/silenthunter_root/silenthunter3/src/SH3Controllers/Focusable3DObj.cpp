@@ -130,7 +130,7 @@ float RayPlane(float *p, float *dir, float *pl, float *out)
 void RotatePoint(float *out, Transform3D *tr, float *v);    // BumpMap.cpp
 
 // FUNCTION: SH3CONTROLLERS 0x100085e0
-float Focusable3DObj::HitTest(sCamera *cam, float *pt, bool draw)
+x87float Focusable3DObj::HitTest(sCamera *cam, float *pt, bool draw)
 {
     sObject *obj = (sObject *)target;
     float *box = obj && obj->geometry ? obj->geometry->bboxMin : 0;
@@ -209,7 +209,7 @@ float Focusable3DObj::HitTest(sCamera *cam, float *pt, bool draw)
         cam->LineTo3D(hit, 0xFFFF);
         cam->EndLines();
     }
-    return t * 10.0f;
+    return (x87float)t * 10.0f;     // unrounded on x86 (x87float)
 }
 
 // Header (Focusable3DObj.h) and compiler-generated functions:

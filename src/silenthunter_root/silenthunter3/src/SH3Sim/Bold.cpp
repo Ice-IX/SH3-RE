@@ -102,8 +102,8 @@ public:
     virtual void Destroy(bool detach);                                     // 21 0x1001ec40
     virtual int Init();                                                    // 0x1001ecc0
     virtual void Update(float dt);                                         // 0x1001edb0
-    virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x1001ec50
-    virtual float GetNoise();                                                  // 0x1001eca0
+    virtual x87float GetWetArea(float *dir, float lo, float hi);           // 37 0x1001ec50
+    virtual x87float GetNoise();                                               // 0x1001eca0
 };
 
 class amun_BoldClass : public CRuntimeProps
@@ -175,9 +175,9 @@ void amun_Bold::Destroy(bool detach)
 // depths lo..hi): while the decoy is alive and in the band it reports its apparent "surface"
 // instead of its tiny real one.
 // FUNCTION: SH3SIM 0x1001ec50
-float amun_Bold::GetWetArea(float *dir, float lo, float hi)
+x87float amun_Bold::GetWetArea(float *dir, float lo, float hi)
 {
-    float r = CSimUnit::GetWetArea(dir, lo, hi);
+    float r = (float)CSimUnit::GetWetArea(dir, lo, hi);
     if (r != 0 && m_fLife > 0)
         return m_fSurface;
     return r;
@@ -185,7 +185,7 @@ float amun_Bold::GetWetArea(float *dir, float lo, float hi)
 
 // The unit's radiated noise as hydrophones hear it (slot 39; never exactly 0).
 // FUNCTION: SH3SIM 0x1001eca0
-float amun_Bold::GetNoise()
+x87float amun_Bold::GetNoise()
 {
     return SimMax(m_fNoise, 1e-6f);
 }

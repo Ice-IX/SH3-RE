@@ -23,4 +23,14 @@ typedef double x87float;
 typedef float x87float;
 #endif
 
+// X87_STORED(e): an x87float expression that x86 stores as a float (fstp dword) before it goes on with it (a
+// compare, an SSE step).  x64: the conversion to float.  x86: the expression as it is, a float already; written
+// where an explicit (float) would make the x86 compiler schedule the code around it differently (X3 round 5,
+// STAGE3C_WORKPLAN section 11: amun_Torpedo::Update).
+#if defined(_M_X64)
+#define X87_STORED(e) ((float)(e))
+#else
+#define X87_STORED(e) (e)
+#endif
+
 #endif

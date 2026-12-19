@@ -132,9 +132,9 @@ public:
     virtual bool IsKindOf(unsigned int id) { return id == SIMUNIT_CLASSID || CSimUnitBase::IsKindOf(id); }
     virtual sRuntimeInstance *Clone();                                     // 0x10030120
     virtual int Init();                                                    // 0x10031270
-    virtual float GetWetArea(float *dir, float lo, float hi);              // 37 0x100313f0  box area seen along dir, for the slice of heights lo..hi
-    virtual float GetLight(float *dir);               // 38 0x100314c0 (unit_Ship::GetLight calls it)  light falling on the side dir
-    virtual float GetNoise() { return 1e-6f; }                                 // 0x10004410 (emitted with Airplane)  the unit's noise (sensors' Noise factor)
+    virtual x87float GetWetArea(float *dir, float lo, float hi);           // 37 0x100313f0  box area seen along dir, for the slice of heights lo..hi
+    virtual x87float GetLight(float *dir);            // 38 0x100314c0 (unit_Ship::GetLight calls it)  light falling on the side dir
+    virtual x87float GetNoise() { return 1e-6f; }                              // 0x10004410 (emitted with Airplane)  the unit's noise (sensors' Noise factor)
 
     void SetBox(float *box);
 };

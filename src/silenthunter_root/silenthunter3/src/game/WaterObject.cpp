@@ -391,7 +391,7 @@ void CWaterObject::RenderTile(sCamera *cam, int x, int z, float lod)
 // FUNCTION: SH3 0x00502800
 // Wave height at (x, z): the wave mesh repeats every 3 tiles; the position is wrapped to
 // the nearest period and the 65x65 vertex grid is sampled at the nearest vertex.
-float CWaterObject::GetHeight(float x, float z)
+x87float CWaterObject::GetHeight(float x, float z)
 {
     float rx = 1.0f / (m_sea.m_heightScale * 3.0f);
     float rz = 1.0f / (m_sea.m_scaleZ * 3.0f);
@@ -399,7 +399,7 @@ float CWaterObject::GetHeight(float x, float z)
     int ix = FtoU((rx * x - (int)(fabs(x) * rx + 0.5f) * sx + 0.5f) * 64.0f);
     int sz = z < 0.0f ? -1 : 1;
     int iz = FtoU((rz * z - (int)(fabs(z) * rz + 0.5f) * sz + 0.5f) * 64.0f);
-    return geometry->vertices[iz * 65 + ix][1] * m_sea.m_scaleY;
+    return (x87float)geometry->vertices[iz * 65 + ix][1] * m_sea.m_scaleY;     // unrounded on x86 (x87float)
 }
 
 // Adds the point where the triangle edge e -> g_waterNext[e] crosses the near plane to m_horizon.
@@ -446,7 +446,7 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
             g_bUnderwater = false;
         return;
     }
-    g_bUnderwater = GetHeight(saved[0], saved[2]) > saved[1] + 0.1f;
+    g_bUnderwater = (float)GetHeight(saved[0], saved[2]) > saved[1] + 0.1f;
 
     // move the camera into the centre wave tile
     float fx = pos[0];

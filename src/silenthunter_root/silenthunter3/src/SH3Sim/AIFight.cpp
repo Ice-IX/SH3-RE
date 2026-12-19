@@ -308,7 +308,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             continue;
         if (a[2] < s->m_fMinBearing || a[2] > s->m_fMaxBearing)
             continue;
-        float vis = o->GetWetArea(b, s->m_fMinHeight, s->m_fMaxHeight) - s->m_fMinSurface;
+        float vis = o->GetWetArea(b, s->m_fMinHeight, s->m_fMaxHeight) - s->m_fMinSurface;     // x64: double - float, converted here (x86: fsub, fstp)
         if (vis <= 0)
             continue;
         float h = me->m_vBoxMin[1] + me->m_Frame.t[1];
@@ -335,7 +335,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fFogRange) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)
-            pr = SimMin(o->GetLight(d) * det->fLightFactor, 1.0f) * pr;
+            pr = SimMin(o->GetLight(d) * det->fLightFactor, 1.0f) * pr;     // x64: the double product converted to the float parameter
         if (det->fWavesFactor != 0) {
             float w = s_pSimMan->m_fWaves * det->fWavesFactor;
             pr = pr / (w * w + 1.0f);
@@ -353,7 +353,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             pr = pr / (x + 1.0f);
         }
         if (det->fNoiseFactor != 0)
-            pr = SimClamp(o->GetNoise() * det->fNoiseFactor, 0.0f, 1.0f) * pr;
+            pr = SimClamp(o->GetNoise() * det->fNoiseFactor, 0.0f, 1.0f) * pr;     // (as GetLight above)
         pr = (pr < 1.0f ? pr : 1.0f) - sens;
         if (!(pr <= 0)) {
             seen = true;

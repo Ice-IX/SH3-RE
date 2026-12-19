@@ -470,7 +470,7 @@ void amun_Torpedo::Update(float dt)
         if (m_bMaster)
             Steer(dt);
         if (obj->local.t[1] > -0.1f
-            && obj->local.t[1] - m_pGame->m_water.GetHeight(obj->local.t[0], obj->local.t[2]) >= 0) {
+            && X87_STORED(obj->local.t[1] - m_pGame->m_water.GetHeight(obj->local.t[0], obj->local.t[2])) >= 0) {
             float g = dt * -0.98100007f;
             m_vLocalVel[0] += g * obj->local.m[1][0];
             m_vLocalVel[1] += g * obj->local.m[1][1];

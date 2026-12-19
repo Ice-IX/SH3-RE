@@ -20,6 +20,10 @@ to modules not yet ported), and each pair (view member, real member) must have t
 real member `name+Np` is N pointer-sized slots after `name` (an array element), `name+Nb` N bytes (a member of an
 embedded struct, which the layout report does not expand); `(size)` is the class size, and
 a third element 'ge' accepts a view at least as large (storage for the real object).
+
+Foreign virtual views (X3 round 5): a module that calls another module's virtual function through its own
+declaration (FOREIGN_VIRTUAL below) must have it in the real function's vftable slot (the layout report's vftable)
+and with its return type (a static_assert in the same compile): on x86 and x64.
 """
 import os
 import re
@@ -129,6 +133,17 @@ FOREIGN = [
      [r'Mission\MisUnitsConfig.h'], 'CMisUnitsConfig', [('m_units', 'm_pPlayers')]),
 ]
 FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine', 'SH3', 'Menubase', 'Menu']
+# Foreign virtual views (X3 round 5, STAGE3C_WORKPLAN section 11): a module that calls another module's virtual
+# function through its own declaration must name the real function's vftable slot and return type.  The x87 float
+# returners return x87float (double on x64): a view that still said float would read a double's low half on x64.
+# (name, the view's TU includes, view class, view function, the real class's TU includes, real class, function, the
+# return type both must have)
+FOREIGN_VIRTUAL = [
+    ('sh3 Sensors SWaterSurface::GetHeight / CWaterObject', [r'Sensors\Sensors.cpp'], 'SWaterSurface', 'GetHeight',
+     [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
+    ('SH3Sim CSimSea::Height / CWaterObject', [r'Kernel\Kernel.h', r'SH3Sim\SimMessages.h', r'SH3Sim\SimCalls.h'],
+     'CSimSea', 'Height', [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
+]
 
 
 def layouts(src, out, defs, foreign=False):
@@ -218,12 +233,67 @@ def check_foreign(arch, out):
     return fails
 
 
+def vslot(src, out, cls, fn, ret):
+    """(the vftable index of cls::fn or None, whether fn returns ret) from one /Zs compile of src"""
+    with open(src, 'a') as f:
+        f.write('#include <type_traits>\n'
+                'template <class T> struct sh3_ret_of;\n'
+                'template <class R, class C, class... A> struct sh3_ret_of<R (C::*)(A...)> { typedef R type; };\n'
+                'static_assert(std::is_same<sh3_ret_of<decltype(&%s::%s)>::type, %s>::value, "SH3_VIEW_RET");\n'
+                % (cls, fn, ret))
+    flags = [f for f in vs2022.compile_flags() if not f.startswith('/we')]
+    inc = []
+    for d in FOREIGN_INC:
+        inc += ['/I', os.path.join(GAME, d)]
+    r = vs2022.run([vs2022.cl(), '/nologo', '/c', '/Zs', '/MD', '/O2', '/I', GAME, '/I', os.path.join(GAME, 'Kernel'),
+                    '/I', LIBINC] + inc + flags + ['/d1reportAllClassLayout', src], out)
+    text = r.stdout + r.stderr
+    if r.returncode and 'SH3_VIEW_RET' not in text:
+        raise SystemExit('views: %s does not compile\n%s' % (src, '\n'.join(l for l in text.splitlines() if ' error ' in l)[:3000]))
+    slot, cur = None, None
+    for line in r.stdout.splitlines():
+        m = re.match(r'(\w+)::\$vftable@', line)
+        if m:
+            cur = m.group(1)
+            continue
+        m = re.match(r'\s*(\d+)\t\| &(\w+)::(\w+)\s*$', line)
+        if m and cur == cls and m.group(3) == fn:
+            slot = int(m.group(1))
+    return slot, 'SH3_VIEW_RET' not in text
+
+
+def check_virtual(arch, out):
+    vs2022.set_arch(arch)
+    fails = 0
+    for i, (name, vinc, vcls, vfn, rinc, rcls, rfn, ret) in enumerate(FOREIGN_VIRTUAL):
+        res = []
+        for side, incs, cls, fn in (('view', vinc, vcls, vfn), ('real', rinc, rcls, rfn)):
+            src = os.path.join(out, 'virtual_%d_%s.cpp' % (i, side))
+            with open(src, 'w') as f:
+                f.write('#include <windows.h>\n#include <stddef.h>\n')
+                for h in incs:
+                    f.write('#include %s\n' % (h if h.startswith('<') else '"%s"' % os.path.join(GAME, h)))
+            res.append(vslot(src, out, cls, fn, ret))
+        bad = []
+        if res[0][0] is None or res[0][0] != res[1][0]:
+            bad.append('slot %s / %s' % (res[0][0], res[1][0]))
+        for (s, ok), side in zip(res, ('view', 'real')):
+            if not ok:
+                bad.append('the %s does not return %s' % (side, ret))
+        for line in bad:
+            print('FAIL %s foreign virtual %s: %s' % (arch, name, line))
+        print('%s foreign virtual %s: slot %s, returns %s: %s' % (arch, name, res[1][0], ret, 'ok' if not bad else 'differ'))
+        fails += len(bad)
+    return fails
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     out = os.path.join(HERE, 'build', 'views')
     os.makedirs(out, exist_ok=True)
     archs = ['x86', 'x64'] if '--vs2022' in argv else ['x86']
     fails = sum(check(arch, out) for arch in archs) + sum(check_foreign(arch, out) for arch in archs)
+    fails += sum(check_virtual(arch, out) for arch in archs)
     print('views: %s' % ('passed' if not fails else 'FAILED (%d)' % fails))
     return 1 if fails else 0
 

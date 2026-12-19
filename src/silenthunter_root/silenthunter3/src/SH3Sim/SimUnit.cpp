@@ -420,7 +420,7 @@ void CSimUnit::SetBox(float *box)
 // target area a lookout or radar can see.  Each face area is weighted by (1 - |dir component|), a cheap
 // approximation, not an exact projection.
 // FUNCTION: SH3SIM 0x100313f0
-float CSimUnit::GetWetArea(float *dir, float lo, float hi)
+x87float CSimUnit::GetWetArea(float *dir, float lo, float hi)
 {
     float y0 = m_vBoxMin[1] + m_Frame.t[1];
     float y1 = SimClamp(y0 + m_vBoxSize[1], lo, hi);
@@ -440,7 +440,7 @@ float CSimUnit::GetWetArea(float *dir, float lo, float hi)
 // spot lights within their cone (+0xE8, degrees).  Raw offsets: Kernel's client view of sLight keeps
 // these fields opaque.
 // FUNCTION: SH3SIM 0x100314c0
-float CSimUnit::GetLight(float *dir)
+x87float CSimUnit::GetLight(float *dir)
 {
     float sum = 0;
     for (int i = 0; i < s_pSimMan->m_nLights; i++) {
