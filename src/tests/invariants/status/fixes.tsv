@@ -1725,3 +1725,4 @@ MIS-79	differential	src/tests/Stability/t7cases_fixb_5.py CSonarStation::UpdateT
 MIS-79	test	src/tests/Stability/t7cases_fixb_5.py CSonarStation::UpdateTarget	trigger: a freed m_pBest (not in g_pSonarList) whose memory still names a listed target is not used: nothing locked (1.4b locks the unit); a live m_pBest locks as 1.4b
 MP-120	differential	src/tests/Stability/t7cases_fixa_mp.py Master::Action	Enabled=0 = the emulated 1.4b; Enabled=1 on normal inputs = 1.4b (Master::Action); run_t7_fixa.py; the session objects NULL but the lobby
 MP-120	test	src/tests/Stability/t7cases_fixa_mp.py Master::Action	trigger: m_hMutex NULL: no WaitForSingleObject / ReleaseMutex (1.4b passes the NULL handle to both); a session's mutex is waited on and released
+UI-50	reason		category B (FixIntroVideoWindow): needs DirectShow, a video renderer and a window (Intro.dll): not emulated; checked in the user's runs with and without DXVK

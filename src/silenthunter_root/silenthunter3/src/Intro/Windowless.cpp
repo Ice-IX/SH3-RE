@@ -54,6 +54,82 @@ IVideoFrameStep *pFS = NULL;
 // VMR9 interfaces
 IVMRWindowlessControl9 *pWC = NULL;
 
+// UI-50 (B, [Stability] FixIntroVideoWindow, default 1): the .wmv intros are built with RenderFile, which uses the
+// windowless VMR9 already in the graph when it can connect.  When it cannot (a D3D9 wrapper such as DXVK, whose
+// device lacks IDirect3DVideoDevice9: the user's DXVK log, 2026-12-19), DirectShow adds a windowed video renderer
+// that this player never gives an owner, so the movie plays in a separate "ActiveMovie Window".  With the switch,
+// such a renderer's window becomes a borderless child filling the game window's client area, and its keyboard and
+// mouse messages go to the game window (ESC / SPACE / a click still end the movie).  The VMR9 path is unchanged.
+STAB_SWITCH(FixIntroVideoWindow, 1)
+IVideoWindow *g_pStabVW = NULL;     // the fallback renderer's window (UI-50), or NULL
+
+// UI-50: is any input pin of the filter connected?
+static BOOL StabFilterConnected(IBaseFilter *pFilter)
+{
+    IEnumPins *pEnum = 0;
+    IPin *pPin = 0;
+    BOOL connected = FALSE;
+    if (!pFilter || FAILED(pFilter->EnumPins(&pEnum)))
+        return FALSE;
+    while (!connected && pEnum->Next(1, &pPin, NULL) == S_OK)
+    {
+        PIN_DIRECTION dir;
+        IPin *pTo = 0;
+        if (SUCCEEDED(pPin->QueryDirection(&dir)) && dir == PINDIR_INPUT && SUCCEEDED(pPin->ConnectedTo(&pTo)))
+        {
+            pTo->Release();
+            connected = TRUE;
+        }
+        pPin->Release();
+    }
+    pEnum->Release();
+    return connected;
+}
+
+// UI-50: the fallback renderer's window placed over the game window's client area
+static void StabPlaceVideoWindow(void)
+{
+    if (!g_pStabVW)
+        return;
+    RECT rc;
+    GetClientRect(ghApp, &rc);
+    g_pStabVW->SetWindowPosition(0, 0, rc.right - rc.left, rc.bottom - rc.top);
+}
+
+// UI-50: after the graph is built: when the VMR9 did not get the video, adopt the renderer that did
+static void StabAdoptVideoWindow(IBaseFilter *pVmr)
+{
+    if (!STAB_FIX(FixIntroVideoWindow) || StabFilterConnected(pVmr))
+        return;
+    IVideoWindow *pVW = 0;
+    if (FAILED(pGB->QueryInterface(IID_IVideoWindow, (void **)&pVW)))
+        return;
+    long visible = 0;
+    if (FAILED(pVW->get_Visible(&visible)))     // E_NOINTERFACE: no renderer with a window (audio only, EVR)
+    {
+        pVW->Release();
+        return;
+    }
+    pVW->put_Owner((OAHWND)ghApp);
+    pVW->put_WindowStyle(WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
+    pVW->put_MessageDrain((OAHWND)ghApp);
+    g_pStabVW = pVW;
+    StabPlaceVideoWindow();
+    pVW->put_Visible(OATRUE);
+}
+
+// UI-50: before the graph is released (an owned video window must be hidden and given back first)
+static void StabReleaseVideoWindow(void)
+{
+    if (!g_pStabVW)
+        return;
+    g_pStabVW->put_Visible(OAFALSE);
+    g_pStabVW->put_MessageDrain((OAHWND)NULL);
+    g_pStabVW->put_Owner((OAHWND)NULL);
+    g_pStabVW->Release();
+    g_pStabVW = NULL;
+}
+
 const int AUDIO=1, VIDEO=2; // Used for enabling playback menu items
 
 
@@ -91,6 +167,7 @@ HRESULT PlayMovieInWindow(LPTSTR szFile)
         // video renderer.  Pass TRUE to create an audio renderer also.
         if (FAILED(hr = RenderFileToVMR9(pGB, wFile, pVmr, TRUE)))
             return hr;
+        StabAdoptVideoWindow(pVmr);     // UI-50 (FixIntroVideoWindow)
 
         // QueryInterface for DirectShow interfaces
         JIF(pGB->QueryInterface(IID_IMediaControl, (void **)&pMC));
@@ -288,6 +365,8 @@ void CloseInterfaces(void)
     }
 #endif
 
+    StabReleaseVideoWindow();       // UI-50
+
     // Release and zero DirectShow interfaces
     SAFE_RELEASE(pME);
     SAFE_RELEASE(pMS);
@@ -468,6 +547,8 @@ LRESULT CALLBACK WndMainProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
         case WM_SIZE:
             if ((hWnd == ghApp) && (!g_bAudioOnly))
                 MoveVideoWindow();
+            if (hWnd == ghApp)
+                StabPlaceVideoWindow();     // UI-50: the adopted fallback window follows the client area
             break;
 
         case WM_KEYDOWN:

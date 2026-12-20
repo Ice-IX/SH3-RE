@@ -451,3 +451,4 @@ Debug.LateBindingCheck	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (U
 Stability.FixLateBindingIndex	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
 Stability.FixCloudDriftDirection	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
 Stability.FixSeaWindDirection	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
+Stability.FixIntroVideoWindow	test	src/tests/CommunityPatches/run_ini_fallback.py	F1 (USER decided 2026-12-16, item 1): an invalid value ("zzz", "2", "00") keeps the default (StabSwitchValue, Stability/IniValue.h); checked
