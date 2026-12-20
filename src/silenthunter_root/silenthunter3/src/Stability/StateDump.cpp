@@ -63,6 +63,7 @@ enum { kIdle, kRunning };
 int      s_state = kIdle;
 int      s_run;                         // runs started in this session (the file number)
 int      s_mode;                        // the multiplayer master's mode when the run started (0 new, 3 load)
+int      s_beginMode;                   // the mode at StateDumpLoadBegin: a save load (3) ends in mode 0 (PageModes.cpp SetMode(0))
 double   s_time;                        // game seconds since the end of the load
 int      s_steps;                       // CGameSim::Action calls with game time since the end of the load
 int      s_frames;                      // DoFrame calls since the end of the load
@@ -739,6 +740,7 @@ void StateDumpLoadBegin(int mode)
 {
     if (!s_on || (mode != 0 && mode != 3))
         return;                 // single player only (mode 1 multiplayer, 2 replay)
+    s_beginMode = mode;
     Reseed();
 }
 
@@ -749,7 +751,7 @@ void StateDumpLoadEnd(int mode)
     Reseed();
     s_state = kRunning;
     s_run++;
-    s_mode = mode;
+    s_mode = s_beginMode == 3 ? 3 : mode;     // the load ran in mode 3 even though it ends in mode 0
     s_time = 0.0;
     s_steps = 0;
     s_frames = 0;
