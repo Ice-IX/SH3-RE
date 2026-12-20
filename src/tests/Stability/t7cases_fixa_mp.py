@@ -1986,6 +1986,113 @@ CASES += [
 ]
 
 
+# CMessenger::Post: a message refused because the queue stays full is deleted (MP-119)
+MSNVT = obj(14)         # the messenger's vtable: Update slot 5 (a stub answering the queue size after it)
+
+
+def _post_full(after):
+    """_post(False) with m_queue holding m_maxQueue (10000) messages; the messenger's Update (slot 5) answers `after`
+    (>= 10000: the queue stays full); DeleteMe is the message's slot 25."""
+    rg, a, ov, rets = _post(False)
+    b = bytearray(ov[obj(0)])
+    b[0:4] = P(MSNVT)
+    b[0x18:0x1c] = P(10000)
+    ov[obj(0)] = bytes(b)
+    ov.update(fake_vtable(MSNVT, 8))
+    rets[slot(MSNVT, 5)] = after
+    return rg, a, ov, rets
+
+
+def _deleteme(r):
+    return _called(r, slot(MSGVT, 25))
+
+
+def _post_full_trigger(pair, f):
+    out = []
+    for after, what, check in (
+            (10000, 'the queue still full after Post\'s own Update: false, and the message deleted (DeleteMe) (1.4b '
+                    'returns false and the caller\'s `new` message is lost)',
+             lambda rn, ro: returned(rn) and rn['regs']['eax'] & 0xff == 0 and len(_deleteme(rn)) == 1 and
+             not _deleteme(ro) and not _called(rn, 'push_back')),
+            (12, 'Update drained the queue: the message queued, not deleted (as 1.4b)',
+             lambda rn, ro: returned(rn) and not _deleteme(rn) and len(_called(rn, 'push_back')) == 1)):
+        rg, a, ov, rets = _post_full(after)
+        out += with_rets(rets, lambda: a_trigger([(what, rg, a, ov, check)])(pair, f))
+    _msglog_calls(False)
+    return out
+
+
+CASES += [
+    {'name': 'CMessenger::Post (full queue)', 'image': 'messagenet', 'ova': 0x10004a90,
+     'sym': '?Post@CMessenger@MsgNet@@UAE_NPAVIMessage@2@MI@Z', 'ret': 'bool', 'switches': [], 'fixes': ['MP-119'],
+     'entry': 'MP-119', 'own_reads': UPD_OWN, 'pops': POST_POPS,
+     'off': lambda pair: _update_setup(pair) or [_post(False), _post_full(12), _post_full(10000)],
+     'normal': lambda pair: _update_setup(pair) or [_post(False), _post_full(12)],
+     'trigger': _post_full_trigger,
+     'fix_spec': 'trigger: a message refused for a full queue is deleted'},
+]
+
+
+# =========================================================================== Master.cpp: Master::Action (MP-120)
+WAITOBJ, RELMUTEX = 'WaitForSingleObject', 'ReleaseMutex'
+
+
+def _master(mutex, lobby=False):
+    """Master::Action(0.05) on obj(0): m_hMutex +0x2058 (0 outside a session), m_pLobby +0x205c (obj(1), vtable
+    obj(2): Poll slot 3, a stub) or NULL; the server, client, writers, reader and remote lobby NULL; the pages' Poll
+    calls stubs."""
+    import emucheck
+    for n in ('kernel32.dll!WaitForSingleObject', 'kernel32.dll!ReleaseMutex'):
+        emucheck.IMPORT_POP.setdefault(n, 8 if 'Wait' in n else 4)
+    m = bytearray(0x2080)
+    m[0x2058:0x205c] = P(mutex)
+    if lobby:
+        m[0x205c:0x2060] = P(obj(1))
+    ov = {obj(0): bytes(m), obj(1): P(obj(2))}
+    ov.update(fake_vtable(obj(2), 8))
+    return regs(ecx=obj(0)), args(struct.unpack('<I', struct.pack('<f', 0.05))[0]), ov, {}
+
+
+# the pages Action polls (1.4b's globals unnamed): named as ours, so their Poll calls' this compare by name
+MASTER_PAGES = ((0x1005b890, '?g_PageNetSession@@3VCPageNetSession@@A'), (0x1005f8fc, '?g_PageModeAObj@@3VCPageModeA@@A'),
+                (0x1005f90c, '?g_PageModeCObj@@3VCPageModeC@@A'), (0x1005f91c, '?g_PageModeBMain@@3VCPageModeB@@A'))
+
+
+def _master_names(pair):
+    for ova, n in MASTER_PAGES:
+        if n not in pair.orig.by_name:
+            pair.orig.pe.add_name(ova, n)
+            pair.orig.by_name[n] = ova
+    pair.t.__dict__.pop('_dkey', None)
+
+
+def _master_trigger(pair, f):
+    rg, a, ov, rets = _master(0, True)
+    return a_trigger([
+        ('outside a session (m_hMutex NULL): neither WaitForSingleObject nor ReleaseMutex is called, the lobby still '
+         'polled (1.4b passes the NULL handle to both: Application Verifier stop 0x303)', rg, a, ov,
+         lambda rn, ro: returned(rn) and not _called(rn, WAITOBJ) and not _called(rn, RELMUTEX) and
+         len(_called(rn, slot(obj(2), 3))) == 1 and _called(ro, WAITOBJ)[0]['args'][:1] == [0] and
+         _called(ro, RELMUTEX)[0]['args'][:1] == [0]),
+        ('in a session (m_hMutex set): waited on and released, as 1.4b', *_master(0x1234, True)[:3],
+         lambda rn, ro: returned(rn) and [c['args'][:2] for c in _called(rn, WAITOBJ)] == [[0x1234, M32]] and
+         [c['args'][:1] for c in _called(rn, RELMUTEX)] == [[0x1234]])])(pair, f)
+
+
+M32 = 0xffffffff
+
+CASES += [
+    {'name': 'Master::Action', 'image': 'multiplayer', 'ova': 0x10007ee0, 'sym': '?Action@Master@@UAEXM@Z',
+     'ret': 'void', 'switches': [], 'fixes': ['MP-120'], 'entry': 'MP-120', 'pops': {obj(2) + 0x800 + 16 * 3: 4},
+     'off': lambda pair: _master_names(pair) or [_master(0x1234), _master(0x1234, True), _master(0), _master(0, True)],
+     'normal': lambda pair: _master_names(pair) or [_master(0x1234), _master(0x1234, True)],
+     'trigger': _master_trigger,
+     'partial': 'the session objects (server, client, replay writers / reader, remote lobby) NULL: their Action / '
+                'Poll calls are not MP-120\'s',
+     'fix_spec': 'trigger: no wait / release of a NULL mutex outside a session'},
+]
+
+
 # =========================================================================== PageModes.cpp: CPageModeC::Load (MP-04, MP-05,
 # A2-MP-02, A2-MP-06, A2-MP-07): the running game's save; each fix is a check on one writer call's answer
 LCNT, LNAME, LIDM, LIDMVT = obj(33), obj(34), obj(35), obj(36)
