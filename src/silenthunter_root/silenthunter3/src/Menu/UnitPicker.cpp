@@ -11,6 +11,7 @@
 #include "../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_CAM_PICK(cam, x, y, f)          cam->Pick(x, y, 0, 0, 0, f)
+#define MOD_CAM_HITTEST(cam, pt, fn, obj)   fn(obj, cam, pt)
 #endif
 #include "../Stability/Stability.h"
 // GD-13 (category B, [Stability] FixCrewHoverZoom): the hover zoom-out goes to the camera that got the zoom-in
@@ -299,6 +300,13 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     return u;
 }
 
+// Focusable3DObj::HitTest for MOD_CAM_HITTEST (the modernization build runs it with the pick's screen point and
+// camera state: Mod_CameraHitTest)
+static float UnitHitTest(void* unit, sCamera* cam, float* pt)
+{
+    return (float)((Focusable3DObj*)unit)->HitTest(cam, pt, false);
+}
+
 // Dragging on an object with a sub-tree (+0x6c): the pointer is projected onto the object and message
 // 0xf763dfb7 is swept over the tree with the position; a part that answers fills in a command, which is
 // sent with flag 0x40000 and the part's parameter (e.g. a lever or wheel moved by the mouse; inferred).
@@ -309,7 +317,7 @@ void CUnitPicker::DragTo(void* cam, Focusable3DObj* unit, int x, int y, bool but
         float pt[2];
         pt[0] = (float)x;
         pt[1] = (float)y;
-        if (IsSelectable(unit) && (float)unit->HitTest((sCamera*)cam, pt, false) != 0.0f) {
+        if (IsSelectable(unit) && MOD_CAM_HITTEST((sCamera*)cam, pt, UnitHitTest, unit) != 0.0f) {   // unit->HitTest(cam, pt, false) (modernization build: layout -> screen pixels, as the pick)
             struct { float x, y; bool button; int cmd, param; } drag;   // SH3Controllers' DialMouse; param = its float value's bits (the commands read *(float *)&p1), 4 bytes on x64 too
             drag.x = pt[0];
             drag.y = pt[1];

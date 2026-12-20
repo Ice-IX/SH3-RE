@@ -938,21 +938,20 @@ static void LeaveLayout(void* cam)
         EnterWord(cam, i) = le->saved[i];
 }
 
-sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*))
+// A mouse position (UI layout pixels) used against a 3D camera: the point in screen pixels, and the camera in the
+// state the scene renders with (native pixel mapping; the Hor+ ray).  PickEnd restores the camera.
+static void PickBegin(sCamera* cam, float x, float y, float& xs, float& ys, float save[6])
 {
-    if (!cam)
-        return NULL;
-    if (!g.viewActive)
-        return cam->Pick(x, y, 0, 0, 0, filter);
-    int xs = x, ys = y;
-    if (g.menu.active) {
-        float fx, fy;
-        LayoutToScreen(g.menu.t, (float)x, (float)y, fx, fy);
-        xs = RoundToInt(fx);
-        ys = RoundToInt(fy);
-    }
-    float save[6] = { Cam(cam)->pixelX, Cam(cam)->pixelY, Cam(cam)->centerX, Cam(cam)->centerY,
-                      Cam(cam)->scaleX, Cam(cam)->aspect };
+    xs = x;
+    ys = y;
+    if (g.menu.active)
+        LayoutToScreen(g.menu.t, x, y, xs, ys);
+    save[0] = Cam(cam)->pixelX;
+    save[1] = Cam(cam)->pixelY;
+    save[2] = Cam(cam)->centerX;
+    save[3] = Cam(cam)->centerY;
+    save[4] = Cam(cam)->scaleX;
+    save[5] = Cam(cam)->aspect;
     Mod_UiNative(cam);
     View in, out;
     ReadView(cam, in);
@@ -962,14 +961,47 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
         Cam(cam)->scaleX = out.sx;
         Cam(cam)->aspect = ViewAspect(out, (float)g.sw, (float)g.sh);
     }
-    sObject* o = cam->Pick(xs, ys, 0, 0, 0, filter);
+}
+
+static void PickEnd(sCamera* cam, const float save[6])
+{
     Cam(cam)->pixelX = save[0];
     Cam(cam)->pixelY = save[1];
     Cam(cam)->centerX = save[2];
     Cam(cam)->centerY = save[3];
     Cam(cam)->scaleX = save[4];
     Cam(cam)->aspect = save[5];
+}
+
+sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*))
+{
+    if (!cam)
+        return NULL;
+    if (!g.viewActive)
+        return cam->Pick(x, y, 0, 0, 0, filter);
+    float fx, fy, save[6];
+    PickBegin(cam, (float)x, (float)y, fx, fy, save);
+    sObject* o = cam->Pick(RoundToInt(fx), RoundToInt(fy), 0, 0, 0, filter);
+    PickEnd(cam, save);
     return o;
+}
+
+// CUnitPicker::DragTo: the drag on a clickable 3D object (the hydrophone wheel, the telegraphs ...) projects the
+// mouse onto the object (Focusable3DObj::HitTest reads the camera's viewport, scaleX and aspect), so it needs the
+// same screen point and camera state as the pick.  Without it a scaled UI (layout != screen size) put the point
+// at layout / screen of its place: at 2560 x 1440 with a 1920 x 1080 layout, 0.75 of the way from the corner.
+// pt: in, the mouse position in layout pixels; out, as the hit test leaves it (the position on the face, 0..1).
+float Mod_CameraHitTest(sCamera* cam, float* pt, float (*hit)(void* obj, sCamera* cam, float* pt), void* obj)
+{
+    if (!cam || !g.viewActive)
+        return hit(obj, cam, pt);
+    float save[6];
+    PickBegin(cam, pt[0], pt[1], pt[0], pt[1], save);
+    pt[0] = (float)RoundToInt(pt[0]);       // the whole pixel the pick uses
+    pt[1] = (float)RoundToInt(pt[1]);
+    float r = hit(obj, cam, pt);
+    PickEnd(cam, save);
+    return r;
 }
 
 #endif

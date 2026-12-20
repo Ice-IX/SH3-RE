@@ -60,6 +60,7 @@ float Mod_RenderTargetAspect();
 void Mod_SceneEnd(sCamera* cam);
 void Mod_ViewEnterLayout(void* cam);    // inside a camera-viewport bracket: the view in layout pixels
 sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*));
+float Mod_CameraHitTest(sCamera* cam, float* pt, float (*hit)(void* obj, sCamera* cam, float* pt), void* obj);
 
 // ---- the hook macros (MOD forms; each host's #else defines the vanilla forms)
 #define MOD_VIDEO_CONFIG(w, h, fs, rec)         Mod_ReadVideoConfig(w, h, fs, rec);
@@ -95,5 +96,6 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
 #define MOD_SUN_HALO(pixels)                    ((pixels) * Mod_SunHaloBrightness())
 #define MOD_VIEW_ENTER_LAYOUT(cam)              Mod_ViewEnterLayout(cam);
 #define MOD_CAM_PICK(cam, x, y, f)              Mod_CameraPick(cam, x, y, f)
+#define MOD_CAM_HITTEST(cam, pt, fn, obj)       Mod_CameraHitTest(cam, pt, fn, obj)
 
 #endif
