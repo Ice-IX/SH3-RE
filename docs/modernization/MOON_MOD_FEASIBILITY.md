@@ -3,6 +3,11 @@
 Date: 2026-12-16. Source: the user's download `Surface attack project v1.25.zip`, analysed statically (extracted to a
 scratch folder outside the repo; nothing from it was run, and nothing from it is copied into the repository).
 
+**Update 2026-12-20:** v1.43 (23 features, 24 hooks into sh5.act) is analysed in
+[MOD_API_DESIGN.md](MOD_API_DESIGN.md#6-driving-the-design-the-night-surface-attack-project-v143). Two of its features
+are already fixed natively: feature 3 below (the moon/date after a reload) is GC-16, `[Stability]
+FixEnvDateAfterLoad`, and v1.43's message-net load fix is MIS-26.
+
 ## 1. What the mod is
 
 It is a set of binary patches by Rik007. It is not a data mod. Each edition (GWX KC 2.0, OneAlex, NYGM/Fifi) ships:
