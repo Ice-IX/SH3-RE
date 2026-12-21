@@ -7,6 +7,15 @@
 //   SH3MOD_SHUTDOWN()               WinMain, before it returns
 //   SH3MOD_RAISE(id, payloadPtr)    raise an event; payloadPtr is evaluated only when a mod listens
 //   SH3MOD_LISTENING(id)            true when a mod listens (to skip building an expensive payload)
+//
+// The game's events (WP2; the arguments are evaluated only when a mod listens to the event):
+//   SH3MOD_EV_FRAME(dt, tc, paused, active)       CGame::Update, after the simulation, before drawing
+//   SH3MOD_EV_SIM_STEP(gameDt)                    CGameSim::Action, after each simulation sub-step
+//   SH3MOD_EV_LOGIC_STEP(dt, date, time)          CMisUnitsConfig::ApplyLogicUpdate, after the step
+//   SH3MOD_EV_RENDER(layer, w, h)                 CGame::RenderMenus: SH3RL_2D_HUD before the cursor, SH3RL_TOP after
+//   SH3MOD_EV_DEVICE_RESET()                      WinMain, when Idle() reports a device reset
+//   SH3MOD_EV_MISSION(id, gameMode, mp)           CPageGame::ResetAlpha's end (START), CGame::LeaveGame (END)
+//   SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)      SH3Commands::Action, after the handlers ran the command
 #ifndef MODHOOKS_H
 #define MODHOOKS_H
 
@@ -16,11 +25,25 @@
 #define SH3MOD_SHUTDOWN()               sh3mod::Shutdown();
 #define SH3MOD_LISTENING(id)            (sh3mod::g_eventHandlers[id] != 0)
 #define SH3MOD_RAISE(id, payloadPtr)    if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
+#define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME]) sh3mod::EvFrame(dt, tc, paused, active);
+#define SH3MOD_EV_SIM_STEP(gameDt)                  if (sh3mod::g_eventHandlers[SH3EV_SIM_STEP]) sh3mod::EvSimStep(gameDt);
+#define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
+#define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
+#define SH3MOD_EV_DEVICE_RESET()                    if (sh3mod::g_eventHandlers[SH3EV_DEVICE_RESET]) sh3mod::EvHeader(SH3EV_DEVICE_RESET);
+#define SH3MOD_EV_MISSION(id, gameMode, mp)         if (sh3mod::g_eventHandlers[id]) sh3mod::EvMission(id, gameMode, mp);
+#define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)    if (sh3mod::g_eventHandlers[SH3EV_COMMAND]) sh3mod::EvCommand(cmd, name, p1, p2, p3);
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
 #define SH3MOD_LISTENING(id)            false
 #define SH3MOD_RAISE(id, payloadPtr)
+#define SH3MOD_EV_FRAME(dt, tc, paused, active)
+#define SH3MOD_EV_SIM_STEP(gameDt)
+#define SH3MOD_EV_LOGIC_STEP(dt, date, time)
+#define SH3MOD_EV_RENDER(layer, w, h)
+#define SH3MOD_EV_DEVICE_RESET()
+#define SH3MOD_EV_MISSION(id, gameMode, mp)
+#define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)
 #endif
 
 #endif // MODHOOKS_H

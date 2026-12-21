@@ -20,6 +20,7 @@
 #include "input.h"
 #include "Game.h"
 #include "MPMaster.h"
+#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #include "MenuPages.h"
 #include "../Stability/Stability.h"
 #include "GameShared.h"
@@ -449,6 +450,7 @@ void CGame::EnterGame()
 // FUNCTION: SH3 0x00408870
 void CGame::LeaveGame()
 {
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, g_gameMode, GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1)
     ((MenuItem*)m_pageGame)->Refresh();
     MenuItem* page = (MenuItem*)FindGameObject(0xf0000000);
     if (page && page->IsKindOf(0x403))
@@ -507,6 +509,7 @@ void CGame::Update(float dt, bool render)
         mat->Action(dt);
         mat->used = false;
     }
+    SH3MOD_EV_FRAME(dt, GetTimeCompr((E_TimeCompr)0x12), GetTimeCompr((E_TimeCompr)0x12) == GetTimeCompr((E_TimeCompr)0), g_bActivated)
     if (!render) {
         g_Timer.Update(g_Timer.m_running & ~2);
         return;
@@ -635,7 +638,9 @@ void CGame::RenderMenus()
     MOD_MENU_BEGIN(&m_sim->m_camera) MenuItem::Draw(&m_sim->m_camera);   // (modernization build: the UI transform on the menu camera)
     if (m_sound)
         m_sound->Message(0, 0, 0);
+    SH3MOD_EV_RENDER(SH3RL_2D_HUD, m_sim->m_camera.viewportRight - m_sim->m_camera.viewportLeft, m_sim->m_camera.viewportBottom - m_sim->m_camera.viewportTop)
     MOD_MENU_CURSOR(&m_sim->m_camera) g_MenuInput.DrawCursor(&m_sim->m_camera); MOD_MENU_END(&m_sim->m_camera)
+    SH3MOD_EV_RENDER(SH3RL_TOP, m_sim->m_camera.viewportRight - m_sim->m_camera.viewportLeft, m_sim->m_camera.viewportBottom - m_sim->m_camera.viewportTop)
 }
 
 // Reads and clears the simulation's restart request (set when a mission/scene must be

@@ -18,6 +18,15 @@ void Raise(int eventId, const void *payload);
 int  ModCount();                            // loaded mods
 const char *CurrentModId();                 // the mod whose code runs now (crash attribution), or 0
 
+// The payload builders of the game's events (ModEvents.cpp; called through ModHooks.h's SH3MOD_EV_* macros).
+void EvFrame(float dt, float timeCompression, bool paused, bool windowActive);
+void EvSimStep(float gameDt);
+void EvLogicStep(float gameDt, long date, long time);
+void EvRender(int layer, int width, int height);
+void EvHeader(int eventId);
+void EvMission(int eventId, int gameMode, bool multiplayer);
+void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3);
+
 // The host's log, SH3Mods.log in the game folder (started anew each run, written only when there is a mod).
 void HostLog(const char *fmt, ...);
 

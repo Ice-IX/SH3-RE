@@ -295,7 +295,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                 if (!g_pGame->TakeRestartRequest()) {
                     int r = g_pGame->Idle();
                     if (r == 2)
-                        RequestQuit();
+                        { RequestQuit(); SH3MOD_EV_DEVICE_RESET() }   // the mod API: SH3EV_DEVICE_RESET
                     else if (r == 3 && STAB_FIX(FixDeviceResetRetry) && g_Window) {
                         s_bDeviceGone = true;
                         PostMessageA(g_Window->m_hWnd, WM_CLOSE, 0, 0);

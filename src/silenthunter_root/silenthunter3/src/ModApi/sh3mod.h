@@ -33,6 +33,7 @@ typedef signed   __int32 sh3i32;
 typedef unsigned __int32 sh3u32;
 typedef signed   __int64 sh3i64;
 typedef unsigned __int64 sh3u64;
+typedef signed   __int32 sh3iptr;   /* (VC7.1 builds only x86) */
 #else
 #include <stdint.h>
 typedef uint8_t  sh3u8;
@@ -40,6 +41,7 @@ typedef int32_t  sh3i32;
 typedef uint32_t sh3u32;
 typedef int64_t  sh3i64;
 typedef uint64_t sh3u64;
+typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 64 in the x64 game */
 #endif
 
 #ifdef __cplusplus
@@ -92,7 +94,7 @@ enum {
     SH3EV_SIM_STEP = 2,             /* once per simulation sub-step (CGameSim::Action)          SH3EvSimStep */
     SH3EV_LOGIC_STEP = 3,           /* once per mission-logic step                              SH3EvLogicStep */
     SH3EV_RENDER = 4,               /* during drawing, per layer                                SH3EvRender */
-    SH3EV_DEVICE_LOST = 5,          /* the graphics device was lost                             SH3EvHeader */
+    SH3EV_DEVICE_LOST = 5,          /* the graphics device was lost (reserved: raised from API 0.2) SH3EvHeader */
     SH3EV_DEVICE_RESET = 6,         /* the graphics device is back                              SH3EvHeader */
     SH3EV_MISSION_START = 7,        /* a mission, patrol or career start                        SH3EvMission */
     SH3EV_MISSION_END = 8,          /* the player left the mission                              SH3EvMission */
@@ -116,8 +118,59 @@ typedef struct SH3EvFrame {
 
 typedef struct SH3EvSimStep {
     sh3u32 size;
-    float gameDt;                   /* game seconds of this sub-step (at most 1) */
+    float gameDt;                   /* game seconds of this sub-step: at most 1 (0 for the first step after loading) */
 } SH3EvSimStep;
+
+/* SH3EV_LOGIC_STEP: the mission logic (objectives, triggers, campaign traffic, air strikes, radio reports) runs once
+ * every 91 game seconds, on every machine with the same random seed.  Raised after the step. */
+typedef struct SH3EvLogicStep {
+    sh3u32 size;
+    float gameDt;                   /* game seconds the step covers (91) */
+    sh3i32 date;                    /* mission date after the step, yyyymmdd */
+    sh3i32 time;                    /* mission time after the step, hhmm */
+} SH3EvLogicStep;
+
+/* SH3EV_RENDER: one call per layer and rendered frame; drawing calls (API 0.2) are valid only inside it.
+ * API 0.1 raises the 2D layers; the 3D layers come with the 3D drawing calls. */
+enum SH3RenderLayer {
+    SH3RL_3D_WORLD = 1,             /* in the scene, with its camera and fog (later) */
+    SH3RL_3D_OVERLAY = 2,           /* after the scene, before the interface (later) */
+    SH3RL_2D_HUD = 3,               /* over the game's interface, under the mouse cursor */
+    SH3RL_TOP = 4                   /* over everything, the cursor included */
+};
+typedef struct SH3EvRender {
+    sh3u32 size;
+    sh3i32 layer;                   /* SH3RenderLayer */
+    sh3i32 width, height;           /* the viewport in screen pixels */
+} SH3EvRender;
+
+/* SH3EV_MISSION_START / SH3EV_MISSION_END.  START: the mission is loaded, a save's state included, and the first
+ * frame is about to run.  END: the player leaves it for the menus (mission over, Escape, or a new load); the
+ * simulation still exists during the call. */
+enum SH3GameMode {
+    SH3GM_SINGLE_MISSION = 0,       /* also a multiplayer game */
+    SH3GM_CAREER = 1,
+    SH3GM_ACADEMY = 2,
+    SH3GM_MUSEUM = 3,
+    SH3GM_REPLAY = 4,               /* a replay of a single mission */
+    SH3GM_CAREER_REPLAY = 5,
+    SH3GM_SINGLE_MISSION_SAVE = 6,  /* a single mission loaded from a save */
+    SH3GM_CAREER_SAVE = 7           /* a career patrol loaded from a save */
+};
+typedef struct SH3EvMission {
+    sh3u32 size;
+    sh3i32 gameMode;                /* SH3GameMode */
+    sh3i32 multiplayer;             /* 1 in a multiplayer game */
+} SH3EvMission;
+
+/* SH3EV_COMMAND: after the game executed one command (from a key, the interface, a voice order, or a mod).
+ * The ids and names are those of the game's command list (data/cfg/Commands_<language>.cfg). */
+typedef struct SH3EvCommand {
+    sh3u32 size;
+    sh3i32 command;                 /* the command id */
+    const char *name;               /* its name, e.g. "Periscope camera", or 0; valid during the call */
+    sh3iptr param[3];               /* the command's parameters as posted */
+} SH3EvCommand;
 
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {

@@ -6,6 +6,7 @@
 // Also CSonarStation, the deck gun / AA gun helper of the player's boat.
 // Name is ours (no __FILE__); split from MisUnitsConfig.cpp.
 #include "MisContacts.h"
+#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #include "MisUnitsHelpers.h"   // MisUnitsConfig.h and its helpers
 #include "../SH3Sound/SonarCtl.h"   // SonarCtl (the boat's hydrophone, 0x387fddf8): the gun targeting's targets
 #include "../Sim/Hydro.h"          // unit_Ship: a target's ship controller (ReportTarget)
@@ -1103,6 +1104,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     g_pRadioReports->Update(g_pSim);
     if (g_pSim)
         g_pSim->m_timer->Update(g_pSim->m_timer->m_running & ~0x2000);
+    SH3MOD_EV_LOGIC_STEP(dt, m_nDate, m_nTime)
 }
 
 // Sends the periodic logic update every 91 seconds of game time (server only).  The message

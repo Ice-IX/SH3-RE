@@ -1,0 +1,50 @@
+// ModEvents.cpp -- the payloads of the events the game raises (MOD_API_STEP1_WORKPLAN.md WP2).  The game's code calls
+// these through the SH3MOD_EV_* macros of ModHooks.h, which test the event's handler count first, so nothing here
+// runs (and no argument is evaluated) while no mod listens.  Only plain values cross from the game: this file needs
+// no game header, so the host test compiles it as it is.
+#include "ModHost.h"
+
+namespace sh3mod
+{
+void EvFrame(float dt, float timeCompression, bool paused, bool windowActive)
+{
+    SH3EvFrame ev = { sizeof(SH3EvFrame), dt, timeCompression, paused ? 1 : 0, windowActive ? 1 : 0 };
+    Raise(SH3EV_FRAME, &ev);
+}
+
+void EvSimStep(float gameDt)
+{
+    SH3EvSimStep ev = { sizeof(SH3EvSimStep), gameDt };
+    Raise(SH3EV_SIM_STEP, &ev);
+}
+
+void EvLogicStep(float gameDt, long date, long time)
+{
+    SH3EvLogicStep ev = { sizeof(SH3EvLogicStep), gameDt, (sh3i32)date, (sh3i32)time };
+    Raise(SH3EV_LOGIC_STEP, &ev);
+}
+
+void EvRender(int layer, int width, int height)
+{
+    SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height };
+    Raise(SH3EV_RENDER, &ev);
+}
+
+void EvHeader(int eventId)
+{
+    SH3EvHeader ev = { sizeof(SH3EvHeader) };
+    Raise(eventId, &ev);
+}
+
+void EvMission(int eventId, int gameMode, bool multiplayer)
+{
+    SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
+    Raise(eventId, &ev);
+}
+
+void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3)
+{
+    SH3EvCommand ev = { sizeof(SH3EvCommand), command, name, { p1, p2, p3 } };
+    Raise(SH3EV_COMMAND, &ev);
+}
+}

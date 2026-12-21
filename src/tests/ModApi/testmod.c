@@ -28,6 +28,42 @@ static void SH3MOD_CALL OnFrame(void *user, const void *payload)
     g_api->Log(line);
 }
 
+/* the WP2 events: one log line per event with its payload, user = the event id */
+static void SH3MOD_CALL OnAny(void *user, const void *payload)
+{
+    char line[160];
+    int id = (int)(sh3iptr)user;
+    line[0] = 0;
+    switch (id) {
+    case SH3EV_SIM_STEP: {
+        const SH3EvSimStep *e = (const SH3EvSimStep *)payload;
+        sprintf(line, "sim step %.2f size %u", e->gameDt, e->size);
+        break; }
+    case SH3EV_LOGIC_STEP: {
+        const SH3EvLogicStep *e = (const SH3EvLogicStep *)payload;
+        sprintf(line, "logic step %.0f %d %04d", e->gameDt, e->date, e->time);
+        break; }
+    case SH3EV_RENDER: {
+        const SH3EvRender *e = (const SH3EvRender *)payload;
+        sprintf(line, "render layer %d %dx%d", e->layer, e->width, e->height);
+        break; }
+    case SH3EV_DEVICE_RESET:
+        sprintf(line, "device reset size %u", ((const SH3EvHeader *)payload)->size);
+        break;
+    case SH3EV_MISSION_START:
+    case SH3EV_MISSION_END: {
+        const SH3EvMission *e = (const SH3EvMission *)payload;
+        sprintf(line, "mission %s mode %d mp %d", id == SH3EV_MISSION_START ? "start" : "end", e->gameMode, e->multiplayer);
+        break; }
+    case SH3EV_COMMAND: {
+        const SH3EvCommand *e = (const SH3EvCommand *)payload;
+        sprintf(line, "command %d '%s' %d %d %d", e->command, e->name ? e->name : "(null)", (int)e->param[0], (int)e->param[1],
+                (int)e->param[2]);
+        break; }
+    }
+    g_api->Log(line);
+}
+
 static void SH3MOD_CALL OnShutdown(void *user, const void *payload)
 {
     (void)user; (void)payload;
@@ -48,6 +84,14 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         return 100;
     if (api->OnEvent(SH3EV_SHUTDOWN, OnShutdown, 0) != SH3MOD_OK)
         return 101;
+    {
+        static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_RESET, SH3EV_MISSION_START,
+                                   SH3EV_MISSION_END, SH3EV_COMMAND };
+        int i;
+        for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
+            if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)
+                return 110 + i;
+    }
     if (api->OnEvent(999, OnFrame, 0) != SH3MOD_E_INVALID)     /* an unknown event id is refused */
         return 102;
     if (api->GetModFolder(folder, sizeof(folder)) != SH3MOD_OK)

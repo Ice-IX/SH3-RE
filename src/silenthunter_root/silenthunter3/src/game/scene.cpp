@@ -4,6 +4,7 @@
 #include "scene.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
+#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #else                                       // without the community patches: the vanilla tokens
 #define MOD_CAM_SETPARAMS(cam, a, b, c, d, e, f, g, h, i, j)   cam.SetParameters(a, b, c, d, e, f, g, h, i, j)
 #define MOD_RT_ASPECT(a)                    a
@@ -1437,6 +1438,7 @@ void CGameSim::Action(float dt)
         if (messenger)
             messenger->Update();
         done += step;
+        SH3MOD_EV_SIM_STEP(step)
         remaining = (float)((x87float)GetTimeCompr((E_TimeCompr)0x12) * dt - done);
     } while (remaining > 0.0f);
     m_terrain->Update(done);

@@ -479,6 +479,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\StateDump.cpp">
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModEvents.cpp">
+      <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModHost.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
     </ClCompile>

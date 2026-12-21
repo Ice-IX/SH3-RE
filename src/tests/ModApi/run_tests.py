@@ -1,8 +1,10 @@
-r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1).
+r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1, WP2).
 
 The mod API exists only in the VS2022 sh3.exe (x86 and x64), so the VC7.1 run (no --vs2022) only says so and passes.
 With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
-  1. compiles the host (ModApi/ModHost.cpp, ModLoader.cpp) with test_host.cpp into test_host.exe;
+  1. compiles the host (ModApi/ModHost.cpp, ModLoader.cpp, ModEvents.cpp) with test_host.cpp into test_host.exe;
+     test_host raises every WP2 event through the game's own hook macros (ModHooks.h, SH3MOD_ENABLED) and checks
+     that the macros evaluate no argument while no mod listens;
   2. builds the sample mods from testmod.c: good and zeta (load), bad_api (declares API 9.0), fail_init (SH3Mod_Init
      fails), noinit (no export), disabled (named in [Mods] Disable), wrongarch (good's DLL with the other machine
      type), and notmod.dll (not named *.sh3mod.dll; its DllMain would leave a marker file);
@@ -48,12 +50,12 @@ def main():
     game = os.path.join(out, 'game')
     os.makedirs(obj)
     os.makedirs(os.path.join(game, 'Scripts', 'luamod'))
-    flags = ['/nologo', '/c', '/O2', '/MD', '/W3', '/EHsc', '/I' + MODAPI] + vs2022.compile_flags()
+    flags = ['/nologo', '/c', '/O2', '/MD', '/W3', '/EHsc', '/DSH3MOD_ENABLED', '/I' + MODAPI] + vs2022.compile_flags()
 
     # 1. the host test program
     objs = []
     for src in (os.path.join(HERE, 'test_host.cpp'), os.path.join(MODAPI, 'ModHost.cpp'),
-                os.path.join(MODAPI, 'ModLoader.cpp')):
+                os.path.join(MODAPI, 'ModLoader.cpp'), os.path.join(MODAPI, 'ModEvents.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -119,6 +121,18 @@ def main():
         "[good] listens to SH3EV_FRAME",
         "[good] SH3Mod_Shutdown",
         "[zeta] shutdown event",
+        # WP2: every event with its payload, in both mods
+        "[good] sim step 0.50 size 8",
+        "[good] logic step 91 19390903 1230",
+        "[good] render layer 3 1920x1080",
+        "[good] render layer 4 1920x1080",
+        "[good] device reset size 4",
+        "[good] mission start mode 7 mp 0",
+        "[good] command 12 'Interior fore camera' 1 -2 3",
+        "[good] command 99 '(null)' 0 0 0",
+        "[good] mission end mode 0 mp 1",
+        "[zeta] mission end mode 0 mp 1",
+        "[good] frame 3 dt 1.000",
     ]
     for text in expected:
         index_of(text)
@@ -127,6 +141,8 @@ def main():
         fail('zeta did not load first')
     if not index_of('[zeta] frame 1') < index_of('[good] frame 1') < index_of('[zeta] frame 2'):
         fail('frame calls not in load order')
+    if not index_of('[zeta] sim step') < index_of('[good] sim step') < index_of('[zeta] logic step'):
+        fail('WP2 events not delivered in load order')
     if not index_of("[host] unloaded 'good'") < index_of("[host] unloaded 'zeta'"):
         fail('mods not unloaded in reverse order')
     if not index_of('[zeta] shutdown event') < index_of('[good] SH3Mod_Shutdown'):

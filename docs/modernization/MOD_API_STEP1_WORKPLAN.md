@@ -72,3 +72,25 @@ when done.
   the VC7.1 run passes with a note), seven sample DLLs and a non-mod DLL. Moved to the filters WP: the
   `SH3Mod_GetHost` export (no DLL hook needs it in step 1). Not tested yet: the crash note (needs a crashing
   sample; WP7).
+- **WP2** (2026-12-20): the events raised by the game, each behind a one-line `SH3MOD_EV_*` macro (`ModHooks.h`)
+  that tests the handler count first and evaluates its arguments only when a mod listens; the payloads are built in
+  `ModApi/ModEvents.cpp`. Hook points:
+  - `SH3EV_FRAME`: `CGame::Update`, after the simulation, the network and the materials, before drawing (also on
+    the background timer's frames, with `windowActive` 0);
+  - `SH3EV_SIM_STEP`: `CGameSim::Action`, after each sub-step (at most 1 game second; 0 for the first step after
+    loading);
+  - `SH3EV_LOGIC_STEP`: the end of `CMisUnitsConfig::ApplyLogicUpdate` (every 91 game seconds, server and clients),
+    with the mission date and time;
+  - `SH3EV_RENDER`: `CGame::RenderMenus`, `SH3RL_2D_HUD` after the interface and before the cursor, `SH3RL_TOP`
+    after the cursor; not while the loading overlay runs;
+  - `SH3EV_DEVICE_RESET`: WinMain, when `Idle()` reports a reset device (2);
+  - `SH3EV_MISSION_START`: the end of `CPageGame::ResetAlpha` (after a save's state is loaded, before the first
+    frame); `SH3EV_MISSION_END`: the start of `CGame::LeaveGame` (the simulation still exists); with the game
+    mode (`SH3GameMode`: the game's `g_gameMode` values) and a multiplayer flag;
+  - `SH3EV_COMMAND`: `SH3Commands::Action`, after the handlers executed a command, with its id, name and parameters.
+
+  Moved: `SH3EV_DEVICE_LOST` to the filters WP. Kernel loses and resets the device inside `PresentFrame`, so the
+  exe only learns of a loss after the reset; a hook in Kernel needs the DLL route to the host (`SH3Mod_GetHost`).
+  No step-1 mod holds device resources (drawing goes through the host), so nothing needs it before then.
+  `SH3EV_KEY` comes with the key bindings (WP4). Test: the ModApi suite raises every event through its macro and
+  checks the payloads, the load order and that no argument is evaluated without a listener.

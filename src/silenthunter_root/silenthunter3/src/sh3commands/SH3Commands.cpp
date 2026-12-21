@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #include <ctype.h>
 #include "SH3Commands.h"
 #include "CommandList.h"
@@ -148,6 +149,7 @@ void SH3Commands::Action(float dt)
             CmdTrace(90);   // Radio messages, Interior fore camera, Periscope camera
         for (h = CP_RELOAD_LOCKOUT(s_pCmdList, m_cmds[1], i); h; h = (InOutCmd *)h->next)
             h->Execute(m_cmds[1][i], m_params[1][0][i], m_params[1][1][i], m_params[1][2][i]);
+        SH3MOD_EV_COMMAND(CMD_ID(m_cmds[1][i]), GetCommandName(CMD_ID(m_cmds[1][i])), m_params[1][0][i], m_params[1][1][i], m_params[1][2][i])
     }
 
     for (i = 0; i < MAX_QUEUED_COMMANDS; i++) {
