@@ -517,6 +517,7 @@ void CPageGame::ResetAlpha()
         // commander restart done).  The commanders of the ships booked as sunk leave now; nothing happens
         // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->DiagAfterLoad();     // [Debug] AIAfterLoadLog (AI-01 on x64)
     }
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_controlRoom ? 12 : 9, 0, 0, 0);
     m_cmdPageMgr = g_pGame->m_panel ? (intptr_t)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;

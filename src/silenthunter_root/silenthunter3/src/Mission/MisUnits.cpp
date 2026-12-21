@@ -698,6 +698,56 @@ void CMisUnitsConfig::ReleaseSunkCommanders()
             ReleaseSunkCommander(g_pSim->m_mission->m_units.m_data[i], m_pPlayerUnit);
 }
 
+// [Debug] AIAfterLoadLog (the diagnostic of AI-01 on x64, 2026-12-20): at the end of an in-mission load, after
+// ReleaseSunkCommanders, every unit that is a 3D object: its commander logs its own and its unit's flags (SH3Sim,
+// SIMMSG_AI_DIAG, AIAfterLoad.log); a unit without a commander is logged here, appended to the same file.
+void CMisUnitsConfig::DiagAfterLoad()
+{
+    char path[MAX_PATH + 32];
+    DWORD n = GetModuleFileNameA(NULL, path, MAX_PATH);
+    char *slash = n && n < MAX_PATH ? strrchr(path, '\\') : 0;
+    if (!slash || !g_pSim || !g_pSim->m_mission)
+        return;
+    strcpy(slash + 1, "communitypatches.ini");
+    char v[16];
+    GetPrivateProfileStringA("Debug", "AIAfterLoadLog", "", v, sizeof(v), path);
+    if (!StabSwitchValue(v, 0))
+        return;
+    strcpy(slash + 1, "AIAfterLoad.log");
+    int index = 0, total = 0, none = 0;
+    for (int pass = 0; pass < 2; pass++) {     // 0: the loose units, 1: the groups' members
+        int groups = pass ? g_pSim->m_mission->m_groups.m_size : 1;
+        for (int gi = 0; gi < groups; gi++) {
+            TVector<CUnit*>& list = pass ? g_pSim->m_mission->m_groups.m_data[gi]->m_units : g_pSim->m_mission->m_units;
+            for (int i = 0; i < list.m_size; i++) {
+                CUnit* unit = list.m_data[i];
+                if (!unit->m_pObject)
+                    continue;
+                total++;
+                sVirtual* cmdr = (sVirtual*)unit->m_lTypeID;
+                if (cmdr) {
+                    cmdr->Message(0xA1F7E502, index++, (uintptr_t)unit);   // SIMMSG_AI_DIAG (Sim/AICmdr.h)
+                    continue;
+                }
+                none++;
+                FILE* f = fopen(path, "ab");
+                if (f) {
+                    fprintf(f, "end of load: NO COMMANDER unit '%s' '%s' record=%p object=%p sunk=%d player=%d\r\n",
+                            unit->m_pszClass ? unit->m_pszClass : "?", unit->m_pszName ? unit->m_pszName : "?", unit,
+                            unit->m_pObject, (int)(unit->m_nFlags & 1), unit == m_pPlayerUnit);
+                    fclose(f);
+                }
+            }
+        }
+    }
+    FILE* f = fopen(path, "ab");
+    if (f) {
+        fprintf(f, "end of load: %d 3D units, %d without a commander, mode %d, server %d\r\n", total, none,
+                GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : -1, (int)m_bServer);
+        fclose(f);
+    }
+}
+
 // --- AI-03 ([Stability] FixSaveLastAttacker, default 0): a ship's last attacker in the save -----------------
 // docs/stability/audit4/KILL_CREDIT.md D1; the entry's format is in LastAttacker.h.  The switch decides only
 // whether a save gets the entries; an entry that is in a save is put back whenever [Stability] Enabled=1.
