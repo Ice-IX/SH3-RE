@@ -4,6 +4,7 @@
 #include "../../Stability/StabFile.h"      // A3-FIX-01: the save set (StabSaveSetUsesTmp, StabDiscardSaveSet)
 #include "PagesK_ext.h"
 #include "PageSaveInGame.h"
+#include "../../ModApi/ModHooks.h"           // the mods' save data (MOD_API_STEP1_WORKPLAN.md WP5): empty unless SH3MOD_ENABLED
 #include "PageGame.h"         // CPageGame (CGame::m_pageGame)
 #include "CareerUtils.h"
 #include "../MPMaster.h"
@@ -373,7 +374,9 @@ int CPageSaveInGame::SaveGame(bool msf)
             return 0;
         }
     }
+    SH3MOD_SAVE_BEGIN(args.m_pPath, args.m_pFile)              // the mods' save data, <name>.sh3mods (ModHooks.h)
     bool saved = st->Command(0x12f, &args);
+    SH3MOD_SAVE_END(args.m_pPath, args.m_pFile, saved)
     StabSideEnd(args.m_pPath, args.m_pFile, saved);            // A3-FIX-01
     return saved;
 }
@@ -432,7 +435,9 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         args.m_pPath = m_saveDir;
         args.m_pFile = m_name;
         INetState* st = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+        SH3MOD_SAVE_BEGIN(m_saveDir, m_name)        // the mods' save data, <name>.sh3mods (ModHooks.h)
         bool saved = STAB_SEL(st != 0, true) && st->Command(0x12f, &args) != 0;   // SH3A-15
+        SH3MOD_SAVE_END(m_saveDir, m_name, saved)
         StabSideEnd(m_saveDir, m_name, saved);      // A3-FIX-01
         s_stabCareerSave = saved ? 0 : 2;   // A3-G1-01
         g_pExitPrompt_r3->ShowOK("", !saved ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));

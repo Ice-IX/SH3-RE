@@ -82,6 +82,8 @@ struct GameAdapter {
     int (*GetVolume)(int option);           // SH3OPT_VOLUME_*: 0..100, or -1 when the sound system is missing
     void (*SetVolume)(int option, int value);
     int (*LockedTarget)(SH3Contact *out);
+    // ---- the save side file (WP5)
+    void (*ShowMessage)(const char *text);  // the game's OK box (modal; the load pages)
 };
 const GameAdapter &Game();
 
@@ -107,6 +109,16 @@ void EndRenderLayer();
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
 void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything
+
+// ---- ModSave.cpp: the WP5 functions of the API table and the mission's save data
+int SH3MOD_CALL Api_PutSaveData(const char *key, const void *data, sh3u32 size);
+int SH3MOD_CALL Api_GetSaveData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+// EvMission, after g_inMission is set: at a start, the pending load's data becomes the mission's (true: a save
+// was loaded, RaiseSaveLoaded follows the start event) or the data is cleared; at an end the data goes.
+bool MissionSaveData(int gameMode);
+void RaiseSaveLoaded();
+void ReleaseSaveDataOf(ModRecord *mod);     // a refused mod
+void ShutdownSaveData();
 
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);

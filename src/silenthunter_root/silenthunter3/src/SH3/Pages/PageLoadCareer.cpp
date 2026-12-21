@@ -12,6 +12,7 @@
 #include "PagesI_ext.h"
 #include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageLoadCareer.h"
+#include "../../ModApi/ModHooks.h"           // the mods' save data (MOD_API_STEP1_WORKPLAN.md WP5): empty unless SH3MOD_ENABLED
 #include "CareerUtils.h"
 #include "../MPMaster.h"
 #include "PageUboat.h"
@@ -682,6 +683,7 @@ intptr_t CPageLoadCareer::Message(int msg, uintptr_t id, uintptr_t p)
                             ShowLoadError();
                             break;
                         }
+                        SH3MOD_SAVE_LOADING(args.dir, args.name)    // the mods' save data (ModHooks.h)
                         g_gameMode = 7;
                         sprintf(path, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol,
                                 LC_SAVE(career, e->m_saveIdx));

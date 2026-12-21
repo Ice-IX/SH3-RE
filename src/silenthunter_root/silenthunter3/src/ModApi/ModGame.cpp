@@ -22,10 +22,12 @@
 #include "../Mission/MisUnitsConfig.h"      // CMisUnitsConfig::m_log2 (the radio messages)
 #include "../game/gameinfo_decls.h"         // CGameInfo: PostLogMessage, IsCrewSlotFilled
 #include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
+#include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
 extern sUnitContact *g_pAimedContact;       // Mission/MisSelection.cpp: the locked contact
+extern CPageMessage *g_pExitPrompt_r3;      // Game.cpp: the menus' message box
 
 namespace sh3mod
 {
@@ -473,10 +475,22 @@ int LockedTarget(SH3Contact *out)
     return SH3MOD_OK;
 }
 
+// The menus' modal OK box, as the load pages show their load error (the host calls it from SaveLoading).
+void ShowMessage(const char *text)
+{
+    static char title[1] = "";
+    static char buf[512];
+    if (!g_pExitPrompt_r3)
+        return;
+    strncpy(buf, text, sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = 0;
+    g_pExitPrompt_r3->ShowOK(title, buf);
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
-    LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget
+    LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage
 };
 } // namespace
 

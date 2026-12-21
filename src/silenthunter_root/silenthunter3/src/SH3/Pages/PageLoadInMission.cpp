@@ -7,6 +7,7 @@
 // The list entries (CSaveEntry) keep directory and base name of each save.
 #include "PagesE_ext.h"
 #include "PageReplay.h"
+#include "../../ModApi/ModHooks.h"           // the mods' save data (MOD_API_STEP1_WORKPLAN.md WP5): empty unless SH3MOD_ENABLED
 #include <io.h>
 #include <direct.h>
 #include "../../FileManager/FileManager.h"
@@ -226,6 +227,7 @@ intptr_t CPageLoadInMission::Message(int msg, uintptr_t id, uintptr_t p)
                     ShowLoadError();
                     break;
                 }
+                SH3MOD_SAVE_LOADING(args.m_pPath, args.m_pFile)    // the mods' save data (ModHooks.h)
                 g_gameMode = 6;
                 Open(0x6b000000, 0);
             }

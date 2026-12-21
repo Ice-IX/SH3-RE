@@ -1,4 +1,4 @@
-r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP4).
+r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP5).
 
 The mod API exists only in the VS2022 sh3.exe (x86 and x64), so the VC7.1 run (no --vs2022) only says so and passes.
 With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
@@ -7,7 +7,8 @@ With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
      that the macros evaluate no argument while no mod listens; it answers the WP3 queries from a fake game
      (sh3mod::Game(); in sh3.exe ModApi/ModGame.cpp reads the real one), which the sample mod runs at mission start;
      the WP4 actions reach the same fake game, which writes a "fake ..." line per call (what reached the game, in its
-     own coordinates); test_host presses keys through the fake keyboard;
+     own coordinates); test_host presses keys through the fake keyboard; WP5: test_host saves and loads through
+     the save hooks in game\saves, against mods files this script writes with its own writer of the format;
   2. builds the sample mods from testmod.c: good and zeta (load), bad_api (declares API 9.0), fail_init (SH3Mod_Init
      fails), noinit (no export), disabled (named in [Mods] Disable), wrongarch (good's DLL with the other machine
      type), and notmod.dll (not named *.sh3mod.dll; its DllMain would leave a marker file);
@@ -43,6 +44,53 @@ def run(cmd, cwd):
     return r
 
 
+def mods_file(records, version=1):
+    """A save's mods file (ModSave.cpp's format, written independently): records = [(id, version, flags, blocks)]."""
+    def text(t):
+        return struct.pack('<H', len(t)) + t.encode('ascii')
+    body = b'SH3MODS\0' + struct.pack('<II', version, len(records))
+    for mod_id, mod_version, flags, blocks in records:
+        body += text(mod_id) + struct.pack('<III', mod_version, flags, len(blocks))
+        for key, data in blocks:
+            body += text(key) + struct.pack('<I', len(data)) + data
+    h = 2166136261
+    for b in body:
+        h = ((h ^ b) * 16777619) & 0xffffffff
+    return body + struct.pack('<I', h)
+
+
+def parse_mods_file(data):
+    """[(id, version, flags, [(key, bytes)])] of a mods file, or a string saying what is wrong."""
+    if data[:8] != b'SH3MODS\0' or len(data) < 20:
+        return 'no magic'
+    body, (h_file,) = data[:-4], struct.unpack('<I', data[-4:])
+    h = 2166136261
+    for b in body:
+        h = ((h ^ b) * 16777619) & 0xffffffff
+    if h != h_file:
+        return 'checksum'
+    version, count = struct.unpack_from('<II', body, 8)
+    pos, out = 16, []
+    for _ in range(count):
+        n, = struct.unpack_from('<H', body, pos)
+        mod_id = body[pos + 2:pos + 2 + n].decode('ascii')
+        pos += 2 + n
+        mod_version, flags, nblocks = struct.unpack_from('<III', body, pos)
+        pos += 12
+        blocks = []
+        for _ in range(nblocks):
+            n, = struct.unpack_from('<H', body, pos)
+            key = body[pos + 2:pos + 2 + n].decode('ascii')
+            pos += 2 + n
+            size, = struct.unpack_from('<I', body, pos)
+            blocks.append((key, body[pos + 4:pos + 4 + size]))
+            pos += 4 + size
+        out.append((mod_id, mod_version, flags, blocks))
+    if version != 1 or pos != len(body):
+        return 'version %d, %d of %d bytes read' % (version, pos, len(body))
+    return out
+
+
 def main():
     if '--vs2022' not in sys.argv:
         print('ModApi: the mod API is built only by VS2022 (MOD_API_DECISIONS.md question 2): nothing to test on VC7.1')
@@ -60,7 +108,7 @@ def main():
     objs = []
     for src in (os.path.join(HERE, 'test_host.cpp'), os.path.join(MODAPI, 'ModHost.cpp'),
                 os.path.join(MODAPI, 'ModLoader.cpp'), os.path.join(MODAPI, 'ModEvents.cpp'),
-                os.path.join(MODAPI, 'ModActions.cpp')):
+                os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -70,7 +118,7 @@ def main():
 
     # 2. the sample mods
     mods = {
-        'good': [], 'zeta': [], 'disabled': [],
+        'good': [], 'zeta': ['/DTM_SIM'], 'disabled': [],
         'bad_api': ['/DTM_API=0x00090000'],
         'fail_init': ['/DTM_FAIL_INIT'],
         'noinit': ['/DTM_NO_INIT'],
@@ -105,6 +153,17 @@ def main():
     wav = (b'RIFF' + struct.pack('<I', 36 + len(pcm)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, 44100, 88200, 2, 16)
            + b'data' + struct.pack('<I', len(pcm)) + pcm)
     open(os.path.join(game, 'good', 'ping.wav'), 'wb').write(wav)
+
+    # the saves folder (WP5): a stale s1 file the save replaces, the old s2 file a failed save must keep, a save of
+    # another simulation mod set, a damaged file and one of a later format
+    saves = os.path.join(game, 'saves')
+    os.makedirs(saves)
+    open(os.path.join(saves, 's1.sh3mods'), 'wb').write(b'stale')
+    open(os.path.join(saves, 's2.sh3mods'), 'wb').write(b'old s2')
+    open(os.path.join(saves, 'other.sh3mods'), 'wb').write(mods_file([
+        ('ghost', 3, 1, []), ('zeta', 6, 1, []), ('good', 7, 0, [('state', b'old'), ('count', b'5')])]))
+    open(os.path.join(saves, 'bad.sh3mods'), 'wb').write(mods_file([('zeta', 7, 1, [])])[:-6] + b'\0\0')
+    open(os.path.join(saves, 'newer.sh3mods'), 'wb').write(mods_file([('zeta', 7, 1, [])], version=2))
 
     # 4. run and check
     r = vs2022.run([exe, game + '\\'], out)
@@ -202,6 +261,36 @@ def main():
         "[host] fake sound ping.wav 0.50",
         "[good] a sound 0; missing -5; outside -1",
         "[good] a locked 0 unit 00010002 speed 9",
+        # WP5: saves (zeta is the simulation mod)
+        "[host] loaded 'zeta' (zeta by test), version 7, API 0.1, affects the simulation",
+        "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
+        "[zeta] save begin s1 put 0",
+        "[good] save begin s1 put 0 0 0 -1",
+        "[good] API error -1 in PutSaveData",
+        "[host] save 's1': mods file written",
+        "[zeta] save written s1",
+        "[good] save written s1",
+        "[good] save begin s2 put 0 0 0 -1",
+        # the loads
+        "[good] mission start mode 6 mp 0; state 0 size 3",
+        "[zeta] save loaded s1 flags 0 z 0 'zz'",
+        "[good] save loaded s1 flags 0 state 0 'abc'",
+        "[host] save: simulation mod 'ghost' version 3 is not loaded (or no longer affects the simulation)",
+        "[host] save: simulation mod 'zeta' was version 6, version 7 is loaded",
+        "[host] save 'other': loaded with a different set of simulation mods (warned)",
+        "[host] fake message This save was made with a different set of simulation mods; the mission may not play on "
+        "as it was saved. Not loaded: ghost 3. Changed: zeta 6 -> 7.",
+        "[zeta] save loaded other flags 1 z -5 ''",
+        "[good] save loaded other flags 1 state 0 'old'",
+        "[host] save: simulation mod 'zeta' version 7 was not loaded when the save was made",
+        "[host] fake message This save was made with a different set of simulation mods; the mission may not play on "
+        "as it was saved. New: zeta.",
+        "[good] save loaded none flags 3 state -5 ''",
+        "\\saves\\bad.sh3mods is damaged; its data is not used",
+        "[good] save loaded bad flags 3 state -5 ''",
+        "\\saves\\newer.sh3mods is a newer format; its data is not used",
+        "[good] save loaded newer flags 3 state -5 ''",
+        "[good] mission start mode 1 mp 0; state -5 size 0",
     ]
     for text in expected:
         index_of(text)
@@ -228,6 +317,18 @@ def main():
         fail('the time compression cap reached the game before a mod set it')
     if not index_of('[zeta] game option 2 = 60') < index_of("'good' sets 40 over"):
         fail('game options not applied in load order')
+    # WP5: the file of save s1, read with this script's own reader; the failed save s2 left its old file alone; one
+    # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission
+    s1 = parse_mods_file(open(os.path.join(saves, 's1.sh3mods'), 'rb').read())
+    if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1] != [
+            ('zeta', 7, 1, ['z']), ('good', 7, 0, ['state', 'count'])] or s1[1][3][0][1] != b'abc' \
+            or not s1[1][3][1][1].isdigit():
+        fail('s1.sh3mods: %r' % (s1,))
+    if open(os.path.join(saves, 's2.sh3mods'), 'rb').read() != b'old s2' or os.path.exists(os.path.join(saves, 's2.sh3mods.tmp')):
+        fail('the failed save s2 changed its old mods file or left its temporary')
+    if log.count('[host] fake message') != 4 or log.count('[good] save loaded') != 5 or log.count('save written') != 2:
+        fail('messages %d (expected 4), SAVE_LOADED %d (expected 5), SAVE_WRITTEN %d (expected 2)'
+             % (log.count('[host] fake message'), log.count('[good] save loaded'), log.count('save written')))
     own = os.path.join(game, 'good', 'good.log')
     if not os.path.exists(own) or open(own, 'rb').read() != b'own log line with a break\r\n':
         fail('good/good.log: %r' % (open(own, 'rb').read() if os.path.exists(own) else None))

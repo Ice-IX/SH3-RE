@@ -98,11 +98,12 @@ enum {
     SH3EV_DEVICE_RESET = 6,         /* the graphics device is back                              SH3EvHeader */
     SH3EV_MISSION_START = 7,        /* a mission, patrol or career start                        SH3EvMission */
     SH3EV_MISSION_END = 8,          /* the player left the mission                              SH3EvMission */
-    SH3EV_SAVE_LOADED = 9,          /* a save was loaded                                        SH3EvSave */
+    SH3EV_SAVE_LOADED = 9,          /* a save was loaded (after SH3EV_MISSION_START)            SH3EvSave */
     SH3EV_SAVE_WRITTEN = 10,        /* a save was written                                       SH3EvSave */
     SH3EV_COMMAND = 11,             /* a game command was executed                              SH3EvCommand */
     SH3EV_KEY = 12,                 /* a key binding of this mod was pressed                    SH3EvKey */
     SH3EV_SHUTDOWN = 13,            /* the game is closing (before SH3Mod_Shutdown)             SH3EvHeader */
+    SH3EV_SAVE_BEGIN = 14,          /* a save is about to be written: PutSaveData now           SH3EvSave */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -166,6 +167,24 @@ typedef struct SH3EvMission {
     sh3i32 gameMode;                /* SH3GameMode */
     sh3i32 multiplayer;             /* 1 in a multiplayer game */
 } SH3EvMission;
+
+/* SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN, SH3EV_SAVE_LOADED: an in-mission save (career patrol or single mission).
+ * The game writes a save as <folder>\<name>.sav and companion files; the mods' save data and the list of
+ * simulation mods go into <folder>\<name>.sh3mods next to them (design section 13).
+ * SAVE_BEGIN comes right before the game writes the save: a mod puts its current state with PutSaveData then.
+ * SAVE_WRITTEN comes after a successful save (nothing after a failed one).  SAVE_LOADED comes after
+ * SH3EV_MISSION_START of a mission loaded from a save; GetSaveData returns the saved data from then on (and already
+ * in that SH3EV_MISSION_START). */
+#define SH3SAVE_MODS_DIFFER 0x1u    /* SAVE_LOADED: the save was made with other simulation mods or versions (the
+                                       player was told once; the list is in SH3Mods.log) */
+#define SH3SAVE_NO_RECORD   0x2u    /* SAVE_LOADED: the save has no readable mods file (saved without mods, by
+                                       another build, or the file is damaged) */
+typedef struct SH3EvSave {
+    sh3u32 size;
+    const char *folder;             /* the save's folder (the patrol folder of a career, or SingleMissions) */
+    const char *name;               /* the save's name, without extension */
+    sh3u32 flags;                   /* SH3SAVE_* */
+} SH3EvSave;
 
 /* SH3EV_COMMAND: after the game executed one command (from a key, the interface, a voice order, or a mod).
  * The ids and names are those of the game's command list (data/cfg/Commands_<language>.cfg). */
@@ -347,6 +366,16 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *LogFile)(const char *text);
     /* the contact the player has locked (periscope, UZO, binoculars); E_NOTFOUND when none.  In a mission only */
     int  (SH3MOD_CALL *GetLockedTarget)(SH3Contact *out);
+
+    /* ---- mod save data (WP5).  A mod's save data is a set of named byte blocks that belongs to the running mission:
+     * written with every save (into <save>.sh3mods), restored when that save is loaded, dropped when the mission
+     * ends.  Keys: 1..63 characters of letters, digits, '_', '-' and '.'.  At most 1 MiB per block and 4 MiB per mod.
+     * In a mission only.  Data of a mod that is not loaded when a save is loaded is not carried on. */
+    /* sets (or with size 0 removes) the block `key` */
+    int  (SH3MOD_CALL *PutSaveData)(const char *key, const void *data, sh3u32 size);
+    /* copies the block `key` into buffer and sets *size to its length; buffer 0 asks only for the length;
+     * E_NOTFOUND when the mod has no such block, E_INVALID when bufferSize is too small (*size is set) */
+    int  (SH3MOD_CALL *GetSaveData)(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
     /* new functions are appended here */
 } SH3ModApi;
 

@@ -161,3 +161,41 @@ when done.
   key conflict, the option merge, the cap reaching the game's causes and the mod's own log file. None of the game
   side (`ModGame.cpp`, `ModSound.cpp`) has run in the game yet: WP7's in-game check covers it (the drawing
   coordinates and colours, the untextured rectangle's blending, the volumes).
+- **WP5** (2026-12-20): the save side file (`ModApi/ModSave.cpp`, host side; the hooks in `ModHooks.h`).
+  Where the game writes and reads a save (the open point of section 3): every in-mission save goes through the
+  save command 0x12f of Multiplayer.act, from `CPageSaveInGame::SaveGame` (single missions) and `SaveCareerGame`
+  (career patrols); every load goes through the load command 0xc9, from `CPageLoadInMission` and `CPageLoadCareer`;
+  the game's delete of a save (`CGameInfo::DeleteFiles`) removes `<name>.*`.
+  - The file: `<save folder>\<name>.sh3mods`, binary, version 1 (magic, version, per mod its id, version, flags
+    and named data blocks, an FNV-1a checksum; the layout is at the top of `ModSave.cpp`). It records every
+    simulation mod and every mod with save data; a save with neither gets no file. No ".sav" in the name, so the
+    save lists (which match ".sav") never show it; `DeleteFiles` removes it with its save.
+  - Writing: `SH3MOD_SAVE_BEGIN` right before the save command raises the new event `SH3EV_SAVE_BEGIN` (id 14:
+    the mods put their current state then; a state that changes all the time, like a weather plan, cannot be
+    put "in advance") and writes `<name>.sh3mods.tmp`; `SH3MOD_SAVE_END` right after puts it in place
+    (`MoveFileEx`) when the save succeeded and raises `SH3EV_SAVE_WRITTEN`, or deletes it when the save failed, so
+    a failed save keeps its old mods file with its old files. A successful save with nothing to record deletes an
+    older mods file of the same name. The file is outside the 13-file save set of A3-FIX-01 (StabFile.h): that set
+    is committed by Multiplayer.act, which would need changing to know a fourteenth file; the mods file is
+    replaced in one step after the game's save succeeded instead.
+  - Loading: `SH3MOD_SAVE_LOADING` after the load command succeeded reads the file and compares the simulation
+    mods (not loaded now, new, other version). A difference is logged line by line in `SH3Mods.log` and shown
+    once in the menus' message box (`CPageMessage::ShowOK`, modal, as the load pages show their load error), with
+    the names; the load continues (decision 4). A missing, damaged or later-format file counts as "no simulation
+    mods" (and is logged when it exists). At the mission start of a mission loaded from a save (game mode 6 or 7)
+    the data becomes the mission's, `SH3EV_MISSION_START` runs (`GetSaveData` already works there), then
+    `SH3EV_SAVE_LOADED` with the flags `SH3SAVE_MODS_DIFFER` / `SH3SAVE_NO_RECORD`. `SH3MOD_EV_MISSION` now always
+    calls the host (the save data needs every start and end; both are rare).
+  - `PutSaveData(key, data, size)` / `GetSaveData(key, buffer, bufferSize, &size)`: named blocks (keys of
+    letters, digits, `_ - .`, up to 63), 1 MiB per block, 4 MiB per mod, in a mission only. The data belongs to
+    the running mission: it is carried into every save of the mission until the mod changes it, and dropped at the
+    mission's end. The data of a mod that is not loaded when the save is loaded is dropped (logged).
+
+  Not done: multiplayer saves (the in-mission saves above are single player; design section 13's multiplayer
+  rule is a later step); per-unit data (`SetUnitData`, step 7) will be stored in the same file.
+  Test: the ModApi suite saves and loads through the hooks against mods files written by the test's own writer of
+  the format and checks the written file with its own reader: the data comes back at the mission start and in
+  `SH3EV_SAVE_LOADED`, a failed save keeps the old file and leaves no temporary, a stale file is replaced, another
+  simulation mod set (a missing mod, another version, a new mod), a missing, a damaged and a later-format file
+  each give one message and the right flags, a load that does not start a saved mission brings no data, and save
+  data outside a mission is refused. The real save and load pages have not run with it yet (WP7).

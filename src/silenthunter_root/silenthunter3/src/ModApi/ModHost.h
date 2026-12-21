@@ -16,6 +16,11 @@ extern int g_keyBindings;                   // active key bindings: the frame ho
 extern bool g_timeCapActive;                // a mod's time compression cap stands (WP4)
 void ApplyTimeCaps();                       // CGame::Action, next to the game's own causes
 
+// The save side file (ModSave.cpp, WP5): <folder>\<name>.sh3mods next to the game's save files.
+void SaveBegin(const char *folder, const char *name);              // SH3EV_SAVE_BEGIN, then the temporary file
+void SaveEnd(const char *folder, const char *name, bool saved);    // the temporary in place (or gone); SAVE_WRITTEN
+void SaveLoading(const char *folder, const char *name);            // reads the file, compares the simulation mods
+
 void Startup(const char *exeDir);           // WinMain, after communitypatches.ini: find, load and initialize mods
 void Shutdown();                            // WinMain's end: SH3EV_SHUTDOWN, SH3Mod_Shutdown, FreeLibrary
 void Raise(int eventId, const void *payload);

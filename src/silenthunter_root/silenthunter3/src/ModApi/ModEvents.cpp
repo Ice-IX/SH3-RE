@@ -42,10 +42,18 @@ void EvHeader(int eventId)
     Raise(eventId, &ev);
 }
 
+// Runs at every mission start and end (the macro does not test for handlers): the mission state, then the save data
+// (a mission loaded from a save gets that save's data before its SH3EV_MISSION_START, then SH3EV_SAVE_LOADED).
 void EvMission(int eventId, int gameMode, bool multiplayer)
 {
+    g_inMission = eventId == SH3EV_MISSION_START;
+    g_multiplayer = g_inMission && multiplayer;
+    bool loaded = MissionSaveData(gameMode);
     SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
-    Raise(eventId, &ev);
+    if (g_eventHandlers[eventId])
+        Raise(eventId, &ev);
+    if (loaded)
+        RaiseSaveLoaded();
 }
 
 void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3)

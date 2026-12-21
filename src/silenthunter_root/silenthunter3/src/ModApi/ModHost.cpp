@@ -1,6 +1,6 @@
 // ModHost.cpp -- the mod API host: registry, event dispatch, the current-mod record, the log, the crash note and the
 // API table of sh3mod.h (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1; the queries WP3, the actions in
-// ModActions.cpp WP4).  Compiled only with SH3MOD_ENABLED.
+// ModActions.cpp WP4, the save data in ModSave.cpp WP5).  Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -33,7 +33,7 @@ bool s_filterInstalled = false;
 
 const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
-    "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN"
+    "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -364,6 +364,8 @@ const SH3ModApi g_api = {
     Api_GetGameOption,
     Api_LogFile,
     Api_GetLockedTarget,
+    Api_PutSaveData,                        // WP5 (ModSave.cpp)
+    Api_GetSaveData,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

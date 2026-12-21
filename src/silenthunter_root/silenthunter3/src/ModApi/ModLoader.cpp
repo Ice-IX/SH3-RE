@@ -146,6 +146,7 @@ void LoadOne(const Found &f)
         m->active = false;
         RemoveHandlersOf(m);
         ReleaseActionsOf(m);                // (its record is reused by the next mod)
+        ReleaseSaveDataOf(m);
         FreeLibrary(dll);
         g_modCount--;
         memset(m, 0, sizeof(*m));
@@ -281,6 +282,7 @@ void Shutdown()
         HostLog("unloaded '%s'", m->id);
     }
     ShutdownActions();
+    ShutdownSaveData();
     g_modCount = 0;
     RemoveCrashNote();
 }

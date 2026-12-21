@@ -3,10 +3,12 @@
  *   TM_API         the apiVersion it declares (default SH3MOD_API_VERSION)
  *   TM_NO_INIT     no SH3Mod_Init export (the host must refuse the DLL)
  *   TM_FAIL_INIT   SH3Mod_Init returns an error
+ *   TM_SIM         the mod declares SH3MOD_AFFECTS_SIM (zeta: recorded in the saves' mods files)
  * Every loaded mod listens to SH3EV_FRAME and SH3EV_SHUTDOWN and logs one line for each, so the test can check the
  * order of the calls in SH3Mods.log.  WP4: "good" runs every action (at mission start, and the drawing calls in the
- * 2D_HUD layer); "zeta" (loaded first) binds Ctrl+F9 before good asks for it, and sets a game option good overrides.  The exported Test_* functions let the test call the API from outside a
- * callback and from another thread.
+ * 2D_HUD layer); "zeta" (loaded first) binds Ctrl+F9 before good asks for it, and sets a game option good overrides.
+ * WP5: both put save data at SH3EV_SAVE_BEGIN and log what SH3EV_SAVE_LOADED gives back.  The exported Test_*
+ * functions let the test call the API from outside a callback and from another thread.
  */
 #include <windows.h>
 #include <stdio.h>
@@ -158,6 +160,33 @@ static void SH3MOD_CALL OnKey(void *user, const void *payload)
     g_api->Log(line);
 }
 
+/* WP5: the save data.  good keeps "state" and "count" (and a "temp" block it removes again), zeta keeps "z" */
+static void SaveBegin(const SH3EvSave *e, char *line)
+{
+    if (IsGood()) {
+        char count[16];
+        int a, b, c, d;
+        sprintf(count, "%d", g_frames);
+        a = g_api->PutSaveData("state", "abc", 3);
+        b = g_api->PutSaveData("count", count, (sh3u32)strlen(count));
+        c = g_api->PutSaveData("temp", 0, 0);
+        d = g_api->PutSaveData("bad key", "x", 1);
+        sprintf(line, "save begin %s put %d %d %d %d", e->name, a, b, c, d);
+    } else {
+        sprintf(line, "save begin %s put %d", e->name, g_api->PutSaveData("z", "zz", 2));
+    }
+}
+
+static void SaveLoaded(const SH3EvSave *e, char *line)
+{
+    char buf[32];
+    sh3u32 n = 0;
+    const char *key = IsGood() ? "state" : "z";
+    int r = g_api->GetSaveData(key, buf, sizeof(buf) - 1, &n);
+    buf[r == SH3MOD_OK ? n : 0] = 0;
+    sprintf(line, "save loaded %s flags %u %s %d '%s'", e->name, e->flags, key, r, buf);
+}
+
 /* the WP2 events: one log line per event with its payload, user = the event id */
 static void SH3MOD_CALL OnAny(void *user, const void *payload)
 {
@@ -187,10 +216,31 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         const SH3EvMission *e = (const SH3EvMission *)payload;
         sprintf(line, "mission %s mode %d mp %d", id == SH3EV_MISSION_START ? "start" : "end", e->gameMode, e->multiplayer);
         if (id == SH3EV_MISSION_START) {
-            RunQueries();
-            RunActions();
+            static int starts = 0;
+            sh3u32 n = 0;
+            if (starts++ == 0) {            /* (the later starts are the WP5 loads) */
+                RunQueries();
+                RunActions();
+                if (IsGood())
+                    g_api->PutSaveData("temp", "t", 1);
+            }
+            if (IsGood()) {                 /* a loaded save's data is there already at the mission start */
+                char more[48];
+                int r = g_api->GetSaveData("state", 0, 0, &n);
+                sprintf(more, "; state %d size %u", r, n);
+                strcat(line, more);
+            }
         }
         break; }
+    case SH3EV_SAVE_BEGIN:
+        SaveBegin((const SH3EvSave *)payload, line);
+        break;
+    case SH3EV_SAVE_WRITTEN:
+        sprintf(line, "save written %s", ((const SH3EvSave *)payload)->name);
+        break;
+    case SH3EV_SAVE_LOADED:
+        SaveLoaded((const SH3EvSave *)payload, line);
+        break;
     case SH3EV_COMMAND: {
         const SH3EvCommand *e = (const SH3EvCommand *)payload;
         sprintf(line, "command %d '%s' %d %d %d", e->command, e->name ? e->name : "(null)", (int)e->param[0], (int)e->param[1],
@@ -215,14 +265,19 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     info->author = "test";
     info->version = 7;
     info->apiVersion = TM_API;
+#ifdef TM_SIM
+    info->flags = SH3MOD_AFFECTS_SIM;
+#else
     info->flags = 0;
+#endif
     if (api->OnEvent(SH3EV_FRAME, OnFrame, 0) != SH3MOD_OK)
         return 100;
     if (api->OnEvent(SH3EV_SHUTDOWN, OnShutdown, 0) != SH3MOD_OK)
         return 101;
     {
         static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_RESET, SH3EV_MISSION_START,
-                                   SH3EV_MISSION_END, SH3EV_COMMAND };
+                                   SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
+                                   SH3EV_SAVE_LOADED };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)
@@ -237,6 +292,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         return 104;
     if (api->OnEvent(SH3EV_KEY, OnKey, 0) != SH3MOD_OK)
         return 120;
+    if (api->PutSaveData("x", "y", 1) != SH3MOD_E_STATE)         /* save data belongs to a mission */
+        return 121;
     {
         /* WP4 key bindings: zeta (loaded first) takes Ctrl+F9; good asks for it too, and for F2, which the user
          * rebinds in [ModKeys]; good's malformed key is refused */

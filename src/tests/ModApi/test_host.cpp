@@ -110,12 +110,20 @@ int s_volume[5] = { 0, 100, 80, 70, 60 };
 int FakeGetVolume(int o) { return o >= 1 && o <= 4 ? s_volume[o] : -1; }
 void FakeSetVolume(int o, int v) { s_volume[o] = v; sh3mod::HostLog("fake volume %d %d", o, v); }
 int FakeLocked(SH3Contact *o) { o->unit = kUnits[1]; o->kind = SH3CK_GROUP_MEMBER; o->speed = 9.0f; return SH3MOD_OK; }
+void FakeMessage(const char *text) { sh3mod::HostLog("fake message %s", text); }
+
+bool Exists(const char *folder, const char *file)
+{
+    char p[MAX_PATH];
+    sprintf(p, "%s\\%s", folder, file);
+    return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
+}
 
 const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, FakeUnit, FakeContact, FakeCamera,
                                      FakeGrid, FakeUser, FakeProfile,
                                      FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
                                      FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
-                                     FakeGetVolume, FakeSetVolume, FakeLocked };
+                                     FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -147,7 +155,7 @@ int main(int argc, char **argv)
     SH3MOD_EV_SIM_STEP((float)Touch(1))
     SH3MOD_EV_LOGIC_STEP(91.0f, Touch(1), 0)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, Touch(1), 0)
-    SH3MOD_EV_MISSION(SH3EV_MISSION_END, Touch(1), false)     // (END: START would set the in-mission flag)
+    // (SH3MOD_EV_MISSION always runs: the host keeps the mission state and the save data)
     SH3MOD_EV_COMMAND(Touch(1), "x", 0, 0, 0)
     CHECK(s_evaluated == 0, "hook arguments evaluated %d times without a listener", s_evaluated);
     SH3MOD_TIME_CAPS()                                          // no cap: nothing reaches the game
@@ -193,7 +201,36 @@ int main(int argc, char **argv)
     }
     SH3MOD_EV_COMMAND(12, "Interior fore camera", 1, -2, 3)
     SH3MOD_EV_COMMAND(99, (const char *)0, 0, 0, 0)
+    // WP5: saves.  The mods put their data at SAVE_BEGIN; the file goes in place only when the game's save succeeded
+    char saves[MAX_PATH];
+    sprintf(saves, "%s\\saves", argv[1]);
+    SH3MOD_SAVE_BEGIN(saves, "s1")                              // (run_tests.py left a stale s1.sh3mods)
+    SH3MOD_SAVE_END(saves, "s1", true)
+    CHECK(Exists(saves, "s1.sh3mods") && !Exists(saves, "s1.sh3mods.tmp"), "save s1: the mods file is not in place");
+    SH3MOD_SAVE_BEGIN(saves, "s2")                              // a failed save: its old mods file stays as it was
+    CHECK(Exists(saves, "s2.sh3mods.tmp"), "save s2: no temporary while the game saves");
+    SH3MOD_SAVE_END(saves, "s2", false)
+    CHECK(!Exists(saves, "s2.sh3mods.tmp"), "save s2: the temporary of a failed save stayed");
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
+    // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
+    SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION_SAVE, false)
+    SH3MOD_SAVE_LOADING(saves, "other")                         // another simulation mod set: the message, once
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    SH3MOD_SAVE_LOADING(saves, "none")                          // no mods file
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    SH3MOD_SAVE_LOADING(saves, "bad")                           // a damaged file
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    SH3MOD_SAVE_LOADING(saves, "newer")                         // a later format
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    SH3MOD_SAVE_LOADING(saves, "s1")                            // a load that does not start a saved mission:
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)  // no data, no SAVE_LOADED
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, true)
     SH3MOD_EV_FRAME((float)Touch(1), 1.0f, false, true)
     CHECK(s_evaluated == 1, "FRAME arguments evaluated %d times with listeners", s_evaluated);
 

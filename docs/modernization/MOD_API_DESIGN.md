@@ -201,7 +201,7 @@ fogEnd = SH3MOD_FILTER_F(SH3F_CREW_FOG_DISTANCE_SEA, fogEnd, &ctx);   // one poi
 | `SH3EV_DEVICE_LOST`, `SH3EV_DEVICE_RESET` | the graphics device was lost (Alt+Tab) / is back | – |
 | `SH3EV_MISSION_START`, `SH3EV_MISSION_END` | a mission, patrol or career start / the player leaves it (also by Escape to the menu) | mission kind |
 | `SH3EV_ENV_INIT` | the environment initialised for a new mission or a load | date, time, position, the weather the game picked, whether a load |
-| `SH3EV_SAVE_LOADED`, `SH3EV_SAVE_WRITTEN` | after a load completed / a save was written | save path and name, career and patrol folder, the mod's stored data |
+| `SH3EV_SAVE_BEGIN`, `SH3EV_SAVE_LOADED`, `SH3EV_SAVE_WRITTEN` | a save is about to be written (put the save data now) / after a load completed / a save was written | save folder (career patrol or single missions) and name, whether the simulation mods differ; the data through `GetSaveData` |
 | `SH3EV_UNIT_SPAWNED`, `SH3EV_UNIT_REMOVED`, `SH3EV_UNIT_DESTROYED` | 3D unit created / released / sunk or shot down | unit handle, type, side |
 | `SH3EV_NEW_CONTACT` | a new contact for the player | contact handle, sensor |
 | `SH3EV_WEAPON_FIRED`, `SH3EV_EXPLOSION` | torpedo, shell, depth charge (rack or K-gun), bomb fired / exploded; also an attempt with nothing left to fire | kind, position, owner, ammunition left |

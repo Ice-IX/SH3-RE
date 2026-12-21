@@ -16,11 +16,17 @@
 //   SH3MOD_EV_RENDER(layer, w, h)                 CGame::RenderMenus: SH3RL_2D_HUD before the cursor, SH3RL_TOP after
 //   SH3MOD_EV_DEVICE_RESET()                      WinMain, when Idle() reports a device reset
 //   SH3MOD_EV_MISSION(id, gameMode, mp)           CPageGame::ResetAlpha's end (START), CGame::LeaveGame (END); always
-//                                                 sets sh3mod::g_inMission (the mission queries need it)
+//                                                 runs: sets sh3mod::g_inMission (the mission queries need it),
+//                                                 restores a loaded save's mod data (START) or drops it (END)
 //   SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)      SH3Commands::Action, after the handlers ran the command
 //
 // The host's own per-frame work (WP4):
 //   SH3MOD_TIME_CAPS()                            CGame::Action, after the game's own time compression cause
+//
+// The save side file (WP5; always run, a save or a load is rare):
+//   SH3MOD_SAVE_BEGIN(folder, name)               CPageSaveInGame, right before the save command (0x12f)
+//   SH3MOD_SAVE_END(folder, name, saved)          right after it, with its result
+//   SH3MOD_SAVE_LOADING(folder, name)             the load pages, after the load command (0xc9) succeeded
 #ifndef MODHOOKS_H
 #define MODHOOKS_H
 
@@ -35,9 +41,12 @@
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
 #define SH3MOD_EV_DEVICE_RESET()                    if (sh3mod::g_eventHandlers[SH3EV_DEVICE_RESET]) sh3mod::EvHeader(SH3EV_DEVICE_RESET);
-#define SH3MOD_EV_MISSION(id, gameMode, mp)         { sh3mod::g_inMission = (id) == SH3EV_MISSION_START; sh3mod::g_multiplayer = sh3mod::g_inMission && (mp); if (sh3mod::g_eventHandlers[id]) sh3mod::EvMission(id, gameMode, mp); }
+#define SH3MOD_EV_MISSION(id, gameMode, mp)         sh3mod::EvMission(id, gameMode, mp);
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)    if (sh3mod::g_eventHandlers[SH3EV_COMMAND]) sh3mod::EvCommand(cmd, name, p1, p2, p3);
 #define SH3MOD_TIME_CAPS()                          if (sh3mod::g_timeCapActive) sh3mod::ApplyTimeCaps();
+#define SH3MOD_SAVE_BEGIN(folder, name)             sh3mod::SaveBegin(folder, name);
+#define SH3MOD_SAVE_END(folder, name, saved)        sh3mod::SaveEnd(folder, name, saved);
+#define SH3MOD_SAVE_LOADING(folder, name)           sh3mod::SaveLoading(folder, name);
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -51,6 +60,9 @@
 #define SH3MOD_EV_MISSION(id, gameMode, mp)
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)
 #define SH3MOD_TIME_CAPS()
+#define SH3MOD_SAVE_BEGIN(folder, name)
+#define SH3MOD_SAVE_END(folder, name, saved)
+#define SH3MOD_SAVE_LOADING(folder, name)
 #endif
 
 #endif // MODHOOKS_H
