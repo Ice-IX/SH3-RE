@@ -286,4 +286,6 @@ when done.
     the run repeats). x86 A1 and x64 A1 are equal too.
   - Not a mod finding: in all six dumps `boat.sub.battery` and the battery dials 36-38 are NaN (capacity finite),
     with or without mods, so it came with the save or from the game; open.
-  - Open: the rest of part B.
+  - Logic steps replayed while a save loads are flagged (ac4a24f8, SH3EvLogicStep.replaying), found in part B.
+  - The rest of part B passed (2026-12-21, reported by the user): keys, panel, volume, options, save and load, the
+    warning box, the startup box, shutdown. Step 1 is done; step 2: MOD_API_STEP2_WORKPLAN.md.

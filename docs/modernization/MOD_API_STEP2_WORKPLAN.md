@@ -1,0 +1,69 @@
+# Mod API step 2: work plan
+
+Branch SH3-Modding-API. Design: [MOD_API_DESIGN.md](MOD_API_DESIGN.md) (section 15 step 2, section 6.5); step 1:
+[MOD_API_STEP1_WORKPLAN.md](MOD_API_STEP1_WORKPLAN.md). Started 2026-12-21, after step 1's in-game check passed.
+
+Step 2 is the simulation filters, first the moon-mod set of design section 6.5 (the hooks the Night Surface Attack
+project v1.43 would need), with the events and actions that set names. Scope of the work, as in step 1: the
+interface only; the sample mods exercise it and reproduce no analysed mod.
+
+## 1. Ground rules (in addition to step 1's)
+
+- **The filter machinery exists.** Step 1 (WP6) defined the 19 filter ids, their combine rules
+  (`ModConflicts.cpp` `kFilters`), the registration (`OnFilter`, refused with `SH3MOD_E_UNSUPPORTED` until a hook
+  is present) and the numeric dispatcher (`RunNumeric`). Step 2 adds the game side: a hook site per filter, its
+  context struct, its value type, and `SetHookPresent` when the hook's module is loaded.
+- **Pass-through is identical by construction.** A hook is `value = SH3MOD_FILTER_x(id, value, &ctx)`; with no
+  handler it is the value itself (one test of a pointer or count). A handler that answers `SH3MOD_DEFAULT`, or 1 for
+  a MULTIPLY filter, leaves the value bit-identical (`original * 1`). The context struct is built only when a handler
+  exists, so building it can't change the game's floating-point state.
+- **DLL hooks.** Most sites are in the DLLs (EnvSim.act, Kernel.dll, SimData.dll, SH3Sim.act, Sound.act). sh3.exe
+  exports `SH3Mod_GetHost` (as it exports `CP_GetInterface` for our plugins); a DLL resolves it once with
+  `GetProcAddress(GetModuleHandle(NULL), ...)` and keeps the pointer, which is null when no mod is loaded. The DLL
+  side is one small header (`ModApi/ModHostDll.h`): the macros and the pointer, no host code in the DLLs.
+- **Simulation filters register only at load or mission start** (step 1's `SimChangeAllowed`) and are recorded in
+  the save side file like simulation mods. Presentation filters (`CLOUD_TEXTURE`, `ENV_PROFILE`, `AMBIENT_VOLUME`)
+  may come and go at any time.
+- **Order with our native options.** Where a site already has a community-patch or stability option (e.g.
+  `[Stiebler] FoggyStormsWeather` on the weather transition), the filter sees the value after our native code: a
+  mod changes what the player would otherwise get. A mod that needs an option off declares it (`requiresOff`,
+  step 1).
+- **Repository rules** as always.
+
+## 2. Work packages
+
+| WP | Content | Depends on |
+|---|---|---|
+| WP1 | The plumbing: the `SH3Mod_GetHost` export and `ModHostDll.h` (DLL side); `SH3MOD_FILTER_F` / `_D` / `_I` / `_COLOR` macros for exe and DLLs; typed runners for float, double, int and colour (RGBA as four floats); the value and context types in the hook table; `sim_sample` registers a pass-through on every simulation filter, `hud_sample` on the presentation ones; test host coverage (a fake module calling every filter macro, combine rules, refusal rules, the pass-through identity) | – |
+| WP2 | Light and sky: `AMBIENT_LIGHT`, `LIGHT_COLOR` (Kernel `UpdateLightColor`, the environment's light), `MOON_PHASE` (EnvSim `SEnvMgr`), `ENV_COLOR` (EnvSim `EnvColors::GetColorAt`); `LIGHTNING` | WP1 |
+| WP3 | Visibility and sensors: `CREW_FOG_DISTANCE_OBJECT` / `_SEA` (EnvSim `SEnvMgr::Update`), `SENSOR_RANGE` per sensor kind (Sensors: visual, hydrophone, sonar, radar; context: observer, target, depths, sea state) | WP1 |
+| WP4 | AI and groups: `CRASH_DIVE_DEPTH` (sh3commands `COrderAction::Execute`, the AI's dive orders), `GROUP_SPACING` (SimData `CUnitGroup::AutoArrangeGroupUnits`, the 500 m), `GROUP_SLOT` and the event `GROUP_ARRANGED` (`CUnitGroup::ArrangeGroupUnits`); the events `EXPLOSION` (depth charges, shells, torpedoes) and `WEAPON_FIRED` (SH3Sim `wpn_DCRack::Drop`, `wpn_KGun::Fire`, guns, torpedoes) | WP1 |
+| WP5 | Weather: `WEATHER_TRANSITION` (EnvSim `SEnvMgr::Animate` / `RandomWeather`), the event `WEATHER_CHANGED`, `CLOUD_TEXTURE` (EnvSim `Clouds::Action`), `ENV_PROFILE` (the environment set the sky and water use) | WP1 |
+| WP6 | Sound and the remaining actions: `AMBIENT_VOLUME` (Sound `SoundInfo::Copy`), the hydrophone volume as a game option (`SH3OPT_VOLUME_HYDROPHONE`, traced from `SoundCmd::ExecuteCmd`) | WP1 |
+| WP7 | Tests and documentation: per WP, a native test that calls the hooked function in our built module with a pass-through handler and without the host and compares the outputs bit for bit (where the function can be called alone, as the Kernel and EnvSim invariant tests do); the in-game check (a state dump with and without the pass-through `sim_sample`, x86 and x64, as step 1's part A, plus each filter seen changing the game with a test mod); the hook table; the guide's filter chapter | WP2-WP6 |
+
+Order: WP1, then WP2 to WP6 in any order (each is committed on its own and listed here when done), then WP7.
+
+## 3. Not in step 2
+
+- `SH3F_PRECIP_RENDER`, `SH3F_REPORT_TEXT`: design step 3, with the weather provider.
+- `SH3F_TEXTURE_LOAD`: designed together with texture-cache work (design 5.2), which is parked.
+- `SH3F_FILE_OPEN`: design step 5 (file redirection).
+- The console print: the 1.4b game has no console (step 1 WP4); it comes with `RegisterCommand` and a console of
+  the host's own.
+- The candidate native fixes of design 6.3 / 6.4 (escorts out of depth charges, missed aircraft at high compression,
+  the underwater patch below 5 m waves): design step 4, as stability fixes with switches.
+
+## 4. Open points found while planning (to settle in the WP that meets them)
+
+- `ENV_PROFILE` swaps the environment set (Atlantic, Arctic, tropics); the moon mod does it by swapping environment
+  data and textures through captured objects. WP5 traces what the game loads per set and whether a switch during a
+  mission is possible without a reload; if not, the filter is asked only at mission start.
+- `SENSOR_RANGE` covers four sensor kinds in different code (`Sensors/Sensors.cpp` and the AI's own checks); WP3
+  lists every check and decides whether all go through the one filter id with the kind in the context.
+- Values that are vectors or colours (`LIGHT_COLOR`, `ENV_COLOR`) use CHAIN: the combine rule passes the whole
+  colour; a MULTIPLY on a colour is not offered.
+
+## 5. Progress
+
+(each WP adds its entry here when done)
