@@ -219,6 +219,38 @@ when several mods use it (section 10.2); section 11 lists the domains the catalo
 
 ### 5.3 Overrides (exclusive roles)
 
+A filter adjusts one value; an override hands a whole decision to a mod. Overrides are exclusive (one owner per
+role and scope, the first in load order; section 10.3), with two refinements:
+
+- **Scope.** A role can be claimed for part of the game instead of all of it: `ClaimOverride(SH3OV_UNIT_AI,
+  scope = {side: Allied, class: "Destroyer"}, ...)`. Scopes are side, unit class or type name, weapon type, sensor
+  kind, or a list of unit handles. Two mods may own the same role for disjoint scopes (one mod's escort AI for
+  destroyers, another's for corvettes); a claim that overlaps an existing one is refused like any second claim.
+- **Delegation.** Every provider callback may return `SH3MOD_DEFAULT`, and the game's own logic runs for that call.
+  A provider can take over only the cases it models (a sonar model that handles active sonar and leaves hydrophones
+  to the game; a damage model that handles flooding and leaves the rest).
+
+| Id | Scope | What the owner replaces | Example mods |
+|---|---|---|---|
+| `SH3OV_WEATHER` | – | weather generation (details below) | the Dynamic Weather Simulation |
+| `SH3OV_CAMPAIGN` | – | campaign traffic: which groups exist, their routes and schedules, historical events, how the war goes | a dynamic campaign where the player's sinkings shift Allied routing; alternate-history wars |
+| `SH3OV_UNIT_AI` | side, class, handles | an AI unit's decisions (patrol, search, attack, evade, give up), through the same orders the game's AI gives | escort tactics: hunter-killer groups, creeping attacks, ships that give up when out of depth charges |
+| `SH3OV_WEAPON_GUIDANCE` | weapon type | how a torpedo, shell or bomb steers, runs and arms | pattern-running FAT/LUT torpedoes, acoustic homing, magnetic pistol models |
+| `SH3OV_SENSOR` | sensor kind, side, class | the detection decision of one sensor check (section 11.7) | a physically simulated ASDIC, a realistic hydrophone model |
+| `SH3OV_DAMAGE` | side, class | what a hit, explosion or collision does: compartments, flooding, fire, buoyancy, sinking | progressive flooding, fires, damage control as a crew duty |
+| `SH3OV_CREW` | – | fatigue, morale, qualifications, injuries, efficiency of the player's crew | individual crew members, medical care, morale events |
+| `SH3OV_CAREER` | – | renown, promotions, medals, assignments, flotilla and boat changes | historically accurate careers, transfers, courts-martial |
+| `SH3OV_RADIO` | – | the radio traffic to the player: BdU orders, news, contact reports | historical BdU traffic, Enigma key changes, false intelligence |
+| `SH3OV_AIRSTRIKE` | – | when, how many and what kind of aircraft attack | aircraft patrols that follow the Allies' real air cover by date and area |
+| `SH3OV_TC_POLICY` | – | when and why time compression drops or is capped | smarter automatic drop, caps near ports and fast units |
+| `SH3OV_MUSIC` (presentation) | – | which music plays when | music that follows the situation |
+| `SH3OV_CAMERA_DIRECTOR` (presentation) | – | event and cinematic cameras | replays, cinematic torpedo hits |
+
+Each role gets its callbacks and state structs in the hook table, like the weather provider's below. A provider
+role is always a simulation role unless marked presentation (section 12). Filters on the same values still run on
+the provider's result, so a moon mod's sensor filter still applies to a mod's own sonar model unless the provider
+declares that it handles that effect itself (then the host skips those filters for its scope and logs it).
+
 | Id | What the owner does | Callbacks |
 |---|---|---|
 | `SH3OV_WEATHER` | **The weather provider.** The game's own weather generation and its clock (`SEnvMgr::Animate`'s periodic update, `RandomWeather`) are skipped; the owner supplies the weather. | `Init(ctx)` at `SH3EV_ENV_INIT` (start weather of a mission or a load); `Update(ctx, gameDt, out SH3WeatherState*)` at the environment's update; `Release()`. With `[Mods] Enabled=0`, or the owner turning itself off (the weather mod's `Enabled=0`), the game's weather runs again. |
@@ -512,7 +544,7 @@ The first mod of the three that adds **player interaction with AI units**. New e
 - **Mod UI controls on existing pages.** The menu ini is data, so a mod can already add a button to a page (as this
   one does); what it lacks is a way to receive the click. The host routes events of controls whose ids a mod has
   registered (`RegisterUiControl(page, id)`) to `SH3EV_UI` (click, hover, value) and lets the mod set the control's
-  state (pressed, disabled, tooltip). This makes a part of section 11.4's "new menu pages" reachable cheaply: new
+  state (pressed, disabled, tooltip). This makes a part of section 11.8's "new menu pages" reachable cheaply: new
   controls on existing pages, though still not new pages.
 - **AI unit overrides** (actions on one unit, kept until released): `UnitHold(handle, throttle, rudder)`,
   `UnitWeaponsHold(handle, on)`, `UnitOrder(handle, course, speed, distance)` (run away), `GroupSetLeader(group,
@@ -542,7 +574,7 @@ The same DLL carries features the author switches on elsewhere. They are a furth
 | `TypeIn` | type a course or speed into boxes on the HUD | `CPageLayout::Message`/`Action`, a helm crew task's `OnMessage` (Mission/CrewAI.cpp), `KeyCmd::Update` (no hotkeys while typing) | UI controls, text input focus, post command |
 | `SpeedHold`, `CourseHold` | hold a speed by trimming the throttle; hold a bearing (right click on the course dial) | the order switch in `SubCmd::ExecuteCmd`, crew task `Update` slots (CrewAI.cpp), the dial's click and drawing | `SH3EV_COMMAND`, `SH3EV_SIM_STEP`, post command, UI events on dials |
 | `RealNav` | sun sights with a sextant, real Marinequadrat grid names, an odometer saved as `<save>.odo`, the HUD speed with one decimal | `CPageNavigationMap::Message`/`Action`, `CMapGrid::GetName`, `CMapWaypoint::AddPattern` (patrol patterns), `CMapTools::InstantSave`/`OnReceive` (map save and load), `CPageLayout::UpdateDials` | map query and a `SH3F_GRID_NAME` filter, `SH3F_HUD_TEXT`, mod save data |
-| `Curvature` | earth curvature: every 3D object lowered by d²K, the sea shader and particle shaders adjusted, far distance and world fog scaled | `CWaterObject::SetupShaders`, Kernel `sCamera::LowRender`/`ProjectToViewport`, Particles.act glow, the particle shader text | renderer-level (section 11.4): a vertex-transform hook belongs to the stage-4 renderer |
+| `Curvature` | earth curvature: every 3D object lowered by d²K, the sea shader and particle shaders adjusted, far distance and world fog scaled | `CWaterObject::SetupShaders`, Kernel `sCamera::LowRender`/`ProjectToViewport`, Particles.act glow, the particle shader text | renderer-level (section 11.8): a vertex-transform hook belongs to the stage-4 renderer |
 | `FogCap` | visual detection limited to the fog actually drawn, for the crew and the AI | `CSensorsCtl::Detect`, `CSensorsCtl::Action` (Sensors/Sensors.cpp), the AI visual sensor range check in SH3Sim | `SH3F_CREW_FOG_DISTANCE_*`, `SH3F_SENSOR_RANGE` (already there) |
 | `DetTest` | logs sightings by distance | the crew's sensor roll | `SH3EV_NEW_CONTACT` + queries |
 | grid drawing | nav-map grid to the 4th digit, scales, colours of the grid, equator and meridian | `CMapView::DrawTerrain`, `CMapView::DrawScale` (Menu/NavMap.cpp) | tunables for colours; a map-overlay render layer (new) |
@@ -736,17 +768,113 @@ could set the same names in an ini without any mod. Registering a constant is a 
 the registry can grow with each request. `communitypatches.ini` already works this way for our own options; tunables
 generalise it.
 
-### 11.4 What stays out of reach
+### 11.4 Creating, not only changing
 
-- **New object types and controllers** (a new kind of sensor or weapon with its own behaviour). The engine's own
-  plugin mechanism (`.act` files registering C++ classes) does this, but it is tied to our class layouts and must be
-  rebuilt for each release and each of the three builds. It remains available for authors willing to do that.
+Everything so far changes what the game already does. Diverse mods also need to **add** things:
+
+- **Spawning units:** `SpawnGroup(definition, position, orders)` creates real ships, convoys or aircraft at runtime
+  through the campaign's own unit creation (a simulation action, recorded for the replay). Random encounters,
+  rescues, rendezvous, special operations, a campaign director's traffic.
+- **New sensors:** a mod registers a sensor (`RegisterSensor(kind name, owner class, callbacks)`) and adds contacts
+  to the player's contact list or an AI unit's (`ReportContact(observer, target, quality, bearing error, range
+  error)`). Metox and Naxos warning receivers, a hydrophone array, radio direction finding by the Allies; false
+  contacts and decoys (`ReportFalseContact`).
+- **New resources:** a mod defines a quantity (`DefineResource("SpareParts", initial, min, max)`) that is saved,
+  shown through the HUD widgets below, and consumed or refilled by the mod: spare parts, medical supplies,
+  provisions, fresh-water state.
+- **Missions and objectives:** triggers, objectives and mission events in code (`AddObjective`, `CompleteObjective`,
+  `SH3EV_TRIGGER`): special operations (landing agents, mine laying, weather-reporting duty), resupply from a
+  U-tanker, orders changed mid-patrol, scripted events.
+- **Scheduled callbacks in game time:** `ScheduleAt(date, time, fn)` and `ScheduleIn(game seconds, fn)`, saved with
+  the mod's save data so they survive a load.
+
+### 11.5 Simulation depth, and player experience
+
+| Area | What mods could do | API elements |
+|---|---|---|
+| Ship and boat handling | turning circles, drag, buoyancy, trim and ballast, sea-state effects, diving and surfacing times | `SH3F_HANDLING` (per-unit physics parameters each step); trim and ballast queries |
+| Environment | ocean currents and drift, tides, sea ice, water temperature and salinity layers, the length of the day | `SH3F_CURRENT` (drift vector at a position), an ocean-state query and a provider for it (`SH3OV_OCEAN`: temperature and salinity profile at a position and date, used by sensor models and reports) |
+| Economy and logistics | refit times, equipment availability by date and flotilla, resupply at sea, crew pay | `SH3F_REFIT_TIME`, `SH3F_EQUIPMENT_AVAILABLE`; resources (11.4) |
+| Other U-boats | AI U-boats as units mods can command and coordinate (wolfpacks beyond H.sie's) | unit AI provider for the German side; spawning; radio |
+| Mod settings page | every mod's settings in an in-game options screen built from their declarations, no ini editing | `DeclareSetting(name, type, default, range, label)`; the host draws the page and stores the values |
+| Notifications and HUD widgets | one standard way to show toasts, gauges and panels, movable and scaled with the UI | `ShowToast`, `AddWidget(kind, binding)` |
+| New screens | full pages: a patrol logbook, a crew roster, an intelligence map | a menu API (later) |
+| Input | gamepad, head tracking, later VR with the new renderer | input events beyond keys; `SH3F_CAMERA` for head tracking |
+| Logbook and statistics | events written to a patrol log; export for career trackers and achievements | `SH3EV_*` + `WriteLogbook(entry)` |
+
+### 11.6 Infrastructure that multiplies the rest
+
+- **Mod-to-mod services.** A mod publishes a named, versioned interface (`PublishService("weather.forecast", 1,
+  table)`); another looks it up (`GetService`). This is what makes ecosystems: a shared Lua host other mods build
+  on, a common crew framework, a weather mod offering its forecast to a radio mod, a sonar model offering its
+  propagation to a HUD mod. The host only brokers the lookup and records who uses what in the conflict report.
+- **Career-wide data:** `PutCareerData`/`GetCareerData`, kept per career across patrols, not only per save.
+- **Mod assets and text:** load textures, models, sounds and strings from the mod's own folder through the game's
+  file system; add localized text to the game's string tables (`AddString(lang, key, text)`).
+- **Mod messages in multiplayer:** `SendModMessage` / `SH3EV_MOD_MESSAGE`, delivered in the same order on every
+  machine so simulation mods stay in step.
+- **Replay markers:** mods mark events in the recording (`MarkReplay(label)`).
+
+### 11.7 Worked example: a physically simulated ASDIC
+
+Could a modder replace the game's sonar with a physical model? With the sensor and unit AI roles, yes, and the
+game's own structure makes it a clean cut.
+
+**How the game detects today.** An AI unit checks each target with each of its (up to four) sensors in
+`cmdr_AIFight::Detect` (SH3Sim/AIFight.cpp). For each sensor: range, elevation and bearing gates from the sensor's
+data (`AI_Sensors.dat`); the target's "wet area" seen from that direction; a sensitivity curve over range; then
+fixed factors from the sensor class (height, fog, light, waves, target surface, target speed, own speed, target
+noise). The result is a detection **rate**; a random draw with the detection and lose times then sets or keeps the
+contact, and a last check blocks it if another ship is in the way. There is no sound propagation, no thermocline,
+no target aspect, no ping cycle: the formula is the same shape for every sensor, with different numbers.
+
+**What the mod would do.** Claim `SH3OV_SENSOR` with scope "active sonar, Allied side" (hydrophones and radar
+delegated to the game). For each check the host calls the provider with the observer, the target and the sensor,
+and the provider returns the detection rate (or `SH3MOD_DEFAULT`) plus the contact's quality and bearing and range
+errors. Inside, the mod is free to model:
+
+- the **ping cycle**: one ping per range scale, an echo only if the target is in the beam at the moment of the ping,
+  the training of the set across the search arc (a per-unit state kept with per-unit data);
+- **propagation** from its own ocean model (`SH3OV_OCEAN` or its own data by area and month): surface duct, layer
+  depth, shadow zones, bottom bounce in shallow water, with the sea depth from the terrain query;
+- **target strength by aspect** (beam-on against end-on, from the target's heading and length), the target's depth
+  and speed, **Doppler** for classification;
+- **reverberation and noise**: sea state, rain, the escort's own speed (the set quenched above about 18 kn), other
+  ships' wakes, recent depth-charge explosions (`SH3EV_EXPLOSION`);
+- the **lost contact close in**: the beam can't depress far enough, so a deep target is lost in the last few hundred
+  metres before the attack (the reason for the creeping attack);
+- **operator skill and fatigue** by date and ship.
+
+**What the rest of the game sees.** The provider's result goes into the same contact flags the game's AI already
+uses, so escorts keep attacking with their stock behaviour. For real tactics on top (a second ship directing the
+attacker, the creeping attack, the "lost contact, run in on dead reckoning" behaviour) the mod also claims
+`SH3OV_UNIT_AI` for escorts, or a second mod does. The crew's "we are being pinged" reports come from the game's own
+state (`m_bPinged`, game/gameinfo.cpp), and so do the ping sounds (where exactly they are triggered is still to be
+traced); where the mod's ping cycle differs, it keeps them in step through `SH3F_SOUND` and `SH3F_REPORT_TEXT`. A
+HUD mod could show the player the layer depth through the provider's published service (11.6).
+
+**What it needs from the host.** Unit queries (position, depth, heading, speed, length, beam, noise), terrain depth,
+weather and sea state, explosion events, per-unit data, the game's random generator, and enough speed: a check runs
+for every pair of escort and target every few steps, so a heavy propagation model should precompute (a table per
+area and month, rebuilt when the weather changes) rather than trace rays in each call. All of this is in the design
+above; only the propagation physics is the mod's own work.
+
+**Limits.** Determinism (only game state, the game's random generator and saved mod state), and the AI's behaviour
+outside its role: without the unit AI role the escorts react to contacts the way 1.4b does. The game's own sensor
+data still decides which ships carry which sets, and when; a mod can override that per class through the scope.
+
+### 11.8 What stays out of reach
+
+- **New object types and controllers with their own C++ behaviour.** The engine's own plugin mechanism (`.act`
+  files registering C++ classes) does this, but it is tied to our class layouts and must be rebuilt for each release
+  and each of the three builds. Scoped roles cover most of what people would want new classes for: a new torpedo
+  type needs guidance, not a class; a new sensor needs a registration, not a class.
 - **New menu pages and screens.** New controls on existing pages are reachable (the menu ini declares them, the
   host routes their events to the mod, 8.4); whole new pages need an API for the menu system, possible later.
 - **The renderer** (shaders, post effects): only after the roadmap's new renderer (stage 4) exists, through its interface.
 - **The network protocol** of multiplayer.
 
-### 11.5 How to use this catalogue
+### 11.9 How to use this catalogue
 
 The first API version should not implement all of it. It should fix the domains and the naming (so later additions
 fit), ship the hooks a real mod is waiting for (sections 6 to 8), and add the rest as authors ask (section 15),
