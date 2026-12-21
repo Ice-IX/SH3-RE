@@ -41,13 +41,13 @@ Goals:
 4. **No cost without mods:** each hook point is one pointer test when no mod uses it. The vanilla reference build
    compiles the hooks out entirely, as it does for the community-patch hooks today.
 5. **Saves stay safe.** Mods that change the simulation are recorded in the save. A load with a different set
-   warns instead of diverging silently (section 12).
+   warns instead of diverging silently (section 13).
 6. **Mods coexist:** defined order for filters, and exclusive roles (one weather provider) that are granted to one
    mod and refused to a second, with a log line, instead of two mods patching the same bytes.
 
 Non-goals:
 
-- A general-purpose binary-patching framework. A mod that needs a hook we don't offer asks for one (section 15).
+- A general-purpose binary-patching framework. A mod that needs a hook we don't offer asks for one (section 16).
 - Exposing our C++ classes. Class layouts differ between builds and change whenever we fix something.
 - Running existing 1.4b binary mods unchanged (shown infeasible in MOON_MOD_FEASIBILITY.md).
 
@@ -61,7 +61,7 @@ Non-goals:
 | Telemetry, external apps | second-monitor map, tablet TDC, SimHub / motion rigs, streaming overlays, patrol trackers | `OnFrame`, queries |
 | Input and commands | Stream Deck, hardware panels, voice control (VoiceAttack), a command console | key bindings, command actions, `OnCommand` |
 | Radio and reports | new radio traffic, text added to the watch officer's and the patrol reports | radio actions, report-text filters |
-| Scripting host | one mod embeds Lua (or similar) and exposes the API to `.lua` files: new mission triggers, dynamic campaign events, career rules | all of the above |
+| Scripting host | the scripting host (section 12) exposes the API to `.lua` files: new mission triggers, dynamic campaign events, career rules | all of the above |
 | File and data redirection | a mod manager that overlays mod folders virtually (no JSGME copying into the game folder) | file-open filter (plan step 5) |
 | Debugging, testing | StateDump, CommandLog, LoadTimeLog and profilers as optional DLLs | events, queries |
 
@@ -247,7 +247,7 @@ role and scope, the first in load order; section 10.3), with two refinements:
 | `SH3OV_CAMERA_DIRECTOR` (presentation) | – | event and cinematic cameras | replays, cinematic torpedo hits |
 
 Each role gets its callbacks and state structs in the hook table, like the weather provider's below. A provider
-role is always a simulation role unless marked presentation (section 12). Filters on the same values still run on
+role is always a simulation role unless marked presentation (section 13). Filters on the same values still run on
 the provider's result, so a moon mod's sensor filter still applies to a mod's own sonar model unless the provider
 declares that it handles that effect itself (then the host skips those filters for its scope and logs it).
 
@@ -309,7 +309,7 @@ object IDs), never pointers: a handle to a sunk ship simply stops resolving.
 - **Console commands:** `RegisterCommand(name, fn)`.
 - Play a sound file (2D or at a position).
 - **Mod save data:** `PutSaveData(key, bytes)` / `GetSaveData(key)`, written next to the save and restored on load
-  (section 12). The weather mod's `.wxs` file is exactly this.
+  (section 13). The weather mod's `.wxs` file is exactly this.
 - Log to the mod's own log file.
 
 ### 5.6 Rules
@@ -398,7 +398,7 @@ recommendation is a maximum TC of 128 ... With this fix you can run at higher TC
 `CorrectDeltaForFastUnitsTC` checks each unit's speed; for a fast unit (an aircraft) within a configured distance of
 the player while the compression is above a threshold, it caps the time compression. So the aircraft do spawn at
 high compression (as our reading of `UpdateAirStrikes` showed); the problem is that they are not *detected*. The
-cause of the missed detection in the game itself is not traced yet; it is a candidate for a real fix (section 16),
+cause of the missed detection in the game itself is not traced yet; it is a candidate for a real fix (section 17),
 which would make the mod's cap unnecessary. Under the API the mod's approach is a per-step check plus a
 time-compression cap.
 
@@ -413,7 +413,7 @@ Three of the mod's features fix bugs in 1.4b rather than add behaviour:
 | 14: underwater-patch visual glitch below 5 m waves | **not in our build;** a candidate stability fix, switched like the others, with credit to Rik007 |
 
 Features 15 (escorts out of depth charges stalking forever) and 16 (missed aircraft detection at high compression)
-look like 1.4b behaviour problems too; whether they get a native fix is the user's decision (section 16).
+look like 1.4b behaviour problems too; whether they get a native fix is the user's decision (section 17).
 
 ### 6.5 Result
 
@@ -892,11 +892,129 @@ data still decides which ships carry which sets, and when; a mod can override th
 ### 11.9 How to use this catalogue
 
 The first API version should not implement all of it. It should fix the domains and the naming (so later additions
-fit), ship the hooks a real mod is waiting for (sections 6 to 8), and add the rest as authors ask (section 15),
+fit), ship the hooks a real mod is waiting for (sections 6 to 8), and add the rest as authors ask (section 16),
 domain by domain. The CP features (11.1) are the test of each domain: when a domain's hooks are added, the matching
 H.sie / Stiebler / Tycho features should be expressible through them.
 
-## 12. Saves, replay and multiplayer
+## 12. The scripting host (LuaJIT)
+
+Decision (user, 2026-12-20): the scripting host uses **LuaJIT** (2.1, MIT licence), for its speed in hooks that
+run often; it builds for x86 and x64 with MSVC.
+
+### 12.1 What it is
+
+The host is one compiled component that exposes the whole API of section 5 (and section 11's additions) to `.lua`
+files. A script mod is a folder with a `mod.lua` manifest and its scripts; it is listed in `[Mods]` like a DLL mod
+and goes through the same loading, declarations, conflict rules, save records and crash attribution. A script
+author needs no compiler and no separate x86 and x64 builds, and can reload scripts while the game runs.
+
+Whether the host lives in `sh3.exe` or ships as the first official mod DLL is an implementation detail; it uses only
+the public C API, so it is also the API's most complete test.
+
+```lua
+-- mod.lua
+mod = { name = "Prize rules (script)", version = 1, affects_sim = true }
+
+local held = sh3.unitdata("held")                       -- per-unit data, saved with the game
+
+sh3.ui.control("Prize_Stop", function(ev)
+  local ship = sh3.player.locked_target()
+  if not ship or not ship:is_merchant() then return sh3.msg.watch("Target is not a merchant ship.") end
+  local odds = sh3.setting("Base") + year_bonus(sh3.time.year()) - (ship:armed() and 25 or 0)
+  if sh3.random() * 100 < odds then
+    held[ship] = true
+    ship:hold{ throttle = 0, rudder = 0, weapons = false }
+    sh3.msg.watch(ship:type_name() .. " is heaving to.")
+  else
+    ship:order{ away_from = sh3.player.boat(), speed = "flank", distance = 20000 }
+  end
+end)
+```
+
+### 12.2 What scripts are good for
+
+| Area | Examples |
+|---|---|
+| Missions and campaign events | triggers and objectives, special operations, spawning a rescue or a rendezvous, orders changed mid-patrol, historical events by date |
+| Rules | prize rules, surrender odds, renown, promotions, medals, career branches, crew morale events |
+| Radio and text | historical BdU traffic, news, report text, logbook entries |
+| Filters with formulas | the moon mod's light, fog and sensor factors, convoy spacing, air-strike odds |
+| AI at a calm pace | escort tactics, convoy reactions, AI U-boats deciding every few seconds (unit AI role) |
+| UI | HUD widgets, order-card buttons, notifications, settings for the automatic settings page, key bindings |
+| Slow models | a weather plan updated every 10 game minutes, with climate data loaded as tables |
+
+Of the three mods analysed, Prize Rules could be written almost entirely as a script (the lifeboats through the
+spawn action), and most of the moon mod's logic too (its VoiceAttack shared memory not). The weather mod's model
+would fit; its climate data is large but loads once.
+
+### 12.3 Where a compiled mod stays the better choice
+
+- **Calls made very often.** A sensor check runs for every pair of escort and target every few steps. A formula
+  is fine in LuaJIT; a physical ASDIC model (11.7) is fine with precomputed tables per area and month, not with
+  sound rays traced in each call. The host measures time spent per script and hook and reports it in the log.
+- **The outside world.** Scripts are sandboxed (12.4): no shared memory, sockets, hardware or arbitrary files.
+  VoiceAttack, a second-screen map, hardware panels and motion rigs need a DLL. The host may later offer safe
+  channels (a local UDP output, a named-pipe output) that scripts can write to.
+- **Graphics beyond the drawing API,** and heavy number crunching.
+
+A mod can combine both: a compiled part publishes a service (11.6), for example a sonar model's propagation tables
+or a UDP bridge, and the scripts use it.
+
+### 12.4 The sandbox
+
+Scripts come from the internet, so each script mod runs in its own Lua state with only what the host gives it:
+
+- **Standard libraries:** `string`, `table`, `math`, `bit`, and a reduced `os` (`os.time`/`os.clock` for
+  presentation scripts only). No `io`, no `os.execute`, no `package.loadlib`, no `debug`; `require` loads only
+  from the mod's own folder.
+- **LuaJIT's FFI is off.** The FFI can call any C function and read or write any memory; with it a script would
+  be native code. A mod that needs it is a DLL mod.
+- **Files:** read access to the mod's own folder and the game's data through the API's file functions; write access
+  only through mod save data, career data, its log and (for presentation mods) its own output folder.
+- **Limits:** an instruction-count hook stops a script that runs too long in one callback (the call fails, the
+  mod is named in the log, and after repeated failures it is disabled for the session); a memory cap per state.
+
+### 12.5 Determinism for simulation scripts
+
+A script that declares `affects_sim` follows section 5.6's rules, and the host makes the Lua-specific traps safe:
+
+- **Random numbers:** `math.random` and `sh3.random` both use the game's random generator; `math.randomseed` is
+  removed.
+- **Iteration order:** `pairs` on a table with non-integer keys has no fixed order in Lua. In simulation states
+  `pairs` iterates in a deterministic order (keys sorted by type and value, with the cost of sorting), and
+  `next` is hidden. `ipairs` and numeric loops are unchanged.
+- **Floating point:** Lua numbers are doubles. LuaJIT uses SSE2 on x86 and x64 without FMA contraction, so the
+  arithmetic matches between our builds. Its `math.sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `exp`, `log`,
+  `pow` and `^` would call the C runtime, which differs between x86 and x64; the host replaces them with our
+  `sh3libm` (musl) versions, the same as the game's own code uses (BUILDING.md).
+- **Garbage collection:** `__gc` finalizers are not available in simulation states (their timing depends on memory,
+  not game state); weak tables may not be iterated.
+- **Reloading:** simulation scripts reload only at mission start; presentation scripts at any time (a key in debug
+  builds, and on file change if enabled).
+- **State:** a simulation script keeps its state in per-unit data, mod save data and career data (all saved); plain
+  Lua globals are lost on load, by design, so a script's behaviour after a load can't depend on them.
+
+### 12.6 API mapping
+
+The Lua API is generated from the same hook table as the C header, so both stay in step:
+
+- events and filters are functions registered by name (`sh3.on("sim_step", fn)`, `sh3.filter("sensor_range", fn)`),
+  with the context as a read-only table;
+- units, contacts and groups are userdata wrapping handles; a handle that no longer resolves makes its methods
+  return `nil` instead of failing;
+- queries return tables; actions are functions; overrides are claimed with a table of callbacks;
+- settings declared in `mod.lua` appear on the automatic settings page (11.5) and in the ini.
+
+Documentation, examples and a stub file for editors' auto-completion are generated from the hook table too.
+
+### 12.7 Cost
+
+LuaJIT's call from C into a Lua function costs tens of nanoseconds; a filter called a few thousand times a second
+is negligible, one called for every unit pair every step is noticeable only if the script itself is heavy. Each
+script mod's state takes a few hundred kilobytes plus its data; on the 32-bit build the address space is shared
+with the game, so the host caps memory per state and logs the total.
+
+## 13. Saves, replay and multiplayer
 
 A save loads by **replaying** the saved history through the simulation (the reason the old v2.0 saves broke; a
 mid-patrol save gave bit-identical state in the x86 and x64 builds on 2026-12-19). A mod that changes the simulation
@@ -917,7 +1035,7 @@ changes the replay. So:
 - The replay checksum (if implemented) catches a mod that breaks determinism anyway, and names it if only one
   simulation mod is loaded.
 
-## 13. Robustness
+## 14. Robustness
 
 - **Crash attribution:** the host records which mod callback is running; our crash handler writes it into the log
   and the dump comment. A mod that crashes is named, so mods don't need their own crash handlers.
@@ -927,7 +1045,7 @@ changes the replay. So:
   refused claims, conflicts.
 - **Off switch:** `[Mods] Enabled=0` and per-mod `Disable=`.
 
-## 14. Implementation plan (if approved)
+## 15. Implementation plan (if approved)
 
 1. **Host and basic API** (no simulation hooks): loader, `SH3ModApi` v1 table, events `FRAME`, `SIM_STEP`,
    `LOGIC_STEP`, `RENDER` (2D layers), `MISSION_*`, `SAVE_*`, `COMMAND`, `KEY`; time, player, unit, environment,
@@ -944,22 +1062,25 @@ changes the replay. So:
 4. **The candidate native fixes** of section 6.4 (and of 6.3, if the cause is found) as ordinary stability fixes
    with switches.
 5. **Further domains** from section 11.2 as authors ask, each checked against the matching CP features; file
-   redirection; a scripting-host example.
-6. **AI unit control and UI controls** (Prize Rules): AI unit overrides, `SH3EV_SHELL_IMPACT`, target-lock and
+   redirection.
+6. **The scripting host** (section 12): LuaJIT with the sandbox and the determinism rules, the Lua API generated
+   from the hook table, a script version of a sample mod; tests that a simulation script gives the same state on x86
+   and x64.
+7. **AI unit control and UI controls** (Prize Rules): AI unit overrides, `SH3EV_SHELL_IMPACT`, target-lock and
    unit-classification queries, mod UI controls, prop spawning, message-log lines, per-unit mod data.
-7. **Freeze API 1.0** only after real mods (ideally their authors) have used it; until then it is 0.x and may
+8. **Freeze API 1.0** only after real mods (ideally their authors) have used it; until then it is 0.x and may
    change.
 
 Each step works on VC7.1, VS2022 x86 and x64. The vanilla reference build compiles the hooks out.
 
-## 15. Requesting new hook points
+## 16. Requesting new hook points
 
 A mod author who needs a hook that doesn't exist describes what value or event they need and why. We add it as a
 new id in a new API minor version, at a source line we choose so it keeps its meaning when our code changes. That
 is the trade the API makes: mod authors give up "hook anything", and in exchange their mods survive our releases
 and coexist with each other.
 
-## 16. Open decisions (the user's)
+## 17. Open decisions (the user's)
 
 - **Whether to do this at all, and when.** It is a feature, outside the stability and modernization stages. It fits
   after the x64 close-out.
