@@ -17,7 +17,15 @@ function Get-Sh3PathsFile([string]$Repo) {
     if ($env:SH3_PATHS_FILE) { return $env:SH3_PATHS_FILE }
     $f = Join-Path $Repo 'sh3paths.ini'
     if (Test-Path -LiteralPath $f) { return $f }
-    $common = & git -C $Repo rev-parse --path-format=absolute --git-common-dir 2>$null
+    # (only a git worktree, whose .git is a file, needs git; a downloaded copy has no .git and may have no git.
+    # Under the callers' ErrorActionPreference Stop, PowerShell 5.1 turns git's stderr into a terminating error.)
+    if (-not (Test-Path -LiteralPath (Join-Path $Repo '.git') -PathType Leaf)) { return $f }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $f }
+    $common = $null
+    try {
+        $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $common = & git -C $Repo rev-parse --path-format=absolute --git-common-dir 2>$null
+    } catch { $common = $null } finally { $ErrorActionPreference = $eap }
     if ($LASTEXITCODE -eq 0 -and $common -and (Split-Path -Leaf $common) -eq '.git') {
         $other = Join-Path (Split-Path -Parent $common) 'sh3paths.ini'
         if (Test-Path -LiteralPath $other) { return $other }
