@@ -246,6 +246,7 @@ def main():
         "[good] q no such unit -5",
         "[good] q contact 0 unit 00010003 kind 1 speed 12 age 30; next -5",
         "[good] q camera 0 1920x1080 y 15",
+        "[good] q environment 0 light 0.125 sun -12 moon 30 phase 0.50 lit 1.00",
         "[good] q grid 0 AN45; outside -5",
         "[good] q profile C:\\SH3User\\data\\cfg\\Profile\\",     # fixed-path-ok (test data)
         "[good] q config 0 blue",
@@ -467,7 +468,7 @@ def main():
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",
-            "[sim_sample] pass-through light filter: -6",
+            "[sim_sample] pass-through filters: 0 0 0 0",
             "[hud_sample] mission start, mode 1, multiplayer 0",
             "[host] fake rect 20 748 300 190 0000008c",
             "[host] fake text 28 742 1939-09-03 12:30:05   8x e6e6c8ff font 7 align 0",
@@ -481,6 +482,7 @@ def main():
             "[sim_sample] save 'samp' loaded (flags 0): 5 steps, 5 game seconds",
             "[hud_sample] save loaded (flags 0), panel 0",
             "[sim_sample] mission end: 5 steps, 5 game seconds",
+            "[sim_sample] filters asked: light 0, light colour 0, moon phase 0, colour table 0",
             "[hud_sample] the game is closing"):
         if text not in slog:
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))

@@ -260,6 +260,18 @@ typedef struct SH3Contact {
     float age;                      /* game seconds since the last report */
 } SH3Contact;
 
+/* The environment (step 2): the light and the sky as the game computed them this frame, after the mods' filters. */
+typedef struct SH3Environment {
+    sh3u32 size;
+    float lightLevel;               /* the simulation's light level, 0..about 1: the mean luminance of the scene's
+                                     * ambient and sun lights (the AI treats below 0.21 as night); SH3F_AMBIENT_LIGHT */
+    float sunAltitude;              /* degrees above the horizon, as the environment uses it (above the horizon
+                                     * scaled by the environment's SunAltitudeAngleScale) */
+    float moonAltitude;             /* degrees above the horizon */
+    float moonPhase;                /* the lunation, 0..1: 0 new moon, 0.5 full moon; SH3F_MOON_PHASE */
+    float moonIllumination;         /* the lit fraction of the disc, 0..1, from moonPhase */
+} SH3Environment;
+
 typedef struct SH3CameraState {
     sh3u32 size;
     double x, z, lon, lat;          /* map position */
@@ -342,6 +354,38 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
+/* The value and context types of the hooked filters (the hook table lists them per filter). */
+typedef struct SH3LightColor {      /* SH3F_LIGHT_COLOR's value: a scene light's colour (0..1 per channel) */
+    float r, g, b;
+    float intensity;                /* the light's multiplier (the sun's "SunLightMultiplication") */
+} SH3LightColor;
+enum SH3LightKind { SH3LIGHT_AMBIENT = 0, SH3LIGHT_SUN = 1, SH3LIGHT_SUN_REFLECTION = 2 };
+typedef struct SH3CtxLight {        /* SH3F_LIGHT_COLOR: set by the environment each update; the drawing and the
+                                     * simulation (the light level, the visual sensors) use the result */
+    sh3u32 size;
+    sh3i32 light;                   /* SH3LightKind */
+    float weather;                  /* the cloud weather the colour table was read for (0..; 2 and above: rain clouds) */
+    float sunAltitude;              /* degrees, as SH3Environment */
+} SH3CtxLight;
+typedef struct SH3CtxMoon {         /* SH3F_MOON_PHASE (value: float, the lunation 0..1; a result outside 0..1 is
+                                     * wrapped into it): asked when the environment recomputes the sky */
+    sh3u32 size;
+    sh3i32 year, month, day, hour, minute, second;  /* the environment's clock (GMT) */
+} SH3CtxMoon;
+enum SH3EnvColorSlot {              /* the colours of the environment's table (EnvColors, per weather and sun altitude) */
+    SH3EC_CLOUDS = 1, SH3EC_FOG = 2, SH3EC_UNDERWATER_FOG = 3, SH3EC_WATER_LIGHT = 4, SH3EC_WATER_DARK = 5,
+    SH3EC_UNDERWATER_UP = 6, SH3EC_UNDERWATER_DOWN = 8, SH3EC_SUN_LIGHT = 10, SH3EC_SUN_REFLECTION = 11,
+    SH3EC_AMBIENT_LIGHT = 12, SH3EC_SUN = 13, SH3EC_SUN_HALO = 14, SH3EC_WAKE_ABOVE = 15, SH3EC_WAKE_UNDER = 16
+};
+typedef struct SH3CtxEnvColor {     /* SH3F_ENV_COLOR (value: sh3u32, the colour 0xRRGGBBAA): every read of the table */
+    sh3u32 size;
+    sh3i32 slot;                    /* SH3EnvColorSlot */
+    float weather;                  /* as SH3CtxLight */
+    float sunAltitude;              /* degrees */
+} SH3CtxEnvColor;
+/* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
+ * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */
+
 /* What a filter callback gets.  For MULTIPLY, *value is the mod's factor (a float or double as the filter's value,
  * starting at 1); for MIN / MAX the mod's proposal (starting at *current); for CHAIN / REPLACE the value itself
  * (starting at *current).  The value and context types of each filter are in the hook table (MOD_API_HOOKS.md). */
@@ -486,6 +530,10 @@ typedef struct SH3ModApi {
      * (logged).  Simulation tunables that differ from their default are recorded in saves like simulation mods */
     int  (SH3MOD_CALL *SetTunable)(const char *name, double value);
     int  (SH3MOD_CALL *GetTunable)(const char *name, double *value);
+
+    /* ---- step 2 */
+    /* the light and the sky (in a mission, once the 3D scene exists; E_STATE before) */
+    int  (SH3MOD_CALL *GetEnvironment)(SH3Environment *out);
     /* new functions are appended here */
 } SH3ModApi;
 

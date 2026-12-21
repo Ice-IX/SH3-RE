@@ -4,6 +4,7 @@
 // SH3Mod_GetHost, as the game's DLLs find sh3.exe's) and with neither define (filterhook_off.dll: the VC7.1 /
 // stand-alone form, where every hook is the plain value).  test_host.cpp calls the exports below.
 #include "ModFilterHooks.h"
+#include <windows.h>        // after the hooks: the SDK's declarations must match ModFilterHooks.h's own
 
 struct TestCtx {                            // a hook's context struct (each hook's own type in sh3mod.h)
     sh3u32 size;

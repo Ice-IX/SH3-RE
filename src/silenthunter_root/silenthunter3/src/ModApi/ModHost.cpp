@@ -30,7 +30,12 @@ SH3MOD_LAYOUT(SH3CameraState, 88, 88)
 SH3MOD_LAYOUT(SH3EvKey, 20, 24)
 SH3MOD_LAYOUT(SH3FilterArgs, 24, 40)
 SH3MOD_LAYOUT(SH3Scope, 32, 48)
-SH3MOD_LAYOUT(SH3ModApi, 168, 328)      // 0.1: 40 functions after size and version
+SH3MOD_LAYOUT(SH3Environment, 24, 24)
+SH3MOD_LAYOUT(SH3LightColor, 16, 16)
+SH3MOD_LAYOUT(SH3CtxLight, 16, 16)
+SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
+SH3MOD_LAYOUT(SH3CtxEnvColor, 16, 16)
+SH3MOD_LAYOUT(SH3ModApi, 172, 336)      // 0.1: 41 functions after size and version (step 2: GetEnvironment)
 
 namespace sh3mod
 {
@@ -222,6 +227,12 @@ int SH3MOD_CALL Api_GetCamera(SH3CameraState *out)
     return FillOut(mod, "GetCamera", out, Game().GetCamera);
 }
 
+int SH3MOD_CALL Api_GetEnvironment(SH3Environment *out)
+{
+    QUERY_PROLOGUE(true)
+    return FillOut(mod, "GetEnvironment", out, Game().GetEnvironment);
+}
+
 int SH3MOD_CALL Api_GetGridName(double lon, double lat, char *buffer, sh3u32 size)
 {
     QUERY_PROLOGUE(false)
@@ -397,6 +408,7 @@ const SH3ModApi g_api = {
     Api_ReleaseOverride,
     Api_SetTunable,
     Api_GetTunable,
+    Api_GetEnvironment,                     // step 2
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

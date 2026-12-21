@@ -30,10 +30,10 @@ struct FilterDef {
 };
 // The hook table's filters (design 5.2 and 10.2).
 const FilterDef kFilters[] = {
-    { SH3F_AMBIENT_LIGHT, "AMBIENT_LIGHT", SH3FR_MULTIPLY, false, 0, 0 },
-    { SH3F_LIGHT_COLOR, "LIGHT_COLOR", SH3FR_CHAIN, false, 0, 0 },
-    { SH3F_MOON_PHASE, "MOON_PHASE", SH3FR_REPLACE, false, 0, 0 },
-    { SH3F_ENV_COLOR, "ENV_COLOR", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_AMBIENT_LIGHT, "AMBIENT_LIGHT", SH3FR_MULTIPLY, false, "float", 0 },                     // SH3Sim _SimMan::Update
+    { SH3F_LIGHT_COLOR, "LIGHT_COLOR", SH3FR_CHAIN, false, "SH3LightColor", "SH3CtxLight" },        // EnvSim SEnvMgr::Update
+    { SH3F_MOON_PHASE, "MOON_PHASE", SH3FR_REPLACE, false, "float", "SH3CtxMoon" },                 // EnvSim SEnvMgr (sky update)
+    { SH3F_ENV_COLOR, "ENV_COLOR", SH3FR_CHAIN, false, "sh3u32", "SH3CtxEnvColor" },               // EnvSim EnvColors::GetColor
     { SH3F_CREW_FOG_DISTANCE_OBJECT, "CREW_FOG_DISTANCE_OBJECT", SH3FR_MULTIPLY, false, 0, 0 },
     { SH3F_CREW_FOG_DISTANCE_SEA, "CREW_FOG_DISTANCE_SEA", SH3FR_MULTIPLY, false, 0, 0 },
     { SH3F_SENSOR_RANGE, "SENSOR_RANGE", SH3FR_MULTIPLY, false, 0, 0 },

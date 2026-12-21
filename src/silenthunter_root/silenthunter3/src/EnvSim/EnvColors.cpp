@@ -4,6 +4,7 @@
 #include "../Stability/Stability.h"
 #include "EnvColors.h"
 #include <math.h>
+#include "../ModApi/ModFilterHooks.h"    // SH3F_ENV_COLOR (the mod API; the plain value without it)
 // The colour table of the environment (the "EnvColors" user data of the scene): per weather type
 // (clear, overcast, rain...) a list of entries keyed by sun altitude, each giving the cloud, fog,
 // water, light, sun, halo and wake colours.  SEnvMgr asks for a colour at (weather, sun altitude):
@@ -166,10 +167,18 @@ unsigned int EnvColors::GetColor(float weather, float alt, int off)
     STAB_RETV(m_nWeatherTypes <= 0 || !m_pWeatherTypes, 0) if (!m_pWeatherTypes->count)   // GC-11
         return 0;
     int lo, hi;
+    float w = weather;                      // (FindWeather reuses `weather` for the blend; the mods get the weather)
     FindWeather(weather, &lo, &hi, &weather);
     EnvWeatherType *types = m_pWeatherTypes;
     unsigned int c1 = GetColorAt(&types[hi], alt, off);
-    return LerpColor(GetColorAt(&types[lo], alt, off), c1, weather);
+    unsigned int c = LerpColor(GetColorAt(&types[lo], alt, off), c1, weather);
+    if (SH3MOD_FILTERING(SH3F_ENV_COLOR)) {     // the mods' colour (MOD_API_STEP2_WORKPLAN.md WP2)
+        SH3CtxEnvColor ctx = { sizeof(ctx), off / 4, w, alt * 57.29578f };
+        sh3u32 v = c;
+        SH3MOD_FILTER_VALUE(SH3F_ENV_COLOR, &ctx, &v, sizeof(v));
+        c = v;
+    }
+    return c;
 }
 
 // In-class members:

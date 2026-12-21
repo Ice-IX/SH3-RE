@@ -52,6 +52,12 @@ int FakeContact(int index, SH3Contact *o)
     o->heading = -1000.0f; o->speed = 12.0f; o->age = 30.0f;
     return SH3MOD_OK;
 }
+int FakeEnvironment(SH3Environment *o)
+{
+    o->lightLevel = 0.125f; o->sunAltitude = -12.0f; o->moonAltitude = 30.0f; o->moonPhase = 0.5f;
+    o->moonIllumination = 1.0f;
+    return SH3MOD_OK;
+}
 int FakeCamera(SH3CameraState *o) { o->y = 15.0f; o->viewportWidth = 1920; o->viewportHeight = 1080; return SH3MOD_OK; }
 int FakeGrid(double lon, double lat, char *b, sh3u32 n) { (void)lat; if (lon < -10.0) return SH3MOD_E_NOTFOUND; strcpy(b, "AN45"); (void)n; return SH3MOD_OK; }
 const char *FakeUser() { return "C:\\SH3User\\"; }
@@ -148,7 +154,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
                                      FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
-                                     FakeStartupMessage, FakeTunables };
+                                     FakeStartupMessage, FakeTunables, FakeEnvironment };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 

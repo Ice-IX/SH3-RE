@@ -15,6 +15,39 @@
 #endif
 #include "../Stability/Stability.h"
 #include "../Kernel/ArgLog.h"
+#include "../ModApi/ModFilterHooks.h"    // SH3F_MOON_PHASE, SH3F_LIGHT_COLOR (the mod API; the plain value without it)
+
+// ---- the mod API's hooks here (MOD_API_STEP2_WORKPLAN.md WP2); each runs only when a mod has the filter
+// The lunation the sky uses: a mod's value is wrapped into 0..1 (UpdateMoonPhase picks a tile of 16 from it).
+static float ModMoonPhase(const EnvDate &d, float phase)
+{
+    SH3CtxMoon ctx = { sizeof(ctx), d.m_nYear, d.m_nMonth, d.m_nDay, d.m_nHour, d.m_nMinute, d.m_nSecond };
+    float v = SH3MOD_FILTER_F32(SH3F_MOON_PHASE, &ctx, phase);
+    if (v != phase)
+        v -= (float)floor(v);
+    return v;
+}
+
+// A scene light's colour and intensity (the sun's diffuse follows its colour, as the table sets both).  A
+// result with a value that is not finite is dropped.
+static void ModLightColor(int kind, sLight *l, bool diffuse, float weather, float sunAltitude)
+{
+    SH3CtxLight ctx = { sizeof(ctx), kind, weather, sunAltitude * 57.29578f };
+    SH3LightColor c = { l->color[0], l->color[1], l->color[2], l->intensity };
+    SH3MOD_FILTER_VALUE(SH3F_LIGHT_COLOR, &ctx, &c, sizeof(c));
+    float k = c.r + c.g + c.b + c.intensity;
+    if (!(k - k == 0.0f))                   // (NaN or infinite)
+        return;
+    l->color[0] = c.r;
+    l->color[1] = c.g;
+    l->color[2] = c.b;
+    l->intensity = c.intensity;
+    if (diffuse) {
+        l->diffuse[0] = c.r;
+        l->diffuse[1] = c.g;
+        l->diffuse[2] = c.b;
+    }
+}
 STAB_SWITCH(FixSunDeclination, 1)
 STAB_SWITCH(FixEnvDateAfterLoad, 1)
 STAB_SWITCH(FixSeaWindDirection, 1)
@@ -1400,6 +1433,8 @@ bool SEnvMgr::UpdateTime(float dt)
         MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, m_unused_B4);
         SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
         m_fDayFraction = (float)DayFraction(&m_date);
+        if (SH3MOD_FILTERING(SH3F_MOON_PHASE))
+            m_fDayFraction = ModMoonPhase(m_date, m_fDayFraction);
     }
     m_fog.Update(dt);
     return update;
@@ -2200,6 +2235,8 @@ void SEnvMgr::Update()
     }
     if (m_pAmbientLight && m_pColors) {
         ColorToRGB(m_pAmbientLight->color, m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwAmbientLight)));
+        if (SH3MOD_FILTERING(SH3F_LIGHT_COLOR))
+            ModLightColor(SH3LIGHT_AMBIENT, m_pAmbientLight, false, w, m_fSunAltitude);
         m_pAmbientLight->dirty = true;
     }
     if (m_pSunLight && m_pColors) {
@@ -2207,6 +2244,8 @@ void SEnvMgr::Update()
         ColorToRGB(m_pSunLight->color, c);
         ColorToRGB(m_pSunLight->diffuse, c);
         m_pSunLight->intensity = m_pColors->GetFloat(w, m_fSunAltitude, offsetof(EnvColorSet, m_fSunLightMul));
+        if (SH3MOD_FILTERING(SH3F_LIGHT_COLOR))
+            ModLightColor(SH3LIGHT_SUN, m_pSunLight, true, w, m_fSunAltitude);
         if (m_pClouds) {
             m_pClouds->m_dwColor44 = c;
             m_pSunLight->world.GetColumn(m_pClouds->m_vDir48, 1);
@@ -2215,6 +2254,8 @@ void SEnvMgr::Update()
     }
     if (m_pSunReflection && m_pColors) {
         ColorToRGB(m_pSunReflection->color, m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwSunReflect)));
+        if (SH3MOD_FILTERING(SH3F_LIGHT_COLOR))
+            ModLightColor(SH3LIGHT_SUN_REFLECTION, m_pSunReflection, false, w, m_fSunAltitude);
         m_pSunReflection->dirty = true;
     }
     if (m_pColors) {
@@ -2405,6 +2446,8 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, m_unused_B4);
     SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
     m_fDayFraction = (float)DayFraction(&m_date);
+    if (SH3MOD_FILTERING(SH3F_MOON_PHASE))
+        m_fDayFraction = ModMoonPhase(m_date, m_fDayFraction);
     for (sObject *c = obj->child; c; c = c->sibling) {
         char *name = c->name;
         if (!strcmp(name, "SkyColor")) {

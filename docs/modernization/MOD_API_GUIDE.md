@@ -7,9 +7,10 @@ function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. T
 project's tests, are in `src/mods/samples/` ([README](../../src/mods/samples/README.md)).
 
 API 0.1 is step 1 of the design: events, queries, actions, 2D drawing, keys, sounds, game options, save data, and
-the conflict rules for filters, overrides and tunables. The filters and overrides have no game hooks yet (they come
-with steps 2 and 3); registering one answers `SH3MOD_E_UNSUPPORTED` until its hook exists. Until API 1.0 the table
-may still change between minor versions.
+the conflict rules for filters, overrides and tunables. Step 2 (in progress) adds the game hooks of the filters,
+group by group, and the environment query; the hook table's "Hooked" column says which filters this build has.
+Registering a filter or an override without a hook answers `SH3MOD_E_UNSUPPORTED`. Until API 1.0 the table may
+still change between minor versions.
 
 ## 1. A mod
 
@@ -99,7 +100,7 @@ The hook table has the full list, with each function's notes. Briefly:
 | Area | Calls | Notes |
 |---|---|---|
 | Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown |
-| Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName` | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
+| Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName`, `GetEnvironment` (light level, sun and moon altitude, moon phase) | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
 | Files and settings | `GetModFolder`, `GetGameFolder`, `GetUserFolder`, `GetProfileFolder`, `ReadConfig` | `ReadConfig` reads ini-style files of the game folder, e.g. the mod's own `<id>/settings.ini` |
 | Actions | `PostCommand` / `GetCommandId`, `CapTimeCompression`, `RadioMessage`, `CrewMessage`, `SetGameOption` / `GetGameOption` | a command goes through the game's own queue and context rules, as if the player gave it |
 | Drawing | `DrawString`, `DrawRect`, `DrawLine`, `LoadImageFile`, `DrawImage` | only inside `SH3EV_RENDER`. In `SH3RL_2D_HUD` the coordinates are the interface layout's (pixels, y down), so the drawing scales with the HUD; `SH3RL_TOP` is the screen. Load images on first use inside the event |
@@ -162,7 +163,10 @@ plain bytes with a version field, never pointers.
 
 * **Filters** (`OnFilter`) let several mods adjust one value of the game. Each filter has a combine rule:
   multiply, min, max, chain, or replace (one mod only). A callback returns `SH3MOD_DEFAULT` to leave the value as
-  it is.
+  it is. The value and context types of each hooked filter are in the hook table (structs in `sh3mod.h`); a filter
+  is asked where the game computes the value, and only while some mod has it, so a mod without filters costs the
+  game nothing there. A pass-through (`SH3MOD_DEFAULT`, or a factor of exactly 1) leaves the game's value bit for
+  bit.
 * **Override roles** (`ClaimOverride`) hand one decision of the game (the weather, an AI unit's decisions, a
   sensor check, ...) to one mod, for a scope (a side, a unit class, units, a weapon, a sensor). The first claim in
   load order wins; an overlapping claim is refused. The owner's callbacks may return `SH3MOD_DEFAULT` to leave a

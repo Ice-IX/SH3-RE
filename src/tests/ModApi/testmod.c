@@ -122,6 +122,7 @@ static void RunQueries(void)
     SH3UnitInfo u;
     SH3Contact c;
     SH3CameraState cam;
+    SH3Environment env;
     SH3Unit h;
     int n = 0, r;
     t.size = sizeof(t);
@@ -152,6 +153,11 @@ static void RunQueries(void)
     cam.size = sizeof(cam);
     r = g_api->GetCamera(&cam);
     sprintf(line, "q camera %d %dx%d y %.0f", r, cam.viewportWidth, cam.viewportHeight, cam.y);
+    g_api->Log(line);
+    env.size = sizeof(env);
+    r = g_api->GetEnvironment(&env);
+    sprintf(line, "q environment %d light %.3f sun %.0f moon %.0f phase %.2f lit %.2f", r, env.lightLevel,
+            env.sunAltitude, env.moonAltitude, env.moonPhase, env.moonIllumination);
     g_api->Log(line);
     r = g_api->GetGridName(-5.0, 50.0, buf, sizeof(buf));
     sprintf(line, "q grid %d %s", r, buf);

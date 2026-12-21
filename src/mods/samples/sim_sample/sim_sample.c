@@ -1,9 +1,9 @@
-/* sim_sample.c -- a minimal simulation mod for the Silent Hunter III mod API (API 0.1, step 1).
+/* sim_sample.c -- a minimal simulation mod for the Silent Hunter III mod API (API 0.1).
  *
  * It declares SH3MOD_AFFECTS_SIM and changes nothing: it counts the simulation steps and game seconds of the
- * mission, keeps them in the save (PutSaveData / GetSaveData), and registers a pass-through filter on the ambient
- * light (no hook in this build yet: the host answers E_UNSUPPORTED; once the hook exists the filter returns
- * SH3MOD_DEFAULT and the game's value stays).  So:
+ * mission, keeps them in the save (PutSaveData / GetSaveData), and registers pass-through filters on the hooked
+ * simulation filters (each returns SH3MOD_DEFAULT, so the game's value stays; it counts how often the game asked,
+ * logged at the mission end).  So:
  *   - the in-game check (docs/modernization/MOD_API_INGAME_CHECK.md) plays the same mission with and without it and
  *     compares the state dumps: they must be bit-identical;
  *   - a save made with it records it (<save>.sh3mods); loading that save without it, or a save made without it
@@ -27,6 +27,11 @@ typedef struct State {                      /* what goes into the save: a fixed 
 } State;
 static State g_state;
 
+/* the pass-through filters: how often each was asked this mission (not saved: only a log line) */
+enum { F_LIGHT, F_COLOR, F_MOON, F_TABLE, F_COUNT };
+static const sh3i32 kFilters[F_COUNT] = { SH3F_AMBIENT_LIGHT, SH3F_LIGHT_COLOR, SH3F_MOON_PHASE, SH3F_ENV_COLOR };
+static sh3u32 g_asked[F_COUNT];
+
 static void SH3MOD_CALL OnSimStep(void *user, const void *payload)
 {
     const SH3EvSimStep *e = (const SH3EvSimStep *)payload;
@@ -42,9 +47,13 @@ static void SH3MOD_CALL OnMission(void *user, const void *payload)
         g_state.version = 1;
         g_state.steps = 0;
         g_state.gameSeconds = 0;
+        memset(g_asked, 0, sizeof(g_asked));
     } else {
-        char line[96];
+        char line[128];
         sprintf(line, "mission end: %u steps, %.0f game seconds", g_state.steps, g_state.gameSeconds);
+        g_api->Log(line);
+        sprintf(line, "filters asked: light %u, light colour %u, moon phase %u, colour table %u", g_asked[F_LIGHT],
+                g_asked[F_COLOR], g_asked[F_MOON], g_asked[F_TABLE]);
         g_api->Log(line);
     }
 }
@@ -68,14 +77,15 @@ static void SH3MOD_CALL OnSave(void *user, const void *payload)
 
 static int SH3MOD_CALL PassThrough(void *user, const SH3FilterArgs *a)
 {
-    (void)user;
     (void)a;
+    g_asked[(int)(sh3iptr)user]++;
     return SH3MOD_DEFAULT;                  /* the game's value stays */
 }
 
 SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info)
 {
     char line[96];
+    int r[F_COUNT], i;
     g_api = api;
     info->name = "Sample simulation mod";
     info->author = "SH3 mod API samples";
@@ -87,7 +97,9 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     api->OnEvent(SH3EV_MISSION_END, OnMission, (void *)0);
     api->OnEvent(SH3EV_SAVE_BEGIN, OnSave, (void *)1);
     api->OnEvent(SH3EV_SAVE_LOADED, OnSave, (void *)0);
-    sprintf(line, "pass-through light filter: %d", api->OnFilter(SH3F_AMBIENT_LIGHT, PassThrough, 0));
+    for (i = 0; i < F_COUNT; i++)
+        r[i] = api->OnFilter(kFilters[i], PassThrough, (void *)(sh3iptr)i);
+    sprintf(line, "pass-through filters: %d %d %d %d", r[0], r[1], r[2], r[3]);
     api->Log(line);
     return SH3MOD_OK;
 }

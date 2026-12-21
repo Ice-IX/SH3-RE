@@ -25,6 +25,10 @@
 #include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
 #include "ModTunableTable.h"                // the game's tunables (WP6)
 #include "../Sim/Hydro.h"                    // obj_Hydro::m_vBodyVel, cmdr_AIShip::m_nShip (a unit's speed)
+#include "../Sim/Sim.h"                     // _SimMan::GetLight (the environment query)
+#include "../Utils/utlObject.h"             // utl::FindCtl
+#include "../EnvSim/SEnvMgr.h"              // EnvSim (ENVSIM_CLASSID) and its SEnvMgr
+#include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -300,6 +304,24 @@ int GetCamera(SH3CameraState *out)
     return SH3MOD_OK;
 }
 
+// The light and the sky (step 2): the simulation's light level (as IsAirWatchDark reads it) and EnvSim's sky.
+int GetEnvironment(SH3Environment *out)
+{
+    if (!g_pSim || !g_pSim->m_lights)
+        return SH3MOD_E_STATE;
+    _SimMan *sim = (_SimMan *)utl::FindCtl(g_pSim->m_lights, 0x3880b761, false);
+    const EnvSim *env = (const EnvSim *)g_pSim->HFindByID(0, ENVSIM_CLASSID, 3, 1);
+    if (!sim || !env)
+        return SH3MOD_E_STATE;
+    const SEnvMgr &m = env->m_mgr;
+    out->lightLevel = sim->GetLight();
+    out->sunAltitude = m.m_fSunAltitude * 57.29578f;
+    out->moonAltitude = m.m_fMoonAltitude * 57.29578f;
+    out->moonPhase = m.m_fDayFraction;
+    out->moonIllumination = (float)((1.0 - cos(6.283185307179586 * m.m_fDayFraction)) * 0.5);
+    return SH3MOD_OK;
+}
+
 int GridName(double lon, double lat, char *buffer, sh3u32 size)
 {
     if (!g_pMapGrid)
@@ -540,7 +562,7 @@ const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
-    StartupMessage, Tunables
+    StartupMessage, Tunables, GetEnvironment
 };
 } // namespace
 

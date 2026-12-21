@@ -99,6 +99,8 @@ struct GameAdapter {
     // ---- conflicts and tunables (WP6)
     void (*StartupMessage)(const char *text);   // a Windows message box at startup, before the game window exists
     const TunableDef *(*Tunables)(int *count);  // the game's table of tunables
+    // ---- step 2
+    int (*GetEnvironment)(SH3Environment *out);    // E_STATE without the 3D scene
 };
 const GameAdapter &Game();
 

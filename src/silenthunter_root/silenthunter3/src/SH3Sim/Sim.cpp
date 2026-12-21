@@ -11,6 +11,7 @@
 #include "../Sim/SimLabel.h"   // _SimLabel (SimSetVisibleIf)
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (SimDetach)
 #include "../SH3Collisions/ScalableParticleEffect.h"   // SCALABLEPARTICLEEFFECT_CLASSID (SimDetach)
+#include "../ModApi/ModFilterHooks.h"    // SH3F_AMBIENT_LIGHT (the mod API; the plain value without it)
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -435,6 +436,8 @@ void _SimMan::Update(float dt)
     }
     if (n > 1)
         m_fLight /= n;
+    if (SH3MOD_FILTERING(SH3F_AMBIENT_LIGHT))   // the mods' factors (MOD_API_STEP2_WORKPLAN.md WP2), before the night test
+        m_fLight = SH3MOD_FILTER_F32(SH3F_AMBIENT_LIGHT, 0, m_fLight);
     m_bNightChanged = dark != SimDark(m_fLight);
     CGameSim *g = m_pGame;
     m_fFogStart = g->m_fogAbove.start * g->m_fogDistance * 10.0f;

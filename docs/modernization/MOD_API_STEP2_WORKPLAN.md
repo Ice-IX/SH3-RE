@@ -35,10 +35,10 @@ interface only; the sample mods exercise it and reproduce no analysed mod.
 | WP | Content | Depends on |
 |---|---|---|
 | WP1 | The plumbing: the `SH3Mod_GetHost` export and `ModHostDll.h` (DLL side); `SH3MOD_FILTER_F` / `_D` / `_I` / `_COLOR` macros for exe and DLLs; typed runners for float, double, int and colour (RGBA as four floats); the value and context types in the hook table; `sim_sample` registers a pass-through on every simulation filter, `hud_sample` on the presentation ones; test host coverage (a fake module calling every filter macro, combine rules, refusal rules, the pass-through identity) | – |
-| WP2 | Light and sky: `AMBIENT_LIGHT`, `LIGHT_COLOR` (Kernel `UpdateLightColor`, the environment's light), `MOON_PHASE` (EnvSim `SEnvMgr`), `ENV_COLOR` (EnvSim `EnvColors::GetColorAt`); `LIGHTNING` | WP1 |
+| WP2 | Light and sky: `AMBIENT_LIGHT`, `LIGHT_COLOR`, `MOON_PHASE`, `ENV_COLOR`; the environment query (moved from step 1 WP3) | WP1 |
 | WP3 | Visibility and sensors: `CREW_FOG_DISTANCE_OBJECT` / `_SEA` (EnvSim `SEnvMgr::Update`), `SENSOR_RANGE` per sensor kind (Sensors: visual, hydrophone, sonar, radar; context: observer, target, depths, sea state) | WP1 |
 | WP4 | AI and groups: `CRASH_DIVE_DEPTH` (sh3commands `COrderAction::Execute`, the AI's dive orders), `GROUP_SPACING` (SimData `CUnitGroup::AutoArrangeGroupUnits`, the 500 m), `GROUP_SLOT` and the event `GROUP_ARRANGED` (`CUnitGroup::ArrangeGroupUnits`); the events `EXPLOSION` (depth charges, shells, torpedoes) and `WEAPON_FIRED` (SH3Sim `wpn_DCRack::Drop`, `wpn_KGun::Fire`, guns, torpedoes) | WP1 |
-| WP5 | Weather: `WEATHER_TRANSITION` (EnvSim `SEnvMgr::Animate` / `RandomWeather`), the event `WEATHER_CHANGED`, `CLOUD_TEXTURE` (EnvSim `Clouds::Action`), `ENV_PROFILE` (the environment set the sky and water use) | WP1 |
+| WP5 | Weather: `WEATHER_TRANSITION` (EnvSim `SEnvMgr::Animate` / `RandomWeather`), `LIGHTNING` (`SEnvMgr::Update`'s storm switch), the event `WEATHER_CHANGED`, `CLOUD_TEXTURE` (EnvSim `Clouds::Action`), `ENV_PROFILE` (the environment set the sky and water use); the weather fields of the environment query | WP1 |
 | WP6 | Sound and the remaining actions: `AMBIENT_VOLUME` (Sound `SoundInfo::Copy`), the hydrophone volume as a game option (`SH3OPT_VOLUME_HYDROPHONE`, traced from `SoundCmd::ExecuteCmd`) | WP1 |
 | WP7 | Tests and documentation: per WP, a native test that calls the hooked function in our built module with a pass-through handler and without the host and compares the outputs bit for bit (where the function can be called alone, as the Kernel and EnvSim invariant tests do); the in-game check (a state dump with and without the pass-through `sim_sample`, x86 and x64, as step 1's part A, plus each filter seen changing the game with a test mod); the hook table; the guide's filter chapter | WP2-WP6 |
 
@@ -77,3 +77,28 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
   mods load (every filter id, a set of float bit patterns including zeros, a denormal, the infinities and a NaN: all
   unchanged, nothing asked) and in a mission (the same combined values as the exe's own hooks; zeta's two
   pass-throughs, a factor of 1 and `SH3MOD_DEFAULT`, keep every bit; an event raised from the DLL reaches the mods).
+- **WP2** (light and sky). Sites, each asked only while a mod has the filter:
+  - `SH3F_AMBIENT_LIGHT` (float, no context): SH3Sim `_SimMan::Update`, the light level (the mean luminance of the
+    ambient and sun lights) right after it is computed, before the night test (`m_bNightChanged`). It is what the
+    AI's night rules (below 0.21) and `IsAirWatchDark` read. The visual sensors read the scene's lights themselves,
+    so a mod that wants them to see more or less changes `SH3F_LIGHT_COLOR`.
+  - `SH3F_LIGHT_COLOR` (`SH3LightColor`: r, g, b, intensity; `SH3CtxLight`: ambient / sun / sun reflection, weather,
+    sun altitude): EnvSim `SEnvMgr::Update`, after the colour table set each light. Drawing and simulation both read
+    the result. The moon mod's own edit sits one step later, in Kernel `UpdateLightColor` (the colour sent to the
+    device); the hook is in the environment so the simulation sees the same light as the screen. A result that
+    isn't finite is dropped.
+  - `SH3F_MOON_PHASE` (float, the lunation 0..1; `SH3CtxMoon`: the environment's clock): EnvSim `SEnvMgr`, both
+    places that compute it (the sky update in `UpdateTime`, and the scene start). A mod's value is wrapped into 0..1.
+    In 1.4b the moon phase picks only the moon's texture tile; the light does not depend on it.
+  - `SH3F_ENV_COLOR` (`sh3u32` 0xRRGGBBAA; `SH3CtxEnvColor`: the table slot, weather, sun altitude): EnvSim
+    `EnvColors::GetColor`, every read of the table (sky, water, fog, wake, sun, lights). The slot ids are the table
+    offsets / 4 (`SH3EnvColorSlot`).
+  - `LIGHTNING` moved to WP5 with the weather (it is the storm switch next to the weather type).
+  - `GetEnvironment` (`SH3Environment`: light level, sun and moon altitude, moon phase, moon illumination), from
+    step 1 WP3; the weather fields follow with WP5.
+  - `ModFilterHooks.h` declares the two kernel32 functions itself instead of including `<windows.h>` (several game
+    sources keep it out; filterhook.cpp includes it after the header to check the declarations match).
+  - `sim_sample` registers pass-throughs on the four filters and logs at the mission end how often each was asked:
+    the in-game state-dump check with and without it (WP7) shows they run and change nothing.
+  Tests: the ModApi suite (the query against the fake game, the sample's registrations now accepted); the full
+  solution x86 and x64; the EnvSim and SH3Sim invariant suites.

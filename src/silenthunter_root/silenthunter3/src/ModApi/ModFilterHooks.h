@@ -56,7 +56,18 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_DLL_RAISE(id, payloadPtr)        if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
 
 #elif defined(SH3MOD_DLL)
-#include <windows.h>
+// Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
+// game's names; EnvSim/CPEnvSim.h).  The two kernel32 functions are declared as the SDK declares them (STRICT
+// handles), so a source that includes <windows.h> as well, before or after, sees the same declarations.
+#ifndef _WINDOWS_
+struct HINSTANCE__;
+extern "C" __declspec(dllimport) HINSTANCE__ *__stdcall GetModuleHandleA(const char *lpModuleName);
+#ifdef _WIN64
+extern "C" __declspec(dllimport) __int64 (__stdcall *__stdcall GetProcAddress(HINSTANCE__ *hModule, const char *lpProcName))();
+#else
+extern "C" __declspec(dllimport) int (__stdcall *__stdcall GetProcAddress(HINSTANCE__ *hModule, const char *lpProcName))();
+#endif
+#endif
 namespace sh3mod_dll
 {
 // The exe's block, or 0.  Looked up once: the exe exports a fixed block (never null) when it has the API.
@@ -66,7 +77,7 @@ inline const SH3ModHostLink *Link()
     static bool s_looked = false;
     if (!s_looked) {
         s_looked = true;
-        SH3ModGetHostFn fn = (SH3ModGetHostFn)GetProcAddress(GetModuleHandleA(NULL), SH3MOD_HOST_EXPORT);
+        SH3ModGetHostFn fn = (SH3ModGetHostFn)GetProcAddress(GetModuleHandleA(0), SH3MOD_HOST_EXPORT);
         const SH3ModHostLink *l = fn ? fn() : 0;
         if (l && l->version == SH3MOD_HOST_LINK_VERSION && l->size >= sizeof(SH3ModHostLink))
             s_link = l;
