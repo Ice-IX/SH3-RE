@@ -81,7 +81,7 @@ static void DrawPanel(const SH3EvRender *e)
     SH3Contact c;
     SH3CameraState cam;
     SH3Unit u;
-    int units = 0, contacts = 0;
+    int units = 0, contacts = 0, groups = 0, i;
     float y = g_y + 6.0f;
     (void)e;
     g_api->DrawRect(g_x, g_y, 300.0f, 190.0f, SH3_RGBA(0, 0, 0, 140));
@@ -110,9 +110,13 @@ static void DrawPanel(const SH3EvRender *e)
     for (u = g_api->UnitFirst(); u != SH3_NO_UNIT; u = g_api->UnitNext(u))
         units++;
     c.size = sizeof(c);
-    while (g_api->GetContact(contacts, &c) == SH3MOD_OK)
-        contacts++;
-    sprintf(text, "units %d   contacts %d", units, contacts);
+    for (i = 0; g_api->GetContact(i, &c) == SH3MOD_OK; i++) {
+        if (c.kind == SH3CK_GROUP_MEMBER || c.kind == SH3CK_LOOSE_UNIT)
+            contacts++;                     /* the ships and aircraft */
+        else
+            groups++;                       /* a group's own entry, or a reported group */
+    }
+    sprintf(text, "units %d   contacts %d   groups %d", units, contacts, groups);
     Line(&y, text);
     if (g_api->GetLockedTarget(&c) == SH3MOD_OK) {
         double dx = c.x - me.x, dz = c.z - me.z;
@@ -209,10 +213,18 @@ static void SH3MOD_CALL OnSimStep(void *user, const void *payload)
 static void SH3MOD_CALL OnLogicStep(void *user, const void *payload)
 {
     const SH3EvLogicStep *e = (const SH3EvLogicStep *)payload;
-    char line[96];
+    char line[160];
+    SH3Contact c;
+    int i;
     (void)user;
     sprintf(line, "logic step %d %04d: %d sim steps, %d commands", e->date, e->time, g_simSteps, g_commands);
     g_api->LogFile(line);
+    c.size = sizeof(c);
+    for (i = 0; g_api->GetContact(i, &c) == SH3MOD_OK; i++) {     /* the contact list, one line each */
+        sprintf(line, "  contact %d: kind %d side %d flags 0x%x age %.0f s, unit %s", i, c.kind, c.side,
+                (unsigned)c.sensorFlags, c.age, c.unit != SH3_NO_UNIT ? "known" : "none");
+        g_api->LogFile(line);
+    }
 }
 
 static void SH3MOD_CALL OnSave(void *user, const void *payload)

@@ -2,9 +2,9 @@
 // unit model library, crew figures, sky, render loop.  Code 0x4d68f0-0x4db64f.  Huge functions are STUBs with approximate or summarised bodies (see TU_MAP.md).
 #define SCENE_CPP    // scene.h: CSceneNode's constructor is declared only; this file defines it (inline) in front of CGameSim::LoadScene
 #include "scene.h"
+#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
-#include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
 #else                                       // without the community patches: the vanilla tokens
 #define MOD_CAM_SETPARAMS(cam, a, b, c, d, e, f, g, h, i, j)   cam.SetParameters(a, b, c, d, e, f, g, h, i, j)
 #define MOD_RT_ASPECT(a)                    a

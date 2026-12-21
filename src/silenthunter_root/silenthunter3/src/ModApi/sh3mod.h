@@ -238,6 +238,9 @@ typedef struct SH3UnitInfo {
     SH3Unit groupLeader;            /* SH3_NO_UNIT when the unit is not in a group */
 } SH3UnitInfo;
 
+/* GetContact lists the player's current contacts (units the mission destroyed or removed are not listed, though the
+ * map keeps a marker for them).  A group (a convoy, a task force) is one SH3CK_GROUP contact plus one
+ * SH3CK_GROUP_MEMBER contact per unit seen; count kinds 1 and 2 for the units. */
 enum SH3ContactKind {               /* the game's contact kinds */
     SH3CK_GROUP = 0, SH3CK_GROUP_MEMBER = 1, SH3CK_LOOSE_UNIT = 2, SH3CK_REPORTED_GROUP = 3
 };

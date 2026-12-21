@@ -233,11 +233,19 @@ void FillContact(sUnitContact *c, SH3Contact *out)
     out->age = age > 0.0 ? (float)age : 0.0f;
 }
 
+// The player's current contacts: the list without the removed entries (a unit or group the mission destroyed or
+// deleted keeps its contact, m_bRemoved, as a marker on the map until the mission ends: CContactsManager::RemoveContact;
+// the expiry in Action skips them).  A group's contact (kind 0) and its members' (kind 1) are separate entries.
 int GetContact(int index, SH3Contact *out)
 {
     sUnitContact *c = g_pContactList;
-    for (int i = 0; c && i < index; i++)
+    while (c && c->m_bRemoved)
         c = (sUnitContact *)c->next;
+    for (int i = 0; c && i < index; i++) {
+        c = (sUnitContact *)c->next;
+        while (c && c->m_bRemoved)
+            c = (sUnitContact *)c->next;
+    }
     if (!c)
         return SH3MOD_E_NOTFOUND;
     FillContact(c, out);
@@ -256,9 +264,11 @@ int GetCamera(SH3CameraState *out)
         o[1] = w[1];
         o[2] = w[2];
     }
-    out->x = o[0] * 10.0 + cam->world.t[0];     // as SH3Sim's FromScene
-    out->y = o[1] * 10.0f + cam->world.t[1];
-    out->z = o[2] * 10.0 + cam->world.t[2];
+    // the camera is a scene object: scene units (metres / 10) relative to the floating origin, so the map position
+    // is (origin + t) x 10, as SH3Sim's FromSceneScaled (FromScene is for the simulation's frames, already in metres)
+    out->x = ((double)o[0] + cam->world.t[0]) * 10.0;
+    out->y = (o[1] + cam->world.t[1]) * 10.0f;
+    out->z = ((double)o[2] + cam->world.t[2]) * 10.0;
     out->lon = out->x / kUnitsPerDegree;
     out->lat = out->z / kUnitsPerDegree;
     for (int i = 0; i < 9; i++)

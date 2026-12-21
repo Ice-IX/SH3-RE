@@ -169,3 +169,4 @@ STorpedoTarget	sh3commands/InOutCmd/SubCmd_decls.h	decls		not-a-view	the owner o
 IVoiceCommand	sh3commands/InOutCmd/VoiceCmd_decls.h	decls	VoiceCommand.dll (not in this tree)	neutral	int / pointer / bool parameters; an x64 VoiceCommand.dll does not exist
 IVoiceCommandSink	sh3commands/InOutCmd/VoiceCmd_decls.h	decls		not-a-view	sh3.exe's own sink interface (implemented here)
 SOrdnanceDates	SimData/SimData.cpp	(gone)	SimData.h COrdnanceUnit	real-header	x64 bug fixed here: a view padding to x86 +0x54 for m_nEntryDate (x64 +0x7C); FilterByDate now casts to COrdnanceUnit
+Found	ModApi/ModLoader.cpp	cast		not-a-view	the mod loader's own list of mod files (qsort comparator)
