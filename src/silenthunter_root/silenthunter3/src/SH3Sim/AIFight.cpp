@@ -57,6 +57,7 @@ int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 // The game's player object.
 inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 
+#include "../ModApi/ModFilterHooks.h"    // SH3F_SENSOR_RANGE (the mod API; the plain value without it)
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 
@@ -273,6 +274,15 @@ void cmdr_AIFight::Leave(int p)
 // time" - x200 (at least 50) for a contact this sensor already holds unless the "Lose time" draw
 // drops it, x200 if another sensor holds it, and up to x10 near the contact's last known position
 // (within 150 m, fading with the time since it was last seen).
+// The mods' range of an AI sensor for one target (MOD_API_STEP2_WORKPLAN.md WP3).  Types 0 lookout, 1 radar,
+// 2 hydrophone, 3 sonar.
+static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, float range)
+{
+    static const sh3i32 kKind[4] = { SH3SK_VISUAL, SH3SK_RADAR, SH3SK_HYDROPHONE, SH3SK_SONAR };
+    SH3CtxSensor ctx = { sizeof(ctx), type >= 0 && type < 4 ? kKind[type] : 0, 0, SH3MOD_UNIT_HANDLE(own),
+                         SH3MOD_UNIT_HANDLE(target), dist };
+    return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
+}
 // A dot product.
 inline float AIDot(const float *a, const float *b) { return a[2] * b[2] + a[1] * b[1] + a[0] * b[0]; }
 
@@ -301,7 +311,10 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         if (!s || !s->m_bSwitchedOn)
             continue;
         p->m_afRate[s->m_nType] = 0;
-        if (dist < s->m_fMinRange || dist > s->m_fMaxRange)
+        float maxRange = s->m_fMaxRange;
+        if (SH3MOD_FILTERING(SH3F_SENSOR_RANGE))
+            maxRange = ModSensorRange(s->m_nType, m_pRecord, u->m_pRecord, dist, maxRange);
+        if (dist < s->m_fMinRange || dist > maxRange)
             continue;
         m_bTargetInRange = true;
         if (d[1] < s->m_fMinElevation || d[1] > s->m_fMaxElevation)
@@ -317,7 +330,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             continue;
         SSimDetection *det = &g_SimDetection[s->m_nType];
         float sens = s->m_fSensitivity != 0 ? s->m_fSensitivity : det->fSensitivity;
-        float f = (dist - s->m_fMinRange) / (s->m_fMaxRange - s->m_fMinRange);
+        float f = (dist - s->m_fMinRange) / (maxRange - s->m_fMinRange);
         float pr = 1.0f / ((1.0f / sens - 1.0f) * f * f + 1.0f);
 #ifdef SH3SIM_CP     // hsie.wolfpack_sensor: the WP_Visual sensor's fixed rule (CPSim.cpp)
         if (g_cpSim)
@@ -330,8 +343,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             float k = (SimClamp(y, s->m_fMinHeight, s->m_fMaxHeight) - lim) * det->fHeightFactor;
             pr = (1.0f - 1.0f / (k * k + 1.0f)) * pr;
         }
-        if (det->fFogFactor != 0 && s_pSimMan->m_fFogRange < s->m_fMaxRange) {
-            float q = s_pSimMan->m_fFogRange / s->m_fMaxRange;
+        if (det->fFogFactor != 0 && s_pSimMan->m_fFogRange < maxRange) {
+            float q = s_pSimMan->m_fFogRange / maxRange;
             pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fFogRange) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)

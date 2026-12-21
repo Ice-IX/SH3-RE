@@ -353,7 +353,7 @@ def main():
         # good, a presentation mod
         "[good] API error -7 in OnFilter",
         "[good] f light report -7 0",
-        "[good] f sensor bad -6 -1",
+        "[good] f unhooked bad -6 -1",
         "[zeta] f fog pass 0 0",
         "[good] o music weather -6 -7",
         "[host] tunable Test.Volume: 'good' sets 1.5 over 'zeta''s 0.8",
@@ -468,7 +468,7 @@ def main():
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",
-            "[sim_sample] pass-through filters: 0 0 0 0",
+            "[sim_sample] pass-through filters: 0 0 0 0 0 0 0",
             "[hud_sample] mission start, mode 1, multiplayer 0",
             "[host] fake rect 20 748 300 190 0000008c",
             "[host] fake text 28 742 1939-09-03 12:30:05   8x e6e6c8ff font 7 align 0",
@@ -482,7 +482,8 @@ def main():
             "[sim_sample] save 'samp' loaded (flags 0): 5 steps, 5 game seconds",
             "[hud_sample] save loaded (flags 0), panel 0",
             "[sim_sample] mission end: 5 steps, 5 game seconds",
-            "[sim_sample] filters asked: light 0, light colour 0, moon phase 0, colour table 0",
+            "[sim_sample] filters asked: light 0, light colour 0, moon phase 0, colour table 0, fog objects 0, fog sea 0, "
+            "sensor range 0",
             "[hud_sample] the game is closing"):
         if text not in slog:
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))

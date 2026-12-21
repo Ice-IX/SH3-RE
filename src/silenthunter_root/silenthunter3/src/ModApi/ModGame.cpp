@@ -8,6 +8,7 @@
 // game's key state (sInput, as KeyCmd::Update reads it) and the sound system's volume messages (as the audio settings
 // page sends them).
 #include "ModInternal.h"
+#include "ModFilterHooks.h"                 // SH3MOD_UNIT_HANDLE
 #include <string.h>
 #include <stdio.h>
 #include "../game/GameSim.h"
@@ -47,7 +48,7 @@ const double kUnitsPerDegree = 120000.0;    // the game's map (MenuUtils.cpp Map
 // ids), machine + 1 in the high half so that 0 is never a handle.
 SH3Unit HandleOf(CUnit *u)
 {
-    return ((SH3Unit)(u->m_ID.machine + 1) << 16) | u->m_ID.id;
+    return SH3MOD_UNIT_HANDLE(u);           // (ModFilterHooks.h: the hooks in the DLLs make the same handles)
 }
 
 void CopyText(char *dst, size_t size, const char *src)

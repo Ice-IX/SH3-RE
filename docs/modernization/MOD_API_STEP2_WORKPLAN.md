@@ -102,3 +102,23 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     the in-game state-dump check with and without it (WP7) shows they run and change nothing.
   Tests: the ModApi suite (the query against the fake game, the sample's registrations now accepted); the full
   solution x86 and x64; the EnvSim and SH3Sim invariant suites.
+- **WP3** (visibility and sensors):
+  - `SH3F_CREW_FOG_DISTANCE_OBJECT` / `_SEA` (float, the full-fog end in the game's fog units; `SH3CtxFog`: the start
+    and the metres per unit): EnvSim `SEnvMgr::Update`, right after the fog table gives the ranges, so after our
+    H.sie night vision (`FogTable::GetRange`). OBJECT is the fog over objects (`CGameSim::m_fogAbove`, a fraction of
+    `m_fogDistance`): the simulation's visual range follows it (`_SimMan::m_fFogRange`, the AI's fog term, the
+    player's lookouts). SEA is the fog over the water surface (`m_water.m_fogEnd`, a fraction of the camera's far
+    plane; drawing only). A changed end pulls the start down to it if needed.
+  - `SH3F_SENSOR_RANGE` (float, metres; `SH3CtxSensor`: kind, player or AI, observer, target, distance): both
+    detection checks, the player's (sh3.exe `CSensorsCtl::Detect`) and the AI's (SH3Sim `cmdr_AIFight::Detect`),
+    once per sensor and target. The result replaces the sensor's `MaxRange` in the range test and in the range terms
+    of the detection chance (the player's range and aspect factors; the AI's range curve and fog term). H.sie's
+    wolfpack sensor rule still identifies the WP_Visual sensor by its own `MaxRange` value.
+    The other `MaxRange` reads are left as they are: the navigation map's circles, the crew's gun ranges
+    (`CrewAI.cpp`) and the "pinged" indicator (`GameInfoSensor.cpp`: an AI sonar's contact with a rate counts only
+    within the sonar's own `MaxRange`; a mod that lengthens it gets the detection, without the indicator beyond the
+    native range; a shorter range agrees, the rate is 0 there).
+  - `SH3MOD_UNIT_HANDLE` (ModFilterHooks.h): the handle a hook gives a mod for a SimData `CUnit`, the same as
+    `GetUnit`'s (ModGame.cpp uses it too).
+  - `sim_sample` adds pass-throughs on the three filters. The host test's unhooked-filter check now uses
+    `SH3F_TEXTURE_LOAD`.

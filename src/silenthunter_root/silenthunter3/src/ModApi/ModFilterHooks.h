@@ -20,6 +20,8 @@
 //   SH3MOD_FILTER_VALUE(id, ctxPtr, ptr, size)           CHAIN / REPLACE on a struct, in place (a colour)
 //   SH3MOD_DLL_LISTENING(id), SH3MOD_DLL_RAISE(id, payloadPtr)   events raised from a DLL (from WP4)
 //
+//   SH3MOD_UNIT_HANDLE(cunitPtr)                         a SimData CUnit's SH3Unit (as GetUnit's), 0 for none
+//
 // Each hooked filter is listed with its value and context type in ModConflicts.cpp's kFilters (the hook table);
 // that entry is what makes the host accept registrations for it.
 #ifndef MODFILTERHOOKS_H
@@ -42,6 +44,9 @@ struct SH3ModHostLink {
     void (*Raise)(int eventId, const void *payload);
 };
 #define SH3MOD_HOST_LINK_VERSION 1
+
+// A mission unit's handle: its id (SimData's id manager), machine + 1 in the high half so that 0 is never a handle.
+#define SH3MOD_UNIT_HANDLE(u) ((u) ? ((sh3u32)((u)->m_ID.machine + 1) << 16) | (sh3u32)(u)->m_ID.id : (sh3u32)0)
 #define SH3MOD_HOST_EXPORT "SH3Mod_GetHost"
 typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 

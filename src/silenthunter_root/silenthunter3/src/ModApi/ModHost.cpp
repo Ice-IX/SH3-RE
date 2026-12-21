@@ -35,6 +35,8 @@ SH3MOD_LAYOUT(SH3LightColor, 16, 16)
 SH3MOD_LAYOUT(SH3CtxLight, 16, 16)
 SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
 SH3MOD_LAYOUT(SH3CtxEnvColor, 16, 16)
+SH3MOD_LAYOUT(SH3CtxFog, 12, 12)
+SH3MOD_LAYOUT(SH3CtxSensor, 24, 24)
 SH3MOD_LAYOUT(SH3ModApi, 172, 336)      // 0.1: 41 functions after size and version (step 2: GetEnvironment)
 
 namespace sh3mod

@@ -95,7 +95,7 @@ static void Wp6Init(const SH3ModApi *api)
         Log2("t count", api->SetTunable("Test.Count", 7.0), 0);
     } else if (IsGoodId()) {
         Log2("f light report", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
-        Log2("f sensor bad", api->OnFilter(SH3F_SENSOR_RANGE, Filter, (void *)1), api->OnFilter(0, Filter, 0));
+        Log2("f unhooked bad", api->OnFilter(SH3F_TEXTURE_LOAD, Filter, (void *)1), api->OnFilter(0, Filter, 0));   /* (no hook in step 2) */
         Log2("o music weather", api->ClaimOverride(SH3OV_MUSIC, 0, g_weatherCallbacks, 4),
              api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4));
         Log2("t radius volume", api->SetTunable("Test.Radius", 1000.0), api->SetTunable("Test.Volume", 1.5));

@@ -383,6 +383,26 @@ typedef struct SH3CtxEnvColor {     /* SH3F_ENV_COLOR (value: sh3u32, the colour
     float weather;                  /* as SH3CtxLight */
     float sunAltitude;              /* degrees */
 } SH3CtxEnvColor;
+typedef struct SH3CtxFog {          /* SH3F_CREW_FOG_DISTANCE_OBJECT / _SEA (value: float, the distance where the fog
+                                     * is full, in the game's fog units; multiply by metresPerUnit for metres).  OBJECT:
+                                     * the fog over objects, which the simulation's visual range follows (the AI's fog
+                                     * term, the player's lookouts); SEA: the fog over the water surface (drawing).  Asked
+                                     * at each environment update, after the game's own options (H.sie night vision) */
+    sh3u32 size;
+    float start;                    /* where the fog begins, same units; kept at most the distance a mod returns */
+    float metresPerUnit;            /* 0 when not known (SEA without a camera) */
+} SH3CtxFog;
+enum SH3SensorKind { SH3SK_VISUAL = 1, SH3SK_RADAR = 2, SH3SK_HYDROPHONE = 3, SH3SK_SONAR = 4, SH3SK_RADAR_WARNING = 5 };
+typedef struct SH3CtxSensor {       /* SH3F_SENSOR_RANGE (value: float, the sensor's maximum range in metres): once
+                                     * per sensor and target in each detection check; the range test and the range
+                                     * terms of the detection chance use the result */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3SensorKind */
+    sh3i32 player;                  /* 1: a sensor of the player's boat (its crew), 0: an AI unit's */
+    SH3Unit observer;               /* the unit that has the sensor */
+    SH3Unit target;
+    float distance;                 /* metres */
+} SH3CtxSensor;
 /* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
  * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */
 

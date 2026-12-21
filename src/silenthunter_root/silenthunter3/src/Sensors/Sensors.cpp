@@ -156,6 +156,16 @@ intptr_t CSensorsCtl::Message(int msg, uintptr_t a, uintptr_t b)
 #define CP_SENSORS_ACTIVE(i)                    true
 #define CP_SENSORS_NIGHT_FOG(fogEnd)            fogEnd
 #endif
+#include "../ModApi/ModFilterHooks.h"    // SH3F_SENSOR_RANGE (the mod API; the plain value without it)
+
+// The mods' range of one of the player's sensors for one target (MOD_API_STEP2_WORKPLAN.md WP3).
+static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, float range)
+{
+    int kind = type == SENSOR_VISUAL ? SH3SK_VISUAL : type == SENSOR_RADAR ? SH3SK_RADAR : type == SENSOR_SONAR
+        ? SH3SK_SONAR : type == SENSOR_HYDROPHONE ? SH3SK_HYDROPHONE : type == SENSOR_RADAR_WARNING ? SH3SK_RADAR_WARNING : 0;
+    SH3CtxSensor ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist };
+    return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
+}
 // Per-frame state of each collected sensor, ahead of the detection pass:
 //  * its height above the sea (m) and whether it is above or below the local wave surface;
 //    air sensors (visual, radar, RWR, DF) are off under water, sonar and hydrophone above it,
@@ -370,7 +380,10 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bSwitchedOn)
                 continue;
         }
-        if (dist > s->m_fMaxRange)
+        float maxRange = s->m_fMaxRange;
+        if (SH3MOD_FILTERING(SH3F_SENSOR_RANGE))
+            maxRange = ModSensorRange(s->m_nSensorType, own, target, dist, maxRange);
+        if (dist > maxRange)
             continue;
         if (s->m_fSweepArc > 0.0f && RealisticSensors()) {
             bool full;
@@ -485,7 +498,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             }
         }
         if (prm->m_fRangeFactor != 0.0f && RealisticSensors() && dist > s->m_fPreciseRange) {
-            prob *= 1.0f - (dist - s->m_fPreciseRange) * prm->m_fRangeFactor / (s->m_fMaxRange - s->m_fPreciseRange);
+            prob *= 1.0f - (dist - s->m_fPreciseRange) * prm->m_fRangeFactor / (maxRange - s->m_fPreciseRange);
             if (prob <= 0.0f)
                 continue;
         }
@@ -493,7 +506,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             // MP-25 (B, FixSensorDivisions): a zero width (a hull box of width 0) divides by zero below; the fix
             // clamps it to 1 mm, which keeps the result (a very thin target stays unseen) without the infinity.
             float area = (STAB_FIX(FixSensorDivisions) && !(w > 0.001f) ? 0.001f : w) * top * 0.5f;
-            float d = dist / s->m_fMaxRange;
+            float d = dist / maxRange;
             float need = d * s->m_fSurface * d;
             if (area < need) {
                 prob *= 1.0f - prm->m_fAspect / area * need;

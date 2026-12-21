@@ -28,8 +28,9 @@ typedef struct State {                      /* what goes into the save: a fixed 
 static State g_state;
 
 /* the pass-through filters: how often each was asked this mission (not saved: only a log line) */
-enum { F_LIGHT, F_COLOR, F_MOON, F_TABLE, F_COUNT };
-static const sh3i32 kFilters[F_COUNT] = { SH3F_AMBIENT_LIGHT, SH3F_LIGHT_COLOR, SH3F_MOON_PHASE, SH3F_ENV_COLOR };
+enum { F_LIGHT, F_COLOR, F_MOON, F_TABLE, F_FOG_OBJECT, F_FOG_SEA, F_SENSOR, F_COUNT };
+static const sh3i32 kFilters[F_COUNT] = { SH3F_AMBIENT_LIGHT, SH3F_LIGHT_COLOR, SH3F_MOON_PHASE, SH3F_ENV_COLOR,
+                                          SH3F_CREW_FOG_DISTANCE_OBJECT, SH3F_CREW_FOG_DISTANCE_SEA, SH3F_SENSOR_RANGE };
 static sh3u32 g_asked[F_COUNT];
 
 static void SH3MOD_CALL OnSimStep(void *user, const void *payload)
@@ -49,11 +50,12 @@ static void SH3MOD_CALL OnMission(void *user, const void *payload)
         g_state.gameSeconds = 0;
         memset(g_asked, 0, sizeof(g_asked));
     } else {
-        char line[128];
+        char line[256];
         sprintf(line, "mission end: %u steps, %.0f game seconds", g_state.steps, g_state.gameSeconds);
         g_api->Log(line);
-        sprintf(line, "filters asked: light %u, light colour %u, moon phase %u, colour table %u", g_asked[F_LIGHT],
-                g_asked[F_COLOR], g_asked[F_MOON], g_asked[F_TABLE]);
+        sprintf(line, "filters asked: light %u, light colour %u, moon phase %u, colour table %u, fog objects %u, "
+                "fog sea %u, sensor range %u", g_asked[F_LIGHT], g_asked[F_COLOR], g_asked[F_MOON], g_asked[F_TABLE],
+                g_asked[F_FOG_OBJECT], g_asked[F_FOG_SEA], g_asked[F_SENSOR]);
         g_api->Log(line);
     }
 }
@@ -99,7 +101,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     api->OnEvent(SH3EV_SAVE_LOADED, OnSave, (void *)0);
     for (i = 0; i < F_COUNT; i++)
         r[i] = api->OnFilter(kFilters[i], PassThrough, (void *)(sh3iptr)i);
-    sprintf(line, "pass-through filters: %d %d %d %d", r[0], r[1], r[2], r[3]);
+    sprintf(line, "pass-through filters: %d %d %d %d %d %d %d", r[0], r[1], r[2], r[3], r[4], r[5], r[6]);
     api->Log(line);
     return SH3MOD_OK;
 }
