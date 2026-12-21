@@ -848,10 +848,25 @@ errors. Inside, the mod is free to model:
 **What the rest of the game sees.** The provider's result goes into the same contact flags the game's AI already
 uses, so escorts keep attacking with their stock behaviour. For real tactics on top (a second ship directing the
 attacker, the creeping attack, the "lost contact, run in on dead reckoning" behaviour) the mod also claims
-`SH3OV_UNIT_AI` for escorts, or a second mod does. The crew's "we are being pinged" reports come from the game's own
-state (`m_bPinged`, game/gameinfo.cpp), and so do the ping sounds (where exactly they are triggered is still to be
-traced); where the mod's ping cycle differs, it keeps them in step through `SH3F_SOUND` and `SH3F_REPORT_TEXT`. A
-HUD mod could show the player the layer depth through the provider's published service (11.6).
+`SH3OV_UNIT_AI` for escorts, or a second mod does.
+
+The player's side follows the same contact record, so it stays consistent by itself:
+
+- **The ping sound** is `SdDetect` ("SonarSound", SH3Sound/SdDetect.cpp), a render controller on each escort with an
+  active sonar. Each frame it reads the escort's contact on the player: within the sonar's maximum range, and either
+  the sonar contact flag (bit 3) or a non-zero sonar detection rate (`m_afRate[3]`). Only the most relevant pinging
+  escort is heard (pingers in contact first, then the nearest; our GE-08 fixed the ranking), only inside the boat or
+  on the hydrophone. The interval is the echo's round trip plus 1 s (`dist × 2 / 1482 + 1`, 2 s more while not in
+  contact), the volume falls by 21 % towards the maximum range.
+- **"Enemy is pinging us"** comes from `CGameInfoSensor` (game/GameInfoSensor.cpp), which sets
+  `CGameInfo::m_bPinged` from the same flag and rate.
+
+Since the provider's result is written into that rate and those flags, pings and reports start and stop with the
+mod's detections without anything else. Only the **cadence** is the game's own presentation model: a mod with a real
+ping cycle (one ping per range scale, a fixed transmission interval) adds a filter at `SdDetect`:
+`SH3F_SONAR_PING` (presentation) with the next interval, the volume and a suppress flag, in the context the escort,
+its distance and whether it is in contact. A HUD mod could show the player the layer depth through the provider's
+published service (11.6).
 
 **What it needs from the host.** Unit queries (position, depth, heading, speed, length, beam, noise), terrain depth,
 weather and sea state, explosion events, per-unit data, the game's random generator, and enough speed: a check runs
