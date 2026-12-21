@@ -200,8 +200,11 @@ static int SampleRun(const char *game)
     SH3MOD_SAVE_END(saves, "samp", true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, false)
     SH3MOD_SAVE_LOADING(saves, "samp")
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1230L)   // the save's history, replayed during the load: not logged
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1232L)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (still off: the save kept it)
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1233L)   // live again
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
     sh3mod::Shutdown();
     printf(s_failures ? "test_host --samples: %d failure(s)\n" : "test_host --samples: ok\n", s_failures);
@@ -348,7 +351,9 @@ int main(int argc, char **argv)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 1)                  // the replay of its history: flagged
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION_SAVE, false)
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 2)                  // live: not flagged
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION_SAVE, false)
     SH3MOD_SAVE_LOADING(saves, "other")                         // another simulation mod set: the message, once
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)

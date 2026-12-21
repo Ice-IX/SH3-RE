@@ -278,7 +278,7 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         break; }
     case SH3EV_LOGIC_STEP: {
         const SH3EvLogicStep *e = (const SH3EvLogicStep *)payload;
-        sprintf(line, "logic step %.0f %d %04d", e->gameDt, e->date, e->time);
+        sprintf(line, "logic step %.0f %d %04d%s", e->gameDt, e->date, e->time, e->replaying ? " replaying" : "");
         break; }
     case SH3EV_RENDER: {
         const SH3EvRender *e = (const SH3EvRender *)payload;

@@ -528,6 +528,7 @@ void SaveLoading(const char *folder, const char *name)
     if (!folder || !name)
         return;
     s_load.active = true;
+    g_replaying = true;                     // the game now replays the save's history (EvMission ends it)
     s_load.folder = folder;
     s_load.name = name;
     s_load.flags = 0;

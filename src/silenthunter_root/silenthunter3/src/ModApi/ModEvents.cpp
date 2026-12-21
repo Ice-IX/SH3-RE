@@ -24,7 +24,7 @@ void EvSimStep(float gameDt)
 
 void EvLogicStep(float gameDt, long date, long time)
 {
-    SH3EvLogicStep ev = { sizeof(SH3EvLogicStep), gameDt, (sh3i32)date, (sh3i32)time };
+    SH3EvLogicStep ev = { sizeof(SH3EvLogicStep), gameDt, (sh3i32)date, (sh3i32)time, g_replaying ? 1 : 0 };
     Raise(SH3EV_LOGIC_STEP, &ev);
 }
 
@@ -47,6 +47,7 @@ void EvHeader(int eventId)
 void EvMission(int eventId, int gameMode, bool multiplayer)
 {
     g_inMission = eventId == SH3EV_MISSION_START;
+    g_replaying = false;                    // (a load's replay ends with its mission start; an end also clears it)
     g_multiplayer = g_inMission && multiplayer;
     bool loaded = MissionSaveData(gameMode);
     SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };

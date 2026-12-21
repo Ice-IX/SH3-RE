@@ -50,6 +50,7 @@ bool SafeRelativePath(const char *path);    // relative, no drive, no ".." compo
 void GamePath(char *out, size_t size, const char *relative);       // g_exeDir + relative, '/' -> '\'
 void RaiseTo(ModRecord *mod, int eventId, const void *payload);    // only `mod`'s handlers (SH3EV_KEY)
 extern bool g_multiplayer;                  // the running mission is a multiplayer game (set by the mission hooks)
+extern bool g_replaying;                    // a save is loading: its history is being replayed (SaveLoading to EvMission)
 
 // ---- a tunable of the game's table (WP6): GameAdapter::Tunables
 enum { kTunableFloat = 0, kTunableInt = 1 };

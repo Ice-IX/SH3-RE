@@ -217,6 +217,8 @@ def main():
         # WP2: every event with its payload, in both mods
         "[good] sim step 0.50 size 8",
         "[good] logic step 91 19390903 1230",
+        "[good] logic step 91 19400101 0001 replaying",     # a save's history, replayed while it loads
+        "[good] logic step 91 19400101 0002",               # live again after the mission start (exact: below)
         "[good] render layer 3 1920x1080",
         "[good] render layer 4 1920x1080",
         "[good] device reset size 4",
@@ -380,6 +382,8 @@ def main():
     ]
     for text in expected:
         index_of(text)
+    if '[good] logic step 91 19400101 0002' not in lines:
+        fail('the live logic step after a load was flagged as replaying')
     # load order: zeta (named in Order=) before good; calls follow the load order; shutdown in reverse
     if not index_of("[host] loaded 'zeta'") < index_of("[host] loaded 'good'"):
         fail('zeta did not load first')
@@ -480,6 +484,9 @@ def main():
     own = open(os.path.join(samples, 'hud_sample', 'hud_sample.log'), encoding='utf-8').read()
     if 'logic step 19390903 1230: 5 sim steps, 1 commands' not in own or 'Our position: grid' not in own:
         fail('samples: hud_sample.log:\n%s' % own)
+    if ('(2 logic steps replayed while the save loaded)' not in own or 'logic step 19390903 1232' in own
+            or 'logic step 19390903 1233:' not in own):
+        fail('samples: hud_sample.log, the replayed steps of the load:\n%s' % own)
 
     # 7. WP7: the hook table, generated from the host's own tables; the repository's copy must be current
     dump = os.path.join(out, 'hook_table.txt')

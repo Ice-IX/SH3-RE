@@ -20,6 +20,7 @@
  */
 #define _CRT_SECURE_NO_WARNINGS     /* (the plain C library calls, as on every compiler) */
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,7 +36,7 @@ static int g_compassTried;
 static sh3i32 g_keyToggle, g_keyPing, g_keyReport, g_keyPeriscope;
 static sh3i32 g_periscopeCommand;
 static char g_lastCommand[64] = "-";
-static int g_commands, g_simSteps;
+static int g_commands, g_simSteps, g_replayedSteps;
 
 static void Logf(const char *fmt, int a, int b)
 {
@@ -217,6 +218,16 @@ static void SH3MOD_CALL OnLogicStep(void *user, const void *payload)
     SH3Contact c;
     int i;
     (void)user;
+    /* a save's history replayed while it loads (the field is new in the event: check the size first) */
+    if (e->size >= offsetof(SH3EvLogicStep, replaying) + sizeof(e->replaying) && e->replaying) {
+        g_replayedSteps++;
+        return;
+    }
+    if (g_replayedSteps) {
+        sprintf(line, "(%d logic steps replayed while the save loaded)", g_replayedSteps);
+        g_api->LogFile(line);
+        g_replayedSteps = 0;
+    }
     sprintf(line, "logic step %d %04d: %d sim steps, %d commands", e->date, e->time, g_simSteps, g_commands);
     g_api->LogFile(line);
     c.size = sizeof(c);

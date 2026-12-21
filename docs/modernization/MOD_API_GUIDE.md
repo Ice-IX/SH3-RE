@@ -128,6 +128,12 @@ A **simulation** mod (`SH3MOD_AFFECTS_SIM`) may change the simulation, under thr
   payloads) and from its own saved state. It must never depend on the wall-clock time, a random generator of its
   own, a file the player may change during play, or the network. It must decide the same thing at the same step of
   the same mission, every time.
+* **Replayed logic steps.** While a save loads, the game replays its recorded history, and every mission-logic step
+  since the mission started runs again: `SH3EV_LOGIC_STEP` arrives once per 91 game seconds of the patrol so far,
+  in a burst during the loading screen, before `SH3EV_MISSION_START`, with `replaying = 1`. A simulation mod
+  handles them exactly as it did live. A presentation mod usually skips them: `hud_sample.c` counts them and logs
+  one summary line instead. (`replaying` was added to the event after the others: check `size` first, as the
+  sample does.)
 * **Saves.** The game records the simulation mods (id, version) in each save's `.sh3mods` file. A save loaded with
   another set of mods, other versions, or other simulation tunables shows the player one message, and the
   `SH3EV_SAVE_LOADED` payload has `SH3SAVE_MODS_DIFFER` set. The load goes on: the mod decides what to do with an

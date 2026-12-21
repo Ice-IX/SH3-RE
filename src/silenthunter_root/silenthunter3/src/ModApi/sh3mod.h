@@ -123,12 +123,16 @@ typedef struct SH3EvSimStep {
 } SH3EvSimStep;
 
 /* SH3EV_LOGIC_STEP: the mission logic (objectives, triggers, campaign traffic, air strikes, radio reports) runs once
- * every 91 game seconds, on every machine with the same random seed.  Raised after the step. */
+ * every 91 game seconds, on every machine with the same random seed.  Raised after the step.
+ * Loading a save rebuilds the mission by replaying its recorded history, and that runs every logic step since the
+ * mission started again, during the load (before SH3EV_MISSION_START), with `replaying` set.  A simulation mod must
+ * handle them as it did live (determinism); a presentation mod (a HUD, a logger) will usually skip them. */
 typedef struct SH3EvLogicStep {
     sh3u32 size;
     float gameDt;                   /* game seconds the step covers (91) */
     sh3i32 date;                    /* mission date after the step, yyyymmdd */
     sh3i32 time;                    /* mission time after the step, hhmm */
+    sh3i32 replaying;               /* 1: a step of a save's history, replayed while the save loads; 0: live */
 } SH3EvLogicStep;
 
 /* SH3EV_RENDER: one call per layer and rendered frame; the drawing calls (DrawString, DrawRect, DrawLine, DrawImage)

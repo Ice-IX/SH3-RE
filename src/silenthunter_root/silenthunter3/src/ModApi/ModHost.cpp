@@ -17,7 +17,7 @@ SH3MOD_LAYOUT(SH3ModInfo, 36, 64)
 SH3MOD_LAYOUT(SH3EvHeader, 4, 4)
 SH3MOD_LAYOUT(SH3EvFrame, 20, 20)
 SH3MOD_LAYOUT(SH3EvSimStep, 8, 8)
-SH3MOD_LAYOUT(SH3EvLogicStep, 16, 16)
+SH3MOD_LAYOUT(SH3EvLogicStep, 20, 20)
 SH3MOD_LAYOUT(SH3EvRender, 16, 16)
 SH3MOD_LAYOUT(SH3EvMission, 12, 12)
 SH3MOD_LAYOUT(SH3EvSave, 16, 32)
@@ -36,6 +36,7 @@ namespace sh3mod
 int g_eventHandlers[SH3EV_COUNT_];
 bool g_inMission = false;
 bool g_multiplayer = false;
+bool g_replaying = false;
 ModRecord g_mods[kMaxMods];
 int g_modCount = 0;
 char g_exeDir[MAX_PATH];
