@@ -275,3 +275,15 @@ when done.
   mission end, the load and its restored panel state, shutdown). It checks their log lines and the fake game's
   drawing, sound, radio and command calls, and that no API error or crash was logged. It also runs the crash test
   and the hook-table check. Open: the in-game check, which runs only in the game.
+
+  In-game check (2026-12-21), so far:
+  - Part B found three bugs, fixed: the camera height was 10x too small (a3c47aec: the camera is a scene object,
+    FromSceneScaled), GetContact listed removed contacts (a3c47aec), and a spawned unit's speed was the mission's
+    ordered speed, 0 for the player's boat (89766d8b: now the speed through the water).
+  - Part A, x86 and x64: the dumps with `hud_sample` (A3) and with both samples (A4) are byte-identical to the
+    dump without mods (A1) except for `meta.written`; statedump_compare finds 0 differences of 107079 keys. The
+    runs started from a save (`meta.start load`), not a new mission; A2 was not run (A3 and A4 equal to A1 show
+    the run repeats). x86 A1 and x64 A1 are equal too.
+  - Not a mod finding: in all six dumps `boat.sub.battery` and the battery dials 36-38 are NaN (capacity finite),
+    with or without mods, so it came with the save or from the game; open.
+  - Open: the rest of part B.
