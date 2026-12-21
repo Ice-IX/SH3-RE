@@ -60,7 +60,6 @@ public:
     void ReleaseUnit(CUnit* unit);                  // 0x4ba650
     void ReleaseGroup(CUnitGroup* group);           // 0x4ba6e0
     bool DetachSunkMembers(CUnitGroup* group);      // AI-02 (FixSunkShipsReturn; MisUnits.cpp)
-    void DiagAfterLoad();                           // [Debug] AIAfterLoadLog (AI-01 on x64; MisUnits.cpp): the end of an in-mission load
     void ReleaseSunkCommanders();                   // AI-02 (FixSunkShipsReturn; MisUnits.cpp): the end of an in-mission load
     void PostLastAttackers();                       // AI-03 (FixSaveLastAttacker; MisUnits.cpp): InstantSave
     void ClearLastAttackers();                      // AI-03: before the .isf of a load is read

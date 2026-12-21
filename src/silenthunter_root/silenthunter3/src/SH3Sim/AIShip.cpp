@@ -33,9 +33,6 @@
 #include "SimMath.h"
 #include <math.h>
 #include "../Stability/Stability.h"
-#include "../Stability/IniValue.h"     // StabSwitchValue ([Debug] AIAfterLoadLog)
-#include <stdio.h>
-#include <stdarg.h>
 STAB_SWITCH(FixAswWaitAndListen, 0)
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
@@ -465,115 +462,23 @@ int cmdr_AIShip::Init()
 // - the commander runs again.
 // A slave commander (a network client's copy, a replay) is not touched.  Refresh is called only from
 // SIMMSG_SETNET (Sim.cpp) and the net constructors.
-// [Debug] AIAfterLoadLog: the diagnostic of AI-01 on x64 (the fix works on x86, not on x64: the user's test of
-// 2026-12-20).  Lines: every SimAIAfterLoadRefresh with the check that ended it, every commander that stops itself
-// because its unit is not master (cmdr_AIUnit::Update), and sh3.exe's sweep at the end of a load (SIMMSG_AI_DIAG,
-// plus its own lines for units without a commander).  At most kAILoadLogMax lines.
-static int s_aiLoadLogOn = -1;
-static FILE *s_aiLoadLog = 0;
-static int s_aiLoadLogLines = 0;
-static const int kAILoadLogMax = 20000;
-
-int SimAILoadLogOn()
-{
-    if (s_aiLoadLogOn < 0) {
-        s_aiLoadLogOn = 0;
-        char path[MAX_PATH + 32];
-        DWORD n = GetModuleFileNameA(NULL, path, MAX_PATH);
-        char *slash = n && n < MAX_PATH ? strrchr(path, '\\') : 0;
-        if (slash) {
-            strcpy(slash + 1, "communitypatches.ini");
-            char v[16];
-            GetPrivateProfileStringA("Debug", "AIAfterLoadLog", "", v, sizeof(v), path);
-            if (StabSwitchValue(v, 0)) {
-                strcpy(slash + 1, "AIAfterLoad.log");
-                s_aiLoadLog = fopen(path, "wb");
-                if (s_aiLoadLog) {
-                    s_aiLoadLogOn = 1;
-                    fprintf(s_aiLoadLog, "AIAfterLoad.log (%s build), FixAIAfterLoad=%d\r\n", sizeof(void *) == 8 ? "x64" : "x86",
-                            STAB_FIX(FixAIAfterLoad) ? 1 : 0);
-                    fflush(s_aiLoadLog);
-                }
-            }
-        }
-    }
-    return s_aiLoadLogOn;
-}
-
-void SimAILoadLog(const char *fmt, ...)
-{
-    if (!SimAILoadLogOn() || s_aiLoadLogLines >= kAILoadLogMax)
-        return;
-    if (++s_aiLoadLogLines == kAILoadLogMax) {
-        fputs("(line limit reached)\r\n", s_aiLoadLog);
-        fflush(s_aiLoadLog);
-        return;
-    }
-    va_list a;
-    va_start(a, fmt);
-    vfprintf(s_aiLoadLog, fmt, a);
-    va_end(a);
-    fputs("\r\n", s_aiLoadLog);
-    fflush(s_aiLoadLog);        // sh3.exe appends its own lines to the same file
-}
-
-void SimAILoadLogCmdr(const char *what, CSimController *c)
-{
-    if (!SimAILoadLogOn() || !c)
-        return;
-    cmdr_AIUnit *cmdr = (cmdr_AIUnit *)c;
-    CSimController *unit = (CSimController *)cmdr->m_Link.m_pTarget;
-    CUnit *g = cmdr->m_pRecord;
-    SimAILoadLog("%s cmdr=%p class=%08x %s '%s' master=%d started=%d running=%d net=%d | unit=%p master=%d started=%d "
-                 "running=%d net=%d | record=%p recordCmdr=%p sunk=%d",
-                 what, c, c->GetClassID(), g && g->m_pszClass ? g->m_pszClass : "?", g && g->m_pszName ? g->m_pszName : "?",
-                 c->m_bMaster, c->m_bStarted, c->running, c->m_pNet != 0, unit, unit ? unit->m_bMaster : -1,
-                 unit ? unit->m_bStarted : -1, unit ? unit->running : -1, unit ? unit->m_pNet != 0 : -1, g,
-                 g ? (void *)SimUnitCmdr(g) : 0, g ? (int)(g->m_nFlags & 1) : -1);
-}
-
 void SimAIAfterLoadRefresh(CSimController *c)
 {
-    const char *why = 0;                        // [Debug] AIAfterLoadLog: the check that ended the call
-    if (!STAB_FIX(FixAIAfterLoad))
-        why = "switch off";
-    else if (!c)
-        why = "no commander";
-    else if (!c->m_bMaster)
-        why = "commander not master";
-    else if (!c->m_bStarted)
-        why = "commander not started";
-    if (why) {
-        if (c && SimAILoadLogOn())
-            SimAILoadLogCmdr(why, c);
+    if (!STAB_FIX(FixAIAfterLoad) || !c || !c->m_bMaster || !c->m_bStarted)
         return;
-    }
     cmdr_AIUnit *cmdr = (cmdr_AIUnit *)c;
     CSimController *unit = (CSimController *)cmdr->m_Link.m_pTarget;
     CUnit *g = cmdr->m_pRecord;
-    if (!unit || !g) {
-        if (SimAILoadLogOn())
-            SimAILoadLogCmdr("no unit or record", c);
+    if (!unit || !g)
         return;
-    }
     SSimFound *rec = (SSimFound *)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0);   // the unit's live record (cleared with it)
-    if (!rec || rec->m_p != g || SimUnitCmdr(g) != cmdr) {
-        if (SimAILoadLogOn()) {
-            SimAILoadLog("  (query: rec=%p rec->m_p=%p)", rec, rec ? (void *)rec->m_p : 0);
-            SimAILoadLogCmdr(!rec ? "no live record" : rec->m_p != g ? "live record differs" : "record names another commander", c);
-        }
+    if (!rec || rec->m_p != g || SimUnitCmdr(g) != cmdr)
         return;
-    }
-    if (g->m_nFlags & 1) {  // AI-01: the unit is booked as sunk (CUnit::m_nFlags, RegisterKill): its commander stays stopped, as in v1.3, also with FixSunkShipsReturn off
-        if (SimAILoadLogOn())
-            SimAILoadLogCmdr("booked as sunk", c);
+    if (g->m_nFlags & 1)   // AI-01: the unit is booked as sunk (CUnit::m_nFlags, RegisterKill): its commander stays stopped, as in v1.3, also with FixSunkShipsReturn off
         return;
-    }
     if (!unit->m_pNet)
         unit->m_bMaster = true;
     c->running = true;
-    if (SimAILoadLogOn())
-        SimAILoadLogCmdr("RESTARTED", c);
 }
 
 // AI-01 (FixAIAfterLoad): the waypoint part of Init once more (SIMMSG_AI_RESHIFT).  While a save loads,

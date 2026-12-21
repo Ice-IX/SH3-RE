@@ -56,13 +56,6 @@ class CMisUnitsConfig;   // sh3.exe's AI manager (CGameSim::m_units; Mission/Mis
 void SimAIAfterLoadRefresh(CSimController *c);
 #define SIMMSG_AI_RESHIFT       0xA1F7E501      // AI-01: sh3.exe's SetupGroup while a save loads: redo the formation waypoint shift (new message)
 
-// [Debug] AIAfterLoadLog (diagnostic for AI-01 on x64, 2026-12-20; AIShip.cpp): AIAfterLoad.log next to sh3.exe.
-// Off by default: one test of a cached int at each log point.
-#define SIMMSG_AI_DIAG          0xA1F7E502      // sh3.exe at the end of a load (with the log on): p1 the unit's index in the sweep
-int  SimAILoadLogOn();
-void SimAILoadLog(const char *fmt, ...);
-void SimAILoadLogCmdr(const char *what, CSimController *c);     // one line: the commander's and its unit's flags
-
 // The net side of the AI commanders (0x84 bytes, vftable 0x10036810).  Refresh (0x100246b0, in a
 // later object) runs the commander only on the master.
 class CSimAIUnitNet : public CSimNetCtl

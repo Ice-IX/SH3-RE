@@ -160,11 +160,6 @@ intptr_t cmdr_AIUnit::Message(int msg, uintptr_t p1, uintptr_t p2)
         }
         break;
     }
-    case SIMMSG_AI_DIAG:                    // [Debug] AIAfterLoadLog: sh3.exe's sweep at the end of a load
-        if (p1 == 0)
-            SimAILoadLog("--- end of the load (after ReleaseSunkCommanders): every 3D unit's commander ---");
-        SimAILoadLogCmdr("end of load", this);
-        return 0;
     default:
         if (msg == SIMMSG_LINKDELETED) {
             if (OnLinkDeleted()) {
@@ -271,8 +266,6 @@ void cmdr_AIUnit::NextWaypoint()
 void cmdr_AIUnit::Update(float dt)
 {
     if (!((CSimController *)m_Link.m_pTarget)->m_bMaster) {
-        if (running && SimAILoadLogOn())        // [Debug] AIAfterLoadLog (AI-01 on x64)
-            SimAILoadLogCmdr("STOPS ITSELF (unit not master)", this);
         running = false;
         return;
     }
