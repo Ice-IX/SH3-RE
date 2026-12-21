@@ -407,6 +407,25 @@ const OverrideClaim *FindOverride(int role, const OverrideMatch &m)
     return 0;
 }
 
+// The hook table's filters and roles, one line each (for the generated MOD_API_HOOKS.md, WP7):
+//   filter <id> <name> <rule> <simulation|presentation>
+//   role <id> <name> <scope fields or -> <simulation|presentation>
+void DumpHookTable(FILE *f)
+{
+    for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
+        fprintf(f, "filter %d %s %s %s\n", kFilters[i].id, kFilters[i].name, kRuleNames[kFilters[i].rule],
+                kFilters[i].presentation ? "presentation" : "simulation");
+    static const char *const kScopeNames[] = { "side", "class", "units", "weapon", "sensor" };
+    for (size_t i = 0; i < sizeof(kRoles) / sizeof(kRoles[0]); i++) {
+        std::string scopes;
+        for (int b = 0; b < 5; b++)
+            if (kRoles[i].scopes & (1u << b))
+                scopes += (scopes.empty() ? "" : ",") + std::string(kScopeNames[b]);
+        fprintf(f, "role %d %s %s %s\n", kRoles[i].id, kRoles[i].name, scopes.empty() ? "-" : scopes.c_str(),
+                kRoles[i].presentation ? "presentation" : "simulation");
+    }
+}
+
 // ------------------------------------------------------------------------------------------- declarations
 const char *DeclaredConflict(ModRecord *m, bool *declaredByNew)
 {

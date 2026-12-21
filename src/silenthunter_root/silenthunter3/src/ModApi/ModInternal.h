@@ -4,6 +4,7 @@
 #define MODINTERNAL_H
 
 #include <windows.h>
+#include <stdio.h>
 #include "ModHost.h"
 
 namespace sh3mod
@@ -156,6 +157,9 @@ bool CurrentSimTunable(const std::string &name, double *value);
 void ReportTunables();
 void ReleaseTunablesOf(ModRecord *mod);
 void ShutdownTunables();
+
+const char *EventName(int id);              // ModHost.cpp: "FRAME", ...; 0 for an unknown id
+void DumpHookTable(FILE *f);                // ModConflicts.cpp: the filters and roles (MOD_API_HOOKS.md)
 
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);

@@ -3,6 +3,7 @@
  *   TM_API         the apiVersion it declares (default SH3MOD_API_VERSION)
  *   TM_NO_INIT     no SH3Mod_Init export (the host must refuse the DLL)
  *   TM_FAIL_INIT   SH3Mod_Init returns an error
+ *   TM_CRASH       the frame handler writes to address 0 (the crash note test)
  *   TM_SIM         the mod declares SH3MOD_AFFECTS_SIM (zeta: recorded in the saves' mods files)
  * Every loaded mod listens to SH3EV_FRAME and SH3EV_SHUTDOWN and logs one line for each, so the test can check the
  * order of the calls in SH3Mods.log.  WP4: "good" runs every action (at mission start, and the drawing calls in the
@@ -31,6 +32,9 @@ static void SH3MOD_CALL OnFrame(void *user, const void *payload)
     const SH3EvFrame *ev = (const SH3EvFrame *)payload;
     char line[96];
     (void)user;
+#ifdef TM_CRASH
+    *(volatile int *)0 = 1;                 /* WP7: the crash note names this mod */
+#endif
     g_frames++;
     sprintf(line, "frame %d dt %.3f", g_frames, ev->size >= sizeof(SH3EvFrame) ? ev->realDt : -1.0f);
     g_api->Log(line);

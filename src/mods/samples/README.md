@@ -1,0 +1,34 @@
+# Mod API samples
+
+Two sample mods for the Silent Hunter III mod API (API 0.1, step 1). They are the starting point of the mod
+author's guide ([docs/modernization/MOD_API_GUIDE.md](../../../docs/modernization/MOD_API_GUIDE.md)) and the mods
+of the in-game check ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../docs/modernization/MOD_API_INGAME_CHECK.md)).
+
+| Sample | Class | What it shows |
+|---|---|---|
+| `hud_sample/` | presentation | every step-1 call: a status panel in the HUD (time, the boat, units and contacts, the locked target, the camera, the last command), an image, keys, a sound, a radio and a crew message, a game command, a time compression cap and the music volume from its own settings file, its own log, save data, and the filter / override / tunable calls that this build answers with an error |
+| `sim_sample/` | simulation | the smallest simulation mod: `SH3MOD_AFFECTS_SIM`, its state in the save, a pass-through filter. It changes nothing, so a state dump with it is bit-identical to one without it |
+
+## Building
+
+From a VS2022 developer prompt, or with the repository's tools:
+
+```
+python -I src\mods\samples\build_samples.py <out>            x86, for the x86 game
+python -I src\mods\samples\build_samples.py <out> --x64      for the x64 game
+```
+
+`<out>` then holds what goes next to `sh3.exe`: `hud_sample.sh3mod.dll`, `sim_sample.sh3mod.dll` and the folder
+`hud_sample\` (its `settings.ini`, a compass image and a ping sound, both made by the script). By hand:
+
+```
+cl /nologo /LD /O2 /W4 /I<repo>\src\silenthunter_root\silenthunter3\src\ModApi hud_sample.c /Fehud_sample.sh3mod.dll /link /NOIMPLIB /NOEXP
+```
+
+A mod must match the game: the x86 game loads only 32-bit mods, the x64 game only 64-bit ones. The ModApi test
+(`src/tests/ModApi/run_tests.py --vs2022 [--x64]`) builds both samples at `/W4 /WX` and runs them through a
+scripted session against the host.
+
+## Licence
+
+MIT No Attribution, like the rest of the project: copy them into a mod of your own under any licence.

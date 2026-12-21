@@ -23,6 +23,7 @@
 #include "../game/gameinfo_decls.h"         // CGameInfo: PostLogMessage, IsCrewSlotFilled
 #include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
 #include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
+#include "ModTunableTable.h"                // the game's tunables (WP6)
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -493,13 +494,14 @@ void StartupMessage(const char *text)
     MessageBoxA(NULL, text, "Silent Hunter III", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
 }
 
-// The tunables registry (WP6, design 11.3): one line per constant the game reads through SH3MOD_TUNABLE(index, def),
-// index = its position here; { name, kTunableFloat / kTunableInt, 1.4b default, minimum, maximum, presentation,
-// meaning }.  Empty in step 1: constants are registered as mods ask for them.
+// The tunables registry (WP6, design 11.3): the list in ModTunableTable.h (empty in step 1), plus an end mark.
+#define SH3MOD_TUNABLE_ROW(name, type, def, minimum, maximum, presentation, meaning) \
+    { name, type, def, minimum, maximum, presentation, meaning },
+const TunableDef kGameTunables[] = { SH3MOD_GAME_TUNABLES(SH3MOD_TUNABLE_ROW) { 0, 0, 0.0, 0.0, 0.0, false, 0 } };
 const TunableDef *Tunables(int *count)
 {
-    *count = 0;
-    return 0;
+    *count = (int)(sizeof(kGameTunables) / sizeof(kGameTunables[0])) - 1;
+    return *count ? kGameTunables : 0;
 }
 
 const GameAdapter s_adapter = {

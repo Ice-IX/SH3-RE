@@ -1,4 +1,4 @@
-r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP6).
+r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP7).
 
 The mod API exists only in the VS2022 sh3.exe (x86 and x64), so the VC7.1 run (no --vs2022) only says so and passes.
 With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
@@ -20,15 +20,20 @@ With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
 import os
 import shutil
 import struct
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import thistree  # noqa: E402,F401
 import vs2022  # noqa: E402
+sys.path.insert(0, HERE)
+import hook_table  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
+sys.path.insert(0, os.path.join(REPO, 'src', 'mods', 'samples'))
+import build_samples  # noqa: E402
 
 
 def fail(msg):
@@ -418,6 +423,78 @@ def main():
     own = os.path.join(game, 'good', 'good.log')
     if not os.path.exists(own) or open(own, 'rb').read() != b'own log line with a break\r\n':
         fail('good/good.log: %r' % (open(own, 'rb').read() if os.path.exists(own) else None))
+
+    # 5. WP7: the crash note.  The "crash" mod's frame handler writes to address 0; the process ends with the exception
+    # (no error box: test_host sets the error mode) after the host's filter named the mod in SH3Mods.log.
+    crash = os.path.join(out, 'crashgame')
+    os.makedirs(os.path.join(obj, 'crash'))
+    os.makedirs(crash)
+    run([vs2022.cl(), '/nologo', '/LD', '/O2', '/MD', '/W3', '/I' + MODAPI, '/DTM_ID="crash"', '/DTM_CRASH',
+         '/Fo' + os.path.join(obj, 'crash') + '\\', '/Fe' + os.path.join(crash, 'crash.sh3mod.dll'),
+         os.path.join(HERE, 'testmod.c'), '/link', '/NOIMPLIB', '/NOEXP'], out)
+    try:
+        r = subprocess.run([exe, crash + '\\', '--crash'], cwd=out, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        fail('test_host --crash did not end (an error box?)')
+    note = open(os.path.join(crash, 'SH3Mods.log'), encoding='utf-8', errors='replace').read()
+    if r.returncode in (0, 3) or "CRASH (exception C0000005) while mod 'crash' was running" not in note:
+        fail('the crash note: exit %d, SH3Mods.log:\n%s' % (r.returncode, note))
+
+    # 6. WP7: the sample mods (src/mods/samples), built at /W4 with warnings as errors, through a scripted session
+    samples = os.path.join(out, 'samplegame')
+    if build_samples.build(samples, werror=True):
+        fail('the sample mods do not build')
+    r = vs2022.run([exe, samples + '\\', '--samples'], out)
+    print(r.stdout.strip())
+    if r.returncode:
+        fail('test_host --samples failed (exit %d)' % r.returncode)
+    slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
+    for text in (
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.1, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.1, affects the simulation",
+            "[hud_sample] report filter -6, music override -6",
+            "[hud_sample] tunable lookup -5, release -5",
+            "[sim_sample] pass-through light filter: -6",
+            "[hud_sample] mission start, mode 1, multiplayer 0",
+            "[host] fake rect 20 748 300 190 0000008c",
+            "[host] fake text 28 742 1939-09-03 12:30:05   8x e6e6c8ff font 7 align 0",
+            "[hud_sample] ping: sound 0, crew line 0",
+            "[host] fake sound ping.wav 0.80",
+            "[host] fake radio from Sample HUD title Position report text Our position: grid ",
+            "[hud_sample] report: radio 0",
+            "[host] fake post 42 0 0 0",
+            "[hud_sample] periscope command 42: 0",
+            "[host] save 'samp': mods file written",
+            "[sim_sample] save 'samp' loaded (flags 0): 5 steps, 5 game seconds",
+            "[hud_sample] save loaded (flags 0), panel 0",
+            "[sim_sample] mission end: 5 steps, 5 game seconds",
+            "[hud_sample] the game is closing"):
+        if text not in slog:
+            fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))
+    if 'API error' in slog or 'CRASH' in slog:
+        fail('samples: an API error or a crash in SH3Mods.log:\n%s' % slog)
+    if slog.count('[host] fake rect 20 748') != 1:
+        fail('samples: the panel was drawn %d times, expected once (it was hidden, and the save kept it hidden)'
+             % slog.count('[host] fake rect 20 748'))
+    own = open(os.path.join(samples, 'hud_sample', 'hud_sample.log'), encoding='utf-8').read()
+    if 'logic step 19390903 1230: 5 sim steps, 1 commands' not in own or 'Our position: grid' not in own:
+        fail('samples: hud_sample.log:\n%s' % own)
+
+    # 7. WP7: the hook table, generated from the host's own tables; the repository's copy must be current
+    dump = os.path.join(out, 'hook_table.txt')
+    if vs2022.run([exe, dump, '--hook-table'], out).returncode:
+        fail('test_host --hook-table failed')
+    try:
+        text = hook_table.generate(dump)
+    except hook_table.TableError as e:
+        fail('hook table: %s' % e)
+    current = open(hook_table.DOC, encoding='utf-8').read() if os.path.exists(hook_table.DOC) else ''
+    if '--write-hooks' in sys.argv:
+        open(hook_table.DOC, 'w', encoding='utf-8', newline='\n').write(text)
+        print('ModApi: wrote %s' % hook_table.DOC)
+    elif current != text:
+        fail('%s is not current: run python -I src/tests/ModApi/run_tests.py --vs2022 --write-hooks' % hook_table.DOC)
+
     print('ModApi: all checks passed (%s)' % vs2022.ARCH)
     return 0
 

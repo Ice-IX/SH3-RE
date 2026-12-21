@@ -1,12 +1,17 @@
 // test_host.cpp -- the ModApi host test program (run_tests.py builds it with the host's own sources and runs it on
-// a prepared game folder).  argv[1] = the game folder.  Prints "FAIL ..." lines and returns non-zero on failure;
-// run_tests.py then checks SH3Mods.log.
+// a prepared game folder).  Prints "FAIL ..." lines and returns non-zero on failure; run_tests.py then checks
+// SH3Mods.log.
+//   test_host GAME                  the sample mods of testmod.c (WP1-WP6)
+//   test_host GAME --samples        a scripted session with src/mods/samples' two mods (WP7)
+//   test_host GAME --crash          a mod that crashes in a callback: the crash note (WP1, tested in WP7)
+//   test_host OUT --hook-table      the host's tables, one line each, for MOD_API_HOOKS.md (WP7)
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include "ModHooks.h"     // (compiled with SH3MOD_ENABLED, as in the VS2022 sh3.exe)
 
 #include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
+#include "ModTunableTable.h"    // the game's tunables, for the hook table
 
 // ---- a fake game for the queries (WP3): three units (the player, a group leader and its follower), one contact
 namespace
@@ -161,12 +166,89 @@ static TestFn Find(const char *dll, const char *fn)
     return h ? (TestFn)GetProcAddress(h, fn) : 0;
 }
 
+// ---- WP7: the two sample mods through a session: start, frames, the HUD layer, keys, a command, steps, a save and its
+// load, shutdown.  run_tests.py checks their log lines (and that no API error was logged).
+static void Press(int a, int b, int c)             // keys down for one frame, then up
+{
+    s_keys[a] = s_keys[b] = s_keys[c] = 1;
+    SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+    s_keys[a] = s_keys[b] = s_keys[c] = 2;
+    SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+    memset(s_keys, 0, sizeof(s_keys));
+}
+
+static int SampleRun(const char *game)
+{
+    sh3mod::Startup(game);
+    CHECK(sh3mod::ModCount() == 2, "samples loaded: %d, expected 2", sh3mod::ModCount());
+    SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
+    SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
+    for (int i = 0; i < 5; i++)
+        SH3MOD_EV_SIM_STEP(1.0f)
+    SH3MOD_EV_COMMAND(12, "Interior fore camera", 0, 0, 0)
+    SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1230L)
+    Press(0x11, 0x10, 'P');                 // Ctrl+Shift+P: the ping
+    Press(0x11, 0x10, 'R');                 // Ctrl+Shift+R: the radio report
+    Press(0x11, 0x10, 'C');                 // Ctrl+Shift+C: the periscope command
+    Press(0x11, 0x10, 'H');                 // Ctrl+Shift+H: the panel off
+    SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (nothing drawn)
+    char saves[MAX_PATH];
+    sprintf(saves, "%s\\saves", game);
+    CreateDirectoryA(saves, 0);
+    SH3MOD_SAVE_BEGIN(saves, "samp")
+    SH3MOD_SAVE_END(saves, "samp", true)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, false)
+    SH3MOD_SAVE_LOADING(saves, "samp")
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (still off: the save kept it)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    sh3mod::Shutdown();
+    printf(s_failures ? "test_host --samples: %d failure(s)\n" : "test_host --samples: ok\n", s_failures);
+    return s_failures ? 1 : 0;
+}
+
+// ---- WP7: the crash note.  Windows error reporting shows nothing (SetErrorMode); the process ends with the
+// exception, after the host's filter wrote the note into SH3Mods.log.
+static int CrashRun(const char *game)
+{
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    sh3mod::Startup(game);
+    SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)  // the "crash" mod's frame handler writes to address 0
+    printf("test_host --crash: still running after the crash\n");
+    return 3;
+}
+
+// ---- WP7: the host's tables for the generated hook table (run_tests.py: hook_table.py)
+static int HookTable(const char *path)
+{
+    FILE *f = fopen(path, "w");
+    if (!f)
+        return 2;
+    for (int id = 1; id < SH3EV_COUNT_; id++)
+        if (sh3mod::EventName(id))
+            fprintf(f, "event %d %s\n", id, sh3mod::EventName(id));
+    sh3mod::DumpHookTable(f);
+#define SH3MOD_TUNABLE_LINE(name, type, def, minimum, maximum, presentation, meaning) \
+    fprintf(f, "tunable %s %s %g %g %g %s %s\n", name, type == sh3mod::kTunableInt ? "int" : "float", def, minimum, \
+            maximum, presentation ? "presentation" : "simulation", meaning);
+    SH3MOD_GAME_TUNABLES(SH3MOD_TUNABLE_LINE)
+    fclose(f);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) {
-        printf("usage: test_host <game folder>\n");
+        printf("usage: test_host <game folder> [--samples | --crash] | test_host <out> --hook-table\n");
         return 2;
     }
+    if (argc > 2 && !strcmp(argv[2], "--samples"))
+        return SampleRun(argv[1]);
+    if (argc > 2 && !strcmp(argv[2], "--crash"))
+        return CrashRun(argv[1]);
+    if (argc > 2 && !strcmp(argv[2], "--hook-table"))
+        return HookTable(argv[1]);
     // No event has a handler before Startup: the hooks cost one compare.
     CHECK(sh3mod::g_eventHandlers[SH3EV_FRAME] == 0, "FRAME handlers before startup");
 

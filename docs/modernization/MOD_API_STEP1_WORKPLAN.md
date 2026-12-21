@@ -244,3 +244,34 @@ when done.
   refused simulation filters, roles and tunables; the ini's tunables (a valid, an unknown and a malformed one);
   simulation changes in a mission are refused outside its start; the report lines and the startup message; the
   tunables in the written save file and in the load warning.
+- **WP7** (2026-12-20): tests and documentation.
+  - Sample mods (`src/mods/samples/`, README, `build_samples.py` for x86 / x64): `hud_sample` (presentation) uses
+    every one of the 40 functions of the step-1 table. It draws a status panel in the HUD layer (text, a box, a
+    line, an image made by the build script) with time, the boat, units and contacts, the locked target, the
+    camera and the last command. It binds four keys (show / hide, a ping sound with a crew line, a radio report,
+    the periscope command), reads its own `settings.ini` (a time compression cap, the music volume), writes its
+    own log on every mission-logic step, keeps the panel state in the save, and logs the answers of the filter,
+    override and tunable calls. `sim_sample` (`SH3MOD_AFFECTS_SIM`) counts steps, keeps them in the save and
+    registers a pass-through filter: it changes nothing, so state dumps with it must be bit-identical.
+  - Size checks: `ModHost.cpp` asserts the size of every structure that crosses the boundary, for x86 and for x64
+    (`SH3MOD_LAYOUT`; the table has 40 functions: 168 / 328 bytes).
+  - The crash note (WP1) is tested: a mod that writes to address 0 in its frame handler ends the test process,
+    without an error box, and `SH3Mods.log` names it (`CRASH (exception C0000005) while mod 'crash' was
+    running`).
+  - The hook table `docs/modernization/MOD_API_HOOKS.md` is generated (`src/tests/ModApi/hook_table.py`) from the
+    host's own tables: the event names (`ModHost.cpp`), the filters with their rules and the roles with their
+    scopes (`ModConflicts.cpp`, `DumpHookTable`), and the game's tunables (the new `ModTunableTable.h`, which
+    `ModGame.cpp` now builds the registry from). The descriptions come from the comments of `sh3mod.h` and
+    `ModHooks.h`. An id that the host and the header do not share is an error. The ModApi suite fails when the
+    file is not current (`--write-hooks` writes it).
+  - The mod author's guide `docs/modernization/MOD_API_GUIDE.md`, and the in-game check
+    `docs/modernization/MOD_API_INGAME_CHECK.md`: part A runs the state dump of a new single mission without mods
+    (twice), with the presentation sample, and with both samples, and they must compare bit-identical; part B
+    covers the game side of WP4-WP6 (drawing, keys, sound volume, options, the save side file and its warning,
+    the startup message box, shutdown).
+
+  Test: the ModApi suite builds both samples at `/W4 /WX` on x86 and x64 and runs them through a scripted session
+  (`test_host --samples`: start, frames, the HUD layer, sim and logic steps, a command, the four keys, a save, the
+  mission end, the load and its restored panel state, shutdown). It checks their log lines and the fake game's
+  drawing, sound, radio and command calls, and that no API error or crash was logged. It also runs the crash test
+  and the hook-table check. Open: the in-game check, which runs only in the game.

@@ -9,6 +9,28 @@
 #include <time.h>
 #include <vector>
 
+// The binary layout of every structure that crosses the boundary, on x86 and x64 (MOD_API_STEP1_WORKPLAN.md
+// section 1, WP7).  A mod built against another sh3mod.h sees these sizes: a change that is not an append at the end
+// breaks mods.  After an append, update the numbers (and SH3MOD_API_VERSION_MINOR).
+#define SH3MOD_LAYOUT(T, x86, x64)     static_assert(sizeof(T) == (sizeof(void *) == 4 ? (x86) : (x64)), #T ": the mod API's binary layout changed");
+SH3MOD_LAYOUT(SH3ModInfo, 36, 64)
+SH3MOD_LAYOUT(SH3EvHeader, 4, 4)
+SH3MOD_LAYOUT(SH3EvFrame, 20, 20)
+SH3MOD_LAYOUT(SH3EvSimStep, 8, 8)
+SH3MOD_LAYOUT(SH3EvLogicStep, 16, 16)
+SH3MOD_LAYOUT(SH3EvRender, 16, 16)
+SH3MOD_LAYOUT(SH3EvMission, 12, 12)
+SH3MOD_LAYOUT(SH3EvSave, 16, 32)
+SH3MOD_LAYOUT(SH3EvCommand, 24, 40)
+SH3MOD_LAYOUT(SH3Time, 56, 56)
+SH3MOD_LAYOUT(SH3UnitInfo, 184, 184)
+SH3MOD_LAYOUT(SH3Contact, 72, 72)
+SH3MOD_LAYOUT(SH3CameraState, 88, 88)
+SH3MOD_LAYOUT(SH3EvKey, 20, 24)
+SH3MOD_LAYOUT(SH3FilterArgs, 24, 40)
+SH3MOD_LAYOUT(SH3Scope, 32, 48)
+SH3MOD_LAYOUT(SH3ModApi, 168, 328)      // 0.1: 40 functions after size and version
+
 namespace sh3mod
 {
 int g_eventHandlers[SH3EV_COUNT_];
@@ -490,4 +512,6 @@ void RemoveCrashNote()
         s_log = 0;
     }
 }
+
+const char *EventName(int id) { return id > 0 && id < kKnownEvents ? kEventNames[id] : 0; }
 } // namespace sh3mod
