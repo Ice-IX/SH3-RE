@@ -16,6 +16,9 @@
      data, runs nothing in it);
   4. runs MSBuild on sh3.sln (Release|Win32, or Release|x64 with -Arch x64) with -Out / -Tools / -ThirdParty / -Icon
      as properties.
+  5. after a Build / Rebuild: re\tools\check_crt_init.py <Out> (Python) checks in every linker map of <Out> that each
+     [Stability] switch initializer lies in the C runtime's initializer table, and fails the build when one does
+     not (such a switch would be ignored, always 0: the x64 SH3Sim.act of v3.0.1, vs\shared\toolchain_check.h).
 
 .PARAMETER Arch         x86 (default: Release|Win32), x64 (Release|x64, stage 3c) or both (x86, then x64, each into
                         its default -Out; -Out is not allowed with both)
@@ -258,5 +261,11 @@ foreach ($in in $inputs) {
     $k++
 }
 if ($failed) { Fail "compile errors in: $($failed -join ', ')" }
+if ($Target -eq 'Build' -or $Target -eq 'Rebuild') {
+    $cargs = @('-I', (Join-Path $Repo 're\tools\check_crt_init.py'), $Out)
+    Say "check: $Python $($cargs -join ' ')"
+    & $Python @cargs
+    if ($LASTEXITCODE) { Fail "a [Stability] switch initializer is outside the CRT table (see above): the switch would be ignored" }
+}
 Say "done: $Target ($Arch)$(if ($Project) { " ($Project)" })$(if ($ArgLog) { ' (instrumented: ArgLog)' }) -> $Out"
 exit 0
