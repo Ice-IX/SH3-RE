@@ -145,6 +145,7 @@ void LoadOne(const Found &f)
         HostLog("'%s' refused: %s", f.id, why);
         m->active = false;
         RemoveHandlersOf(m);
+        ReleaseActionsOf(m);                // (its record is reused by the next mod)
         FreeLibrary(dll);
         g_modCount--;
         memset(m, 0, sizeof(*m));
@@ -279,6 +280,7 @@ void Shutdown()
         FreeLibrary(m->dll);
         HostLog("unloaded '%s'", m->id);
     }
+    ShutdownActions();
     g_modCount = 0;
     RemoveCrashNote();
 }

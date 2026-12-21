@@ -220,6 +220,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\SM_Mission.cpp">
       <Filter>Mission</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModActions.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModEvents.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
@@ -230,6 +233,9 @@
       <Filter>ModApi</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModLoader.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModSound.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Modernization\ModCalc.cpp">

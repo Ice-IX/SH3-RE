@@ -1,7 +1,12 @@
-// ModGame.cpp -- the game's side of the mod API queries (MOD_API_STEP1_WORKPLAN.md WP3): reads the game's own data
-// for ModHost.cpp's API functions (sh3mod::GameAdapter, ModInternal.h).  sh3.exe only; the host test has a fake.
-// Everything here only reads.  Called on the main thread, from a mod's API call; the mission queries only between
-// SH3EV_MISSION_START and SH3EV_MISSION_END (ModHost.cpp checks g_inMission).
+// ModGame.cpp -- the game's side of the mod API (MOD_API_STEP1_WORKPLAN.md WP3 queries, WP4 actions): the game's own
+// data and functions for ModHost.cpp's and ModActions.cpp's API functions (sh3mod::GameAdapter, ModInternal.h).
+// sh3.exe only; the host test has a fake.  Called on the main thread, from a mod's API call (the host has checked the
+// arguments); the mission calls only between SH3EV_MISSION_START and SH3EV_MISSION_END (the host checks g_inMission).
+// The actions use the game's own paths: the command queue (SH3Commands::PostCommand), the time compression causes
+// (ITimeComprManager::SetTimeCompr), the radio reports (CRadioReports::ShowRadioMessage), the message log
+// (CGameInfo::PostLogMessage), the menu camera's 2D primitives and fonts (as MenuUtils.cpp and the menus draw), the
+// game's key state (sInput, as KeyCmd::Update reads it) and the sound system's volume messages (as the audio settings
+// page sends them).
 #include "ModInternal.h"
 #include <string.h>
 #include <stdio.h>
@@ -10,12 +15,22 @@
 #include "../Mission/MisContacts.h"         // g_pContactList
 #include "../Menu/MapGrid.h"                // g_pMapGrid
 #include "../FileManager/FileManager.h"     // GetUserPath, GetPlayerPath
-#include "../Utils/UtilsInterfaces.h"       // GetTimeCompr
+#include "../Utils/UtilsInterfaces.h"       // GetTimeCompr, GetTimeComprManager
+#include "../SH3/Game.h"                    // g_pGame: the menu camera, the sound system
+#include "../sh3commands/SH3Commands.h"     // PostCommand, GetCommandID
+#include "../Menu/RadioReports.h"           // g_pRadioReports
+#include "../Mission/MisUnitsConfig.h"      // CMisUnitsConfig::m_log2 (the radio messages)
+#include "../game/gameinfo_decls.h"         // CGameInfo: PostLogMessage, IsCrewSlotFilled
+#include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
 
 extern bool g_bActivated;                   // Main.cpp
+extern CMenuFontList *g_pMenuFonts;         // Game.cpp
+extern sUnitContact *g_pAimedContact;       // Mission/MisSelection.cpp: the locked contact
 
 namespace sh3mod
 {
+int PlayWav(const char *path, float volume);    // ModSound.cpp
+
 namespace
 {
 const double kUnitsPerDegree = 120000.0;    // the game's map (MenuUtils.cpp MapUnitsToDeg)
@@ -196,13 +211,8 @@ CUnit *ContactUnit(sUnitContact *c)
     return static_cast<CUnit *>(static_cast<CMapPos *>(static_cast<CEarthCoords *>(t)));
 }
 
-int GetContact(int index, SH3Contact *out)
+void FillContact(sUnitContact *c, SH3Contact *out)
 {
-    sUnitContact *c = g_pContactList;
-    for (int i = 0; c && i < index; i++)
-        c = (sUnitContact *)c->next;
-    if (!c)
-        return SH3MOD_E_NOTFOUND;
     CUnit *u = ContactUnit(c);
     const ContactSample &s = c->m_samples[0];
     out->unit = u ? HandleOf(u) : SH3_NO_UNIT;
@@ -218,6 +228,16 @@ int GetContact(int index, SH3Contact *out)
     double now = g_pSim ? (double)g_pSim->m_hours * 3600.0 + g_pSim->m_seconds : 0.0;
     double age = now - (double)s.m_time;
     out->age = age > 0.0 ? (float)age : 0.0f;
+}
+
+int GetContact(int index, SH3Contact *out)
+{
+    sUnitContact *c = g_pContactList;
+    for (int i = 0; c && i < index; i++)
+        c = (sUnitContact *)c->next;
+    if (!c)
+        return SH3MOD_E_NOTFOUND;
+    FillContact(c, out);
     return SH3MOD_OK;
 }
 
@@ -261,8 +281,202 @@ int GridName(double lon, double lat, char *buffer, sh3u32 size)
 const char *UserFolder() { return GetUserPath(); }
 const char *ProfileFolder() { return GetPlayerPath(); }
 
+// ------------------------------------------------------------------------------------------- the actions (WP4)
+int PostCommand(int command, sh3iptr p1, sh3iptr p2, sh3iptr p3)
+{
+    return SH3Commands::PostCommand(command, p1, p2, p3) ? SH3MOD_OK : SH3MOD_E_REFUSED;
+}
+
+int CommandId(const char *name)
+{
+    return CMD_ID(SH3Commands::GetCommandID(name));
+}
+
+// Mode 18: a cause with its own limit (factor), as the game's causes lower the limit until the frame's end.
+void CapTimeCompression(float cap)
+{
+    GetTimeComprManager()->SetTimeCompr(18, cap);
+}
+
+void CopyArg(char *dst, size_t size, const char *src)
+{
+    strncpy(dst, src, size - 1);
+    dst[size - 1] = 0;
+}
+
+int RadioMessage(const char *from, const char *title, const char *text, bool sound)
+{
+    CMisUnitsConfig *units = g_pSim ? g_pSim->m_units : 0;
+    if (!g_pRadioReports || !units || !units->m_pPlayerUnit)
+        return SH3MOD_E_STATE;              // (ShowRadioMessage writes nothing without a player unit)
+    static char f[256], t[256], m[2048];    // ShowRadioMessage takes char *; it copies them
+    CopyArg(m, sizeof(m), text);
+    if (from)
+        CopyArg(f, sizeof(f), from);
+    if (title)
+        CopyArg(t, sizeof(t), title);
+    g_pRadioReports->ShowRadioMessage(g_pSim, &units->m_log2, m, sound, from ? f : 0, title ? t : 0);
+    return SH3MOD_OK;
+}
+
+int CrewMessage(int station, const char *text)
+{
+    if (!g_pSim || !g_pSim->m_gameInfo || !g_pSim->m_units)
+        return SH3MOD_E_STATE;
+    if (station >= 0 && !g_pSim->m_gameInfo->IsCrewSlotFilled(station))
+        return SH3MOD_E_NOTFOUND;           // (PostLogMessage drops the line then)
+    g_pSim->m_gameInfo->PostLogMessage(text, station, g_pSim, -1, false, 0);
+    return SH3MOD_OK;
+}
+
+int FontCount()
+{
+    return g_pMenuFonts ? g_pMenuFonts->m_count : 0;
+}
+
+// The camera the menus draw with (CGame::RenderMenus): SH3EV_RENDER's 2D layers are raised there.
+sCamera *MenuCamera()
+{
+    return g_pGame && g_pGame->m_sim ? &g_pGame->m_sim->m_camera : 0;
+}
+
+void DrawString(float x, float yTop, const char *text, sh3u32 color, int font, int align)
+{
+    sCamera *cam = MenuCamera();
+    CFont *f = g_pMenuFonts ? g_pMenuFonts->GetFont(font) : 0;
+    if (!cam || !f)
+        return;
+    const float box = 4096.0f;              // the text box; flags 1 / 2 centre / right-align in it (as DrawLabel)
+    if (align == SH3TA_CENTER)
+        x -= box * 0.5f;
+    else if (align == SH3TA_RIGHT)
+        x -= box;
+    static char buf[2048];
+    CopyArg(buf, sizeof(buf), text);
+    f->Render(cam, x, yTop, box, box, buf, (unsigned short)align, color, 1.0f, 1.0f, false, 0, 0, 0);
+}
+
+// Colour 0xRRGGBBAA as the floats of sCamera::DrawBitmap; the material's alpha is 254/255 (the value that makes it
+// blended, as Kernel's line material), which the alpha makes up for.
+void ColorFloats(sh3u32 c, float *r, float *g, float *b, float *a)
+{
+    *r = (float)((c >> 24) & 0xFF) / 255.0f;
+    *g = (float)((c >> 16) & 0xFF) / 255.0f;
+    *b = (float)((c >> 8) & 0xFF) / 255.0f;
+    float al = (float)(c & 0xFF) / 254.0f;
+    *a = al > 1.0f ? 1.0f : al;
+}
+
+void DrawMaterial(sMaterial *mat, float x, float yTop, float w, float h, sh3u32 color)
+{
+    sCamera *cam = MenuCamera();
+    if (!cam || !mat)
+        return;
+    float r, g, b, a;
+    ColorFloats(color, &r, &g, &b, &a);
+    cam->BeginDrawPrimitive(mat, 4, false);     // as the menus' bitmaps (DrawBitmapStretched)
+    cam->DrawBitmap(x, yTop, w, h, -1.0f, r, g, b, a, 0.0f, 0.0f, 1.0f, 1.0f);
+    cam->EndDrawPrimitive();
+}
+
+void DrawRect(float x, float yTop, float w, float h, sh3u32 color)
+{
+    static sMaterial *plain = 0;            // untextured: DrawBitmap colours it
+    if (!plain)
+        plain = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+    DrawMaterial(plain, x, yTop, w, h, color);
+}
+
+void DrawLine(float x0, float y0, float x1, float y1, sh3u32 color)
+{
+    sCamera *cam = MenuCamera();
+    if (!cam)
+        return;
+    cam->BeginLines(false);                 // as MenuUtils.cpp DrawLine
+    cam->MoveTo2D(x0, y0, color);
+    cam->LineTo2D(x1, y1, 0u);
+    cam->EndLines();
+}
+
+// As the menus' cursors (CMenuInput::LoadCursors): the file manager's TGA loader and a material over it.
+void *LoadImage(const char *gamePath, int *width, int *height)
+{
+    static char path[MAX_PATH];
+    CopyArg(path, sizeof(path), gamePath);
+    sTexture *tex = LoadTgaTexture(path, 0x29, 5, 0);
+    if (!tex)
+        return 0;
+    *width = tex->width;
+    *height = tex->height;
+    return new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0);
+}
+
+void DrawImage(void *image, float x, float yTop, float w, float h, sh3u32 color)
+{
+    DrawMaterial((sMaterial *)image, x, yTop, w, h, color);
+}
+
+int KeyState(int vk)
+{
+    sInput *in = sInput::Input;
+    if (!in || vk <= 0 || vk > 0xFF)
+        return 0;
+    return (in->keys[vk] != 0.0f ? 1 : 0) | (in->prevKeys[vk] != 0.0f ? 2 : 0);
+}
+
+bool KeyboardFree()
+{
+    return g_bActivated && !g_MenuInputCaptured_g3;
+}
+
+// The sound system's categories of the four volumes (CPageAudioSettings::SetVolume; SHSound::ApplyVolumes:
+// VolumeGeneral 255, VolumeMusic 0, VolumeFx 4, VolumeSpeech 3).
+int VolumeCategory(int option)
+{
+    switch (option) {
+    case SH3OPT_VOLUME_MASTER: return 0xff;
+    case SH3OPT_VOLUME_MUSIC: return 0;
+    case SH3OPT_VOLUME_EFFECTS: return 4;
+    case SH3OPT_VOLUME_SPEECH: return 3;
+    }
+    return -1;
+}
+
+int GetVolume(int option)
+{
+    int cat = VolumeCategory(option);
+    if (cat < 0 || !g_pGame || !g_pGame->m_sound)
+        return -1;
+    return (int)g_pGame->m_sound->Message(11, (uintptr_t)cat, 0);
+}
+
+void SetVolume(int option, int value)
+{
+    int cat = VolumeCategory(option);
+    if (cat >= 0 && g_pGame && g_pGame->m_sound)
+        g_pGame->m_sound->Message(10, (uintptr_t)cat, (uintptr_t)value);
+}
+
+int PlaySound(const char *path, float volume)
+{
+    // the game's effects level: master x effects, as the sound system scales its own effects
+    int master = GetVolume(SH3OPT_VOLUME_MASTER), fx = GetVolume(SH3OPT_VOLUME_EFFECTS);
+    float level = master < 0 || fx < 0 ? volume : volume * (float)master * (float)fx / 10000.0f;
+    return PlayWav(path, level);
+}
+
+int LockedTarget(SH3Contact *out)
+{
+    if (!g_pAimedContact)
+        return SH3MOD_E_NOTFOUND;
+    FillContact(g_pAimedContact, out);
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
-    GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder
+    GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
+    PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
+    LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget
 };
 } // namespace
 

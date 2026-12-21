@@ -638,7 +638,10 @@ void CGame::RenderMenus()
     MOD_MENU_BEGIN(&m_sim->m_camera) MenuItem::Draw(&m_sim->m_camera);   // (modernization build: the UI transform on the menu camera)
     if (m_sound)
         m_sound->Message(0, 0, 0);
-    SH3MOD_EV_RENDER(SH3RL_2D_HUD, m_sim->m_camera.viewportRight - m_sim->m_camera.viewportLeft, m_sim->m_camera.viewportBottom - m_sim->m_camera.viewportTop)
+    // the mods' HUD layer in the interface layout: the menu camera's UI mapping first, as for the cursor below (the
+    // menus' own 3D views may have left it in screen space)
+    if (SH3MOD_LISTENING(SH3EV_RENDER)) { MOD_MENU_CURSOR(&m_sim->m_camera) }
+    SH3MOD_EV_RENDER(SH3RL_2D_HUD, (int)m_width, (int)m_height)
     MOD_MENU_CURSOR(&m_sim->m_camera) g_MenuInput.DrawCursor(&m_sim->m_camera); MOD_MENU_END(&m_sim->m_camera)
     SH3MOD_EV_RENDER(SH3RL_TOP, m_sim->m_camera.viewportRight - m_sim->m_camera.viewportLeft, m_sim->m_camera.viewportBottom - m_sim->m_camera.viewportTop)
 }
@@ -1425,6 +1428,7 @@ void CGame::Action(float dt)
     if (!g_MenuInput.m_lButton && !g_MenuInput.m_rButton)
         g_MenuHover_m5 = NULL;
     GetTimeComprManager()->SetTimeCompr(((MenuPage*)m_page31)->IsActive() ? 14 : 4, 1.0f);
+    SH3MOD_TIME_CAPS()   // the mods' time compression caps, as one more cause (ModHooks.h)
     m_sim->m_camera.Action(dt);
     sInput* in = sInput::Input;
     if (in->keys[VK_DECIMAL] > in->prevKeys[VK_DECIMAL] && in->keys[VK_CONTROL] == 0.0f &&

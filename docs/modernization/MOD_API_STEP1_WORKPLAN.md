@@ -111,3 +111,53 @@ when done.
   - Moved: the environment query to the moon-mod filters WP (it returns `SH3WeatherState`, defined there with the
     weather override); the locked target (periscope, UZO, binoculars) to WP4 with the station work; the time
     compression cap with WP4's cap action.
+- **WP4** (2026-12-20): the actions, appended to the API 0.1 table (`sh3mod.h`); the host's half in
+  `ModApi/ModActions.cpp` (checks, merging, the 2D coordinate flip, key bindings; no game header, so the host test
+  compiles it), the game's half in `ModGame.cpp` through `sh3mod::GameAdapter`, each on the game's own path:
+  - `PostCommand` / `GetCommandId`: `SH3Commands::PostCommand` (the command queue and its context rules, as keys and
+    the interface post; `SH3MOD_E_REFUSED` when the game does not take it);
+  - `CapTimeCompression`: a standing cap per mod, applied every frame as one more time compression cause
+    (`ITimeComprManager::SetTimeCompr(18, cap)`, new hook `SH3MOD_TIME_CAPS()` in `CGame::Action` right after the
+    game's own cause); the lowest cap wins; refused in multiplayer games;
+  - `RadioMessage`: `CRadioReports::ShowRadioMessage` (the radio log, the "new radio message" line, optionally the
+    notice); `CrewMessage`: `CGameInfo::PostLogMessage` with the game's six message categories (helm, navigation,
+    weapons, radio, sonar, watch) or none; `SH3MOD_E_NOTFOUND` when nobody mans the station (the game drops the
+    line then);
+  - drawing inside `SH3EV_RENDER`: `DrawString` (the menu fonts' `Render`, as `DrawLabel`), `DrawRect` (an
+    untextured `sCamera::DrawBitmap`), `DrawLine` (`BeginLines` / `MoveTo2D` / `LineTo2D`, as `MenuUtils.cpp`),
+    `LoadImageFile` / `DrawImage` (a .tga through the file manager's `LoadTgaTexture`, as the mouse cursors).
+    Mods draw from the top left, y down; the game's 2D space is y up, so the host flips with the layer's height.
+    `SH3RL_2D_HUD` now reports the interface layout (`CGame::m_width` / `m_height`), the space the menus are laid
+    out in, so a mod's HUD scales with the Resolution options' interface scaling; `SH3RL_TOP` the screen;
+  - `BindKey` and `SH3EV_KEY`: names like the game's own bindings (Ctrl and Shift; letters, digits, F1-F24,
+    Numpad0-9, named keys, or a virtual-key code), the user's `[ModKeys] <mod>.<name>=` in `communitypatches.ini`
+    replaces a default; a key an earlier mod bound stays with it (logged); polled at the frame hook from the game's
+    key state (`sInput`, as `KeyCmd::Update`), only while the window is active and no text field has the keyboard
+    (`g_MenuInputCaptured_g3`); delivered only to the binding's mod (`RaiseTo`);
+  - `SetGameOption` / `GetGameOption`: the audio settings' four volumes (master, music, effects, speech), sent to
+    the sound system as the audio page does (messages 10 / 11; not written to the ini); the last mod in load order
+    wins, logged;
+  - `PlaySoundFile`: a PCM .wav through XAudio2 2.9 (`ModApi/ModSound.cpp`, `xaudio2_9.dll` loaded on first use),
+    scaled by the game's master and effects volumes. The game's sound system plays only the named sounds of its
+    sound library and has no "play a file" entry sh3.exe could call;
+  - `LogFile`: the mod's own log, `<game folder>\<mod id>\<mod id>.log`;
+  - `GetLockedTarget` (moved here from WP3): the contact the player has locked (`g_pAimedContact`), as an
+    `SH3Contact`.
+
+  Not done, with the reasons:
+  - console print: the 1.4b game has no console. `sh3.exe` and `StateMachineCtl.act` ask for a "GameConsole"
+    runtime class, and no module of the original game defines one (its name occurs only in those two callers).
+    It moves to the later step that brings `RegisterCommand`, with a console of the host's own;
+  - the time compression cap query (moved here from WP3): the limit of the frame (`CTimeComprManager::m_fPrevMax`)
+    has no getter in Utils.dll's interface, and adding one changes Utils' export table. It is deferred until a mod
+    needs it;
+  - positional sounds and the 3D drawing layers: with the 3D drawing calls.
+
+  Result codes: E_STATE for drawing outside `SH3EV_RENDER` and for mission actions outside a
+  mission, E_INVALID for bad arguments (logged), E_REFUSED and E_NOTFOUND as answers (not logged).
+  Test: the ModApi suite runs every action against the fake game (which records what reached the game, in its own
+  coordinates), presses keys through a fake keyboard (one event per press, none while held, while a text field has
+  the keyboard or with other modifiers; the losing binding never fires), and checks the `[ModKeys]` override, the
+  key conflict, the option merge, the cap reaching the game's causes and the mod's own log file. None of the game
+  side (`ModGame.cpp`, `ModSound.cpp`) has run in the game yet: WP7's in-game check covers it (the drawing
+  coordinates and colours, the untextured rectangle's blending, the volumes).

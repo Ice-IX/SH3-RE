@@ -1,0 +1,564 @@
+// ModActions.cpp -- the actions of the mod API (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP4): the host's half.
+// Here the caller, the arguments and the state are checked, the mods' requests merged (time compression caps, game
+// options, key bindings) and the 2D coordinates turned into the game's; the game itself is reached only through
+// sh3mod::Game() (ModGame.cpp in sh3.exe, a fake in the host test), so this file needs no game header.
+#include "ModInternal.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <float.h>
+#include <string>
+#include <vector>
+
+namespace sh3mod
+{
+int g_keyBindings = 0;
+bool g_timeCapActive = false;
+
+namespace
+{
+const size_t kMaxText = 2048;               // the longest text a mod may hand over (radio, log lines, drawing)
+
+#define ACTION_PROLOGUE()                           \
+    int err;                                        \
+    ModRecord *mod = Caller(&err);                  \
+    if (!mod)                                       \
+        return err;
+
+bool Finite(float v) { return _finite(v) != 0; }
+
+bool TextOk(const char *text) { return text && strlen(text) < kMaxText; }
+
+bool HasExtension(const char *path, const char *ext)
+{
+    size_t n = strlen(path), e = strlen(ext);
+    return n > e && !_stricmp(path + n - e, ext);
+}
+
+// ------------------------------------------------------------------------------------------- time compression caps
+float s_cap[kMaxMods];                      // per mod (ModRecord::index); 0 = none
+
+void UpdateCapFlag()
+{
+    g_timeCapActive = false;
+    for (int i = 0; i < kMaxMods; i++)
+        if (s_cap[i] > 0.0f)
+            g_timeCapActive = true;
+}
+
+// ------------------------------------------------------------------------------------------- drawing
+int s_layer = 0;                            // the SH3EV_RENDER layer being raised, 0 outside
+float s_layerH = 0.0f;                      // its height: the y flip (mods: y down from the top; the game: y up)
+
+bool Drawing2D() { return s_layer == SH3RL_2D_HUD || s_layer == SH3RL_TOP; }
+
+struct Image {
+    std::string path;                       // as the mod gave it (compared without case)
+    void *game;                             // the game's material
+    int width, height;
+};
+std::vector<Image> s_images;                // SH3Image = index + 1
+
+// ------------------------------------------------------------------------------------------- key bindings
+struct Binding {
+    ModRecord *mod;                         // 0 once the mod is gone
+    std::string name;
+    int key;                                // virtual-key code, 0 = unbound
+    unsigned mods;                          // SH3KEY_*
+    bool active;                            // bound, and the key is not an earlier mod's
+};
+std::vector<Binding> s_bindings;            // binding id = index + 1
+
+struct KeyName {
+    const char *name;
+    int key;
+};
+const KeyName kKeyNames[] = {
+    { "Space", 0x20 }, { "Enter", 0x0D }, { "Return", 0x0D }, { "Tab", 0x09 }, { "Backspace", 0x08 },
+    { "Escape", 0x1B }, { "Esc", 0x1B }, { "Pause", 0x13 }, { "Insert", 0x2D }, { "Delete", 0x2E }, { "Home", 0x24 },
+    { "End", 0x23 }, { "PageUp", 0x21 }, { "PageDown", 0x22 }, { "Left", 0x25 }, { "Up", 0x26 }, { "Right", 0x27 },
+    { "Down", 0x28 }, { "NumpadMultiply", 0x6A }, { "NumpadAdd", 0x6B }, { "NumpadSubtract", 0x6D },
+    { "NumpadDecimal", 0x6E }, { "NumpadDivide", 0x6F },
+};
+
+// The name of virtual-key code `key` as BindKey reads it (for the log).
+void KeyText(int key, unsigned mods, char *out, size_t size)
+{
+    char k[24];
+    if (!key)
+        strcpy(k, "(none)");
+    else if ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z'))
+        sprintf(k, "%c", key);
+    else if (key >= 0x70 && key <= 0x87)
+        sprintf(k, "F%d", key - 0x6F);
+    else if (key >= 0x60 && key <= 0x69)
+        sprintf(k, "Numpad%d", key - 0x60);
+    else {
+        sprintf(k, "0x%02X", key);
+        for (size_t i = 0; i < sizeof(kKeyNames) / sizeof(kKeyNames[0]); i++)
+            if (kKeyNames[i].key == key) {
+                strcpy(k, kKeyNames[i].name);
+                break;
+            }
+    }
+    _snprintf(out, size - 1, "%s%s%s", (mods & SH3KEY_CTRL) ? "Ctrl+" : "", (mods & SH3KEY_SHIFT) ? "Shift+" : "", k);
+    out[size - 1] = 0;
+}
+
+// "Ctrl+Shift+F9", "K", "Numpad5", "0x6B"; "" or "none": unbound (key 0).  False when it can't be read.
+bool ParseKeys(const char *text, int *key, unsigned *mods)
+{
+    *key = 0;
+    *mods = 0;
+    char buf[64];
+    if (strlen(text) >= sizeof(buf))
+        return false;
+    strcpy(buf, text);
+    char *p = buf;
+    while (*p == ' ')
+        p++;
+    if (!*p || !_stricmp(p, "none"))
+        return true;
+    for (;;) {
+        char *plus = strchr(p, '+');
+        if (plus)
+            *plus = 0;
+        char *end = p + strlen(p);
+        while (end > p && end[-1] == ' ')
+            *--end = 0;
+        while (*p == ' ')
+            p++;
+        if (plus) {                         // a modifier
+            if (!_stricmp(p, "Ctrl") || !_stricmp(p, "Control"))
+                *mods |= SH3KEY_CTRL;
+            else if (!_stricmp(p, "Shift"))
+                *mods |= SH3KEY_SHIFT;
+            else
+                return false;
+            p = plus + 1;
+            continue;
+        }
+        if (*key)
+            return false;
+        size_t n = strlen(p);
+        int k = 0;
+        if (n == 1 && ((*p >= '0' && *p <= '9') || (*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')))
+            k = (*p >= 'a' && *p <= 'z') ? *p - 32 : *p;
+        else if ((p[0] == 'F' || p[0] == 'f') && n >= 2 && n <= 3 && p[1] >= '1' && p[1] <= '9') {
+            int f = atoi(p + 1);
+            if (f >= 1 && f <= 24)
+                k = 0x6F + f;
+        } else if (n == 7 && !_strnicmp(p, "Numpad", 6) && p[6] >= '0' && p[6] <= '9')
+            k = 0x60 + (p[6] - '0');
+        else if (n >= 3 && p[0] == '0' && (p[1] == 'x' || p[1] == 'X')) {
+            unsigned v = 0;
+            if (sscanf(p + 2, "%x", &v) == 1 && v > 0 && v < 0xFF)
+                k = (int)v;
+        } else
+            for (size_t i = 0; i < sizeof(kKeyNames) / sizeof(kKeyNames[0]); i++)
+                if (!_stricmp(p, kKeyNames[i].name)) {
+                    k = kKeyNames[i].key;
+                    break;
+                }
+        if (!k || k == 0x10 || k == 0x11)    // Shift and Ctrl themselves are modifiers
+            return false;
+        *key = k;
+        return true;
+    }
+}
+
+bool NameOk(const char *name)
+{
+    size_t n = name ? strlen(name) : 0;
+    if (n == 0 || n > 31)
+        return false;
+    for (size_t i = 0; i < n; i++) {
+        char c = name[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+            return false;
+    }
+    return true;
+}
+
+// ------------------------------------------------------------------------------------------- game options
+ModRecord *s_optionSetter[5];               // per SH3GameOption: the last mod that set it
+int s_optionValue[5];
+
+// ------------------------------------------------------------------------------------------- the mods' own logs
+FILE *s_logFile[kMaxMods];
+} // namespace
+
+// ------------------------------------------------------------------------------------------- the API
+int SH3MOD_CALL Api_PostCommand(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3)
+{
+    ACTION_PROLOGUE()
+    if ((command & 0xFFFF) == 0)
+        return ApiError(mod, "PostCommand", SH3MOD_E_INVALID);
+    return Game().PostCommand(command, p1, p2, p3);     // E_REFUSED is an answer: not logged
+}
+
+sh3i32 SH3MOD_CALL Api_GetCommandId(const char *name)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod || !name || !name[0])
+        return 0;
+    return Game().CommandId(name);
+}
+
+int SH3MOD_CALL Api_CapTimeCompression(float cap)
+{
+    ACTION_PROLOGUE()
+    if (!Finite(cap) || (cap != 0.0f && cap < 1.0f))
+        return ApiError(mod, "CapTimeCompression", SH3MOD_E_INVALID);
+    if (g_inMission && g_multiplayer)
+        return SH3MOD_E_STATE;
+    float &mine = s_cap[mod->index];
+    if (mine != cap) {
+        char line[80];
+        if (cap > 0.0f)
+            sprintf(line, "time compression cap %g", cap);
+        else
+            strcpy(line, "time compression cap removed");
+        ModLog(mod, line);
+    }
+    mine = cap;
+    UpdateCapFlag();
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_RadioMessage(const char *from, const char *title, const char *text, sh3u32 flags)
+{
+    ACTION_PROLOGUE()
+    if (!TextOk(text) || !text[0] || (from && !TextOk(from)) || (title && !TextOk(title)) || (flags & ~SH3RADIO_SOUND))
+        return ApiError(mod, "RadioMessage", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    return Game().RadioMessage(from, title, text, (flags & SH3RADIO_SOUND) != 0);
+}
+
+int SH3MOD_CALL Api_CrewMessage(sh3i32 station, const char *text)
+{
+    ACTION_PROLOGUE()
+    if (station < SH3CREW_NONE || station > SH3CREW_WATCH || !TextOk(text) || !text[0])
+        return ApiError(mod, "CrewMessage", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    return Game().CrewMessage(station, text);
+}
+
+int SH3MOD_CALL Api_DrawString(float x, float y, const char *text, sh3u32 color, sh3i32 font, sh3i32 align)
+{
+    ACTION_PROLOGUE()
+    if (!Drawing2D())
+        return ApiError(mod, "DrawString", SH3MOD_E_STATE);
+    if (font == SH3_DEFAULT_FONT)
+        font = 7;                           // the map labels' font (MenuUtils.cpp DrawLabel)
+    if (!TextOk(text) || !Finite(x) || !Finite(y) || align < SH3TA_LEFT || align > SH3TA_RIGHT || font < 0
+        || font >= Game().FontCount())
+        return ApiError(mod, "DrawString", SH3MOD_E_INVALID);
+    if (text[0] && (color & 0xFF))
+        Game().DrawString(x, s_layerH - y, text, color, font, align);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_DrawRect(float x, float y, float w, float h, sh3u32 color)
+{
+    ACTION_PROLOGUE()
+    if (!Drawing2D())
+        return ApiError(mod, "DrawRect", SH3MOD_E_STATE);
+    if (!Finite(x) || !Finite(y) || !Finite(w) || !Finite(h) || w < 0.0f || h < 0.0f)
+        return ApiError(mod, "DrawRect", SH3MOD_E_INVALID);
+    if (w > 0.0f && h > 0.0f && (color & 0xFF))
+        Game().DrawRect(x, s_layerH - y, w, h, color);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_DrawLine(float x0, float y0, float x1, float y1, sh3u32 color)
+{
+    ACTION_PROLOGUE()
+    if (!Drawing2D())
+        return ApiError(mod, "DrawLine", SH3MOD_E_STATE);
+    if (!Finite(x0) || !Finite(y0) || !Finite(x1) || !Finite(y1))
+        return ApiError(mod, "DrawLine", SH3MOD_E_INVALID);
+    if (color & 0xFF)                       // (the game's line colour 0 means "keep the previous one")
+        Game().DrawLine(x0, s_layerH - y0, x1, s_layerH - y1, color);
+    return SH3MOD_OK;
+}
+
+SH3Image SH3MOD_CALL Api_LoadImageFile(const char *path)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return 0;
+    if (!Drawing2D()) {
+        ApiError(mod, "LoadImageFile", SH3MOD_E_STATE);
+        return 0;
+    }
+    if (!SafeRelativePath(path) || !HasExtension(path, ".tga")) {
+        ApiError(mod, "LoadImageFile", SH3MOD_E_INVALID);
+        return 0;
+    }
+    for (size_t i = 0; i < s_images.size(); i++)
+        if (!_stricmp(s_images[i].path.c_str(), path))
+            return s_images[i].game ? (SH3Image)(i + 1) : 0;
+    Image im;
+    im.path = path;
+    im.width = im.height = 0;
+    im.game = Game().LoadImage(path, &im.width, &im.height);
+    s_images.push_back(im);                 // (a failed path is remembered too: not retried every frame)
+    char line[MAX_PATH + 64];
+    if (im.game)
+        _snprintf(line, sizeof(line) - 1, "image %s: %dx%d", path, im.width, im.height);
+    else
+        _snprintf(line, sizeof(line) - 1, "image %s could not be loaded", path);
+    line[sizeof(line) - 1] = 0;
+    ModLog(mod, line);
+    return im.game ? (SH3Image)s_images.size() : 0;
+}
+
+int SH3MOD_CALL Api_DrawImage(SH3Image image, float x, float y, float w, float h, sh3u32 color)
+{
+    ACTION_PROLOGUE()
+    if (!Drawing2D())
+        return ApiError(mod, "DrawImage", SH3MOD_E_STATE);
+    if (image == 0 || image > s_images.size() || !s_images[image - 1].game || !Finite(x) || !Finite(y) || !Finite(w)
+        || !Finite(h) || w < 0.0f || h < 0.0f)
+        return ApiError(mod, "DrawImage", SH3MOD_E_INVALID);
+    const Image &im = s_images[image - 1];
+    if (w == 0.0f)
+        w = (float)im.width;
+    if (h == 0.0f)
+        h = (float)im.height;
+    if (color & 0xFF)
+        Game().DrawImage(im.game, x, s_layerH - y, w, h, color);
+    return SH3MOD_OK;
+}
+
+sh3i32 SH3MOD_CALL Api_BindKey(const char *name, const char *defaultKeys)
+{
+    ACTION_PROLOGUE()
+    if (!NameOk(name) || !defaultKeys)
+        return ApiError(mod, "BindKey", SH3MOD_E_INVALID);
+    for (size_t i = 0; i < s_bindings.size(); i++)
+        if (s_bindings[i].mod == mod && s_bindings[i].name == name)
+            return ApiError(mod, "BindKey", SH3MOD_E_INVALID);     // bound twice
+    Binding b;
+    b.mod = mod;
+    b.name = name;
+    b.active = false;
+    if (!ParseKeys(defaultKeys, &b.key, &b.mods))
+        return ApiError(mod, "BindKey", SH3MOD_E_INVALID);
+    // the user's choice: [ModKeys] <mod id>.<name>= in communitypatches.ini
+    char ini[MAX_PATH + 32], keyName[kIdLen + 40], value[64];
+    GamePath(ini, sizeof(ini), "communitypatches.ini");
+    _snprintf(keyName, sizeof(keyName) - 1, "%s.%s", mod->id, name);
+    keyName[sizeof(keyName) - 1] = 0;
+    GetPrivateProfileStringA("ModKeys", keyName, "\x01", value, sizeof(value), ini);
+    const char *source = "default";
+    if (strcmp(value, "\x01") != 0) {
+        int k;
+        unsigned m;
+        if (ParseKeys(value, &k, &m)) {
+            b.key = k;
+            b.mods = m;
+            source = "[ModKeys]";
+        } else
+            HostLog("[ModKeys] %s=%s: not a key, the mod's default stays", keyName, value);
+    }
+    char text[48], line[200];
+    KeyText(b.key, b.mods, text, sizeof(text));
+    const char *owner = 0;
+    if (b.key) {
+        for (size_t i = 0; i < s_bindings.size(); i++)
+            if (s_bindings[i].active && s_bindings[i].key == b.key && s_bindings[i].mods == b.mods)
+                owner = s_bindings[i].mod->id;
+        b.active = owner == 0;
+    }
+    if (owner)
+        _snprintf(line, sizeof(line) - 1, "key %s = %s (%s): stays with '%s'; rebind it in [ModKeys] %s=", name, text,
+                  source, owner, keyName);
+    else
+        _snprintf(line, sizeof(line) - 1, "key %s = %s (%s)", name, text, source);
+    line[sizeof(line) - 1] = 0;
+    ModLog(mod, line);
+    s_bindings.push_back(b);
+    if (b.active)
+        g_keyBindings++;
+    return (sh3i32)s_bindings.size();
+}
+
+int SH3MOD_CALL Api_PlaySoundFile(const char *path, float volume)
+{
+    ACTION_PROLOGUE()
+    if (!SafeRelativePath(path) || !HasExtension(path, ".wav") || !Finite(volume) || volume < 0.0f || volume > 1.0f)
+        return ApiError(mod, "PlaySoundFile", SH3MOD_E_INVALID);
+    char full[MAX_PATH * 2];
+    GamePath(full, sizeof(full), path);
+    if (GetFileAttributesA(full) == INVALID_FILE_ATTRIBUTES)
+        return SH3MOD_E_NOTFOUND;
+    return Game().PlaySound(full, volume);
+}
+
+int SH3MOD_CALL Api_SetGameOption(sh3i32 option, sh3i32 value)
+{
+    ACTION_PROLOGUE()
+    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_SPEECH || value < 0 || value > 100)
+        return ApiError(mod, "SetGameOption", SH3MOD_E_INVALID);
+    if (Game().GetVolume(option) < 0)
+        return SH3MOD_E_STATE;              // no sound system (yet)
+    ModRecord *prev = s_optionSetter[option];
+    char line[160];
+    if (prev && prev != mod && s_optionValue[option] != value) {
+        _snprintf(line, sizeof(line) - 1, "game option %d: '%s' sets %d over '%s''s %d", option, mod->id, value, prev->id,
+                  s_optionValue[option]);
+        line[sizeof(line) - 1] = 0;
+        HostLog("%s", line);
+    }
+    if (prev != mod || s_optionValue[option] != value) {
+        sprintf(line, "game option %d = %d", option, value);
+        ModLog(mod, line);
+    }
+    s_optionSetter[option] = mod;
+    s_optionValue[option] = value;
+    Game().SetVolume(option, value);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetGameOption(sh3i32 option, sh3i32 *value)
+{
+    ACTION_PROLOGUE()
+    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_SPEECH || !value)
+        return ApiError(mod, "GetGameOption", SH3MOD_E_INVALID);
+    int v = Game().GetVolume(option);
+    if (v < 0)
+        return SH3MOD_E_STATE;
+    *value = v;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_LogFile(const char *text)
+{
+    ACTION_PROLOGUE()
+    if (!TextOk(text))
+        return ApiError(mod, "LogFile", SH3MOD_E_INVALID);
+    FILE *&f = s_logFile[mod->index];
+    if (!f) {
+        char dir[MAX_PATH + kIdLen + 2], path[MAX_PATH + 2 * kIdLen + 8];
+        _snprintf(dir, sizeof(dir) - 1, "%s%s", g_exeDir, mod->id);
+        dir[sizeof(dir) - 1] = 0;
+        CreateDirectoryA(dir, 0);           // (fails harmlessly when it exists)
+        _snprintf(path, sizeof(path) - 1, "%s\\%s.log", dir, mod->id);
+        path[sizeof(path) - 1] = 0;
+        f = fopen(path, "wb");
+        if (!f)
+            return ApiError(mod, "LogFile", SH3MOD_E_STATE);
+    }
+    for (const char *p = text; *p; p++)
+        fputc(*p == '\r' || *p == '\n' ? ' ' : *p, f);
+    fputs("\r\n", f);
+    fflush(f);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetLockedTarget(SH3Contact *out)
+{
+    ACTION_PROLOGUE()
+    if (!out || out->size < sizeof(SH3Contact))
+        return ApiError(mod, "GetLockedTarget", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    SH3Contact full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    int r = Game().LockedTarget(&full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+// ------------------------------------------------------------------------------------------- the host's side
+void ApplyTimeCaps()
+{
+    if (g_inMission && g_multiplayer)
+        return;
+    float cap = 0.0f;
+    for (int i = 0; i < kMaxMods; i++)
+        if (s_cap[i] > 0.0f && (cap == 0.0f || s_cap[i] < cap))
+            cap = s_cap[i];
+    if (cap > 0.0f)
+        Game().CapTimeCompression(cap);
+}
+
+void BeginRenderLayer(int layer, int width, int height)
+{
+    (void)width;
+    s_layer = layer;
+    s_layerH = (float)height;
+}
+
+void EndRenderLayer()
+{
+    s_layer = 0;
+}
+
+void PollKeys()
+{
+    if (!Game().KeyboardFree())
+        return;
+    unsigned now = ((Game().KeyState(0x11) & 1) ? SH3KEY_CTRL : 0) | ((Game().KeyState(0x10) & 1) ? SH3KEY_SHIFT : 0);
+    // a handler may bind more keys (the vector grows): by index, over the bindings that existed before
+    size_t n = s_bindings.size();
+    for (size_t i = 0; i < n; i++) {
+        if (!s_bindings[i].active || s_bindings[i].mods != now)
+            continue;
+        if ((Game().KeyState(s_bindings[i].key) & 3) != 1)      // down now, up the frame before
+            continue;
+        std::string name = s_bindings[i].name;
+        SH3EvKey ev = { sizeof(SH3EvKey), (sh3i32)(i + 1), name.c_str(), s_bindings[i].key, s_bindings[i].mods };
+        RaiseTo(s_bindings[i].mod, SH3EV_KEY, &ev);
+    }
+}
+
+void ReleaseActionsOf(ModRecord *mod)
+{
+    s_cap[mod->index] = 0.0f;
+    UpdateCapFlag();
+    for (size_t i = 0; i < s_bindings.size(); i++)
+        if (s_bindings[i].mod == mod) {
+            if (s_bindings[i].active)
+                g_keyBindings--;
+            s_bindings[i].active = false;
+            s_bindings[i].mod = 0;
+        }
+    for (int o = 0; o < 5; o++)
+        if (s_optionSetter[o] == mod)
+            s_optionSetter[o] = 0;
+    if (s_logFile[mod->index]) {
+        fclose(s_logFile[mod->index]);
+        s_logFile[mod->index] = 0;
+    }
+}
+
+void ShutdownActions()
+{
+    for (int i = 0; i < kMaxMods; i++) {
+        s_cap[i] = 0.0f;
+        if (s_logFile[i]) {
+            fclose(s_logFile[i]);
+            s_logFile[i] = 0;
+        }
+    }
+    g_timeCapActive = false;
+    s_bindings.clear();
+    g_keyBindings = 0;
+    for (int o = 0; o < 5; o++)
+        s_optionSetter[o] = 0;
+    s_images.clear();                       // (the game's materials stay with the engine until it closes)
+    s_layer = 0;
+}
+}

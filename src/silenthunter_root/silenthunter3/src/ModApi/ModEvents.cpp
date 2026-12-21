@@ -1,13 +1,17 @@
 // ModEvents.cpp -- the payloads of the events the game raises (MOD_API_STEP1_WORKPLAN.md WP2).  The game's code calls
 // these through the SH3MOD_EV_* macros of ModHooks.h, which test the event's handler count first, so nothing here
-// runs (and no argument is evaluated) while no mod listens.  Only plain values cross from the game: this file needs
-// no game header, so the host test compiles it as it is.
-#include "ModHost.h"
+// runs (and no argument is evaluated) while no mod listens (the frame hook also runs for key bindings, WP4).  Only
+// plain values cross from the game: this file needs no game header, so the host test compiles it as it is.
+#include "ModInternal.h"
 
 namespace sh3mod
 {
 void EvFrame(float dt, float timeCompression, bool paused, bool windowActive)
 {
+    if (g_keyBindings)
+        PollKeys();
+    if (!g_eventHandlers[SH3EV_FRAME])
+        return;
     SH3EvFrame ev = { sizeof(SH3EvFrame), dt, timeCompression, paused ? 1 : 0, windowActive ? 1 : 0 };
     Raise(SH3EV_FRAME, &ev);
 }
@@ -27,7 +31,9 @@ void EvLogicStep(float gameDt, long date, long time)
 void EvRender(int layer, int width, int height)
 {
     SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height };
+    BeginRenderLayer(layer, width, height);
     Raise(SH3EV_RENDER, &ev);
+    EndRenderLayer();
 }
 
 void EvHeader(int eventId)

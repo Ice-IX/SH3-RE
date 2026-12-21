@@ -4,7 +4,8 @@
  *   TM_NO_INIT     no SH3Mod_Init export (the host must refuse the DLL)
  *   TM_FAIL_INIT   SH3Mod_Init returns an error
  * Every loaded mod listens to SH3EV_FRAME and SH3EV_SHUTDOWN and logs one line for each, so the test can check the
- * order of the calls in SH3Mods.log.  The exported Test_* functions let the test call the API from outside a
+ * order of the calls in SH3Mods.log.  WP4: "good" runs every action (at mission start, and the drawing calls in the
+ * 2D_HUD layer); "zeta" (loaded first) binds Ctrl+F9 before good asks for it, and sets a game option good overrides.  The exported Test_* functions let the test call the API from outside a
  * callback and from another thread.
  */
 #include <windows.h>
@@ -86,6 +87,77 @@ static void RunQueries(void)
     g_api->Log(line);
 }
 
+static int IsGood(void) { return strcmp(TM_ID, "good") == 0; }
+
+/* WP4: every action once, at mission start (good); zeta sets the music volume first */
+static void RunActions(void)
+{
+    char line[256];
+    sh3i32 v = -1;
+    SH3Contact c;
+    int r;
+    if (!IsGood()) {
+        g_api->SetGameOption(SH3OPT_VOLUME_MUSIC, 60);
+        return;
+    }
+    sprintf(line, "a command id %d; unknown %d", g_api->GetCommandId("Periscope camera"), g_api->GetCommandId("No such"));
+    g_api->Log(line);
+    sprintf(line, "a post %d; refused %d; invalid %d", g_api->PostCommand(42, 1, 2, 3), g_api->PostCommand(7, 0, 0, 0),
+            g_api->PostCommand(0x10000, 0, 0, 0));
+    g_api->Log(line);
+    sprintf(line, "a cap %d; below 1 %d", g_api->CapTimeCompression(128.0f), g_api->CapTimeCompression(0.5f));
+    g_api->Log(line);
+    sprintf(line, "a radio %d; empty %d", g_api->RadioMessage(0, "Test", "Hello BdU", SH3RADIO_SOUND),
+            g_api->RadioMessage("A", "B", "", 0));
+    g_api->Log(line);
+    sprintf(line, "a crew %d; unmanned %d; bad station %d", g_api->CrewMessage(SH3CREW_WATCH, "Ship sighted"),
+            g_api->CrewMessage(SH3CREW_SONAR, "Contact"), g_api->CrewMessage(9, "x"));
+    g_api->Log(line);
+    sprintf(line, "a draw outside render %d", g_api->DrawRect(0, 0, 1, 1, 0xffffffffu));
+    g_api->Log(line);
+    r = g_api->SetGameOption(SH3OPT_VOLUME_MUSIC, 40);
+    g_api->GetGameOption(SH3OPT_VOLUME_MUSIC, &v);
+    sprintf(line, "a option %d now %d; out of range %d", r, v, g_api->SetGameOption(SH3OPT_VOLUME_MASTER, 101));
+    g_api->Log(line);
+    sprintf(line, "a own log %d", g_api->LogFile("own log line\nwith a break"));
+    g_api->Log(line);
+    sprintf(line, "a sound %d; missing %d; outside %d", g_api->PlaySoundFile("good/ping.wav", 0.5f),
+            g_api->PlaySoundFile("good/none.wav", 0.5f), g_api->PlaySoundFile("../ping.wav", 0.5f));
+    g_api->Log(line);
+    c.size = sizeof(c);
+    r = g_api->GetLockedTarget(&c);
+    sprintf(line, "a locked %d unit %08x speed %.0f", r, c.unit, c.speed);
+    g_api->Log(line);
+}
+
+/* WP4: the 2D drawing calls, in the 2D_HUD layer (good) */
+static void Draw(void)
+{
+    char line[160];
+    SH3Image img, again, none;
+    g_api->DrawRect(10.0f, 20.0f, 30.0f, 40.0f, SH3_RGBA(255, 0, 0, 128));
+    g_api->DrawLine(0.0f, 0.0f, 100.0f, 50.0f, 0x00ff00ffu);
+    g_api->DrawString(500.0f, 100.0f, "hello", 0xffffffffu, SH3_DEFAULT_FONT, SH3TA_CENTER);
+    img = g_api->LoadImageFile("good/pic.tga");
+    again = g_api->LoadImageFile("GOOD/PIC.TGA");
+    none = g_api->LoadImageFile("good/none.tga");
+    g_api->DrawImage(img, 5.0f, 6.0f, 0.0f, 0.0f, 0xffffffffu);
+    sprintf(line, "d image %u same %d none %u; bad font %d; bad image %d", img, img == again, none,
+            g_api->DrawString(0, 0, "x", 0xffffffffu, 10, 0), g_api->DrawImage(77, 0, 0, 0, 0, 0xffffffffu));
+    g_api->Log(line);
+    sprintf(line, "d transparent %d", g_api->DrawRect(0, 0, 5, 5, 0xffffff00u));   /* alpha 0: nothing drawn */
+    g_api->Log(line);
+}
+
+static void SH3MOD_CALL OnKey(void *user, const void *payload)
+{
+    const SH3EvKey *e = (const SH3EvKey *)payload;
+    char line[96];
+    (void)user;
+    sprintf(line, "key %s binding %d vk %02x mods %u", e->name, e->binding, e->key, e->modifiers);
+    g_api->Log(line);
+}
+
 /* the WP2 events: one log line per event with its payload, user = the event id */
 static void SH3MOD_CALL OnAny(void *user, const void *payload)
 {
@@ -104,6 +176,8 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_RENDER: {
         const SH3EvRender *e = (const SH3EvRender *)payload;
         sprintf(line, "render layer %d %dx%d", e->layer, e->width, e->height);
+        if (e->layer == SH3RL_2D_HUD && IsGood())
+            Draw();
         break; }
     case SH3EV_DEVICE_RESET:
         sprintf(line, "device reset size %u", ((const SH3EvHeader *)payload)->size);
@@ -112,8 +186,10 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_MISSION_END: {
         const SH3EvMission *e = (const SH3EvMission *)payload;
         sprintf(line, "mission %s mode %d mp %d", id == SH3EV_MISSION_START ? "start" : "end", e->gameMode, e->multiplayer);
-        if (id == SH3EV_MISSION_START)
+        if (id == SH3EV_MISSION_START) {
             RunQueries();
+            RunActions();
+        }
         break; }
     case SH3EV_COMMAND: {
         const SH3EvCommand *e = (const SH3EvCommand *)payload;
@@ -159,6 +235,24 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     api->Log(folder);
     if (!api->IsMainThread())
         return 104;
+    if (api->OnEvent(SH3EV_KEY, OnKey, 0) != SH3MOD_OK)
+        return 120;
+    {
+        /* WP4 key bindings: zeta (loaded first) takes Ctrl+F9; good asks for it too, and for F2, which the user
+         * rebinds in [ModKeys]; good's malformed key is refused */
+        char line[96];
+        if (IsGood()) {
+            sh3i32 t = api->BindKey("toggle", "Ctrl+F9"), m, b, w;     /* (in this order: separate statements) */
+            m = api->BindKey("map", "F2");
+            b = api->BindKey("bad", "Ctrl+Alt+X");
+            w = api->BindKey("map", "F3");
+            sprintf(line, "bind toggle %d map %d bad %d twice %d", t, m, b, w);
+            api->Log(line);
+        } else if (!strcmp(TM_ID, "zeta")) {
+            sprintf(line, "bind pause %d", api->BindKey("pause", "ctrl + f9"));
+            api->Log(line);
+        }
+    }
     {
         SH3Time t;
         t.size = sizeof(t);

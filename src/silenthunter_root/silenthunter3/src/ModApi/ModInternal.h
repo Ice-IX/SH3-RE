@@ -41,6 +41,14 @@ void InstallCrashNote();                    // the unhandled-exception filter th
 void RemoveCrashNote();
 void OpenLog();                             // SH3Mods.log, started anew
 void ModLog(ModRecord *mod, const char *text);
+// The calling mod of an API function (main thread, inside one of its callbacks), or 0 with the reason in *err.
+ModRecord *Caller(int *err);
+int ApiError(ModRecord *mod, const char *function, int err);        // logs (bounded) and returns err
+int CopyString(char *buffer, sh3u32 size, const char *text);
+bool SafeRelativePath(const char *path);    // relative, no drive, no ".." component
+void GamePath(char *out, size_t size, const char *relative);       // g_exeDir + relative, '/' -> '\'
+void RaiseTo(ModRecord *mod, int eventId, const void *payload);    // only `mod`'s handlers (SH3EV_KEY)
+extern bool g_multiplayer;                  // the running mission is a multiplayer game (set by the mission hooks)
 
 // ---- the game's side of the queries (WP3): ModGame.cpp in sh3.exe, a fake in the host test.  Called only on the
 // main thread from an API call of a mod; the mission queries only while g_inMission.
@@ -55,8 +63,50 @@ struct GameAdapter {
     int (*GridName)(double lon, double lat, char *buffer, sh3u32 size);
     const char *(*UserFolder)();
     const char *(*ProfileFolder)();
+    // ---- the actions (WP4); ModActions.cpp has checked the caller, the arguments and the state
+    int (*PostCommand)(int command, sh3iptr p1, sh3iptr p2, sh3iptr p3);    // SH3MOD_OK / E_REFUSED
+    int (*CommandId)(const char *name);
+    void (*CapTimeCompression)(float cap);  // this frame (the host calls it every frame while a cap stands)
+    int (*RadioMessage)(const char *from, const char *title, const char *text, bool sound);
+    int (*CrewMessage)(int station, const char *text);
+    int (*FontCount)();
+    // 2D drawing in the game's own coordinates: y up from the bottom of the layer, (x, yTop) the top left corner
+    void (*DrawString)(float x, float yTop, const char *text, sh3u32 color, int font, int align);
+    void (*DrawRect)(float x, float yTop, float w, float h, sh3u32 color);
+    void (*DrawLine)(float x0, float y0, float x1, float y1, sh3u32 color);
+    void *(*LoadImage)(const char *gamePath, int *width, int *height);   // 0 when it can't be loaded
+    void (*DrawImage)(void *image, float x, float yTop, float w, float h, sh3u32 color);
+    int (*KeyState)(int vk);                // bit 0: down this frame, bit 1: down the frame before
+    bool (*KeyboardFree)();                 // the game window is active and no text field has the keyboard
+    int (*PlaySound)(const char *gamePath, float volume);
+    int (*GetVolume)(int option);           // SH3OPT_VOLUME_*: 0..100, or -1 when the sound system is missing
+    void (*SetVolume)(int option, int value);
+    int (*LockedTarget)(SH3Contact *out);
 };
 const GameAdapter &Game();
+
+// ---- ModActions.cpp: the WP4 functions of the API table, and the host's per-frame work for them
+int SH3MOD_CALL Api_PostCommand(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3);
+sh3i32 SH3MOD_CALL Api_GetCommandId(const char *name);
+int SH3MOD_CALL Api_CapTimeCompression(float cap);
+int SH3MOD_CALL Api_RadioMessage(const char *from, const char *title, const char *text, sh3u32 flags);
+int SH3MOD_CALL Api_CrewMessage(sh3i32 station, const char *text);
+int SH3MOD_CALL Api_DrawString(float x, float y, const char *text, sh3u32 color, sh3i32 font, sh3i32 align);
+int SH3MOD_CALL Api_DrawRect(float x, float y, float w, float h, sh3u32 color);
+int SH3MOD_CALL Api_DrawLine(float x0, float y0, float x1, float y1, sh3u32 color);
+SH3Image SH3MOD_CALL Api_LoadImageFile(const char *path);
+int SH3MOD_CALL Api_DrawImage(SH3Image image, float x, float y, float w, float h, sh3u32 color);
+sh3i32 SH3MOD_CALL Api_BindKey(const char *name, const char *defaultKeys);
+int SH3MOD_CALL Api_PlaySoundFile(const char *path, float volume);
+int SH3MOD_CALL Api_SetGameOption(sh3i32 option, sh3i32 value);
+int SH3MOD_CALL Api_GetGameOption(sh3i32 option, sh3i32 *value);
+int SH3MOD_CALL Api_LogFile(const char *text);
+int SH3MOD_CALL Api_GetLockedTarget(SH3Contact *out);
+void BeginRenderLayer(int layer, int width, int height);  // EvRender: drawing is allowed until EndRenderLayer
+void EndRenderLayer();
+void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
+void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
+void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything
 
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);

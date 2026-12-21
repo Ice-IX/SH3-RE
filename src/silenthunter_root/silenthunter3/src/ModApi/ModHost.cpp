@@ -1,5 +1,6 @@
 // ModHost.cpp -- the mod API host: registry, event dispatch, the current-mod record, the log, the crash note and the
-// API table of sh3mod.h (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1).  Compiled only with SH3MOD_ENABLED.
+// API table of sh3mod.h (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1; the queries WP3, the actions in
+// ModActions.cpp WP4).  Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -11,6 +12,7 @@ namespace sh3mod
 {
 int g_eventHandlers[SH3EV_COUNT_];
 bool g_inMission = false;
+bool g_multiplayer = false;
 ModRecord g_mods[kMaxMods];
 int g_modCount = 0;
 char g_exeDir[MAX_PATH];
@@ -34,46 +36,6 @@ const char *const kEventNames[] = {
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
-
-// The calling mod of an API function, or 0 with the reason in *err.
-ModRecord *Caller(int *err)
-{
-    if (GetCurrentThreadId() != g_mainThread) {
-        *err = SH3MOD_E_THREAD;
-        return 0;
-    }
-    if (!s_current) {
-        *err = SH3MOD_E_STATE;
-        return 0;
-    }
-    *err = SH3MOD_OK;
-    return s_current;
-}
-
-int ApiError(ModRecord *mod, const char *function, int err)
-{
-    if (mod && mod->errors < 50) {
-        mod->errors++;
-        char line[160];
-        _snprintf(line, sizeof(line) - 1, "API error %d in %s", err, function);
-        line[sizeof(line) - 1] = 0;
-        ModLog(mod, line);
-    }
-    return err;
-}
-
-int CopyString(char *buffer, sh3u32 size, const char *text)
-{
-    if (!buffer || !size)
-        return SH3MOD_E_INVALID;
-    size_t n = strlen(text);
-    if (n + 1 > size) {
-        buffer[0] = 0;
-        return SH3MOD_E_INVALID;
-    }
-    memcpy(buffer, text, n + 1);
-    return SH3MOD_OK;
-}
 
 // ------------------------------------------------------------------------------------------- the API, 0.1
 int SH3MOD_CALL Api_OnEvent(int eventId, SH3EventFn fn, void *user)
@@ -156,7 +118,13 @@ template <class T> int FillOut(ModRecord *mod, const char *fn, T *out, int (*get
     return SH3MOD_OK;
 }
 
-#define QUERY_PROLOGUE(needMission)             int err;                                    ModRecord *mod = Caller(&err);              if (!mod)                                       return err;                             if ((needMission) && !g_inMission)              return SH3MOD_E_STATE;
+#define QUERY_PROLOGUE(needMission)                 \
+    int err;                                        \
+    ModRecord *mod = Caller(&err);                  \
+    if (!mod)                                       \
+        return err;                                 \
+    if ((needMission) && !g_inMission)              \
+        return SH3MOD_E_STATE;
 
 int SH3MOD_CALL Api_GetTime(SH3Time *out)
 {
@@ -257,23 +225,6 @@ int SH3MOD_CALL Api_GetProfileFolder(char *buffer, sh3u32 size)
     return r == SH3MOD_OK ? r : ApiError(mod, "GetProfileFolder", r);
 }
 
-// A path inside the game folder: relative, no drive, no ".." component.
-bool SafeRelativePath(const char *path)
-{
-    if (!path || !path[0] || path[0] == '\\' || path[0] == '/' || strchr(path, ':'))
-        return false;
-    const char *p = path;
-    while (*p) {
-        const char *end = p;
-        while (*end && *end != '\\' && *end != '/')
-            end++;
-        if (end - p == 2 && p[0] == '.' && p[1] == '.')
-            return false;
-        p = *end ? end + 1 : end;
-    }
-    return strlen(path) < MAX_PATH;
-}
-
 int SH3MOD_CALL Api_ReadConfig(const char *path, const char *section, const char *key, const char *def, char *buffer,
                                sh3u32 size)
 {
@@ -281,11 +232,7 @@ int SH3MOD_CALL Api_ReadConfig(const char *path, const char *section, const char
     if (!SafeRelativePath(path) || !section || !key || !buffer || !size)
         return ApiError(mod, "ReadConfig", SH3MOD_E_INVALID);
     char full[MAX_PATH * 2];
-    _snprintf(full, sizeof(full) - 1, "%s%s", g_exeDir, path);
-    full[sizeof(full) - 1] = 0;
-    for (char *c = full; *c; c++)
-        if (*c == '/')
-            *c = '\\';
+    GamePath(full, sizeof(full), path);
     buffer[0] = 0;
     if (GetFileAttributesA(full) == INVALID_FILE_ATTRIBUTES) {
         if (def)
@@ -314,6 +261,73 @@ LONG WINAPI CrashFilter(EXCEPTION_POINTERS *info)
 }
 } // namespace
 
+// ------------------------------------------------------------------------------------------- shared with the host's other files (ModInternal.h)
+// The calling mod of an API function, or 0 with the reason in *err.
+ModRecord *Caller(int *err)
+{
+    if (GetCurrentThreadId() != g_mainThread) {
+        *err = SH3MOD_E_THREAD;
+        return 0;
+    }
+    if (!s_current) {
+        *err = SH3MOD_E_STATE;
+        return 0;
+    }
+    *err = SH3MOD_OK;
+    return s_current;
+}
+
+int ApiError(ModRecord *mod, const char *function, int err)
+{
+    if (mod && mod->errors < 50) {
+        mod->errors++;
+        char line[160];
+        _snprintf(line, sizeof(line) - 1, "API error %d in %s", err, function);
+        line[sizeof(line) - 1] = 0;
+        ModLog(mod, line);
+    }
+    return err;
+}
+
+int CopyString(char *buffer, sh3u32 size, const char *text)
+{
+    if (!buffer || !size)
+        return SH3MOD_E_INVALID;
+    size_t n = strlen(text);
+    if (n + 1 > size) {
+        buffer[0] = 0;
+        return SH3MOD_E_INVALID;
+    }
+    memcpy(buffer, text, n + 1);
+    return SH3MOD_OK;
+}
+
+// A path inside the game folder: relative, no drive, no ".." component.
+bool SafeRelativePath(const char *path)
+{
+    if (!path || !path[0] || path[0] == '\\' || path[0] == '/' || strchr(path, ':'))
+        return false;
+    const char *p = path;
+    while (*p) {
+        const char *end = p;
+        while (*end && *end != '\\' && *end != '/')
+            end++;
+        if (end - p == 2 && p[0] == '.' && p[1] == '.')
+            return false;
+        p = *end ? end + 1 : end;
+    }
+    return strlen(path) < MAX_PATH;
+}
+
+void GamePath(char *out, size_t size, const char *relative)
+{
+    _snprintf(out, size - 1, "%s%s", g_exeDir, relative);
+    out[size - 1] = 0;
+    for (char *c = out; *c; c++)
+        if (*c == '/')
+            *c = '\\';
+}
+
 const SH3ModApi g_api = {
     sizeof(SH3ModApi),
     SH3MOD_API_VERSION,
@@ -334,6 +348,22 @@ const SH3ModApi g_api = {
     Api_GetUserFolder,
     Api_GetProfileFolder,
     Api_ReadConfig,
+    Api_PostCommand,
+    Api_GetCommandId,
+    Api_CapTimeCompression,
+    Api_RadioMessage,
+    Api_CrewMessage,
+    Api_DrawString,
+    Api_DrawRect,
+    Api_DrawLine,
+    Api_LoadImageFile,
+    Api_DrawImage,
+    Api_BindKey,
+    Api_PlaySoundFile,
+    Api_SetGameOption,
+    Api_GetGameOption,
+    Api_LogFile,
+    Api_GetLockedTarget,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -353,6 +383,21 @@ void Raise(int eventId, const void *payload)
     for (size_t i = 0; i < n && i < list.size(); i++) {
         Handler h = list[i];
         if (!h.mod->active)
+            continue;
+        CurrentScope scope(h.mod);
+        h.fn(h.user, payload);
+    }
+}
+
+void RaiseTo(ModRecord *mod, int eventId, const void *payload)
+{
+    if (eventId <= 0 || eventId >= SH3EV_COUNT_ || !mod || !mod->active)
+        return;
+    std::vector<Handler> &list = s_handlers[eventId];
+    size_t n = list.size();
+    for (size_t i = 0; i < n && i < list.size(); i++) {
+        Handler h = list[i];
+        if (h.mod != mod)
             continue;
         CurrentScope scope(h.mod);
         h.fn(h.user, payload);

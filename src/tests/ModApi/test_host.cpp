@@ -51,8 +51,71 @@ int FakeCamera(SH3CameraState *o) { o->y = 15.0f; o->viewportWidth = 1920; o->vi
 int FakeGrid(double lon, double lat, char *b, sh3u32 n) { (void)lat; if (lon < -10.0) return SH3MOD_E_NOTFOUND; strcpy(b, "AN45"); (void)n; return SH3MOD_OK; }
 const char *FakeUser() { return "C:\\SH3User\\"; }
 const char *FakeProfile() { return "C:\\SH3User\\data\\cfg\\Profile\\"; }
+
+// ---- the actions (WP4): each writes a "fake ..." line into SH3Mods.log, which run_tests.py checks
+int FakePost(int cmd, sh3iptr p1, sh3iptr p2, sh3iptr p3)
+{
+    sh3mod::HostLog("fake post %d %d %d %d", cmd, (int)p1, (int)p2, (int)p3);
+    return cmd == 42 ? SH3MOD_OK : SH3MOD_E_REFUSED;
+}
+int FakeCommandId(const char *name) { return !strcmp(name, "Periscope camera") ? 42 : 0; }
+void FakeCap(float cap) { sh3mod::HostLog("fake cap %g", cap); }
+int FakeRadio(const char *from, const char *title, const char *text, bool sound)
+{
+    sh3mod::HostLog("fake radio from %s title %s text %s sound %d", from ? from : "-", title ? title : "-", text, sound);
+    return SH3MOD_OK;
+}
+int FakeCrew(int station, const char *text)
+{
+    if (station == SH3CREW_SONAR)
+        return SH3MOD_E_NOTFOUND;           // nobody at the sonar
+    sh3mod::HostLog("fake crew %d %s", station, text);
+    return SH3MOD_OK;
+}
+int FakeFonts() { return 10; }
+void FakeString(float x, float y, const char *t, sh3u32 c, int font, int align)
+{
+    sh3mod::HostLog("fake text %.0f %.0f %s %08x font %d align %d", x, y, t, c, font, align);
+}
+void FakeRect(float x, float y, float w, float h, sh3u32 c) { sh3mod::HostLog("fake rect %.0f %.0f %.0f %.0f %08x", x, y, w, h, c); }
+void FakeLine(float x0, float y0, float x1, float y1, sh3u32 c)
+{
+    sh3mod::HostLog("fake line %.0f %.0f %.0f %.0f %08x", x0, y0, x1, y1, c);
+}
+int s_imageLoads = 0;
+void *FakeLoadImage(const char *path, int *w, int *h)
+{
+    s_imageLoads++;
+    if (strcmp(path, "good/pic.tga"))
+        return 0;
+    *w = 64;
+    *h = 32;
+    return (void *)&s_imageLoads;
+}
+void FakeImage(void *img, float x, float y, float w, float h, sh3u32 c)
+{
+    sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x", img == (void *)&s_imageLoads, x, y, w, h, c);
+}
+int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
+bool s_keyboardFree = true;
+int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
+bool FakeKeyboardFree() { return s_keyboardFree; }
+int FakeSound(const char *path, float v)
+{
+    const char *name = strrchr(path, '\\');
+    sh3mod::HostLog("fake sound %s %.2f", name ? name + 1 : path, v);
+    return SH3MOD_OK;
+}
+int s_volume[5] = { 0, 100, 80, 70, 60 };
+int FakeGetVolume(int o) { return o >= 1 && o <= 4 ? s_volume[o] : -1; }
+void FakeSetVolume(int o, int v) { s_volume[o] = v; sh3mod::HostLog("fake volume %d %d", o, v); }
+int FakeLocked(SH3Contact *o) { o->unit = kUnits[1]; o->kind = SH3CK_GROUP_MEMBER; o->speed = 9.0f; return SH3MOD_OK; }
+
 const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, FakeUnit, FakeContact, FakeCamera,
-                                     FakeGrid, FakeUser, FakeProfile };
+                                     FakeGrid, FakeUser, FakeProfile,
+                                     FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
+                                     FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
+                                     FakeGetVolume, FakeSetVolume, FakeLocked };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -87,6 +150,7 @@ int main(int argc, char **argv)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, Touch(1), false)     // (END: START would set the in-mission flag)
     SH3MOD_EV_COMMAND(Touch(1), "x", 0, 0, 0)
     CHECK(s_evaluated == 0, "hook arguments evaluated %d times without a listener", s_evaluated);
+    SH3MOD_TIME_CAPS()                                          // no cap: nothing reaches the game
 
     sh3mod::Startup(argv[1]);
     // good + zeta load; bad_api, fail_init, noinit, wrongarch, disabled do not; notmod.dll is never touched.
@@ -109,6 +173,24 @@ int main(int argc, char **argv)
     SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)
     SH3MOD_EV_DEVICE_RESET()
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    // WP4: good capped the time compression at mission start; the host applies the cap with the game's causes
+    SH3MOD_TIME_CAPS()
+    CHECK(sh3mod::g_keyBindings == 2, "active key bindings %d, expected 2", sh3mod::g_keyBindings);
+    {
+        s_keys[0x11] = 1; s_keys[0x78] = 1;                     // Ctrl+F9 goes down: zeta's "pause"
+        SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+        s_keys[0x11] = 3; s_keys[0x78] = 3;                     // held: no second event
+        SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+        s_keys[0x11] = 2; s_keys[0x78] = 2;                     // released
+        s_keys[0x10] = 1; s_keys['M'] = 1;                      // Shift+M: good's "map" ([ModKeys] in the ini)
+        s_keyboardFree = false;                                 // a text field has the keyboard: nothing
+        SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+        s_keyboardFree = true;
+        SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+        s_keys[0x10] = 0; s_keys['M'] = 1;                      // M goes down again without Shift: no binding
+        SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+        memset(s_keys, 0, sizeof(s_keys));
+    }
     SH3MOD_EV_COMMAND(12, "Interior fore camera", 1, -2, 3)
     SH3MOD_EV_COMMAND(99, (const char *)0, 0, 0, 0)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
@@ -122,6 +204,8 @@ int main(int argc, char **argv)
 
     sh3mod::Shutdown();
     CHECK(sh3mod::ModCount() == 0, "mods left after shutdown");
+    CHECK(sh3mod::g_keyBindings == 0 && !sh3mod::g_timeCapActive, "key bindings or caps left after shutdown");
+    CHECK(s_imageLoads == 2, "images loaded %d times, expected 2 (pic.tga once, the missing file once)", s_imageLoads);
     CHECK(GetModuleHandleA("good.sh3mod.dll") == 0, "good.sh3mod.dll still loaded after shutdown");
     CHECK(sh3mod::g_eventHandlers[SH3EV_FRAME] == 0, "handlers left after shutdown");
 

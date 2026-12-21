@@ -130,8 +130,12 @@ typedef struct SH3EvLogicStep {
     sh3i32 time;                    /* mission time after the step, hhmm */
 } SH3EvLogicStep;
 
-/* SH3EV_RENDER: one call per layer and rendered frame; drawing calls (API 0.2) are valid only inside it.
- * API 0.1 raises the 2D layers; the 3D layers come with the 3D drawing calls. */
+/* SH3EV_RENDER: one call per layer and rendered frame; the drawing calls (DrawString, DrawRect, DrawLine, DrawImage)
+ * are valid only inside it.  API 0.1 raises the 2D layers; the 3D layers come with the 3D drawing calls.
+ * 2D coordinates: pixels from the top left corner, x right, y down, in the layer's space of width x height:
+ *   SH3RL_2D_HUD: the interface's layout (the size the game's menus are laid out in; with the Resolution options'
+ *                 interface scaling it differs from the screen), so a mod's drawing scales and moves with the HUD;
+ *   SH3RL_TOP:    the screen (the game's viewport). */
 enum SH3RenderLayer {
     SH3RL_3D_WORLD = 1,             /* in the scene, with its camera and fog (later) */
     SH3RL_3D_OVERLAY = 2,           /* after the scene, before the interface (later) */
@@ -141,7 +145,7 @@ enum SH3RenderLayer {
 typedef struct SH3EvRender {
     sh3u32 size;
     sh3i32 layer;                   /* SH3RenderLayer */
-    sh3i32 width, height;           /* the viewport in screen pixels */
+    sh3i32 width, height;           /* the layer's 2D space: the interface layout (2D_HUD) or the screen (TOP) */
 } SH3EvRender;
 
 /* SH3EV_MISSION_START / SH3EV_MISSION_END.  START: the mission is loaded, a save's state included, and the first
@@ -237,6 +241,48 @@ typedef struct SH3CameraState {
     sh3i32 viewportWidth, viewportHeight;
 } SH3CameraState;
 
+/* SH3EV_KEY: delivered only to the mod that bound the key (BindKey), when the key goes down with exactly the bound
+ * modifiers, while the game window is active and no text field has the keyboard. */
+typedef struct SH3EvKey {
+    sh3u32 size;
+    sh3i32 binding;                 /* what BindKey returned */
+    const char *name;               /* the binding's name as the mod gave it; valid during the call */
+    sh3i32 key;                     /* the Windows virtual-key code */
+    sh3u32 modifiers;               /* SH3KEY_CTRL | SH3KEY_SHIFT */
+} SH3EvKey;
+
+/* ------------------------------------------------------------------------------------------------ actions (0.1)
+ * (No member is named after a Windows macro, DrawText, LoadImage or PlaySound, so a mod may include windows.h.)
+ * Colours are the game's own form, 0xRRGGBBAA (as in its menu and cfg files): SH3_RGBA(255, 255, 255, 255) is opaque
+ * white. */
+#define SH3_RGBA(r, g, b, a) ((sh3u32)(((sh3u32)(r) << 24) | ((sh3u32)(g) << 16) | ((sh3u32)(b) << 8) | (sh3u32)(a)))
+
+typedef sh3u32 SH3Image;            /* an image loaded by LoadImageFile; 0 = none */
+
+enum SH3TextAlign { SH3TA_LEFT = 0, SH3TA_CENTER = 1, SH3TA_RIGHT = 2 };   /* about x */
+#define SH3_DEFAULT_FONT (-1)       /* the font of the game's map labels */
+
+enum SH3RadioFlags {
+    SH3RADIO_SOUND = 0x1            /* play the game's notice for a new radio message */
+};
+
+enum SH3CrewStation {               /* who says a message-log line: the game's six message categories */
+    SH3CREW_NONE = -1,              /* no crew member: always written */
+    SH3CREW_HELM = 0, SH3CREW_NAVIGATION = 1, SH3CREW_WEAPONS = 2, SH3CREW_RADIO = 3, SH3CREW_SONAR = 4,
+    SH3CREW_WATCH = 5
+};
+
+/* key modifiers of a binding (the game's own key bindings know Ctrl and Shift only) */
+#define SH3KEY_CTRL  0x1u
+#define SH3KEY_SHIFT 0x2u
+
+enum SH3GameOption {                /* options the player sets in the game's own menus; values as there */
+    SH3OPT_VOLUME_MASTER = 1,       /* 0..100: the audio settings' four volumes */
+    SH3OPT_VOLUME_MUSIC = 2,
+    SH3OPT_VOLUME_EFFECTS = 3,
+    SH3OPT_VOLUME_SPEECH = 4
+};
+
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {
     sh3u32 size;                    /* sizeof(SH3ModApi) in this game build */
@@ -264,6 +310,43 @@ typedef struct SH3ModApi {
     /* a value of an ini-style file of the game folder; path relative to it ("data/Cfg/main.cfg"); def when missing */
     int  (SH3MOD_CALL *ReadConfig)(const char *path, const char *section, const char *key, const char *def,
                                    char *buffer, sh3u32 bufferSize);
+
+    /* --- 0.1: actions (WP4) */
+    /* a game command, as the player's keys and the interface post it (it goes through the game's command queue and
+     * its context rules); E_REFUSED when the game does not take it now (not in the current context, queue full) */
+    int  (SH3MOD_CALL *PostCommand)(sh3i32 command, sh3iptr param1, sh3iptr param2, sh3iptr param3);
+    sh3i32 (SH3MOD_CALL *GetCommandId)(const char *name);          /* a command's id by name ("Periscope camera"); 0 when unknown */
+    /* a standing cap on the time compression, kept until changed (0 removes it); the lowest cap of all mods and of
+     * the game's own causes applies, as with the game's causes.  At least 1.  Not in multiplayer games (E_STATE) */
+    int  (SH3MOD_CALL *CapTimeCompression)(float maxCompression);
+    /* a received radio message (the radio log, the "new radio message" line); from / title 0: the game's defaults
+     * (the BdU, the player's boat); flags SH3RadioFlags.  In a mission only */
+    int  (SH3MOD_CALL *RadioMessage)(const char *from, const char *title, const char *text, sh3u32 flags);
+    /* a line in the message log, said by a crew station (SH3CrewStation); E_NOTFOUND when nobody mans it */
+    int  (SH3MOD_CALL *CrewMessage)(sh3i32 station, const char *text);
+    /* 2D drawing, only inside SH3EV_RENDER (else E_STATE), in the layer's coordinates (see SH3EvRender) */
+    int  (SH3MOD_CALL *DrawString)(float x, float y, const char *text, sh3u32 color, sh3i32 font, sh3i32 align);
+    int  (SH3MOD_CALL *DrawRect)(float x, float y, float width, float height, sh3u32 color);    /* filled */
+    int  (SH3MOD_CALL *DrawLine)(float x0, float y0, float x1, float y1, sh3u32 color);
+    /* a .tga image of the game folder (path relative to it, e.g. "MyMod/compass.tga"); only inside SH3EV_RENDER (the
+     * graphics device must exist): load on first use.  Kept until the game closes; the same path gives the same image */
+    SH3Image (SH3MOD_CALL *LoadImageFile)(const char *path);
+    /* the image stretched over the rectangle (width / height 0: its own size), tinted by color (white: unchanged) */
+    int  (SH3MOD_CALL *DrawImage)(SH3Image image, float x, float y, float width, float height, sh3u32 color);
+    /* binds a key: defaultKeys e.g. "Ctrl+Shift+F9", "K", "Numpad5", "0x6B" (a virtual-key code) or "" (unbound);
+     * the user's [ModKeys] <modid>.<name>= in communitypatches.ini replaces it.  Returns the binding (> 0, also in
+     * SH3EvKey) or an error; a key an earlier mod has bound stays with that mod (logged) */
+    sh3i32 (SH3MOD_CALL *BindKey)(const char *name, const char *defaultKeys);
+    /* plays a .wav file (PCM) of the game folder once, at volume 0..1 times the game's master and effects volumes */
+    int  (SH3MOD_CALL *PlaySoundFile)(const char *path, float volume);
+    /* a game option (SH3GameOption) as the player sets it in the menus; not written to the game's ini.  When two mods
+     * set one option, the last in load order wins (logged) */
+    int  (SH3MOD_CALL *SetGameOption)(sh3i32 option, sh3i32 value);
+    int  (SH3MOD_CALL *GetGameOption)(sh3i32 option, sh3i32 *value);
+    /* one line into the mod's own log, "<game folder>\<mod id>\<mod id>.log" (started anew each run) */
+    int  (SH3MOD_CALL *LogFile)(const char *text);
+    /* the contact the player has locked (periscope, UZO, binoculars); E_NOTFOUND when none.  In a mission only */
+    int  (SH3MOD_CALL *GetLockedTarget)(SH3Contact *out);
     /* new functions are appended here */
 } SH3ModApi;
 

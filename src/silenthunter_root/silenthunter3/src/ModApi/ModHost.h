@@ -11,6 +11,10 @@ namespace sh3mod
 // one compare when no mod listens.
 extern int g_eventHandlers[SH3EV_COUNT_];
 extern bool g_inMission;                    // between SH3EV_MISSION_START and SH3EV_MISSION_END (set by the hooks)
+extern bool g_multiplayer;                  // that mission is a multiplayer game (set by the hooks)
+extern int g_keyBindings;                   // active key bindings: the frame hook runs for them as well (WP4)
+extern bool g_timeCapActive;                // a mod's time compression cap stands (WP4)
+void ApplyTimeCaps();                       // CGame::Action, next to the game's own causes
 
 void Startup(const char *exeDir);           // WinMain, after communitypatches.ini: find, load and initialize mods
 void Shutdown();                            // WinMain's end: SH3EV_SHUTDOWN, SH3Mod_Shutdown, FreeLibrary
