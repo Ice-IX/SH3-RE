@@ -454,6 +454,7 @@ def main():
             "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.1, affects the simulation",
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
+            "[hud_sample] set an unknown tunable: -5",
             "[sim_sample] pass-through light filter: -6",
             "[hud_sample] mission start, mode 1, multiplayer 0",
             "[host] fake rect 20 748 300 190 0000008c",

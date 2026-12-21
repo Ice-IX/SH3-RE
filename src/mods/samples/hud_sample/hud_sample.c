@@ -305,7 +305,9 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     Logf("report filter %d, music override %d", api->OnFilter(SH3F_REPORT_TEXT, OnReportText, 0),
          api->ClaimOverride(SH3OV_MUSIC, 0, g_musicCallbacks, sizeof(g_musicCallbacks)));
     Logf("tunable lookup %d, release %d", api->GetTunable("Sample.None", &tunable), api->ReleaseOverride(12345));
-    Logf("simulation tunable from a presentation mod: %d", api->SetTunable("Sample.None", 1.0), 0);
+    /* (step 1 has no game tunables yet, so the lookup fails first: E_NOTFOUND.  Once the registry has a simulation
+     * tunable, setting it from this presentation mod gives SH3MOD_E_PRESENTATION.) */
+    Logf("set an unknown tunable: %d", api->SetTunable("Sample.None", 1.0), 0);
     return SH3MOD_OK;
 }
 
