@@ -24,6 +24,7 @@
 #include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
 #include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
 #include "ModTunableTable.h"                // the game's tunables (WP6)
+#include "../Sim/Hydro.h"                    // obj_Hydro::m_vBodyVel, cmdr_AIShip::m_nShip (a unit's speed)
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -168,6 +169,27 @@ SH3Unit UnitNext(SH3Unit h)
     return s_lastHandle = HandleOf(At(c));
 }
 
+CUnit *ContactUnit(sUnitContact *c);
+
+// A unit's speed in knots: in the 3D scene its speed through the water, as the game measures it (the forward body
+// velocity, Logging.cpp GetSpeedKnots: m/s * 1.94175); the player's from the own contact the targeting refreshes every
+// frame with that value, an AI ship's from its hull (cmdr_AIShip::m_nShip, which SH3Sim's AI reads as an obj_Hydro).
+// A unit only on the map moves at its ordered speed, CUnit::m_fSpeed (the mission's value: 0 for the player's boat).
+static float UnitSpeed(CUnit *u)
+{
+    if (u->m_pObject) {
+        if (g_pOwnContact && g_pOwnContact->m_nSamples > 0 && ContactUnit(g_pOwnContact) == u)
+            return g_pOwnContact->m_samples[0].m_fSpeed;
+        sVirtual *cmdr = (sVirtual *)u->m_lTypeID;
+        if (cmdr && cmdr->IsKindOf(0x4dcab593)) {           // cmdr_AIShip (as NavMap's sensor display checks it)
+            obj_Hydro *hull = (obj_Hydro *)((cmdr_AIShip *)cmdr)->m_nShip;
+            if (hull)
+                return hull->m_vBodyVel.v[2] * 1.94175f;
+        }
+    }
+    return u->m_fSpeed;
+}
+
 int GetUnit(SH3Unit h, SH3UnitInfo *out)
 {
     CUnit *u = UnitOf(h);
@@ -200,7 +222,7 @@ int GetUnit(SH3Unit h, SH3UnitInfo *out)
     out->lat = u->m_dZ / kUnitsPerDegree;
     out->y = u->m_fY;
     out->heading = u->m_fHeading;
-    out->speed = u->m_fSpeed;
+    out->speed = UnitSpeed(u);
     out->groupLeader = u->m_pGroup && u->m_pGroup->m_pLeader ? HandleOf(u->m_pGroup->m_pLeader) : SH3_NO_UNIT;
     return SH3MOD_OK;
 }

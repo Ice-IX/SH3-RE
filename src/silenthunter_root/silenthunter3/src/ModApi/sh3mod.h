@@ -234,7 +234,8 @@ typedef struct SH3UnitInfo {
     double lon, lat;
     float y;                        /* height of the unit's origin */
     float heading;                  /* degrees, 0 = north, clockwise */
-    float speed;                    /* knots: the ordered speed (the speed of a map point) */
+    float speed;                    /* knots: in the 3D scene (SH3UF_SPAWNED) the speed through the water, as
+                                     * the game measures it; otherwise the ordered speed of the map point */
     SH3Unit groupLeader;            /* SH3_NO_UNIT when the unit is not in a group */
 } SH3UnitInfo;
 
