@@ -1,7 +1,7 @@
 # Design: a C mod API for SH3-RE (plugins without binary patching)
 
-Date: 2026-12-20. Status: **design only, nothing implemented.** The scope, the timing and every "decision" item below
-are the user's to decide. This document is meant to be shareable with mod authors before any code is written.
+Date: 2026-12-20. Status: **design; implementation started on the branch SH3-Modding-API.** The scope and
+timing were decided by the user on 2026-12-20 (section 17). This document is meant to be shareable with mod authors before any code is written.
 
 The design is measured against three real mods: Rik007's **Night Surface Attack project v1.43** (the "moon mod",
 section 6), the **Dynamic Weather Simulation v0.4** for OneAlex Extended 1.5.2 (section 7) and **SH3 Prize Rules
@@ -69,9 +69,25 @@ Non-goals:
 
 ### 4.1 Loading
 
-- At startup, after the community-patch options are read, `sh3.exe` loads the mods. The list comes from a `[Mods]`
-  section of `communitypatches.ini` (order and on/off) or, if the section is absent, from `mods\*.dll`.
-- For each DLL: `LoadLibrary`, then `GetProcAddress("SH3Mod_Init")`. A DLL without that export is refused and logged.
+Mods live in the game folder itself, so JSGME can install and remove them like any other files (user decision,
+2026-12-20; [MOD_API_DECISIONS.md](MOD_API_DECISIONS.md)):
+
+| What | Where | Name of the mod |
+|---|---|---|
+| a DLL mod | `<name>.sh3mod.dll` next to `sh3.exe` | `<name>` |
+| its other files (ini, textures, sounds, data) | the folder `<name>\` next to `sh3.exe` | |
+| a script mod | `Scripts\<name>\mod.lua` with its scripts and files | `<name>` |
+
+- **Only files named `*.sh3mod.dll` are mod DLLs.** The game folder holds many other DLLs (the game's own,
+  `d3d9.dll` from DXVK, `binkw32.dll`, `dbghelp.dll`, proxies like Prize Rules' `version.dll`); none of them is
+  touched by the loader.
+- At startup, after the community-patch options are read, `sh3.exe` finds the mods: every `*.sh3mod.dll` next to it
+  and every `Scripts\*\mod.lua`. Before loading a DLL the host reads its PE header and refuses, with a log line, a
+  DLL built for the other architecture ("built for x86" in the x64 build and the reverse).
+- **Load order:** alphabetical by mod name (DLL and script mods in one list), unless the optional `[Mods]` section
+  of `communitypatches.ini` gives an `Order=` list; mods it doesn't name follow alphabetically.
+- For each DLL: `LoadLibrary`, then `GetProcAddress("SH3Mod_Init")`. A `.sh3mod.dll` without that export is
+  refused and logged.
 - The game calls `int SH3Mod_Init(const SH3ModApi* api, SH3ModInfo* info)`. The mod fills in `info` and registers
   its callbacks through `api`. A non-zero return, or a required API version above ours, unloads the mod with a log
   line and continues without it.
@@ -1080,17 +1096,21 @@ new id in a new API minor version, at a source line we choose so it keeps its me
 is the trade the API makes: mod authors give up "hook anything", and in exchange their mods survive our releases
 and coexist with each other.
 
-## 17. Open decisions (the user's)
+## 17. Decisions
 
-- **Whether to do this at all, and when.** It is a feature, outside the stability and modernization stages. It fits
-  after the x64 close-out.
-- **Scope of the first version:** stage 1 only (presentation mods), stage 1 plus the moon-mod filters, or also the
-  weather provider.
-- **The authors:** whether to contact Rik007, the weather mod's author and the Prize Rules author, and offer them
-  this document. The Prize Rules author already runs a hook host of their own (8.2), which makes them a natural
-  first user. The weather
-  mod's licence forbids copying it, so for that mod the only route is the author porting it.
-- **Native fixes:** the underwater-patch glitch below 5 m waves (feature 14); escorts out of depth charges stalking
-  forever (feature 15); missed aircraft detection at high time compression (feature 16, cause to be traced first).
-- **The mods folder and ini layout** (`mods\` next to `sh3.exe`, `[Mods]` in `communitypatches.ini`).
-- **What a mismatched simulation mod set does on load:** warn and continue (proposed), or refuse.
+Made by the user on 2026-12-20 (the questions and answers are in [MOD_API_DECISIONS.md](MOD_API_DECISIONS.md)):
+
+- **When:** now, on the branch SH3-Modding-API. Everything else (SH3-Modernization, the parked replay checksum)
+  stays as it is.
+- **Scope of the first version:** step 1 of section 15, then the moon-mod filters (section 6.5).
+- **Builds:** the API in the VS2022 x86 and x64 builds; in the VC7.1 build the hooks compile to nothing.
+- **Folder and ini layout:** DLL mods as `<name>.sh3mod.dll` next to `sh3.exe`, their files in `<name>\`, script
+  mods in `Scripts\<name>\`; an optional `[Mods]` section for order and switches (section 4.1).
+- **A save made with a different set of simulation mods:** warn and continue.
+- **Mod record and mod save data:** a side file next to each save, in a versioned format of our own.
+- **Scope of the work:** the API interface only. No porting of any mod; the sample mods in the tests exercise the
+  API without reproducing the analysed mods' features. Contact with the mod authors is the user's.
+- **Native fixes** for the moon mod's features 14, 15 and 16: may be integrated later; not planned.
+- **LuaJIT** (step 6): one pinned commit, its source archive in `third_party\_downloads` with a checksum.
+- **Multiplayer:** at first only presentation mods; simulation mods once the mod lists are compared between
+  machines.
