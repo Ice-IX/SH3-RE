@@ -51,6 +51,7 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
     case 5: *(float *)a->value = 0.25f; return SH3MOD_OK;         /* REPLACE */
     case 6: strcat((char *)a->value, IsGoodId() ? " G" : " Z"); return SH3MOD_OK;   /* CHAIN: the report text */
     case 7: *(float *)a->value = 60.0f; return SH3MOD_OK;
+    case 8: *(float *)a->value = 1.0f; return SH3MOD_OK;          /* a pass-through factor (step 2 WP1) */
     }
     return SH3MOD_DEFAULT;
 }
@@ -83,6 +84,9 @@ static void Wp6Init(const SH3ModApi *api)
         Log2("o ai side 1", g_aiClaim, api->ClaimOverride(SH3OV_WEATHER, &side1, g_weatherCallbacks, 4));   /* WEATHER has no scopes */
         Log2("t radius player", api->SetTunable("Test.Radius", 30000.0), api->SetTunable("Test.Player", 50.0));
         Log2("t volume", api->SetTunable("Test.Volume", 0.8), 0);
+        /* step 2 WP1: pass-throughs, a factor of 1 and a handler that answers SH3MOD_DEFAULT (user 9) */
+        Log2("f fog pass", api->OnFilter(SH3F_CREW_FOG_DISTANCE_SEA, Filter, (void *)8),
+             api->OnFilter(SH3F_CREW_FOG_DISTANCE_OBJECT, Filter, (void *)9));
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4),

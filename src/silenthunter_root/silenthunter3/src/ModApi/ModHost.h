@@ -13,6 +13,7 @@ namespace sh3mod
 // Handlers per event id: the hook macros test this before building a payload, so a hook costs one load and
 // one compare when no mod listens.
 extern int g_eventHandlers[SH3EV_COUNT_];
+extern unsigned char g_filterCount[SH3F_COUNT_];   // handlers per filter (ModFilterHooks.h's SH3MOD_FILTERING)
 extern bool g_inMission;                    // between SH3EV_MISSION_START and SH3EV_MISSION_END (set by the hooks)
 extern bool g_multiplayer;                  // that mission is a multiplayer game (set by the hooks)
 extern int g_keyBindings;                   // active key bindings: the frame hook runs for them as well (WP4)
@@ -44,8 +45,10 @@ void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t
 // (SetHookPresent), so that mods can register for it, and calls the runner where the game computed the value.
 void SetHookPresent(bool filter, int id);   // filter: an SH3FilterId, else an SH3OverrideRole
 bool FilterUsed(int filter);                // a mod has the filter (skip building the context otherwise)
+void MarkHookSites();                       // Startup: the filters this build hooks (kFilters' value types)
 float FilterF32(int filter, const void *context, float value);     // the combined value (MULTIPLY / MIN / MAX / ...)
 double FilterF64(int filter, const void *context, double value);
+sh3i32 FilterI32(int filter, const void *context, sh3i32 value);
 void FilterValue(int filter, const void *context, void *value, size_t size);   // CHAIN / REPLACE on a struct
 struct ModRecord;
 struct OverrideClaim {                      // one mod's claim of a role

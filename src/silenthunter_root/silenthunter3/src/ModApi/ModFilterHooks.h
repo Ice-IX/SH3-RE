@@ -1,0 +1,95 @@
+// ModFilterHooks.h -- the mod API's filter and event hooks for the game's code in sh3.exe AND the DLLs
+// (docs/modernization/MOD_API_DESIGN.md 4.5, MOD_API_STEP2_WORKPLAN.md WP1).
+//
+// Three builds:
+//   SH3MOD_ENABLED  the VS2022 sh3.exe: the host is in the same image; a hook tests its handler count directly.
+//   SH3MOD_DLL      the VS2022 DLLs (vs\Directory.Build.props): the host is found once through sh3.exe's export
+//                   SH3Mod_GetHost (GetProcAddress(GetModuleHandle(NULL), ...), as CPFindInterface finds
+//                   CP_GetInterface); no export (another exe) means no mods.
+//   neither         VC7.1 and the tests that compile game sources alone: a hook is the plain value, the test false.
+//
+// A filter hook is two lines; the context struct (sh3mod.h) is built only when a mod has the filter, so with no
+// handler the game runs exactly the code it ran before:
+//
+//   if (SH3MOD_FILTERING(SH3F_CREW_FOG_DISTANCE_SEA)) {
+//       SH3CtxFog ctx = { sizeof(ctx), ... };
+//       fogEnd = SH3MOD_FILTER_F32(SH3F_CREW_FOG_DISTANCE_SEA, &ctx, fogEnd);
+//   }
+//
+//   SH3MOD_FILTER_F32 / _F64 / _I32(id, ctxPtr, value)   the combined value (every combine rule)
+//   SH3MOD_FILTER_VALUE(id, ctxPtr, ptr, size)           CHAIN / REPLACE on a struct, in place (a colour)
+//   SH3MOD_DLL_LISTENING(id), SH3MOD_DLL_RAISE(id, payloadPtr)   events raised from a DLL (from WP4)
+//
+// Each hooked filter is listed with its value and context type in ModConflicts.cpp's kFilters (the hook table);
+// that entry is what makes the host accept registrations for it.
+#ifndef MODFILTERHOOKS_H
+#define MODFILTERHOOKS_H
+
+#include "sh3mod.h"
+#include <stddef.h>
+
+// What SH3Mod_GetHost returns: a fixed block in sh3.exe, valid for the whole run (counts are 0 with no mods).
+// Append only; a DLL refuses a block smaller than its own idea of it.
+struct SH3ModHostLink {
+    sh3u32 size;
+    sh3u32 version;                                     // SH3MOD_HOST_LINK_VERSION
+    const unsigned char *filterCount;                   // [SH3F_COUNT_] handlers per filter
+    const int *eventHandlers;                           // [SH3EV_COUNT_] handlers per event
+    float (*FilterF32)(int filter, const void *context, float value);
+    double (*FilterF64)(int filter, const void *context, double value);
+    sh3i32 (*FilterI32)(int filter, const void *context, sh3i32 value);
+    void (*FilterValue)(int filter, const void *context, void *value, size_t size);
+    void (*Raise)(int eventId, const void *payload);
+};
+#define SH3MOD_HOST_LINK_VERSION 1
+#define SH3MOD_HOST_EXPORT "SH3Mod_GetHost"
+typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
+
+#if defined(SH3MOD_ENABLED)
+#include "ModHost.h"
+#define SH3MOD_FILTERING(id)                    (sh3mod::g_filterCount[id] != 0)
+#define SH3MOD_FILTER_F32(id, ctx, v)           sh3mod::FilterF32(id, ctx, v)
+#define SH3MOD_FILTER_F64(id, ctx, v)           sh3mod::FilterF64(id, ctx, v)
+#define SH3MOD_FILTER_I32(id, ctx, v)           sh3mod::FilterI32(id, ctx, v)
+#define SH3MOD_FILTER_VALUE(id, ctx, p, size)   sh3mod::FilterValue(id, ctx, p, size)
+#define SH3MOD_DLL_LISTENING(id)                (sh3mod::g_eventHandlers[id] != 0)
+#define SH3MOD_DLL_RAISE(id, payloadPtr)        if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
+
+#elif defined(SH3MOD_DLL)
+#include <windows.h>
+namespace sh3mod_dll
+{
+// The exe's block, or 0.  Looked up once: the exe exports a fixed block (never null) when it has the API.
+inline const SH3ModHostLink *Link()
+{
+    static const SH3ModHostLink *s_link = 0;
+    static bool s_looked = false;
+    if (!s_looked) {
+        s_looked = true;
+        SH3ModGetHostFn fn = (SH3ModGetHostFn)GetProcAddress(GetModuleHandleA(NULL), SH3MOD_HOST_EXPORT);
+        const SH3ModHostLink *l = fn ? fn() : 0;
+        if (l && l->version == SH3MOD_HOST_LINK_VERSION && l->size >= sizeof(SH3ModHostLink))
+            s_link = l;
+    }
+    return s_link;
+}
+}
+#define SH3MOD_FILTERING(id)                    (sh3mod_dll::Link() && sh3mod_dll::Link()->filterCount[id] != 0)
+#define SH3MOD_FILTER_F32(id, ctx, v)           sh3mod_dll::Link()->FilterF32(id, ctx, v)
+#define SH3MOD_FILTER_F64(id, ctx, v)           sh3mod_dll::Link()->FilterF64(id, ctx, v)
+#define SH3MOD_FILTER_I32(id, ctx, v)           sh3mod_dll::Link()->FilterI32(id, ctx, v)
+#define SH3MOD_FILTER_VALUE(id, ctx, p, size)   sh3mod_dll::Link()->FilterValue(id, ctx, p, size)
+#define SH3MOD_DLL_LISTENING(id)                (sh3mod_dll::Link() && sh3mod_dll::Link()->eventHandlers[id] != 0)
+#define SH3MOD_DLL_RAISE(id, payloadPtr)        if (SH3MOD_DLL_LISTENING(id)) sh3mod_dll::Link()->Raise(id, payloadPtr);
+
+#else
+#define SH3MOD_FILTERING(id)                    false
+#define SH3MOD_FILTER_F32(id, ctx, v)           (v)
+#define SH3MOD_FILTER_F64(id, ctx, v)           (v)
+#define SH3MOD_FILTER_I32(id, ctx, v)           (v)
+#define SH3MOD_FILTER_VALUE(id, ctx, p, size)
+#define SH3MOD_DLL_LISTENING(id)                false
+#define SH3MOD_DLL_RAISE(id, payloadPtr)
+#endif
+
+#endif // MODFILTERHOOKS_H

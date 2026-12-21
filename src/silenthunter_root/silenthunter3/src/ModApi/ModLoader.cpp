@@ -204,6 +204,7 @@ void Startup(const char *exeDir)
     if (g_mainThread)
         return;                             // once
     g_mainThread = GetCurrentThreadId();
+    MarkHookSites();                        // the filters this build hooks accept registrations from now on
     _snprintf(g_exeDir, sizeof(g_exeDir) - 1, "%s", exeDir ? exeDir : "");
     size_t n = strlen(g_exeDir);
     if (n && g_exeDir[n - 1] != '\\' && n + 1 < sizeof(g_exeDir)) {

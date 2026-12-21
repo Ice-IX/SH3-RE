@@ -174,15 +174,22 @@ A hook point is a macro at one line, owned by the module where it sits:
 ```cpp
 // EnvSim/SEnvMgr.cpp
 float fogEnd = ...;
-fogEnd = SH3MOD_FILTER_F(SH3F_CREW_FOG_DISTANCE_SEA, fogEnd, &ctx);   // one pointer test when no mod filters it
+if (SH3MOD_FILTERING(SH3F_CREW_FOG_DISTANCE_SEA)) {      // one test when no mod filters it
+    SH3CtxFog ctx = { sizeof(ctx), ... };                // built only when a mod has the filter
+    fogEnd = SH3MOD_FILTER_F32(SH3F_CREW_FOG_DISTANCE_SEA, &ctx, fogEnd);
+}
 ```
+
+(As implemented in step 2 WP1, `ModApi/ModFilterHooks.h`; the first draft had a one-line macro taking the context,
+which would build the context even with no mod.)
 
 - The host (in `sh3.exe`) keeps one callback list per event and filter id, and one owner per override. Hooks in
   `sh3.exe` test the host's handler counts directly (`ModApi/ModHooks.h`). Hooks in the DLLs (from the moon-mod
   filters on) find the host through an `sh3.exe` export, `SH3Mod_GetHost`, with
-  `GetProcAddress(GetModuleHandle(NULL), ...)`, the way our plugins already find `CP_GetInterface`; the pointer is
-  null when no mods are loaded. (The first draft proposed a Kernel.dll export; the existing exe export pattern is
-  simpler.)
+  `GetProcAddress(GetModuleHandle(NULL), ...)`, the way our plugins already find `CP_GetInterface`. The export
+  returns a fixed block (`SH3ModHostLink`: the handler counts and the runners), so a DLL looks it up once; with no
+  mods its counts stay 0. Another exe (no export) means no mods. (The first draft proposed a Kernel.dll export; the
+  existing exe export pattern is simpler.)
 - The builds without the API (VC7.1) define the macros as the plain value (`fogEnd`) or nothing, so their code is
   unchanged. This is the pattern the community-patch hooks (`CommunityPatches/CPHooks.h`) already use.
 - Each hook point gets a row in a hook table (in this directory, once implemented) with its id, its file, its

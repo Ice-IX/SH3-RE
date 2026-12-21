@@ -3,6 +3,7 @@
 // ModActions.cpp WP4, the save data in ModSave.cpp WP5, filters / overrides / tunables in ModConflicts.cpp and
 // ModTunables.cpp WP6).  Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
+#include "ModFilterHooks.h"                 // SH3ModHostLink, the export SH3Mod_GetHost
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -34,6 +35,7 @@ SH3MOD_LAYOUT(SH3ModApi, 168, 328)      // 0.1: 40 functions after size and vers
 namespace sh3mod
 {
 int g_eventHandlers[SH3EV_COUNT_];
+unsigned char g_filterCount[SH3F_COUNT_];
 bool g_inMission = false;
 bool g_multiplayer = false;
 bool g_replaying = false;
@@ -516,3 +518,21 @@ void RemoveCrashNote()
 
 const char *EventName(int id) { return id > 0 && id < kKnownEvents ? kEventNames[id] : 0; }
 } // namespace sh3mod
+
+// ---- the DLLs' route to the host (ModFilterHooks.h, MOD_API_STEP2_WORKPLAN.md WP1): a fixed block, never null, so
+// a DLL looks it up once; with no mods its counts stay 0 and its hooks never call in.
+namespace
+{
+float LinkF32(int f, const void *c, float v) { return sh3mod::FilterF32(f, c, v); }
+double LinkF64(int f, const void *c, double v) { return sh3mod::FilterF64(f, c, v); }
+sh3i32 LinkI32(int f, const void *c, sh3i32 v) { return sh3mod::FilterI32(f, c, v); }
+void LinkValue(int f, const void *c, void *v, size_t n) { sh3mod::FilterValue(f, c, v, n); }
+void LinkRaise(int id, const void *payload) { sh3mod::Raise(id, payload); }
+const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VERSION, sh3mod::g_filterCount,
+                                    sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise };
+}
+
+extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()
+{
+    return &s_hostLink;
+}

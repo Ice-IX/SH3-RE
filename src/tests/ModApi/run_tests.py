@@ -149,6 +149,13 @@ def main():
         run([vs2022.cl(), '/nologo', '/LD', '/O2', '/MD', '/W3', '/I' + MODAPI, '/DTM_ID="%s"' % name] + extra
             + ['/Fo' + mobj + '\\', '/Fe' + dll, os.path.join(HERE, 'testmod.c'), '/link', '/NOIMPLIB',
                '/NOEXP'], out)
+    # step 2 WP1: a stand-in game DLL with hooks, with the DLL route to the host and without any (the plain value)
+    for name, extra in (('filterhook', ['/DSH3MOD_DLL']), ('filterhook_off', [])):
+        fobj = os.path.join(obj, name)
+        os.makedirs(fobj)
+        run([vs2022.cl(), '/nologo', '/LD', '/O2', '/MD', '/W3', '/EHsc', '/I' + MODAPI] + extra
+            + ['/Fo' + fobj + '\\', '/Fe' + os.path.join(game, name + '.dll'), os.path.join(HERE, 'filterhook.cpp'),
+               '/link', '/NOIMPLIB', '/NOEXP'], out)
     nobj = os.path.join(obj, 'notmod')
     os.makedirs(nobj)
     run([vs2022.cl(), '/nologo', '/LD', '/O2', '/MD', '/Fo' + nobj + '\\', '/Fe' + os.path.join(game, 'notmod.dll'),
@@ -227,7 +234,7 @@ def main():
         "[good] command 99 '(null)' 0 0 0",
         "[good] mission end mode 0 mp 1",
         "[zeta] mission end mode 0 mp 1",
-        "[good] frame 8 dt 1.000",           # (after the five frames of the WP4 key test)
+        "[good] frame 9 dt 1.000",           # (after the five frames of the WP4 key test and filterhook.dll's one)
         # WP3: the queries (against test_host's fake game)
         "[good] q time 0 1939-09-03 12:30:05 ms 4500 tc 8",
         "[good] q unit 0 00010001 SSTypeVIIB unit0 type 100 side 2 flags 15 lon -5.00 leader 00000000",
@@ -346,6 +353,7 @@ def main():
         "[good] API error -7 in OnFilter",
         "[good] f light report -7 0",
         "[good] f sensor bad -6 -1",
+        "[zeta] f fog pass 0 0",
         "[good] o music weather -6 -7",
         "[host] tunable Test.Volume: 'good' sets 1.5 over 'zeta''s 0.8",
         "[good] t radius volume -7 0",

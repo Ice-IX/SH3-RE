@@ -179,14 +179,15 @@ def generate(dump_path):
     o.append('')
     o.append('`OnFilter(id, fn, user)`. Combine rules: multiply (factors multiply the game\'s value), min / max (the '
              'lowest / highest proposal), chain (each mod gets the value after the earlier ones, in load order), '
-             'replace (one mod only). "Hooked" says whether this build has the game hook; until then a registration '
-             'answers `SH3MOD_E_UNSUPPORTED`.')
+             'replace (one mod only). "Hooked" gives the value type and the context struct of the game hook in this '
+             'build, or "no": until there is a hook a registration answers `SH3MOD_E_UNSUPPORTED`.')
     o.append('')
     o.append('| Id | Filter | Rule | Class | Meaning | Hooked |')
     o.append('|---|---|---|---|---|---|')
-    for fid, name, rule, cls in filters:
+    for fid, name, rule, cls, value, ctx in filters:
         meaning = re.sub(r'^\w+(, pres\.)?:\s*', '', f_doc[name][1])
-        o.append('| %s | `SH3F_%s` | %s | %s | %s | no |' % (fid, name, rule, cls, md(meaning)))
+        hooked = 'no' if value == '-' else '`%s`, %s' % (value, 'no context' if ctx == '-' else '`%s`' % ctx)
+        o.append('| %s | `SH3F_%s` | %s | %s | %s | %s |' % (fid, name, rule, cls, md(meaning), hooked))
     o.append('')
     o.append('## Override roles')
     o.append('')

@@ -101,8 +101,10 @@
     <!-- STAB_ENABLED: the stage-2 fixes (build_dll.py adds it to every DLL TU, build_exe.py to sh3.exe's);
          SH3_PIN_MSC_FULL_VER: toolchain_check.h's expected compiler;
          _CRT_SECURE_NO_WARNINGS / _CRT_NONSTDC_NO_WARNINGS: only silence the CRT deprecation warnings (3,278
-         lines in WP0), no code change -->
-    <SH3CommonDefines>STAB_ENABLED;SH3_PIN_MSC_FULL_VER=$(SH3PinMscFullVer);_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS</SH3CommonDefines>
+         lines in WP0), no code change;
+         SH3MOD_DLL: the mod API's hooks in the DLLs reach the host in sh3.exe through its export SH3Mod_GetHost
+         (ModApi\ModFilterHooks.h, MOD_API_STEP2_WORKPLAN.md WP1; sh3.exe itself has SH3MOD_ENABLED, which wins) -->
+    <SH3CommonDefines>STAB_ENABLED;SH3MOD_DLL;SH3_PIN_MSC_FULL_VER=$(SH3PinMscFullVer);_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS</SH3CommonDefines>
     <!-- SH3_ARGLOG: the INSTRUMENTED build of TEST_PLAN.md T2 (record and replay; build_vs.cmd -ArgLog passes
          /p:SH3ArgLog=true): Kernel\ArgLog.h's recording macro and Kernel's ArgLog.cpp (a conditional item of the
          project).  Never shipped; without it nothing of the recorder is compiled. -->

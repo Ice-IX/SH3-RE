@@ -25,28 +25,30 @@ struct FilterDef {
     const char *name;
     int rule;
     bool presentation;
+    const char *value;                      // the hook's value type ("float", "double", "int", a struct), or 0: this
+    const char *context;                    // build has no game hook yet; the context struct ("-": none)
 };
 // The hook table's filters (design 5.2 and 10.2).
 const FilterDef kFilters[] = {
-    { SH3F_AMBIENT_LIGHT, "AMBIENT_LIGHT", SH3FR_MULTIPLY, false },
-    { SH3F_LIGHT_COLOR, "LIGHT_COLOR", SH3FR_CHAIN, false },
-    { SH3F_MOON_PHASE, "MOON_PHASE", SH3FR_REPLACE, false },
-    { SH3F_ENV_COLOR, "ENV_COLOR", SH3FR_CHAIN, false },
-    { SH3F_CREW_FOG_DISTANCE_OBJECT, "CREW_FOG_DISTANCE_OBJECT", SH3FR_MULTIPLY, false },
-    { SH3F_CREW_FOG_DISTANCE_SEA, "CREW_FOG_DISTANCE_SEA", SH3FR_MULTIPLY, false },
-    { SH3F_SENSOR_RANGE, "SENSOR_RANGE", SH3FR_MULTIPLY, false },
-    { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false },
-    { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false },
-    { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false },
-    { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false },
-    { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false },
-    { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true },
-    { SH3F_ENV_PROFILE, "ENV_PROFILE", SH3FR_REPLACE, true },
-    { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true },
-    { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true },
-    { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true },
-    { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true },
-    { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true },
+    { SH3F_AMBIENT_LIGHT, "AMBIENT_LIGHT", SH3FR_MULTIPLY, false, 0, 0 },
+    { SH3F_LIGHT_COLOR, "LIGHT_COLOR", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_MOON_PHASE, "MOON_PHASE", SH3FR_REPLACE, false, 0, 0 },
+    { SH3F_ENV_COLOR, "ENV_COLOR", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_CREW_FOG_DISTANCE_OBJECT, "CREW_FOG_DISTANCE_OBJECT", SH3FR_MULTIPLY, false, 0, 0 },
+    { SH3F_CREW_FOG_DISTANCE_SEA, "CREW_FOG_DISTANCE_SEA", SH3FR_MULTIPLY, false, 0, 0 },
+    { SH3F_SENSOR_RANGE, "SENSOR_RANGE", SH3FR_MULTIPLY, false, 0, 0 },
+    { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false, 0, 0 },
+    { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false, 0, 0 },
+    { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_ENV_PROFILE, "ENV_PROFILE", SH3FR_REPLACE, true, 0, 0 },
+    { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true, 0, 0 },
+    { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true, 0, 0 },
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 
@@ -82,6 +84,12 @@ struct FilterHandler {
     void *user;
 };
 std::vector<FilterHandler> s_filters[SH3F_COUNT_];
+
+void CountFilters()
+{
+    for (int f = 0; f < SH3F_COUNT_; f++)
+        g_filterCount[f] = (unsigned char)(s_filters[f].size() < 255 ? s_filters[f].size() : 255);
+}
 
 std::vector<OverrideClaim> s_claims;
 int s_nextClaim = 1;
@@ -207,7 +215,8 @@ template <class T> T RunNumeric(int id, const void *context, T original)
         default: result = value; break;
         }
     }
-    return def->rule == SH3FR_MULTIPLY ? (T)(original * product) : result;
+    // (a product of exactly 1 returns the game's value itself: a pass-through leaves even a signalling NaN's bits)
+    return def->rule == SH3FR_MULTIPLY ? (product == (T)1 ? original : (T)(original * product)) : result;
 }
 } // namespace
 
@@ -273,6 +282,7 @@ int SH3MOD_CALL Api_OnFilter(sh3i32 filter, SH3FilterFn fn, void *user)
         at--;
     FilterHandler h = { mod, fn, user };
     list.insert(list.begin() + at, h);
+    CountFilters();
     return SH3MOD_OK;
 }
 
@@ -355,6 +365,14 @@ int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim)
 // ------------------------------------------------------------------------------------------- for the game hooks
 float FilterF32(int filter, const void *context, float value) { return RunNumeric<float>(filter, context, value); }
 double FilterF64(int filter, const void *context, double value) { return RunNumeric<double>(filter, context, value); }
+sh3i32 FilterI32(int filter, const void *context, sh3i32 value) { return RunNumeric<sh3i32>(filter, context, value); }
+
+void MarkHookSites()
+{
+    for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
+        if (kFilters[i].value)
+            s_filterPresent[kFilters[i].id] = true;
+}
 
 void FilterValue(int filter, const void *context, void *value, size_t size)
 {
@@ -413,8 +431,9 @@ const OverrideClaim *FindOverride(int role, const OverrideMatch &m)
 void DumpHookTable(FILE *f)
 {
     for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
-        fprintf(f, "filter %d %s %s %s\n", kFilters[i].id, kFilters[i].name, kRuleNames[kFilters[i].rule],
-                kFilters[i].presentation ? "presentation" : "simulation");
+        fprintf(f, "filter %d %s %s %s %s %s\n", kFilters[i].id, kFilters[i].name, kRuleNames[kFilters[i].rule],
+                kFilters[i].presentation ? "presentation" : "simulation", kFilters[i].value ? kFilters[i].value : "-",
+                kFilters[i].value && kFilters[i].context ? kFilters[i].context : "-");
     static const char *const kScopeNames[] = { "side", "class", "units", "weapon", "sensor" };
     for (size_t i = 0; i < sizeof(kRoles) / sizeof(kRoles[0]); i++) {
         std::string scopes;
@@ -523,6 +542,7 @@ void ReleaseConflictsOf(ModRecord *mod)
         for (size_t i = s_filters[f].size(); i-- > 0;)
             if (s_filters[f][i].mod == mod)
                 s_filters[f].erase(s_filters[f].begin() + i);
+    CountFilters();
     for (size_t i = s_claims.size(); i-- > 0;)
         if (s_claims[i].mod == mod)
             s_claims.erase(s_claims.begin() + i);
@@ -533,6 +553,7 @@ void ShutdownConflicts()
 {
     for (int f = 0; f < SH3F_COUNT_; f++)
         s_filters[f].clear();
+    CountFilters();
     s_claims.clear();
     s_notes.clear();
     s_warnings.clear();

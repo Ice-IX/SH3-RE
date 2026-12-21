@@ -66,4 +66,14 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
 
 ## 5. Progress
 
-(each WP adds its entry here when done)
+- **WP1** (the plumbing): `ModApi/ModFilterHooks.h`, one header for the hooks in sh3.exe (`SH3MOD_ENABLED`), in the
+  DLLs (`SH3MOD_DLL`, in every VS2022 project's `SH3CommonDefines`) and in the builds without the API (the plain
+  value): `SH3MOD_FILTERING(id)` (the one test; the context is built only after it), `SH3MOD_FILTER_F32` / `_F64` /
+  `_I32` / `_VALUE`, `SH3MOD_DLL_LISTENING` / `SH3MOD_DLL_RAISE`. sh3.exe exports `SH3Mod_GetHost`, a fixed
+  `SH3ModHostLink` block (handler counts per filter and event, the runners). A hook site is listed in
+  `ModConflicts.cpp` `kFilters` with its value and context type; the host marks those filters present at startup,
+  and the hook table shows them. A multiply product of exactly 1 returns the game's value itself.
+  Tests: `filterhook.dll`, a stand-in game DLL built with `SH3MOD_DLL` and without it, called by test_host before the
+  mods load (every filter id, a set of float bit patterns including zeros, a denormal, the infinities and a NaN: all
+  unchanged, nothing asked) and in a mission (the same combined values as the exe's own hooks; zeta's two
+  pass-throughs, a factor of 1 and `SH3MOD_DEFAULT`, keep every bit; an event raised from the DLL reaches the mods).

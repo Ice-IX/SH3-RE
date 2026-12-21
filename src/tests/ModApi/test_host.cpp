@@ -166,6 +166,99 @@ static TestFn Find(const char *dll, const char *fn)
     return h ? (TestFn)GetProcAddress(h, fn) : 0;
 }
 
+// ---- step 2 WP1: filterhook.dll (hooks with SH3MOD_DLL, through the export SH3Mod_GetHost) and filterhook_off.dll
+// (the same source without the API: every hook is the plain value)
+typedef int (*HookFilteringFn)(int);
+typedef float (*HookF32Fn)(int, float);
+typedef double (*HookF64Fn)(int, double);
+typedef int (*HookI32Fn)(int, int);
+typedef void (*HookValueFn)(int, void *, unsigned);
+typedef int (*HookRaiseFn)();
+struct HookDll {
+    HookFilteringFn filtering;
+    HookF32Fn f32;
+    HookF64Fn f64;
+    HookI32Fn i32;
+    HookValueFn value;
+    HookRaiseFn raise;
+};
+static HookDll s_hook, s_hookOff;
+
+static bool LoadHookDll(const char *dir, const char *name, HookDll &d)
+{
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path) - 1, "%s\\%s", dir, name);
+    path[sizeof(path) - 1] = 0;
+    HMODULE h = LoadLibraryA(path);
+    if (!h)
+        return false;
+    d.filtering = (HookFilteringFn)GetProcAddress(h, "Hook_Filtering");
+    d.f32 = (HookF32Fn)GetProcAddress(h, "Hook_F32");
+    d.f64 = (HookF64Fn)GetProcAddress(h, "Hook_F64");
+    d.i32 = (HookI32Fn)GetProcAddress(h, "Hook_I32");
+    d.value = (HookValueFn)GetProcAddress(h, "Hook_Value");
+    d.raise = (HookRaiseFn)GetProcAddress(h, "Hook_RaiseFrame");
+    return d.filtering && d.f32 && d.f64 && d.i32 && d.value && d.raise;
+}
+
+static void LoadHookDlls(const char *dir)
+{
+    CHECK(LoadHookDll(dir, "filterhook.dll", s_hook), "filterhook.dll did not load");
+    CHECK(LoadHookDll(dir, "filterhook_off.dll", s_hookOff), "filterhook_off.dll did not load");
+}
+
+// Bit patterns a pass-through must keep: zeros, a denormal, ordinary values, the largest float, infinities, a quiet
+// NaN.  (Not a signalling NaN: on x86 a float is returned in the x87 register, and loading one there quiets it, at
+// this test's own call boundary, the plain filterhook_off.dll as well.)
+static const unsigned kF32Bits[] = { 0x00000000u, 0x80000000u, 0x00000001u, 0x3f800000u, 0xbf4ccccdu, 0x3dcccccdu,
+                                     0x461c4000u, 0x7f7fffffu, 0x7f800000u, 0xff800000u, 0x7fc00000u };
+static float F32(unsigned bits) { float f; memcpy(&f, &bits, 4); return f; }
+static unsigned Bits(float f) { unsigned b; memcpy(&b, &f, 4); return b; }
+
+static void CheckPlainOne(const HookDll &d, const char *which, const char *when)
+{
+    for (int id = 1; id < SH3F_COUNT_; id++) {
+        CHECK(!d.filtering(id), "%s %s: filter %d asked", which, when, id);
+        for (size_t i = 0; i < sizeof(kF32Bits) / sizeof(kF32Bits[0]); i++)
+            CHECK(Bits(d.f32(id, F32(kF32Bits[i]))) == kF32Bits[i], "%s %s: filter %d changed %08x", which, when, id,
+                  kF32Bits[i]);
+        CHECK(d.f64(id, 1234.5678) == 1234.5678 && d.i32(id, -77) == -77, "%s %s: filter %d changed a number", which,
+              when, id);
+    }
+    char text[16] = "abc";
+    d.value(SH3F_REPORT_TEXT, text, sizeof(text));
+    CHECK(!strcmp(text, "abc"), "%s %s: the report text changed", which, when);
+    CHECK(d.raise() == 0, "%s %s: a frame listener", which, when);
+}
+
+static void CheckDllHooksPlain(const char *when)
+{
+    CheckPlainOne(s_hook, "filterhook", when);
+    CheckPlainOne(s_hookOff, "filterhook_off", when);
+}
+
+// With the mods in a mission: the DLL route gives what the host gives the exe's own hooks; the pass-throughs keep
+// every bit; filterhook_off still gives the plain value.
+static void CheckDllHooks(float light, float dive, const char *report)
+{
+    CHECK(s_hook.filtering(SH3F_AMBIENT_LIGHT) && !s_hook.filtering(SH3F_SENSOR_RANGE), "filterhook: filter test");
+    CHECK(s_hook.f32(SH3F_AMBIENT_LIGHT, 0.8f) == light && s_hook.f32(SH3F_CRASH_DIVE_DEPTH, 120.0f) == dive,
+          "filterhook: light %g dive %g", s_hook.f32(SH3F_AMBIENT_LIGHT, 0.8f), s_hook.f32(SH3F_CRASH_DIVE_DEPTH, 120.0f));
+    char text[64] = "Report";
+    s_hook.value(SH3F_REPORT_TEXT, text, sizeof(text));
+    CHECK(!strcmp(text, report), "filterhook: report '%s'", text);
+    CHECK(s_hook.filtering(SH3F_CREW_FOG_DISTANCE_SEA) && s_hook.filtering(SH3F_CREW_FOG_DISTANCE_OBJECT),
+          "filterhook: the pass-through filters are not asked");
+    for (size_t i = 0; i < sizeof(kF32Bits) / sizeof(kF32Bits[0]); i++) {
+        CHECK(Bits(s_hook.f32(SH3F_CREW_FOG_DISTANCE_SEA, F32(kF32Bits[i]))) == kF32Bits[i],
+              "pass-through factor 1 changed %08x", kF32Bits[i]);
+        CHECK(Bits(s_hook.f32(SH3F_CREW_FOG_DISTANCE_OBJECT, F32(kF32Bits[i]))) == kF32Bits[i],
+              "pass-through SH3MOD_DEFAULT changed %08x", kF32Bits[i]);
+    }
+    CHECK(s_hook.raise() == 1, "filterhook: no frame listener");    // good and zeta count it (Test_Frames)
+    CheckPlainOne(s_hookOff, "filterhook_off", "in a mission");
+}
+
 // ---- WP7: the two sample mods through a session: start, frames, the HUD layer, keys, a command, steps, a save and its
 // load, shutdown.  run_tests.py checks their log lines (and that no API error was logged).
 static void Press(int a, int b, int c)             // keys down for one frame, then up
@@ -270,9 +363,15 @@ int main(int argc, char **argv)
     sh3mod::SetHookPresent(true, SH3F_CRASH_DIVE_DEPTH);
     sh3mod::SetHookPresent(true, SH3F_MOON_PHASE);
     sh3mod::SetHookPresent(true, SH3F_REPORT_TEXT);
+    sh3mod::SetHookPresent(true, SH3F_CREW_FOG_DISTANCE_SEA);
+    sh3mod::SetHookPresent(true, SH3F_CREW_FOG_DISTANCE_OBJECT);
     sh3mod::SetHookPresent(false, SH3OV_WEATHER);
     sh3mod::SetHookPresent(false, SH3OV_UNIT_AI);
     CHECK(SH3MOD_TUNABLE(0, 34000.0) == 34000.0, "a tunable before startup is not its default");
+
+    // step 2 WP1: the DLL hooks before any mod is loaded: the plain value, nothing asked
+    LoadHookDlls(argv[1]);
+    CheckDllHooksPlain("before startup");
 
     sh3mod::Startup(argv[1]);
     // good + zeta load; bad_api, fail_init, noinit, wrongarch, disabled do not; notmod.dll is never touched.
@@ -306,6 +405,7 @@ int main(int argc, char **argv)
         CHECK(!strcmp(report, "Report Z G"), "chained report '%s'", report);
         CHECK(sh3mod::FilterF32(SH3F_SENSOR_RANGE, 0, 3.0f) == 3.0f && !sh3mod::FilterUsed(SH3F_SENSOR_RANGE),
               "an unused filter changed its value");
+        CheckDllHooks(light, dive, report);
         sh3mod::OverrideMatch any = { 0, 0, 0, 0, 0, 0 }, s1 = { SH3SCOPE_SIDE, 1, 0, 0, 0, 0 }, s2 = s1;
         s2.side = 2;
         const sh3mod::OverrideClaim *w = sh3mod::FindOverride(SH3OV_WEATHER, any);
