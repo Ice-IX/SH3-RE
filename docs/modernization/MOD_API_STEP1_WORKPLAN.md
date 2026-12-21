@@ -94,3 +94,20 @@ when done.
   No step-1 mod holds device resources (drawing goes through the host), so nothing needs it before then.
   `SH3EV_KEY` comes with the key bindings (WP4). Test: the ModApi suite raises every event through its macro and
   checks the payloads, the load order and that no argument is evaluated without a listener.
+- **WP3** (2026-12-20): the queries, appended to the API 0.1 table: `GetTime`, `GetPlayerUnit`, `UnitFirst` /
+  `UnitNext` / `GetUnit` (every mission unit, spawned or not; the handle is the unit's mission id, which a save
+  keeps), `GetContact` (the player's contact list by index), `GetCamera`, `GetGridName`, `GetUserFolder`,
+  `GetProfileFolder`, `ReadConfig` (an ini-style file inside the game folder; absolute paths and `..` refused).
+  - Positions are the game's map metres (x east, z north; 120000 units to the degree, `MapUnitsToDeg`) and lon/lat.
+    The unit records are what the physics step keeps current (`obj_Hydro::Update`: position, heading); the speed
+    is the record's ordered speed.
+  - The host (`ModHost.cpp`) checks the caller, the main thread, the struct size (smaller than the 0.1 struct:
+    `E_INVALID`; a later, larger struct keeps its extra fields) and the mission state (`g_inMission`, set by the
+    mission hooks whether or not a mod listens); the game's data is read by `ModApi/ModGame.cpp` through
+    `sh3mod::GameAdapter`, so the host test answers from a fake game.
+  - Test: the ModApi suite runs every query against the fake game (values, refusals, the struct-size rule, paths
+    outside the game folder). `ModGame.cpp` itself is compiled (x86, x64) but has not read a real mission yet: that
+    is WP7's in-game check.
+  - Moved: the environment query to the moon-mod filters WP (it returns `SH3WeatherState`, defined there with the
+    weather override); the locked target (periscope, UZO, binoculars) to WP4 with the station work; the time
+    compression cap with WP4's cap action.

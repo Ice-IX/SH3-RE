@@ -14,7 +14,8 @@
 //   SH3MOD_EV_LOGIC_STEP(dt, date, time)          CMisUnitsConfig::ApplyLogicUpdate, after the step
 //   SH3MOD_EV_RENDER(layer, w, h)                 CGame::RenderMenus: SH3RL_2D_HUD before the cursor, SH3RL_TOP after
 //   SH3MOD_EV_DEVICE_RESET()                      WinMain, when Idle() reports a device reset
-//   SH3MOD_EV_MISSION(id, gameMode, mp)           CPageGame::ResetAlpha's end (START), CGame::LeaveGame (END)
+//   SH3MOD_EV_MISSION(id, gameMode, mp)           CPageGame::ResetAlpha's end (START), CGame::LeaveGame (END); always
+//                                                 sets sh3mod::g_inMission (the mission queries need it)
 //   SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)      SH3Commands::Action, after the handlers ran the command
 #ifndef MODHOOKS_H
 #define MODHOOKS_H
@@ -30,7 +31,7 @@
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
 #define SH3MOD_EV_DEVICE_RESET()                    if (sh3mod::g_eventHandlers[SH3EV_DEVICE_RESET]) sh3mod::EvHeader(SH3EV_DEVICE_RESET);
-#define SH3MOD_EV_MISSION(id, gameMode, mp)         if (sh3mod::g_eventHandlers[id]) sh3mod::EvMission(id, gameMode, mp);
+#define SH3MOD_EV_MISSION(id, gameMode, mp)         { sh3mod::g_inMission = (id) == SH3EV_MISSION_START; if (sh3mod::g_eventHandlers[id]) sh3mod::EvMission(id, gameMode, mp); }
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)    if (sh3mod::g_eventHandlers[SH3EV_COMMAND]) sh3mod::EvCommand(cmd, name, p1, p2, p3);
 #else
 #define SH3MOD_STARTUP(exeDir)

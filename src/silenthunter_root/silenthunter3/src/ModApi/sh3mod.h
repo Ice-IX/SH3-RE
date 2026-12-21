@@ -172,6 +172,71 @@ typedef struct SH3EvCommand {
     sh3iptr param[3];               /* the command's parameters as posted */
 } SH3EvCommand;
 
+/* ------------------------------------------------------------------------------------------------ queries (0.1)
+ * Positions: x / z are the game's map coordinates in metres (x east, z north), lon / lat in degrees (the game's
+ * map has 120000 units to the degree in both directions); y is the height in metres, negative below the surface.
+ * Queries about the mission (time, units, contacts) return SH3MOD_E_STATE outside a mission (before
+ * SH3EV_MISSION_START, after SH3EV_MISSION_END). */
+
+typedef sh3u32 SH3Unit;             /* a mission unit; 0 = none.  Stable for the mission, and across a save and load */
+#define SH3_NO_UNIT 0u
+
+typedef struct SH3Time {
+    sh3u32 size;
+    sh3i32 year, month, day, hour, minute, second;   /* the game's date and time */
+    double missionSeconds;          /* game seconds since the mission started */
+    float timeCompression;          /* the current time compression (1 = real time) */
+    sh3i32 paused;
+    sh3i32 windowActive;
+} SH3Time;
+
+enum SH3UnitFlags {
+    SH3UF_SPAWNED = 0x1,            /* the unit is in the 3D scene near the player (otherwise only a moving map point) */
+    SH3UF_SUNK = 0x2,               /* booked as sunk */
+    SH3UF_PLAYER = 0x4,             /* the player's own boat */
+    SH3UF_HUMAN = 0x8,              /* a human player's boat (multiplayer) */
+    SH3UF_SUBMARINE = 0x10,
+    SH3UF_GROUP_LEADER = 0x20
+};
+typedef struct SH3UnitInfo {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 type;                    /* the game's unit type: 0..13 surface ships, 100..104 submarines, ... */
+    sh3i32 side;                    /* 0 neutral, 1 Allies, 2 Axis (the mission file's values) */
+    sh3u32 flags;                   /* SH3UnitFlags */
+    char className[48];             /* e.g. "NKSClemson" */
+    char name[48];                  /* the unit's name in the mission */
+    char country[16];
+    double x, z;                    /* map metres */
+    double lon, lat;
+    float y;                        /* height of the unit's origin */
+    float heading;                  /* degrees, 0 = north, clockwise */
+    float speed;                    /* knots: the ordered speed (the speed of a map point) */
+    SH3Unit groupLeader;            /* SH3_NO_UNIT when the unit is not in a group */
+} SH3UnitInfo;
+
+enum SH3ContactKind {               /* the game's contact kinds */
+    SH3CK_GROUP = 0, SH3CK_GROUP_MEMBER = 1, SH3CK_LOOSE_UNIT = 2, SH3CK_REPORTED_GROUP = 3
+};
+typedef struct SH3Contact {
+    sh3u32 size;
+    SH3Unit unit;                   /* the contacted unit, or SH3_NO_UNIT (a group, or the contact was lost) */
+    sh3i32 kind;                    /* SH3ContactKind */
+    sh3i32 side;
+    sh3u32 sensorFlags;             /* the game's sensor flags of the last report */
+    double x, z, lon, lat;          /* the last reported position */
+    float heading, speed;           /* degrees, knots; -1000 = not measured */
+    float age;                      /* game seconds since the last report */
+} SH3Contact;
+
+typedef struct SH3CameraState {
+    sh3u32 size;
+    double x, z, lon, lat;          /* map position */
+    float y;                        /* height */
+    float rotation[9];              /* the engine's rotation matrix, row-major (Kernel Transform3D::m) */
+    sh3i32 viewportWidth, viewportHeight;
+} SH3CameraState;
+
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {
     sh3u32 size;                    /* sizeof(SH3ModApi) in this game build */
@@ -184,6 +249,21 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetModFolder)(char *buffer, sh3u32 bufferSize);  /* "<game folder>\<name>\" */
     int  (SH3MOD_CALL *GetGameFolder)(char *buffer, sh3u32 bufferSize);
     int  (SH3MOD_CALL *IsMainThread)(void);
+
+    /* --- 0.1: queries (WP3) */
+    int  (SH3MOD_CALL *GetTime)(SH3Time *out);
+    SH3Unit (SH3MOD_CALL *GetPlayerUnit)(void);
+    SH3Unit (SH3MOD_CALL *UnitFirst)(void);                         /* every mission unit, spawned or not */
+    SH3Unit (SH3MOD_CALL *UnitNext)(SH3Unit unit);                  /* SH3_NO_UNIT after the last */
+    int  (SH3MOD_CALL *GetUnit)(SH3Unit unit, SH3UnitInfo *out);
+    int  (SH3MOD_CALL *GetContact)(sh3i32 index, SH3Contact *out);  /* the player's contacts, 0..; E_NOTFOUND past the end */
+    int  (SH3MOD_CALL *GetCamera)(SH3CameraState *out);
+    int  (SH3MOD_CALL *GetGridName)(double lon, double lat, char *buffer, sh3u32 bufferSize);  /* e.g. "AN45"; E_NOTFOUND outside the grid */
+    int  (SH3MOD_CALL *GetUserFolder)(char *buffer, sh3u32 bufferSize);     /* the game's user folder (SH3 in Documents) */
+    int  (SH3MOD_CALL *GetProfileFolder)(char *buffer, sh3u32 bufferSize);  /* the active player profile's folder */
+    /* a value of an ini-style file of the game folder; path relative to it ("data/Cfg/main.cfg"); def when missing */
+    int  (SH3MOD_CALL *ReadConfig)(const char *path, const char *section, const char *key, const char *def,
+                                   char *buffer, sh3u32 bufferSize);
     /* new functions are appended here */
 } SH3ModApi;
 

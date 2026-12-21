@@ -9,6 +9,7 @@
  */
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 #include "sh3mod.h"
 
 #ifndef TM_API
@@ -25,6 +26,63 @@ static void SH3MOD_CALL OnFrame(void *user, const void *payload)
     (void)user;
     g_frames++;
     sprintf(line, "frame %d dt %.3f", g_frames, ev->size >= sizeof(SH3EvFrame) ? ev->realDt : -1.0f);
+    g_api->Log(line);
+}
+
+/* WP3: every query once, at mission start; one log line each */
+static void RunQueries(void)
+{
+    char line[256], buf[128];
+    SH3Time t;
+    SH3UnitInfo u;
+    SH3Contact c;
+    SH3CameraState cam;
+    SH3Unit h;
+    int n = 0, r;
+    t.size = sizeof(t);
+    r = g_api->GetTime(&t);
+    sprintf(line, "q time %d %04d-%02d-%02d %02d:%02d:%02d ms %.0f tc %.0f", r, t.year, t.month, t.day, t.hour, t.minute,
+            t.second, t.missionSeconds, t.timeCompression);
+    g_api->Log(line);
+    for (h = g_api->UnitFirst(); h != SH3_NO_UNIT; h = g_api->UnitNext(h)) {
+        u.size = sizeof(u);
+        r = g_api->GetUnit(h, &u);
+        sprintf(line, "q unit %d %08x %s %s type %d side %d flags %02x lon %.2f leader %08x", r, h, u.className, u.name,
+                u.type, u.side, u.flags, u.lon, u.groupLeader);
+        g_api->Log(line);
+        n++;
+    }
+    sprintf(line, "q units %d player %08x", n, g_api->GetPlayerUnit());
+    g_api->Log(line);
+    u.size = 8;                                         /* too small for API 0.1: refused */
+    sprintf(line, "q small struct %d", g_api->GetUnit(g_api->GetPlayerUnit(), &u));
+    g_api->Log(line);
+    sprintf(line, "q no such unit %d", (u.size = sizeof(u), g_api->GetUnit(0x7777, &u)));
+    g_api->Log(line);
+    c.size = sizeof(c);
+    r = g_api->GetContact(0, &c);
+    sprintf(line, "q contact %d unit %08x kind %d speed %.0f age %.0f; next %d", r, c.unit, c.kind, c.speed, c.age,
+            g_api->GetContact(1, &c));
+    g_api->Log(line);
+    cam.size = sizeof(cam);
+    r = g_api->GetCamera(&cam);
+    sprintf(line, "q camera %d %dx%d y %.0f", r, cam.viewportWidth, cam.viewportHeight, cam.y);
+    g_api->Log(line);
+    r = g_api->GetGridName(-5.0, 50.0, buf, sizeof(buf));
+    sprintf(line, "q grid %d %s", r, buf);
+    sprintf(line + strlen(line), "; outside %d", g_api->GetGridName(-50.0, 50.0, buf, sizeof(buf)));
+    g_api->Log(line);
+    g_api->GetProfileFolder(buf, sizeof(buf));
+    sprintf(line, "q profile %s", buf);
+    g_api->Log(line);
+    r = g_api->ReadConfig("good/settings.ini", "Main", "Colour", "none", buf, sizeof(buf));
+    sprintf(line, "q config %d %s", r, buf);
+    g_api->Log(line);
+    r = g_api->ReadConfig("good/missing.ini", "Main", "Colour", "none", buf, sizeof(buf));
+    sprintf(line, "q config missing %d %s", r, buf);
+    g_api->Log(line);
+    sprintf(line, "q config outside %d %d", g_api->ReadConfig("../x.ini", "a", "b", 0, buf, sizeof(buf)),
+            g_api->ReadConfig("C:/x.ini", "a", "b", 0, buf, sizeof(buf)));
     g_api->Log(line);
 }
 
@@ -54,6 +112,8 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_MISSION_END: {
         const SH3EvMission *e = (const SH3EvMission *)payload;
         sprintf(line, "mission %s mode %d mp %d", id == SH3EV_MISSION_START ? "start" : "end", e->gameMode, e->multiplayer);
+        if (id == SH3EV_MISSION_START)
+            RunQueries();
         break; }
     case SH3EV_COMMAND: {
         const SH3EvCommand *e = (const SH3EvCommand *)payload;
@@ -99,6 +159,14 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     api->Log(folder);
     if (!api->IsMainThread())
         return 104;
+    {
+        SH3Time t;
+        t.size = sizeof(t);
+        if (api->GetTime(&t) != SH3MOD_E_STATE)     /* no mission yet */
+            return 105;
+        if (api->UnitFirst() != SH3_NO_UNIT)
+            return 106;
+    }
 #ifdef TM_FAIL_INIT
     return 5;
 #else

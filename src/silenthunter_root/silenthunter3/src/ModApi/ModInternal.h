@@ -42,6 +42,22 @@ void RemoveCrashNote();
 void OpenLog();                             // SH3Mods.log, started anew
 void ModLog(ModRecord *mod, const char *text);
 
+// ---- the game's side of the queries (WP3): ModGame.cpp in sh3.exe, a fake in the host test.  Called only on the
+// main thread from an API call of a mod; the mission queries only while g_inMission.
+struct GameAdapter {
+    int (*GetTime)(SH3Time *out);
+    SH3Unit (*PlayerUnit)();
+    SH3Unit (*UnitFirst)();
+    SH3Unit (*UnitNext)(SH3Unit unit);
+    int (*GetUnit)(SH3Unit unit, SH3UnitInfo *out);
+    int (*GetContact)(int index, SH3Contact *out);
+    int (*GetCamera)(SH3CameraState *out);
+    int (*GridName)(double lon, double lat, char *buffer, sh3u32 size);
+    const char *(*UserFolder)();
+    const char *(*ProfileFolder)();
+};
+const GameAdapter &Game();
+
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);
 }

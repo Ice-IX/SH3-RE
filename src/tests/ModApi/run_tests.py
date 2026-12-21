@@ -1,10 +1,11 @@
-r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1, WP2).
+r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP3).
 
 The mod API exists only in the VS2022 sh3.exe (x86 and x64), so the VC7.1 run (no --vs2022) only says so and passes.
 With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
   1. compiles the host (ModApi/ModHost.cpp, ModLoader.cpp, ModEvents.cpp) with test_host.cpp into test_host.exe;
      test_host raises every WP2 event through the game's own hook macros (ModHooks.h, SH3MOD_ENABLED) and checks
-     that the macros evaluate no argument while no mod listens;
+     that the macros evaluate no argument while no mod listens; it answers the WP3 queries from a fake game
+     (sh3mod::Game(); in sh3.exe ModApi/ModGame.cpp reads the real one), which the sample mod runs at mission start;
   2. builds the sample mods from testmod.c: good and zeta (load), bad_api (declares API 9.0), fail_init (SH3Mod_Init
      fails), noinit (no export), disabled (named in [Mods] Disable), wrongarch (good's DLL with the other machine
      type), and notmod.dll (not named *.sh3mod.dll; its DllMain would leave a marker file);
@@ -92,6 +93,9 @@ def main():
     with open(os.path.join(game, 'communitypatches.ini'), 'w') as f:
         f.write('[Mods]\nOrder=zeta\nDisable=disabled\n')
     open(os.path.join(game, 'Scripts', 'luamod', 'mod.lua'), 'w').write('-- a script mod\n')
+    os.makedirs(os.path.join(game, 'good'))
+    with open(os.path.join(game, 'good', 'settings.ini'), 'w') as f:
+        f.write('[Main]\nColour=blue\n')
 
     # 4. run and check
     r = vs2022.run([exe, game + '\\'], out)
@@ -133,6 +137,22 @@ def main():
         "[good] mission end mode 0 mp 1",
         "[zeta] mission end mode 0 mp 1",
         "[good] frame 3 dt 1.000",
+        # WP3: the queries (against test_host's fake game)
+        "[good] q time 0 1939-09-03 12:30:05 ms 4500 tc 8",
+        "[good] q unit 0 00010001 SSTypeVIIB unit0 type 100 side 2 flags 15 lon -5.00 leader 00000000",
+        "[good] q unit 0 00010002 NKSClemson unit1 type 2 side 1 flags 21 lon -4.99 leader 00010002",
+        "[good] q unit 0 00010003 NKSClemson unit2 type 2 side 1 flags 01 lon -4.98 leader 00010002",
+        "[good] q units 3 player 00010001",
+        "[good] q small struct -1",
+        "[good] API error -1 in GetUnit",
+        "[good] q no such unit -5",
+        "[good] q contact 0 unit 00010003 kind 1 speed 12 age 30; next -5",
+        "[good] q camera 0 1920x1080 y 15",
+        "[good] q grid 0 AN45; outside -5",
+        "[good] q profile C:\\SH3User\\data\\cfg\\Profile\\",
+        "[good] q config 0 blue",
+        "[good] q config missing -5 none",
+        "[good] q config outside -1 -1",
     ]
     for text in expected:
         index_of(text)

@@ -6,6 +6,56 @@
 #include <string.h>
 #include "ModHooks.h"     // (compiled with SH3MOD_ENABLED, as in the VS2022 sh3.exe)
 
+#include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
+
+// ---- a fake game for the queries (WP3): three units (the player, a group leader and its follower), one contact
+namespace
+{
+SH3Unit kUnits[3] = { 0x10001, 0x10002, 0x10003 };
+int FakeTime(SH3Time *o) { o->year = 1939; o->month = 9; o->day = 3; o->hour = 12; o->minute = 30; o->second = 5;
+                           o->missionSeconds = 4500.0; o->timeCompression = 8.0f; o->paused = 0; o->windowActive = 1;
+                           return SH3MOD_OK; }
+SH3Unit FakePlayer() { return kUnits[0]; }
+SH3Unit FakeFirst() { return kUnits[0]; }
+SH3Unit FakeNext(SH3Unit u) { for (int i = 0; i < 2; i++) if (kUnits[i] == u) return kUnits[i + 1]; return SH3_NO_UNIT; }
+int FakeUnit(SH3Unit u, SH3UnitInfo *o)
+{
+    int i;
+    for (i = 0; i < 3 && kUnits[i] != u; i++) {}
+    if (i == 3)
+        return SH3MOD_E_NOTFOUND;
+    o->unit = u;
+    o->type = i == 0 ? 100 : 2;
+    o->side = i == 0 ? 2 : 1;
+    o->flags = SH3UF_SPAWNED | (i == 0 ? SH3UF_PLAYER | SH3UF_SUBMARINE : 0) | (i == 1 ? SH3UF_GROUP_LEADER : 0);
+    strcpy(o->className, i == 0 ? "SSTypeVIIB" : "NKSClemson");
+    sprintf(o->name, "unit%d", i);
+    o->x = -600000.0 + i * 1000.0;
+    o->z = 6000000.0;
+    o->lon = o->x / 120000.0;
+    o->lat = o->z / 120000.0;
+    o->heading = 90.0f;
+    o->speed = 5.0f;
+    o->groupLeader = i == 0 ? SH3_NO_UNIT : kUnits[1];
+    return SH3MOD_OK;
+}
+int FakeContact(int index, SH3Contact *o)
+{
+    if (index > 0)
+        return SH3MOD_E_NOTFOUND;
+    o->unit = kUnits[2]; o->kind = SH3CK_GROUP_MEMBER; o->side = 1; o->sensorFlags = 4;
+    o->heading = -1000.0f; o->speed = 12.0f; o->age = 30.0f;
+    return SH3MOD_OK;
+}
+int FakeCamera(SH3CameraState *o) { o->y = 15.0f; o->viewportWidth = 1920; o->viewportHeight = 1080; return SH3MOD_OK; }
+int FakeGrid(double lon, double lat, char *b, sh3u32 n) { (void)lat; if (lon < -10.0) return SH3MOD_E_NOTFOUND; strcpy(b, "AN45"); (void)n; return SH3MOD_OK; }
+const char *FakeUser() { return "C:\\SH3User\\"; }
+const char *FakeProfile() { return "C:\\SH3User\\data\\cfg\\Profile\\"; }
+const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, FakeUnit, FakeContact, FakeCamera,
+                                     FakeGrid, FakeUser, FakeProfile };
+}
+const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
+
 static int s_evaluated = 0;
 static int Touch(int v) { s_evaluated++; return v; }    // counts the evaluation of a hook macro's arguments
 
@@ -34,7 +84,7 @@ int main(int argc, char **argv)
     SH3MOD_EV_SIM_STEP((float)Touch(1))
     SH3MOD_EV_LOGIC_STEP(91.0f, Touch(1), 0)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, Touch(1), 0)
-    SH3MOD_EV_MISSION(SH3EV_MISSION_START, Touch(1), false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, Touch(1), false)     // (END: START would set the in-mission flag)
     SH3MOD_EV_COMMAND(Touch(1), "x", 0, 0, 0)
     CHECK(s_evaluated == 0, "hook arguments evaluated %d times without a listener", s_evaluated);
 

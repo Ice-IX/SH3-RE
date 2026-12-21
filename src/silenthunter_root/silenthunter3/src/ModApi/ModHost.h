@@ -10,6 +10,7 @@ namespace sh3mod
 // Handlers per event id: the hook macros test this before building a payload, so a hook costs one load and
 // one compare when no mod listens.
 extern int g_eventHandlers[SH3EV_COUNT_];
+extern bool g_inMission;                    // between SH3EV_MISSION_START and SH3EV_MISSION_END (set by the hooks)
 
 void Startup(const char *exeDir);           // WinMain, after communitypatches.ini: find, load and initialize mods
 void Shutdown();                            // WinMain's end: SH3EV_SHUTDOWN, SH3Mod_Shutdown, FreeLibrary

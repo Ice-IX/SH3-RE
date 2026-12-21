@@ -10,6 +10,7 @@
 namespace sh3mod
 {
 int g_eventHandlers[SH3EV_COUNT_];
+bool g_inMission = false;
 ModRecord g_mods[kMaxMods];
 int g_modCount = 0;
 char g_exeDir[MAX_PATH];
@@ -136,6 +137,165 @@ int SH3MOD_CALL Api_IsMainThread(void)
     return GetCurrentThreadId() == g_mainThread ? 1 : 0;
 }
 
+// ------------------------------------------------------------------------------------------- queries (WP3)
+// A struct from a mod: its size field says how much of it the mod knows.  The host fills a full copy and gives the
+// mod as much as it asked for; a size below the API 0.1 struct is refused (no 0.1 field may be missing).
+template <class T> int FillOut(ModRecord *mod, const char *fn, T *out, int (*get)(T *))
+{
+    if (!out || out->size < sizeof(T))
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    T full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(T);
+    int r = get(&full);
+    if (r != SH3MOD_OK)
+        return r;           // E_STATE / E_NOTFOUND are answers, not errors of the mod: not logged
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(T));
+    out->size = size;       // (a later, larger struct: its extra fields stay as the mod set them)
+    return SH3MOD_OK;
+}
+
+#define QUERY_PROLOGUE(needMission)             int err;                                    ModRecord *mod = Caller(&err);              if (!mod)                                       return err;                             if ((needMission) && !g_inMission)              return SH3MOD_E_STATE;
+
+int SH3MOD_CALL Api_GetTime(SH3Time *out)
+{
+    QUERY_PROLOGUE(true)
+    return FillOut(mod, "GetTime", out, Game().GetTime);
+}
+
+SH3Unit SH3MOD_CALL Api_GetPlayerUnit(void)
+{
+    int err;
+    if (!Caller(&err) || !g_inMission)
+        return SH3_NO_UNIT;
+    return Game().PlayerUnit();
+}
+
+SH3Unit SH3MOD_CALL Api_UnitFirst(void)
+{
+    int err;
+    if (!Caller(&err) || !g_inMission)
+        return SH3_NO_UNIT;
+    return Game().UnitFirst();
+}
+
+SH3Unit SH3MOD_CALL Api_UnitNext(SH3Unit unit)
+{
+    int err;
+    if (!Caller(&err) || !g_inMission || unit == SH3_NO_UNIT)
+        return SH3_NO_UNIT;
+    return Game().UnitNext(unit);
+}
+
+int SH3MOD_CALL Api_GetUnit(SH3Unit unit, SH3UnitInfo *out)
+{
+    QUERY_PROLOGUE(true)
+    if (!out || out->size < sizeof(SH3UnitInfo))
+        return ApiError(mod, "GetUnit", SH3MOD_E_INVALID);
+    SH3UnitInfo full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    int r = Game().GetUnit(unit, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetContact(sh3i32 index, SH3Contact *out)
+{
+    QUERY_PROLOGUE(true)
+    if (!out || out->size < sizeof(SH3Contact) || index < 0)
+        return ApiError(mod, "GetContact", SH3MOD_E_INVALID);
+    SH3Contact full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    int r = Game().GetContact(index, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetCamera(SH3CameraState *out)
+{
+    QUERY_PROLOGUE(false)
+    return FillOut(mod, "GetCamera", out, Game().GetCamera);
+}
+
+int SH3MOD_CALL Api_GetGridName(double lon, double lat, char *buffer, sh3u32 size)
+{
+    QUERY_PROLOGUE(false)
+    if (!buffer || !size)
+        return ApiError(mod, "GetGridName", SH3MOD_E_INVALID);
+    buffer[0] = 0;
+    return Game().GridName(lon, lat, buffer, size);
+}
+
+int SH3MOD_CALL Api_GetUserFolder(char *buffer, sh3u32 size)
+{
+    QUERY_PROLOGUE(false)
+    const char *p = Game().UserFolder();
+    if (!p)
+        return SH3MOD_E_STATE;
+    int r = CopyString(buffer, size, p);
+    return r == SH3MOD_OK ? r : ApiError(mod, "GetUserFolder", r);
+}
+
+int SH3MOD_CALL Api_GetProfileFolder(char *buffer, sh3u32 size)
+{
+    QUERY_PROLOGUE(false)
+    const char *p = Game().ProfileFolder();
+    if (!p)
+        return SH3MOD_E_STATE;
+    int r = CopyString(buffer, size, p);
+    return r == SH3MOD_OK ? r : ApiError(mod, "GetProfileFolder", r);
+}
+
+// A path inside the game folder: relative, no drive, no ".." component.
+bool SafeRelativePath(const char *path)
+{
+    if (!path || !path[0] || path[0] == '\\' || path[0] == '/' || strchr(path, ':'))
+        return false;
+    const char *p = path;
+    while (*p) {
+        const char *end = p;
+        while (*end && *end != '\\' && *end != '/')
+            end++;
+        if (end - p == 2 && p[0] == '.' && p[1] == '.')
+            return false;
+        p = *end ? end + 1 : end;
+    }
+    return strlen(path) < MAX_PATH;
+}
+
+int SH3MOD_CALL Api_ReadConfig(const char *path, const char *section, const char *key, const char *def, char *buffer,
+                               sh3u32 size)
+{
+    QUERY_PROLOGUE(false)
+    if (!SafeRelativePath(path) || !section || !key || !buffer || !size)
+        return ApiError(mod, "ReadConfig", SH3MOD_E_INVALID);
+    char full[MAX_PATH * 2];
+    _snprintf(full, sizeof(full) - 1, "%s%s", g_exeDir, path);
+    full[sizeof(full) - 1] = 0;
+    for (char *c = full; *c; c++)
+        if (*c == '/')
+            *c = '\\';
+    buffer[0] = 0;
+    if (GetFileAttributesA(full) == INVALID_FILE_ATTRIBUTES) {
+        if (def)
+            return CopyString(buffer, size, def) == SH3MOD_OK ? SH3MOD_E_NOTFOUND : ApiError(mod, "ReadConfig", SH3MOD_E_INVALID);
+        return SH3MOD_E_NOTFOUND;
+    }
+    GetPrivateProfileStringA(section, key, def ? def : "", buffer, size, full);
+    return SH3MOD_OK;
+}
+
 // The crash note: names the mod whose code was running, then lets the crash go on (Windows Error Reporting still
 // writes its dump).
 LONG WINAPI CrashFilter(EXCEPTION_POINTERS *info)
@@ -163,6 +323,17 @@ const SH3ModApi g_api = {
     Api_GetModFolder,
     Api_GetGameFolder,
     Api_IsMainThread,
+    Api_GetTime,
+    Api_GetPlayerUnit,
+    Api_UnitFirst,
+    Api_UnitNext,
+    Api_GetUnit,
+    Api_GetContact,
+    Api_GetCamera,
+    Api_GetGridName,
+    Api_GetUserFolder,
+    Api_GetProfileFolder,
+    Api_ReadConfig,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

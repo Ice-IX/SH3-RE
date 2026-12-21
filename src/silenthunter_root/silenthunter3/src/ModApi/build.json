@@ -9,7 +9,10 @@
  ],
  "includes": [
   "../SH3/",
-  "../../../lib/include"
+  "../../../lib/include",
+  "../MessageNet/",
+  "../Menubase/",
+  "../Utils/"
  ],
  "source_prefix": ".\\"
 }
