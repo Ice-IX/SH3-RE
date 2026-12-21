@@ -866,6 +866,9 @@ def main(argv=None):
     ap.add_argument('--only', help='comma list of function names')
     ap.add_argument('--status', help='write the `invariant` status rows of the passing functions to this file')
     a = ap.parse_args(argv)
+    import build_kernel
+    run_tests.toolpaths.skip_unless('MATH invariants (the original Kernel.dll calibrates them)',
+                                    build_kernel.RECIPES['kernel']['original'])
     run_tests.use_vs2022(a.vs2022)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -887,7 +890,7 @@ def main(argv=None):
             raise SystemExit('build_kernel.py failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-2000:]))
         dll = os.path.join(bdir, 'Kernel.dll')
     ddir = os.path.dirname(dll)
-    shutil.copyfile(run_tests.MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+    run_tests.copy_msvcr71(ddir)
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     import build_kernel

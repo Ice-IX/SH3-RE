@@ -35,6 +35,7 @@ REPO = os.path.abspath(os.path.join(TESTS, '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
 sys.path[:0] = [TOOLS, TESTS, os.path.join(TESTS, 'Kernel')]
 import vs2022  # noqa: E402
+import toolpaths  # noqa: E402
 import arglog  # noqa: E402
 
 # the instrumented build: (build_all_dlls key, file); the recorder is in Kernel.dll, the others import it
@@ -256,6 +257,9 @@ def main(argv=None):
                                          '--vs2022 build_vs.cmd -ArgLog -Out)')
     ap.add_argument('--img', help='build_all_dlls.py OUT of the normal VC7.1 images for run_fn_dll / run_fn_sim')
     a = ap.parse_args(argv)
+    import build_kernel
+    toolpaths.skip_unless('Replay T2 (it replays into K7 and CAM, differentials of the original Kernel.dll)',
+                          build_kernel.RECIPES['kernel']['original'])
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     t0 = time.time()

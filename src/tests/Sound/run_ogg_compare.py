@@ -4,8 +4,8 @@ hold.
 
 Usage: python run_ogg_compare.py [--vs2022] [--jobs N] [--limit N] [--no-cache] [--list]
 
-  * the files: every *.ogg below the Steam installation, GWX (E:\SH3\GWX) and OneAlex Extended
-    (E:\SH3\OneAlex Extended 1.5.2), each distinct content (SHA-256) once; read in place.  A missing folder is left
+  * the files: every *.ogg below the stock installation, GWX and OneAlex Extended
+    (sh3paths.ini game, gwx, onealex; toolpaths.py), each distinct content (SHA-256) once; read in place.  A missing folder is left
     out (all missing: SKIP).
   * the decoders: ogg_dec.c (COggFile's way: ov_open_callbacks on the file in memory with COggFile's callbacks,
     ov_read(0x1000, 0, 2, 1) until n <= 0 or a stream change, then ov_raw_seek(0) and the first 1 MB again) built
@@ -43,9 +43,9 @@ import third_party  # noqa: E402
 _SRC = HERE.rsplit(os.sep + 'tests' + os.sep, 1)[0]
 REPO = os.path.dirname(_SRC)
 WORK = os.path.join(REPO, 'build', 'sound_ogg')
-ROOTS = [('Steam', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3'),
-         ('GWX', r'E:\SH3\GWX'),
-         ('OneAlex', r'E:\SH3\OneAlex Extended 1.5.2')]
+ROOTS = [('Steam', toolpaths.folder('GAME')),
+         ('GWX', toolpaths.folder('GWX_GAME')),
+         ('OneAlex', toolpaths.folder('ONEALEX'))]
 HANG = 300
 # PCM: measured 2026-12-17 on the 20833 distinct files (VC7.1 and VS2022): at most 1 LSB (rounding of the float
 # output: 0.008 % of the samples with VC7.1, 0.033 % with VS2022 SSE2).  A difference above this is a finding.

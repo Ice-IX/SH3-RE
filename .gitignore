@@ -60,3 +60,8 @@ src/tests/Kernel/build_ms/
 src/tests/Stability/build/
 src/tests/Kernel/build_k1/vs2022/
 src/tests/Kernel/build_k3/vs2022/
+
+# this machine's folders (re/tools/sh3config.py, setup_paths.py)
+/sh3paths.ini
+# Kernel test build outputs (run_k1_tests.py / run_k3_tests.py)
+/src/tests/Kernel/build_k*/

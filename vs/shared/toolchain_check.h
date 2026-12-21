@@ -7,7 +7,8 @@
  * MSBuild (a hand-made cl command line, a test harness) and a toolset folder that holds another cl.
  *
  * The expected value comes from the MSBuild property SH3PinMscFullVer (vs/Directory.Build.props, passed as
- * /DSH3_PIN_MSC_FULL_VER=...); the fallback below must stay equal to it.
+ * /DSH3_PIN_MSC_FULL_VER=...); the fallback below must stay equal to it.  0 means not pinned: a contributor's build
+ * with the newest installed toolset (sh3paths.ini [toolset] pinned = 0; build_vs.cmd and vs/vs_toolset.py pass 0).
  * Plain C (no C++-only syntax): Sound.act's Wave.c and the third-party C libraries include it too.
  */
 #ifndef SH3_TOOLCHAIN_CHECK_H
@@ -19,7 +20,7 @@
 
 #if !defined(_MSC_FULL_VER)
 #error "toolchain_check.h: not the Microsoft C/C++ compiler. The VS2022 build is pinned to cl 19.44.35230 (MSVC toolset 14.44.35207)."
-#elif _MSC_FULL_VER != SH3_PIN_MSC_FULL_VER
+#elif SH3_PIN_MSC_FULL_VER != 0 && _MSC_FULL_VER != SH3_PIN_MSC_FULL_VER   /* 0: not pinned (sh3paths.ini pinned = 0) */
 #error "toolchain_check.h: wrong compiler version. The VS2022 build is pinned to _MSC_FULL_VER 194435230 (cl 19.44.35230, MSVC toolset 14.44.35207). Install 'MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.44-17.14)' in the Visual Studio Installer (Individual components) and build through build_vs.cmd / sh3.sln, which select it (VCToolsVersion)."
 #endif
 

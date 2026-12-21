@@ -46,7 +46,7 @@ def main(argv=None):
             raise SystemExit('build_kernel.py failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-2000:]))
         dll = os.path.join(bdir, 'Kernel.dll')
     ddir = os.path.dirname(dll)
-    shutil.copyfile(run_tests.MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+    run_tests.copy_msvcr71(ddir)
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     exe = os.path.join(ddir, 'test_k1_controllers.exe')

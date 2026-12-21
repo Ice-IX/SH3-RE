@@ -23,8 +23,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arlib import import_name, members  # noqa: E402
 from mkimplib import VC, collect_hints, dll_exports  # noqa: E402
 
-BINK_DLL = r'E:\SH3\vanilla\steam\binkw32.dll'
-MOVIETEX = r'E:\SH3\vanilla\steam\movietex.act'
+import toolpaths  # noqa: E402
+BINK_DLL = os.path.join(toolpaths.VANILLA, 'steam', 'binkw32.dll')
+MOVIETEX = os.path.join(toolpaths.VANILLA, 'steam', 'movietex.act')
 COMP_ID = (25 << 16) | 9466
 
 

@@ -275,7 +275,7 @@ def fmt(v):
 
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('new', nargs='?', default=r'E:\SH3\build\relink\kernel\Kernel.dll')
+    ap.add_argument('new', nargs='?', default=os.path.join(k.toolpaths.BUILD, 'relink', 'kernel', 'Kernel.dll'))
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--json')

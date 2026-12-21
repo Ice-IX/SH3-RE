@@ -1,4 +1,4 @@
-"""Commit a snapshot of the tracked source tree (E:\\SH3, local git) if anything changed.
+"""Commit a snapshot of the tracked source tree (this checkout, local git) if anything changed.
 
     python re/tools/snapshot.py [--loop MINUTES]
 
@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-ROOT = r'E:\SH3'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 
 

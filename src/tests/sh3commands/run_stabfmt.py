@@ -17,7 +17,7 @@ SRC = os.path.join(HERE, 'test_stabfmt.cpp')
 OUT = os.path.join(HERE, 'build', 'stabfmt')
 MSVCRT_DIR = os.path.join(toolpaths.TOOLS, 'netsdk11', 'Program Files', 'Microsoft Visual Studio .NET 2003', 'Vc7',
                           'lib')
-GAME = os.environ.get('SH3_GAME', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3')
+GAME = toolpaths.folder('GAME')
 
 
 def main():

@@ -24,7 +24,9 @@ import struct
 import sys
 import time
 
-DEFAULT_DLL = r'E:\SteamLibrary\steamapps\common\Silent Hunter 3\binkw32.dll'
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 're', 'tools'))
+import sh3config  # noqa: E402  (the stock installation: sh3paths.ini game / SH3_GAME)
+DEFAULT_DLL = os.path.join(sh3config.get('game') or '<game not configured: sh3paths.ini game / SH3_GAME>', 'binkw32.dll')
 
 BINKSNDTRACK = 0x00004000
 BINKNOTHREADEDIO = 0x08000000

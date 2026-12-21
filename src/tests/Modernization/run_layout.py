@@ -21,14 +21,15 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import thistree  # noqa: E402,F401
+import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MOD = os.path.join(ROOT, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'Modernization')
 INSTALLS = [
-    ('Steam', os.environ.get('SH3_GAME', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3'), None),
-    ('GWX', os.environ.get('SH3_GWX', r'E:\SH3\GWX'), r'dist\communitypatches.ini'),
-    ('OneAlex', os.environ.get('SH3_ONEALEX', r'E:\SH3\OneAlex Extended 1.5.2'), r'dist\communitypatches_onealex.ini'),
+    ('Steam', toolpaths.folder('GAME'), None),
+    ('GWX', toolpaths.folder('GWX_GAME'), r'dist\communitypatches.ini'),
+    ('OneAlex', toolpaths.folder('ONEALEX'), r'dist\communitypatches_onealex.ini'),
 ]
 VANILLA = {'UILayoutSize': '1024,768', 'LoadingPathDefault': '59,690,250,690,550,690'}     # ModCalc / CP vanilla
 

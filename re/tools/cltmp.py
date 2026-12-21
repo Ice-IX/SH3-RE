@@ -33,7 +33,8 @@ import shutil
 import subprocess
 
 TMP_LEN = 34
-ROOT = os.environ.get('SH3_CLTMP_ROOT') or os.path.join(os.environ.get('SH3_ROOT') or r'E:\SH3', 'build', 'tmp')
+ROOT = os.environ.get('SH3_CLTMP_ROOT') or os.path.join(os.environ.get('SH3_ROOT') or os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')), 'build', 'tmp')     # <checkout>\build\tmp
 # SH3_CLTMP_ANYLEN=1 (set by build.ps1 for the functional builds of SH3-Premodernization): any root, and a
 # TMP of root + an 8-character unique name.  The generated code may then differ in order between machines;
 # the functional builds do not need byte-identical output.  The matching / relink tools and re/tests leave

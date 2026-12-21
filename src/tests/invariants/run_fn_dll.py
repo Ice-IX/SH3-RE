@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 import t7emu  # noqa: E402  (thistree first)
 import run_t7  # noqa: E402
 import emucheck  # noqa: E402
+import toolpaths  # noqa: E402
 import dll_recipes  # noqa: E402
 import fn_dll_cases  # noqa: E402
 import fn_bounds
@@ -191,7 +192,8 @@ def install_kernel_inlines():
                 emucheck.SILENT.add('imp:%s!%s' % (dll, name))
 
 
-install_kernel_inlines()
+if all(os.path.exists(dll_recipes.RECIPES[i]['original']) for i in ('kernel', 'messagenet')):
+    install_kernel_inlines()        # (without the originals main() prints SKIP)
 
 def _relayout(pair, layout):
     """layout = (base, size, [(original offset, our offset, n)]): the object at base has another member layout in
@@ -415,6 +417,8 @@ def main(argv=None):
     ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
                                      'replay)')
     a = ap.parse_args(argv)
+    if not a.list:
+        toolpaths.skip_unless('fn_dll (a differential of the original DLLs)', os.path.join(toolpaths.VANILLA, 'steam'))
     if a.arglog:
         os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
     if a.vs2022:

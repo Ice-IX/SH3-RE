@@ -14,7 +14,7 @@ DXSDK\Include and DXSDK\Lib.  They are verified by SHA-256 and copied to
     <dest>\Lib\x86\d3dx9.lib
     <dest>\Lib\x64\d3dx9.lib
 
-dest: --dest, else <tools>\dxsdk_jun10 with tools = --tools, else %SH3_TOOLS%, else E:\tools.
+dest: --dest, else <tools>\dxsdk_jun10 with tools = --tools, else %SH3_TOOLS%, else sh3paths.ini tools, else <repo>\tools.
 The exe: --exe, else %SH3_DXSDK_JUN10_EXE%, else %USERPROFILE%\Downloads\DXSDK_Jun10.exe.
 (Microsoft's download: DirectX SDK (June 2010), DXSDK_Jun10.exe, 599,455,936 bytes, SHA-256 below.)
 
@@ -197,7 +197,10 @@ def main(argv):
     ap.add_argument('--dest', help='the output folder itself')
     ap.add_argument('--check', action='store_true', help='only verify dest')
     a = ap.parse_args(argv)
-    tools = a.tools or os.environ.get('SH3_TOOLS') or r'E:\tools'
+    if not a.tools:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 're', 'tools'))
+        import sh3config
+    tools = a.tools or sh3config.get('tools') or os.path.join(sh3config.ROOT, 'tools')
     dest = os.path.abspath(a.dest or os.path.join(tools, 'dxsdk_jun10'))
     ok, missing, wrong = check_dest(dest)
     if ok:

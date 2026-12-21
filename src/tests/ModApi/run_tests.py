@@ -238,7 +238,7 @@ def main():
         "[good] q contact 0 unit 00010003 kind 1 speed 12 age 30; next -5",
         "[good] q camera 0 1920x1080 y 15",
         "[good] q grid 0 AN45; outside -5",
-        "[good] q profile C:\\SH3User\\data\\cfg\\Profile\\",
+        "[good] q profile C:\\SH3User\\data\\cfg\\Profile\\",     # fixed-path-ok (test data)
         "[good] q config 0 blue",
         "[good] q config missing -5 none",
         "[good] q config outside -1 -1",
@@ -442,7 +442,7 @@ def main():
 
     # 6. WP7: the sample mods (src/mods/samples), built at /W4 with warnings as errors, through a scripted session
     samples = os.path.join(out, 'samplegame')
-    if build_samples.build(samples, werror=True):
+    if build_samples.build(samples, True, vs2022.ARCH, (vs2022.cl(), vs2022.tools()['env'])):
         fail('the sample mods do not build')
     r = vs2022.run([exe, samples + '\\', '--samples'], out)
     print(r.stdout.strip())

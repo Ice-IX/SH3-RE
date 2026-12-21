@@ -54,7 +54,7 @@ OVERRIDES = {
     'env.envsim.minWind': struct.unpack('<f', struct.pack('<f', 0.45))[0],
 }
 STRINGS = {'meta.format': 'statedump 1', 'meta.compiler': 'VC7.1 (MSVCR71)', 'meta.modes': 'cp mod stab',
-           'meta.written': '2026-12-15 03:00:00', 'meta.start': 'load', 'meta.ini': 'C:\\Game\\communitypatches.ini'}
+           'meta.written': '2026-12-15 03:00:00', 'meta.start': 'load', 'meta.ini': 'C:\\Game\\communitypatches.ini'}     # fixed-path-ok (test data)
 # a concrete key for each id with a pattern
 CONCRETE = {
     'unit.*.': ['unit.L0.', 'unit.G0.0.'], 'crew*.': ['crew0.', 'crew1.'],

@@ -71,7 +71,7 @@ CP = os.path.join(SRC3, 'CommunityPatches')
 CP_TUS = ['CPHsieCoreCalc.cpp', 'CPHsieCrewCalc.cpp', 'CPHsieSensorsCalc.cpp', 'CPStieblerCmdCalc.cpp',
           'CPStieblerSimCalc.cpp', 'CPWolfpackCalc.cpp', 'CPPatrolGridCalc.cpp', 'CPHsieRadioCalc.cpp']
 TEST_TUS = ['exe_main.cpp', 't_cp.cpp', 't_crt.cpp']
-GAME = os.environ.get('SH3_GAME', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3')
+GAME = toolpaths.folder('GAME')
 DATA_DIRS = [os.path.join(GAME, 'data'), os.path.join(REPO, 'GWX', 'data')]
 NUMERIC = re.compile(rb'^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$')
 VC7LIB = toolpaths.VC7LIB

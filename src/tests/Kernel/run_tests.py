@@ -639,6 +639,15 @@ def print_replay(per, info, specs):
 
 
 # ------------------------------------------------------------------ main
+def copy_msvcr71(folder):
+    """msvcr71.dll next to a VC7.1 Kernel.dll (its C runtime; .NET SDK 1.1 below the tools folder).  A VS2022 build
+    links the UCRT and needs none: on a machine without the VC7.1 tools nothing is copied."""
+    if os.path.exists(MSVCR71):
+        shutil.copyfile(MSVCR71, os.path.join(folder, 'msvcr71.dll'))
+    elif not VS2022:
+        raise SystemExit('msvcr71.dll missing (%s): the VC7.1 tools (sh3paths.ini tools / SH3_TOOLS)' % MSVCR71)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', default=os.path.join(HERE, 'build'))
@@ -651,6 +660,8 @@ def main(argv=None):
     ap.add_argument('--arglog', help='replay this ArgLog.bin or folder (default: src/tests/replay/recordings; none: no '
                                      'replay)')
     a = ap.parse_args(argv)
+    import build_kernel
+    toolpaths.skip_unless('K7 (a differential of the original Kernel.dll)', build_kernel.RECIPES['kernel']['original'])
     use_vs2022(a.vs2022)
     if a.arglog:
         os.environ['SH3_ARGLOG_REPLAY'] = os.path.abspath(a.arglog) if a.arglog.lower() != 'none' else 'none'
@@ -677,7 +688,7 @@ def main(argv=None):
             raise SystemExit('build_kernel.py failed (rc %d)' % r.returncode)
         dll = os.path.join(bdir, 'Kernel.dll')
     ddir = os.path.dirname(dll)
-    shutil.copyfile(MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+    copy_msvcr71(ddir)
 
     # 2. export tables (the original only through a copy, read as data)
     import build_kernel

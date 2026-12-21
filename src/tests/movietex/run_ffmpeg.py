@@ -31,11 +31,13 @@ TESTS = os.path.dirname(HERE)
 sys.path.insert(0, TESTS)
 sys.path.insert(0, HERE)
 import vs2022  # noqa: E402
+import thistree  # noqa: E402,F401
+import toolpaths  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(TESTS, '..', '..'))
 MOVIETEX = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'movietex')
 WORK = os.path.join(REPO, 'build', 'movietex_ffmpeg')
-STEAM_BIK = r'E:\SteamLibrary\steamapps\common\Silent Hunter 3\data\Movies\BackGrnd\Back1.bik'
+STEAM_BIK = os.path.join(toolpaths.folder('GAME'), 'data', 'Movies', 'BackGrnd', 'Back1.bik')
 W, H, FRAMES, FPS = 256, 256, 1619, '25/1'
 DLLS = ('avformat-63.dll', 'avcodec-63.dll', 'avutil-61.dll', 'swscale-10.dll')
 RAD_FRAMES = 3
@@ -117,7 +119,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--vs2022', action='store_true')
     ap.add_argument('--x64', action='store_true')
-    ap.add_argument('--ffmpeg', default=os.environ.get('SH3_FFMPEG_DIR'))
+    ap.add_argument('--ffmpeg', default=toolpaths.FFMPEG)
     ap.add_argument('--frames', type=int, default=50)
     a = ap.parse_args(argv)
     if not a.x64:

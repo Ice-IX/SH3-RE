@@ -6,7 +6,7 @@ musl-1.2.6 tree below the third-party root, third_party.package_dir).  The flags
 ItemDefinitionGroup, written out; re\tests\test_libm.py checks that the two agree.  The library is rebuilt only when
 a source, a header of vs\thirdparty\musl\include or this script is newer than it.
 
-Root: --root, else %SH3_THIRD_PARTY%, else <SH3_TOOLS or E:\tools>\third_party (the VS2022 build's default).
+Root: --root, else %SH3_THIRD_PARTY%, else <SH3_TOOLS, sh3paths.ini tools, else <repo>\tools>\third_party (the VS2022 build's default).
 """
 import argparse
 import msvcrt
@@ -29,7 +29,14 @@ FLAGS = ['/nologo', '/c', '/TC', '/std:c11', '/O2', '/arch:SSE2', '/fp:precise',
 
 def third_party_root(root=None):
     return os.path.abspath(root or os.environ.get('SH3_THIRD_PARTY') or
-                           os.path.join(os.environ.get('SH3_TOOLS') or r'E:\tools', 'third_party'))
+                           os.path.join(_tools(), 'third_party'))
+
+
+def _tools():
+    """The tools folder: SH3_TOOLS, else sh3paths.ini tools (re\\tools\\sh3config.py), else <repo>\\tools."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 're', 'tools'))
+    import sh3config
+    return sh3config.get('tools') or os.path.join(sh3config.ROOT, 'tools')
 
 
 def musl_dir(root=None):

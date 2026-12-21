@@ -27,8 +27,8 @@ SRC = os.path.join(HERE, 'crt_parse', 'crt_parse.cpp')
 OUT = os.path.join(HERE, 'build', 'crt_parse')
 MSVCRT_DIR = os.path.join(toolpaths.TOOLS, 'netsdk11', 'Program Files', 'Microsoft Visual Studio .NET 2003', 'Vc7',
                           'lib')
-GAME = os.environ.get('SH3_GAME', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3')
-DEFAULT_DATA = [os.path.join(GAME, 'data'), os.path.join(REPO, 'GWX', 'data')]
+GAME = toolpaths.folder('GAME')
+DEFAULT_DATA = [os.path.join(GAME, 'data'), os.path.join(toolpaths.folder('GWX_GAME'), 'data')]
 SPLIT = re.compile(r'[\s,;=()]+')
 NUMERIC = re.compile(r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')
 

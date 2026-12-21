@@ -47,11 +47,14 @@ class BuildData(unittest.TestCase):
         for d, ds, fs in os.walk(DATA):
             for f in fs:
                 text = open(os.path.join(d, f), encoding='latin1').read()
-                self.assertIsNone(re.search(r'(?i)c:\\users|appdata', text), f)
+                self.assertIsNone(re.search(r'(?i)c:\\users|appdata', text), f)     # fixed-path-ok (test data)
 
     def test_tool_path(self):
-        if toolpaths.TOOLS.lower().rstrip('\\') == r'e:\tools':
-            self.assertEqual(toolpaths.tool_path('E:/tools/vs2003/atlmfc/include'), 'E:/tools/vs2003/atlmfc/include')
+        token = toolpaths._DEFAULT_TOOLS.replace('\\', '/') + '/vs2003/atlmfc/include'     # build.json's prefix
+        if toolpaths.TOOLS.lower().rstrip('\\') == toolpaths._DEFAULT_TOOLS.lower():
+            self.assertEqual(toolpaths.tool_path(token), token)
+        else:
+            self.assertEqual(toolpaths.tool_path(token), os.path.join(toolpaths.TOOLS, 'vs2003\\atlmfc\\include'))
         self.assertEqual(toolpaths.tool_path('../Menubase/'), '../Menubase/')
 
     @unittest.skipUnless(os.path.isdir(os.path.join(toolpaths.BUILD, 'implib')), 'no build/implib on this machine')

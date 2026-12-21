@@ -14,7 +14,7 @@ emulator on the same inputs (registers, stack arguments, generated memory plus f
 The switch variables are found as emucheck does it (the stores of the ?StabInitSw_<Name> initializers of
 Stability.h's STAB_SWITCH, ?StabInitEnabled and sh3.exe's g_stabEnabled), so they are per switch name.
 
-The original's names come from re/progress/<image> (this checkout's, else the main checkout's E:\SH3\re\progress,
+The original's names come from re/progress/<image> (this checkout's, else the main checkout's re\progress,
 read only) or the committed re/tools/data/dll_check data; they are needed to translate addresses of globals.
 """
 import os
@@ -32,7 +32,7 @@ import toolpaths  # noqa: E402
 import check_dll  # noqa: E402
 import emucheck  # noqa: E402
 
-for _p in (toolpaths.PROGRESS, os.environ.get('SH3_PROGRESS') or '', r'E:\SH3\re\progress'):
+for _p in (toolpaths.PROGRESS, os.environ.get('SH3_PROGRESS') or '', os.path.join(toolpaths.MAIN, 're', 'progress')):
     if _p and os.path.isdir(_p):
         check_dll.PROGRESS = _p
         break

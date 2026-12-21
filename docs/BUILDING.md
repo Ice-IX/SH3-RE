@@ -231,17 +231,49 @@ subfolder `orig\`), then copy every file of the output folder next to its `sh3.e
 * Edit `communitypatches.ini`: [community-patches/communitypatches.ini.md](community-patches/communitypatches.ini.md).
 * What to test and report: [stability/PLAYTEST.md](stability/PLAYTEST.md).
 
+### Your machine
+
+Every script finds its folders the same way (`re\tools\sh3config.py`; `toolpaths.py` for the Python tools,
+`vs\sh3paths.ps1` for `build.cmd` and `build_vs.cmd`): an environment variable, else the file `sh3paths.ini` at the
+repository root, else a default derived from the clone. Nothing assumes a drive or a folder layout. Git ignores
+`sh3paths.ini`; a git worktree without one uses the main clone's. Write and check it with:
+
+```
+python -I re\tools\setup_paths.py --tools D:\sh3tools --game "D:\Games\Silent Hunter 3"   (writes the values given)
+python -I re\tools\setup_paths.py --check                                                  (prints what is found)
+```
+
+Without `--game`, the script looks for a Steam installation. Every setting is optional:
+
+| Setting (`[paths]`) | Variable | Default | Needed for |
+|---|---|---|---|
+| `tools` | `SH3_TOOLS` | `<repo>\tools` | the VC7.1 build and its test column; the VS2022 build keeps `dxsdk_jun10\` and `third_party\` there |
+| `build_path` | `SH3_UBI` | `<repo>\src` | only the byte-matching relink tools: the path the original build compiled from |
+| `third_party` | `SH3_THIRD_PARTY` | `<tools>\third_party` | the extracted third-party sources |
+| `vanilla` | `SH3_VANILLA` | `<main clone>\vanilla` | tests that read the original 1.4b images |
+| `game` | `SH3_GAME` | none | tests that read a stock installation's data |
+| `gwx`, `onealex` | `SH3_GWX`, `SH3_ONEALEX` | `<main clone>\GWX` if present / none | tests that read those mods' data |
+| `ffmpeg` | `SH3_FFMPEG_DIR` | none | the FFmpeg part of the x64 Bink test |
+
+A test whose folder is not configured or missing prints `SKIP` with the setting to add. Without the VC7.1 tools,
+`run_all.py` skips its VC7.1 column (and the differentials between the toolchains). A machine with only Visual
+Studio 2022 still runs the VS2022 builds and the VS2022 and x64 test columns.
+
+**The toolset pin.** The VS2022 build is pinned to one MSVC toolset and Windows SDK (`vs\Directory.Build.props`).
+Without those components, set `[toolset] pinned = 0` (`setup_paths.py --unpinned`, or `SH3_PINNED_TOOLSET=0`). The
+build and the test harness then use the newest MSVC toolset of the newest Visual Studio 2022 and the newest Windows
+SDK, with a warning. Results can differ from the reference builds (another compiler), so release builds and
+reference comparisons stay pinned.
+
 ## Running the scripts by hand
 
 Set up what `build.cmd` sets up itself: the tooling folder unpacked by `build.cmd -SetupOnly`, and the
 variables `SH3_TOOLS` (the tooling folder), `SH3_ROOT` (the clone), `SH3_UBI` (the clone's `src` folder),
 `SH3_CLTMP_ANYLEN=1` (compiler TMP folders of any length) and, for the DLLs, `SH3_THIRD_PARTY`.
 
-**Set `SH3_ROOT` and `SH3_UBI` every time.** Without them `re\tools\toolpaths.py` falls back to the project
-machine's layout (`SH3_ROOT=E:\SH3`, `SH3_UBI=E:\ubi_projects`, `SH3_TOOLS=E:\tools`), not to the clone the script
-lies in: a tool started from a second clone or a git worktree then compiles the sources of whatever is checked
-out at the default location, without a warning, and the result is not this tree's build. `build.cmd` sets both to
-its own clone. Then:
+`re\tools\toolpaths.py` takes the clone the script lies in (`SH3_ROOT`), its `src` folder (`SH3_UBI`) and the
+tools folder of `sh3paths.ini` when the variables are not set ("Your machine" above), so a second clone or a git
+worktree builds its own sources. `build.cmd` sets them to its own clone. Then:
 
 ```
 python re\tools\sh3_icon.py <your sh3.exe> sh3.ico
@@ -306,7 +338,7 @@ build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3D
 
 | Switch | What it does |
 |---|---|
-| `-Tools DIR` | The tooling folder (default `%SH3_TOOLS%`, else `<repo>\tools`); holds `dxsdk_jun10\` and `third_party\`. |
+| `-Tools DIR` | The tooling folder (default `%SH3_TOOLS%`, else `sh3paths.ini` `tools`, else `<repo>\tools`); holds `dxsdk_jun10\` and `third_party\`. |
 | `-Out DIR` | The output folder in the game folder's layout (default `build\vs2022\Release`): the images, `.map` and `.pdb` files, `communitypatches.ini`; intermediates and import libraries in `<Out>\obj\`, the MSBuild log in `<Out>\msbuild.log`. |
 | `-ThirdParty DIR` | The third-party sources: Sound.act's and musl's (default `<Tools>\third_party`). |
 | `-Project A,B` | Build only these projects (and the projects they link against). |
@@ -321,7 +353,8 @@ build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3D
 
 The wrapper checks the pin before it starts MSBuild and names the component to install when something is
 missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set the environment variable
-`SH3_TOOLS` to the tooling folder first (the IDE has no `-Tools`), or keep the tools in `<repo>\tools`.
+`SH3_TOOLS` to the tooling folder first (the IDE has no `-Tools` and MSBuild does not read `sh3paths.ini`), or keep
+the tools in `<repo>\tools`. An unpinned toolset needs `build_vs.cmd` (it passes the toolset it found to MSBuild).
 
 ### x64 build (stage 3c)
 
@@ -405,6 +438,10 @@ python src\tests\<folder>\run_tests.py             (native unit tests with the o
 python src\tests\Kernel\run_tests.py --vs2022      (the same tests built with the pinned VS2022 toolset: Kernel
                                                     run_tests / run_k1 / run_k3 / run_ms, FileManager, SimData)
 ```
+
+Tests that need a folder this machine does not have (the VC7.1 tools, a game installation) print `SKIP` with
+the setting to add ("Your machine" above); `re\tests\test_no_fixed_paths.py` keeps fixed drive paths out of
+the scripts.
 
 `src\tests\game\gameinfo` and `src\tests\game\Sea` have not linked since v1.0 (old test drift) and are known
 failures.

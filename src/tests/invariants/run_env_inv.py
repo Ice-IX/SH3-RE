@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(REPO, 'src', 'tests'))
 import thistree  # noqa: E402,F401
 sys.path.insert(0, TOOLS)
 import emucheck  # noqa: E402
+import toolpaths  # noqa: E402
 
 ULP = 2.0 ** -23
 BUFA = 0x20020100            # an output buffer in the emulator's generated memory
@@ -160,10 +161,12 @@ def main(argv=None):
     ap.add_argument('--seed', type=int, default=11)
     ap.add_argument('--out', default=os.path.join(HERE, 'build', 'envinv'))
     a = ap.parse_args(argv)
+    import build_kernel
+    toolpaths.skip_unless('EnvSim invariants (the original EnvSim.act calibrates them)',
+                          build_kernel.RECIPES['envsim']['original'])
     out = os.path.abspath(os.path.join(a.out, 'vs2022' if a.vs2022 else 'vc71'))
     os.makedirs(out, exist_ok=True)
     ours = os.path.join(os.path.abspath(a.images), 'EnvSim.act') if a.images else build(out, a.vs2022)
-    import build_kernel
     orig = os.path.join(out, 'orig', 'EnvSim.act')
     os.makedirs(os.path.dirname(orig), exist_ok=True)
     shutil.copyfile(build_kernel.RECIPES['envsim']['original'], orig)

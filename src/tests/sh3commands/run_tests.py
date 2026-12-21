@@ -13,12 +13,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
+import toolpaths  # noqa: E402
 import buildlib as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 from coff import CoffObject  # noqa: E402
 
 PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\sh3commands')
-MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+MSVCRT_DIR = toolpaths.VC7LIB
 OUT = os.path.join(HERE, 'build')
 
 # Imports the tests exercise get real stand-ins; everything else aborts if called.

@@ -10,18 +10,20 @@ laid out as they go next to sh3.exe:
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
 game folder to play with them (docs/modernization/MOD_API_INGAME_CHECK.md).
+
+The compiler: in a VS developer prompt of the same machine type, the prompt's cl.exe; otherwise the newest Visual
+Studio with the C++ tools that vswhere finds (any version, any drive), set up with its vcvarsall.bat.  Nothing
+else of the repository's build setup is needed.
 """
 import math
 import os
 import shutil
 import struct
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-sys.path.insert(0, os.path.join(REPO, 'src', 'tests'))
-import thistree  # noqa: E402,F401
-import vs2022  # noqa: E402
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
 SAMPLES = ('hud_sample', 'sim_sample')
@@ -56,8 +58,37 @@ def ping_wav():
             + samples)
 
 
-def build(out, werror=False):
-    """Builds the samples into out; returns 0, or prints the compiler output and returns 1."""
+def find_toolset(arch):
+    """(cl, environment) for arch ('x86' / 'x64'), or SystemExit naming what is missing."""
+    if os.environ.get('VSCMD_ARG_TGT_ARCH') == arch:       # a developer prompt for this machine type
+        cl = shutil.which('cl.exe')
+        if cl:
+            return cl, dict(os.environ)
+    vswhere = os.path.join(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'),
+                           r'Microsoft Visual Studio\Installer\vswhere.exe')
+    if not os.path.exists(vswhere):
+        raise SystemExit('build_samples: vswhere.exe not found (%s): install Visual Studio 2022 (or its Build Tools) '
+                         "with 'Desktop development with C++', or run this from a developer prompt" % vswhere)
+    r = subprocess.run([vswhere, '-latest', '-products', '*', '-requires',
+                        'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'],
+                       capture_output=True, text=True, errors='replace')
+    vcvars = os.path.join(r.stdout.strip(), 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
+    if not r.stdout.strip() or not os.path.exists(vcvars):
+        raise SystemExit('build_samples: no Visual Studio with the C++ x86/x64 tools found: install the workload '
+                         "'Desktop development with C++', or run this from a developer prompt")
+    r = subprocess.run('"%s" %s >nul && set' % (vcvars, arch), shell=True, capture_output=True, text=True,
+                       errors='replace')
+    env = dict(line.split('=', 1) for line in r.stdout.splitlines() if '=' in line and not line.startswith('='))
+    cl = shutil.which('cl.exe', path=env.get('Path') or env.get('PATH'))
+    if r.returncode or not cl:
+        raise SystemExit('build_samples: %s %s failed:\n%s%s' % (vcvars, arch, r.stdout[-2000:], r.stderr))
+    return cl, env
+
+
+def build(out, werror=False, arch='x86', toolset=None):
+    """Builds the samples into out for arch; toolset (cl, environment) overrides find_toolset (the ModApi test passes
+    the project's pinned toolset).  Returns 0, or prints the compiler output and returns 1."""
+    cl, env = toolset or find_toolset(arch)
     os.makedirs(out, exist_ok=True)
     obj = os.path.join(out, 'obj')
     os.makedirs(obj, exist_ok=True)
@@ -65,8 +96,8 @@ def build(out, werror=False):
         src = os.path.join(HERE, name, name + '.c')
         dll = os.path.join(out, name + '.sh3mod.dll')
         flags = ['/nologo', '/LD', '/O2', '/W4', '/MD', '/I' + MODAPI] + (['/WX'] if werror else [])
-        r = vs2022.run([vs2022.cl()] + flags + ['/Fo' + obj + '\\', '/Fe' + dll, src, '/link', '/NOIMPLIB', '/NOEXP'],
-                       out)
+        r = subprocess.run([cl] + flags + ['/Fo' + obj + '\\', '/Fe' + dll, src, '/link', '/NOIMPLIB', '/NOEXP'],
+                           cwd=out, env=env, capture_output=True, text=True, errors='replace')
         if r.returncode or not os.path.exists(dll):
             print(r.stdout)
             print('build_samples: %s failed' % name)
@@ -85,10 +116,10 @@ def main():
     if len(args) != 1:
         print(__doc__)
         return 2
-    vs2022.set_arch('x64' if '--x64' in sys.argv else 'x86')
-    r = build(os.path.abspath(args[0]), '--werror' in sys.argv)
+    arch = 'x64' if '--x64' in sys.argv else 'x86'
+    r = build(os.path.abspath(args[0]), '--werror' in sys.argv, arch)
     if not r:
-        print('build_samples: %s -> %s' % (vs2022.ARCH, os.path.abspath(args[0])))
+        print('build_samples: %s -> %s' % (arch, os.path.abspath(args[0])))
     return r
 
 

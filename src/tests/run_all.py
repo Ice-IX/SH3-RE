@@ -37,6 +37,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 TOOLS = os.path.join(REPO, 're', 'tools')
 sys.path.insert(0, HERE)
 import thistree  # noqa: E402,F401  SH3_UBI -> this checkout's src (inherited by build_kernel.py and every runner)
+import toolpaths  # noqa: E402  (the VC7.1 tools: absent on a machine without them -> that column SKIPs)
 
 # name, runner (relative to src\tests), extra arguments, mode: 'tc' = once per toolchain (--vs2022 for VS2022),
 # 'both' = a differential of both toolchains, run once
@@ -235,6 +236,14 @@ def main(argv=None):
     if a.toolchain == 'none' and not a.x64:
         ap.error('--toolchain none needs --x64')
     tcs = ['vc71', 'vs2022'] if a.toolchain == 'both' else [] if a.toolchain == 'none' else [a.toolchain]
+    # no VC7.1 tools on this machine (sh3paths.ini tools / SH3_TOOLS): its runs and the differentials SKIP
+    no_vc71 = '' if os.path.exists(os.path.join(toolpaths.VC71, 'bin', 'cl.exe')) else \
+        'no VC7.1 compiler at %s (sh3paths.ini tools / SH3_TOOLS; build.cmd -SetupOnly lays it out)' % toolpaths.VC71
+    skipped = set()
+    if no_vc71 and 'vc71' in tcs:
+        print('VC7.1: SKIP (%s)' % no_vc71)
+        tcs.remove('vc71')
+        skipped.add('vc71')
     suites = SUITES
     if a.only:
         keys = [k.strip().lower() for k in a.only.split(',') if k.strip()]
@@ -250,7 +259,7 @@ def main(argv=None):
     jobs = []
     for name, runner, extra, mode in suites:
         if mode == 'both':
-            if tcs:
+            if tcs and 'vc71' not in skipped:
                 jobs.append((name, runner, extra, 'both'))
         else:
             jobs += [(name, runner, extra, tc) for tc in tcs]
@@ -289,13 +298,15 @@ def main(argv=None):
             if tc == 'x64' and key not in results and name in X64_SUITES and (name, 'vs2022') in results:
                 key, note = (name, 'vs2022'), ' (VS2022 run)'
             if key not in results:
-                cols.append('n/a' if tc == 'x64' and name not in X64_SUITES else '-')
+                cols.append('n/a' if tc == 'x64' and name not in X64_SUITES else
+                            'SKIP' if tc in skipped or (both and 'vc71' in skipped) else '-')
                 continue
             cols.append(results[key][0] + note)
         print(row % ((name,) + tuple(cols)))
     bad = sum(1 for v in results.values() if v[0] != 'PASS')
     print('-' * (26 + 15 * len(cols_tc)))
-    print('%d run(s), %d failed; logs in %s' % (len(results), bad, out))
+    print('%d run(s), %d failed; logs in %s%s' % (len(results), bad, out,
+                                                 ('\nVC7.1 runs skipped: %s' % no_vc71) if skipped else ''))
     return 1 if bad else 0
 
 

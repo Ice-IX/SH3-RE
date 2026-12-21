@@ -39,7 +39,7 @@ def query_test(out):
         run_tests.compile_exe(os.path.join(HERE, 'test_ms_query.cpp'), exe, objdir, [])
     finally:
         run_tests.FLAGS = flags
-    shutil.copyfile(run_tests.MSVCR71, os.path.join(out, 'msvcr71.dll'))
+    run_tests.copy_msvcr71(out)
     r = subprocess.run([exe], capture_output=True, text=True, cwd=out)
     print(r.stdout.strip() or r.stderr.strip() or 'test_ms_query.exe: exit %d' % r.returncode)
     return r.returncode == 0 and 'checks, 0 failed' in r.stdout
@@ -73,7 +73,7 @@ def main(argv=None):
             raise SystemExit('build_kernel.py failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-2000:]))
         dll = os.path.join(bdir, 'Kernel.dll')
     ddir = os.path.dirname(dll)
-    shutil.copyfile(run_tests.MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+    run_tests.copy_msvcr71(ddir)
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     exe = os.path.join(out, 'test_ms_select.exe')

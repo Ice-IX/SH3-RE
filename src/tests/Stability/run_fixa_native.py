@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
+import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +79,10 @@ def main(argv=()):
     if only:
         TESTS = {t: v for t, v in TESTS.items() if any(t.startswith(o) for o in only)}
     need = {n for t in TESTS for n in IMAGES.get(t, ())}
+    if need:
+        toolpaths.skip_unless('Stability fix_a native (its tests load our VC7.1 DLLs, also with --vs2022)',
+                              os.path.join(toolpaths.VC71, 'bin', 'cl.exe'),
+                              hint='the VC7.1 tools: sh3paths.ini tools / SH3_TOOLS')
     img = build_images(need) if need else ''     # (VC7.1 images, also for the VS2022 test exes)
     for test, (srcs, inc) in TESTS.items():
         stem = os.path.splitext(test)[0]

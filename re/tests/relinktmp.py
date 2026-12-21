@@ -15,9 +15,13 @@ import atexit
 import os
 import shutil
 import tempfile
+import sys
 import time
 
-ROOT = os.environ.get('RELINK_TMP', r'E:\SH3\build\relink\tmp')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+import toolpaths  # noqa: E402
+
+ROOT = os.environ.get('RELINK_TMP') or os.path.join(toolpaths.BUILD, 'relink', 'tmp')
 STALE_HOURS = 6
 
 
@@ -49,9 +53,9 @@ def mkdtemp(prefix):
 # flake itself was cl's TMP length, buildlib.make_workdir).  src_tree() copies the directories a layout compiles from into a per-process
 # tree whose root is exactly as long as E:\ubi_projects, so every __FILE__ string keeps its size
 # (the layout rewrites the root back to the original build path after the link).
-LIVE_SRC = r'E:\SH3\src'
-BUILD_PATH = r'E:\ubi_projects'               # buildlib.BUILD_ROOT, what the original cl saw
-TREE_PARENT = r'E:\SH3\build'
+LIVE_SRC = toolpaths.SRC
+BUILD_PATH = toolpaths.UBI                    # buildlib.BUILD_ROOT, what the original cl saw
+TREE_PARENT = toolpaths.BUILD
 TREE_PREFIX = 'z'                             # E:\SH3\build\z0 .. zz (36 concurrent trees)
 
 

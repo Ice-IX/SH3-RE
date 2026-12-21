@@ -29,7 +29,8 @@ sys.path.insert(0, HERE)
 import pefile  # noqa: E402
 import capstone  # noqa: E402
 
-ORIG = r'E:\SH3\GWX\Kernel.dll'
+import toolpaths  # noqa: E402
+ORIG = os.path.join(toolpaths.GWX, 'Kernel.dll')
 REPORTS = os.path.join(os.path.dirname(HERE), 'progress', 'kernel', 'silenthunter3', 'src', 'Kernel')
 GAME_TEXT = (0x10001000, 0x1001c3b4)
 GAME_DATA = [(0x10055b34, 0x10056a68), (0x100680a0, 0x10069640)]   # G_RDATA, G_DATA (kernel.py)
@@ -194,7 +195,7 @@ def measure(new_dll):
 
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('new', nargs='?', default=r'E:\SH3\build\relink\kernel\Kernel.dll')
+    ap.add_argument('new', nargs='?', default=os.path.join(toolpaths.BUILD, 'relink', 'kernel', 'Kernel.dll'))
     ap.add_argument('--json')
     ap.add_argument('--top', type=int, default=0)
     a = ap.parse_args(argv)

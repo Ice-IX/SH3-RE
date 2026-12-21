@@ -32,7 +32,7 @@
 .PARAMETER Installers   folder holding the downloads (searched recursively, matched by size and SHA-256); with
                         -SkipSetup only used to add the DirectX 9.0a SDK to a tooling folder that lacks it
 .PARAMETER VS2003       the Visual Studio .NET 2003 disc (mounted ISO / copy); only Vc7\atlmfc is used
-.PARAMETER Tools        the tooling folder (default: <repo>\tools)
+.PARAMETER Tools        the tooling folder (default: %SH3_TOOLS%, else sh3paths.ini tools, else <repo>\tools)
 .PARAMETER Mode         what to build: cp+mod (default: community patches + modernization), cp (community
                         patches only), mod (modernization only); the stage-2 fixes are in every mode
 .PARAMETER Out          the output folder (default: <repo>\build\sh3exe_<mode>, e.g. build\sh3exe_cp_mod)
@@ -100,6 +100,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $Repo 'vs\sh3paths.ps1')       # this machine's sh3paths.ini (Get-Sh3Setting)
+if (-not $Tools) { $Tools = Get-Sh3Setting 'tools' $Repo }          # SH3_TOOLS, else sh3paths.ini tools
 if (-not $Tools) { $Tools = Join-Path $Repo 'tools' }
 if (-not $Out) { $Out = Join-Path $Repo ('build\sh3exe_' + ($Mode -replace '\+', '_')) }
 $Data = Join-Path $Repo 're\tools\data\sh3exe_build'
@@ -109,6 +111,7 @@ $MsiX = Join-Path $Repo 're\tools\msiextract.py'
 $TpPy = Join-Path $Repo 're\tools\third_party.py'
 $Tools = [System.IO.Path]::GetFullPath($Tools)
 $Out = [System.IO.Path]::GetFullPath($Out)
+if (-not $ThirdParty) { $ThirdParty = Get-Sh3Setting 'third_party' $Repo }
 if (-not $ThirdParty) { $ThirdParty = Join-Path $Tools 'third_party' }
 $ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty)
 # every mode builds Kernel.dll and the other DLLs (the functional from-source builds) unless switched off;

@@ -22,14 +22,15 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import run_tests  # noqa: E402  (K7's runner: compiler environment, TOOLS)
+import toolpaths  # noqa: E402
 
 MAGIC = b'\xa4\x0d\x6d\x71'     # cEngAnswer::CheckVersion: 0x716d0da4
 EXTS = ('.dat', '.sim', '.dsd', '.zon', '.anm')
 
 
 def default_roots():
-    game = os.environ.get('SH3_GAME', r'E:\SteamLibrary\steamapps\common\Silent Hunter 3')
-    gwx = os.environ.get('SH3_GWX', r'E:\SH3\GWX')
+    game = toolpaths.folder('GAME')
+    gwx = toolpaths.folder('GWX_GAME')
     return [os.path.join(game, 'data'), os.path.join(gwx, 'data')]
 
 

@@ -25,7 +25,8 @@
 .PARAMETER Out          the output folder in the game folder's layout (default <repo>\build\vs2022\Release, for x64
                         <repo>\build\vs2022\x64\Release);
                         intermediates in <Out>\obj, the MSBuild log in <Out>\msbuild.log
-.PARAMETER Tools        the tooling folder (default %SH3_TOOLS%, else <repo>\tools, as build.ps1); holds dxsdk_jun10\
+.PARAMETER Tools        the tooling folder (default %SH3_TOOLS%, else sh3paths.ini tools, else <repo>\tools, as build.ps1);
+                        holds dxsdk_jun10\
 .PARAMETER ThirdParty   the extracted third-party sources: Sound.act's, and musl's for sh3libm (default <Tools>\third_party)
 .PARAMETER Project      build only these projects (comma-separated names from sh3.sln, e.g. StateMachine,property)
                         and what they reference
@@ -74,6 +75,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $Repo 'vs\sh3paths.ps1')       # this machine's sh3paths.ini (Get-Sh3Setting, Test-Sh3Pinned)
 
 function Say($m) { Write-Host "[build_vs] $m" }
 function Fail($m) { Write-Host "[build_vs] ERROR: $m" -ForegroundColor Red; exit 1 }
@@ -106,6 +108,9 @@ $PinTools = Get-Pin 'SH3PinVCToolsVersion'
 $PinSdk = Get-Pin 'SH3PinWindowsSdk'
 $PinToolsComponent = Get-Pin 'SH3PinVCToolsComponent'
 $PinSdkComponent = Get-Pin 'SH3PinWindowsSdkComponent'
+# sh3paths.ini [toolset] pinned = 0 (SH3_PINNED_TOOLSET=0): the newest MSVC toolset of the newest Visual Studio 2022 and
+# the newest Windows SDK instead of the pin, passed to MSBuild as the SH3Pin* values (toolchain_check.h: version 0)
+$Pinned = Test-Sh3Pinned $Repo
 
 # ------------------------------------------------------------------ Visual Studio through vswhere
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -117,6 +122,22 @@ $instances = @()
 if ($json) { $instances = @(($json -join "`n") | ConvertFrom-Json) }
 if (-not $instances) {
     Fail "no Visual Studio with the C++ x86/x64 build tools found by vswhere: install Visual Studio 2022 with 'Desktop development with C++' and the component $PinToolsComponent"
+}
+if (-not $Pinned) {
+    $best = $null
+    foreach ($i in $instances) {
+        if (-not ([string]$i.installationVersion).StartsWith('17.')) { continue }     # Visual Studio 2022 (v143)
+        $msvc = Join-Path $i.installationPath 'VC\Tools\MSVC'
+        if (-not (Test-Path -LiteralPath $msvc)) { continue }
+        foreach ($d in Get-ChildItem -LiteralPath $msvc -Directory) {
+            if (-not (Test-Path -LiteralPath (Join-Path $d.FullName "bin\Hostx64\$Arch\cl.exe"))) { continue }
+            try { $v = [version]$d.Name } catch { continue }
+            if (-not $best -or $v -gt $best) { $best = $v; $bestName = $d.Name }
+        }
+    }
+    if (-not $best) { Fail 'pinned = 0: no Visual Studio 2022 with an MSVC toolset found by vswhere' }
+    if ($bestName -ne $PinTools) { Say "WARNING: not pinned (sh3paths.ini pinned = 0): MSVC $bestName instead of the pinned $PinTools; results may differ from the reference builds" }
+    $PinTools = $bestName
 }
 $vs = $null
 $seen = @()
@@ -139,15 +160,28 @@ $sdkRoot = $null
 foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows\v10.0', 'HKLM:\SOFTWARE\Microsoft\Microsoft SDKs\Windows\v10.0') {
     try { $sdkRoot = (Get-ItemProperty -LiteralPath $k -Name InstallationFolder -ErrorAction Stop).InstallationFolder; break } catch {}
 }
+if (-not $Pinned -and $sdkRoot -and (Test-Path -LiteralPath (Join-Path $sdkRoot 'Include'))) {
+    $sdks = @(Get-ChildItem -LiteralPath (Join-Path $sdkRoot 'Include') -Directory | Where-Object {
+            $_.Name -like '10.*' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'um\windows.h')) -and
+            (Test-Path -LiteralPath (Join-Path $sdkRoot "Lib\$($_.Name)\um\$Arch\kernel32.lib")) } |
+        Sort-Object { [version]$_.Name } | ForEach-Object { $_.Name })
+    if (-not $sdks) { Fail "pinned = 0: no Windows 10/11 SDK in $sdkRoot" }
+    $newest = $sdks[-1]
+    if ($newest -ne $PinSdk) { Say "WARNING: not pinned: Windows SDK $newest instead of the pinned $PinSdk" }
+    $PinSdk = $newest
+}
 if (-not $sdkRoot -or -not (Test-Path -LiteralPath (Join-Path $sdkRoot "Include\$PinSdk\um\windows.h"))) {
     Fail "the pinned Windows SDK $PinSdk is not installed$(if ($sdkRoot) { " (in $sdkRoot)" }). Add it in the Visual Studio Installer: $PinSdkComponent"
 }
 Say "Visual Studio: $($vs.displayName) $($vs.installationVersion) ($($vs.installationPath))"
 Say "MSBuild: $msbuild"
-Say "pin: MSVC $PinTools, Windows SDK $PinSdk (present)"
+if ($Pinned) { Say "pin: MSVC $PinTools, Windows SDK $PinSdk (present)" }
+else { Say "not pinned (sh3paths.ini pinned = 0): MSVC $PinTools, Windows SDK $PinSdk" }
 
 # ------------------------------------------------------------------ folders
-if (-not $Tools) { $Tools = if ($env:SH3_TOOLS) { $env:SH3_TOOLS } else { Join-Path $Repo 'tools' } }
+if (-not $Tools) { $Tools = Get-Sh3Setting 'tools' $Repo }          # SH3_TOOLS, else sh3paths.ini
+if (-not $Tools) { $Tools = Join-Path $Repo 'tools' }
+if (-not $ThirdParty) { $ThirdParty = Get-Sh3Setting 'third_party' $Repo }
 # default: build\vs2022\Release (x86), build\vs2022\x64\Release (x64); vs\Directory.Build.props has the same defaults
 $archDir = if ($Arch -eq 'x64') { 'build\vs2022\x64' } else { 'build\vs2022' }
 if (-not $Out) { $Out = if ($ArgLog) { Join-Path $Repo "$archDir\ArgLog" } else { Join-Path $Repo "$archDir\Release" } }
@@ -246,6 +280,7 @@ foreach ($in in $inputs) {
                "/v:$Verbosity", "/flp:LogFile=$flog;Verbosity=normal;Encoding=UTF-8",
                "/p:SH3OutDir=$Out", "/p:SH3ToolsDir=$Tools")
     if ($ThirdParty) { $margs += "/p:SH3ThirdPartyDir=$ThirdParty" }
+    if (-not $Pinned) { $margs += @("/p:SH3PinVCToolsVersion=$PinTools", "/p:SH3PinWindowsSdk=$PinSdk", '/p:SH3PinMscFullVer=0') }
     if ($Icon) { $margs += "/p:SH3IconFile=$Icon" }
     if ($ArgLog) { $margs += '/p:SH3ArgLog=true' }
     # -Target Compile: each project's own TUs only; a referenced project is not built and a failure does not stop the

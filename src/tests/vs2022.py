@@ -281,7 +281,7 @@ def ftol_obj(outdir):
 
 
 def build_images(projects, out, tools_dir=None, arglog=False, arch=None):
-    """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else %SH3_TOOLS%, else E:\\tools); arglog: the
+    """build_vs.cmd -Project <projects> -Out <out> (-Tools: tools_dir, else toolpaths.TOOLS); arglog: the
     instrumented build of TEST_PLAN T2 (-ArgLog); arch: x86 / x64 (default: set_arch's).  With guard_heap(), the
     images are built with the guarded heap into out + '_guard' (MSBuild would not see the CL change in out); the
     folder used is returned."""
@@ -289,7 +289,9 @@ def build_images(projects, out, tools_dir=None, arglog=False, arch=None):
     env = guard_env(dict(os.environ), arch)
     if guard_heap(arch):
         out = out.rstrip('\\/') + '_guard'
-    tools_dir = tools_dir or os.environ.get('SH3_TOOLS') or r'E:\tools'
+    if not tools_dir:
+        import toolpaths
+        tools_dir = toolpaths.TOOLS          # SH3_TOOLS, else sh3paths.ini tools, else <repo>\tools
     cmd = ['cmd', '/c', os.path.join(REPO, 'build_vs.cmd'), '-Tools', tools_dir, '-Out', out] + \
         (['-Project', ','.join(projects)] if projects else []) + \
         (['-ArgLog'] if arglog else []) + (['-Arch', 'x64'] if arch == 'x64' else [])     # (projects None: all)

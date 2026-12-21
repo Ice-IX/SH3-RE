@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
+import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import vs2022  # noqa: E402
@@ -27,9 +28,9 @@ import vs2022  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.normpath(os.path.join(HERE, r'..\..\silenthunter_root\silenthunter3\src\FileManager'))
 OUT = os.path.join(HERE, 'build')
-VC7_LIB = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+VC7_LIB = toolpaths.VC7LIB
 MSVCR71 = os.path.join(os.path.dirname(VC7_LIB), '..', 'SDK', 'v1.1', 'Bin', 'msvcr71.dll')
-IMPLIB = r'E:\SH3\build\implib'
+IMPLIB = toolpaths.IMPLIB
 ENG = {
     '__imp_?EngAlloc@@YAPAXIPBDH@Z': '_fake_EngAlloc',
     '__imp_?EngFree@@YAXPAX@Z': '_fake_EngFree',

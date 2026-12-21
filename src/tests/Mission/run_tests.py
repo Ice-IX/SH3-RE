@@ -16,12 +16,13 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
+import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MISSION = os.path.normpath(os.path.join(HERE, r'..\..\silenthunter_root\silenthunter3\src\Mission'))
 # msvcrt.lib (/MD import library) is not in the Toolkit; it ships with the VS.NET 2003 SDK.
-VC7_LIB = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+VC7_LIB = toolpaths.VC7LIB
 MSVCR71 = os.path.join(os.path.dirname(VC7_LIB), '..', 'SDK', 'v1.1', 'Bin', 'msvcr71.dll')
 FLAGS = '/nologo /c /O2 /MD /W3 /DWIN32 /DNDEBUG /D_WINDOWS'.split()
 

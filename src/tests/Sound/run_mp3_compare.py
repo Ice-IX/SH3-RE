@@ -46,8 +46,8 @@ REPO = os.path.dirname(_SRC)
 PROJ = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src\Sound')
 TUS = ['SoundFile.cpp', 'Mp3Stream.cpp', 'DrMp3.cpp']
 WORK = os.path.join(REPO, 'build', 'sound_mp3')
-MP3_PATHS = [r'E:\SteamLibrary\steamapps\common\Silent Hunter 3\data\Sound\Gramophone\Gramophone1.mp3',
-             r'E:\SH3\GWX\data\Sound\Gramophone\Gramophone1.mp3']
+MP3_PATHS = [os.path.join(toolpaths.folder(k), 'data', 'Sound', 'Gramophone', 'Gramophone1.mp3')
+             for k in ('GAME', 'GWX_GAME')]
 FRAME = 1152          # samples a channel in an MPEG-1 layer 3 frame
 # measured 2026-12-17 on Gramophone1.mp3, VC7.1 and VS2022 alike: max 3 LSB, RMS 0.837 LSB, same sample count and
 # offset 0.  Most of it is the rounding: dr_mp3 rounds to 16 bits, 1.4b truncated (int)(f * 32767.0f).

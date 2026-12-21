@@ -45,12 +45,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _SRC = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import thistree  # noqa: E402,F401  this checkout's re\tools first; SH3_UBI -> this checkout's src
+import toolpaths  # noqa: E402
 import buildlib as S  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 import vs2022  # noqa: E402
 
 GAME = os.path.join(_SRC, r'silenthunter_root\silenthunter3\src')
-MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+MSVCRT_DIR = toolpaths.VC7LIB
 MSVCR71 = os.path.join(MSVCRT_DIR, '..', '..', 'SDK', 'v1.1', 'Bin')
 
 ENG = {
