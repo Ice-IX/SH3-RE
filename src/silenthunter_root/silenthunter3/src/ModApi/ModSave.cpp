@@ -8,9 +8,11 @@
 //   "SH3MODS\0"  u32 version (1)  u32 mod count
 //   per mod:     u16 id length, id  u32 mod version  u32 flags (SH3MOD_AFFECTS_SIM, ...)  u32 block count
 //     per block: u16 key length, key  u32 size, bytes
+//   u32 tunable count
+//   per tunable: u16 name length, name  f64 value    (the simulation tunables that differ from their default, WP6)
 //   u32 FNV-1a of everything before it
-// A mod is recorded when it affects the simulation or has save data.  A save without simulation mods and without
-// data gets no file (and an older file of the same name goes).  The game's own delete of a save removes
+// A mod is recorded when it affects the simulation or has save data.  A save without simulation mods, data and
+// changed simulation tunables gets no file (and an older file of the same name goes).  The game's own delete of a save removes
 // "<name>.*", so the file goes with its save.
 #include "ModInternal.h"
 #include <stdio.h>
@@ -48,12 +50,15 @@ struct Record {
     std::vector<Block> blocks;
 };
 
+typedef std::vector<std::pair<std::string, double> > TunableList;
+
 // A load in progress: SaveLoading reads the file, the mission start (MissionSaveData) takes its data.
 struct PendingLoad {
     bool active;
     std::string folder, name;
     sh3u32 flags;                           // SH3SAVE_*
     std::vector<Record> records;
+    TunableList tunables;
 };
 PendingLoad s_load;
 std::string s_loadedFolder, s_loadedName;   // the save of the running mission's SAVE_LOADED
@@ -111,6 +116,12 @@ void Put32(std::vector<unsigned char> &out, unsigned v)
     for (int i = 0; i < 4; i++)
         out.push_back((unsigned char)(v >> (8 * i)));
 }
+void PutF64(std::vector<unsigned char> &out, double v)
+{
+    unsigned char b[8];
+    memcpy(b, &v, 8);                       // (little-endian on x86 and x64)
+    out.insert(out.end(), b, b + 8);
+}
 void PutText(std::vector<unsigned char> &out, const std::string &s)
 {
     Put16(out, (unsigned)s.size());
@@ -125,7 +136,9 @@ std::vector<unsigned char> BuildFile()
     for (int i = 0; i < g_modCount; i++)
         if (g_mods[i].active && ((g_mods[i].info.flags & SH3MOD_AFFECTS_SIM) || !s_data[i].blocks.empty()))
             count++;
-    if (!count)
+    TunableList tunables;
+    SimTunableRecord(&tunables);
+    if (!count && tunables.empty())
         return out;
     const char magic[8] = { 'S', 'H', '3', 'M', 'O', 'D', 'S', 0 };
     out.insert(out.end(), magic, magic + 8);
@@ -145,6 +158,11 @@ std::vector<unsigned char> BuildFile()
             Put32(out, (unsigned)blk.bytes.size());
             out.insert(out.end(), blk.bytes.begin(), blk.bytes.end());
         }
+    }
+    Put32(out, (unsigned)tunables.size());
+    for (size_t i = 0; i < tunables.size(); i++) {
+        PutText(out, tunables[i].first);
+        PutF64(out, tunables[i].second);
     }
     Put32(out, Fnv1a(&out[0], out.size()));
     return out;
@@ -176,6 +194,15 @@ struct Reader {
         p += 4;
         return v;
     }
+    double F64()
+    {
+        double v = 0;
+        if (!Need(8))
+            return 0;
+        memcpy(&v, p, 8);
+        p += 8;
+        return v;
+    }
     std::string Text(unsigned maxLen)
     {
         unsigned n = U16();
@@ -190,7 +217,8 @@ struct Reader {
 };
 
 // Parses a whole file; false (and *why) when it is not a version-1 mods file.
-bool ParseFile(const std::vector<unsigned char> &file, std::vector<Record> *records, const char **why)
+bool ParseFile(const std::vector<unsigned char> &file, std::vector<Record> *records, TunableList *tunables,
+               const char **why)
 {
     *why = "damaged";
     if (file.size() < 20 || memcmp(&file[0], "SH3MODS\0", 8) != 0) {
@@ -229,6 +257,14 @@ bool ParseFile(const std::vector<unsigned char> &file, std::vector<Record> *reco
             rec.blocks.push_back(blk);
         }
         records->push_back(rec);
+    }
+    unsigned nt = r.U32();
+    if (nt > kMaxRecords * 4)
+        return false;
+    for (unsigned i = 0; i < nt && r.ok; i++) {
+        std::string name = r.Text(127);
+        double v = r.F64();
+        tunables->push_back(std::make_pair(name, v));
     }
     return r.ok && r.p == r.end;
 }
@@ -282,9 +318,9 @@ void Append(std::string &list, const std::string &item)
 }
 
 // The simulation mods of the save against those loaded now: logs each difference; true when there is one.
-bool CompareSimulationMods(const std::vector<Record> &saved, std::string *summary)
+bool CompareSimulationMods(const std::vector<Record> &saved, const TunableList &savedTunables, std::string *summary)
 {
-    std::string missing, added, changed;
+    std::string missing, added, changed, tunables;
     char buf[200];
     for (size_t i = 0; i < saved.size(); i++) {
         const Record &r = saved[i];
@@ -317,16 +353,46 @@ bool CompareSimulationMods(const std::vector<Record> &saved, std::string *summar
             Append(added, m.id);
         }
     }
-    if (missing.empty() && added.empty() && changed.empty())
+    // the simulation tunables (WP6): the save's values against the values now (a name not in the save had its default)
+    TunableList now;
+    SimTunableRecord(&now);
+    for (size_t i = 0; i < savedTunables.size(); i++) {
+        double v;
+        if (!CurrentSimTunable(savedTunables[i].first, &v)) {
+            HostLog("save: tunable %s was %g; this game has no such simulation tunable", savedTunables[i].first.c_str(),
+                    savedTunables[i].second);
+            _snprintf(buf, sizeof(buf) - 1, "%s %g -> none", savedTunables[i].first.c_str(), savedTunables[i].second);
+        } else if (v != savedTunables[i].second) {
+            HostLog("save: tunable %s was %g, it is %g now", savedTunables[i].first.c_str(), savedTunables[i].second, v);
+            _snprintf(buf, sizeof(buf) - 1, "%s %g -> %g", savedTunables[i].first.c_str(), savedTunables[i].second, v);
+        } else
+            continue;
+        buf[sizeof(buf) - 1] = 0;
+        Append(tunables, buf);
+    }
+    for (size_t i = 0; i < now.size(); i++) {
+        bool found = false;
+        for (size_t k = 0; k < savedTunables.size() && !found; k++)
+            found = !_stricmp(savedTunables[k].first.c_str(), now[i].first.c_str());
+        if (found)
+            continue;
+        HostLog("save: tunable %s had its default, it is %g now", now[i].first.c_str(), now[i].second);
+        _snprintf(buf, sizeof(buf) - 1, "%s default -> %g", now[i].first.c_str(), now[i].second);
+        buf[sizeof(buf) - 1] = 0;
+        Append(tunables, buf);
+    }
+    if (missing.empty() && added.empty() && changed.empty() && tunables.empty())
         return false;
-    *summary = "This save was made with a different set of simulation mods; the mission may not play on as it "
-               "was saved.";
+    *summary = "This save was made with a different set of simulation mods or tunables; the mission may not play on "
+               "as it was saved.";
     if (!missing.empty())
         *summary += " Not loaded: " + missing + ".";
     if (!added.empty())
         *summary += " New: " + added + ".";
     if (!changed.empty())
         *summary += " Changed: " + changed + ".";
+    if (!tunables.empty())
+        *summary += " Tunables: " + tunables + ".";
     if (summary->size() > 300)
         *summary = summary->substr(0, 297) + "...";
     return true;
@@ -458,6 +524,7 @@ void SaveLoading(const char *folder, const char *name)
 {
     s_load.active = false;
     s_load.records.clear();
+    s_load.tunables.clear();
     if (!folder || !name)
         return;
     s_load.active = true;
@@ -472,15 +539,16 @@ void SaveLoading(const char *folder, const char *name)
         s_load.flags |= SH3SAVE_NO_RECORD;
         if (exists)
             HostLog("save '%s': the mods file %s could not be read", name, path.c_str());
-    } else if (!ParseFile(file, &s_load.records, &why)) {
+    } else if (!ParseFile(file, &s_load.records, &s_load.tunables, &why)) {
         s_load.records.clear();
+        s_load.tunables.clear();
         s_load.flags |= SH3SAVE_NO_RECORD;
         HostLog("save '%s': the mods file %s is %s; its data is not used", name, path.c_str(), why);
     }
     std::string summary;
-    if (CompareSimulationMods(s_load.records, &summary)) {
+    if (CompareSimulationMods(s_load.records, s_load.tunables, &summary)) {
         s_load.flags |= SH3SAVE_MODS_DIFFER;
-        HostLog("save '%s': loaded with a different set of simulation mods (warned)", name);
+        HostLog("save '%s': loaded with a different set of simulation mods or tunables (warned)", name);
         Game().ShowMessage(summary.c_str());
     }
 }

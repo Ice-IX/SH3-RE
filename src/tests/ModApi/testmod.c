@@ -7,7 +7,10 @@
  * Every loaded mod listens to SH3EV_FRAME and SH3EV_SHUTDOWN and logs one line for each, so the test can check the
  * order of the calls in SH3Mods.log.  WP4: "good" runs every action (at mission start, and the drawing calls in the
  * 2D_HUD layer); "zeta" (loaded first) binds Ctrl+F9 before good asks for it, and sets a game option good overrides.
- * WP5: both put save data at SH3EV_SAVE_BEGIN and log what SH3EV_SAVE_LOADED gives back.  The exported Test_*
+ * WP5: both put save data at SH3EV_SAVE_BEGIN and log what SH3EV_SAVE_LOADED gives back.
+ * WP6: zeta (simulation) takes filters, overrides and tunables; good (presentation) is refused the simulation ones;
+ * "clash" (simulation) declares a conflict with zeta: it registers in SH3Mod_Init (refused where zeta was first,
+ * accepted elsewhere), then the host refuses it and must drop everything it got.  The exported Test_*
  * functions let the test call the API from outside a callback and from another thread.
  */
 #include <windows.h>
@@ -21,6 +24,7 @@
 
 static const SH3ModApi *g_api;
 static int g_frames;
+static int IsGoodId(void) { return strcmp(TM_ID, "good") == 0; }
 
 static void SH3MOD_CALL OnFrame(void *user, const void *payload)
 {
@@ -29,6 +33,76 @@ static void SH3MOD_CALL OnFrame(void *user, const void *payload)
     (void)user;
     g_frames++;
     sprintf(line, "frame %d dt %.3f", g_frames, ev->size >= sizeof(SH3EvFrame) ? ev->realDt : -1.0f);
+    g_api->Log(line);
+}
+
+/* WP6: the filter callbacks (user = what the callback does) */
+static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
+{
+    switch ((int)(sh3iptr)user) {
+    case 1: *(float *)a->value = 0.5f; return SH3MOD_OK;          /* a factor */
+    case 2: *(float *)a->value = -1.0f; return SH3MOD_OK;         /* an invalid factor: ignored (logged) */
+    case 3: *(float *)a->value = 80.0f; return SH3MOD_OK;         /* proposals (MIN) */
+    case 4: *(float *)a->value = 100.0f; return SH3MOD_OK;
+    case 5: *(float *)a->value = 0.25f; return SH3MOD_OK;         /* REPLACE */
+    case 6: strcat((char *)a->value, IsGoodId() ? " G" : " Z"); return SH3MOD_OK;   /* CHAIN: the report text */
+    case 7: *(float *)a->value = 60.0f; return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static const int g_weatherCallbacks[4] = { 1, 2, 3, 4 };   /* a role's callbacks struct (the test checks the size) */
+static sh3i32 g_aiClaim;
+
+static void Log2(const char *what, int a, int b)
+{
+    char line[128];
+    sprintf(line, "%s %d %d", what, a, b);
+    g_api->Log(line);
+}
+
+static void Wp6Init(const SH3ModApi *api)
+{
+    SH3Scope side1, side2;
+    double v = 0;
+    memset(&side1, 0, sizeof(side1));
+    side1.size = sizeof(side1);
+    side1.mask = SH3SCOPE_SIDE;
+    side1.side = 1;
+    side2 = side1;
+    side2.side = 2;
+    if (!strcmp(TM_ID, "zeta")) {
+        Log2("f light", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)2));
+        Log2("f dive", api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)4), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)3));
+        Log2("f moon report", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
+        Log2("o weather", api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, sizeof(g_weatherCallbacks)), 0);
+        g_aiClaim = api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4);
+        Log2("o ai side 1", g_aiClaim, api->ClaimOverride(SH3OV_WEATHER, &side1, g_weatherCallbacks, 4));   /* WEATHER has no scopes */
+        Log2("t radius player", api->SetTunable("Test.Radius", 30000.0), api->SetTunable("Test.Player", 50.0));
+        Log2("t volume", api->SetTunable("Test.Volume", 0.8), 0);
+    } else if (!strcmp(TM_ID, "clash")) {
+        Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
+        Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4),
+             api->ClaimOverride(SH3OV_UNIT_AI, &side2, g_weatherCallbacks, 4) > 0);
+        Log2("o ai side 1", api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4), 0);
+        Log2("t count", api->SetTunable("Test.Count", 7.0), 0);
+    } else if (IsGoodId()) {
+        Log2("f light report", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
+        Log2("f sensor bad", api->OnFilter(SH3F_SENSOR_RANGE, Filter, (void *)1), api->OnFilter(0, Filter, 0));
+        Log2("o music weather", api->ClaimOverride(SH3OV_MUSIC, 0, g_weatherCallbacks, 4),
+             api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4));
+        Log2("t radius volume", api->SetTunable("Test.Radius", 1000.0), api->SetTunable("Test.Volume", 1.5));
+        Log2("t range none", api->SetTunable("Test.Volume", 2.5), api->SetTunable("No.Such", 1.0));
+        api->GetTunable("Test.Radius", &v);
+        Log2("t get radius", (int)v, api->GetTunable("No.Such", &v));
+    }
+}
+
+/* WP6, zeta in a mission: simulation changes are refused outside SH3EV_MISSION_START */
+static void Wp6InMission(void)
+{
+    char line[128];
+    sprintf(line, "in mission: tunable %d filter %d release %d", g_api->SetTunable("Test.Radius", 20000.0),
+            g_api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), g_api->ReleaseOverride(g_aiClaim));
     g_api->Log(line);
 }
 
@@ -219,6 +293,8 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
             static int starts = 0;
             sh3u32 n = 0;
             if (starts++ == 0) {            /* (the later starts are the WP5 loads) */
+                if (!strcmp(TM_ID, "zeta")) /* WP6: allowed in SH3EV_MISSION_START */
+                    Log2("mission start tunable", g_api->SetTunable("Test.Count", 5.0), 0);
                 RunQueries();
                 RunActions();
                 if (IsGood())
@@ -245,6 +321,8 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         const SH3EvCommand *e = (const SH3EvCommand *)payload;
         sprintf(line, "command %d '%s' %d %d %d", e->command, e->name ? e->name : "(null)", (int)e->param[0], (int)e->param[1],
                 (int)e->param[2]);
+        if (e->command == 12 && !strcmp(TM_ID, "zeta"))
+            Wp6InMission();
         break; }
     }
     g_api->Log(line);
@@ -270,6 +348,17 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
 #else
     info->flags = 0;
 #endif
+    {   /* WP6: the declarations */
+        static const char *const zetaAfter[] = { "good", 0 };
+        static const char *const clashConflicts[] = { "zeta", 0 };
+        static const char *const goodOff[] = { "[Stiebler] FoggyStorms", "[Stability] NotSet", "garbage", 0 };
+        if (!strcmp(TM_ID, "zeta"))
+            info->after = zetaAfter;
+        else if (!strcmp(TM_ID, "clash"))
+            info->conflicts = clashConflicts;
+        else if (IsGoodId())
+            info->requiresOff = goodOff;
+    }
     if (api->OnEvent(SH3EV_FRAME, OnFrame, 0) != SH3MOD_OK)
         return 100;
     if (api->OnEvent(SH3EV_SHUTDOWN, OnShutdown, 0) != SH3MOD_OK)
@@ -294,6 +383,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         return 120;
     if (api->PutSaveData("x", "y", 1) != SH3MOD_E_STATE)         /* save data belongs to a mission */
         return 121;
+    Wp6Init(api);
     {
         /* WP4 key bindings: zeta (loaded first) takes Ctrl+F9; good asks for it too, and for F2, which the user
          * rebinds in [ModKeys]; good's malformed key is refused */

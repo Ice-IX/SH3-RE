@@ -1,0 +1,523 @@
+// ModConflicts.cpp -- when mods hook the same thing (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP6, design section
+// 10): the filters with their combine rules, the override claims with scopes and delegation, the declarations of
+// SH3ModInfo (conflicts, after, requiresOff) and the startup conflict report in SH3Mods.log.  Host side only.
+//
+// Step 1 has the machinery and the tables (the hook table of filters and roles); the game hooks come with the
+// moon-mod filters (step 2) and the weather provider (step 3).  A hook that exists marks itself present
+// (SetHookPresent); until then registering for it answers SH3MOD_E_UNSUPPORTED.
+#include "ModInternal.h"
+#include "../Stability/IniValue.h"         // StabSwitchValue: the ini's switch rules (no CRT, no other include)
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include <math.h>
+#include <string>
+#include <vector>
+
+namespace sh3mod
+{
+bool g_inMissionStart = false;
+
+namespace
+{
+struct FilterDef {
+    int id;
+    const char *name;
+    int rule;
+    bool presentation;
+};
+// The hook table's filters (design 5.2 and 10.2).
+const FilterDef kFilters[] = {
+    { SH3F_AMBIENT_LIGHT, "AMBIENT_LIGHT", SH3FR_MULTIPLY, false },
+    { SH3F_LIGHT_COLOR, "LIGHT_COLOR", SH3FR_CHAIN, false },
+    { SH3F_MOON_PHASE, "MOON_PHASE", SH3FR_REPLACE, false },
+    { SH3F_ENV_COLOR, "ENV_COLOR", SH3FR_CHAIN, false },
+    { SH3F_CREW_FOG_DISTANCE_OBJECT, "CREW_FOG_DISTANCE_OBJECT", SH3FR_MULTIPLY, false },
+    { SH3F_CREW_FOG_DISTANCE_SEA, "CREW_FOG_DISTANCE_SEA", SH3FR_MULTIPLY, false },
+    { SH3F_SENSOR_RANGE, "SENSOR_RANGE", SH3FR_MULTIPLY, false },
+    { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false },
+    { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false },
+    { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false },
+    { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false },
+    { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false },
+    { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true },
+    { SH3F_ENV_PROFILE, "ENV_PROFILE", SH3FR_REPLACE, true },
+    { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true },
+    { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true },
+    { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true },
+    { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true },
+    { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true },
+};
+const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
+
+struct RoleDef {
+    int id;
+    const char *name;
+    sh3u32 scopes;                          // the SH3SCOPE_* fields a claim may use
+    bool presentation;
+};
+// The hook table's override roles (design 5.3).
+const RoleDef kRoles[] = {
+    { SH3OV_WEATHER, "WEATHER", 0, false },
+    { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false },
+    { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false },
+    { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON, false },
+    { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false },
+    { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false },
+    { SH3OV_CREW, "CREW", 0, false },
+    { SH3OV_CAREER, "CAREER", 0, false },
+    { SH3OV_RADIO, "RADIO", 0, false },
+    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false },
+    { SH3OV_TC_POLICY, "TC_POLICY", 0, false },
+    { SH3OV_MUSIC, "MUSIC", 0, true },
+    { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true },
+};
+
+bool s_filterPresent[SH3F_COUNT_];
+bool s_rolePresent[SH3OV_COUNT_];
+
+struct FilterHandler {
+    ModRecord *mod;
+    SH3FilterFn fn;
+    void *user;
+};
+std::vector<FilterHandler> s_filters[SH3F_COUNT_];
+
+std::vector<OverrideClaim> s_claims;
+int s_nextClaim = 1;
+
+std::vector<std::string> s_notes;           // for the conflict report
+std::vector<std::string> s_warnings;        // for the startup message (also notes)
+bool s_reportWritten = false;               // later notes go only to the log lines that come with them
+
+const FilterDef *FindFilter(int id)
+{
+    for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
+        if (kFilters[i].id == id)
+            return &kFilters[i];
+    return 0;
+}
+
+const RoleDef *FindRole(int id)
+{
+    for (size_t i = 0; i < sizeof(kRoles) / sizeof(kRoles[0]); i++)
+        if (kRoles[i].id == id)
+            return &kRoles[i];
+    return 0;
+}
+
+void VNote(std::vector<std::string> &list, const char *fmt, va_list ap)
+{
+    char line[512];
+    _vsnprintf(line, sizeof(line) - 1, fmt, ap);
+    line[sizeof(line) - 1] = 0;
+    list.push_back(line);
+}
+
+// Do two claims of one role overlap?  Only where a field both restrict has different values do they not.
+bool Overlap(const OverrideClaim &a, const OverrideClaim &b)
+{
+    sh3u32 both = a.mask & b.mask;
+    if ((both & SH3SCOPE_SIDE) && a.side != b.side)
+        return false;
+    if ((both & SH3SCOPE_CLASS) && _stricmp(a.unitClass.c_str(), b.unitClass.c_str()) != 0)
+        return false;
+    if ((both & SH3SCOPE_WEAPON) && a.weapon != b.weapon)
+        return false;
+    if ((both & SH3SCOPE_SENSOR) && a.sensor != b.sensor)
+        return false;
+    if (both & SH3SCOPE_UNITS) {
+        for (size_t i = 0; i < a.units.size(); i++)
+            for (size_t k = 0; k < b.units.size(); k++)
+                if (a.units[i] == b.units[k])
+                    return true;
+        return false;
+    }
+    return true;
+}
+
+std::string ScopeText(const OverrideClaim &c)
+{
+    if (!c.mask)
+        return "everything";
+    std::string t;
+    char buf[64];
+    if (c.mask & SH3SCOPE_SIDE) {
+        sprintf(buf, "side %d", c.side);
+        t += buf;
+    }
+    if (c.mask & SH3SCOPE_CLASS)
+        t += (t.empty() ? "" : ", ") + std::string("class ") + c.unitClass;
+    if (c.mask & SH3SCOPE_UNITS) {
+        sprintf(buf, "%u unit(s)", (unsigned)c.units.size());
+        t += (t.empty() ? "" : ", ") + std::string(buf);
+    }
+    if (c.mask & SH3SCOPE_WEAPON) {
+        sprintf(buf, "weapon %d", c.weapon);
+        t += (t.empty() ? "" : ", ") + std::string(buf);
+    }
+    if (c.mask & SH3SCOPE_SENSOR) {
+        sprintf(buf, "sensor %d", c.sensor);
+        t += (t.empty() ? "" : ", ") + std::string(buf);
+    }
+    return t;
+}
+
+bool InList(const char *const *list, const char *id)
+{
+    if (!list)
+        return false;
+    for (int i = 0; list[i] && i < 64; i++)
+        if (!_stricmp(list[i], id))
+            return true;
+    return false;
+}
+
+template <class T> bool Finite(T v) { return v == v && v - v == v - v; }   // not NaN, not infinite
+
+// The numeric filters (MULTIPLY, MIN, MAX; CHAIN and REPLACE work on numbers too).
+template <class T> T RunNumeric(int id, const void *context, T original)
+{
+    const FilterDef *def = FindFilter(id);
+    std::vector<FilterHandler> &list = s_filters[id];
+    if (!def || list.empty())
+        return original;
+    T result = original, product = 1;
+    bool proposed = false;
+    for (size_t i = 0; i < list.size(); i++) {
+        FilterHandler h = list[i];          // (a copy: a handler may not change the list, but stay safe)
+        T current = def->rule == SH3FR_MULTIPLY ? (T)(original * product) : result;
+        T value = def->rule == SH3FR_MULTIPLY ? (T)1 : current;
+        SH3FilterArgs args = { sizeof(SH3FilterArgs), id, context, &original, &current, &value };
+        int r;
+        {
+            CurrentScope scope(h.mod);
+            r = h.fn(h.user, &args);
+        }
+        if (r != SH3MOD_OK)
+            continue;
+        if (!Finite(value) || (def->rule == SH3FR_MULTIPLY && value < 0)) {
+            ApiError(h.mod, def->name, SH3MOD_E_INVALID);   // (bounded per mod)
+            continue;
+        }
+        switch (def->rule) {
+        case SH3FR_MULTIPLY: product = (T)(product * value); break;
+        case SH3FR_MIN: result = proposed && result < value ? result : value; proposed = true; break;
+        case SH3FR_MAX: result = proposed && result > value ? result : value; proposed = true; break;
+        default: result = value; break;
+        }
+    }
+    return def->rule == SH3FR_MULTIPLY ? (T)(original * product) : result;
+}
+} // namespace
+
+// ------------------------------------------------------------------------------------------- notes, warnings
+void ReportNote(const char *fmt, ...)
+{
+    if (s_reportWritten)
+        return;
+    va_list ap;
+    va_start(ap, fmt);
+    VNote(s_notes, fmt, ap);
+    va_end(ap);
+}
+
+void StartupWarning(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    VNote(s_warnings, fmt, ap);
+    va_end(ap);
+    s_notes.push_back(s_warnings.back());
+}
+
+bool SimChangeAllowed()
+{
+    if (g_inMission && g_multiplayer)
+        return false;
+    return !g_inMission || g_inMissionStart;
+}
+
+void SetHookPresent(bool filter, int id)
+{
+    if (filter && id > 0 && id < SH3F_COUNT_)
+        s_filterPresent[id] = true;
+    else if (!filter && id > 0 && id < SH3OV_COUNT_)
+        s_rolePresent[id] = true;
+}
+
+// ------------------------------------------------------------------------------------------- the API
+int SH3MOD_CALL Api_OnFilter(sh3i32 filter, SH3FilterFn fn, void *user)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    const FilterDef *def = filter > 0 && filter < SH3F_COUNT_ ? FindFilter(filter) : 0;
+    if (!def || !fn)
+        return ApiError(mod, "OnFilter", SH3MOD_E_INVALID);
+    if (!s_filterPresent[filter])
+        return SH3MOD_E_UNSUPPORTED;
+    if (!def->presentation && !(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "OnFilter", SH3MOD_E_PRESENTATION);
+    if (!def->presentation && !SimChangeAllowed())
+        return SH3MOD_E_STATE;
+    std::vector<FilterHandler> &list = s_filters[filter];
+    if (def->rule == SH3FR_REPLACE && !list.empty()) {
+        HostLog("filter %s (replace): '%s' has it; '%s' refused", def->name, list[0].mod->id, mod->id);
+        ReportNote("filter %s (replace): '%s' refused, '%s' has it", def->name, mod->id, list[0].mod->id);
+        return SH3MOD_E_REFUSED;
+    }
+    size_t at = list.size();                // load order: after every handler of an earlier or the same mod
+    while (at > 0 && list[at - 1].mod->index > mod->index)
+        at--;
+    FilterHandler h = { mod, fn, user };
+    list.insert(list.begin() + at, h);
+    return SH3MOD_OK;
+}
+
+sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const void *callbacks, sh3u32 callbacksSize)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    const RoleDef *def = role > 0 && role < SH3OV_COUNT_ ? FindRole(role) : 0;
+    if (!def || !callbacks || !callbacksSize || (scope && scope->size < sizeof(SH3Scope)))
+        return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);
+    OverrideClaim c;
+    c.mask = scope ? scope->mask : 0;
+    if (c.mask & ~def->scopes)
+        return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);
+    if (c.mask & SH3SCOPE_SIDE)
+        c.side = scope->side;
+    if (c.mask & SH3SCOPE_CLASS) {
+        if (!scope->unitClass || !scope->unitClass[0] || strlen(scope->unitClass) > 63)
+            return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);
+        c.unitClass = scope->unitClass;
+    }
+    if (c.mask & SH3SCOPE_UNITS) {
+        if (!scope->units || !scope->unitCount || scope->unitCount > 4096)
+            return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);
+        c.units.assign(scope->units, scope->units + scope->unitCount);
+    }
+    if (c.mask & SH3SCOPE_WEAPON)
+        c.weapon = scope->weapon;
+    if (c.mask & SH3SCOPE_SENSOR)
+        c.sensor = scope->sensor;
+    if (!s_rolePresent[role])
+        return SH3MOD_E_UNSUPPORTED;
+    if (!def->presentation && !(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "ClaimOverride", SH3MOD_E_PRESENTATION);
+    if (!def->presentation && !SimChangeAllowed())
+        return SH3MOD_E_STATE;
+    for (size_t i = 0; i < s_claims.size(); i++) {
+        const OverrideClaim &o = s_claims[i];
+        if (o.role == role && Overlap(o, c)) {
+            std::string mine = ScopeText(c), theirs = ScopeText(o);
+            HostLog("override %s: '%s' has it (%s); '%s' refused (%s)", def->name, o.mod->id, theirs.c_str(), mod->id,
+                    mine.c_str());
+            ReportNote("override %s: '%s' refused (%s), '%s' has it (%s); the first in [Mods] Order owns a role",
+                       def->name, mod->id, mine.c_str(), o.mod->id, theirs.c_str());
+            return SH3MOD_E_REFUSED;
+        }
+    }
+    c.id = s_nextClaim++;
+    c.mod = mod;
+    c.role = role;
+    c.callbacks = callbacks;
+    c.callbacksSize = callbacksSize;
+    s_claims.push_back(c);
+    std::string text = ScopeText(c);
+    HostLog("override %s: '%s' (%s)", def->name, mod->id, text.c_str());
+    return c.id;
+}
+
+int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    for (size_t i = 0; i < s_claims.size(); i++) {
+        if (s_claims[i].id != claim || s_claims[i].mod != mod)
+            continue;
+        const RoleDef *def = FindRole(s_claims[i].role);
+        if (!def->presentation && !SimChangeAllowed())
+            return SH3MOD_E_STATE;
+        HostLog("override %s: '%s' released it", def->name, mod->id);
+        s_claims.erase(s_claims.begin() + i);
+        return SH3MOD_OK;
+    }
+    return SH3MOD_E_NOTFOUND;
+}
+
+// ------------------------------------------------------------------------------------------- for the game hooks
+float FilterF32(int filter, const void *context, float value) { return RunNumeric<float>(filter, context, value); }
+double FilterF64(int filter, const void *context, double value) { return RunNumeric<double>(filter, context, value); }
+
+void FilterValue(int filter, const void *context, void *value, size_t size)
+{
+    const FilterDef *def = filter > 0 && filter < SH3F_COUNT_ ? FindFilter(filter) : 0;
+    if (!def || s_filters[filter].empty() || !size || (def->rule != SH3FR_CHAIN && def->rule != SH3FR_REPLACE))
+        return;                             // (numbers to multiply or compare go through FilterF32 / FilterF64)
+    std::vector<unsigned char> original((unsigned char *)value, (unsigned char *)value + size), current(original),
+        work(size);
+    std::vector<FilterHandler> list = s_filters[filter];
+    for (size_t i = 0; i < list.size(); i++) {
+        memcpy(&work[0], &current[0], size);
+        SH3FilterArgs args = { sizeof(SH3FilterArgs), filter, context, &original[0], &current[0], &work[0] };
+        int r;
+        {
+            CurrentScope scope(list[i].mod);
+            r = list[i].fn(list[i].user, &args);
+        }
+        if (r == SH3MOD_OK)
+            current = work;
+    }
+    memcpy(value, &current[0], size);
+}
+
+bool FilterUsed(int filter) { return filter > 0 && filter < SH3F_COUNT_ && !s_filters[filter].empty(); }
+
+const OverrideClaim *FindOverride(int role, const OverrideMatch &m)
+{
+    for (size_t i = 0; i < s_claims.size(); i++) {
+        const OverrideClaim &c = s_claims[i];
+        if (c.role != role)
+            continue;
+        if ((c.mask & SH3SCOPE_SIDE) && (!(m.have & SH3SCOPE_SIDE) || m.side != c.side))
+            continue;
+        if ((c.mask & SH3SCOPE_CLASS) && (!(m.have & SH3SCOPE_CLASS) || !m.unitClass ||
+                                          _stricmp(m.unitClass, c.unitClass.c_str()) != 0))
+            continue;
+        if ((c.mask & SH3SCOPE_WEAPON) && (!(m.have & SH3SCOPE_WEAPON) || m.weapon != c.weapon))
+            continue;
+        if ((c.mask & SH3SCOPE_SENSOR) && (!(m.have & SH3SCOPE_SENSOR) || m.sensor != c.sensor))
+            continue;
+        if (c.mask & SH3SCOPE_UNITS) {
+            bool found = false;
+            for (size_t k = 0; k < c.units.size() && !found && (m.have & SH3SCOPE_UNITS); k++)
+                found = c.units[k] == m.unit;
+            if (!found)
+                continue;
+        }
+        return &c;
+    }
+    return 0;
+}
+
+// ------------------------------------------------------------------------------------------- declarations
+const char *DeclaredConflict(ModRecord *m, bool *declaredByNew)
+{
+    for (int i = 0; i < g_modCount; i++) {
+        ModRecord &o = g_mods[i];
+        if (&o == m || !o.active)
+            continue;
+        if (InList(m->info.conflicts, o.id)) {
+            *declaredByNew = true;
+            return o.id;
+        }
+        if (InList(o.info.conflicts, m->id)) {
+            *declaredByNew = false;
+            return o.id;
+        }
+    }
+    return 0;
+}
+
+void CheckDeclarations(const char *ini)
+{
+    for (int i = 0; i < g_modCount; i++) {
+        ModRecord &m = g_mods[i];
+        if (!m.active)
+            continue;
+        for (int k = 0; m.info.after && m.info.after[k] && k < 64; k++)
+            for (int j = i + 1; j < g_modCount; j++)
+                if (g_mods[j].active && !_stricmp(g_mods[j].id, m.info.after[k]))
+                    StartupWarning("'%s' must run after '%s': put '%s' before '%s' in [Mods] Order", m.id,
+                                   g_mods[j].id, g_mods[j].id, m.id);
+        for (int k = 0; m.info.requiresOff && m.info.requiresOff[k] && k < 64; k++) {
+            const char *e = m.info.requiresOff[k];
+            char section[64], key[64], value[64];
+            if (sscanf(e, " [%63[^]]] %63s", section, key) != 2) {
+                HostLog("'%s': requiresOff entry '%s' is not \"[Section] Key\"", m.id, e);
+                continue;
+            }
+            GetPrivateProfileStringA(section, key, "", value, sizeof(value), ini);
+            if (!value[0])
+                ReportNote("'%s' needs [%s] %s off: not set in communitypatches.ini (its default applies)", m.id,
+                           section, key);
+            else if (StabSwitchValue(value, 0))
+                StartupWarning("'%s' needs [%s] %s off, but it is on in communitypatches.ini", m.id, section, key);
+        }
+    }
+}
+
+void WriteReport()
+{
+    HostLog("---- [Mods] conflict report");
+    for (int i = 0; i < g_modCount; i++)
+        if (g_mods[i].active)
+            HostLog("  %d. '%s' version %u, %s", i + 1, g_mods[i].id, (unsigned)g_mods[i].info.version,
+                    (g_mods[i].info.flags & SH3MOD_AFFECTS_SIM) ? "simulation" : "presentation");
+    for (int f = 1; f < SH3F_COUNT_; f++) {
+        std::string who;                    // the hooks used by more than one mod (a mod may have several handlers)
+        int mods = 0;
+        for (size_t i = 0; i < s_filters[f].size(); i++)
+            if (who.find(std::string("'") + s_filters[f][i].mod->id + "'") == std::string::npos) {
+                who += (who.empty() ? "'" : ", '") + std::string(s_filters[f][i].mod->id) + "'";
+                mods++;
+            }
+        if (mods < 2)
+            continue;
+        const FilterDef *def = FindFilter(f);
+        HostLog("  filter %s (%s): %s", def->name, kRuleNames[def->rule], who.c_str());
+    }
+    for (size_t i = 0; i < s_claims.size(); i++) {
+        std::string text = ScopeText(s_claims[i]);
+        HostLog("  override %s: '%s' (%s)", FindRole(s_claims[i].role)->name, s_claims[i].mod->id, text.c_str());
+    }
+    ReportTunables();
+    for (size_t i = 0; i < s_notes.size(); i++)
+        HostLog("  %s", s_notes[i].c_str());
+    HostLog("---- end of the conflict report");
+    s_reportWritten = true;
+}
+
+void ShowStartupWarnings()
+{
+    if (s_warnings.empty())
+        return;
+    std::string text = "Silent Hunter III mods:\n";
+    for (size_t i = 0; i < s_warnings.size() && i < 12; i++)
+        text += "\n- " + s_warnings[i];
+    if (s_warnings.size() > 12)
+        text += "\n...";
+    text += "\n\nSH3Mods.log in the game folder has the details.";
+    Game().StartupMessage(text.c_str());
+}
+
+void ReleaseConflictsOf(ModRecord *mod)
+{
+    for (int f = 0; f < SH3F_COUNT_; f++)
+        for (size_t i = s_filters[f].size(); i-- > 0;)
+            if (s_filters[f][i].mod == mod)
+                s_filters[f].erase(s_filters[f].begin() + i);
+    for (size_t i = s_claims.size(); i-- > 0;)
+        if (s_claims[i].mod == mod)
+            s_claims.erase(s_claims.begin() + i);
+    ReleaseTunablesOf(mod);
+}
+
+void ShutdownConflicts()
+{
+    for (int f = 0; f < SH3F_COUNT_; f++)
+        s_filters[f].clear();
+    s_claims.clear();
+    s_notes.clear();
+    s_warnings.clear();
+    s_reportWritten = false;
+    ShutdownTunables();
+}
+}

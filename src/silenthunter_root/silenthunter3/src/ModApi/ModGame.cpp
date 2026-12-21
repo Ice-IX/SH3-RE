@@ -487,10 +487,26 @@ void ShowMessage(const char *text)
     g_pExitPrompt_r3->ShowOK(title, buf);
 }
 
+// The startup warnings (WP6): SH3MOD_STARTUP runs before the game window exists, so a plain message box.
+void StartupMessage(const char *text)
+{
+    MessageBoxA(NULL, text, "Silent Hunter III", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+}
+
+// The tunables registry (WP6, design 11.3): one line per constant the game reads through SH3MOD_TUNABLE(index, def),
+// index = its position here; { name, kTunableFloat / kTunableInt, 1.4b default, minimum, maximum, presentation,
+// meaning }.  Empty in step 1: constants are registered as mods ask for them.
+const TunableDef *Tunables(int *count)
+{
+    *count = 0;
+    return 0;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
-    LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage
+    LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
+    StartupMessage, Tunables
 };
 } // namespace
 

@@ -383,6 +383,9 @@ sh3i32 SH3MOD_CALL Api_BindKey(const char *name, const char *defaultKeys)
         _snprintf(line, sizeof(line) - 1, "key %s = %s (%s)", name, text, source);
     line[sizeof(line) - 1] = 0;
     ModLog(mod, line);
+    if (owner)
+        StartupWarning("key %s of '%s' (%s) stays with '%s': rebind it in [ModKeys] %s=", name, mod->id, text, owner,
+                       keyName);
     s_bindings.push_back(b);
     if (b.active)
         g_keyBindings++;

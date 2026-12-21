@@ -23,6 +23,9 @@
 // The host's own per-frame work (WP4):
 //   SH3MOD_TIME_CAPS()                            CGame::Action, after the game's own time compression cause
 //
+// The tunables (WP6): a constant of the game read through the registry (its index in ModGame.cpp's table):
+//   SH3MOD_TUNABLE(index, def)                    the value a mod or the player set, else def; def without the API
+//
 // The save side file (WP5; always run, a save or a load is rare):
 //   SH3MOD_SAVE_BEGIN(folder, name)               CPageSaveInGame, right before the save command (0x12f)
 //   SH3MOD_SAVE_END(folder, name, saved)          right after it, with its result
@@ -47,6 +50,7 @@
 #define SH3MOD_SAVE_BEGIN(folder, name)             sh3mod::SaveBegin(folder, name);
 #define SH3MOD_SAVE_END(folder, name, saved)        sh3mod::SaveEnd(folder, name, saved);
 #define SH3MOD_SAVE_LOADING(folder, name)           sh3mod::SaveLoading(folder, name);
+#define SH3MOD_TUNABLE(index, def)                  sh3mod::TunableValue(index, def)
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -63,6 +67,7 @@
 #define SH3MOD_SAVE_BEGIN(folder, name)
 #define SH3MOD_SAVE_END(folder, name, saved)
 #define SH3MOD_SAVE_LOADING(folder, name)
+#define SH3MOD_TUNABLE(index, def)                  (def)
 #endif
 
 #endif // MODHOOKS_H

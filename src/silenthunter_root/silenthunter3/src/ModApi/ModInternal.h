@@ -50,6 +50,16 @@ void GamePath(char *out, size_t size, const char *relative);       // g_exeDir +
 void RaiseTo(ModRecord *mod, int eventId, const void *payload);    // only `mod`'s handlers (SH3EV_KEY)
 extern bool g_multiplayer;                  // the running mission is a multiplayer game (set by the mission hooks)
 
+// ---- a tunable of the game's table (WP6): GameAdapter::Tunables
+enum { kTunableFloat = 0, kTunableInt = 1 };
+struct TunableDef {
+    const char *name;                       // e.g. "Mission.SpawnRadius"
+    int type;                               // kTunableFloat / kTunableInt
+    double def, minimum, maximum;           // the 1.4b value and the allowed range
+    bool presentation;                      // false: a simulation constant (recorded in saves)
+    const char *meaning;                    // one line for the hook table
+};
+
 // ---- the game's side of the queries (WP3): ModGame.cpp in sh3.exe, a fake in the host test.  Called only on the
 // main thread from an API call of a mod; the mission queries only while g_inMission.
 struct GameAdapter {
@@ -84,6 +94,9 @@ struct GameAdapter {
     int (*LockedTarget)(SH3Contact *out);
     // ---- the save side file (WP5)
     void (*ShowMessage)(const char *text);  // the game's OK box (modal; the load pages)
+    // ---- conflicts and tunables (WP6)
+    void (*StartupMessage)(const char *text);   // a Windows message box at startup, before the game window exists
+    const TunableDef *(*Tunables)(int *count);  // the game's table of tunables
 };
 const GameAdapter &Game();
 
@@ -119,6 +132,30 @@ bool MissionSaveData(int gameMode);
 void RaiseSaveLoaded();
 void ReleaseSaveDataOf(ModRecord *mod);     // a refused mod
 void ShutdownSaveData();
+
+// ---- ModConflicts.cpp / ModTunables.cpp: the WP6 functions of the API table, the declarations and the report
+int SH3MOD_CALL Api_OnFilter(sh3i32 filter, SH3FilterFn fn, void *user);
+sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const void *callbacks, sh3u32 callbacksSize);
+int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim);
+int SH3MOD_CALL Api_SetTunable(const char *name, double value);
+int SH3MOD_CALL Api_GetTunable(const char *name, double *value);
+extern bool g_inMissionStart;               // SH3EV_MISSION_START is being raised (EvMission)
+bool SimChangeAllowed();                    // a simulation filter, claim or tunable may change now
+void ReportNote(const char *fmt, ...);      // a line of the startup conflict report
+void StartupWarning(const char *fmt, ...);  // a report line that is also shown in the startup message
+const char *DeclaredConflict(ModRecord *mod, bool *declaredByNew);  // an active mod `mod` conflicts with, or 0
+void CheckDeclarations(const char *ini);    // after and requiresOff, once every mod is loaded
+void WriteReport();
+void ShowStartupWarnings();
+void ReleaseConflictsOf(ModRecord *mod);    // a refused mod: its filters, claims and tunable values
+void ShutdownConflicts();
+void InitTunables(const char *ini);         // the game's table and the player's [ModTunables]
+bool TunablesFromIni(const char *ini);      // [ModTunables] has an entry (the log is opened for it)
+void SimTunableRecord(std::vector<std::pair<std::string, double> > *out);   // for a save: non-default simulation ones
+bool CurrentSimTunable(const std::string &name, double *value);
+void ReportTunables();
+void ReleaseTunablesOf(ModRecord *mod);
+void ShutdownTunables();
 
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);

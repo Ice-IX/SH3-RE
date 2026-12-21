@@ -5,6 +5,9 @@
 //   Scripts\<name>\mod.lua                  a script mod (found and listed; the script host is step 6)
 //   communitypatches.ini [Mods]             Enabled=0 turns mods off; Order=a,b,c loads those first, in that order,
 //                                           the rest alphabetically; Disable=a,b skips those
+//   communitypatches.ini [ModTunables]      the player's tunable values (read also without mods and with Enabled=0)
+// A mod that declares a conflict with an earlier one (or that an earlier one declares) is refused after its
+// SH3Mod_Init; `after` and `requiresOff` are checked once every mod is loaded; then the conflict report.
 #include "ModInternal.h"
 #include <stdio.h>
 #include <string.h>
@@ -141,12 +144,26 @@ void LoadOne(const Found &f)
                 SH3MOD_API_VERSION_MINOR);
         why = whyBuf;
     }
+    bool byNew = false;
+    const char *other = why ? 0 : DeclaredConflict(m, &byNew);
+    if (other) {                            // WP6: the later of two conflicting mods goes, after its SH3Mod_Shutdown
+        _snprintf(whyBuf, sizeof(whyBuf) - 1, byNew ? "it declares a conflict with '%s'" : "'%s' declares a conflict with it",
+                  other);
+        whyBuf[sizeof(whyBuf) - 1] = 0;
+        why = whyBuf;
+        StartupWarning("'%s' was not loaded: %s", f.id, whyBuf);
+        if (m->shutdown) {
+            CurrentScope scope(m);
+            m->shutdown();
+        }
+    }
     if (why) {
         HostLog("'%s' refused: %s", f.id, why);
         m->active = false;
         RemoveHandlersOf(m);
         ReleaseActionsOf(m);                // (its record is reused by the next mod)
         ReleaseSaveDataOf(m);
+        ReleaseConflictsOf(m);
         FreeLibrary(dll);
         g_modCount--;
         memset(m, 0, sizeof(*m));
@@ -226,13 +243,17 @@ void Startup(const char *exeDir)
     scripts[sizeof(scripts) - 1] = 0;
     DWORD sa = GetFileAttributesA(scripts);
     bool haveScripts = sa != INVALID_FILE_ATTRIBUTES && (sa & FILE_ATTRIBUTE_DIRECTORY);
-    if (count == 0 && !haveScripts)
-        return;
-
-    OpenLog();
     char ini[MAX_PATH + 32];
     _snprintf(ini, sizeof(ini) - 1, "%scommunitypatches.ini", g_exeDir);
     ini[sizeof(ini) - 1] = 0;
+    bool iniTunables = TunablesFromIni(ini);
+    if (count == 0 && !haveScripts && !iniTunables)
+        return;
+
+    OpenLog();
+    InitTunables(ini);                      // the player's values, before any mod (they win over mods)
+    if (count == 0 && !haveScripts)
+        return;
     if (GetPrivateProfileIntA("Mods", "Enabled", 1, ini) == 0) {
         HostLog("[Mods] Enabled=0 in communitypatches.ini: no mod is loaded");
         return;
@@ -258,6 +279,9 @@ void Startup(const char *exeDir)
     if (haveScripts)
         ListScriptMods();
     HostLog("%d mod(s) active", g_modCount);
+    CheckDeclarations(ini);
+    WriteReport();
+    ShowStartupWarnings();
 }
 
 void Shutdown()
@@ -283,6 +307,7 @@ void Shutdown()
     }
     ShutdownActions();
     ShutdownSaveData();
+    ShutdownConflicts();
     g_modCount = 0;
     RemoveCrashNote();
 }

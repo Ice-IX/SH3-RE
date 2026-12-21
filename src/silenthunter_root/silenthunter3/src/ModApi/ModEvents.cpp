@@ -50,8 +50,11 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     g_multiplayer = g_inMission && multiplayer;
     bool loaded = MissionSaveData(gameMode);
     SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
-    if (g_eventHandlers[eventId])
+    if (g_eventHandlers[eventId]) {
+        g_inMissionStart = eventId == SH3EV_MISSION_START;    // simulation changes are allowed in it (WP6)
         Raise(eventId, &ev);
+        g_inMissionStart = false;
+    }
     if (loaded)
         RaiseSaveLoaded();
 }

@@ -4,6 +4,9 @@
 #define MODHOST_H
 
 #include "sh3mod.h"
+#include <stddef.h>
+#include <string>
+#include <vector>
 
 namespace sh3mod
 {
@@ -36,6 +39,37 @@ void EvRender(int layer, int width, int height);
 void EvHeader(int eventId);
 void EvMission(int eventId, int gameMode, bool multiplayer);
 void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3);
+
+// ---- for the game's filter and override hooks (ModConflicts.cpp, WP6).  A hook marks itself present at startup
+// (SetHookPresent), so that mods can register for it, and calls the runner where the game computed the value.
+void SetHookPresent(bool filter, int id);   // filter: an SH3FilterId, else an SH3OverrideRole
+bool FilterUsed(int filter);                // a mod has the filter (skip building the context otherwise)
+float FilterF32(int filter, const void *context, float value);     // the combined value (MULTIPLY / MIN / MAX / ...)
+double FilterF64(int filter, const void *context, double value);
+void FilterValue(int filter, const void *context, void *value, size_t size);   // CHAIN / REPLACE on a struct
+struct ModRecord;
+struct OverrideClaim {                      // one mod's claim of a role
+    int id;
+    ModRecord *mod;
+    int role;
+    sh3u32 mask;
+    int side;
+    std::string unitClass;
+    std::vector<SH3Unit> units;
+    int weapon, sensor;
+    const void *callbacks;                  // the role's callbacks struct (call them with CurrentScope(mod))
+    sh3u32 callbacksSize;
+    OverrideClaim() : id(0), mod(0), role(0), mask(0), side(0), weapon(0), sensor(0), callbacks(0), callbacksSize(0) {}
+};
+struct OverrideMatch {                      // what the game knows about the case (SH3SCOPE_* bits in have)
+    sh3u32 have;
+    int side;
+    const char *unitClass;
+    SH3Unit unit;
+    int weapon, sensor;
+};
+const OverrideClaim *FindOverride(int role, const OverrideMatch &match);  // the owner, or 0: the game's own logic
+double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 
 // The host's log, SH3Mods.log in the game folder (started anew each run, written only when there is a mod).
 void HostLog(const char *fmt, ...);

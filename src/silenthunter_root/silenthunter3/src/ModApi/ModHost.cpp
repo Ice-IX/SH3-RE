@@ -1,6 +1,7 @@
 // ModHost.cpp -- the mod API host: registry, event dispatch, the current-mod record, the log, the crash note and the
 // API table of sh3mod.h (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1; the queries WP3, the actions in
-// ModActions.cpp WP4, the save data in ModSave.cpp WP5).  Compiled only with SH3MOD_ENABLED.
+// ModActions.cpp WP4, the save data in ModSave.cpp WP5, filters / overrides / tunables in ModConflicts.cpp and
+// ModTunables.cpp WP6).  Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -366,6 +367,11 @@ const SH3ModApi g_api = {
     Api_GetLockedTarget,
     Api_PutSaveData,                        // WP5 (ModSave.cpp)
     Api_GetSaveData,
+    Api_OnFilter,                           // WP6 (ModConflicts.cpp, ModTunables.cpp)
+    Api_ClaimOverride,
+    Api_ReleaseOverride,
+    Api_SetTunable,
+    Api_GetTunable,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

@@ -111,6 +111,25 @@ int FakeGetVolume(int o) { return o >= 1 && o <= 4 ? s_volume[o] : -1; }
 void FakeSetVolume(int o, int v) { s_volume[o] = v; sh3mod::HostLog("fake volume %d %d", o, v); }
 int FakeLocked(SH3Contact *o) { o->unit = kUnits[1]; o->kind = SH3CK_GROUP_MEMBER; o->speed = 9.0f; return SH3MOD_OK; }
 void FakeMessage(const char *text) { sh3mod::HostLog("fake message %s", text); }
+void FakeStartupMessage(const char *text)
+{
+    std::string t = text;                   // one log line: the line breaks as " | "
+    for (size_t i; (i = t.find('\n')) != std::string::npos;)
+        t.replace(i, 1, " | ");
+    sh3mod::HostLog("fake startup message %s", t.c_str());
+}
+// the game's tunables (WP6): index 0..3, as SH3MOD_TUNABLE reads them
+const sh3mod::TunableDef kTunables[] = {
+    { "Test.Radius", sh3mod::kTunableFloat, 34000.0, 1000.0, 100000.0, false, "a spawn radius" },
+    { "Test.Count", sh3mod::kTunableInt, 5.0, 0.0, 10.0, false, "a count" },
+    { "Test.Volume", sh3mod::kTunableFloat, 1.0, 0.0, 2.0, true, "a presentation level" },
+    { "Test.Player", sh3mod::kTunableFloat, 10.0, 0.0, 100.0, false, "set in [ModTunables]" },
+};
+const sh3mod::TunableDef *FakeTunables(int *count)
+{
+    *count = (int)(sizeof(kTunables) / sizeof(kTunables[0]));
+    return kTunables;
+}
 
 bool Exists(const char *folder, const char *file)
 {
@@ -123,7 +142,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeGrid, FakeUser, FakeProfile,
                                      FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
                                      FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
-                                     FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage };
+                                     FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
+                                     FakeStartupMessage, FakeTunables };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -160,6 +180,15 @@ int main(int argc, char **argv)
     CHECK(s_evaluated == 0, "hook arguments evaluated %d times without a listener", s_evaluated);
     SH3MOD_TIME_CAPS()                                          // no cap: nothing reaches the game
 
+    // WP6: the hooks this test stands in for (the game marks a filter or role present where its hook is)
+    sh3mod::SetHookPresent(true, SH3F_AMBIENT_LIGHT);
+    sh3mod::SetHookPresent(true, SH3F_CRASH_DIVE_DEPTH);
+    sh3mod::SetHookPresent(true, SH3F_MOON_PHASE);
+    sh3mod::SetHookPresent(true, SH3F_REPORT_TEXT);
+    sh3mod::SetHookPresent(false, SH3OV_WEATHER);
+    sh3mod::SetHookPresent(false, SH3OV_UNIT_AI);
+    CHECK(SH3MOD_TUNABLE(0, 34000.0) == 34000.0, "a tunable before startup is not its default");
+
     sh3mod::Startup(argv[1]);
     // good + zeta load; bad_api, fail_init, noinit, wrongarch, disabled do not; notmod.dll is never touched.
     CHECK(sh3mod::ModCount() == 2, "ModCount %d, expected 2", sh3mod::ModCount());
@@ -181,6 +210,29 @@ int main(int argc, char **argv)
     SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)
     SH3MOD_EV_DEVICE_RESET()
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    // WP6: the filters combined by their rules, the override owners, the tunables (clash was refused: none of its own)
+    {
+        float light = sh3mod::FilterF32(SH3F_AMBIENT_LIGHT, 0, 0.8f);        // zeta 0.5 (its -1 is ignored)
+        float dive = sh3mod::FilterF32(SH3F_CRASH_DIVE_DEPTH, 0, 120.0f);    // MIN of zeta's 100 and 80
+        float moon = sh3mod::FilterF32(SH3F_MOON_PHASE, 0, 0.9f);            // REPLACE: zeta's 0.25
+        char report[64] = "Report";
+        sh3mod::FilterValue(SH3F_REPORT_TEXT, 0, report, sizeof(report));    // CHAIN in load order: zeta, good
+        CHECK(light == 0.4f && dive == 80.0f && moon == 0.25f, "filters: light %g dive %g moon %g", light, dive, moon);
+        CHECK(!strcmp(report, "Report Z G"), "chained report '%s'", report);
+        CHECK(sh3mod::FilterF32(SH3F_SENSOR_RANGE, 0, 3.0f) == 3.0f && !sh3mod::FilterUsed(SH3F_SENSOR_RANGE),
+              "an unused filter changed its value");
+        sh3mod::OverrideMatch any = { 0, 0, 0, 0, 0, 0 }, s1 = { SH3SCOPE_SIDE, 1, 0, 0, 0, 0 }, s2 = s1;
+        s2.side = 2;
+        const sh3mod::OverrideClaim *w = sh3mod::FindOverride(SH3OV_WEATHER, any);
+        const sh3mod::OverrideClaim *a1 = sh3mod::FindOverride(SH3OV_UNIT_AI, s1);
+        CHECK(w && !strcmp(w->mod->id, "zeta") && w->callbacksSize == 16, "weather owner");
+        CHECK(a1 && a1->mod == w->mod, "unit AI side 1 owner");
+        CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, s2), "clash's released side-2 claim still answers");
+        CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, any), "a side claim answered a case without a side");
+        CHECK(SH3MOD_TUNABLE(0, 0.0) == 30000.0 && SH3MOD_TUNABLE(1, 0.0) == 5.0 && SH3MOD_TUNABLE(2, 0.0) == 1.5
+                  && SH3MOD_TUNABLE(3, 0.0) == 20.0, "tunables %g %g %g %g", SH3MOD_TUNABLE(0, 0.0),
+              SH3MOD_TUNABLE(1, 0.0), SH3MOD_TUNABLE(2, 0.0), SH3MOD_TUNABLE(3, 0.0));
+    }
     // WP4: good capped the time compression at mission start; the host applies the cap with the game's causes
     SH3MOD_TIME_CAPS()
     CHECK(sh3mod::g_keyBindings == 2, "active key bindings %d, expected 2", sh3mod::g_keyBindings);

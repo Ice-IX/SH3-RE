@@ -199,3 +199,48 @@ when done.
   simulation mod set (a missing mod, another version, a new mod), a missing, a damaged and a later-format file
   each give one message and the right flags, a load that does not start a saved mission brings no data, and save
   data outside a mission is refused. The real save and load pages have not run with it yet (WP7).
+- **WP6** (2026-12-20): conflict handling and tunables (`ModApi/ModConflicts.cpp`, `ModTunables.cpp`, host side).
+  - Filters (design 5.2, 10.2): the 19 filter ids of the design with their combine rules in the host's hook table;
+    `OnFilter`; the runners for the game hooks (`FilterF32` / `FilterF64` for numbers, `FilterValue` for structs,
+    `FilterUsed` to skip building a context). MULTIPLY multiplies the factors (an invalid or negative factor is
+    ignored and logged), MIN / MAX take the lowest / highest proposal, CHAIN passes the value on in load order,
+    REPLACE refuses a second mod (logged); `SH3MOD_DEFAULT` changes nothing. Every callback gets the game's
+    value and the value so far.
+  - Overrides (design 5.3, 10.3): the 13 roles with the scope fields each allows; `ClaimOverride(role, scope,
+    callbacks, size)` / `ReleaseOverride`; a claim that overlaps another mod's (same role, no field both restrict
+    with different values) is refused and logged, so the first in `[Mods] Order` owns a role; `FindOverride` gives
+    the game hook the owner of a case (or none: the game's own logic). Delegation is the owner's callbacks
+    returning `SH3MOD_DEFAULT`, which the role's hook honours.
+  - No filter or role has a game hook in step 1 (they come with the moon-mod filters, step 2, and the weather
+    provider, step 3): a hook marks itself present (`SetHookPresent`), until then registering answers
+    `SH3MOD_E_UNSUPPORTED`. The test marks a few present and runs the machinery through the runners.
+  - Simulation changes (a simulation filter, role or tunable) are refused to presentation mods
+    (`SH3MOD_E_PRESENTATION`, design 13) and are allowed in `SH3Mod_Init`, outside a mission or in
+    `SH3EV_MISSION_START`, never in a multiplayer mission (`SH3MOD_E_STATE`): a change in the middle of a mission
+    would not be in the save's replay.
+  - Declarations (design 10.5): `conflicts` (either side's list) refuses the later mod after its `SH3Mod_Init` and
+    `SH3Mod_Shutdown`, and everything it registered goes; `after` is checked once every mod is loaded and warns
+    with the `[Mods] Order` fix (the host does not reorder: the load order is the user's, and a mod's records are
+    fixed by then); `requiresOff` ("[Section] Key") warns when the key is on in `communitypatches.ini` and notes
+    it in the report when it is not set (the host does not know the built-in defaults).
+  - The startup conflict report (design 10.6) in `SH3Mods.log` after the mods are loaded: each mod with version,
+    position and class, every filter used by more than one mod with its rule, the override owners, the tunables
+    that are not at their default and who set them, and every refusal, key collision, declared conflict and
+    switch warning. Refusals by declaration, key collisions, `after` and `requiresOff` warnings are also shown
+    once in a Windows message box at startup (`SH3MOD_STARTUP` runs before the game window exists).
+  - Tunables (design 11.3): the registry of named constants (name, int or float, the 1.4b default, range, class)
+    comes from the game's table (`GameAdapter::Tunables`, empty in step 1: constants are registered as mods ask for
+    them, one table line and `SH3MOD_TUNABLE(index, def)` where the constant is used); `SetTunable` / `GetTunable`;
+    the player's `[ModTunables] <name>=<value>` in `communitypatches.ini` is read at startup, also without mods and
+    with `[Mods] Enabled=0` (it is the player's own setting), and wins over mods (`SH3MOD_E_REFUSED`, logged); of
+    two mods the last wins (logged). Simulation tunables that differ from their default are recorded in the save's
+    mods file (a tunables section; the format is still version 1, unreleased) and compared when it is loaded,
+    in the same warning as the simulation mods.
+
+  Test: a third simulation sample mod declares a conflict with zeta; in its `SH3Mod_Init` it is refused where
+  zeta was first (a REPLACE filter, an overlapping claim) and accepted elsewhere, then refused itself, and none of
+  its registrations or tunable values stay. The runners give the combined values (MULTIPLY with an invalid factor,
+  MIN of two proposals, REPLACE, CHAIN in load order); the override owners per scope; the presentation mod is
+  refused simulation filters, roles and tunables; the ini's tunables (a valid, an unknown and a malformed one);
+  simulation changes in a mission are refused outside its start; the report lines and the startup message; the
+  tunables in the written save file and in the load warning.

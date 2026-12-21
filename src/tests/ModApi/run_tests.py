@@ -1,4 +1,4 @@
-r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP5).
+r"""run_tests.py [--vs2022] [--x64]: the mod API host test (docs/modernization/MOD_API_STEP1_WORKPLAN.md WP1-WP6).
 
 The mod API exists only in the VS2022 sh3.exe (x86 and x64), so the VC7.1 run (no --vs2022) only says so and passes.
 With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
@@ -44,8 +44,9 @@ def run(cmd, cwd):
     return r
 
 
-def mods_file(records, version=1):
-    """A save's mods file (ModSave.cpp's format, written independently): records = [(id, version, flags, blocks)]."""
+def mods_file(records, version=1, tunables=()):
+    """A save's mods file (ModSave.cpp's format, written independently): records = [(id, version, flags, blocks)],
+    tunables = [(name, value)]."""
     def text(t):
         return struct.pack('<H', len(t)) + t.encode('ascii')
     body = b'SH3MODS\0' + struct.pack('<II', version, len(records))
@@ -53,6 +54,9 @@ def mods_file(records, version=1):
         body += text(mod_id) + struct.pack('<III', mod_version, flags, len(blocks))
         for key, data in blocks:
             body += text(key) + struct.pack('<I', len(data)) + data
+    body += struct.pack('<I', len(tunables))
+    for name, value in tunables:
+        body += text(name) + struct.pack('<d', value)
     h = 2166136261
     for b in body:
         h = ((h ^ b) * 16777619) & 0xffffffff
@@ -60,7 +64,7 @@ def mods_file(records, version=1):
 
 
 def parse_mods_file(data):
-    """[(id, version, flags, [(key, bytes)])] of a mods file, or a string saying what is wrong."""
+    """([(id, version, flags, [(key, bytes)])], [(tunable, value)]) of a mods file, or a string saying what is wrong."""
     if data[:8] != b'SH3MODS\0' or len(data) < 20:
         return 'no magic'
     body, (h_file,) = data[:-4], struct.unpack('<I', data[-4:])
@@ -86,9 +90,18 @@ def parse_mods_file(data):
             blocks.append((key, body[pos + 4:pos + 4 + size]))
             pos += 4 + size
         out.append((mod_id, mod_version, flags, blocks))
+    count, = struct.unpack_from('<I', body, pos)
+    pos += 4
+    tunables = []
+    for _ in range(count):
+        n, = struct.unpack_from('<H', body, pos)
+        name = body[pos + 2:pos + 2 + n].decode('ascii')
+        value, = struct.unpack_from('<d', body, pos + 2 + n)
+        tunables.append((name, value))
+        pos += 2 + n + 8
     if version != 1 or pos != len(body):
         return 'version %d, %d of %d bytes read' % (version, pos, len(body))
-    return out
+    return out, tunables
 
 
 def main():
@@ -108,7 +121,8 @@ def main():
     objs = []
     for src in (os.path.join(HERE, 'test_host.cpp'), os.path.join(MODAPI, 'ModHost.cpp'),
                 os.path.join(MODAPI, 'ModLoader.cpp'), os.path.join(MODAPI, 'ModEvents.cpp'),
-                os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp')):
+                os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp'),
+                os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -118,7 +132,7 @@ def main():
 
     # 2. the sample mods
     mods = {
-        'good': [], 'zeta': ['/DTM_SIM'], 'disabled': [],
+        'good': [], 'zeta': ['/DTM_SIM'], 'clash': ['/DTM_SIM'], 'disabled': [],
         'bad_api': ['/DTM_API=0x00090000'],
         'fail_init': ['/DTM_FAIL_INIT'],
         'noinit': ['/DTM_NO_INIT'],
@@ -143,7 +157,9 @@ def main():
 
     # 3. the game folder's settings
     with open(os.path.join(game, 'communitypatches.ini'), 'w') as f:
-        f.write('[Mods]\nOrder=zeta\nDisable=disabled\n\n[ModKeys]\ngood.map=Shift+M\n')
+        f.write('[Mods]\nOrder=zeta\nDisable=disabled\n\n[ModKeys]\ngood.map=Shift+M\n\n'
+                '[ModTunables]\nTest.Player=20 ; the player\nUnknown.Thing=1\nTest.Count=abc\n\n'
+                '[Stiebler]\nFoggyStorms=1\n')
     open(os.path.join(game, 'Scripts', 'luamod', 'mod.lua'), 'w').write('-- a script mod\n')
     os.makedirs(os.path.join(game, 'good'))
     with open(os.path.join(game, 'good', 'settings.ini'), 'w') as f:
@@ -161,7 +177,7 @@ def main():
     open(os.path.join(saves, 's1.sh3mods'), 'wb').write(b'stale')
     open(os.path.join(saves, 's2.sh3mods'), 'wb').write(b'old s2')
     open(os.path.join(saves, 'other.sh3mods'), 'wb').write(mods_file([
-        ('ghost', 3, 1, []), ('zeta', 6, 1, []), ('good', 7, 0, [('state', b'old'), ('count', b'5')])]))
+        ('ghost', 3, 1, []), ('zeta', 6, 1, []), ('good', 7, 0, [('state', b'old'), ('count', b'5')])], tunables=[('Test.Radius', 34000.0)]))
     open(os.path.join(saves, 'bad.sh3mods'), 'wb').write(mods_file([('zeta', 7, 1, [])])[:-6] + b'\0\0')
     open(os.path.join(saves, 'newer.sh3mods'), 'wb').write(mods_file([('zeta', 7, 1, [])], version=2))
 
@@ -277,20 +293,85 @@ def main():
         "[good] save loaded s1 flags 0 state 0 'abc'",
         "[host] save: simulation mod 'ghost' version 3 is not loaded (or no longer affects the simulation)",
         "[host] save: simulation mod 'zeta' was version 6, version 7 is loaded",
-        "[host] save 'other': loaded with a different set of simulation mods (warned)",
-        "[host] fake message This save was made with a different set of simulation mods; the mission may not play on "
-        "as it was saved. Not loaded: ghost 3. Changed: zeta 6 -> 7.",
+        "[host] save 'other': loaded with a different set of simulation mods or tunables (warned)",
+        "[host] fake message This save was made with a different set of simulation mods or tunables; the mission may "
+        "not play on as it was saved. Not loaded: ghost 3. Changed: zeta 6 -> 7. Tunables: Test.Radius 34000 -> 30000, "
+        "Test.Player default -> 20.",
         "[zeta] save loaded other flags 1 z -5 ''",
         "[good] save loaded other flags 1 state 0 'old'",
         "[host] save: simulation mod 'zeta' version 7 was not loaded when the save was made",
-        "[host] fake message This save was made with a different set of simulation mods; the mission may not play on "
-        "as it was saved. New: zeta.",
+        "[host] fake message This save was made with a different set of simulation mods or tunables; the mission may "
+        "not play on as it was saved. New: zeta. Tunables: Test.Radius default -> 30000, Test.Player default -> 20.",
         "[good] save loaded none flags 3 state -5 ''",
         "\\saves\\bad.sh3mods is damaged; its data is not used",
         "[good] save loaded bad flags 3 state -5 ''",
         "\\saves\\newer.sh3mods is a newer format; its data is not used",
         "[good] save loaded newer flags 3 state -5 ''",
         "[good] mission start mode 1 mp 0; state -5 size 0",
+        # WP6: tunables from the ini (before any mod), filters, overrides, tunables from the mods
+        "[host] tunable Test.Player = 20 ([ModTunables]; default 10)",
+        "[host] [ModTunables] Unknown.Thing: no such tunable in this game",
+        "[host] [ModTunables] Test.Count=abc ignored: allowed 0 to 10, whole numbers",
+        "[zeta] f light 0 0",
+        "[zeta] f dive 0 0",
+        "[zeta] f moon report 0 0",
+        "[host] override WEATHER: 'zeta' (everything)",
+        "[zeta] o weather 1 0",
+        "[host] override UNIT_AI: 'zeta' (side 1)",
+        "[zeta] API error -1 in ClaimOverride",
+        "[zeta] o ai side 1 2 -1",
+        "[host] tunable Test.Player: 'zeta' wants 50; the player's 20 ([ModTunables]) stays",
+        "[zeta] tunable Test.Radius = 30000",
+        "[zeta] t radius player 0 -4",
+        "[zeta] t volume 0 0",
+        # clash: refused where zeta was first, accepted elsewhere, then refused itself; all of it released
+        "[host] filter MOON_PHASE (replace): 'zeta' has it; 'clash' refused",
+        "[clash] f moon dive -4 0",
+        "[host] override WEATHER: 'zeta' has it (everything); 'clash' refused (everything)",
+        "[host] override UNIT_AI: 'clash' (side 2)",
+        "[clash] o weather ai side 2 -4 1",
+        "[host] override UNIT_AI: 'zeta' has it (side 1); 'clash' refused (side 1)",
+        "[clash] o ai side 1 -4 0",
+        "[clash] t count 0",
+        "[clash] SH3Mod_Shutdown",
+        "[host] 'clash' refused: it declares a conflict with 'zeta'",
+        # good, a presentation mod
+        "[good] API error -7 in OnFilter",
+        "[good] f light report -7 0",
+        "[good] f sensor bad -6 -1",
+        "[good] o music weather -6 -7",
+        "[host] tunable Test.Volume: 'good' sets 1.5 over 'zeta''s 0.8",
+        "[good] t radius volume -7 0",
+        "[good] API error -1 in SetTunable",
+        "[good] t range none -1 -5",            # (Test.Volume 2.5: out of its range)
+        "[good] t get radius 30000 -5",
+        # declarations, then the report and the startup message
+        "[host] 'good': requiresOff entry 'garbage' is not \"[Section] Key\"",
+        "[host] ---- [Mods] conflict report",
+        "[host]   1. 'zeta' version 7, simulation",
+        "[host]   2. 'good' version 7, presentation",
+        "[host]   filter REPORT_TEXT (chain): 'zeta', 'good'",
+        "[host]   override WEATHER: 'zeta' (everything)",
+        "[host]   override UNIT_AI: 'zeta' (side 1)",
+        "[host]   tunable Test.Radius = 30000 (zeta; default 34000, simulation)",
+        "[host]   tunable Test.Volume = 1.5 (good; default 1, presentation)",
+        "[host]   tunable Test.Player = 20 ([ModTunables]; default 10, simulation)",
+        "[host]   filter MOON_PHASE (replace): 'clash' refused, 'zeta' has it",
+        "[host]   override WEATHER: 'clash' refused (everything), 'zeta' has it (everything); the first in [Mods] Order owns a role",
+        "[host]   'clash' was not loaded: it declares a conflict with 'zeta'",
+        "[host]   key toggle of 'good' (Ctrl+F9) stays with 'zeta': rebind it in [ModKeys] good.toggle=",
+        "[host]   'zeta' must run after 'good': put 'good' before 'zeta' in [Mods] Order",
+        "[host]   'good' needs [Stiebler] FoggyStorms off, but it is on in communitypatches.ini",
+        "[host]   'good' needs [Stability] NotSet off: not set in communitypatches.ini (its default applies)",
+        "[host] ---- end of the conflict report",
+        "[host] fake startup message Silent Hunter III mods: |  | - 'clash' was not loaded: it declares a conflict with "
+        "'zeta' | - key toggle of 'good' (Ctrl+F9) stays with 'zeta': rebind it in [ModKeys] good.toggle= | - 'zeta' "
+        "must run after 'good': put 'good' before 'zeta' in [Mods] Order | - 'good' needs [Stiebler] FoggyStorms off, "
+        "but it is on in communitypatches.ini |  | SH3Mods.log in the game folder has the details.",
+        # in a mission: simulation changes refused outside SH3EV_MISSION_START
+        "[zeta] mission start tunable 0 0",
+        "[zeta] in mission: tunable -3 filter -3 release -3",
+        "[zeta] API error -1 in AMBIENT_LIGHT",
     ]
     for text in expected:
         index_of(text)
@@ -320,10 +401,15 @@ def main():
     # WP5: the file of save s1, read with this script's own reader; the failed save s2 left its old file alone; one
     # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission
     s1 = parse_mods_file(open(os.path.join(saves, 's1.sh3mods'), 'rb').read())
-    if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1] != [
-            ('zeta', 7, 1, ['z']), ('good', 7, 0, ['state', 'count'])] or s1[1][3][0][1] != b'abc' \
-            or not s1[1][3][1][1].isdigit():
+    if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1[0]] != [
+            ('zeta', 7, 1, ['z']), ('good', 7, 0, ['state', 'count'])] or s1[0][1][3][0][1] != b'abc' \
+            or not s1[0][1][3][1][1].isdigit() or s1[1] != [('Test.Radius', 30000.0), ('Test.Player', 20.0)]:
         fail('s1.sh3mods: %r' % (s1,))
+    # WP6: clash never ran past its refusal; the startup message once
+    if 'filter AMBIENT_LIGHT (multiply)' in log or 'filter CRASH_DIVE_DEPTH (min)' in log:
+        fail('the report lists a filter only zeta uses')
+    if '[clash] frame' in log or log.count('fake startup message') != 1:
+        fail('clash ran after its refusal, or the startup message count is %d' % log.count('fake startup message'))
     if open(os.path.join(saves, 's2.sh3mods'), 'rb').read() != b'old s2' or os.path.exists(os.path.join(saves, 's2.sh3mods.tmp')):
         fail('the failed save s2 changed its old mods file or left its temporary')
     if log.count('[host] fake message') != 4 or log.count('[good] save loaded') != 5 or log.count('save written') != 2:

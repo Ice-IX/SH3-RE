@@ -175,7 +175,7 @@ typedef struct SH3EvMission {
  * SAVE_WRITTEN comes after a successful save (nothing after a failed one).  SAVE_LOADED comes after
  * SH3EV_MISSION_START of a mission loaded from a save; GetSaveData returns the saved data from then on (and already
  * in that SH3EV_MISSION_START). */
-#define SH3SAVE_MODS_DIFFER 0x1u    /* SAVE_LOADED: the save was made with other simulation mods or versions (the
+#define SH3SAVE_MODS_DIFFER 0x1u    /* SAVE_LOADED: the save was made with other simulation mods, versions or tunables (the
                                        player was told once; the list is in SH3Mods.log) */
 #define SH3SAVE_NO_RECORD   0x2u    /* SAVE_LOADED: the save has no readable mods file (saved without mods, by
                                        another build, or the file is damaged) */
@@ -302,6 +302,92 @@ enum SH3GameOption {                /* options the player sets in the game's own
     SH3OPT_VOLUME_SPEECH = 4
 };
 
+/* ------------------------------------------------------------------------------------------------ filters */
+/* A filter adjusts one value the game computed (design 5.2).  Several mods on one filter are combined by the filter's
+ * rule (design 10.2), never by passing values around in an order that depends on luck:
+ *   MULTIPLY  each mod returns a factor (1 = no change); the factors multiply the game's value (order-free)
+ *   MIN, MAX  each mod proposes a value; the lowest / highest proposal wins (order-free)
+ *   CHAIN     each mod gets the value after the earlier mods, in load order
+ *   REPLACE   one mod only: a second registration is refused
+ * Simulation filters are refused to presentation mods (SH3MOD_E_PRESENTATION).  A filter whose hook is not in this
+ * build yet answers SH3MOD_E_UNSUPPORTED (step 1 builds the machinery; the hooks come with the moon-mod filters). */
+enum SH3FilterRule { SH3FR_MULTIPLY = 1, SH3FR_MIN = 2, SH3FR_MAX = 3, SH3FR_CHAIN = 4, SH3FR_REPLACE = 5 };
+enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may use it) */
+    SH3F_AMBIENT_LIGHT = 1,         /* multiply: the light level the environment computed */
+    SH3F_LIGHT_COLOR = 2,           /* chain: the sun / moon light colour */
+    SH3F_MOON_PHASE = 3,            /* replace: the moon phase for the sky and the light */
+    SH3F_ENV_COLOR = 4,             /* chain: a colour of the environment's table (water, wake, fog, sky) */
+    SH3F_CREW_FOG_DISTANCE_OBJECT = 5,  /* multiply: the visibility distance for objects */
+    SH3F_CREW_FOG_DISTANCE_SEA = 6, /* multiply: the visibility distance at sea */
+    SH3F_SENSOR_RANGE = 7,          /* multiply: one sensor check's range (the context names the sensor) */
+    SH3F_CRASH_DIVE_DEPTH = 8,      /* min: the depth an AI order or the player's crash dive goes to */
+    SH3F_GROUP_SPACING = 9,         /* multiply: the spacing when a group arranges */
+    SH3F_GROUP_SLOT = 10,           /* chain: one unit's slot in its group */
+    SH3F_WEATHER_TRANSITION = 11,   /* chain: the weather step (when no weather provider owns the weather) */
+    SH3F_LIGHTNING = 12,            /* chain: the lightning effect on or off */
+    SH3F_CLOUD_TEXTURE = 13,        /* chain, pres.: the cloud texture of a weather type */
+    SH3F_ENV_PROFILE = 14,          /* replace, pres.: the environment set (Atlantic, Arctic, tropics) */
+    SH3F_PRECIP_RENDER = 15,        /* chain, pres.: the rain drawing */
+    SH3F_REPORT_TEXT = 16,          /* chain, pres.: a report's text before it is shown */
+    SH3F_AMBIENT_VOLUME = 17,       /* multiply, pres.: the ambient sound level */
+    SH3F_TEXTURE_LOAD = 18,         /* chain, pres.: the format a texture is loaded with */
+    SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
+    SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
+};
+/* What a filter callback gets.  For MULTIPLY, *value is the mod's factor (a float or double as the filter's value,
+ * starting at 1); for MIN / MAX the mod's proposal (starting at *current); for CHAIN / REPLACE the value itself
+ * (starting at *current).  The value and context types of each filter are in the hook table (MOD_API_HOOKS.md). */
+typedef struct SH3FilterArgs {
+    sh3u32 size;
+    sh3i32 filter;                  /* SH3FilterId */
+    const void *context;            /* the filter's context struct */
+    const void *original;           /* the game's value */
+    const void *current;            /* the value after the earlier mods (MULTIPLY: the game's value times their factors) */
+    void *value;                    /* in/out, see above */
+} SH3FilterArgs;
+/* returns SH3MOD_OK when *value applies, SH3MOD_DEFAULT to change nothing */
+typedef int (SH3MOD_CALL *SH3FilterFn)(void *user, const SH3FilterArgs *args);
+
+/* ------------------------------------------------------------------------------------------------ overrides */
+/* An override hands a whole decision to one mod (design 5.3): one owner per role and scope, the first in load order
+ * that claims it; a claim that overlaps an existing one is refused (logged: the user picks the owner by the order in
+ * [Mods] Order).  The owner's callbacks may return SH3MOD_DEFAULT for a call, and the game's own logic runs for it.
+ * The callbacks struct of each role is in the hook table; a role whose hook is not in this build yet answers
+ * SH3MOD_E_UNSUPPORTED.  Roles affect the simulation unless marked "pres.". */
+enum SH3OverrideRole {              /* the scope fields a claim may use */
+    SH3OV_WEATHER = 1,              /* -                     the weather generation */
+    SH3OV_CAMPAIGN = 2,             /* -                     campaign traffic and events */
+    SH3OV_UNIT_AI = 3,              /* side, class, units    an AI unit's decisions */
+    SH3OV_WEAPON_GUIDANCE = 4,      /* weapon                how a torpedo, shell or bomb steers and arms */
+    SH3OV_SENSOR = 5,               /* sensor, side, class   one sensor check's detection decision */
+    SH3OV_DAMAGE = 6,               /* side, class           what a hit, explosion or collision does */
+    SH3OV_CREW = 7,                 /* -                     the player's crew: fatigue, morale, qualifications */
+    SH3OV_CAREER = 8,               /* -                     renown, promotions, medals, assignments */
+    SH3OV_RADIO = 9,                /* -                     the radio traffic to the player */
+    SH3OV_AIRSTRIKE = 10,           /* -                     when and how aircraft attack */
+    SH3OV_TC_POLICY = 11,           /* -                     when and why time compression drops or is capped */
+    SH3OV_MUSIC = 12,               /* - (pres.)             which music plays when */
+    SH3OV_CAMERA_DIRECTOR = 13,     /* - (pres.)             event and cinematic cameras */
+    SH3OV_COUNT_ = 256
+};
+#define SH3SCOPE_SIDE    0x1u
+#define SH3SCOPE_CLASS   0x2u
+#define SH3SCOPE_UNITS   0x4u
+#define SH3SCOPE_WEAPON  0x8u
+#define SH3SCOPE_SENSOR  0x10u
+/* Part of the game a claim covers; a zero mask (or no scope at all) is everything.  Two scopes overlap unless a
+ * field both restrict has different values (different sides, classes, weapons, sensors, or no unit in common). */
+typedef struct SH3Scope {
+    sh3u32 size;
+    sh3u32 mask;                    /* SH3SCOPE_* */
+    sh3i32 side;                    /* as SH3UnitInfo.side */
+    const char *unitClass;          /* a unit class or type name, case-insensitive (copied by the host) */
+    const SH3Unit *units;           /* a list of unit handles (copied by the host) */
+    sh3u32 unitCount;
+    sh3i32 weapon;                  /* a weapon type (hook table) */
+    sh3i32 sensor;                  /* a sensor kind (hook table) */
+} SH3Scope;
+
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {
     sh3u32 size;                    /* sizeof(SH3ModApi) in this game build */
@@ -376,6 +462,22 @@ typedef struct SH3ModApi {
     /* copies the block `key` into buffer and sets *size to its length; buffer 0 asks only for the length;
      * E_NOTFOUND when the mod has no such block, E_INVALID when bufferSize is too small (*size is set) */
     int  (SH3MOD_CALL *GetSaveData)(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+
+    /* ---- filters, overrides, tunables (WP6).  Simulation changes (a simulation filter, override or tunable) are
+     * made in SH3Mod_Init, outside a mission or in SH3EV_MISSION_START (else E_STATE), never in a multiplayer
+     * mission, and only by a mod with SH3MOD_AFFECTS_SIM (else E_PRESENTATION). */
+    /* adds fn to a filter (SH3FilterId); E_REFUSED for a second mod on a REPLACE filter */
+    int  (SH3MOD_CALL *OnFilter)(sh3i32 filter, SH3FilterFn fn, void *user);
+    /* claims an override role (SH3OverrideRole) for scope (0 = everything); callbacks points to the role's struct
+     * (kept by the host, not copied: it must stay valid until released).  Returns the claim (> 0) or an error;
+     * E_REFUSED when another mod's claim overlaps */
+    sh3i32 (SH3MOD_CALL *ClaimOverride)(sh3i32 role, const SH3Scope *scope, const void *callbacks, sh3u32 callbacksSize);
+    int  (SH3MOD_CALL *ReleaseOverride)(sh3i32 claim);
+    /* a named constant of the game (the tunables registry, hook table: name, default, range, class).  The player's
+     * [ModTunables] <name>= in communitypatches.ini wins over mods (E_REFUSED); of two mods, the last set wins
+     * (logged).  Simulation tunables that differ from their default are recorded in saves like simulation mods */
+    int  (SH3MOD_CALL *SetTunable)(const char *name, double value);
+    int  (SH3MOD_CALL *GetTunable)(const char *name, double *value);
     /* new functions are appended here */
 } SH3ModApi;
 
