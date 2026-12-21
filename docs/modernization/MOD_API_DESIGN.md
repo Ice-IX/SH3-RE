@@ -207,7 +207,7 @@ Filters exist only where a mod needs them; this is the starting set, driven by s
 | `SH3F_PRECIP_RENDER` (presentation) | the game's rain drawing: on/off, colour of head and tail, length, direction (snow look) | precipitation type and strength, wind, camera |
 | `SH3F_REPORT_TEXT` (presentation) | the text of a report before it is shown: watch officer's weather report, patrol status report, contact report | report kind, the game's text |
 | `SH3F_AMBIENT_VOLUME` (presentation) | the ambient sound level | listener inside/outside, depth |
-| `SH3F_TEXTURE_LOAD` (presentation) | the format a texture is loaded with (compression on/off) | file name, format (**touches texture code: user decision, section 13**) |
+| `SH3F_TEXTURE_LOAD` (presentation) | the format a texture is loaded with (compression on/off) | file name, format; to be designed together with any texture-cache work, so both agree on the format a texture ends up in |
 | `SH3F_FILE_OPEN` (presentation, stage 4) | the path a game file is opened from | requesting module |
 
 ### 5.3 Overrides (exclusive roles)
@@ -312,7 +312,7 @@ parameters** (which the API turns into filters at the places those parameters ar
 | sh3.exe 0x51344e, 0x51346d | `SubCmd::ExecuteCmd` (sh3commands/InOutCmd/SubCmd.cpp) | `displayHydroSonarDebugOnConsole` | 12: sensor debug console | `SH3EV_COMMAND` + console print |
 | sh3.exe 0x5148bd | `SoundCmd::ExecuteCmd` (sh3commands/InOutCmd/SoundCmd.cpp) | `handleHydrophoneVolToMax` | 23: hydrophone volume at maximum by default | `SH3EV_MISSION_START` + set game option |
 | sh3.exe 0x5172d2 | `COrderAction::Execute` (sh3commands/InOutCmd/AI_SM_Actions.cpp) | `BlockCrashDepthInShallowWater` | 6: crash depth in shallow water | `SH3F_CRASH_DIVE_DEPTH` |
-| Kernel.dll 0x1001a301 | `sTexture::Load` (Kernel/TEXMGR_dx.CPP) | `CheckSwitchTGACompressionOff` | texture compression off for TGA (for its environment and cloud textures) | `SH3F_TEXTURE_LOAD` (user decision: texture code) |
+| Kernel.dll 0x1001a301 | `sTexture::Load` (Kernel/TEXMGR_dx.CPP) | `CheckSwitchTGACompressionOff` | texture compression off for TGA (for its environment and cloud textures) | `SH3F_TEXTURE_LOAD` |
 | SimData.dll 0x100190a3 | `CUnitGroup::ArrangeGroupUnits` (SimData/Units.cpp) | `HandleStragglers` | 17: stragglers in convoys | `SH3F_GROUP_SLOT` / `SH3EV_GROUP_ARRANGED` |
 | Sound.act 0x10007374 | `SoundInfo::Copy` (Sound/SSource.cpp) | `getAmbiantSoundController` | ambient level (thermal layers, interior) | `SH3F_AMBIENT_VOLUME` |
 | SH3Sim.act 0x1000f132 | `wpn_DCRack::Drop` (SH3Sim/DCRack.cpp) | `CheckOutOfDCRack` | 15: escorts out of depth charges | `SH3EV_WEAPON_FIRED` (+ `SH3F_SENSOR_RANGE` to numb their sensors) |
@@ -527,8 +527,6 @@ and coexist with each other.
   weather provider.
 - **The authors:** whether to contact Rik007 and the weather mod's author, and offer them this document. The weather
   mod's licence forbids copying it, so for that mod the only route is the author porting it.
-- **`SH3F_TEXTURE_LOAD`:** the moon mod v1.43 turns texture compression off for TGA files in `sTexture::Load`. A
-  filter there touches texture code, which is otherwise not to be changed.
 - **Native fixes:** the underwater-patch glitch below 5 m waves (feature 14); escorts out of depth charges stalking
   forever (feature 15); missed aircraft detection at high time compression (feature 16, cause to be traced first).
 - **The mods folder and ini layout** (`mods\` next to `sh3.exe`, `[Mods]` in `communitypatches.ini`).
