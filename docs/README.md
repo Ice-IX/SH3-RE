@@ -67,6 +67,7 @@ Not tested in the game yet.
 | [modernization/MOON_MOD_FEASIBILITY.md](modernization/MOON_MOD_FEASIBILITY.md) | Feasibility study for the Night Surface Attack project v1.25 (the "moon mod"): running its binaries on our build is not feasible; a native reimplementation reading Sh-5.cfg is. |
 | [modernization/MOD_API_DESIGN.md](modernization/MOD_API_DESIGN.md) | Design (not implemented) of a C mod API: plugin loading, events, filters, overrides, queries, actions, saves and multiplayer, measured against the Night Surface Attack project v1.43, the Dynamic Weather Simulation v0.4 and SH3 Prize Rules v0.3.4 with its SH Mod Loader (their hook sites mapped to API elements). |
 | [modernization/MOD_API_DECISIONS.md](modernization/MOD_API_DECISIONS.md) | The user's answers (2026-12-20) to the mod API's open questions: scope, builds, the `*.sh3mod.dll` / `Scripts\` layout, saves, LuaJIT pinning, multiplayer. |
+| [modernization/MOD_API_STEP1_WORKPLAN.md](modernization/MOD_API_STEP1_WORKPLAN.md) | Work plan for the mod API's step 1 (host, events, queries, actions, save side file, conflicts, tunables, tests): ground rules and seven work packages. |
 | [modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md) | The agreed plan for stage 3 (written before it began; the work is on the branch `SH3-Modernization`): branch off SH3-Premodernization, 3a x86 on VS2022 with unchanged behaviour, 3b cleanup of the byte-matching devices, 3c x86_64; x64 and x86 saves identical. |
 
 ## docs/community-patches/ (the community patches)
