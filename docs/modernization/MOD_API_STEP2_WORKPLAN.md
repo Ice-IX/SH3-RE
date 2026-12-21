@@ -114,10 +114,11 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     once per sensor and target. The result replaces the sensor's `MaxRange` in the range test and in the range terms
     of the detection chance (the player's range and aspect factors; the AI's range curve and fog term). H.sie's
     wolfpack sensor rule still identifies the WP_Visual sensor by its own `MaxRange` value.
-    The other `MaxRange` reads are left as they are: the navigation map's circles, the crew's gun ranges
-    (`CrewAI.cpp`) and the "pinged" indicator (`GameInfoSensor.cpp`: an AI sonar's contact with a rate counts only
-    within the sonar's own `MaxRange`; a mod that lengthens it gets the detection, without the indicator beyond the
-    native range; a shorter range agrees, the rate is 0 there).
+    The "pinged" test (sh3.exe `CGameInfoMonitoringSensors::Action`, the crew's "Enemy is pinging us!" and the
+    detected-by-ship state) asks the filter too, with the AI check's context (sonar, AI, the unit, the player, the
+    range), so it agrees with a mod that lengthens or shortens an AI sonar.
+    The other `MaxRange` reads are left as they are: the navigation map's circles and the crew's gun ranges
+    (`CrewAI.cpp`).
   - `SH3MOD_UNIT_HANDLE` (ModFilterHooks.h): the handle a hook gives a mod for a SimData `CUnit`, the same as
     `GetUnit`'s (ModGame.cpp uses it too).
   - `sim_sample` adds pass-throughs on the three filters. The host test's unhooked-filter check now uses

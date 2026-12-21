@@ -2,6 +2,7 @@
 // TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
 #include "GameInfoSensor_decls.h"
 #include "GameInfoSensor.h"
+#include "../ModApi/ModFilterHooks.h"    // SH3F_SENSOR_RANGE (the mod API; the plain value without it)
 // Part of sh3.exe (game library).  Two controllers that feed CGameInfo (the career / game-state
 // object, gameinfo.cpp) with what happens in the simulation:
 //  - CGameInfoTorpedo rides on every torpedo: counts the torpedoes in the water (CGameInfo
@@ -137,6 +138,16 @@ void CGameInfoMonitoringSensors::SetDetected()
     m_sim->m_gameInfo->m_bPlayerDetected = true;
 }
 
+// The sonar range the "pinged" test uses: the mod API's SENSOR_RANGE filter with the same context as the AI's
+// own detection check (SH3Sim cmdr_AIFight::Detect: sonar, an AI's sensor, the unit and the player, the range), so
+// the indicator agrees with a mod that changes the range.
+static float ModSonarRange(cmdr_AIFight *f, CAIPoint *d, float range)
+{
+    SH3CtxSensor ctx = { sizeof(ctx), SH3SK_SONAR, 0, SH3MOD_UNIT_HANDLE(f->m_pRecord),
+                         SH3MOD_UNIT_HANDLE(((cmdr_AIUnit *)d->m_Link.m_pTarget)->m_pRecord), d->m_fRange };
+    return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
+}
+
 // Per frame: find the unit's sensors node once, look for its detection of the player, set the
 // flags.  For submarine-type units also: a new fight commander (or one with guns, m_pArmament->m_pWeapons) is recorded in
 // CGameInfo, and the "active" state requires sensor 3 within its maximum range.
@@ -178,7 +189,10 @@ void CGameInfoMonitoringSensors::Action(float dt)
         m_active = (d->m_cFlags & 8) && m_sensors->GetSensor(3);
         if (m_active)
         {
-            if (d->m_fRange > m_sensors->GetSensor(3)->m_fMaxRange)
+            float maxRange = m_sensors->GetSensor(3)->m_fMaxRange;
+            if (SH3MOD_FILTERING(SH3F_SENSOR_RANGE))
+                maxRange = ModSonarRange(m_sensors, d, maxRange);
+            if (d->m_fRange > maxRange)
                 m_active = false;
             if (d->m_afRate[3] == 0.0f)
                 m_active = false;
