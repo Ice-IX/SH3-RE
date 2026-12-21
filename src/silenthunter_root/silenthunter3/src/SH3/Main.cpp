@@ -29,6 +29,7 @@
 #include "../Stability/LoadTimeHooks.h"    // [Debug] LoadTimeLog: a load ends with the first frame after it
 #include <stdlib.h>                     // atexit (A3-G1-14)
 #include "../Modernization/FloatState.h"   // SH3_FRAME_MXCSR (STAGE3_PLAN 3b)
+#include "../ModApi/ModHooks.h"   // the mod API (MOD_API_STEP1_WORKPLAN.md): empty macros unless SH3MOD_ENABLED
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
 // A3-G1-14 (A): WinMain switches the screen saver off system-wide and restored it only at its own end; the
@@ -214,7 +215,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     unsigned frame = 0, width = 0;
     g_Instance = hInstance;
     WORD startDirBuf[MAX_PATH / 2] = { 0 }; char* startDir = (char*)startDirBuf;   // (16-bit first store)
-    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path); CP_STARTUP(g_ExeDir.m_path); StateDumpStartup(g_ExeDir.m_path);   // (community-patch build: options before the plugins; [Debug] StateDump: statedump_ini.txt)
+    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path); CP_STARTUP(g_ExeDir.m_path); StateDumpStartup(g_ExeDir.m_path); SH3MOD_STARTUP(g_ExeDir.m_path)   // (community-patch build: options before the plugins; [Debug] StateDump: statedump_ini.txt)
     CActLoader* actLoader = new (__FILE__, __LINE__) CActLoader;
 
     // The .act plugins (DLLs in the game directory and its parent) are loaded before
@@ -326,6 +327,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     if (GetMultiplayerMaster())
         GetMultiplayerMaster()->Shutdown();
+    SH3MOD_SHUTDOWN()   // the mod API: SH3EV_SHUTDOWN, SH3Mod_Shutdown, the mods unloaded
     WSACleanup();
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);
     s_stabScreenSaverOff = false;   // A3-G1-14: restored here, nothing left for the atexit handler

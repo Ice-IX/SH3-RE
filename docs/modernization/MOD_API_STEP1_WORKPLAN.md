@@ -11,7 +11,9 @@ of the work: the interface only; the sample mods exercise the API and reproduce 
 
 - **Builds.** Everything is compiled only where `SH3MOD_ENABLED` is defined: the VS2022 sh3.exe, x86 and x64. In
   the VC7.1 build every hook macro expands to the plain value or to nothing, as the community-patch macros do
-  (`CommunityPatches/CPHooks.h`), so its matching against the original binaries is unchanged. `MOD_ENABLED` is
+  (`CommunityPatches/CPHooks.h`). (The VC7.1 build has been functional, not byte-matching, since 2026-11-27; it
+  stays without the API because it is the comparison toolchain of the test differentials and the API's x64 half
+  can't be tested there.) The host code is still written so that VC7.1 could compile it, in case that changes. `MOD_ENABLED` is
   taken (the Modernization code); the mod API's names all start with `SH3MOD` / `sh3mod`.
 - **Where the code lives.** A new folder `src/silenthunter_root/silenthunter3/src/ModApi/`:
   - `sh3mod.h`: the public C header (the only file a mod author needs), MIT No Attribution like the project;
@@ -59,4 +61,14 @@ when done.
 
 ## 4. Done
 
-(none yet)
+- **WP1** (2026-12-20): `ModApi/sh3mod.h` (API 0.1: `SH3ModInfo` with the declarations, `SH3ModApi` with `OnEvent`,
+  `Log`, `GetModFolder`, `GetGameFolder`, `IsMainThread`; result codes; the event ids and the first payloads),
+  `ModHost.cpp` (handlers in load order, the current-mod record, API errors, the main-thread check, `SH3Mods.log`,
+  the crash note: an unhandled-exception filter that names the running mod and passes the crash on to Windows
+  Error Reporting, since the game installs no crash handler of its own), `ModLoader.cpp` (`*.sh3mod.dll` only,
+  the PE machine check, `[Mods] Enabled` / `Order` / `Disable`, script mods listed, refusal and unloading,
+  shutdown in reverse order), `ModHooks.h`; `SH3MOD_STARTUP` / `SH3MOD_SHUTDOWN` in WinMain; `vs/gen_projects.py`
+  (`SH3MOD_ENABLED`, the ModApi folder). Test: `src/tests/ModApi/run_tests.py` (in run_all, VS2022 x86 and x64;
+  the VC7.1 run passes with a note), seven sample DLLs and a non-mod DLL. Moved to the filters WP: the
+  `SH3Mod_GetHost` export (no DLL hook needs it in step 1). Not tested yet: the crash note (needs a crashing
+  sample; WP7).

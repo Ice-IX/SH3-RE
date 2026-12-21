@@ -75,6 +75,7 @@ SUITES = [
     ('Replay T2', r'replay\run_replay.py', ['@kernel', 'replay'], 'tc'),
     ('menubase', r'menubase\run_tests.py', [], 'tc'),
     ('Mission', r'Mission\run_tests.py', [], 'tc'),
+    ('ModApi', r'ModApi\run_tests.py', [], 'tc'),     # the mod API host (VS2022 only; the VC7.1 run passes with a note)
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
     ('Modernization layout', r'Modernization\run_layout.py', [], 'tc'),
     ('movietex FFmpeg', r'movietex\run_ffmpeg.py', [], 'tc'),     # X3: x64 Bink on FFmpeg 9.x (x86 runs: SKIP)
@@ -129,7 +130,7 @@ X64_SUITES.update({
 # game SeaFFT x64 kernels, Sound OGG x86 vs x64, Diff x64).
 X64_SUITES.update({name: ['--x64'] for name in (
     'CommunityPatches', 'CP ini fallback', 'CP data', 'FileManager', 'formats', 'game/font', 'game/gameinfo',
-    'game/GameInfoSensor', 'game/Sea', 'game/TerUtils', 'menubase', 'Mission', 'Modernization',
+    'game/GameInfoSensor', 'game/Sea', 'game/TerUtils', 'menubase', 'Mission', 'ModApi', 'Modernization',
     'Modernization layout', 'SimData', 'Stability', 'Stability fixb native', 'FileManager --stability', 'SH3',
     'sh3commands')})
 

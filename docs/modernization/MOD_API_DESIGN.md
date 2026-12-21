@@ -177,10 +177,13 @@ float fogEnd = ...;
 fogEnd = SH3MOD_FILTER_F(SH3F_CREW_FOG_DISTANCE_SEA, fogEnd, &ctx);   // one pointer test when no mod filters it
 ```
 
-- The host (in `sh3.exe`) keeps one callback list per event and filter id, and one owner per override. Kernel.dll
-  exports a single pointer to the host's dispatch table, because every module already links Kernel. A DLL's macro
-  reads that pointer; it is null until the host is up and stays null when no mods are loaded.
-- The vanilla reference build defines the macros as the plain value (`fogEnd`) or nothing, so its code is
+- The host (in `sh3.exe`) keeps one callback list per event and filter id, and one owner per override. Hooks in
+  `sh3.exe` test the host's handler counts directly (`ModApi/ModHooks.h`). Hooks in the DLLs (from the moon-mod
+  filters on) find the host through an `sh3.exe` export, `SH3Mod_GetHost`, with
+  `GetProcAddress(GetModuleHandle(NULL), ...)`, the way our plugins already find `CP_GetInterface`; the pointer is
+  null when no mods are loaded. (The first draft proposed a Kernel.dll export; the existing exe export pattern is
+  simpler.)
+- The builds without the API (VC7.1) define the macros as the plain value (`fogEnd`) or nothing, so their code is
   unchanged. This is the pattern the community-patch hooks (`CommunityPatches/CPHooks.h`) already use.
 - Each hook point gets a row in a hook table (in this directory, once implemented) with its id, its file, its
   meaning, its context struct and the API version that introduced it. That table is the contract.

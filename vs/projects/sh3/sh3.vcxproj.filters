@@ -14,6 +14,9 @@
     <Filter Include="Mission">
       <UniqueIdentifier>{D76A2B2F-48B0-538C-809E-990CA020B51A}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ModApi">
+      <UniqueIdentifier>{34F93DD9-252E-561C-B6B3-FC306E1789AF}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Modernization">
       <UniqueIdentifier>{8FBB7CFE-85E3-53F2-BC39-18AE1F2B9FED}</UniqueIdentifier>
     </Filter>
@@ -216,6 +219,12 @@
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Mission\SM_Mission.cpp">
       <Filter>Mission</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModHost.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModLoader.cpp">
+      <Filter>ModApi</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Modernization\ModCalc.cpp">
       <Filter>Modernization</Filter>

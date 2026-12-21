@@ -27,6 +27,11 @@ Recommended: (a).
 
 Answer: agree
 
+Correction (2026-12-20, after the answer): the reason given in (a) is wrong. The VC7.1 build has not been
+byte-matching since 2026-11-27 (functional builds only), so there is no matching to keep intact. (a) still holds for
+other reasons: the VC7.1 build is the comparison toolchain of the test differentials, and the API's x64 half can't be
+tested there. The host code is written so that VC7.1 could compile it if this changes.
+
 ### 3. Mods folder and ini layout
 
 Recommended: a `mods\` folder next to `sh3.exe`, one subfolder per mod (a DLL, or a `mod.lua` with its scripts,

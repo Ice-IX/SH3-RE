@@ -1,0 +1,15 @@
+{
+ "image": "sh3exe_modapi",
+ "comment": "Mod API host (branch SH3-Modding-API, docs/modernization/MOD_API_DESIGN.md, MOD_API_STEP1_WORKPLAN.md). Only the VS2022 sh3.exe (x86 and x64) compiles these, with SH3MOD_ENABLED (vs/gen_projects.py); re/tools/build_exe.py (VC7.1) does not, so its hooks (ModHooks.h) expand to nothing. Flags = the SH3 project's.",
+ "flags": "/nologo /c /O2 /Ob1 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS"
+ ],
+ "includes": [
+  "../SH3/",
+  "../../../lib/include"
+ ],
+ "source_prefix": ".\\"
+}

@@ -5,7 +5,8 @@ section 5) from the data the VC7.1 build uses, so that the two TU lists cannot d
   * re/tools/dll_recipes.py: the 26 DLL / .act recipes + Kernel (TUs in link order, /GL TUs, recipe defines,
     libraries, base, link flags, resources);
   * re/tools/data/sh3exe_build/recipe.json + build_exe.py's rules: sh3.exe's 159 member TUs, then every .cpp of
-    CommunityPatches, Modernization and Stability (mode cp+mod), with CP_ENABLED MOD_ENABLED STAB_EXE;
+    CommunityPatches, Modernization, Stability (mode cp+mod) and ModApi, with CP_ENABLED MOD_ENABLED STAB_EXE
+    SH3MOD_ENABLED;
   * the build.json next to (or above) every TU: its flags (/O1 /O2, /Ob1 /Ob2, /MD /MT, /GS), defines, include
     folders and tu_options.
 
@@ -66,7 +67,7 @@ CRT_LIBS = {'msvcrt.lib', 'oldnames.lib', 'libcmt.lib', 'libcpmt.lib'}
 # recipe link flags that are byte-matching devices or VC7.1-only
 DROPPED_LINK_FLAGS = {}
 # sh3.exe's link (build_exe.py main): what it adds beyond the defaults
-EXE_DEFINES = ['CP_ENABLED', 'MOD_ENABLED', 'STAB_EXE']      # STAB_ENABLED: $(SH3CommonDefines)
+EXE_DEFINES = ['CP_ENABLED', 'MOD_ENABLED', 'STAB_EXE', 'SH3MOD_ENABLED']   # STAB_ENABLED: $(SH3CommonDefines); SH3MOD_ENABLED: the mod API (ModApi, MOD_API_STEP1_WORKPLAN.md)
 EXE_SYSTEM_LIBS = ['version.lib', 'wsock32.lib', 'kernel32.lib', 'user32.lib', 'advapi32.lib', 'shell32.lib']
 # ZC_INLINE_OFF: every project compiles with /Zc:inline- (RemoveUnreferencedCodeData false), VC7.1's rule: a TU
 # emits what it defines, even what it does not reference itself.  sh3.exe since WP6: several functions are defined
@@ -264,7 +265,7 @@ def exe_image():
            'rc': os.path.join(SRC3, 'SH3', 'sh3.rc'), 'folder': 'Game', 'require': [],
            'props': {'SH3UsesAtl': 'true', 'SH3CopyIni': 'true'}, 'laa': True}
     cpps = [os.path.normpath(os.path.join(SRC, 'silenthunter_root', *m['cpp'].split('/'))) for m in recipe['members']]
-    for d in ('CommunityPatches', 'Modernization', 'Stability'):
+    for d in ('CommunityPatches', 'Modernization', 'Stability', 'ModApi'):
         p = os.path.join(SRC3, d)
         cpps += sorted(os.path.join(p, f) for f in os.listdir(p) if f.lower().endswith('.cpp'))
     for cpp in cpps:
