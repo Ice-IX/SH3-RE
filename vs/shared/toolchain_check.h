@@ -45,4 +45,18 @@
 #error "toolchain_check.h: compile C++ with /std:c++17."
 #endif
 
+/* The section of the [Stability] switch initializers (Stability/Stability.h STAB_CRT_INIT), declared in EVERY
+ * translation unit, with Stability.h's attributes.  Under /LTCG the code generator places an allocate()d selectany
+ * variable according to the declarations of the module it generates it in, which need not be the file that defined
+ * it: when that module never declared .CRT$XCL, the variable goes into a section named after itself, outside the
+ * C runtime's initializer table, and the switch is never read (stays 0, the original behaviour, whatever the ini
+ * says).  It happened in the x64 SH3Sim.act (seven switches, FixAIAfterLoad among them: the user's in-game test of
+ * 2026-12-20, AIAfterLoad.log), whose link starts with files that do not include Stability.h; the x86 link did
+ * not show it.  re/tools/check_crt_init.py checks every image's map. */
+#ifdef _WIN64
+#pragma section(".CRT$XCL", read)
+#else
+#pragma section(".CRT$XCL", read, write)
+#endif
+
 #endif /* SH3_TOOLCHAIN_CHECK_H */
