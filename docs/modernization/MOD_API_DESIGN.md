@@ -40,13 +40,13 @@ Goals:
 4. **No cost without mods:** each hook point is one pointer test when no mod uses it. The vanilla reference build
    compiles the hooks out entirely, as it does for the community-patch hooks today.
 5. **Saves stay safe.** Mods that change the simulation are recorded in the save. A load with a different set
-   warns instead of diverging silently (section 9).
+   warns instead of diverging silently (section 11).
 6. **Mods coexist:** defined order for filters, and exclusive roles (one weather provider) that are granted to one
    mod and refused to a second, with a log line, instead of two mods patching the same bytes.
 
 Non-goals:
 
-- A general-purpose binary-patching framework. A mod that needs a hook we don't offer asks for one (section 12).
+- A general-purpose binary-patching framework. A mod that needs a hook we don't offer asks for one (section 14).
 - Exposing our C++ classes. Class layouts differ between builds and change whenever we fix something.
 - Running existing 1.4b binary mods unchanged (shown infeasible in MOON_MOD_FEASIBILITY.md).
 
@@ -61,7 +61,7 @@ Non-goals:
 | Input and commands | Stream Deck, hardware panels, voice control (VoiceAttack), a command console | key bindings, command actions, `OnCommand` |
 | Radio and reports | new radio traffic, text added to the watch officer's and the patrol reports | radio actions, report-text filters |
 | Scripting host | one mod embeds Lua (or similar) and exposes the API to `.lua` files: new mission triggers, dynamic campaign events, career rules | all of the above |
-| File and data redirection | a mod manager that overlays mod folders virtually (no JSGME copying into the game folder) | file-open filter (stage 4) |
+| File and data redirection | a mod manager that overlays mod folders virtually (no JSGME copying into the game folder) | file-open filter (plan step 5) |
 | Debugging, testing | StateDump, CommandLog, LoadTimeLog and profilers as optional DLLs | events, queries |
 
 ## 4. How it works
@@ -91,6 +91,9 @@ typedef struct SH3ModInfo {
     uint32_t    version;          /* the mod's own version, recorded in saves for simulation mods */
     uint32_t    apiVersion;       /* the SH3MOD_API_VERSION the mod was built against */
     uint32_t    flags;            /* SH3MOD_AFFECTS_SIM, ... */
+    const char* const* after;       /* optional, null-terminated: mods to load after (section 9.5) */
+    const char* const* conflicts;   /* optional: mods that must not run together with this one */
+    const char* const* requiresOff; /* optional: our switches that must be off, "[Section] Key" */
 } SH3ModInfo;
 
 typedef struct SH3ModApi {
@@ -189,7 +192,8 @@ fogEnd = SH3MOD_FILTER_F(SH3F_CREW_FOG_DISTANCE_SEA, fogEnd, &ctx);   // one poi
 
 ### 5.2 Filters (simulation-affecting unless marked)
 
-Filters exist only where a mod needs them; this is the starting set, driven by sections 6 and 7.
+Filters exist only where a mod needs them; this is the starting set, driven by sections 6 and 7. Each has a combine rule for
+when several mods use it (section 9.2); section 10 lists the domains the catalogue will grow into.
 
 | Id | Value | Context |
 |---|---|---|
@@ -208,7 +212,7 @@ Filters exist only where a mod needs them; this is the starting set, driven by s
 | `SH3F_REPORT_TEXT` (presentation) | the text of a report before it is shown: watch officer's weather report, patrol status report, contact report | report kind, the game's text |
 | `SH3F_AMBIENT_VOLUME` (presentation) | the ambient sound level | listener inside/outside, depth |
 | `SH3F_TEXTURE_LOAD` (presentation) | the format a texture is loaded with (compression on/off) | file name, format; to be designed together with any texture-cache work, so both agree on the format a texture ends up in |
-| `SH3F_FILE_OPEN` (presentation, stage 4) | the path a game file is opened from | requesting module |
+| `SH3F_FILE_OPEN` (presentation, plan step 5) | the path a game file is opened from | requesting module |
 
 ### 5.3 Overrides (exclusive roles)
 
@@ -260,7 +264,7 @@ object IDs), never pointers: a handle to a sunk ship simply stops resolving.
 - Set a game option the player could set (for example the hydrophone volume at mission start).
 - Play a sound file (2D or at a position).
 - **Mod save data:** `PutSaveData(key, bytes)` / `GetSaveData(key)`, written next to the save and restored on load
-  (section 9). The weather mod's `.wxs` file is exactly this.
+  (section 11). The weather mod's `.wxs` file is exactly this.
 - Log to the mod's own log file.
 
 ### 5.6 Rules
@@ -349,7 +353,7 @@ recommendation is a maximum TC of 128 ... With this fix you can run at higher TC
 `CorrectDeltaForFastUnitsTC` checks each unit's speed; for a fast unit (an aircraft) within a configured distance of
 the player while the compression is above a threshold, it caps the time compression. So the aircraft do spawn at
 high compression (as our reading of `UpdateAirStrikes` showed); the problem is that they are not *detected*. The
-cause of the missed detection in the game itself is not traced yet; it is a candidate for a real fix (section 13),
+cause of the missed detection in the game itself is not traced yet; it is a candidate for a real fix (section 15),
 which would make the mod's cap unnecessary. Under the API the mod's approach is a per-step check plus a
 time-compression cap.
 
@@ -364,7 +368,7 @@ Three of the mod's features fix bugs in 1.4b rather than add behaviour:
 | 14: underwater-patch visual glitch below 5 m waves | **not in our build;** a candidate stability fix, switched like the others, with credit to Rik007 |
 
 Features 15 (escorts out of depth charges stalking forever) and 16 (missed aircraft detection at high compression)
-look like 1.4b behaviour problems too; whether they get a native fix is the user's decision (section 13).
+look like 1.4b behaviour problems too; whether they get a native fix is the user's decision (section 15).
 
 ### 6.5 Result
 
@@ -461,7 +465,170 @@ Through the API:
   weather and step back.
 - Each has its own save data; both are recorded as simulation mods.
 
-## 9. Saves, replay and multiplayer
+## 9. When mods hook the same thing
+
+With binary patches, two mods that change the same code overwrite each other's bytes: the one installed last wins,
+often by crashing. With the API every claim goes through the host, so the host knows about all of them and applies
+rules. The rules depend on the kind of call.
+
+### 9.1 Events: no conflict
+
+Every mod that registered for an event gets it, in load order. Two mods listening to `SH3EV_SIM_STEP` or
+`SH3EV_SAVE_LOADED` both run.
+
+### 9.2 Filters: each hook has a combine rule
+
+Passing a value from mod A to mod B would make the result depend on the order in subtle ways. So every filter in the
+hook table carries a **combine rule**, and the host applies it:
+
+| Rule | Meaning | Order matters? |
+|---|---|---|
+| **multiply** | each mod returns a factor (1.0 = no change); the host multiplies the factors and applies them to the game's value | no |
+| **min** / **max** | each mod proposes a value; the most restrictive one wins | no |
+| **chain** | each mod gets the previous mod's result, in load order (for values that can't be combined arithmetically) | yes |
+| **replace** | one value only; a second mod's filter is refused with a log line (rare; an exclusive role should be an override instead) | – |
+
+Every filter callback also receives the game's original value and the value so far, so a mod can see that another
+mod already changed something and step back (the moon mod's snow colouring doing nothing when another mod has hidden
+the game's rain).
+
+The combine rules for the filters of section 5.2:
+
+| Filter | Rule | Why |
+|---|---|---|
+| `SH3F_AMBIENT_LIGHT`, `SH3F_CREW_FOG_DISTANCE_*`, `SH3F_SENSOR_RANGE`, `SH3F_GROUP_SPACING`, `SH3F_AMBIENT_VOLUME` | multiply | independent effects (moonlight, a thermal layer, a turbulence penalty) compose as factors |
+| `SH3F_CRASH_DIVE_DEPTH` | min | the shallowest safe depth wins |
+| `SH3F_LIGHT_COLOR`, `SH3F_ENV_COLOR`, `SH3F_GROUP_SLOT`, `SH3F_WEATHER_TRANSITION`, `SH3F_LIGHTNING`, `SH3F_CLOUD_TEXTURE`, `SH3F_PRECIP_RENDER`, `SH3F_TEXTURE_LOAD`, `SH3F_FILE_OPEN` | chain | structured values; later mods refine earlier ones |
+| `SH3F_REPORT_TEXT` | chain | each mod appends or rewrites lines; the order of the lines follows the load order |
+| `SH3F_MOON_PHASE`, `SH3F_ENV_PROFILE` | replace | one answer only; a second mod wanting it is a real conflict |
+
+### 9.3 Overrides: one owner, chosen by the user
+
+An exclusive role (the weather provider) goes to the first mod in the `[Mods]` load order that claims it. A later
+claim is refused, and both the mod and the log are told: "Weather provider: DynamicWeather; RealWeather refused." The
+refused mod decides what to do: run without that part, or turn itself off with a message. The user picks the winner
+by reordering the list; nothing has to be uninstalled.
+
+### 9.4 Actions: the host merges them
+
+- **Time-compression caps:** the lowest cap wins, as with the game's own causes (128x and 512x give 128x).
+- **Setting the weather:** only the weather provider may, so there is nothing to merge.
+- **Radio messages, console and log lines, drawing:** all kept. Drawing is ordered by layer, then load order.
+- **Key bindings:** if two mods want the same key, the first keeps it, the host warns at startup, and the user
+  rebinds in the ini.
+- **Game options** (the hydrophone volume): the last mod in load order wins, with a log line when two mods set the
+  same option differently.
+- **Save data** is stored per mod name, so mods can't overwrite each other's data.
+
+### 9.5 Declarations in the mod info
+
+`SH3ModInfo` gets three optional lists, checked by the host at startup:
+
+- `after`: mods this one must load after (when the order of chained filters matters to it);
+- `conflicts`: mods that must not run together with this one (the host refuses the later one and shows the reason
+  once on screen);
+- `requiresOff`: our switches that must be off (`[Stiebler] FoggyStormsWeather`); the host warns if one is on.
+
+### 9.6 The conflict report
+
+At startup the host writes one `[Mods]` section to the log: each mod with its version and load-order position, every
+hook used by more than one mod with its combine rule, every refused override, key collision, declared conflict and
+switch warning. When a player reports "my moon looks wrong", that section shows which other mods touched the same
+values.
+
+### 9.7 What the API can't settle
+
+Two mods whose ideas are incompatible, both within the rules: two different thermal-layer models that both multiply
+sonar range give a double effect. The host can't know the two factors model the same thing. It makes the overlap
+visible (the conflict report lists both on `SH3F_SENSOR_RANGE`) and authors can declare `conflicts`; deciding which
+model is right stays with authors and players. The hook table therefore states what each filter means ("a factor for
+environmental effects on sonar"), and the API documentation asks authors to declare models that overlap.
+
+### 9.8 Applied to the two mods
+
+The weather mod owns the weather. The moon mod's light, fog and sensor filters multiply with any other mod's and act
+on the weather mod's weather. Both refine the rain look through the chained precipitation filter, the moon mod seeing
+that the game's rain is hidden. Both cap time compression and the lower cap wins. No bytes are shared and nothing
+depends on load luck.
+
+## 10. Coverage: beyond these two mods
+
+The two mods shaped the first draft of the filter list. The general machinery (events, queries, actions, overrides,
+save data, drawing) is not specific to them, but the **filters** (the points where a mod changes behaviour) are. This
+section widens the catalogue so the API's domains and naming are planned for what modders have actually changed.
+
+### 10.1 The evidence: every hard-coded mod we know
+
+Data files (`.cfg`, `.sim`, `.zon`, `.dat`, missions, textures, sounds) are already open to modders and need no API.
+What needs one is behaviour in the code. For that, the best available evidence is the list of hard-coded changes the
+community has made over the years, all of which we have analysed:
+
+| Source | Hard-coded changes | Where documented |
+|---|---|---|
+| H.sie V16B1 | 29 features | [community-patches/INVENTORY.md](../community-patches/INVENTORY.md) |
+| Stiebler 4C | 15 features | INVENTORY.md |
+| Tycho v3 | 26 option groups (colours, sizes, digits, render limit, reticle, sea foam, mouse) | INVENTORY.md |
+| GWX's own exe and DLL edits | 5 | INVENTORY.md |
+| Night Surface Attack v1.43 | 23 features | section 6 |
+| Dynamic Weather Simulation v0.4 | one replacement subsystem plus radio and reports | section 7 |
+
+About 100 changes in all. The first three are native features in our build already (`communitypatches.ini`), which
+makes them a check: **each of them should be expressible as a mod** through the API, even though they stay native.
+
+### 10.2 Domains, demand and the hooks for them
+
+"Covered" = in section 5 already; "to add" = proposed here, named but not yet specified in detail.
+
+| Domain | What known mods changed | Covered | To add |
+|---|---|---|---|
+| Environment, weather | moon, light, northern lights, night vision, bad-weather and foggy-storm fixes, weather meter, snow, phosphorescence, multi environments and clouds, a whole weather model | light, moon, colour, fog, weather provider, precipitation, cloud, profile filters; environment queries | – |
+| Sensors, detection | WO/WP range inaccuracy, hydrophone and radar fixes, periscopes, snorkelling, shallow-water asdic, thermal layers, depth-charge turbulence, year-based progress | `SH3F_SENSOR_RANGE` | `SH3F_CONTACT_REPORT` (range and bearing error of crew and TDC reports), `SH3F_SENSOR_AVAILABLE` (can this sensor be used now: speed, depth, sea state, vibration) |
+| Crew | realistic repair times, oxygen supply, move 1WO to bridge, U-tanker crew counts, fatigue and morale | – | `SH3EV_CREW_TICK`; `SH3F_REPAIR_TIME`, `SH3F_CREW_FATIGUE`, `SH3F_CREW_MORALE`, `SH3F_CREW_EFFICIENCY`; crew queries; move-crew action |
+| Damage, boat systems | diesel damage, collision damage factor, battery drain, crash-dive behaviour, oxygen | – | `SH3EV_DAMAGE`; `SH3F_DAMAGE` (hit → damage per compartment), `SH3F_COLLISION_DAMAGE`, `SH3F_CONSUMPTION` (battery, fuel, compressed air, oxygen) |
+| Weapons | torpedo failures, pistol switch on all tubes, internal and external reload, escorts out of depth charges | `SH3EV_WEAPON_FIRED`, `SH3EV_EXPLOSION` | `SH3F_TORPEDO_FAILURE` (dud, premature, circle runner decision), `SH3F_RELOAD_TIME`, `SH3EV_TORPEDO_HIT` |
+| AI behaviour | wolfpack, stragglers, ship speed in wind, AI crash depth, escorts giving up | crash depth, group slot | `SH3F_AI_ORDER` (an order of the AI state machine before it runs: allow, change), `SH3F_UNIT_MAX_SPEED` (by sea state and damage), `SH3EV_AI_STATE` (search, attack, give up); AI state queries |
+| Aircraft | CAM ships, air-strike odds, undetected aircraft at high compression | – | `SH3F_AIRSTRIKE_ODDS`, `SH3F_AIRSTRIKE_SIZE`, `SH3EV_AIRSTRIKE` |
+| Radio, BdU, reports | BdU messages, war news, wolfpack messages, smoke on the horizon, surrender, weather broadcasts, weather in reports | radio action, `SH3F_REPORT_TEXT` | `SH3EV_RADIO_MESSAGE` with suppress / rewrite (incoming), `SH3F_PLAYER_REPORT` (what a sent contact or patrol report contains) |
+| Time compression | minimum TC, reduce "ship sighted", the moon mod's TC fix | cap action | `SH3F_TC_CAUSE` (allow, suppress or change one of the game's TC-limiting causes) |
+| Career, campaign | null grid fix, change patrol grid, renown, promotions and medals, patrol results, flotillas | – | `SH3EV_PATROL_START`, `SH3EV_PATROL_END` (results); `SH3F_PATROL_ORDERS`, `SH3F_RENOWN`, `SH3F_PROMOTION`, `SH3F_MEDAL` |
+| World, spawning | convoy spacing, random groups, spawn radii | group spacing; unit events | `SH3F_SPAWN` (allow or change a group about to become 3D) |
+| UI appearance | Tycho's colours, sizes, digits, reticle, render limit, sea foam; version string; weather meter | 2D render layers | tunables (10.3) for the literal values; `SH3F_HUD_TEXT` for gauge readouts |
+| Camera, view | periscope vibration, FOV and limits | – | `SH3F_CAMERA` (parameters of the active camera behaviour) |
+| Sound, speech | smoke and Fido speech, hydrophone volume, ambient level | ambient volume, play sound, game option | `SH3F_SOUND` (replace or suppress a sound or speech line), speak action |
+| Files, paths | screenshot folder, loading-map path, FileManager user folder | `SH3F_FILE_OPEN` (plan step 5) | path tunables (10.3) |
+
+### 10.3 Tunables: the cheap majority
+
+Many hard-coded mods only change a **constant**: Tycho's 26 groups are literal replacements, H.sie's factors are
+numbers, GWX's paths are strings, and many requests are of the same kind (the 500 m convoy spacing, the 10 km
+air-strike target radius, the 34/36 km spawn radii, the 600 s crew tick, the 1 s simulation step). A filter for each
+would be overkill.
+
+Instead the game keeps a **registry of named tunables**: each such constant gets a name, a type, its 1.4b default, an
+allowed range, and a class (simulation or presentation). A mod sets one with `SetTunable("Mission.SpawnRadius",
+34000.0)` at startup or mission start; simulation tunables are recorded in the save like simulation mods. Players
+could set the same names in an ini without any mod. Registering a constant is a one-line change where it is used, so
+the registry can grow with each request. `communitypatches.ini` already works this way for our own options; tunables
+generalise it.
+
+### 10.4 What stays out of reach
+
+- **New object types and controllers** (a new kind of sensor or weapon with its own behaviour). The engine's own
+  plugin mechanism (`.act` files registering C++ classes) does this, but it is tied to our class layouts and must be
+  rebuilt for each release and each of the three builds. It remains available for authors willing to do that.
+- **New menu pages and screens.** Adding a button or a page needs an API for the menu system; possible later, not in
+  the first version. Drawing on the existing 2D layers is available.
+- **The renderer** (shaders, post effects): only after the roadmap's new renderer (stage 4) exists, through its interface.
+- **The network protocol** of multiplayer.
+
+### 10.5 How to use this catalogue
+
+The first API version should not implement all of it. It should fix the domains and the naming (so later additions
+fit), ship the hooks a real mod is waiting for (sections 6 and 7), and add the rest as authors ask (section 14),
+domain by domain. The CP features (10.1) are the test of each domain: when a domain's hooks are added, the matching
+H.sie / Stiebler / Tycho features should be expressible through them.
+
+## 11. Saves, replay and multiplayer
 
 A save loads by **replaying** the saved history through the simulation (the reason the old v2.0 saves broke; a
 mid-patrol save gave bit-identical state in the x86 and x64 builds on 2026-12-19). A mod that changes the simulation
@@ -482,7 +649,7 @@ changes the replay. So:
 - The replay checksum (if implemented) catches a mod that breaks determinism anyway, and names it if only one
   simulation mod is loaded.
 
-## 10. Robustness
+## 12. Robustness
 
 - **Crash attribution:** the host records which mod callback is running; our crash handler writes it into the log
   and the dump comment. A mod that crashes is named, so mods don't need their own crash handlers.
@@ -492,13 +659,15 @@ changes the replay. So:
   refused claims, conflicts.
 - **Off switch:** `[Mods] Enabled=0` and per-mod `Disable=`.
 
-## 11. Implementation plan (if approved)
+## 13. Implementation plan (if approved)
 
 1. **Host and basic API** (no simulation hooks): loader, `SH3ModApi` v1 table, events `FRAME`, `SIM_STEP`,
    `LOGIC_STEP`, `RENDER` (2D layers), `MISSION_*`, `SAVE_*`, `COMMAND`, `KEY`; time, player, unit, environment,
    camera, map and path queries; commands, drawing, radio messages, key bindings, logging, sound, console; mod save
-   data and the save side file. Enough for HUD, telemetry, input and radio mods. Tests: a sample mod in `src/tests`
-   that exercises every call; run_all keeps passing with no mods.
+   data and the save side file; the conflict handling of section 9 (combine rules, override claims, declarations,
+   the conflict report) and the tunables registry of section 10.3. Enough for HUD, telemetry, input and radio mods.
+   Tests: a sample mod in `src/tests` that exercises every call, and two sample mods on the same hooks for the
+   conflict rules; run_all keeps passing with no mods.
 2. **Simulation filters** in groups, first the moon-mod set of section 6.5, each with a T7-style test that a
    pass-through filter leaves the game bit-identical (a state-dump comparison with and without the sample mod).
 3. **The weather provider and 3D drawing:** `SH3OV_WEATHER`, `SH3WeatherState`, `SetWeather`, `SH3EV_ENV_INIT`,
@@ -506,20 +675,21 @@ changes the replay. So:
    the game's own weather leaves the game bit-identical.
 4. **The candidate native fixes** of section 6.4 (and of 6.3, if the cause is found) as ordinary stability fixes
    with switches.
-5. **Stage 4 extras** on demand: file redirection, more events, a scripting-host example.
+5. **Further domains** from section 10.2 as authors ask, each checked against the matching CP features; file
+   redirection; a scripting-host example.
 6. **Freeze API 1.0** only after real mods (ideally both authors) have used it; until then it is 0.x and may
    change.
 
 Each step works on VC7.1, VS2022 x86 and x64. The vanilla reference build compiles the hooks out.
 
-## 12. Requesting new hook points
+## 14. Requesting new hook points
 
 A mod author who needs a hook that doesn't exist describes what value or event they need and why. We add it as a
 new id in a new API minor version, at a source line we choose so it keeps its meaning when our code changes. That
 is the trade the API makes: mod authors give up "hook anything", and in exchange their mods survive our releases
 and coexist with each other.
 
-## 13. Open decisions (the user's)
+## 15. Open decisions (the user's)
 
 - **Whether to do this at all, and when.** It is a feature, outside the stability and modernization stages. It fits
   after the x64 close-out.
