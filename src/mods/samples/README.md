@@ -8,7 +8,7 @@ of the in-game check ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../docs
 |---|---|---|
 | `hud_sample/` | presentation | every step-1 call: a status panel in the HUD (time, the boat, units and contacts, the locked target, the camera, the last command), an image, keys, a sound, a radio and a crew message, a game command, a time compression cap and the music volume from its own settings file, its own log, save data, and the filter / override / tunable calls that this build answers with an error |
 | `sim_sample/` | simulation | the smallest simulation mod: `SH3MOD_AFFECTS_SIM`, its state in the save, pass-through handlers on every hooked simulation filter and counts of the simulation's events. It changes nothing, so a state dump with it is bit-identical to one without it |
-| `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (a red sun, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
+| `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (the boat lit red, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
 
 ## Building
 

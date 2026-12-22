@@ -1119,7 +1119,7 @@ Made by the user on 2026-12-20 (the questions and answers are in [MOD_API_DECISI
 - **A save made with a different set of simulation mods:** warn and continue.
 - **Mod record and mod save data:** a side file next to each save, in a versioned format of our own.
 - **Scope of the work:** the API interface only. No porting of any mod; the sample mods in the tests exercise the
-  API without reproducing the analysed mods' features. Contact with the mod authors is the user's.
+  API without reproducing the analysed mods' features.
 - **Native fixes** for the moon mod's features 14, 15 and 16: may be integrated later; not planned.
 - **LuaJIT** (step 6): one pinned commit, its source archive in `third_party\_downloads` with a checksum.
 - **Multiplayer:** at first only presentation mods; simulation mods once the mod lists are compared between

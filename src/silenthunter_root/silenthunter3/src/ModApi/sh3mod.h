@@ -428,7 +428,9 @@ enum SH3GameOption {                /* options the player sets in the game's own
 enum SH3FilterRule { SH3FR_MULTIPLY = 1, SH3FR_MIN = 2, SH3FR_MAX = 3, SH3FR_CHAIN = 4, SH3FR_REPLACE = 5 };
 enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may use it) */
     SH3F_AMBIENT_LIGHT = 1,         /* multiply: the light level the environment computed */
-    SH3F_LIGHT_COLOR = 2,           /* chain: the sun / moon light colour */
+    SH3F_LIGHT_COLOR = 2,           /* chain: the scene lights' colour (ambient, sun / moon, sun reflection): they
+                                     * light the 3D objects; the sky, clouds and sea take the colour tables'
+                                     * colours (SH3F_ENV_COLOR) */
     SH3F_MOON_PHASE = 3,            /* replace: the moon phase for the sky and the light */
     SH3F_ENV_COLOR = 4,             /* chain: a colour of the environment's table (water, wake, fog, sky) */
     SH3F_CREW_FOG_DISTANCE_OBJECT = 5,  /* multiply: the visibility distance for objects */
@@ -553,14 +555,17 @@ typedef struct SH3CtxCloudTexture { /* SH3F_CLOUD_TEXTURE (presentation; value: 
     const char *gameName;           /* the name in the scene's data; valid during the call */
 } SH3CtxCloudTexture;
 typedef struct SH3CtxEnvProfile {   /* SH3F_ENV_PROFILE (value: sh3i32, the sea type 0..255 whose sea and sky colour
-                                     * tables load: Data/Env/Env.cfg [EnvColors] / [SkyColors] SeaTypeNN, the type 00
-                                     * files where a key is missing; the game's: the mission's SeaType, 0 in a career
+                                     * tables load: Data/Env/Env.cfg [EnvColors] / [SkyColors] SeaTypeNN, sparse ids
+                                     * (GWX and OneAlex: 00, 80, 150); a type whose two files are not there (no key, or a
+                                     * missing file) is refused and the game's kept (SH3Mods.log says so); the game's:
+                                     * the mission's SeaType, 0 in a career
                                      * patrol): once when a mission's scene loads (a new mission, a save, the museum),
                                      * so a change takes effect with the next load.  A simulation filter: the colour
                                      * tables set the scene's lights, which the AI's light level and the visual sensors
                                      * read */
     sh3u32 size;
-    sh3i32 seaTypes;                /* Env.cfg's [Environment] SeaTypesNo */
+    sh3i32 seaTypes;                /* Env.cfg's [Environment] SeaTypesNo (the sea-type map's count, not the colour
+                                     * types: GWX's and OneAlex's say 1 and have 00, 80, 150) */
     double lon, lat;                /* the player's position, degrees */
     sh3i32 year, month, day;        /* the mission's date */
     sh3i32 reserved;                /* 0 */

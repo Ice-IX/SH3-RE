@@ -191,7 +191,7 @@ case you leave alone: the game's own value is then used bit for bit.
 | Filter | Asked | Notes |
 |---|---|---|
 | `SH3F_AMBIENT_LIGHT` (sim., multiply) | each simulation update, the light level (mean luminance of the ambient and sun lights) | what the AI's night rules and the air watch's darkness read; the visual sensors read the scene lights: change those with `SH3F_LIGHT_COLOR` |
-| `SH3F_LIGHT_COLOR` (sim., chain) | each environment update, per light (ambient, sun, sun reflection) after the colour table set it | the screen and the simulation see the result; a result that is not finite is dropped |
+| `SH3F_LIGHT_COLOR` (sim., chain) | each environment update, per light (ambient, sun, sun reflection) after the colour table set it | the lights of the 3D objects (units, the boat, the crew): the sky, the clouds and the sea take their colours from the tables (`SH3F_ENV_COLOR`) instead; the screen and the simulation see the result; a result that is not finite is dropped |
 | `SH3F_MOON_PHASE` (sim., replace) | the sky's clock update and the scene start | the lunation 0..1 (wrapped); in 1.4b it picks the moon's texture only |
 | `SH3F_ENV_COLOR` (sim., chain) | every read of the environment's colour table (sky, water, fog, wake, sun, lights) | the slot is in the context (`SH3EnvColorSlot`) |
 | `SH3F_CREW_FOG_DISTANCE_OBJECT` / `_SEA` (sim., multiply) | each environment update, after the fog table (and H.sie's night vision) | OBJECT: the fog over objects, which the simulation's visual range follows; SEA: the fog over the water (drawing) |
@@ -201,7 +201,7 @@ case you leave alone: the game's own value is then used bit for bit.
 | `SH3F_GROUP_SLOT` (sim., chain) | once per unit the formation places | the offset from the leader before the formation turns to the leader's heading; `SH3EV_GROUP_ARRANGED` follows with every final position |
 | `SH3F_WEATHER_TRANSITION` (sim., chain) | once per weather period on the machine that runs the weather, after the game's step and the native weather options | a changed result keeps the game's rules (rain only under rain clouds, the fog in the cloud type's range); `SH3EV_WEATHER_CHANGED` follows |
 | `SH3F_LIGHTNING` (sim., chain) | each environment update, after the game's storm rule | 1 on, 0 off |
-| `SH3F_ENV_PROFILE` (sim., replace) | when a scene loads (a new mission, a save, the museum) | the sea type whose sea and sky colour tables load (`Data/Env/Env.cfg`); takes effect at the next load |
+| `SH3F_ENV_PROFILE` (sim., replace) | when a scene loads (a new mission, a save, the museum) | the sea type whose sea and sky colour tables load (`Data/Env/Env.cfg` `[EnvColors]` / `[SkyColors]` `SeaTypeNN`, sparse: GWX and OneAlex have 00, 80 and 150); a type without both files is refused (logged) and the game's kept; takes effect at the next load |
 | `SH3F_CLOUD_TEXTURE` (presentation, chain) | when the clouds load their textures (once per mission) | the file (at most 127 characters); a changed file is cached under its own name |
 | `SH3F_AMBIENT_VOLUME` (presentation, multiply) | when the game sets an ambient loop's level, and each update while it stands | the loop, where the player listens, the camera height and the boat's depth are in the context |
 
@@ -217,7 +217,7 @@ with a host whose handlers pass every value through, and requires the same resul
 (`src/tests/ModApi/run_passthrough.py`).
 
 The sample `filter_demo` (`src/mods/samples/filter_demo`) registers any of these filters with a change you can see
-(a red sun, magenta fog, a 30 m crash dive, a storm at the next weather change, ...), chosen in its `settings.ini`;
+(the boat lit red, magenta fog, a 30 m crash dive, a storm at the next weather change, ...), chosen in its `settings.ini`;
 its source is a short example of each filter's value and context.
 
 ## 9. Testing a mod

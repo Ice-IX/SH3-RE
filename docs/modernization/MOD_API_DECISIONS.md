@@ -63,13 +63,6 @@ Answer: agree
 
 ## Can wait
 
-### 6. Contacting the mod authors (Rik007, the weather mod's author, the Prize Rules author)
-
-Recommended: once step 1 and the moon-mod filters work, so they see a working sample, not only a design. You do the
-contacting.
-
-Answer: I will handle all of this myself, don't worry about it.  Remember that you are only making the API interface, you are not doing any work of actually porting the mods.
-
 ### 7. Possible native fixes (independent of the API)
 
 - (a) the underwater visual glitch below 5 m waves (moon mod feature 14);

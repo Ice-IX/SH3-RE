@@ -92,7 +92,7 @@ start the game, and check the effect. `filter_demo\filter_demo.log` gets one lin
 
 | Filters= | What to see |
 |---|---|
-| `LIGHT_COLOR` | the world in daylight turns red (the sun and the ambient light lose most of their green and blue) |
+| `LIGHT_COLOR` | the boat, the crew and other ships are lit red (the sun and the ambient light lose most of their green and blue). The sky, the clouds and the sea keep their colours: the game takes those from the colour tables (`ENV_COLOR`), not from the scene's lights |
 | `ENV_COLOR` | the fog and the haze at the horizon turn magenta |
 | `FOG_OBJECT` | ships disappear into the fog at a quarter of the usual distance |
 | `FOG_SEA` | the sea surface fades into the fog much closer to the boat |
@@ -107,6 +107,6 @@ start the game, and check the effect. `filter_demo\filter_demo.log` gets one lin
 | `CLOUD_TEXTURE` | under rain clouds the sky shows the clear weather's clouds |
 | `AMBIENT_VOLUME` | the ambient sounds (sea, wind, the boat's interior, the hydrophone noise) are very quiet |
 | `HYDROPHONE` | the hydrophone gain at the patrol start is 80 (the hydrophone station's dial), not 90 |
-| `ENV_PROFILE` | only if `Data\Env\Env.cfg` has more than one sea type: the sea and sky colours of type `SeaType=` (1 by default). With the stock file (one sea type) the type 00 colours stay: the log line still shows the change |
+| `ENV_PROFILE` | the sea and sky colours of the sea type `SeaType=` (80 by default: the Mediterranean tables in GWX's and OneAlex's `Env.cfg`, which also have 00 Atlantic and 150 Arctic). A type without tables in `Env.cfg` is refused: `SH3Mods.log` says so and the mission's colours stay |
 
 Report: per filter, seen / not seen, with a screenshot where it shows on the screen, and the log file.

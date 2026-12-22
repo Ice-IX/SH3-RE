@@ -629,9 +629,17 @@ void CSiblingSwitch::Action(float dt)
 #define CP_SCENE_POST_EFFECT(effect, strength, underwater)
 #endif
 
+#ifdef SH3MOD_ENABLED
+#include <string.h>
+#include "../FileManager/FileManager.h"    // ExistFile
+#include "../ModApi/ModHost.h"             // HostLog
+#endif
 // The mod API's environment set (SH3F_ENV_PROFILE, step 2 WP5): the sea type whose colour tables the scene loads,
 // asked with the player's position, the mission's date and Env.cfg's number of sea types.  A result outside 0..255
-// keeps the game's type.  Called only while a mod has the filter.
+// keeps the game's type, and so does a type whose colour tables are not there: the game takes the files of the
+// type's [EnvColors] / [SkyColors] key SeaTypeNN and, without a key, the fixed names EnvColors00.dat /
+// SkyColors00.dat, which an install with named tables (EnvColors_Atl.dat, ...) does not have; the scene would then
+// load no colours (a black sky, the moon's quad drawn black).  Called only while a mod has the filter.
 static int ModSeaType(CGameSim *sim, CUnit *player, CSeaEnv &env, int seaType)
 {
     CMission *m = sim->m_mission;
@@ -639,7 +647,19 @@ static int ModSeaType(CGameSim *sim, CUnit *player, CSeaEnv &env, int seaType)
                              player ? player->m_dZ / 120000.0 : 0.0, (sh3i32)m->m_nStartYear, (sh3i32)m->m_nStartMonth,
                              (sh3i32)m->m_nStartDay, 0 };
     sh3i32 v = SH3MOD_FILTER_I32(SH3F_ENV_PROFILE, &ctx, (sh3i32)seaType);
-    return v >= 0 && v <= 255 ? (int)v : seaType;
+    if (v == seaType || v < 0 || v > 255)
+        return seaType;
+#ifdef SH3MOD_ENABLED
+    char envFile[sizeof(env.m_path)], skyFile[sizeof(env.m_path)];
+    strcpy(envFile, env.GetEnvColors((unsigned char)v));
+    strcpy(skyFile, env.GetSkyColors((unsigned char)v));
+    if (!ExistFile(envFile) || !ExistFile(skyFile)) {
+        sh3mod::HostLog("ENV_PROFILE: sea type %d has no colour tables (%s, %s; Data/Env/Env.cfg [EnvColors] / "
+                        "[SkyColors] SeaType%02d); the mission's %d is kept", (int)v, envFile, skyFile, (int)v, seaType);
+        return seaType;
+    }
+#endif
+    return (int)v;
 }
 
 // Loads a mission scene: the scene files, the mission, the player's submarine interior,

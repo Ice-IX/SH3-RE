@@ -184,8 +184,12 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     state, and the targets (`SH3Weather`).
   - `SH3F_ENV_PROFILE` (sh3i32, the sea type 0..255; `SH3CtxEnvProfile`: `Env.cfg`'s number of sea types, the
     player's position, the mission's date): both scene loaders, before the sea and sky colour tables load; a
-    result outside 0..255 keeps the game's type, a type without an `Env.cfg` entry gets the type 00 files (the
-    game's own fallback). The mission's `SeaType` itself is not changed (saves keep the mission's value).
+    result outside 0..255 keeps the game's type, and so does a type whose two colour files are not there
+    (corrected in WP7 after the in-game check: the game's fallback for a type without an `Env.cfg` key is the
+    fixed name `EnvColors00.dat` / `SkyColors00.dat`, which GWX and OneAlex don't have (their tables are
+    `EnvColors_Atl.dat`, ... for the types 00, 80, 150); the scene then loaded no colours and the moon's quad showed
+    black. Now refused, with a line in `SH3Mods.log`). The mission's `SeaType` itself is not changed (saves keep
+    the mission's value).
   - `sim_sample` adds the three simulation filters and counts `SH3EV_WEATHER_CHANGED`; `hud_sample` passes the
     cloud textures through.
 - **WP6** (sound):
@@ -230,3 +234,21 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     `filter_demo` loaded but idle (x86 and x64); part B, the samples' counts show every hook runs; part C, each
     filter seen changing the game with `filter_demo`.
   - The guide's chapter 8 (the game's filters), the samples' README; the hook table regenerated (unchanged).
+- **WP7, after the user's first part C session (2026-12-22):**
+  - `ENV_PROFILE` with filter_demo's sea type 1 drew the moon's quad black: GWX's (and OneAlex's) `Env.cfg` has the
+    types 00, 80, 150 (`EnvColors_Atl.dat`, ...) and no `EnvColors00.dat`, the game's fallback name for a type
+    without a key, so the scene loaded no colour tables. The hook now keeps the game's type when either colour file
+    of the mod's type is missing (FileManager's `ExistFile`; a line in `SH3Mods.log`). filter_demo's default
+    `SeaType` is 80 (the Mediterranean tables).
+  - `LIGHT_COLOR` tints the boat, the crew and the ships, not the sky or the sea: the scene's lights light the 3D
+    objects; the sky, the clouds and the water take the colour tables' colours (`ENV_COLOR`). As the game does;
+    the docs said "a red world" and are corrected.
+  - `run_passthrough.py --effects` (run_all "ModApi filter effects"): whether each filter works. Every filter's
+    handler returns a known value and the hooked function must apply it (in its writes, call arguments or return
+    value, and not in the run without a host; a transformed value must change the outcome; a range or a spacing
+    must decide the outcome against the other extreme). ENV_PROFILE also runs without the colour files: the
+    game's type must then load. Result: ENV_COLOR, MOON_PHASE (UpdateTime, Init), LIGHT_COLOR, both fogs,
+    AMBIENT_LIGHT, AMBIENT_VOLUME (SetVolume, Action), the AI's SENSOR_RANGE and ENV_PROFILE (both loaders, and
+    refused without files) applied. Not shown with generated inputs: the player's SENSOR_RANGE
+    (`CSensorsCtl::Detect` faults before the range) and GROUP_SPACING (no group units); not reached at all:
+    GROUP_SLOT, WEATHER_TRANSITION, LIGHTNING, CLOUD_TEXTURE, CRASH_DIVE_DEPTH. The in-game check covers those.

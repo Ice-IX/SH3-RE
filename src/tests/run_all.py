@@ -79,6 +79,7 @@ SUITES = [
     ('ModApi', r'ModApi\run_tests.py', [], 'tc'),     # the mod API host (VS2022 only; the VC7.1 run passes with a note)
     ('ModApi passthrough', r'ModApi\run_passthrough.py', [], 'tc'),     # hooks with pass-through handlers = no host (emulated, VS2022 x86)
     ('ModApi passthrough teeth', r'ModApi\run_passthrough.py', ['--teeth'], 'tc'),     # value-changing handlers: seen
+    ('ModApi filter effects', r'ModApi\run_passthrough.py', ['--effects'], 'tc'),     # each filter's value applied
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
     ('Modernization layout', r'Modernization\run_layout.py', [], 'tc'),
     ('movietex FFmpeg', r'movietex\run_ffmpeg.py', [], 'tc'),     # X3: x64 Bink on FFmpeg 9.x (x86 runs: SKIP)

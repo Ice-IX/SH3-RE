@@ -7,7 +7,9 @@
  * each mission end.
  *
  *   AMBIENT_LIGHT     the light level x0.1 (the AI's night rules see night; nothing on the screen)
- *   LIGHT_COLOR       the sun and the ambient light lose most of their green and blue: a red world
+ *   LIGHT_COLOR       the sun and the ambient light lose most of their green and blue: the boat, the crew and
+ *                     ships lit red (the sky, clouds and sea keep their colours: they come from the colour tables,
+ *                     ENV_COLOR, not from the scene's lights)
  *   MOON_PHASE        always a full moon (the moon's picture at night)
  *   ENV_COLOR         the fog colour magenta
  *   FOG_OBJECT        the fog over objects at a quarter of the distance (ships vanish sooner)
@@ -18,7 +20,8 @@
  *   GROUP_SLOT        every unit of a formation 300 m further to starboard of its place
  *   WEATHER           every weather step goes to a storm: rain clouds, heavy rain, wind 15 m/s
  *   LIGHTNING         lightning always on (flashes in any weather)
- *   ENV_PROFILE       the sea type of [Demo] SeaType (default 1); it shows only if Data\Env\Env.cfg has that type
+ *   ENV_PROFILE       the sea type of [Demo] SeaType (default 80: GWX's and OneAlex's Mediterranean colours; 00 is
+ *                     the Atlantic, 150 the Arctic); a type without colour tables is refused by the game
  *   CLOUD_TEXTURE     the rain clouds get the clear sky's cloud picture
  *   AMBIENT_VOLUME    the ambient loops (sea, underwater, interior, hydrophone, wind) at a fifth of their level
  *   HYDROPHONE        the hydrophone gain 80 (the game's 90 at each patrol start)
@@ -43,7 +46,7 @@ static const sh3i32 kFilters[D_COUNT] = { SH3F_AMBIENT_LIGHT, SH3F_LIGHT_COLOR, 
     SH3F_GROUP_SPACING, SH3F_GROUP_SLOT, SH3F_WEATHER_TRANSITION, SH3F_LIGHTNING, SH3F_ENV_PROFILE, SH3F_CLOUD_TEXTURE,
     SH3F_AMBIENT_VOLUME };
 static unsigned g_changed[D_COUNT];
-static int g_seaType = 1;
+static int g_seaType = 80;
 static int g_hydrophone;
 static char g_clearClouds[128];         /* the clear sky's cloud file (weather 0), for the rain clouds */
 
@@ -237,7 +240,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     info->apiVersion = SH3MOD_API_VERSION;
     info->flags = SH3MOD_AFFECTS_SIM;
     api->ReadConfig("filter_demo/settings.ini", "Demo", "Filters", "none", list, sizeof(list));
-    api->ReadConfig("filter_demo/settings.ini", "Demo", "SeaType", "1", line, sizeof(line));
+    api->ReadConfig("filter_demo/settings.ini", "Demo", "SeaType", "80", line, sizeof(line));
     g_seaType = atoi(line);
     for (i = 0; i < D_COUNT; i++) {
         size_t len = strlen(kNames[i]);

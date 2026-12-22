@@ -1,6 +1,7 @@
 r"""run_passthrough.py: the mod API's pass-through property (MOD_API_STEP2_WORKPLAN.md WP7), in the emulator.
 
-Usage: python run_passthrough.py --vs2022 [--bin DIR] [--cases N] [--only IMAGE,...] [--fn TEXT] [--list] [--teeth]
+Usage: python run_passthrough.py --vs2022 [--bin DIR] [--cases N] [--only IMAGE,...] [--fn TEXT] [--list]
+                                  [--teeth | --effects]
 
 (Without --vs2022, run_all's VC7.1 column: that build has no mod API; the run passes with a note.)
 
@@ -36,6 +37,15 @@ Exit status 0 = no function differs.
 --teeth: the host's handlers change every value (a float negated, an integer's low bit flipped, a value struct's
 first byte inverted); then at least one reached function must differ (the test can see a hook that is no
 pass-through).  Exit status 0 = it did.
+
+--effects: whether each filter works: the handlers return a known value per filter (EFFECTS: one a mod could
+return, unlike any the game computes) and the hooked function must apply it.  Per filter: the value must turn up in
+the function's memory writes, call arguments or return value (and not in the run without a host); a hook that
+transforms it (a flag flipped, an offset added to positions) must change the outcome; a value only compared against
+or spread over units (the sensor range, the group spacing) must decide the outcome against a second run with the
+other extreme (ALT_VALUES), and is "not shown" when no generated input gets that far.  sh3.exe's ENV_PROFILE runs
+a third time with FileManager's ExistFile answering no: the game's sea type must then reach the colour loaders.
+Exit status 0 = every filter that was asked applied its value.
 """
 import argparse
 import bisect
@@ -107,6 +117,93 @@ class Asm:
         return bytes(self.code)
 
 
+# --effects: what each filter's handler returns, and where the hooked function must show it.  The value is one a
+# mod could return (inside the hook's accepted range), unlike any the game computes, so it can be found again:
+#   'seen'     its bytes must turn up in what the function gives the game: a memory write, a call's arguments, the
+#              return value (where: 'args' = in a call's arguments only)
+#   'changed'  the hook transforms it (a flag flipped, an offset applied to positions): the outcome must differ
+#              from the run without a host
+#   'controls' it is only compared against or applied through state the generated inputs may lack (a range against
+#              the target's distance, a spacing over the group's units): the run with this value and a run with
+#              ALT_VALUES' must differ (the value decides the outcome).  When no input reaches a use of the value
+#              (generated memory: the sensor checks before the range fault, the group has no units of a known
+#              category), it is reported as not shown, not as a failure: the in-game check covers it
+# (filter id, name, kind, value, expectation)
+EFFECTS = [
+    (1, 'AMBIENT_LIGHT', 'f32', 0.375, 'seen'),
+    (2, 'LIGHT_COLOR', 'val', struct.pack('<4f', 0.25, 0.5, 0.75, 0.875), 'seen'),
+    (3, 'MOON_PHASE', 'f32', 0.3125, 'seen'),
+    (4, 'ENV_COLOR', 'val', struct.pack('<I', 0x12345678), 'seen'),
+    (5, 'CREW_FOG_DISTANCE_OBJECT', 'f32', 777.0, 'seen'),
+    (6, 'CREW_FOG_DISTANCE_SEA', 'f32', 555.0, 'seen'),
+    (7, 'SENSOR_RANGE', 'f32', 1.0e9, 'controls'),
+    (8, 'CRASH_DIVE_DEPTH', 'f32', 37.5, 'seen'),
+    (9, 'GROUP_SPACING', 'f32', 100000.0, 'controls'),
+    (10, 'GROUP_SLOT', 'val', struct.pack('<2d', 123.25, 456.5), 'changed'),
+    (11, 'WEATHER_TRANSITION', 'val', struct.pack('<3i2f', 1, 0, 1, 7.25, 123.5), 'seen'),
+    (12, 'LIGHTNING', 'flip', None, 'changed'),
+    (13, 'CLOUD_TEXTURE', 'val', b'data/Misc/zz_demo.tga\0', 'seen'),
+    (14, 'ENV_PROFILE', 'i32', 90, 'args'),
+    (17, 'AMBIENT_VOLUME', 'f32', 42.0, 'seen'),
+]
+EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
+ALT_VALUES = {7: 0.0, 9: 1.0}       # 'controls': the other extreme (no range; the closest spacing)
+EFFECTS_ON = [False]
+EFFECTS_ALT = [False]               # the host's tables take ALT_VALUES (the third run)
+# sh3.exe's ENV_PROFILE refuses a sea type without colour files (FileManager's ExistFile): the cases run once with
+# the files there (the value must reach GetEnvColors / GetSkyColors) and once without (it must not)
+EXIST_FILE = None           # its import key in emucheck's INTRINSICS (install_exist)
+
+
+def install_exist(side):
+    """--effects in sh3.exe: FileManager's ExistFile as an intrinsic (set per run in run_image)."""
+    global EXIST_FILE
+    for key in [k for k in emucheck.INTRINSICS if k.endswith('!?ExistFile@@YA_NPAD@Z')]:
+        del emucheck.INTRINSICS[key]
+    EXIST_FILE = None
+    if not EFFECTS_ON[0]:
+        return
+    for name in side.pe.iat.values():
+        if name.endswith('!?ExistFile@@YA_NPAD@Z'):
+            EXIST_FILE = 'imp:' + name
+            emucheck.INTRINSICS[EXIST_FILE] = b'\xb0\x01\xc3'
+            emucheck.SILENT.add(EXIST_FILE)
+
+
+def effect_patterns(e):
+    """The byte strings that show filter e's value in the game's outputs."""
+    fid, name, kind, value, expect = e
+    if kind == 'f32':
+        return [struct.pack('<f', value)]
+    if kind == 'i32':
+        return [struct.pack('<i', value)]
+    if kind == 'val':
+        if value.endswith(b'\0'):
+            return [value[:-1]]
+        return [value[i:i + 4] for i in range(0, len(value), 4)][:1] + ([value] if len(value) > 4 else [])
+    return []
+
+
+def found(r, pats, where):
+    """Whether any pattern is in r's writes (where 'any'), call arguments or return value."""
+    blobs = []
+    for cl in r['calls']:
+        blobs.append(struct.pack('<%dI' % len(cl['args']), *cl['args']))
+        if cl.get('stack'):
+            blobs.append(struct.pack('<%dI' % len(cl['stack']), *cl['stack']))
+        for v in (cl.get('deref') or {}).values():
+            blobs.append(bytes(v))
+    if where == 'any' and r['outcome'] == 'return':
+        blobs.append(struct.pack('<I', r['regs']['eax'] & 0xffffffff))
+        blobs.append(struct.pack('<f', r['st0']) if abs(r['st0']) < 3e38 else b'')
+        w = r['writes']
+        for p in pats:
+            for a in w:
+                if w[a] == p[0] and all(w.get(a + i) == p[i] for i in range(1, len(p))):
+                    return True
+    return any(p in b for p in pats for b in blobs)
+
+
 def host_blob(base, present, teeth=False):
     """The fake host at base: GetProcAddress (the SH3Mod_GetHost name gives the host's function when present, 0
     when not; any other name emucheck's --stab-off function), the host's function, its link block (every count 1)
@@ -136,10 +233,23 @@ def host_blob(base, present, teeth=False):
                  'ret': b''}
     else:
         stubs['val'] = b''
+    if EFFECTS_ON[0]:
+        # (each records its filter id in the bitmap 'asked'; ecx = the id)
+        mark = (b'\x8b\x4c\x24\x04', b'\x0f\xab\x0d', ('abs', 'asked'))          # mov ecx, [esp+4]; bts [asked], ecx
+        stubs = {'f32': mark + (b'\xd9\x04\x8d', ('abs', 'ftab')),             # fld dword [ftab + ecx*4]
+                 'f64': mark + (b'\xdd\x44\x24\x0c',),
+                 'i32': mark + (b'\x8b\x44\x24\x0c', b'\x23\x04\x8d', ('abs', 'imask'),   # mov eax, value; and eax, mask
+                                b'\x33\x04\x8d', ('abs', 'itab')),                     # xor eax, [itab + ecx*4]
+                 'val': (b'\x56\x57', b'\x8b\x4c\x24\x0c', b'\x0f\xab\x0d', ('abs', 'asked'),  # push esi, edi; id
+                         b'\x8b\x7c\x24\x14', b'\x8b\xc1\xc1\xe0\x05', b'\x8d\xb0', ('abs', 'vtab'),   # edi = value
+                         b'\x8b\x0c\x8d', ('abs', 'vlen'), b'\x3b\x4c\x24\x18\x76\x04\x8b\x4c\x24\x18',  # n = min
+                         b'\xf3\xa4\x5f\x5e'),                                         # rep movsb; pop edi, esi
+                 'ret': b''}
     for k, body in stubs.items():
         a.align()
         a.label(k)
-        a.emit(b'\xff\x05', ('abs', 'calls'), body, b'\xc3')       # inc dword [calls]; ...; ret
+        body = body if isinstance(body, tuple) else (body,)
+        a.emit(b'\xff\x05', ('abs', 'calls'), *body, b'\xc3')      # inc dword [calls]; ...; ret
     a.align()
     a.label('link')                         # SH3ModHostLink (x86)
     a.emit(struct.pack('<II', 36, 1), ('abs', 'filters'), ('abs', 'events'),
@@ -156,6 +266,30 @@ def host_blob(base, present, teeth=False):
     a.emit(b'\0\0\0\0')
     a.label('calls')
     a.emit(b'\0\0\0\0')
+    a.label('asked')
+    a.emit(b'\0' * 32)
+    if EFFECTS_ON[0]:
+        ftab, itab, imask, vlen, vtab = [0.0] * 256, [0] * 256, [-1] * 256, [0] * 256, bytearray(256 * 32)
+        for fid, name, kind, value, expect in EFFECTS:
+            if kind == 'f32':
+                ftab[fid] = ALT_VALUES[fid] if EFFECTS_ALT[0] and fid in ALT_VALUES else value
+            elif kind == 'i32':
+                itab[fid], imask[fid] = value, 0
+            elif kind == 'flip':
+                itab[fid] = 1
+            elif kind == 'val':
+                vlen[fid] = len(value)
+                vtab[fid * 32:fid * 32 + len(value)] = value
+        a.label('ftab')
+        a.emit(struct.pack('<256f', *ftab))
+        a.label('itab')
+        a.emit(struct.pack('<256i', *itab))
+        a.label('imask')
+        a.emit(struct.pack('<256i', *imask))
+        a.label('vlen')
+        a.emit(struct.pack('<256I', *vlen))
+        a.label('vtab')
+        a.emit(bytes(vtab))
     a.label('heapptr')
     a.emit(('abs', 'heap'))
     a.align()
@@ -329,6 +463,7 @@ def run_image(path, ncases, fn_filter, listing):
     emucheck.MAX_ACCESSES = 400000
     install_crt(side)
     install_heap(side)
+    install_exist(side)
     emucheck.STUB_SEED_BY_SITE = True       # (a helper's extra calls leave the game's stubs' results alone)
     emucheck.INDIRECT_POP = indirect_pop    # (a virtual call's pop from its call site)
     ret_kind = None
@@ -402,13 +537,19 @@ def run_image(path, ncases, fn_filter, listing):
     failed = 0
     for name, va, end in fns:
         ret_kind = emucheck.name_info(name)[0] or 'int'
-        st = {'equal': 0, 'fault': 0, 'timeout': 0, 'different': 0, 'reached': 0, 'examples': [], 'extra': set()}
+        st = {'equal': 0, 'fault': 0, 'timeout': 0, 'different': 0, 'reached': 0, 'examples': [], 'extra': set(),
+              'effects': {}}
         t0 = time.time()
         for c in range(ncases):
             regs, args = emucheck.make_inputs(1, c, ',' .join(['i:0:7'] * emucheck.NARGS) if c % 2 else '', '')
             res = []
-            for present in (False, True):
-                labels = install_host(present)
+            loaders = EFFECTS_ON[0] and exe and EXIST_FILE in emucheck.INTRINSICS
+            runs = (False, True) + (('alt',) if EFFECTS_ON[0] else ()) + (('nofile',) if loaders else ())
+            for present in runs:
+                EFFECTS_ALT[0] = present == 'alt'
+                if loaders:
+                    emucheck.INTRINSICS[EXIST_FILE] = b'\x32\xc0\xc3' if present == 'nofile' else b'\xb0\x01\xc3'
+                labels = install_host(bool(present))
                 buf = bytearray(base_bytes)
                 emucheck.FOLLOW_RANGES.clear()
                 emucheck.FOLLOW_RANGES[side.label] = list(follow)
@@ -433,13 +574,16 @@ def run_image(path, ncases, fn_filter, listing):
                     side.image_bytes = base_bytes
                 calls = labels['calls']
                 n_calls = sum(r['writes'].get(calls + i, 0) << (8 * i) for i in range(4))
+                asked = [i for i in range(256) if r['writes'].get(labels['asked'] + i // 8, 0) >> (i % 8) & 1]
                 for a in [a for a in r['writes'] if labels['_lo'] <= a < labels['_hi']
                           or any(lo <= a < hi for lo, hi in own)]:
                     del r['writes'][a]
                 # (the calls made by the API's own code, Link() and the helpers: not the game's)
                 r['calls'] = [cl for cl in r['calls'] if not any(lo <= cl.get('site', 0) < hi for lo, hi in follow)]
-                res.append((r, n_calls))
-            (ra, _), (rb, nb) = res
+                res.append((r, n_calls, asked))
+            EFFECTS_ALT[0] = False
+            more = dict(zip(runs[2:], [x[0] for x in res[2:]]))
+            (ra, _, _), (rb, nb, asked) = res[:2]
             # The pass-through run may make calls of its own in the hooked function (an inlined helper's queries:
             # SimModUnit's Message(SIMMSG_QUERYKIND), FromScene for an event's position): the game's calls must all
             # be there, in order and with the same arguments; the extra ones are listed in the report.
@@ -456,6 +600,24 @@ def run_image(path, ncases, fn_filter, listing):
                     nm = sorted(cl['callee'])[0]
                     st['extra'].add('indirect' if nm.startswith('indirect:') else nm)
             diffs, _ = emucheck.compare(t, ra, rb, ret_kind, 0.0)
+            if EFFECTS_ON[0]:
+                for fid in asked:
+                    e = EFFECT_BY_ID.get(fid)
+                    if not e:
+                        continue
+                    ef = st['effects'].setdefault(fid, [0, 0, 0])
+                    ef[0] += 1
+                    if e[4] == 'changed':
+                        ok_ = bool(diffs)
+                    elif e[4] == 'controls':
+                        ok_ = bool(emucheck.compare(t, more['alt'], rb, ret_kind, 0.0)[0])
+                    else:       # (and not in the run without a host: no coincidence)
+                        where = 'args' if e[4] == 'args' else 'any'
+                        ok_ = found(rb, effect_patterns(e), where) and not found(ra, effect_patterns(e), where)
+                    ef[1] += ok_
+                    if len(res) > 2 and fid == 14:      # (no colour files: the mission's type stays)
+                        ef[2] += not found(more['nofile'], effect_patterns(e), 'args')
+                continue
             if nb:
                 st['reached'] += 1
             if diffs:
@@ -468,6 +630,21 @@ def run_image(path, ncases, fn_filter, listing):
                 st['fault'] += 1
             else:
                 st['equal'] += 1
+        if EFFECTS_ON[0]:
+            if not st['effects']:
+                log('---- %s!%s  no filter asked (%d inputs)' % (image, name, ncases))
+                continue
+            for fid, (n_, k_, refused) in sorted(st['effects'].items()):
+                e = EFFECT_BY_ID[fid]
+                good = k_ > 0 and (fid != 14 or refused == n_)
+                shown = good or e[4] != 'controls'
+                failed += not good and shown
+                log('%s %s!%s  %s: asked in %d input(s), the value %s in %d%s' % (
+                    'PASS' if good else 'FAIL' if shown else 'NOT SHOWN', image, name, e[1], n_,
+                    {'changed': 'changed the outcome', 'controls': 'decided the outcome (against %g)' % ALT_VALUES.get(fid, 0)
+                     }.get(e[4], 'reached the game'), k_,
+                    '; without the colour files kept the game\'s in %d' % refused if fid == 14 else ''))
+            continue
         ok = st['different'] == 0
         failed += not ok
         log('%s %s!%s  %d inputs: %d equal, %d both faulted, %d both timed out, %d different; a handler called in %d%s'
@@ -490,12 +667,15 @@ def main(argv=None):
     ap.add_argument('--fn', default='', help='only functions whose name contains this')
     ap.add_argument('--list', action='store_true', help='list the hooked functions only')
     ap.add_argument('--teeth', action='store_true', help='handlers that change the values: some function must differ')
+    ap.add_argument('--effects', action='store_true',
+                    help='handlers that return a known value per filter: each hook must apply it')
     ap.add_argument('--vs2022', action='store_true', help='run (the VC7.1 build has no mod API: without it, a note)')
     a = ap.parse_args(argv)
     if not a.vs2022:
         log('run_passthrough: the VC7.1 build has no mod API (nothing to compare); run with --vs2022')
         return 0
     TEETH[0] = a.teeth
+    EFFECTS_ON[0] = a.effects
     if not os.path.isfile(os.path.join(a.bin, 'sh3.exe')):
         log('run_passthrough: no VS2022 x86 build in %s (build_vs.cmd -Arch x86)' % a.bin)
         return 1
@@ -511,6 +691,9 @@ def main(argv=None):
         failed += bad
     if a.list:
         return 0
+    if a.effects:
+        log('run_passthrough --effects: %d hooked function(s), %d filter result(s) not applied' % (total, failed))
+        return 1 if failed else 0
     if a.teeth:
         log('run_passthrough --teeth: %d hooked function(s), %d differ with value-changing handlers%s' % (
             total, failed, '' if failed else ' (FAIL: the test sees no change)'))
