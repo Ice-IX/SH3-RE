@@ -107,6 +107,7 @@ enum {
     SH3EV_WEAPON_FIRED = 15,        /* a weapon was ordered to fire (also with nothing left)    SH3EvWeaponFired */
     SH3EV_EXPLOSION = 16,           /* a depth charge, bomb, shell or torpedo exploded          SH3EvExplosion */
     SH3EV_GROUP_ARRANGED = 17,      /* a group (convoy, column) was put in formation            SH3EvGroupArranged */
+    SH3EV_WEATHER_CHANGED = 18,     /* the environment took new weather targets                 SH3EvWeatherChanged */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -263,7 +264,18 @@ typedef struct SH3Contact {
     float age;                      /* game seconds since the last report */
 } SH3Contact;
 
-/* The environment (step 2): the light and the sky as the game computed them this frame, after the mods' filters. */
+/* A weather state: the targets the environment moves to (clouds and fog blend over minutes, the wind drifts). */
+typedef struct SH3Weather {
+    sh3i32 clouds;                  /* 0 clear, 1 overcast, 2 rain clouds */
+    sh3i32 precipitation;           /* 0 none, 1 light, 2 heavy (only under rain clouds) */
+    sh3i32 fog;                     /* 0 none .. 3 heaviest (0..1 under clear or overcast skies, 1..3 under rain clouds,
+                                     * 3 while it rains) */
+    float windSpeed;                /* m/s */
+    float windHeading;              /* degrees, 0..360 */
+} SH3Weather;
+
+/* The environment (step 2): the light, the sky and the weather as the game computed them this frame, after the mods'
+ * filters. */
 typedef struct SH3Environment {
     sh3u32 size;
     float lightLevel;               /* the simulation's light level, 0..about 1: the mean luminance of the scene's
@@ -273,6 +285,15 @@ typedef struct SH3Environment {
     float moonAltitude;             /* degrees above the horizon */
     float moonPhase;                /* the lunation, 0..1: 0 new moon, 0.5 full moon; SH3F_MOON_PHASE */
     float moonIllumination;         /* the lit fraction of the disc, 0..1, from moonPhase */
+    sh3i32 clouds;                  /* the cloud type drawn now (0..2; while it changes, the one it changes from) */
+    float cloudWeather;             /* the cloud weather the colours use: 0..2, fractional while the clouds change */
+    sh3i32 fog;                     /* the fog type blended from now (0..3) */
+    float rainIntensity;            /* 0..1 */
+    float windSpeed;                /* the wind now, m/s */
+    float windHeading;              /* degrees */
+    float stormFactor;              /* the season's storm value (0..1); lightning needs more than 0.5 and rain clouds */
+    sh3i32 lightning;               /* 1 while the lightning effect is on (after SH3F_LIGHTNING) */
+    SH3Weather target;              /* the weather it moves to (SH3EV_WEATHER_CHANGED) */
 } SH3Environment;
 
 typedef struct SH3CameraState {
@@ -340,6 +361,14 @@ typedef struct SH3GroupMember {
     sh3i32 role;                    /* SH3GroupRole, 0: not placed by the formation */
     double x, z;                    /* map metres, after the formation */
 } SH3GroupMember;
+/* SH3EV_WEATHER_CHANGED (step 2): after the weather step, or the weather taken from the multiplayer host or from a
+ * save being loaded (SH3Weather: with the environment query above). */
+typedef struct SH3EvWeatherChanged {
+    sh3u32 size;
+    SH3Weather previous;            /* the targets before */
+    SH3Weather weather;             /* the new targets (after SH3F_WEATHER_TRANSITION) */
+    sh3i32 received;                /* 1: taken from the host or the save, 0: this machine's weather step */
+} SH3EvWeatherChanged;
 typedef struct SH3EvGroupArranged {
     sh3u32 size;
     SH3Unit leader;                 /* the group's leading unit (SH3UnitInfo.groupLeader of its members) */
@@ -495,6 +524,29 @@ typedef struct SH3CtxGroupSlot {    /* SH3F_GROUP_SLOT: once per unit the format
     sh3i32 columns, rows;           /* the grid */
     float spacing;                  /* metres, after SH3F_GROUP_SPACING */
 } SH3CtxGroupSlot;
+typedef struct SH3CtxWeather {      /* SH3F_WEATHER_TRANSITION (value: SH3Weather, the new targets after the game's random
+                                     * step and our native weather options): once per weather period, on the machine
+                                     * that runs the weather (in multiplayer the host); the game's rules are applied to a
+                                     * changed result (the ranges of SH3Weather; the wind at least 0) */
+    sh3u32 size;
+    SH3Weather previous;            /* the targets before the step */
+    float minWindSpeed, maxWindSpeed;   /* the game's limits for its own step, m/s */
+    float stormFactor;              /* as SH3Environment */
+    float periodHours;              /* the weather period */
+} SH3CtxWeather;
+typedef struct SH3CtxLightning {    /* SH3F_LIGHTNING (value: sh3i32, 1 on, 0 off; the game's: rain clouds and a storm
+                                     * factor above 0.5): at each environment update (the effect's flashes follow) */
+    sh3u32 size;
+    float cloudWeather;             /* as SH3Environment */
+    float stormFactor;
+} SH3CtxLightning;
+typedef struct SH3CtxCloudTexture { /* SH3F_CLOUD_TEXTURE (presentation; value: char[128], the file the game loads,
+                                     * e.g. "data/Misc/<name>.tga"): asked once per texture when the sky's clouds load
+                                     * (each mission); a changed file is loaded under its own name */
+    sh3u32 size;
+    sh3i32 weather;                 /* the cloud type the texture is for (0..2), 3: the transition texture */
+    const char *gameName;           /* the name in the scene's data; valid during the call */
+} SH3CtxCloudTexture;
 /* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
  * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */
 

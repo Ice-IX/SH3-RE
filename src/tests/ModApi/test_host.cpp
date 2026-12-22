@@ -313,6 +313,8 @@ static int SampleRun(const char *game)
     sh3mod::Raise(SH3EV_WEAPON_FIRED, &fired);
     SH3EvExplosion boom = { sizeof(boom), SH3XK_DEPTH_CHARGE, 0x10002u, 0, 1500.0, 2480.0, -40.0f, 30.0f };
     sh3mod::Raise(SH3EV_EXPLOSION, &boom);
+    SH3EvWeatherChanged weather = { sizeof(weather), { 1, 0, 1, 5.0f, 90.0f }, { 2, 1, 3, 12.5f, 120.0f }, 0 };   // WP5
+    sh3mod::Raise(SH3EV_WEATHER_CHANGED, &weather);
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1233L)   // live again
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
     sh3mod::Shutdown();

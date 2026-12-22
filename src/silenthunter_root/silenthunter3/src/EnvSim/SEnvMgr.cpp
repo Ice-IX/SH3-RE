@@ -60,6 +60,66 @@ static void ModLightColor(int kind, sLight *l, bool diffuse, float weather, floa
         l->diffuse[2] = c.b;
     }
 }
+
+// ---- WP5: the weather.  The targets the environment moves to (Animate's weather step sets them).
+static void ModWeatherGet(SEnvMgr *m, SH3Weather *w)
+{
+    w->clouds = m->m_pClouds ? m->m_pClouds->m_nChangeToWeather : m->m_nCloudsType;
+    w->precipitation = m->m_nPrecipitation;
+    w->fog = m->m_fog.m_nTarget;
+    w->windSpeed = m->m_fEndWindSpeed;
+    w->windHeading = m->m_fEndWindHeading;
+}
+
+// SH3F_WEATHER_TRANSITION, after the game's step and our native options: a changed result is applied with the game's
+// rules (SetWeather's): clouds 0..2; precipitation 0..2 and only under rain clouds (the rain's target intensity
+// follows it, as in the step); fog in the cloud type's range and 3 while it rains; a wind speed of at least 0 and a
+// heading in 0..360 (a value that is not finite keeps the game's).  An unchanged result changes nothing.
+static void ModWeatherStep(SEnvMgr *m, const SH3Weather &previous, int period)
+{
+    SH3CtxWeather ctx = { sizeof(ctx), previous, m->m_fMinWindSpeed, m->m_fMaxWindSpeed, m->m_fStormFactor,
+                          (float)period / 3600.0f };
+    SH3Weather game, w;
+    ModWeatherGet(m, &game);
+    w = game;
+    SH3MOD_FILTER_VALUE(SH3F_WEATHER_TRANSITION, &ctx, &w, sizeof(w));
+    if (!memcmp(&w, &game, sizeof(w)))
+        return;
+    int clouds = w.clouds < 0 ? 0 : w.clouds > 2 ? 2 : w.clouds;
+    if (m->m_pClouds)
+        m->m_pClouds->m_nChangeToWeather = clouds;
+    m->m_nCloudsType = clouds;
+    int rain = clouds != 2 ? 0 : w.precipitation < 0 ? 0 : w.precipitation > 2 ? 2 : w.precipitation;
+    m->m_nPrecipitation = rain;
+    if (m->m_pRain)
+        m->m_pRain->m_fTargetIntensity = (float)rain * 0.5f;
+    int fmin, fmax;
+    m->GetFogRange(clouds, &fmin, &fmax);
+    int fog = w.fog < fmin ? fmin : w.fog > fmax ? fmax : w.fog;
+    m->m_fog.m_nTarget = rain ? 3 : fog;
+    if (_finite(w.windSpeed))
+        m->m_fEndWindSpeed = w.windSpeed < 0.0f ? 0.0f : w.windSpeed;
+    if (_finite(w.windHeading))
+        m->m_fEndWindHeading = w.windHeading - (float)floor(w.windHeading / 360.0f) * 360.0f;
+}
+
+// SH3EV_WEATHER_CHANGED: the targets before and after (received: from the multiplayer host or a save being loaded).
+static void ModWeatherChanged(SEnvMgr *m, const SH3Weather &previous, bool received)
+{
+    SH3EvWeatherChanged ev;
+    ev.size = sizeof(ev);
+    ev.previous = previous;
+    ModWeatherGet(m, &ev.weather);
+    ev.received = received ? 1 : 0;
+    SH3MOD_DLL_RAISE(SH3EV_WEATHER_CHANGED, &ev)
+}
+
+// SH3F_LIGHTNING: the lightning effect on or off after the game's own rule.
+static void ModLightning(Flash *flash, float weather, float stormFactor)
+{
+    SH3CtxLightning ctx = { sizeof(ctx), weather, stormFactor };
+    flash->m_bActive = SH3MOD_FILTER_I32(SH3F_LIGHTNING, &ctx, flash->m_bActive ? 1 : 0) != 0;
+}
 STAB_SWITCH(FixSunDeclination, 1)
 STAB_SWITCH(FixEnvDateAfterLoad, 1)
 STAB_SWITCH(FixSeaWindDirection, 1)
@@ -2244,6 +2304,8 @@ void SEnvMgr::Update()
             if (w >= 2.0f) flash->m_bActive = true; else flash->m_bActive = false;
         } else if (flash->m_bActive)
             flash->m_bActive = false;
+        if (SH3MOD_FILTERING(SH3F_LIGHTNING))
+            ModLightning(flash, w, m_fStormFactor);
     }
     if (m_pAmbientLight && m_pColors) {
         ColorToRGB(m_pAmbientLight->color, m_pColors->GetColor(w, m_fSunAltitude, offsetof(EnvColorSet, m_dwAmbientLight)));
@@ -2710,6 +2772,9 @@ void SEnvMgr::Animate(float dt)
             }
         }
         if (net) {
+            SH3Weather modPrevious = { 0, 0, 0, 0.0f, 0.0f };   // (the mod API, WP5: the targets before)
+            if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION) || SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED))
+                ModWeatherGet(this, &modPrevious);
             if (m_bMaster) {
 #ifdef ENVSIM_CP
                 if (g_cpEnvSim.foggyStormsVariant)  // [Stiebler] FoggyStormsVariant=1 (OneAlex: cave 0x10014a36)
@@ -2794,6 +2859,8 @@ void SEnvMgr::Animate(float dt)
                     m_fog.m_nTarget = fmax;
                 if (m_nPrecipitation)
                     m_fog.m_nTarget = 3;
+                if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION))
+                    ModWeatherStep(this, modPrevious, period);
                 ENV_MISSION(m_nFog) = m_fog.m_nTarget;
                 FillWeatherMsg(x, z, Random32());
                 MsgNet::GetDefaultMessenger()->Post(m_pMsg, 0, 0);
@@ -2866,6 +2933,8 @@ void SEnvMgr::Animate(float dt)
                 }
                 changed = true;
             }
+            if (SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED))
+                ModWeatherChanged(this, modPrevious, !m_bMaster);
         }
     }
     float t = dt + m_fGenTimer;

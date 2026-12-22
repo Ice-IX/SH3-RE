@@ -30,7 +30,12 @@ SH3MOD_LAYOUT(SH3CameraState, 88, 88)
 SH3MOD_LAYOUT(SH3EvKey, 20, 24)
 SH3MOD_LAYOUT(SH3FilterArgs, 24, 40)
 SH3MOD_LAYOUT(SH3Scope, 32, 48)
-SH3MOD_LAYOUT(SH3Environment, 24, 24)
+SH3MOD_LAYOUT(SH3Weather, 20, 20)
+SH3MOD_LAYOUT(SH3Environment, 76, 76)
+SH3MOD_LAYOUT(SH3EvWeatherChanged, 48, 48)
+SH3MOD_LAYOUT(SH3CtxWeather, 40, 40)
+SH3MOD_LAYOUT(SH3CtxLightning, 12, 12)
+SH3MOD_LAYOUT(SH3CtxCloudTexture, 12, 16)
 SH3MOD_LAYOUT(SH3LightColor, 16, 16)
 SH3MOD_LAYOUT(SH3CtxLight, 16, 16)
 SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
@@ -75,7 +80,7 @@ bool s_filterInstalled = false;
 const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
-    "EXPLOSION", "GROUP_ARRANGED"
+    "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 

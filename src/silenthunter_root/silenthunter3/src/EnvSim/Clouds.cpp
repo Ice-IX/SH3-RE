@@ -208,6 +208,23 @@ void Clouds::SetWindHeading(float heading)
 
 STAB_SWITCH(FixCloudDriftDirection, 1)   // GC-17 (Action, BeforeRender); here, after the constructors: their new() line numbers stay
 
+#include "../ModApi/ModFilterHooks.h"    // SH3F_CLOUD_TEXTURE (the mod API, WP5; nothing without it)
+// SH3F_CLOUD_TEXTURE: the file a cloud texture is loaded from (weather 0..2, 3 the transition texture); true when a
+// mod changed it (path then holds the new file, at most 0x7f characters).
+static bool ModCloudTexture(int weather, const char *gameName, char *path)
+{
+    SH3CtxCloudTexture ctx = { sizeof(ctx), weather, gameName };
+    char file[128];
+    strncpy(file, path, sizeof(file) - 1);
+    file[sizeof(file) - 1] = 0;
+    SH3MOD_FILTER_VALUE(SH3F_CLOUD_TEXTURE, &ctx, file, sizeof(file));
+    file[sizeof(file) - 1] = 0;
+    if (!file[0] || !strcmp(file, path))
+        return false;
+    strcpy(path, file);
+    return true;
+}
+
 // Per tick: on the first tick load the textures; then scroll the clouds with the wind (1.4b: upwind, GC-17) by
 // time compression * wind speed (m/s) * 0.0005 texture widths per second, and run the weather
 // transition: m_fTransition goes from -0.5 to 1.5 at the same rate, after which the new weather
@@ -223,7 +240,10 @@ void Clouds::Action(float dt)
             if (strlen(m_szTextures[i])) {
                 strcpy(path, "data/Misc/");
                 strcat(path, m_szTextures[i]);
-                m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
+                if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(i, m_szTextures[i], path))
+                    m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, path);   // (cached under the new file's name)
+                else
+                    m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
                 if (m_pTextures[i]) {
                     m_pTextures[i]->refcount++;
                     m_pTextures[i]->matFlags &= ~1;
@@ -233,7 +253,10 @@ void Clouds::Action(float dt)
         }
         strcpy(path, "data/Misc/");
         strcat(path, m_szTransitionTexture);
-        m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, m_szTransitionTexture);
+        if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(3, m_szTransitionTexture, path))
+            m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, path);
+        else
+            m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, m_szTransitionTexture);
         if (m_pTransitionTexture)
             m_pTransitionTexture->refcount++;
         sMaterial *mat = obj->geometry->materials[0];

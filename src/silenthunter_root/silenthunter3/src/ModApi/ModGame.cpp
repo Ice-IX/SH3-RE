@@ -320,6 +320,27 @@ int GetEnvironment(SH3Environment *out)
     out->moonAltitude = m.m_fMoonAltitude * 57.29578f;
     out->moonPhase = m.m_fDayFraction;
     out->moonIllumination = (float)((1.0 - cos(6.283185307179586 * m.m_fDayFraction)) * 0.5);
+    // the weather (WP5): the fields only (Clouds::GetWeather's formula, as SEnvMgr::Update's colours use it)
+    const Clouds *c = m.m_pClouds;
+    if (c) {
+        float t = c->m_fTransition < 0 ? 0.0f : c->m_fTransition > 1.0f ? 1.0f : c->m_fTransition;
+        out->clouds = c->m_nCurrentWeather;
+        out->cloudWeather = (float)c->m_nCurrentWeather + ((float)c->m_nChangeToWeather - (float)c->m_nCurrentWeather) * t;
+    } else {
+        out->clouds = m.m_nCloudsType;
+        out->cloudWeather = (float)m.m_nCloudsType;
+    }
+    out->fog = m.m_fog.m_nCurrent;
+    out->rainIntensity = m.m_pRain ? m.m_pRain->m_fIntensity : 0.0f;
+    out->windSpeed = m.m_fStartWindSpeed;
+    out->windHeading = m.m_fStartWindHeading;
+    out->stormFactor = m.m_fStormFactor;
+    out->lightning = m.m_pFlash && m.m_pFlash->m_bActive ? 1 : 0;
+    out->target.clouds = c ? c->m_nChangeToWeather : m.m_nCloudsType;
+    out->target.precipitation = m.m_nPrecipitation;
+    out->target.fog = m.m_fog.m_nTarget;
+    out->target.windSpeed = m.m_fEndWindSpeed;
+    out->target.windHeading = m.m_fEndWindHeading;
     return SH3MOD_OK;
 }
 

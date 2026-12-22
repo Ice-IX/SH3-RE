@@ -40,9 +40,9 @@ const FilterDef kFilters[] = {
     { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false, "float", "SH3CtxCrashDive" },   // sh3.exe SubCmd::ExecuteCmd
     { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false, "float", "SH3CtxGroup" },      // SimData CUnitGroup::ArrangeGroupUnits
     { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false, "SH3GroupSlot", "SH3CtxGroupSlot" },  // SimData CUnitGroup::ArrangeGroupUnits
-    { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false, 0, 0 },
-    { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false, 0, 0 },
-    { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false, "SH3Weather", "SH3CtxWeather" },   // EnvSim SEnvMgr::Animate
+    { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false, "sh3i32", "SH3CtxLightning" },             // EnvSim SEnvMgr::Update
+    { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true, "char[128]", "SH3CtxCloudTexture" }, // EnvSim Clouds::Action
     { SH3F_ENV_PROFILE, "ENV_PROFILE", SH3FR_REPLACE, true, 0, 0 },
     { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true, 0, 0 },

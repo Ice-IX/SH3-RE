@@ -64,6 +64,14 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
 - Values that are vectors or colours (`LIGHT_COLOR`, `ENV_COLOR`) use CHAIN: the combine rule passes the whole
   colour; a MULTIPLY on a colour is not offered.
 
+- **`SH3F_ENV_PROFILE` (WP5's trace).** 1.4b has one environment set. The colour table (`EnvColors`), the sky,
+  clouds, fog and rain controllers are parts of the environment scene that loads with the game's scene data; no
+  second set exists and nothing switches sets. A profile filter would need a new feature that loads another set
+  (files, and a reload or a swap of the controllers' data during a mission). What the moon mod does with it (other
+  colours, other cloud textures) is already reachable value by value: `SH3F_ENV_COLOR`, `SH3F_LIGHT_COLOR`,
+  `SH3F_CLOUD_TEXTURE`. Not hooked in WP5; the user decides whether it stays in step 2, moves to a later step or
+  goes.
+
 ## 5. Progress
 
 - **WP1** (the plumbing): `ModApi/ModFilterHooks.h`, one header for the hooks in sh3.exe (`SH3MOD_ENABLED`), in the
@@ -154,3 +162,25 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     on the map through `CSimController::FromScene` / `FromSceneScaled`).
   - `sim_sample` adds pass-throughs on the three filters and counts the three events; its counters now restart at
     the mission end (a mission's loading already asks the group filters). The samples session raises each event.
+- **WP5** (weather):
+  - `SH3F_WEATHER_TRANSITION` (`SH3Weather`: clouds, precipitation, fog, wind speed and heading, the targets the
+    environment moves to; `SH3CtxWeather`: the targets before, the game's wind limits, the storm factor, the
+    period): EnvSim `SEnvMgr::Animate`, once per weather period on the machine that runs the weather, after the
+    game's random step and our native options (`[Stiebler] FoggyStorms*`, `[HSie] BadWeather`, ...). A changed
+    result gets `SetWeather`'s rules (precipitation only under rain clouds, the fog in the cloud type's range and 3
+    in rain, the rain's target intensity from the precipitation) and a wind of at least 0; it is not clamped to the
+    game's maximum wind (Stiebler's options go beyond it too). It then goes into the mission record and the
+    multiplayer weather message like the game's own.
+  - `SH3EV_WEATHER_CHANGED` (`SH3EvWeatherChanged`: the targets before and after, `received`): after the step, and
+    when the weather is taken from the multiplayer host or from a save being loaded (`received` 1).
+  - `SH3F_LIGHTNING` (sh3i32 on/off; `SH3CtxLightning`: cloud weather, storm factor): `SEnvMgr::Update`, after the
+    game's rule (rain clouds and a storm factor above 0.5), at each environment update.
+  - `SH3F_CLOUD_TEXTURE` (presentation; `char[128]`, the file; `SH3CtxCloudTexture`: the cloud type 0..2 or 3 for
+    the transition texture, the scene's name): `Clouds::Action`, when the clouds load their textures (once per
+    mission). A changed file is cached under its own name (the texture cache is keyed by name).
+  - The environment query's weather fields (`SH3Environment`, now 76 bytes): the cloud type drawn and the cloud
+    weather the colours use, the fog type, the rain intensity, the current wind, the storm factor, the lightning
+    state, and the targets (`SH3Weather`).
+  - `SH3F_ENV_PROFILE` is not hooked: see the open point below.
+  - `sim_sample` adds the two simulation filters and counts `SH3EV_WEATHER_CHANGED`; `hud_sample` passes the cloud
+    textures through.

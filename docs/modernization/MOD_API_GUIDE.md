@@ -99,8 +99,8 @@ The hook table has the full list, with each function's notes. Briefly:
 
 | Area | Calls | Notes |
 |---|---|---|
-| Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown; from step 2 the simulation's weapons fired, explosions and group formations |
-| Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName`, `GetEnvironment` (light level, sun and moon altitude, moon phase) | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
+| Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown; from step 2 the simulation's weapons fired, explosions, group formations and weather changes |
+| Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName`, `GetEnvironment` (light level, sun and moon altitude, moon phase, the weather now and its targets) | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
 | Files and settings | `GetModFolder`, `GetGameFolder`, `GetUserFolder`, `GetProfileFolder`, `ReadConfig` | `ReadConfig` reads ini-style files of the game folder, e.g. the mod's own `<id>/settings.ini` |
 | Actions | `PostCommand` / `GetCommandId`, `CapTimeCompression`, `RadioMessage`, `CrewMessage`, `SetGameOption` / `GetGameOption` | a command goes through the game's own queue and context rules, as if the player gave it |
 | Drawing | `DrawString`, `DrawRect`, `DrawLine`, `LoadImageFile`, `DrawImage` | only inside `SH3EV_RENDER`. In `SH3RL_2D_HUD` the coordinates are the interface layout's (pixels, y down), so the drawing scales with the HUD; `SH3RL_TOP` is the screen. Load images on first use inside the event |
