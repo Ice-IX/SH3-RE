@@ -203,3 +203,30 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     mod set is used there instead (`SH3MOD_HYDROPHONE_START` in `CSonarStation::FindSensors`), for the rest of the
     run or until the mod unloads. Setting it without a player submarine is allowed (it applies to the next one).
   - `hud_sample` passes the ambient level through; the test mod sets and reads the hydrophone gain.
+- **WP7** (tests and documentation; the in-game check is the user's):
+  - `src/tests/ModApi/run_passthrough.py --vs2022` (in run_all, VS2022 column): instead of a native test per WP,
+    one emulator test for all of them. It finds every function of the x86 build that asks a filter or raises a step
+    2 event: in the DLLs the callers of `sh3mod_dll::Link()` and the readers of its statics, in sh3.exe the readers
+    of the filter counts and of step 2's event slots (the host's own objects excluded). Each one runs twice from the
+    same inputs (12 cases): without a host (GetProcAddress finds no `SH3Mod_GetHost`) and with a fake host whose
+    handlers return every value unchanged (in sh3.exe the counts patched to 1 and the dispatchers jumped to the
+    handlers). It requires the same registers, return value, memory writes and the game's calls with the same
+    arguments. The API's own code (Link, the `Mod*` / `SimMod*` helpers, the host's functions, malloc / free for
+    the event payloads) runs for real in both runs and its own calls are not compared; the stubs' generated results
+    are keyed by call site (emucheck's new `STUB_SEED_BY_SITE`), so a helper's calls leave the game's stubs alone.
+    Result: 26 functions, 0 differ; a handler is reached in 16 of them. Not reached with random inputs (the
+    in-game check covers them): `Clouds::Action`, the cannon and the torpedo tube, the four `amun_*::Update`,
+    `CGameInfoMonitoringSensors::Action` and the crash dive's `SubCmd::ExecuteCmd` / `StabCrashDiveRefused`.
+  - `--teeth` (in run_all too): the same with handlers that change every value (a doubled float, `xor 1`, a byte
+    of the value +1); it passes when the comparison sees a difference: 8 of the 26 differ. (`SEnvMgr::Animate`,
+    `cmdr_AIFight::Detect`, `ArrangeGroupUnits` and `SdAmbient::Action` reach a handler but the changed value
+    reaches nothing compared with these inputs.)
+  - Found by the test and fixed: `SEnvMgr`'s light colour hook wrote the colour back even when the handlers left
+    it unchanged (now only a changed result is written).
+  - `src/mods/samples/filter_demo`: every hooked filter with a visible change and the hydrophone gain, chosen in
+    its `settings.ini` (`Filters=none` by default: nothing registered). Built by `build_samples.py`, compiled and
+    loaded by the ModApi test.
+  - `MOD_API_STEP2_INGAME_CHECK.md`: part A, state dumps without mods, with the pass-through samples and with
+    `filter_demo` loaded but idle (x86 and x64); part B, the samples' counts show every hook runs; part C, each
+    filter seen changing the game with `filter_demo`.
+  - The guide's chapter 8 (the game's filters), the samples' README; the hook table regenerated (unchanged).

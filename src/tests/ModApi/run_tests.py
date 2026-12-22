@@ -467,6 +467,8 @@ def main():
     for text in (
             "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.1, presentation only",
             "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.1, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.1, affects the simulation",
+            "[filter_demo] 0 filter(s) chosen",
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",

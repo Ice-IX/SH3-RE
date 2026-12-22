@@ -41,12 +41,15 @@ static void ModFogEnd(int filter, float *start, float *end, float metresPerUnit)
 }
 
 // A scene light's colour and intensity (the sun's diffuse follows its colour, as the table sets both).  A
-// result with a value that is not finite is dropped.
+// result with a value that is not finite is dropped; an unchanged result writes nothing (WP7's pass-through test).
 static void ModLightColor(int kind, sLight *l, bool diffuse, float weather, float sunAltitude)
 {
     SH3CtxLight ctx = { sizeof(ctx), kind, weather, sunAltitude * 57.29578f };
     SH3LightColor c = { l->color[0], l->color[1], l->color[2], l->intensity };
+    SH3LightColor game = c;
     SH3MOD_FILTER_VALUE(SH3F_LIGHT_COLOR, &ctx, &c, sizeof(c));
+    if (!memcmp(&c, &game, sizeof(c)))
+        return;
     float k = c.r + c.g + c.b + c.intensity;
     if (!(k - k == 0.0f))                   // (NaN or infinite)
         return;

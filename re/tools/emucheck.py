@@ -166,6 +166,9 @@ INTR_BASE = 0x00500000
 IMP_BASE, IMP_SIZE = 0x00600000, 0x00100000    # fake import targets: the IAT slots point here
 NARGS = 12
 MAX_WRITES = 1 << 18        # bytes written outside the stack before a case counts as a timeout
+STUB_SEED_BY_SITE = False   # the stubs' generated results keyed by call site and the site's call count, not by the
+                            # run's call sequence: extra calls at other sites (a mod API hook's helper,
+                            # src/tests/ModApi/run_passthrough.py) leave the other stubs' results as they were
 MAX_PAGES = None            # pages of generated memory mapped before a case counts as a timeout (None: no limit)
 MAX_ACCESSES = None         # memory reads + writes outside the stack before a case counts as a timeout (None: no
                             # limit; a `rep movs` / `stos` with a generated count is one instruction for max_insns)
@@ -1176,9 +1179,15 @@ def _emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             for j, v in enumerate(rec.get('stack') or a):       # (args unknown: the stack window)
                 if STACK_LO <= v < STACK_HI - DEREF:
                     rec['deref'][j] = bytes(uc.mem_read(v, DEREF))
+        rec['site'] = ret_addr
         state['calls'].append(rec)
         seq = state['seq']
         state['seq'] += 1
+        if STUB_SEED_BY_SITE:       # (a stub's result from its call site and that site's own call count)
+            sites = state.setdefault('site_seq', {})
+            n_ = sites.get(ret_addr, 0)
+            sites[ret_addr] = n_ + 1
+            seq = (ret_addr * 0x10001 + n_) & 0x7fffffff
         rng = random.Random(seed * 31337 + case * 7 + seq)
         eax, edx = pval(rng), pval(rng)
         scripted = next((ret_norm[n] for n in names if n in ret_norm), None)

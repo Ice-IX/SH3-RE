@@ -6,6 +6,8 @@ laid out as they go next to sh3.exe:
   OUT\hud_sample\compass.tga     a 64x64 compass rose, drawn by this script
   OUT\hud_sample\ping.wav        a short 880 Hz ping, made by this script
   OUT\sim_sample.sh3mod.dll      the minimal simulation mod
+  OUT\filter_demo.sh3mod.dll     every hooked filter of step 2 with a visible change (none until its settings say)
+  OUT\filter_demo\settings.ini   its settings
 
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
@@ -26,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
-SAMPLES = ('hud_sample', 'sim_sample')
+SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo')
 
 
 def compass_tga():
@@ -107,6 +109,9 @@ def build(out, werror=False, arch='x86', toolset=None):
     shutil.copyfile(os.path.join(HERE, 'hud_sample', 'settings.ini'), os.path.join(folder, 'settings.ini'))
     open(os.path.join(folder, 'compass.tga'), 'wb').write(compass_tga())
     open(os.path.join(folder, 'ping.wav'), 'wb').write(ping_wav())
+    folder = os.path.join(out, 'filter_demo')
+    os.makedirs(folder, exist_ok=True)
+    shutil.copyfile(os.path.join(HERE, 'filter_demo', 'settings.ini'), os.path.join(folder, 'settings.ini'))
     shutil.rmtree(obj, ignore_errors=True)
     return 0
 

@@ -279,7 +279,7 @@ static void Press(int a, int b, int c)             // keys down for one frame, t
 static int SampleRun(const char *game)
 {
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 2, "samples loaded: %d, expected 2", sh3mod::ModCount());
+    CHECK(sh3mod::ModCount() == 3, "samples loaded: %d, expected 3", sh3mod::ModCount());   // (filter_demo: step 2 WP7)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)

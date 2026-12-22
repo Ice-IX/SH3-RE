@@ -7,10 +7,10 @@ function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. T
 project's tests, are in `src/mods/samples/` ([README](../../src/mods/samples/README.md)).
 
 API 0.1 is step 1 of the design: events, queries, actions, 2D drawing, keys, sounds, game options, save data, and
-the conflict rules for filters, overrides and tunables. Step 2 (in progress) adds the game hooks of the filters,
-group by group, and the environment query; the hook table's "Hooked" column says which filters this build has.
-Registering a filter or an override without a hook answers `SH3MOD_E_UNSUPPORTED`. Until API 1.0 the table may
-still change between minor versions.
+the conflict rules for filters, overrides and tunables. Step 2 adds the game's hooks of 15 filters (section 8), the
+simulation's events (weapons, explosions, group formations, weather), the environment query and the hydrophone
+gain; the hook table's "Hooked" column says which filters this build has. Registering a filter or an override
+without a hook answers `SH3MOD_E_UNSUPPORTED`. Until API 1.0 the table may still change between minor versions.
 
 ## 1. A mod
 
@@ -102,13 +102,13 @@ The hook table has the full list, with each function's notes. Briefly:
 | Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown; from step 2 the simulation's weapons fired, explosions, group formations and weather changes |
 | Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName`, `GetEnvironment` (light level, sun and moon altitude, moon phase, the weather now and its targets) | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
 | Files and settings | `GetModFolder`, `GetGameFolder`, `GetUserFolder`, `GetProfileFolder`, `ReadConfig` | `ReadConfig` reads ini-style files of the game folder, e.g. the mod's own `<id>/settings.ini` |
-| Actions | `PostCommand` / `GetCommandId`, `CapTimeCompression`, `RadioMessage`, `CrewMessage`, `SetGameOption` / `GetGameOption` | a command goes through the game's own queue and context rules, as if the player gave it |
+| Actions | `PostCommand` / `GetCommandId`, `CapTimeCompression`, `RadioMessage`, `CrewMessage`, `SetGameOption` / `GetGameOption` | a command goes through the game's own queue and context rules, as if the player gave it; the options are the four volumes and the hydrophone gain (section 8) |
 | Drawing | `DrawString`, `DrawRect`, `DrawLine`, `LoadImageFile`, `DrawImage` | only inside `SH3EV_RENDER`. In `SH3RL_2D_HUD` the coordinates are the interface layout's (pixels, y down), so the drawing scales with the HUD; `SH3RL_TOP` is the screen. Load images on first use inside the event |
 | Keys | `BindKey` | `"Ctrl+Shift+F9"`, `"K"`, `"Numpad5"`, `"0x6B"`; the player rebinds in `[ModKeys] <id>.<name>=`; the press comes as `SH3EV_KEY` with the binding |
 | Sound | `PlaySoundFile` | a PCM `.wav` of the game folder, at the game's master and effects volumes |
 | Logs | `Log`, `LogFile` | |
 | Saves | `PutSaveData` / `GetSaveData` | named byte blocks kept in `<save>.sh3mods` next to the game's save (section 6) |
-| Conflicts | `OnFilter`, `ClaimOverride` / `ReleaseOverride`, `SetTunable` / `GetTunable` | no game hooks yet; the rules are in force already (section 7) |
+| Conflicts | `OnFilter`, `ClaimOverride` / `ReleaseOverride`, `SetTunable` / `GetTunable` | the rules: section 7; the hooked filters: section 8; override roles and tunables have no game hooks yet |
 
 The sample `src/mods/samples/hud_sample/hud_sample.c` uses every one of these calls.
 
@@ -181,7 +181,46 @@ plain bytes with a version field, never pointers.
 The hook table lists which filters and roles exist, their rules and scopes, and (as hooks are added) which ones
 the game build has.
 
-## 8. Testing a mod
+## 8. The game's filters (step 2)
+
+Each filter below is asked where the game computes the value, only while some mod has it; the value and context
+types are in the hook table, the structs and their fields in `sh3mod.h`. "Sim." filters need `SH3MOD_AFFECTS_SIM`
+and the rules of section 5 (register in `SH3Mod_Init` or `SH3EV_MISSION_START`). Return `SH3MOD_DEFAULT` for every
+case you leave alone: the game's own value is then used bit for bit.
+
+| Filter | Asked | Notes |
+|---|---|---|
+| `SH3F_AMBIENT_LIGHT` (sim., multiply) | each simulation update, the light level (mean luminance of the ambient and sun lights) | what the AI's night rules and the air watch's darkness read; the visual sensors read the scene lights: change those with `SH3F_LIGHT_COLOR` |
+| `SH3F_LIGHT_COLOR` (sim., chain) | each environment update, per light (ambient, sun, sun reflection) after the colour table set it | the screen and the simulation see the result; a result that is not finite is dropped |
+| `SH3F_MOON_PHASE` (sim., replace) | the sky's clock update and the scene start | the lunation 0..1 (wrapped); in 1.4b it picks the moon's texture only |
+| `SH3F_ENV_COLOR` (sim., chain) | every read of the environment's colour table (sky, water, fog, wake, sun, lights) | the slot is in the context (`SH3EnvColorSlot`) |
+| `SH3F_CREW_FOG_DISTANCE_OBJECT` / `_SEA` (sim., multiply) | each environment update, after the fog table (and H.sie's night vision) | OBJECT: the fog over objects, which the simulation's visual range follows; SEA: the fog over the water (drawing) |
+| `SH3F_SENSOR_RANGE` (sim., multiply) | once per sensor and target in the player's and the AI's detection checks, and in the "Enemy is pinging us!" test | replaces the sensor's maximum range in the range test and the detection chance's range terms |
+| `SH3F_CRASH_DIVE_DEPTH` (sim., min) | the crash dive order (and the dive alarm's check of it) | keel depth in metres; the context has the sea floor's depth |
+| `SH3F_GROUP_SPACING` (sim., multiply) | when a group arranges its formation (mission and save loading, campaign traffic) | whole metres, 1 to 100000 |
+| `SH3F_GROUP_SLOT` (sim., chain) | once per unit the formation places | the offset from the leader before the formation turns to the leader's heading; `SH3EV_GROUP_ARRANGED` follows with every final position |
+| `SH3F_WEATHER_TRANSITION` (sim., chain) | once per weather period on the machine that runs the weather, after the game's step and the native weather options | a changed result keeps the game's rules (rain only under rain clouds, the fog in the cloud type's range); `SH3EV_WEATHER_CHANGED` follows |
+| `SH3F_LIGHTNING` (sim., chain) | each environment update, after the game's storm rule | 1 on, 0 off |
+| `SH3F_ENV_PROFILE` (sim., replace) | when a scene loads (a new mission, a save, the museum) | the sea type whose sea and sky colour tables load (`Data/Env/Env.cfg`); takes effect at the next load |
+| `SH3F_CLOUD_TEXTURE` (presentation, chain) | when the clouds load their textures (once per mission) | the file (at most 127 characters); a changed file is cached under its own name |
+| `SH3F_AMBIENT_VOLUME` (presentation, multiply) | when the game sets an ambient loop's level, and each update while it stands | the loop, where the player listens, the camera height and the boat's depth are in the context |
+
+Events of step 2: `SH3EV_WEAPON_FIRED` (racks, K-guns, hedgehogs, guns, torpedo tubes, bombs; also an order with
+nothing left), `SH3EV_EXPLOSION` (depth charges, bombs, shells, torpedoes), `SH3EV_GROUP_ARRANGED`,
+`SH3EV_WEATHER_CHANGED` (also when the weather comes from the multiplayer host or a loading save: `received`).
+
+`SH3OPT_VOLUME_HYDROPHONE` (`SetGameOption`, 80..100): the hydrophone's gain. The game starts each patrol at 90; a
+value a mod set is used instead for the rest of the run, and may be set before a mission.
+
+The project's own test runs every hooked function of the game in an emulator twice, without the API's host and
+with a host whose handlers pass every value through, and requires the same result
+(`src/tests/ModApi/run_passthrough.py`).
+
+The sample `filter_demo` (`src/mods/samples/filter_demo`) registers any of these filters with a change you can see
+(a red sun, magenta fog, a 30 m crash dive, a storm at the next weather change, ...), chosen in its `settings.ini`;
+its source is a short example of each filter's value and context.
+
+## 9. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.
