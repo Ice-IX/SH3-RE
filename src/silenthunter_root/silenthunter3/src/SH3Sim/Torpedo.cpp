@@ -346,6 +346,7 @@ void amun_Torpedo::Explode(float *at)
 
 // A real detonation: effects, the net message to the clients, and the hit manager's explosion
 // (radius 1.5 scene units = 15 m) which damages the unit hit.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x10021c70
 void amun_Torpedo::Detonate(SRayHit *hit)
 {
@@ -353,6 +354,9 @@ void amun_Torpedo::Detonate(SRayHit *hit)
     Explode(at);
     if (m_bMaster && m_pNet)
         m_pNet->Message(SIMMSG_TORPEDOEXPL, (uintptr_t)at, 0);
+    if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
+        SimModExplosion(SH3XK_TORPEDO, this, (CSimController *)m_Link.m_pTarget, at, 15.0f,
+                        hit ? (CSimController *)hit->m_pBody : 0);
     if (SimHitMgr(m_pGame))
         SimHitMgr(m_pGame)->Explode(at, 1.5f, this, hit);
 }

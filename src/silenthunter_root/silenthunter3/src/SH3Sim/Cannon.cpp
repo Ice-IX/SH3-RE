@@ -531,6 +531,7 @@ int wpn_Cannon::SelectAmmo(int type)
 
 // Orders a salvo: ammo type (-1 = the current one), n rounds (at most those left), the delay
 // before the first shot and the interval between shots.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x1000dca0
 int wpn_Cannon::Fire(int type, int n, float delay, float interval)
 {
@@ -541,6 +542,8 @@ int wpn_Cannon::Fire(int type, int n, float delay, float interval)
         return r;
     int amount = m_AmmoStore[m_nAmmoType].m_nRounds;
     m_nRoundsOrdered = n < 0 ? 0 : (n > amount ? amount : n);
+    if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+        SimModWeaponFired(SH3WK_GUN, (CSimUnitBase *)m_Link.m_pTarget, m_nRoundsOrdered, amount);
     if (!m_nRoundsOrdered)
         return 6;
     *(float *)&m_nShotInterval = interval;

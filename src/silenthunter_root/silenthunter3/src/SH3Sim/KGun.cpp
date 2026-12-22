@@ -109,6 +109,7 @@ int wpn_KGun::Init()
 
 // Throw n charges of record rec at the range table entry nearest to dist (not under water, not
 // with the mount damaged): the throw speed for that range, the charges' depth (at least 20).
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x100108f0
 void wpn_KGun::Fire(int rec, int n, float depth, float dist)
 {
@@ -138,6 +139,8 @@ void wpn_KGun::Fire(int rec, int n, float depth, float dist)
     *(int *)&m_fThrowRec = rec;
     int max = m_pRecs[rec].m_nLeft;
     *(int *)&m_fChargesLeft = n < 0 ? 0 : n > max ? max : n;
+    if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+        SimModWeaponFired(SH3WK_DEPTH_CHARGE_THROWER, (CSimUnitBase *)m_Link.m_pTarget, *(int *)&m_fChargesLeft, max);
     m_fDepth = depth > 20.0f ? depth : 20.0f;
     running = true;
 }

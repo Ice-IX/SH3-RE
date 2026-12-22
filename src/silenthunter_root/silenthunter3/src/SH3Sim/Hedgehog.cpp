@@ -180,6 +180,7 @@ bool wpn_Hedgehog::LoadSpigots()
     return true;
 }
 // A salvo of up to n bombs (not under water, not with the mount damaged): Update fires them.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x1000fda0
 void wpn_Hedgehog::Fire(int n, float a, float b)
 {
@@ -192,6 +193,8 @@ void wpn_Hedgehog::Fire(int n, float a, float b)
         *(int *)&m_fSalvosOrdered = 0;
         return;
     }
+    if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+        SimModWeaponFired(SH3WK_HEDGEHOG, (CSimUnitBase *)m_Link.m_pTarget, k, -1);
     m_fSalvoDelay = b;
     m_fSalvoWait = a;
     running = true;

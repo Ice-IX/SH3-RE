@@ -171,6 +171,7 @@ bool SimNetMaster(CSimController *c);                                       // C
 // Start a drop of n charges (clamped to the record's stock) of record rec, set to detonate at
 // depth (at least 20); not while the rack is under water (its height below 0) or the master's
 // mount is damaged.  The rack animation runs and the master tells the net.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x1000f0c0
 void wpn_DCRack::Drop(int rec, int n, float depth)
 {
@@ -189,6 +190,8 @@ void wpn_DCRack::Drop(int rec, int n, float depth)
     else if (n > max)
         n = max;
     *(int *)&m_fChargesLeft = n;
+    if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+        SimModWeaponFired(SH3WK_DEPTH_CHARGE_RACK, (CSimUnitBase *)m_Link.m_pTarget, n, max);
     m_fDepth = depth > 20.0f ? depth : 20.0f;
     if (n && !(self && self->running)) {
         SimForAllCtls((sObject *)m_nRackObj, SimRunCtls, this, 0x12, false);

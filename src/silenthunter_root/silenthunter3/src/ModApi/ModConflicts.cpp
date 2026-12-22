@@ -37,9 +37,9 @@ const FilterDef kFilters[] = {
     { SH3F_CREW_FOG_DISTANCE_OBJECT, "CREW_FOG_DISTANCE_OBJECT", SH3FR_MULTIPLY, false, "float", "SH3CtxFog" },   // EnvSim SEnvMgr::Update
     { SH3F_CREW_FOG_DISTANCE_SEA, "CREW_FOG_DISTANCE_SEA", SH3FR_MULTIPLY, false, "float", "SH3CtxFog" },         // EnvSim SEnvMgr::Update
     { SH3F_SENSOR_RANGE, "SENSOR_RANGE", SH3FR_MULTIPLY, false, "float", "SH3CtxSensor" },   // sh3.exe CSensorsCtl::Detect, SH3Sim cmdr_AIFight::Detect
-    { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false, 0, 0 },
-    { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false, 0, 0 },
-    { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false, 0, 0 },
+    { SH3F_CRASH_DIVE_DEPTH, "CRASH_DIVE_DEPTH", SH3FR_MIN, false, "float", "SH3CtxCrashDive" },   // sh3.exe SubCmd::ExecuteCmd
+    { SH3F_GROUP_SPACING, "GROUP_SPACING", SH3FR_MULTIPLY, false, "float", "SH3CtxGroup" },      // SimData CUnitGroup::ArrangeGroupUnits
+    { SH3F_GROUP_SLOT, "GROUP_SLOT", SH3FR_CHAIN, false, "SH3GroupSlot", "SH3CtxGroupSlot" },  // SimData CUnitGroup::ArrangeGroupUnits
     { SH3F_WEATHER_TRANSITION, "WEATHER_TRANSITION", SH3FR_CHAIN, false, 0, 0 },
     { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false, 0, 0 },
     { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true, 0, 0 },

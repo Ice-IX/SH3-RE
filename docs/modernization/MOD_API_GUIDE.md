@@ -99,7 +99,7 @@ The hook table has the full list, with each function's notes. Briefly:
 
 | Area | Calls | Notes |
 |---|---|---|
-| Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown |
+| Events | `OnEvent` | frames, simulation sub-steps, the 91-second mission-logic step, the 2D drawing layers, mission start / end, saves, game commands, the mod's keys, shutdown; from step 2 the simulation's weapons fired, explosions and group formations |
 | Queries | `GetTime`, `GetPlayerUnit`, `UnitFirst` / `UnitNext`, `GetUnit`, `GetContact`, `GetLockedTarget`, `GetCamera`, `GetGridName`, `GetEnvironment` (light level, sun and moon altitude, moon phase) | read-only; the mission queries answer `SH3MOD_E_STATE` outside a mission |
 | Files and settings | `GetModFolder`, `GetGameFolder`, `GetUserFolder`, `GetProfileFolder`, `ReadConfig` | `ReadConfig` reads ini-style files of the game folder, e.g. the mod's own `<id>/settings.ini` |
 | Actions | `PostCommand` / `GetCommandId`, `CapTimeCompression`, `RadioMessage`, `CrewMessage`, `SetGameOption` / `GetGameOption` | a command goes through the game's own queue and context rules, as if the player gave it |

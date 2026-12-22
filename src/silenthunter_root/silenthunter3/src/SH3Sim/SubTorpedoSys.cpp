@@ -523,6 +523,7 @@ int wpn_SubTorpedoSys::UnloadTube(int i)
     return 0;
 }
 
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x10012e10
 int wpn_SubTorpedoSys::FireTube(int i, bool aim)
 {
@@ -555,6 +556,8 @@ int wpn_SubTorpedoSys::FireTube(int i, bool aim)
                     snd->Message(1, (uintptr_t)(at - 0x38), (uintptr_t)(at - 0x38));
                 t->m_fLaunch = 1.0f;
                 m_nPending |= 2;
+                if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+                    SimModWeaponFired(SH3WK_TORPEDO, (CSimUnitBase *)m_Link.m_pTarget, 1, -1);
                 return 0;
             }
             return 3;

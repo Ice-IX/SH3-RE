@@ -123,3 +123,34 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     `GetUnit`'s (ModGame.cpp uses it too).
   - `sim_sample` adds pass-throughs on the three filters. The host test's unhooked-filter check now uses
     `SH3F_TEXTURE_LOAD`.
+- **WP4** (AI and groups, the weapon events). Filters asked only while a mod has them, events raised only while a
+  mod listens (`SH3MOD_DLL_LISTENING`):
+  - `SH3F_CRASH_DIVE_DEPTH` (float, the keel depth in metres; `SH3CtxCrashDive`: the keel depth now, the sea floor's
+    depth under the boat): sh3.exe `SubCmd::ExecuteCmd`'s `CMD_Crash_dive` (the player's or the crew's order, the
+    site H.sie's `COrderAction` hook reaches) and its copy `StabCrashDiveRefused` (the dive alarm, A3-G2-21), so
+    both agree. The AI's units never dive in 1.4b (no AI depth order exists), so "AI order" is dropped from the
+    filter's description.
+  - `SH3F_GROUP_SPACING` (float, metres; `SH3CtxGroup`: leader, formation, columns, units): SimData
+    `CUnitGroup::ArrangeGroupUnits`, the form every formation goes through, so it covers the default formations
+    (500 m convoys, 300 m column groups: `AutoArrangeGroupUnits`) and a mission's random groups (their own
+    spacing). A changed value is used as whole metres, 1 to 100000.
+  - `SH3F_GROUP_SLOT` (`SH3GroupSlot`, metres from the leader, x to starboard, z ahead, before the formation is
+    turned to the leader's heading; `SH3CtxGroupSlot`: leader, unit, formation, role, column and row or ring
+    place, grid size, spacing): once per unit the formation places (column units, the convoy's grid, escorts and
+    aircraft on their rings). The unit moves only when a mod changed the offset, so a pass-through keeps its
+    position bit for bit (`leader + (pos - leader)` would not).
+  - `SH3EV_GROUP_ARRANGED` (`SH3EvGroupArranged`: leader, formation, columns, spacing, and each unit's role and
+    final position): at the end of the same function. Formations are built while a mission or a save loads (before
+    `SH3EV_MISSION_START`) and for campaign traffic later.
+  - `SH3EV_WEAPON_FIRED` (`SH3EvWeaponFired`: kind, owner, count, stock before, position): at the orders of SH3Sim's
+    weapons, `wpn_DCRack::Drop`, `wpn_KGun::Fire`, `wpn_Hedgehog::Fire`, `wpn_Cannon::Fire` (guns and flak), and
+    when a torpedo leaves its tube (`wpn_SubTorpedoSys::FireTube`) or a bomb its aircraft (`amun_Bomb::Update`).
+    Racks, K-guns and guns raise it also for an order with nothing left (count 0), the moon mod's "out of depth
+    charges" sites.
+  - `SH3EV_EXPLOSION` (`SH3EvExplosion`: kind, owner, unit hit, position, damage radius): where the round reaches
+    the hit manager's explosion: `amun_DepthCharge::Update` (depth charges, hedgehog charges, bombs),
+    `amun_Shell::Update` (time fuse and impact), `amun_Torpedo::Detonate` (not a torpedo that runs out or a dud).
+  - `SH3Sim/SimModHooks.h`: the SH3Sim helpers (a sim unit's handle through its `SSimFound` record, a scene point
+    on the map through `CSimController::FromScene` / `FromSceneScaled`).
+  - `sim_sample` adds pass-throughs on the three filters and counts the three events; its counters now restart at
+    the mission end (a mission's loading already asks the group filters). The samples session raises each event.

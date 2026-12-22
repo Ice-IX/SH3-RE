@@ -301,8 +301,18 @@ static int SampleRun(const char *game)
     SH3MOD_SAVE_LOADING(saves, "samp")
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1230L)   // the save's history, replayed during the load: not logged
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1232L)
+    // step 2 WP4: the simulation's events reach sim_sample's counters, a group arranged while the mission loads too
+    SH3GroupMember members[2] = { { 0x10001u, SH3GR_CONVOY, 1000.0, 2000.0 }, { 0x10002u, SH3GR_ESCORT, 1500.0, 2500.0 } };
+    SH3EvGroupArranged group = { sizeof(group), 0x10001u, 0, 1, 500.0f, 2, members };
+    sh3mod::Raise(SH3EV_GROUP_ARRANGED, &group);
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (still off: the save kept it)
+    SH3EvWeaponFired fired = { sizeof(fired), SH3WK_DEPTH_CHARGE_RACK, 0x10002u, 1, 30, 0, 1500.0, 2500.0, 0.0f, 0.0f };
+    sh3mod::Raise(SH3EV_WEAPON_FIRED, &fired);
+    fired.kind = SH3WK_GUN;
+    sh3mod::Raise(SH3EV_WEAPON_FIRED, &fired);
+    SH3EvExplosion boom = { sizeof(boom), SH3XK_DEPTH_CHARGE, 0x10002u, 0, 1500.0, 2480.0, -40.0f, 30.0f };
+    sh3mod::Raise(SH3EV_EXPLOSION, &boom);
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1233L)   // live again
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
     sh3mod::Shutdown();

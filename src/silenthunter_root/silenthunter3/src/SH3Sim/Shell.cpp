@@ -110,6 +110,7 @@ int amun_Shell::Init()
 // surface the splash is spawned once and the shell dies 5 m down; at range 0 the detonation
 // effect and an area explosion; a traced hit spawns the hit explosion on the object struck and
 // explodes there.  A shell that ends before the frame's time is used up is destroyed.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x100206f0
 void amun_Shell::Update(float dt)
 {
@@ -152,6 +153,8 @@ void amun_Shell::Update(float dt)
             if (m_pEffect) {
                 SimSpawn(m_pEffect, obj->parent, obj->local.t);
                 m_pEffect = 0;
+                if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
+                    SimModExplosion(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, pos, 0.0f, 0);
                 SH3ColManager *mgr = SimHitMgr(m_pGame);
                 if (mgr)
                     mgr->Explode(pos, 0, this, 0);
@@ -169,6 +172,9 @@ void amun_Shell::Update(float dt)
                         SimSpawn(m_pExplosion, obj->parent, hit->m_vPoint);
                     m_pExplosion = 0;
                 }
+                if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
+                    SimModExplosion(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, hit->m_vPoint, 0.0f,
+                                    (CSimController *)hit->m_pBody);
                 SimHitMgr(m_pGame)->Explode(hit->m_vPoint, 0, this, hit);
                 break;
             }

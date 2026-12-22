@@ -104,6 +104,9 @@ enum {
     SH3EV_KEY = 12,                 /* a key binding of this mod was pressed                    SH3EvKey */
     SH3EV_SHUTDOWN = 13,            /* the game is closing (before SH3Mod_Shutdown)             SH3EvHeader */
     SH3EV_SAVE_BEGIN = 14,          /* a save is about to be written: PutSaveData now           SH3EvSave */
+    SH3EV_WEAPON_FIRED = 15,        /* a weapon was ordered to fire (also with nothing left)    SH3EvWeaponFired */
+    SH3EV_EXPLOSION = 16,           /* a depth charge, bomb, shell or torpedo exploded          SH3EvExplosion */
+    SH3EV_GROUP_ARRANGED = 17,      /* a group (convoy, column) was put in formation            SH3EvGroupArranged */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -290,6 +293,63 @@ typedef struct SH3EvKey {
     sh3u32 modifiers;               /* SH3KEY_CTRL | SH3KEY_SHIFT */
 } SH3EvKey;
 
+/* SH3EV_WEAPON_FIRED, SH3EV_EXPLOSION (step 2): raised by the simulation where the weapon runs (every unit, the
+ * player's included).  Positions as the queries' (map metres; y the height, negative under water). */
+enum SH3WeaponKind {
+    SH3WK_DEPTH_CHARGE_RACK = 1,    /* a stern rack's drop order */
+    SH3WK_DEPTH_CHARGE_THROWER = 2, /* a K-gun's throw order */
+    SH3WK_HEDGEHOG = 3,             /* a hedgehog's salvo order */
+    SH3WK_GUN = 4,                  /* a gun's salvo order (deck and flak guns, a ship's guns, star shells) */
+    SH3WK_TORPEDO = 5,              /* a torpedo leaves its tube */
+    SH3WK_BOMB = 6                  /* a bomb leaves its aircraft */
+};
+typedef struct SH3EvWeaponFired {
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3WeaponKind */
+    SH3Unit owner;                  /* the firing unit, or SH3_NO_UNIT (no mission record) */
+    sh3i32 count;                   /* what the order fires (charges, rounds, salvos; 1 for a torpedo or bomb), after the
+                                     * game limited it to the stock; 0: an attempt with nothing left (racks, K-guns, guns) */
+    sh3i32 left;                    /* that ammunition's stock before the order, or -1 where the weapon counts none */
+    sh3i32 reserved;                /* 0 */
+    double x, z;                    /* the firing unit's position */
+    float y;
+    float reserved2;                /* 0 */
+} SH3EvWeaponFired;
+enum SH3ExplosionKind { SH3XK_DEPTH_CHARGE = 1, SH3XK_BOMB = 2, SH3XK_SHELL = 3, SH3XK_TORPEDO = 4 };
+typedef struct SH3EvExplosion {     /* a real detonation (a hedgehog's charges are depth charges; a torpedo that runs out
+                                     * or a dud raises nothing) */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3ExplosionKind */
+    SH3Unit owner;                  /* the unit that fired it, or SH3_NO_UNIT */
+    SH3Unit hit;                    /* the unit it struck (contact or impact), or SH3_NO_UNIT */
+    double x, z;                    /* where it exploded */
+    float y;
+    float radius;                   /* metres in which it damages units; 0: a shell (only what it struck) */
+} SH3EvExplosion;
+
+/* SH3EV_GROUP_ARRANGED, SH3F_GROUP_SPACING, SH3F_GROUP_SLOT (step 2): a group's formation is built when the mission or
+ * the campaign places the group (when a mission starts or a save loads, and for campaign traffic later). */
+enum SH3GroupRole {
+    SH3GR_COLUMN = 1,               /* a unit of a column formation (formation 1 or 2) */
+    SH3GR_CONVOY = 2,               /* a convoy's merchant (formation 0), in the grid */
+    SH3GR_ESCORT = 3,               /* a convoy's escort, on the ring around the grid */
+    SH3GR_AIR = 4                   /* a convoy's aircraft (unit types 300..306), on the outer ring */
+};
+typedef struct SH3GroupMember {
+    SH3Unit unit;
+    sh3i32 role;                    /* SH3GroupRole, 0: not placed by the formation */
+    double x, z;                    /* map metres, after the formation */
+} SH3GroupMember;
+typedef struct SH3EvGroupArranged {
+    sh3u32 size;
+    SH3Unit leader;                 /* the group's leading unit (SH3UnitInfo.groupLeader of its members) */
+    sh3i32 formation;               /* the group's category in the mission: 0 convoy, 1 and 2 columns */
+    sh3i32 columns;
+    float spacing;                  /* metres, after SH3F_GROUP_SPACING */
+    sh3u32 count;
+    const SH3GroupMember *members;  /* count entries, the leader's included; valid during the call */
+} SH3EvGroupArranged;
+
 /* ------------------------------------------------------------------------------------------------ actions (0.1)
  * (No member is named after a Windows macro, DrawText, LoadImage or PlaySound, so a mod may include windows.h.)
  * Colours are the game's own form, 0xRRGGBBAA (as in its menu and cfg files): SH3_RGBA(255, 255, 255, 255) is opaque
@@ -340,7 +400,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_CREW_FOG_DISTANCE_OBJECT = 5,  /* multiply: the visibility distance for objects */
     SH3F_CREW_FOG_DISTANCE_SEA = 6, /* multiply: the visibility distance at sea */
     SH3F_SENSOR_RANGE = 7,          /* multiply: one sensor check's range (the context names the sensor) */
-    SH3F_CRASH_DIVE_DEPTH = 8,      /* min: the depth an AI order or the player's crash dive goes to */
+    SH3F_CRASH_DIVE_DEPTH = 8,      /* min: the depth the player's crash dive goes to */
     SH3F_GROUP_SPACING = 9,         /* multiply: the spacing when a group arranges */
     SH3F_GROUP_SLOT = 10,           /* chain: one unit's slot in its group */
     SH3F_WEATHER_TRANSITION = 11,   /* chain: the weather step (when no weather provider owns the weather) */
@@ -403,6 +463,38 @@ typedef struct SH3CtxSensor {       /* SH3F_SENSOR_RANGE (value: float, the sens
     SH3Unit target;
     float distance;                 /* metres */
 } SH3CtxSensor;
+typedef struct SH3CtxCrashDive {    /* SH3F_CRASH_DIVE_DEPTH (value: float, the keel depth in metres the crash dive goes
+                                     * to; the game's is the boat's CrashDepth setting): asked when the player's boat
+                                     * is ordered to crash dive (by the player or the crew); the boat ignores the order
+                                     * when its keel is already at or below the result.  (The AI's units never dive.) */
+    sh3u32 size;
+    float keelDepth;                /* the keel's depth now, metres */
+    float seaFloorDepth;            /* the sea floor's depth under the boat, metres */
+} SH3CtxCrashDive;
+typedef struct SH3CtxGroup {        /* SH3F_GROUP_SPACING (value: float, metres between the formation's columns and rows;
+                                     * the game's default formations use 500 for a convoy and 300 for a column group, a
+                                     * mission's random group its own value): once per formation built */
+    sh3u32 size;
+    SH3Unit leader;
+    sh3i32 formation;               /* as SH3EvGroupArranged */
+    sh3i32 columns;
+    sh3i32 units;                   /* units in the group */
+} SH3CtxGroup;
+typedef struct SH3GroupSlot {       /* SH3F_GROUP_SLOT's value: metres from the leader, x to starboard, z ahead (the
+                                     * formation before the game turns it to the leader's heading) */
+    double x, z;
+} SH3GroupSlot;
+typedef struct SH3CtxGroupSlot {    /* SH3F_GROUP_SLOT: once per unit the formation places */
+    sh3u32 size;
+    SH3Unit leader;
+    SH3Unit unit;
+    sh3i32 formation;
+    sh3i32 role;                    /* SH3GroupRole */
+    sh3i32 column, row;             /* COLUMN, CONVOY: the unit's place in the grid; ESCORT, AIR: its place on the
+                                     * ring (0..) and -1 */
+    sh3i32 columns, rows;           /* the grid */
+    float spacing;                  /* metres, after SH3F_GROUP_SPACING */
+} SH3CtxGroupSlot;
 /* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
  * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */
 

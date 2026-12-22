@@ -135,6 +135,7 @@ int amun_DepthCharge::Init()
 // explodes below m_fDetonateDepth or when the hit manager's trace along its path hits something;
 // a charge that explodes (or sinks below 300 m, y < -30) before the frame's time is used up is
 // destroyed.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x1001f970
 void amun_DepthCharge::Update(float dt)
 {
@@ -232,6 +233,9 @@ void amun_DepthCharge::Update(float dt)
                     m_pWaterExpl = 0;
                 }
             }
+            if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
+                SimModExplosion(IsKindOf(BOMB_CLASSID) ? SH3XK_BOMB : SH3XK_DEPTH_CHARGE, this, (CSimController *)m_Link.m_pTarget,
+                                pos, m_fRange * 10.0f, hit ? (CSimController *)hit->m_pBody : 0);
             if ((mgr = SimHitMgr(m_pGame)) != 0)
                 mgr->Explode(pos, m_fRange, this, hit);
             break;

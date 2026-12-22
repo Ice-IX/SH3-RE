@@ -5,6 +5,10 @@
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
 #include "SimDataIni.h"   // Ini
+#include "../ModApi/ModFilterHooks.h"    // SH3F_GROUP_SPACING / _SLOT, SH3EV_GROUP_ARRANGED (the mod API; plain without it)
+#include <float.h>                      // _finite
+#include <stdlib.h>                     // malloc, free
+#include <string.h>                     // memcmp
 
 // ---------------------------------------------------------------------------------------
 // CUnit
@@ -657,9 +661,74 @@ void CUnitGroup::AddUnit(CUnit *unit)
 //     code and Mission.cpp treat 300..306 like aircraft, while SimExternalData.h's ranges call
 //     300..306 land units and 200..203 aircraft; the original's ranges disagree, see the "sic"
 //     notes of CPlatformsLibrary in SimData.h.)
+// The mod API's group hooks (step 2), called only while a mod has the filter or the event:
+//  - ModGroupSpacing: SH3F_GROUP_SPACING, the formation's spacing (a changed value as whole metres, 1..100000);
+//  - ModGroupSlot: SH3F_GROUP_SLOT, one placed unit's offset from the leader in the north-up formation; the unit is
+//    moved only when a mod changed the offset (so a pass-through keeps every bit of its position);
+//  - ModGroupArranged: SH3EV_GROUP_ARRANGED with every unit's role and final position.
+static int ModGroupSpacing(CUnitGroup *g, int cols, int spacing)
+{
+    SH3CtxGroup ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), (sh3i32)g->m_nCategory, cols, (sh3i32)g->m_units.size() };
+    float s = SH3MOD_FILTER_F32(SH3F_GROUP_SPACING, &ctx, (float)spacing);
+    if (s == (float)spacing)
+        return spacing;
+    return s < 1.0f ? 1 : s > 100000.0f ? 100000 : (int)s;
+}
+
+static void ModGroupSlot(CUnitGroup *g, CUnit *u, int role, int col, int row, int cols, int rows, int spacing,
+                         double lx, double lz)
+{
+    SH3CtxGroupSlot ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), SH3MOD_UNIT_HANDLE(u), (sh3i32)g->m_nCategory,
+                            role, col, row, cols, rows, (float)spacing };
+    SH3GroupSlot slot = { u->m_dX - lx, u->m_dZ - lz };
+    SH3GroupSlot before = slot;
+    SH3MOD_FILTER_VALUE(SH3F_GROUP_SLOT, &ctx, &slot, sizeof(slot));
+    if (memcmp(&slot, &before, sizeof(slot)) != 0 && _finite(slot.x) && _finite(slot.z)) {
+        u->m_dX = lx + slot.x;
+        u->m_dZ = lz + slot.z;
+    }
+}
+
+static int ModGroupRole(CUnitGroup *g, CUnit *u, CUnitNamesList &special, CUnitNamesList &convoy)
+{
+    int i;
+    if (g->m_nCategory == 1 || g->m_nCategory == 2)
+        return SH3GR_COLUMN;
+    if (g->m_nCategory != 0)
+        return 0;
+    for (i = 0; i < convoy.m_names.size(); i++)
+        if (convoy.m_names[i]->m_pData == u)
+            return SH3GR_CONVOY;
+    for (i = 0; i < special.m_names.size(); i++)
+        if (special.m_names[i]->m_pData == u)
+            return u->m_eType >= 300 && u->m_eType <= 306 ? SH3GR_AIR : u->m_eType >= 0 && u->m_eType <= 105 ? SH3GR_ESCORT : 0;
+    return 0;
+}
+
+static void ModGroupArranged(CUnitGroup *g, CUnitNamesList &special, CUnitNamesList &convoy, int cols, int spacing)
+{
+    int n = g->m_units.size();
+    SH3GroupMember *m = n > 0 ? (SH3GroupMember *)malloc(n * sizeof(SH3GroupMember)) : 0;
+    if (!m)
+        n = 0;
+    for (int i = 0; i < n; i++) {
+        CUnit *u = g->m_units[i];
+        m[i].unit = SH3MOD_UNIT_HANDLE(u);
+        m[i].role = ModGroupRole(g, u, special, convoy);
+        m[i].x = u->m_dX;
+        m[i].z = u->m_dZ;
+    }
+    SH3EvGroupArranged ev = { sizeof(ev), SH3MOD_UNIT_HANDLE(g->m_pLeader), (sh3i32)g->m_nCategory, cols, (float)spacing,
+                              (sh3u32)n, m };
+    SH3MOD_DLL_RAISE(SH3EV_GROUP_ARRANGED, &ev)
+    free(m);
+}
+
 // FUNCTION: SIMDATA 0x10018ed0
 void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &convoy, int cols, int spacing)
 { STAB_DO(if (cols == 0) cols = 1)   // MIS-02: ColumnsNo=0 divides by zero (negative values do not fault: kept)
+    if (SH3MOD_FILTERING(SH3F_GROUP_SPACING))
+        spacing = ModGroupSpacing(this, cols, spacing);
     double lx = m_pLeader->m_dX;
     double lz = m_pLeader->m_dZ;
     float heading = m_pLeader->m_fHeading;
@@ -678,6 +747,9 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
             else
                 u->m_dX = lx - (col - cols / 2) * spacing;
             u->m_dZ = lz - (i / cols) * spacing;
+            if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
+                ModGroupSlot(this, u, SH3GR_COLUMN, col, i / cols, cols, cols > 0 ? (m_units.size() + cols - 1) / cols : 0,
+                             spacing, lx, lz);
         }
     }
 
@@ -722,6 +794,8 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
                     else
                         u->m_dX = (col - col / 2) * spacing + lx;
                 }
+                if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
+                    ModGroupSlot(this, u, SH3GR_CONVOY, col, row, cols, rows, spacing, lx, lz);
             }
         }
 
@@ -754,17 +828,23 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
             {
                 u->m_dX = sin(kAir * airStep) * (radius + 2000.0f) + lx;
                 u->m_dZ = lz - (rows / 2) * spacing + cos(kAir * airStep) * (radius + 2000.0f);
+                if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
+                    ModGroupSlot(this, u, SH3GR_AIR, kAir, -1, cols, rows, spacing, lx, lz);
                 kAir++;
             }
             if (type >= 0 && type <= 105)
             {
                 u->m_dX = sin(kShip * shipStep) * (radius + 1000.0f) + lx;
                 u->m_dZ = lz - (rows / 2) * spacing + cos(kShip * shipStep) * (radius + 1000.0f);
+                if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
+                    ModGroupSlot(this, u, SH3GR_ESCORT, kShip, -1, cols, rows, spacing, lx, lz);
                 kShip++;
             }
         }
     }
     PivotAroundLeader(heading);
+    if (SH3MOD_DLL_LISTENING(SH3EV_GROUP_ARRANGED))
+        ModGroupArranged(this, special, convoy, cols, spacing);
 }
 
 // Splits the units for the formation: unit types 0..4 (warships) are escorts unless they are

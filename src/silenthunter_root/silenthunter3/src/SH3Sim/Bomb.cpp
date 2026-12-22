@@ -85,6 +85,7 @@ void amun_Bomb::Release(float delay)
 // Counts the release delay down; at 0 the bomb leaves the airplane (re-parented to the airplane's
 // parent, keeping its world position) with the airplane's velocity converted to scene units
 // (x 0.1), and the master copy tells its net side (SIMMSG_BOMBDROP) so clients drop it too.
+#include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
 // FUNCTION: SH3SIM 0x1001f210
 void amun_Bomb::Update(float dt)
 {
@@ -97,6 +98,8 @@ void amun_Bomb::Update(float dt)
         SimScale(m_vVel, plane->m_vV, 0.1f);
         if (m_bMaster && m_pNet)
             m_pNet->Message(SIMMSG_BOMBDROP, 0, 0);
+        if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
+            SimModWeaponFired(SH3WK_BOMB, plane, 1, -1);
     }
     amun_DepthCharge::Update(dt);
 }

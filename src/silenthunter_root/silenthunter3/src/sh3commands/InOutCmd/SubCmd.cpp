@@ -133,6 +133,7 @@ void SubCmd::Stop()
 #endif
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"
+#include "../../ModApi/ModFilterHooks.h"    // SH3F_CRASH_DIVE_DEPTH (the mod API; the plain value without it)
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimTorpedo(unit_Submarine *sub, int index, float speed, float depth, float gyro, float runTime, float spread)
 { CP_SUBCMD_AIMTORPEDO(depth, index)
@@ -170,6 +171,20 @@ float SubCmd::ComputeSeaFloorDepth()
     double x, z;
     WrapMapPosition(b->local.t[0], b->local.t[2], a->local.t[0], a->local.t[2], &x, &z);
     return game->m_terrain->m_tiles->GetHeight(x, z);
+}
+
+// The mod API's crash-dive depth (SH3F_CRASH_DIVE_DEPTH, step 2), for ExecuteCmd's CMD_Crash_dive and its copy in
+// StabCrashDiveRefused (the dive alarm): the context is the keel depth and the sea floor's depth under the boat (as
+// ComputeSeaFloorDepth finds it).  Called only while a mod has the filter.
+static float ModCrashDepth(unit_Submarine *sub, float depth)
+{
+    CGameSim *game = GetGame();
+    sObject *a = (sObject *)game->m_loader->root;
+    sObject *b = (sObject *)game->m_player;
+    double x, z;
+    WrapMapPosition(b->local.t[0], b->local.t[2], a->local.t[0], a->local.t[2], &x, &z);
+    SH3CtxCrashDive ctx = { sizeof(ctx), sub->m_fGCHeight - sub->m_Frame.t[1], -game->m_terrain->m_tiles->GetHeight(x, z) };
+    return SH3MOD_FILTER_F32(SH3F_CRASH_DIVE_DEPTH, &ctx, depth);
 }
 
 // The sounding ("depth under keel"): the sea floor depth at the boat's position minus the
@@ -874,6 +889,8 @@ int SubCmd::ExecuteCmd(int cmd, intptr_t p1, intptr_t p2, intptr_t p3)
                 break;
             case CMD_Crash_dive:
                 *(float *)&p1 = settings ? settings->m_fCrashDepth : 70.0f;
+                if (SH3MOD_FILTERING(SH3F_CRASH_DIVE_DEPTH))
+                    *(float *)&p1 = ModCrashDepth(m_sub, *(float *)&p1);
                 if (*(float *)&p1 > m_sub->m_fGCHeight - m_sub->m_Frame.t[1]) {
                     ExecuteCmd(CMD_Set_depth, p1, 1, p3);
                     ExecuteCmd(CMD_Ahead_flank, 0, 0, p3);
@@ -1215,5 +1232,7 @@ bool StabCrashDiveRefused()
         return false;
     CSubmarine *settings = GetOwnSubmarine();
     float depth = settings ? settings->m_fCrashDepth : 70.0f;
+    if (SH3MOD_FILTERING(SH3F_CRASH_DIVE_DEPTH))
+        depth = ModCrashDepth(sub, depth);
     return !(depth > sub->m_fGCHeight - sub->m_Frame.t[1]);
 }

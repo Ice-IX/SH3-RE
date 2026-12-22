@@ -37,6 +37,14 @@ SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
 SH3MOD_LAYOUT(SH3CtxEnvColor, 16, 16)
 SH3MOD_LAYOUT(SH3CtxFog, 12, 12)
 SH3MOD_LAYOUT(SH3CtxSensor, 24, 24)
+SH3MOD_LAYOUT(SH3EvWeaponFired, 48, 48)
+SH3MOD_LAYOUT(SH3EvExplosion, 40, 40)
+SH3MOD_LAYOUT(SH3GroupMember, 24, 24)
+SH3MOD_LAYOUT(SH3EvGroupArranged, 28, 32)
+SH3MOD_LAYOUT(SH3CtxCrashDive, 12, 12)
+SH3MOD_LAYOUT(SH3CtxGroup, 20, 20)
+SH3MOD_LAYOUT(SH3GroupSlot, 16, 16)
+SH3MOD_LAYOUT(SH3CtxGroupSlot, 40, 40)
 SH3MOD_LAYOUT(SH3ModApi, 172, 336)      // 0.1: 41 functions after size and version (step 2: GetEnvironment)
 
 namespace sh3mod
@@ -66,7 +74,8 @@ bool s_filterInstalled = false;
 
 const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
-    "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN"
+    "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
+    "EXPLOSION", "GROUP_ARRANGED"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
