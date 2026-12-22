@@ -408,7 +408,12 @@ enum SH3GameOption {                /* options the player sets in the game's own
     SH3OPT_VOLUME_MASTER = 1,       /* 0..100: the audio settings' four volumes */
     SH3OPT_VOLUME_MUSIC = 2,
     SH3OPT_VOLUME_EFFECTS = 3,
-    SH3OPT_VOLUME_SPEECH = 4
+    SH3OPT_VOLUME_SPEECH = 4,
+    SH3OPT_VOLUME_HYDROPHONE = 5    /* 80..100: the hydrophone's gain in percent (the game keeps 0.8..1.0; the player's
+                                     * keys change it by 1).  The game starts each patrol at 90 (when the boat's sonar
+                                     * station first updates); a value a mod set is used there instead, for the rest of
+                                     * the run.  Get: E_STATE without the player's submarine.  Set: also without one
+                                     * (for the next mission) */
 };
 
 /* ------------------------------------------------------------------------------------------------ filters */
@@ -435,10 +440,10 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_WEATHER_TRANSITION = 11,   /* chain: the weather step (when no weather provider owns the weather) */
     SH3F_LIGHTNING = 12,            /* chain: the lightning effect on or off */
     SH3F_CLOUD_TEXTURE = 13,        /* chain, pres.: the cloud texture of a weather type */
-    SH3F_ENV_PROFILE = 14,          /* replace, pres.: the environment set (Atlantic, Arctic, tropics) */
+    SH3F_ENV_PROFILE = 14,          /* replace: the environment set (the sea type whose colour tables load) */
     SH3F_PRECIP_RENDER = 15,        /* chain, pres.: the rain drawing */
     SH3F_REPORT_TEXT = 16,          /* chain, pres.: a report's text before it is shown */
-    SH3F_AMBIENT_VOLUME = 17,       /* multiply, pres.: the ambient sound level */
+    SH3F_AMBIENT_VOLUME = 17,       /* multiply, pres.: the ambient loops' level (sea, underwater, interior, ...) */
     SH3F_TEXTURE_LOAD = 18,         /* chain, pres.: the format a texture is loaded with */
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
@@ -547,6 +552,40 @@ typedef struct SH3CtxCloudTexture { /* SH3F_CLOUD_TEXTURE (presentation; value: 
     sh3i32 weather;                 /* the cloud type the texture is for (0..2), 3: the transition texture */
     const char *gameName;           /* the name in the scene's data; valid during the call */
 } SH3CtxCloudTexture;
+typedef struct SH3CtxEnvProfile {   /* SH3F_ENV_PROFILE (value: sh3i32, the sea type 0..255 whose sea and sky colour
+                                     * tables load: Data/Env/Env.cfg [EnvColors] / [SkyColors] SeaTypeNN, the type 00
+                                     * files where a key is missing; the game's: the mission's SeaType, 0 in a career
+                                     * patrol): once when a mission's scene loads (a new mission, a save, the museum),
+                                     * so a change takes effect with the next load.  A simulation filter: the colour
+                                     * tables set the scene's lights, which the AI's light level and the visual sensors
+                                     * read */
+    sh3u32 size;
+    sh3i32 seaTypes;                /* Env.cfg's [Environment] SeaTypesNo */
+    double lon, lat;                /* the player's position, degrees */
+    sh3i32 year, month, day;        /* the mission's date */
+    sh3i32 reserved;                /* 0 */
+} SH3CtxEnvProfile;
+enum SH3AmbientSound {              /* SH3CtxAmbientVolume.sound: the player's ambient loops (SH3Sound's AmbientSound) */
+    SH3AMB_SEA = 1,                 /* Ambient.OceanSkyline: outside above water (grows with the wind) */
+    SH3AMB_UNDERWATER = 2,          /* Ambient.Underwater: outside below water */
+    SH3AMB_INTERIOR = 3,            /* Ambient.Interior: inside the boat (and the periscope view) */
+    SH3AMB_HYDROPHONE = 4,          /* Ambient.Hydrophone: listening on the hydrophone (falls with the depth) */
+    SH3AMB_RADIO_ROOM = 5,          /* Ambient.RadioRoom (1.4b never sets its level) */
+    SH3AMB_WIND = 6                 /* Ambient.Wind: the wind gusts (outside above water, wind over 5 m/s) */
+};
+typedef struct SH3CtxAmbientVolume {    /* SH3F_AMBIENT_VOLUME (value: float, the loop's level in percent, 100 normal):
+                                     * when the game sets a loop's level (the cross-fade between the listening places
+                                     * over four updates; the hydrophone's and the wind's every update), and at each
+                                     * update while the level stands, so a factor that changes (with the depth, say)
+                                     * takes effect without the game's next change.  The result is clamped to 0 and
+                                     * up; the sound system clamps the final level to 100 */
+    sh3u32 size;
+    sh3i32 sound;                   /* SH3AMB_* */
+    sh3i32 place;                   /* where the player listens: SH3AMB_SEA, _UNDERWATER, _INTERIOR or _HYDROPHONE */
+    sh3i32 interior;                /* the camera is not an outside camera */
+    float cameraHeight;             /* the camera's height above the sea's mean surface, metres (below 0: under water) */
+    float depth;                    /* the player submarine's depth as the sound system has it, metres */
+} SH3CtxAmbientVolume;
 /* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
  * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */
 

@@ -117,8 +117,8 @@ int FakeSound(const char *path, float v)
     sh3mod::HostLog("fake sound %s %.2f", name ? name + 1 : path, v);
     return SH3MOD_OK;
 }
-int s_volume[5] = { 0, 100, 80, 70, 60 };
-int FakeGetVolume(int o) { return o >= 1 && o <= 4 ? s_volume[o] : -1; }
+int s_volume[6] = { 0, 100, 80, 70, 60, 90 };
+int FakeGetVolume(int o) { return o >= 1 && o <= 5 ? s_volume[o] : -1; }
 void FakeSetVolume(int o, int v) { s_volume[o] = v; sh3mod::HostLog("fake volume %d %d", o, v); }
 int FakeLocked(SH3Contact *o) { o->unit = kUnits[1]; o->kind = SH3CK_GROUP_MEMBER; o->speed = 9.0f; return SH3MOD_OK; }
 void FakeMessage(const char *text) { sh3mod::HostLog("fake message %s", text); }

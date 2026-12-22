@@ -236,10 +236,10 @@ when several mods use it (section 10.2); section 11 lists the domains the catalo
 | `SH3F_WEATHER_TRANSITION` | the weather step the environment applies (when no weather provider owns the weather) | current and target weather |
 | `SH3F_LIGHTNING` | whether the storm/lightning effect is on | weather |
 | `SH3F_CLOUD_TEXTURE` (presentation) | the cloud texture picked for a weather type | weather type, the game's pick |
-| `SH3F_ENV_PROFILE` (presentation) | which environment set (Atlantic, Arctic, tropics) the sky and water use | position, date |
+| `SH3F_ENV_PROFILE` | which environment set (the sea type: its sea and sky colour tables, `Data/Env/Env.cfg`) the sky and water use; asked when the scene loads; simulation, since the tables set the lights the AI and sensors read (step 2 WP5) | position, date |
 | `SH3F_PRECIP_RENDER` (presentation) | the game's rain drawing: on/off, colour of head and tail, length, direction (snow look) | precipitation type and strength, wind, camera |
 | `SH3F_REPORT_TEXT` (presentation) | the text of a report before it is shown: watch officer's weather report, patrol status report, contact report | report kind, the game's text |
-| `SH3F_AMBIENT_VOLUME` (presentation) | the ambient sound level | listener inside/outside, depth |
+| `SH3F_AMBIENT_VOLUME` (presentation) | the ambient sound level (the player's ambient loops and the wind gusts; SH3Sound `SdAmbient`, step 2 WP6) | listener inside/outside, depth |
 | `SH3F_TEXTURE_LOAD` (presentation) | the format a texture is loaded with (compression on/off) | file name, format; to be designed together with any texture-cache work, so both agree on the format a texture ends up in |
 | `SH3F_FILE_OPEN` (presentation, plan step 5) | the path a game file is opened from | requesting module |
 

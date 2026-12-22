@@ -73,6 +73,8 @@ struct OverrideMatch {                      // what the game knows about the cas
 };
 const OverrideClaim *FindOverride(int role, const OverrideMatch &match);  // the owner, or 0: the game's own logic
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
+extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
+float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's
 
 // The host's log, SH3Mods.log in the game folder (started anew each run, written only when there is a mod).
 void HostLog(const char *fmt, ...);

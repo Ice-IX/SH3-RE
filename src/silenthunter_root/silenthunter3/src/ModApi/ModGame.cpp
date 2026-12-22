@@ -29,6 +29,8 @@
 #include "../Sim/Sim.h"                     // _SimMan::GetLight (the environment query)
 #include "../Utils/utlObject.h"             // utl::FindCtl
 #include "../EnvSim/SEnvMgr.h"              // EnvSim (ENVSIM_CLASSID) and its SEnvMgr
+#include "../Mission/SubTargeting.h"        // g_pSubWeapon (the player's hydrophone, SH3OPT_VOLUME_HYDROPHONE)
+#include "../Mission/SonarStation.h"        // CSonarStation::m_fHydrophoneVolume
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -521,8 +523,19 @@ int VolumeCategory(int option)
     return -1;
 }
 
+// SH3OPT_VOLUME_HYDROPHONE: the player's sonar station (SoundCmd's CMD_Change_hydrophone_volume keeps its gain in
+// 0.8..1.0 and sends it to the sound system while the hydrophone is on).
+CSonarStation *PlayerSonarStation()
+{
+    return g_pSubWeapon ? g_pSubWeapon->m_pSonarStation : 0;
+}
+
 int GetVolume(int option)
 {
+    if (option == SH3OPT_VOLUME_HYDROPHONE) {
+        CSonarStation *st = PlayerSonarStation();
+        return st ? (int)floor(st->m_fHydrophoneVolume * 100.0f + 0.5f) : -1;
+    }
     int cat = VolumeCategory(option);
     if (cat < 0 || !g_pGame || !g_pGame->m_sound)
         return -1;
@@ -531,6 +544,15 @@ int GetVolume(int option)
 
 void SetVolume(int option, int value)
 {
+    if (option == SH3OPT_VOLUME_HYDROPHONE) {
+        CSonarStation *st = PlayerSonarStation();
+        if (!st)
+            return;
+        st->m_fHydrophoneVolume = (float)value * 0.01f;
+        if (st->IsActive() && !(char)st->IsHydrophoneDamaged() && g_pGame && g_pGame->m_sound)
+            g_pGame->m_sound->Message(0x6E, *(unsigned int *)&st->m_fHydrophoneVolume, 0);   // SNDMSG_HYDROPHONE_VOLUME
+        return;
+    }
     int cat = VolumeCategory(option);
     if (cat >= 0 && g_pGame && g_pGame->m_sound)
         g_pGame->m_sound->Message(10, (uintptr_t)cat, (uintptr_t)value);

@@ -1266,6 +1266,7 @@ bool CSonarStation::IsHydrophoneOn()
 void CSonarStation::FindSensors()
 {
     m_fHydrophoneVolume = 0.9f;
+    SH3MOD_HYDROPHONE_START(m_fHydrophoneVolume)
     SetActive(false);
     for (int i = 0; i < 10; i++) {
         CSensorData* g = GetSensor(i);

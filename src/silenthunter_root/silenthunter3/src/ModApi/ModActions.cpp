@@ -181,8 +181,23 @@ bool NameOk(const char *name)
 }
 
 // ------------------------------------------------------------------------------------------- game options
-ModRecord *s_optionSetter[5];               // per SH3GameOption: the last mod that set it
-int s_optionValue[5];
+ModRecord *s_optionSetter[6];               // per SH3GameOption: the last mod that set it
+int s_optionValue[6];
+}
+bool g_hydrophoneSet;                       // s_optionSetter[SH3OPT_VOLUME_HYDROPHONE] (FindSensors' hook reads it)
+float HydrophoneStartVolume()
+{
+    return (float)s_optionValue[SH3OPT_VOLUME_HYDROPHONE] * 0.01f;
+}
+namespace
+{
+// The values a game option takes (SH3GameOption).
+bool OptionValueOk(int option, int value)
+{
+    if (option == SH3OPT_VOLUME_HYDROPHONE)
+        return value >= 80 && value <= 100;
+    return value >= 0 && value <= 100;
+}
 
 // ------------------------------------------------------------------------------------------- the mods' own logs
 FILE *s_logFile[kMaxMods];
@@ -407,10 +422,10 @@ int SH3MOD_CALL Api_PlaySoundFile(const char *path, float volume)
 int SH3MOD_CALL Api_SetGameOption(sh3i32 option, sh3i32 value)
 {
     ACTION_PROLOGUE()
-    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_SPEECH || value < 0 || value > 100)
+    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_HYDROPHONE || !OptionValueOk(option, value))
         return ApiError(mod, "SetGameOption", SH3MOD_E_INVALID);
-    if (Game().GetVolume(option) < 0)
-        return SH3MOD_E_STATE;              // no sound system (yet)
+    if (option != SH3OPT_VOLUME_HYDROPHONE && Game().GetVolume(option) < 0)
+        return SH3MOD_E_STATE;              // no sound system (yet); (the hydrophone's is kept for the next mission)
     ModRecord *prev = s_optionSetter[option];
     char line[160];
     if (prev && prev != mod && s_optionValue[option] != value) {
@@ -425,6 +440,7 @@ int SH3MOD_CALL Api_SetGameOption(sh3i32 option, sh3i32 value)
     }
     s_optionSetter[option] = mod;
     s_optionValue[option] = value;
+    g_hydrophoneSet = s_optionSetter[SH3OPT_VOLUME_HYDROPHONE] != 0;
     Game().SetVolume(option, value);
     return SH3MOD_OK;
 }
@@ -432,7 +448,7 @@ int SH3MOD_CALL Api_SetGameOption(sh3i32 option, sh3i32 value)
 int SH3MOD_CALL Api_GetGameOption(sh3i32 option, sh3i32 *value)
 {
     ACTION_PROLOGUE()
-    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_SPEECH || !value)
+    if (option < SH3OPT_VOLUME_MASTER || option > SH3OPT_VOLUME_HYDROPHONE || !value)
         return ApiError(mod, "GetGameOption", SH3MOD_E_INVALID);
     int v = Game().GetVolume(option);
     if (v < 0)
@@ -538,9 +554,10 @@ void ReleaseActionsOf(ModRecord *mod)
             s_bindings[i].active = false;
             s_bindings[i].mod = 0;
         }
-    for (int o = 0; o < 5; o++)
+    for (int o = 0; o < 6; o++)
         if (s_optionSetter[o] == mod)
             s_optionSetter[o] = 0;
+    g_hydrophoneSet = s_optionSetter[SH3OPT_VOLUME_HYDROPHONE] != 0;   // (the gain stays as it is now)
     if (s_logFile[mod->index]) {
         fclose(s_logFile[mod->index]);
         s_logFile[mod->index] = 0;
@@ -559,8 +576,9 @@ void ShutdownActions()
     g_timeCapActive = false;
     s_bindings.clear();
     g_keyBindings = 0;
-    for (int o = 0; o < 5; o++)
+    for (int o = 0; o < 6; o++)
         s_optionSetter[o] = 0;
+    g_hydrophoneSet = false;
     s_images.clear();                       // (the game's materials stay with the engine until it closes)
     s_layer = 0;
 }

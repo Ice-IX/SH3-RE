@@ -12,6 +12,53 @@ float g_fWindSpeed;                 // name is ours: SdSubCtl stores the submari
 bool  g_bUseHydrophone;             // the player listens through the hydrophone (toggled by SHSound's messages)
 
 #include "SdAmbient.h"         // AmbientSounds, SdAmbient
+#include "../ModApi/ModFilterHooks.h"   // SH3F_AMBIENT_VOLUME (the mod API, step 2 WP6; nothing without it)
+#include <float.h>
+
+// The mod API's ambient level (SH3F_AMBIENT_VOLUME).  Per loop: the level the game last set and the level last sent
+// (the game's, or a mod's result).  While the game's level stands and a mod has the filter (or a mod's level is still
+// out), the filter is asked again at each update and a different result is sent; a pass-through sends nothing more.
+// (Zero-initialised data only, and no call without a mod: the module's data addresses and 1.4b's calls stay.  Built
+// without the API (VC7.1), none of it exists.)
+#if defined(SH3MOD_DLL) || defined(SH3MOD_ENABLED)
+#define SH3MOD_AMB(x) x
+static bool  s_ambHave[8];                  // the game has set the loop's level
+static float s_ambGame[8];
+static float s_ambSent[8];
+static bool  s_ambModded;                   // a mod's level was sent (sent back to the game's once the filter goes)
+static void ModAmbientReset()
+{
+    for (int i = 0; i < 8; i++)
+        s_ambHave[i] = false;
+    s_ambModded = false;
+}
+static float ModAmbientVolume(SdAmbient *a, int sound, float volume)
+{
+    SH3CtxAmbientVolume ctx = { sizeof(ctx), sound, g_nAmbientEnv, a->m_bInterior ? 1 : 0,
+                                sCamera::camlist ? sCamera::camlist->world.t[1] : 0.0f, g_fWindSpeed };
+    float v = SH3MOD_FILTER_F32(SH3F_AMBIENT_VOLUME, &ctx, volume);
+    return !_finite(v) ? volume : v < 0.0f ? 0.0f : v;
+}
+// At each update (no cross-fade running): the current place's loop again, with the level the game set.
+static void ModAmbientRefresh(SdAmbient *a, int env)
+{
+    if (env <= 0 || env >= 8 || !s_ambHave[env])
+        return;
+    bool filtering = SH3MOD_FILTERING(SH3F_AMBIENT_VOLUME);
+    float v = filtering ? ModAmbientVolume(a, env, s_ambGame[env]) : s_ambGame[env];
+    if (!filtering)
+        s_ambModded = false;
+    if (v != s_ambSent[env]) {
+        s_ambSent[env] = v;
+        if (filtering)
+            s_ambModded = true;
+        SoundSourceCtl *s = a->m_Snd.m_pSound[env];
+        if (s) s->Message(2, (uintptr_t)&v, 0);
+    }
+}
+#else
+#define SH3MOD_AMB(x)
+#endif
 // One "Sounds" entry of AmbientVolume: a sound (by identifier) and its volume factors (1 = unchanged)
 struct AmbVolEntry
 {
@@ -133,6 +180,7 @@ SdAmbient::SdAmbient(sRuntimeInstance **list, sObject *owner) : TRuntime<SdAmbie
     m_pCamMode = 0;
     m_pSky = 0;
     g_fMusicVolume = 1.0f;
+    SH3MOD_AMB(ModAmbientReset();)
 }
 
 // FUNCTION: SH3SOUND 0x10002210
@@ -149,6 +197,7 @@ SdAmbient::SdAmbient(SdAmbient &other) : TRuntime<SdAmbient, 812080808, sRenderC
     m_pCamMode = 0;
     m_pSky = other.m_pSky;
     g_fMusicVolume = 1.0f;
+    SH3MOD_AMB(ModAmbientReset();)
 }
 // Volume (percent) of an environment's loop; above water it grows with the wind: * (0.82 + 0.18 * (wind - 4) / 11), wind clamped 4..15
 // FUNCTION: SH3SOUND 0x100022b0
@@ -161,6 +210,13 @@ void SdAmbient::SetVolume(int env, float volume)
         volume = (t * 0.18f + 0.82f) * volume;
     }
     SoundSourceCtl *s = m_Snd.m_pSound[env];
+    SH3MOD_AMB(if (env > 0 && env < 8) {            // (the mod API: the game's level, and what goes out)
+        s_ambHave[env] = true;
+        s_ambGame[env] = volume;
+        if (SH3MOD_FILTERING(SH3F_AMBIENT_VOLUME))
+            volume = ModAmbientVolume(this, env, volume);
+        s_ambSent[env] = volume;
+    })
     if (s) s->Message(2, (uintptr_t)&volume, 0);
 }
 
@@ -213,6 +269,8 @@ void SdAmbient::Action(float dt)
             g_nAmbientEnvOld = g_nAmbientEnv;
         }
     }
+    SH3MOD_AMB(if (m_nFade == 0 && (SH3MOD_FILTERING(SH3F_AMBIENT_VOLUME) || s_ambModded))
+        ModAmbientRefresh(this, g_nAmbientEnv);)
     float wind = Clamp(0.0f, 15.0f, SdScene(owner)->m_water.m_sea.m_windSpeed);
     if (m_Gust.m_nKeys == 0) m_Gust.Init(wind);
     float g = m_Gust.Update(dt)->Get();
@@ -228,6 +286,8 @@ void SdAmbient::Action(float dt)
                 g = (t * 15.0f + 85.0f) * g;
             }
             else g = 0;
+            SH3MOD_AMB(if (SH3MOD_FILTERING(SH3F_AMBIENT_VOLUME))
+                g = ModAmbientVolume(this, 6, g);)
             SoundVolume(m_Snd.m_pSound[6], g);
         }
     } else if (m_Gust.m_bActive) {

@@ -209,6 +209,10 @@ static void RunActions(void)
     g_api->GetGameOption(SH3OPT_VOLUME_MUSIC, &v);
     sprintf(line, "a option %d now %d; out of range %d", r, v, g_api->SetGameOption(SH3OPT_VOLUME_MASTER, 101));
     g_api->Log(line);
+    r = g_api->SetGameOption(SH3OPT_VOLUME_HYDROPHONE, 95);     /* step 2 WP6: 80..100 */
+    g_api->GetGameOption(SH3OPT_VOLUME_HYDROPHONE, &v);
+    sprintf(line, "a hydrophone %d now %d; out of range %d", r, v, g_api->SetGameOption(SH3OPT_VOLUME_HYDROPHONE, 79));
+    g_api->Log(line);
     sprintf(line, "a own log %d", g_api->LogFile("own log line\nwith a break"));
     g_api->Log(line);
     sprintf(line, "a sound %d; missing %d; outside %d", g_api->PlaySoundFile("good/ping.wav", 0.5f),

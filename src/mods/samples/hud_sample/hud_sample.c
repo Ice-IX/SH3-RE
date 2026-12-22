@@ -276,8 +276,9 @@ static int SH3MOD_CALL OnReportText(void *user, const SH3FilterArgs *a)
     return SH3MOD_DEFAULT;
 }
 
-/* a presentation filter with a hook (step 2): the cloud textures, passed through (the game's file stays) */
-static int SH3MOD_CALL OnCloudTexture(void *user, const SH3FilterArgs *a)
+/* presentation filters with a hook (step 2): the cloud textures and the ambient loops' level, passed through (the
+ * game's file and level stay) */
+static int SH3MOD_CALL OnPassThrough(void *user, const SH3FilterArgs *a)
 {
     (void)user;
     (void)a;
@@ -323,7 +324,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     /* calls whose hooks or entries come later; logged with their answers */
     Logf("report filter %d, music override %d", api->OnFilter(SH3F_REPORT_TEXT, OnReportText, 0),
          api->ClaimOverride(SH3OV_MUSIC, 0, g_musicCallbacks, sizeof(g_musicCallbacks)));
-    Logf("cloud texture filter %d", api->OnFilter(SH3F_CLOUD_TEXTURE, OnCloudTexture, 0), 0);
+    Logf("cloud texture filter %d, ambient volume filter %d", api->OnFilter(SH3F_CLOUD_TEXTURE, OnPassThrough, 0),
+         api->OnFilter(SH3F_AMBIENT_VOLUME, OnPassThrough, 0));
     Logf("tunable lookup %d, release %d", api->GetTunable("Sample.None", &tunable), api->ReleaseOverride(12345));
     /* (step 1 has no game tunables yet, so the lookup fails first: E_NOTFOUND.  Once the registry has a simulation
      * tunable, setting it from this presentation mod gives SH3MOD_E_PRESENTATION.) */

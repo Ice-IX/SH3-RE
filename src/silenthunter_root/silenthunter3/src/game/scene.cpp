@@ -3,6 +3,7 @@
 #define SCENE_CPP    // scene.h: CSceneNode's constructor is declared only; this file defines it (inline) in front of CGameSim::LoadScene
 #include "scene.h"
 #include "../ModApi/ModHooks.h"   // the mod API events (MOD_API_STEP1_WORKPLAN.md WP2): empty macros unless SH3MOD_ENABLED
+#include "../ModApi/ModFilterHooks.h"   // SH3F_ENV_PROFILE (step 2 WP5; the plain value without the API)
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
 #else                                       // without the community patches: the vanilla tokens
@@ -628,6 +629,19 @@ void CSiblingSwitch::Action(float dt)
 #define CP_SCENE_POST_EFFECT(effect, strength, underwater)
 #endif
 
+// The mod API's environment set (SH3F_ENV_PROFILE, step 2 WP5): the sea type whose colour tables the scene loads,
+// asked with the player's position, the mission's date and Env.cfg's number of sea types.  A result outside 0..255
+// keeps the game's type.  Called only while a mod has the filter.
+static int ModSeaType(CGameSim *sim, CUnit *player, CSeaEnv &env, int seaType)
+{
+    CMission *m = sim->m_mission;
+    SH3CtxEnvProfile ctx = { sizeof(ctx), env.m_seaTypesNo, player ? player->m_dX / 120000.0 : 0.0,
+                             player ? player->m_dZ / 120000.0 : 0.0, (sh3i32)m->m_nStartYear, (sh3i32)m->m_nStartMonth,
+                             (sh3i32)m->m_nStartDay, 0 };
+    sh3i32 v = SH3MOD_FILTER_I32(SH3F_ENV_PROFILE, &ctx, (sh3i32)seaType);
+    return v >= 0 && v <= 255 ? (int)v : seaType;
+}
+
 // Loads a mission scene: the scene files, the mission, the player's submarine interior,
 // the intro camera, the sea and sky colours of the sea type, then the terrain.
 // FUNCTION: SH3 0x004d7fe0
@@ -742,8 +756,11 @@ void CGameSim::LoadScene()
     strcpy(m_lastAction->name, "LastAction");
 
     CSeaEnv env;
-    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
-    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bSeaType));
+    int seaType = m_mission->m_bSeaType;        // (an int: passed zero-extended, as 1.4b does)
+    if (SH3MOD_FILTERING(SH3F_ENV_PROFILE))
+        seaType = ModSeaType(this, player, env, seaType);
+    LoadLoggedQuiet(m_loader, env.GetEnvColors(seaType));
+    LoadLoggedQuiet(m_loader, env.GetSkyColors(seaType));
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);
@@ -885,8 +902,11 @@ void CGameSim::LoadMuseumScene()
     strcpy(m_lastAction->name, "LastAction");
 
     CSeaEnv env;
-    LoadLoggedQuiet(m_loader, env.GetEnvColors(m_mission->m_bSeaType));
-    LoadLoggedQuiet(m_loader, env.GetSkyColors(m_mission->m_bSeaType));
+    int seaType = m_mission->m_bSeaType;        // (an int: passed zero-extended, as 1.4b does)
+    if (SH3MOD_FILTERING(SH3F_ENV_PROFILE))
+        seaType = ModSeaType(this, player, env, seaType);
+    LoadLoggedQuiet(m_loader, env.GetEnvColors(seaType));
+    LoadLoggedQuiet(m_loader, env.GetSkyColors(seaType));
     sObject *skyColor = (sObject *)((sRefTarget *)sObject::globallist)->FindByName("SkyColor");
     if (skyColor)
         skyColor->ChangeParent(m_lights, true);

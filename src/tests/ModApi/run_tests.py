@@ -288,6 +288,8 @@ def main():
         "[host] game option 2: 'good' sets 40 over 'zeta''s 60",
         "[host] fake volume 2 40",
         "[good] a option 0 now 40; out of range -1",
+        "[host] fake volume 5 95",
+        "[good] a hydrophone 0 now 95; out of range -1",
         "[good] a own log 0",
         "[host] fake sound ping.wav 0.50",
         "[good] a sound 0; missing -5; outside -1",
@@ -468,8 +470,8 @@ def main():
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",
-            "[sim_sample] pass-through filters: 0 0 0 0 0 0 0 0 0 0 0 0",
-            "[hud_sample] cloud texture filter 0",
+            "[sim_sample] pass-through filters: 0 0 0 0 0 0 0 0 0 0 0 0 0",
+            "[hud_sample] cloud texture filter 0, ambient volume filter 0",
             "[hud_sample] mission start, mode 1, multiplayer 0",
             "[host] fake rect 20 748 300 190 0000008c",
             "[host] fake text 28 742 1939-09-03 12:30:05   8x e6e6c8ff font 7 align 0",
@@ -484,7 +486,7 @@ def main():
             "[hud_sample] save loaded (flags 0), panel 0",
             "[sim_sample] mission end: 5 steps, 5 game seconds",
             "[sim_sample] filters asked: light 0, light colour 0, moon phase 0, colour table 0, fog objects 0, fog sea 0, "
-            "sensor range 0, crash dive 0, group spacing 0, group slot 0, weather 0, lightning 0",
+            "sensor range 0, crash dive 0, group spacing 0, group slot 0, weather 0, lightning 0, sea type 0",
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
             "[hud_sample] the game is closing"):

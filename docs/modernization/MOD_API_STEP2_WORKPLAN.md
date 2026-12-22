@@ -22,7 +22,7 @@ interface only; the sample mods exercise it and reproduce no analysed mod.
   `GetProcAddress(GetModuleHandle(NULL), ...)` and keeps the pointer, which is null when no mod is loaded. The DLL
   side is one small header (`ModApi/ModHostDll.h`): the macros and the pointer, no host code in the DLLs.
 - **Simulation filters register only at load or mission start** (step 1's `SimChangeAllowed`) and are recorded in
-  the save side file like simulation mods. Presentation filters (`CLOUD_TEXTURE`, `ENV_PROFILE`, `AMBIENT_VOLUME`)
+  the save side file like simulation mods. Presentation filters (`CLOUD_TEXTURE`, `AMBIENT_VOLUME`)
   may come and go at any time.
 - **Order with our native options.** Where a site already has a community-patch or stability option (e.g.
   `[Stiebler] FoggyStormsWeather` on the weather transition), the filter sees the value after our native code: a
@@ -64,13 +64,14 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
 - Values that are vectors or colours (`LIGHT_COLOR`, `ENV_COLOR`) use CHAIN: the combine rule passes the whole
   colour; a MULTIPLY on a colour is not offered.
 
-- **`SH3F_ENV_PROFILE` (WP5's trace).** 1.4b has one environment set. The colour table (`EnvColors`), the sky,
-  clouds, fog and rain controllers are parts of the environment scene that loads with the game's scene data; no
-  second set exists and nothing switches sets. A profile filter would need a new feature that loads another set
-  (files, and a reload or a swap of the controllers' data during a mission). What the moon mod does with it (other
-  colours, other cloud textures) is already reachable value by value: `SH3F_ENV_COLOR`, `SH3F_LIGHT_COLOR`,
-  `SH3F_CLOUD_TEXTURE`. Not hooked in WP5; the user decides whether it stays in step 2, moves to a later step or
-  goes.
+- **`SH3F_ENV_PROFILE` (settled in WP5).** 1.4b's environment sets are its sea types: `Data/Env/Env.cfg` maps
+  `SeaTypeNN` to a sea colour table (`[EnvColors]`, `EnvColorsNN.dat`, the `EnvColors` controller) and a sky colour
+  table (`[SkyColors]`, `SkyColorsNN.dat`), and the scene loaders (sh3.exe `CGameSim::LoadScene`,
+  `LoadMuseumScene`) load the pair of the mission's `SeaType` (a career patrol's is 0; `Env.cfg`'s sea type map
+  settings, `SeaTypeImageDim*`, are read but nothing looks a position up). The tables are loaded with the scene, so a
+  switch during a mission needs a reload: the filter is asked once per scene load. It is a simulation filter
+  (design 5.2 had it as presentation): the colour tables set the scene's lights, which the AI's light level and the
+  visual sensors read. The user kept it in step 2 (2026-12-21).
 
 ## 5. Progress
 
@@ -181,6 +182,24 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
   - The environment query's weather fields (`SH3Environment`, now 76 bytes): the cloud type drawn and the cloud
     weather the colours use, the fog type, the rain intensity, the current wind, the storm factor, the lightning
     state, and the targets (`SH3Weather`).
-  - `SH3F_ENV_PROFILE` is not hooked: see the open point below.
-  - `sim_sample` adds the two simulation filters and counts `SH3EV_WEATHER_CHANGED`; `hud_sample` passes the cloud
-    textures through.
+  - `SH3F_ENV_PROFILE` (sh3i32, the sea type 0..255; `SH3CtxEnvProfile`: `Env.cfg`'s number of sea types, the
+    player's position, the mission's date): both scene loaders, before the sea and sky colour tables load; a
+    result outside 0..255 keeps the game's type, a type without an `Env.cfg` entry gets the type 00 files (the
+    game's own fallback). The mission's `SeaType` itself is not changed (saves keep the mission's value).
+  - `sim_sample` adds the three simulation filters and counts `SH3EV_WEATHER_CHANGED`; `hud_sample` passes the
+    cloud textures through.
+- **WP6** (sound):
+  - `SH3F_AMBIENT_VOLUME` (presentation; float, a loop's level in percent; `SH3CtxAmbientVolume`: the loop, where
+    the player listens, interior camera, the camera's height, the boat's depth): SH3Sound `SdAmbient::SetVolume`,
+    where the game sets the player's ambient loops (sea, underwater, interior, hydrophone; the cross-fade between
+    them over four updates, the hydrophone's level each update), and the wind gusts' level in `SdAmbient::Action`.
+    The moon mod patches `SoundInfo::Copy` (Sound.act) only to find the ambient controller; `SdAmbient` is where the
+    levels are decided. While a loop's level stands, the filter is asked again at each update and a different
+    result is sent, so a factor that follows the depth takes effect at once; a pass-through sends nothing more than
+    the game does.
+  - `SH3OPT_VOLUME_HYDROPHONE` (80..100, the hydrophone's gain in percent; the game's keys keep 0.8..1.0): get and
+    set the player's sonar station's gain (sent to the sound system while the hydrophone is on, as SoundCmd does).
+    The game sets 0.9 when the boat's sonar station first updates, which is after `SH3EV_MISSION_START`; a value a
+    mod set is used there instead (`SH3MOD_HYDROPHONE_START` in `CSonarStation::FindSensors`), for the rest of the
+    run or until the mod unloads. Setting it without a player submarine is allowed (it applies to the next one).
+  - `hud_sample` passes the ambient level through; the test mod sets and reads the hydrophone gain.

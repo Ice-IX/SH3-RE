@@ -91,7 +91,8 @@ struct GameAdapter {
     int (*KeyState)(int vk);                // bit 0: down this frame, bit 1: down the frame before
     bool (*KeyboardFree)();                 // the game window is active and no text field has the keyboard
     int (*PlaySound)(const char *gamePath, float volume);
-    int (*GetVolume)(int option);           // SH3OPT_VOLUME_*: 0..100, or -1 when the sound system is missing
+    int (*GetVolume)(int option);           // SH3OPT_VOLUME_*: 0..100 (the hydrophone 80..100), or -1 when the sound
+                                            // system (the hydrophone: the player's submarine) is missing
     void (*SetVolume)(int option, int value);
     int (*LockedTarget)(SH3Contact *out);
     // ---- the save side file (WP5)
