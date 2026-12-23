@@ -367,7 +367,7 @@ static void Press(int a, int b, int c)             // keys down for one frame, t
 static int SampleRun(const char *game)
 {
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 3, "samples loaded: %d, expected 3", sh3mod::ModCount());   // (filter_demo: step 2 WP7)
+    CHECK(sh3mod::ModCount() == 5, "samples loaded: %d, expected 5", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -395,6 +395,47 @@ static int SampleRun(const char *game)
     sh3mod::Raise(SH3EV_GROUP_ARRANGED, &group);
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (still off: the save kept it)
+    {   // step 3: weather_sample's provider passes the game's weather through; world_sample draws, filters the rain
+        // and a report
+        SH3WeatherCtx wctx;
+        memset(&wctx, 0, sizeof(wctx));
+        wctx.size = sizeof(wctx);
+        wctx.load = 1;
+        wctx.game.clouds = 2; wctx.game.precipitation = 1; wctx.game.fog = 3;
+        wctx.game.windSpeed = 9.5f; wctx.game.windHeading = 360.0f;
+        SH3WeatherState ws;
+        memset(&ws, 0, sizeof(ws));
+        ws.size = sizeof(ws);
+        CHECK(SH3MOD_OVERRIDE(SH3OV_WEATHER, SH3MOD_WEATHER_INIT, &wctx, &ws) == SH3MOD_DEFAULT,
+              "weather_sample: Init changed the start weather");
+        wctx.load = 0; wctx.gameDt = 1.0f; wctx.gameStep = 1;
+        int r = SH3MOD_OVERRIDE(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &wctx, &ws);
+        CHECK(r == SH3MOD_OK && ws.mask == (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG | SH3WS_WIND)
+                  && !memcmp(&ws.weather, &wctx.game, sizeof(ws.weather)),
+              "weather_sample: Update %d mask %x, not the game's weather", r, ws.mask);
+        struct { int viewportLeft, viewportTop, viewportRight, viewportBottom; } cam = { 0, 0, 1024, 768 };
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, true, 0x00808080u, 2.0f, 300.0f)    // (under the water: no markers)
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, false, 0x00808080u, 2.0f, 300.0f)   // the markers: lines, lights
+        SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, &cam, false, 0u, 0.0f, 0.0f)            // (not world_sample's layer)
+        SH3PrecipRender look = { 1, 0x11111111u, 0x22222222u, 1.0f };
+        SH3CtxPrecipRender pctx = { sizeof(pctx), 0.5f, 400, 9.5f, 0.0f, 1.0f };
+        sh3mod::FilterValue(SH3F_PRECIP_RENDER, &pctx, &look, sizeof(look));
+        CHECK(look.draw == 1 && look.headColor == SH3_RGBA(255, 255, 255, 230) && look.tailColor == SH3_RGBA(255, 255, 255, 90)
+                  && look.lengthFactor == 0.1f, "world_sample: rain %d %08x %08x %g", look.draw, look.headColor,
+              look.tailColor, look.lengthFactor);
+        static char text[4096];
+        strcpy(text, "Patrol report");
+        SH3CtxReport rctx;
+        memset(&rctx, 0, sizeof(rctx));
+        rctx.size = sizeof(rctx);
+        rctx.kind = SH3RK_PATROL;
+        rctx.maxLength = 255;
+        rctx.torpedoes = 9;
+        rctx.tonnage = 12345;
+        sh3mod::FilterValue(SH3F_REPORT_TEXT, &rctx, text, sizeof(text));
+        CHECK(!strcmp(text, "Patrol report\n[world_sample: 9 torpedoes aboard, 12345 GRT this patrol]"),
+              "world_sample: report '%s'", text);
+    }
     SH3EvWeaponFired fired = { sizeof(fired), SH3WK_DEPTH_CHARGE_RACK, 0x10002u, 1, 30, 0, 1500.0, 2500.0, 0.0f, 0.0f };
     sh3mod::Raise(SH3EV_WEAPON_FIRED, &fired);
     fired.kind = SH3WK_GUN;

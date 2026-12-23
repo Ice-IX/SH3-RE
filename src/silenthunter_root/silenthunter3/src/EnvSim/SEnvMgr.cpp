@@ -176,12 +176,23 @@ static bool ModFinite(float v) { return _finite(v) != 0; }
 // The provider's state with the game's rules (SetWeather's): clouds 0..2; precipitation 0..2 and only under rain
 // clouds; fog in the cloud type's range and 3 while it rains; the winds at least 0, the headings in 0..360; a value
 // that is not finite keeps the game's.  `start`: the start weather (Init) is there at once, as SEnvMgr::Init sets the
-// mission's, not faded in.
+// mission's, not faded in.  Otherwise a target equal to the environment's changes nothing (step 3 WP5: so a provider
+// that returns the game's weather leaves every value as the game set it, the ones that follow a target included:
+// the cloud type, the rain's target intensity).
+static float ModHeading(float h)            // (the game's own headings run 0..360, 360 included)
+{
+    return h < 0.0f || h > 360.0f ? h - (float)floor(h / 360.0f) * 360.0f : h;
+}
+
 static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
 {
     bool waves = false;
-    if (s.mask & (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG)) {
-        int clouds = m->m_pClouds ? m->m_pClouds->m_nChangeToWeather : m->m_nCloudsType;
+    int nowClouds = m->m_pClouds ? m->m_pClouds->m_nChangeToWeather : m->m_nCloudsType;
+    if ((s.mask & (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG))
+        && (start || ((s.mask & SH3WS_CLOUDS) && s.weather.clouds != nowClouds)
+            || ((s.mask & SH3WS_PRECIPITATION) && s.weather.precipitation != m->m_nPrecipitation)
+            || ((s.mask & SH3WS_FOG) && s.weather.fog != m->m_fog.m_nTarget))) {
+        int clouds = nowClouds;
         if (s.mask & SH3WS_CLOUDS)
             clouds = s.weather.clouds < 0 ? 0 : s.weather.clouds > 2 ? 2 : s.weather.clouds;
         int rain = m->m_nPrecipitation;
@@ -195,17 +206,21 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
         fog = fog < fmin ? fmin : fog > fmax ? fmax : fog;
         if (rain)
             fog = 3;
-        if (m->m_pClouds) {
-            m->m_pClouds->m_nChangeToWeather = clouds;
-            if (start)
-                m->m_pClouds->m_nCurrentWeather = clouds;
+        if (start || clouds != nowClouds) {
+            if (m->m_pClouds) {
+                m->m_pClouds->m_nChangeToWeather = clouds;
+                if (start)
+                    m->m_pClouds->m_nCurrentWeather = clouds;
+            }
+            m->m_nCloudsType = clouds;
         }
-        m->m_nCloudsType = clouds;
-        m->m_nPrecipitation = rain;
-        if (m->m_pRain) {
-            m->m_pRain->m_fTargetIntensity = (float)rain * 0.5f;
-            if (start)
-                m->m_pRain->m_fIntensity = (float)rain * 0.5f;
+        if (start || rain != m->m_nPrecipitation) {
+            m->m_nPrecipitation = rain;
+            if (m->m_pRain) {
+                m->m_pRain->m_fTargetIntensity = (float)rain * 0.5f;
+                if (start)
+                    m->m_pRain->m_fIntensity = (float)rain * 0.5f;
+            }
         }
         if (start && m->m_pRoot)
             EnvGameRoot(m->m_pRoot)->m_precipitation = (float)rain * 0.5f;
@@ -219,7 +234,7 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
         if (ModFinite(s.weather.windSpeed))
             m->m_fEndWindSpeed = s.weather.windSpeed < 0.0f ? 0.0f : s.weather.windSpeed;
         if (ModFinite(s.weather.windHeading))
-            m->m_fEndWindHeading = s.weather.windHeading - (float)floor(s.weather.windHeading / 360.0f) * 360.0f;
+            m->m_fEndWindHeading = ModHeading(s.weather.windHeading);
     }
     if (s.mask & SH3WS_WIND_LIMITS) {
         if (ModFinite(s.minWindSpeed) && ModFinite(s.maxWindSpeed) && s.minWindSpeed >= 0.0f
@@ -243,7 +258,7 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
                 EnvGameRoot(m->m_pRoot)->m_water.m_foam->m_wind = m->m_fStartWindSpeed;
         }
         if (ModFinite(s.windHeadingNow)) {
-            m->m_fStartWindHeading = s.windHeadingNow - (float)floor(s.windHeadingNow / 360.0f) * 360.0f;
+            m->m_fStartWindHeading = ModHeading(s.windHeadingNow);
             if (m->m_pClouds)
                 m->m_pClouds->SetWindHeading(m->m_fStartWindHeading);
         }

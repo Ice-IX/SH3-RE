@@ -169,3 +169,25 @@ Order: WP1, then WP2 to WP4 in any order (each committed on its own and listed h
     and temperature, torpedoes and tonnage, the contact's type, aspect and bearing).
   - Tests: good's rain look through the DLL route (colour and length changed, the rest kept); the report chain
     as before; the hud sample's report filter now registers (0).
+- **WP5** (tests and documentation):
+  - The provider's apply (`ModWeatherApply`, EnvSim): outside `Init` a target equal to the environment's changes
+    nothing, the values that follow a target included (the cloud type, the rain's target intensity), and a heading
+    is wrapped only outside 0..360 (the game keeps 360). So a provider that returns `ctx->game` leaves the game as
+    the game set it, also after a loaded save, where the cloud type can differ from the clouds' target until the
+    first weather step.
+  - Samples: `weather_sample` (simulation; `Mode=game` by default: the game's targets of each frame through the
+    provider, Init answers SH3MOD_DEFAULT; `calm` and `storm` fix the weather from the start) and `world_sample`
+    (presentation: a mast over every ship in `SH3RL_3D_WORLD`, lines with fog and additive lights over everything,
+    not in the underwater pass; the rain as snow or off; a line added to each report). `build_samples.py` builds
+    both and copies their settings; the samples README.
+  - The ModApi test's sample session runs both: the provider's Init (DEFAULT) and an Update returning the game's
+    weather unchanged, the 3D layer under and above the water (one batch of lines and one of sprites), the rain
+    filter and a patrol report; the expected log lines.
+  - The pass-through test's `--effects` cases for the two filters: `PRECIP_RENDER` with the drawing off changes the
+    outcome (the emulator's inputs draw no streaks, so the colours reach no call), `REPORT_TEXT` reaches the game in
+    the contact and the weather report (the effects run reads 64 bytes behind every stack pointer passed to a call:
+    the weather report's text goes to the message log by pointer). `SendPatrolReport` times out before its filter in
+    the emulator, as before.
+  - `MOD_API_STEP3_INGAME_CHECK.md` (part A: state dumps without mods, with `weather_sample` and with
+    `world_sample` too; part B: the samples' counts; part C: each feature on the screen) and the guide's section 9
+    (API 0.2).

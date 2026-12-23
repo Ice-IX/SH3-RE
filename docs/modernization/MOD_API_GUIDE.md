@@ -1,9 +1,9 @@
-# Writing a mod for the SH3 mod API (API 0.1)
+# Writing a mod for the SH3 mod API (API 0.2)
 
 This guide is for mod authors. It covers what a mod is, how the game loads it, what it may and may not do, and how
 to test it. The reference is the header `src/silenthunter_root/silenthunter3/src/ModApi/sh3mod.h`, the one file a
 mod needs; the generated [hook table](MOD_API_HOOKS.md) lists every event, filter, override role, tunable and API
-function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Two sample mods, built and run by the
+function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Five sample mods, built and run by the
 project's tests, are in `src/mods/samples/` ([README](../../src/mods/samples/README.md)).
 
 API 0.1 is step 1 of the design: events, queries, actions, 2D drawing, keys, sounds, game options, save data, and
@@ -11,6 +11,11 @@ the conflict rules for filters, overrides and tunables. Step 2 adds the game's h
 simulation's events (weapons, explosions, group formations, weather), the environment query and the hydrophone
 gain; the hook table's "Hooked" column says which filters this build has. Registering a filter or an override
 without a hook answers `SH3MOD_E_UNSUPPORTED`. Until API 1.0 the table may still change between minor versions.
+
+API 0.2 is step 3 (section 9): the weather provider, 3D drawing, the rain's look, the reports' text and
+`SH3EV_DEVICE_LOST`. The 0.1 table is a prefix of the 0.2 one: a mod built for 0.1 loads unchanged, and a mod that
+uses a 0.2 call checks for it with `SH3MOD_HAS(api, SetWeather)` (or the call it needs) when it should also run on
+an older game.
 
 ## 1. A mod
 
@@ -220,7 +225,67 @@ The sample `filter_demo` (`src/mods/samples/filter_demo`) registers any of these
 (the boat lit red, magenta fog, a 30 m crash dive, a storm at the next weather change, ...), chosen in its `settings.ini`;
 its source is a short example of each filter's value and context.
 
-## 9. Testing a mod
+## 9. Step 3 (API 0.2): the weather provider, 3D drawing, the rain and the reports
+
+### The weather provider
+
+A simulation mod may own the weather: `ClaimOverride(SH3OV_WEATHER, 0, &provider, sizeof(provider))` in
+`SH3Mod_Init`, with an `SH3WeatherProvider` that stays valid until the claim ends (one owner; a second claim is
+refused and logged). The provider's callbacks fill an `SH3WeatherState`, which the host first fills with the
+environment's values; `mask` says which fields apply (`SH3WS_*`). They return `SH3MOD_OK` to apply the masked
+fields, `SH3MOD_DEFAULT` to change nothing.
+
+* `Init`: once per mission, at the environment's first update (before `SH3EV_ENV_INIT`). `ctx->game` is the start
+  weather, the mission's or, with `ctx->load`, the save's. What it returns is there at once, not faded in.
+* `Update`: at every environment update (once per frame). The game's own weather step still runs on its period, so
+  the game's random numbers are drawn as without the mod; `ctx->gameStep` says it ran in this frame and `ctx->game`
+  holds its result. The provider's last state is applied again after every step, so the game's targets never show.
+* `Release`: the claim ended.
+* `SetWeather(&state)` applies a state at the next update from anywhere in the mod (after a key, say).
+
+The game's rules still hold: rain only under rain clouds, the fog in the cloud type's range and 3 while it rains,
+the target wind capped at 6 m/s near a harbour, the wind now within the season's limits (a provider may set its own
+limits: `SH3WS_WIND_LIMITS`). A target equal to the environment's changes nothing, so a provider that returns
+`ctx->game` leaves the game exactly as it is. `SH3WS_WAVES` sets the four wave sets (the sea's look by wind), read
+from `Data/Env` at each scene load: set them again in `Init`. `SH3WS_REPORT` gives the temperatures and pressure
+the reports show. While a provider owns the weather `SH3F_WEATHER_TRANSITION` is not asked; `SH3EV_WEATHER_CHANGED`
+comes when its state changes the targets. No provider in a multiplayer mission.
+
+`weather_sample` (`src/mods/samples/weather_sample`) is a provider in three modes: the game's weather passed through
+(a state dump with it is bit-identical to one without it), a calm and a storm.
+
+### 3D drawing
+
+Two render layers come wherever the game draws its 3D scene: `SH3RL_3D_WORLD` right after the scene's objects, the
+sea and the transparent ones, with the scene's camera, depth buffer and fog; `SH3RL_3D_OVERLAY` once after the
+scene and its screen effects, over everything, before the interface. With the camera at the water line
+`SH3RL_3D_WORLD` comes twice, under and above the water (`SH3EvRender.underwater`).
+
+`Draw3DLines`, `Draw3DQuads` and `Draw3DSprites` take an origin in map coordinates (double: x east, y up, z north,
+as `GetCamera` and `GetUnit` give them) and points in metres from it (float), so a batch around the camera or a unit
+keeps its precision anywhere on the map. Lines: two vertices a line; quads: four vertices round each, plain or with
+an image of `LoadImageFile`; sprites: squares facing the camera. Colours are 0xRRGGBBAA. Flags: `SH3D3_FOG` (faded by
+the scene's fog), `SH3D3_NO_DEPTH_TEST` (drawn over nearer things), `SH3D3_DEPTH_WRITE`, `SH3D3_ADDITIVE`. At most
+`SH3_DRAW3D_MAX` vertices or sprites a call. The calls answer `SH3MOD_E_STATE` outside the 3D layers.
+
+`SH3EV_DEVICE_LOST` comes when the graphics device is lost (Alt+Tab in full screen), `SH3EV_DEVICE_RESET` (step 1)
+when it is back: a mod that animates or caches what it draws may pause in between.
+
+### The rain and the reports (presentation filters)
+
+* `SH3F_PRECIP_RENDER` (chain): once per frame the rain is drawn. The value `SH3PrecipRender` switches the game's
+  streaks off for the frame (a mod drawing its own rain or snow in `SH3RL_3D_WORLD`), sets their colours at the
+  lower and upper end, and scales their length. The context has the intensity, the number of streaks and the wind.
+  The drops keep moving as without the mod, the drawing off included.
+* `SH3F_REPORT_TEXT` (chain): the text of the watch officer's weather report, the patrol report the player sends,
+  and the crew's contact report, before it is shown (`char[4096]`, lines separated by `\n`). The context has the
+  report's kind and the game's values behind the text (the weather's indices and temperature; torpedoes and
+  tonnage; the contact's type, aspect and bearing). The result is cut to the game's buffer (`maxLength`).
+
+`world_sample` (`src/mods/samples/world_sample`) draws a mast over every ship in `SH3RL_3D_WORLD`, turns the rain
+into snow and adds a line to each report.
+
+## 10. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

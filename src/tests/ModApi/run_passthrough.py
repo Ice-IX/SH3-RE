@@ -144,6 +144,9 @@ EFFECTS = [
     (12, 'LIGHTNING', 'flip', None, 'changed'),
     (13, 'CLOUD_TEXTURE', 'val', b'data/Misc/zz_demo.tga\0', 'seen'),
     (14, 'ENV_PROFILE', 'i32', 90, 'args'),
+    # (step 3) the rain off: the random inputs draw no streaks, so the colours reach no call; the drawing's end does
+    (15, 'PRECIP_RENDER', 'val', struct.pack('<iIIf', 0, 0x13572468, 0x24681357, 0.375), 'changed'),
+    (16, 'REPORT_TEXT', 'val', b'ZZ demo report\0', 'seen'),
     (17, 'AMBIENT_VOLUME', 'f32', 42.0, 'seen'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
@@ -684,6 +687,8 @@ def main(argv=None):
         return 0
     TEETH[0] = a.teeth
     EFFECTS_ON[0] = a.effects
+    if a.effects:       # (a report's text goes to the game's log by a pointer to the stack: read what it points to)
+        emucheck.DEREF = 64
     if not os.path.isfile(os.path.join(a.bin, 'sh3.exe')):
         log('run_passthrough: no VS2022 x86 build in %s (build_vs.cmd -Arch x86)' % a.bin)
         return 1
