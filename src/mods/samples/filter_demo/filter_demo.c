@@ -179,8 +179,7 @@ static int SH3MOD_CALL OnProfile(void *user, const SH3FilterArgs *a)
 {
     (void)user;
     if (First(D_PROFILE))
-        Logf("ENV_PROFILE: the game's sea type %.0f, now %.0f (of %.0f in Env.cfg)", *(const sh3i32 *)a->original,
-             g_seaType, ((const SH3CtxEnvProfile *)a->context)->seaTypes, 0);
+        Logf("ENV_PROFILE: the game's sea type %.0f, now %.0f", *(const sh3i32 *)a->original, g_seaType, 0, 0);
     *(sh3i32 *)a->value = g_seaType;
     return SH3MOD_OK;
 }
@@ -197,10 +196,9 @@ static int SH3MOD_CALL OnClouds(void *user, const SH3FilterArgs *a)
     if (c->weather != 2 || !g_clearClouds[0])
         return SH3MOD_DEFAULT;
     if (First(D_CLOUDS)) {
-        g_api->LogFile("CLOUD_TEXTURE: the rain clouds' file");
-        g_api->LogFile(v);
-        g_api->LogFile("  replaced by the clear sky's");
-        g_api->LogFile(g_clearClouds);
+        char line[64 + 2 * sizeof(g_clearClouds)];
+        sprintf(line, "CLOUD_TEXTURE: the rain clouds' file %.127s, now the clear sky's %s", v, g_clearClouds);
+        g_api->LogFile(line);
     }
     strcpy(v, g_clearClouds);
     return SH3MOD_OK;
