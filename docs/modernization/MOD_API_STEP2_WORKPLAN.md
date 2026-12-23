@@ -252,3 +252,9 @@ Order: WP1, then WP2 to WP6 in any order (each is committed on its own and liste
     refused without files) applied. Not shown with generated inputs: the player's SENSOR_RANGE
     (`CSensorsCtl::Detect` faults before the range) and GROUP_SPACING (no group units); not reached at all:
     GROUP_SLOT, WEATHER_TRANSITION, LIGHTNING, CLOUD_TEXTURE, CRASH_DIVE_DEPTH. The in-game check covers those.
+- **WP7, the user's in-game check (2026-12-22):**
+  - Part A, x64: A1 (no mods), A3 (sim_sample + hud_sample) and A4 (A3 + filter_demo, `Filters=none`), a new
+    single mission, dump after 60 s: A1 vs A3 and A1 vs A4 give 0 differences of 107050 keys (`statedump_1.txt`)
+    and of 877 (`statedump_ini.txt`). The 18 rule violations are the same in all three dumps (the checker's ranges
+    against the mod's data: unit type 16, `minWind` 3.0, headings a hair outside [0, 360]), not the API's.
+  - Part C: the user judged the filters to work in the game; a full audit follows when the whole API is done.
