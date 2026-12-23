@@ -84,9 +84,10 @@ Order: WP1, then WP2 to WP4 in any order (each committed on its own and listed h
   reported in the context) and how the wave fields survive `UpdateWaves`.
 - **Multiplayer clients.** The provider runs only where simulation mods may (single player). The master/client
   weather messages stay the game's.
-- **`3D_WORLD`'s site.** Candidates: the environment's own drawing pass (EnvSim, where the rain is drawn, with the
-  scene camera), or Kernel's scene render after the opaque objects. WP3 picks the one with the scene's fog and
-  depth state and the smallest change.
+- **`3D_WORLD`'s site** (settled in WP3): `CGameSim::DrawMuseum` (game/scene.cpp, the scene's draw for every 3D
+  view), right after `sCamera::Render`: the scene's camera, its depth buffer and its fog are still set, the
+  transparent faces are drawn. Not EnvSim's rain pass: the rain object is skipped in the reflection pass and only
+  exists where EnvSim does.
 
 ## 7. Progress
 
@@ -133,3 +134,25 @@ Order: WP1, then WP2 to WP4 in any order (each committed on its own and listed h
     as the game's own wind change does). The land cap (6 m/s near a harbour) applies after the provider.
   - Lightning: the provider's switch after the game's rule, before `SH3F_LIGHTNING`.
   - When the claim ends (or in a multiplayer mission) the game's weather runs on from the provider's last state.
+- **WP3** (3D drawing):
+  - `SH3RL_3D_WORLD` in `CGameSim::DrawMuseum` after each pass's `sCamera::Render` (two passes when the camera is
+    at the water line: under the water, then above it; `SH3EvRender.underwater`, a 0.2 field), before the fog is
+    switched off; `SH3RL_3D_OVERLAY` once after the screen effects (the night vision's post effect), before the
+    interface. Both are raised wherever the game draws the scene (a mission's views, the museum, the event camera).
+  - `Draw3DLines`, `Draw3DQuads`, `Draw3DSprites` (API 0.2): points as float offsets in metres from an origin in
+    map coordinates (double), so batches keep their precision anywhere on the map; `SH3Vertex3D` (position, colour,
+    texture coordinates), `SH3Sprite3D` (centre, size, colour); flags `SH3D3_FOG`, `NO_DEPTH_TEST`, `DEPTH_WRITE`,
+    `ADDITIVE`; quads and sprites take an image of `LoadImageFile` (which now loads in any layer). The host checks
+    every point (finite), the counts (whole primitives, at most 65536) and the flags; the 2D calls stay 2D-only and
+    the 3D calls 3D-only (`E_STATE`).
+  - The game side (ModGame.cpp): every point to camera space in double (map metres to scene units, less the
+    floating origin and the camera), the identity world transform, then Kernel's own drawing: the line list as
+    the rain, `sCamera::DrawPrimitive` with camera-space points as the bitmap particles (quads turned to face the
+    camera, so both sides show whatever the culling; sprites as the particles' camera-facing squares). Fog, depth
+    test and write and the blending are set for the call and put back as the scene had them.
+  - `SH3EV_DEVICE_LOST`: Kernel's `PresentFrame` when `Present` reports the device lost (through the DLL link;
+    `SH3EV_DEVICE_RESET` stays WinMain's, after the reset).
+  - Tests: the 3D layers through their macro (sizes, `underwater`), each call reaching the fake game with its
+    origin, last point, image, flags, camera and fog; the refusals (a partial primitive, unknown flags or image, an
+    infinite origin, a negative sprite size, 2D in 3D and 3D in 2D, 3D outside a render); `DEVICE_LOST` through
+    the DLL route.

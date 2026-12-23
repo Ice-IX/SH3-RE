@@ -30,8 +30,17 @@ void EvLogicStep(float gameDt, long date, long time)
 
 void EvRender(int layer, int width, int height)
 {
-    SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height };
+    SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height, 0 };
     BeginRenderLayer(layer, width, height);
+    Raise(SH3EV_RENDER, &ev);
+    EndRenderLayer();
+}
+
+void EvRender3D(int layer, void *camera, int width, int height, bool underwater, unsigned fogColor, float fogStart,
+                float fogEnd)
+{
+    SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height, underwater ? 1 : 0 };
+    BeginRender3D(layer, camera, fogColor, fogStart, fogEnd);
     Raise(SH3EV_RENDER, &ev);
     EndRenderLayer();
 }

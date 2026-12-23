@@ -1084,6 +1084,7 @@ void CGameSim::DrawMuseum()
         SetQuadPos(&s_quad[3].x, 0.0f, 0.0f, m_camera.zNear * 1.001f);
 
         cam->Render();
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, cam, g_bUnderwater, fog.color, fog.start * 0.1f, fog.end * 0.1f)   // the mod API (step 3): in the scene, its fog on
         sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
         if (g_bUnderwater)
         {
@@ -1169,6 +1170,7 @@ void CGameSim::DrawMuseum()
         RenderPostEffect();
         m_postEffectMode = 0;
     }
+    SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, cam, false, 0, 0.0f, 0.0f)   // the mod API (step 3): over the scene
     m_water.m_sea.m_heightScale = savedSea[0];
     m_water.m_sea.m_scaleY = savedSea[1];
     m_water.m_sea.m_scaleZ = savedSea[2]; MOD_SCENE_END(&m_camera)

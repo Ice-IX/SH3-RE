@@ -49,8 +49,12 @@ void UpdateCapFlag()
 // ------------------------------------------------------------------------------------------- drawing
 int s_layer = 0;                            // the SH3EV_RENDER layer being raised, 0 outside
 float s_layerH = 0.0f;                      // its height: the y flip (mods: y down from the top; the game: y up)
+void *s_camera3D = 0;                       // the 3D layers: the scene's camera and fog
+unsigned s_fogColor = 0;
+float s_fogStart = 0.0f, s_fogEnd = 0.0f;
 
 bool Drawing2D() { return s_layer == SH3RL_2D_HUD || s_layer == SH3RL_TOP; }
+bool Drawing3D() { return s_layer == SH3RL_3D_WORLD || s_layer == SH3RL_3D_OVERLAY; }
 
 struct Image {
     std::string path;                       // as the mod gave it (compared without case)
@@ -307,7 +311,7 @@ SH3Image SH3MOD_CALL Api_LoadImageFile(const char *path)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return 0;
-    if (!Drawing2D()) {
+    if (!s_layer) {                         // (any layer: the 3D quads and sprites take images too)
         ApiError(mod, "LoadImageFile", SH3MOD_E_STATE);
         return 0;
     }
@@ -349,6 +353,69 @@ int SH3MOD_CALL Api_DrawImage(SH3Image image, float x, float y, float w, float h
     if (color & 0xFF)
         Game().DrawImage(im.game, x, s_layerH - y, w, h, color);
     return SH3MOD_OK;
+}
+
+// ---- 3D drawing (step 3)
+namespace {
+const sh3u32 kDraw3DFlags = SH3D3_FOG | SH3D3_NO_DEPTH_TEST | SH3D3_DEPTH_WRITE | SH3D3_ADDITIVE;
+
+// The checks of a 3D call; then the game draws it.  Points must be finite (an infinity would reach the device).
+int Draw3D(ModRecord *mod, const char *what, int kind, double ox, double oy, double oz, const void *items, int count,
+           int per, SH3Image image, sh3u32 flags)
+{
+    if (!Drawing3D())
+        return ApiError(mod, what, SH3MOD_E_STATE);
+    if (count < 0 || count > SH3_DRAW3D_MAX || count % per || (count && !items) || (flags & ~kDraw3DFlags)
+        || !Finite((float)ox) || !Finite((float)oy) || !Finite((float)oz) || (image && (image > s_images.size()
+        || !s_images[image - 1].game)))
+        return ApiError(mod, what, SH3MOD_E_INVALID);
+    for (int i = 0; i < count; i++) {
+        const float *p = kind == Draw3DCall::kSprites ? &((const SH3Sprite3D *)items)[i].x
+                                                      : &((const SH3Vertex3D *)items)[i].x;
+        if (!Finite(p[0]) || !Finite(p[1]) || !Finite(p[2])
+            || (kind == Draw3DCall::kSprites && !(((const SH3Sprite3D *)items)[i].size >= 0.0f))
+            || (kind == Draw3DCall::kQuads && (!Finite(p[4]) || !Finite(p[5]))))
+            return ApiError(mod, what, SH3MOD_E_INVALID);
+    }
+    if (!count)
+        return SH3MOD_OK;
+    Draw3DCall c;
+    c.kind = kind;
+    c.layer = s_layer;
+    c.origin[0] = ox;
+    c.origin[1] = oy;
+    c.origin[2] = oz;
+    c.items = items;
+    c.count = count;
+    c.image = image ? s_images[image - 1].game : 0;
+    c.flags = flags;
+    c.camera = s_camera3D;
+    c.fogColor = s_fogColor;
+    c.fogStart = s_fogStart;
+    c.fogEnd = s_fogEnd;
+    Game().Draw3D(c);
+    return SH3MOD_OK;
+}
+}
+
+int SH3MOD_CALL Api_Draw3DLines(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, sh3u32 flags)
+{
+    ACTION_PROLOGUE()
+    return Draw3D(mod, "Draw3DLines", Draw3DCall::kLines, ox, oy, oz, v, count, 2, 0, flags);
+}
+
+int SH3MOD_CALL Api_Draw3DQuads(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, SH3Image image,
+                                sh3u32 flags)
+{
+    ACTION_PROLOGUE()
+    return Draw3D(mod, "Draw3DQuads", Draw3DCall::kQuads, ox, oy, oz, v, count, 4, image, flags);
+}
+
+int SH3MOD_CALL Api_Draw3DSprites(double ox, double oy, double oz, const SH3Sprite3D *s, sh3i32 count, SH3Image image,
+                                  sh3u32 flags)
+{
+    ACTION_PROLOGUE()
+    return Draw3D(mod, "Draw3DSprites", Draw3DCall::kSprites, ox, oy, oz, s, count, 1, image, flags);
 }
 
 sh3i32 SH3MOD_CALL Api_BindKey(const char *name, const char *defaultKeys)
@@ -520,9 +587,20 @@ void BeginRenderLayer(int layer, int width, int height)
     s_layerH = (float)height;
 }
 
+void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd)
+{
+    s_layer = layer;
+    s_layerH = 0.0f;
+    s_camera3D = camera;
+    s_fogColor = fogColor;
+    s_fogStart = fogStart;
+    s_fogEnd = fogEnd;
+}
+
 void EndRenderLayer()
 {
     s_layer = 0;
+    s_camera3D = 0;
 }
 
 void PollKeys()

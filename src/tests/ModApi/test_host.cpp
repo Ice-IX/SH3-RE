@@ -108,6 +108,15 @@ void FakeImage(void *img, float x, float y, float w, float h, sh3u32 c)
 {
     sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x", img == (void *)&s_imageLoads, x, y, w, h, c);
 }
+void FakeDraw3D(const sh3mod::Draw3DCall &c)
+{
+    const float *p = c.kind == sh3mod::Draw3DCall::kSprites ? &((const SH3Sprite3D *)c.items)[c.count - 1].x
+                                                             : &((const SH3Vertex3D *)c.items)[c.count - 1].x;
+    sh3mod::HostLog("fake draw3d kind %d layer %d count %d origin %.0f %.0f %.0f last %.0f %.0f %.0f image %d flags %u "
+                    "camera %d fog %08x %.0f %.0f", c.kind, c.layer, c.count, c.origin[0], c.origin[1], c.origin[2],
+                    p[0], p[1], p[2], c.image == (void *)&s_imageLoads, c.flags, c.camera != 0, c.fogColor,
+                    c.fogStart, c.fogEnd);
+}
 int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
 bool s_keyboardFree = true;
 int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
@@ -155,7 +164,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
                                      FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
-                                     FakeStartupMessage, FakeTunables, FakeEnvironment };
+                                     FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -301,6 +310,13 @@ static void CheckWeatherHooks()
     r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s);
     CHECK(r == SH3MOD_DEFAULT && !memcmp(&before, &s, sizeof(s)), "weather Update 2 (DEFAULT) changed the state");
     CHECK(s_hook.envInit(0) == 1, "filterhook: no ENV_INIT listener");
+    {   // SH3EV_DEVICE_LOST through the DLL route (Kernel's PresentFrame)
+        typedef void (*HookLostFn)(void);
+        HookLostFn lost = (HookLostFn)GetProcAddress(GetModuleHandleA("filterhook.dll"), "Hook_DeviceLost");
+        CHECK(lost != 0, "filterhook: no Hook_DeviceLost");
+        if (lost)
+            lost();
+    }
     CHECK(!s_hookOff.owned(SH3OV_WEATHER) && s_hookOff.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s)
               == SH3MOD_DEFAULT && s_hookOff.envInit(0) == 0, "filterhook_off: a role hook reached the host");
 }
@@ -478,6 +494,11 @@ int main(int argc, char **argv)
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1230L)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1920, 1080)
     SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)
+    {   // step 3: the 3D layers, as CGameSim::DrawMuseum raises them (the camera: its viewport is all the host reads)
+        struct { int viewportLeft, viewportTop, viewportRight, viewportBottom; } cam = { 0, 0, 1600, 900 };
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, true, 0x00808080u, 2.0f, 300.0f)
+        SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, &cam, false, 0u, 0.0f, 0.0f)
+    }
     SH3MOD_EV_DEVICE_RESET()
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     // WP6: the filters combined by their rules, the override owners, the tunables (clash was refused: none of its own)

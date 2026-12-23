@@ -19,7 +19,7 @@ SH3MOD_LAYOUT(SH3EvHeader, 4, 4)
 SH3MOD_LAYOUT(SH3EvFrame, 20, 20)
 SH3MOD_LAYOUT(SH3EvSimStep, 8, 8)
 SH3MOD_LAYOUT(SH3EvLogicStep, 20, 20)
-SH3MOD_LAYOUT(SH3EvRender, 16, 16)
+SH3MOD_LAYOUT(SH3EvRender, 20, 20)      // 0.2: underwater
 SH3MOD_LAYOUT(SH3EvMission, 12, 12)
 SH3MOD_LAYOUT(SH3EvSave, 16, 32)
 SH3MOD_LAYOUT(SH3EvCommand, 24, 40)
@@ -43,6 +43,8 @@ SH3MOD_LAYOUT(SH3WaveSet, 60, 60)
 SH3MOD_LAYOUT(SH3WeatherState, 300, 300)
 SH3MOD_LAYOUT(SH3WeatherCtx, 80, 80)
 SH3MOD_LAYOUT(SH3WeatherProvider, 20, 40)
+SH3MOD_LAYOUT(SH3Vertex3D, 24, 24)
+SH3MOD_LAYOUT(SH3Sprite3D, 20, 20)
 SH3MOD_LAYOUT(SH3LightColor, 16, 16)
 SH3MOD_LAYOUT(SH3CtxLight, 16, 16)
 SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
@@ -57,7 +59,7 @@ SH3MOD_LAYOUT(SH3CtxCrashDive, 12, 12)
 SH3MOD_LAYOUT(SH3CtxGroup, 20, 20)
 SH3MOD_LAYOUT(SH3GroupSlot, 16, 16)
 SH3MOD_LAYOUT(SH3CtxGroupSlot, 40, 40)
-SH3MOD_LAYOUT(SH3ModApi, 176, 344)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather
+SH3MOD_LAYOUT(SH3ModApi, 188, 368)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing
 
 namespace sh3mod
 {
@@ -449,6 +451,9 @@ const SH3ModApi g_api = {
     Api_GetTunable,
     Api_GetEnvironment,                     // step 2
     Api_SetWeather,                         // 0.2, step 3 (ModWeather.cpp)
+    Api_Draw3DLines,                        // 0.2, step 3 (ModActions.cpp)
+    Api_Draw3DQuads,
+    Api_Draw3DSprites,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

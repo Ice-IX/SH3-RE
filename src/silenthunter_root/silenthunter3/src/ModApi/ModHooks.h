@@ -14,6 +14,9 @@
 //   SH3MOD_EV_SIM_STEP(gameDt)                    CGameSim::Action, after each simulation sub-step
 //   SH3MOD_EV_LOGIC_STEP(dt, date, time)          CMisUnitsConfig::ApplyLogicUpdate, after the step
 //   SH3MOD_EV_RENDER(layer, w, h)                 CGame::RenderMenus: SH3RL_2D_HUD before the cursor, SH3RL_TOP after
+//   SH3MOD_EV_RENDER3D(layer, cam, uw, fc, fs, fe) CGameSim::DrawMuseum (the 3D scene): SH3RL_3D_WORLD after each
+//                                                 pass's sCamera::Render (uw: the pass under the water line; fc, fs,
+//                                                 fe: the scene's fog), SH3RL_3D_OVERLAY after the screen effects
 //   SH3MOD_EV_DEVICE_RESET()                      WinMain, when Idle() reports a device reset
 //   SH3MOD_EV_MISSION(id, gameMode, mp)           CPageGame::ResetAlpha's end (START), CGame::LeaveGame (END); always
 //                                                 runs: sets sh3mod::g_inMission (the mission queries need it),
@@ -47,6 +50,7 @@
 #define SH3MOD_EV_SIM_STEP(gameDt)                  if (sh3mod::g_eventHandlers[SH3EV_SIM_STEP]) sh3mod::EvSimStep(gameDt);
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
+#define SH3MOD_EV_RENDER3D(layer, cam, uw, fogColor, fogStart, fogEnd) if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender3D(layer, cam, (cam)->viewportRight - (cam)->viewportLeft, (cam)->viewportBottom - (cam)->viewportTop, uw, fogColor, fogStart, fogEnd);
 #define SH3MOD_EV_DEVICE_RESET()                    if (sh3mod::g_eventHandlers[SH3EV_DEVICE_RESET]) sh3mod::EvHeader(SH3EV_DEVICE_RESET);
 #define SH3MOD_EV_MISSION(id, gameMode, mp)         sh3mod::EvMission(id, gameMode, mp);
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)    if (sh3mod::g_eventHandlers[SH3EV_COMMAND]) sh3mod::EvCommand(cmd, name, p1, p2, p3);
@@ -65,6 +69,7 @@
 #define SH3MOD_EV_SIM_STEP(gameDt)
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)
 #define SH3MOD_EV_RENDER(layer, w, h)
+#define SH3MOD_EV_RENDER3D(layer, cam, uw, fogColor, fogStart, fogEnd)
 #define SH3MOD_EV_DEVICE_RESET()
 #define SH3MOD_EV_MISSION(id, gameMode, mp)
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)

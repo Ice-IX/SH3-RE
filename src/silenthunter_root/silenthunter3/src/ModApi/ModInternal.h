@@ -64,6 +64,21 @@ struct TunableDef {
 
 // ---- the game's side of the queries (WP3): ModGame.cpp in sh3.exe, a fake in the host test.  Called only on the
 // main thread from an API call of a mod; the mission queries only while g_inMission.
+// One 3D drawing call, checked (ModActions.cpp), for the game to draw (step 3).
+struct Draw3DCall {
+    enum Kind { kLines = 1, kQuads = 2, kSprites = 3 };
+    int kind;
+    int layer;                              // SH3RL_3D_WORLD / SH3RL_3D_OVERLAY
+    double origin[3];                       // map metres
+    const void *items;                      // SH3Vertex3D (lines, quads) or SH3Sprite3D
+    int count;
+    void *image;                            // the game's material of LoadImage; 0: plain colour
+    unsigned flags;                         // SH3Draw3DFlags
+    void *camera;                           // the scene's sCamera
+    unsigned fogColor;                      // the scene's fog (3D_WORLD), scene units
+    float fogStart, fogEnd;
+};
+
 struct GameAdapter {
     int (*GetTime)(SH3Time *out);
     SH3Unit (*PlayerUnit)();
@@ -102,6 +117,8 @@ struct GameAdapter {
     const TunableDef *(*Tunables)(int *count);  // the game's table of tunables
     // ---- step 2
     int (*GetEnvironment)(SH3Environment *out);    // E_STATE without the 3D scene
+    // ---- step 3
+    void (*Draw3D)(const Draw3DCall &call);
 };
 const GameAdapter &Game();
 
@@ -123,6 +140,12 @@ int SH3MOD_CALL Api_GetGameOption(sh3i32 option, sh3i32 *value);
 int SH3MOD_CALL Api_LogFile(const char *text);
 int SH3MOD_CALL Api_GetLockedTarget(SH3Contact *out);
 void BeginRenderLayer(int layer, int width, int height);  // EvRender: drawing is allowed until EndRenderLayer
+void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd);   // EvRender3D
+int SH3MOD_CALL Api_Draw3DLines(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, sh3u32 flags);
+int SH3MOD_CALL Api_Draw3DQuads(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, SH3Image image,
+                                sh3u32 flags);
+int SH3MOD_CALL Api_Draw3DSprites(double ox, double oy, double oz, const SH3Sprite3D *s, sh3i32 count, SH3Image image,
+                                  sh3u32 flags);
 void EndRenderLayer();
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go

@@ -37,6 +37,9 @@ void EvFrame(float dt, float timeCompression, bool paused, bool windowActive);
 void EvSimStep(float gameDt);
 void EvLogicStep(float gameDt, long date, long time);
 void EvRender(int layer, int width, int height);
+// the 3D layers (step 3): camera = the scene's sCamera; fog = the scene's (3D_WORLD; start / end in scene units)
+void EvRender3D(int layer, void *camera, int width, int height, bool underwater, unsigned fogColor, float fogStart,
+                float fogEnd);
 void EvHeader(int eventId);
 void EvMission(int eventId, int gameMode, bool multiplayer);
 void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3);

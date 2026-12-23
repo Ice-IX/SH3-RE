@@ -68,6 +68,12 @@ extern "C" __declspec(dllexport) int Hook_Override(int role, int call, const voi
     return SH3MOD_OVERRIDE(role, call, ctx, out);
 }
 
+extern "C" __declspec(dllexport) void Hook_DeviceLost()
+{
+    SH3EvHeader ev = { sizeof(SH3EvHeader) };
+    SH3MOD_DLL_RAISE(SH3EV_DEVICE_LOST, &ev)
+}
+
 extern "C" __declspec(dllexport) int Hook_RaiseEnvInit(int load)
 {
     SH3EvEnvInit ev = { sizeof(SH3EvEnvInit), load, 19390903, 123005, -5.0, 50.5, { 2, 1, 3, 12.0f, 270.0f }, 1 };

@@ -15,6 +15,12 @@
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
 #include "ArgLog.h"
+#include "../ModApi/ModFilterHooks.h"   // SH3EV_DEVICE_LOST (the mod API, step 3; nothing without SH3MOD_DLL)
+#if defined(SH3MOD_DLL)
+#define KRN_MOD_DEVICE_LOST(hr) if ((hr) == D3DERR_DEVICELOST) { SH3EvHeader modEv = { sizeof(SH3EvHeader) }; SH3MOD_DLL_RAISE(SH3EV_DEVICE_LOST, &modEv) }
+#else
+#define KRN_MOD_DEVICE_LOST(hr)
+#endif
 // The face planes and texture coordinates: sGeometry's untyped buffers
 typedef float sPlane[4];
 typedef float sTexCoord[2];
@@ -699,7 +705,8 @@ unsigned int PresentFrame()
         pD3DDevice->EndScene();
         bInScene = false;
     }
-    MS_PRESENT() pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0);
+    MS_PRESENT() HRESULT presented = pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0); (void)presented;
+    KRN_MOD_DEVICE_LOST(presented)      // the mod API: SH3EV_DEVICE_LOST (SH3EV_DEVICE_RESET: WinMain, after the reset)
     if (STAB_FIX(FixDeviceResetRetry))
         return RecoverDevice();     // KRN-70
     while (pD3DDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {

@@ -94,7 +94,7 @@ enum {
     SH3EV_SIM_STEP = 2,             /* once per simulation sub-step (CGameSim::Action)          SH3EvSimStep */
     SH3EV_LOGIC_STEP = 3,           /* once per mission-logic step                              SH3EvLogicStep */
     SH3EV_RENDER = 4,               /* during drawing, per layer                                SH3EvRender */
-    SH3EV_DEVICE_LOST = 5,          /* the graphics device was lost (reserved: raised from API 0.2) SH3EvHeader */
+    SH3EV_DEVICE_LOST = 5,          /* the graphics device was lost (API 0.2; Alt+Tab in full screen) SH3EvHeader */
     SH3EV_DEVICE_RESET = 6,         /* the graphics device is back                              SH3EvHeader */
     SH3EV_MISSION_START = 7,        /* a mission, patrol or career start                        SH3EvMission */
     SH3EV_MISSION_END = 8,          /* the player left the mission                              SH3EvMission */
@@ -140,22 +140,32 @@ typedef struct SH3EvLogicStep {
     sh3i32 replaying;               /* 1: a step of a save's history, replayed while the save loads; 0: live */
 } SH3EvLogicStep;
 
-/* SH3EV_RENDER: one call per layer and rendered frame; the drawing calls (DrawString, DrawRect, DrawLine, DrawImage)
- * are valid only inside it.  API 0.1 raises the 2D layers; the 3D layers come with the 3D drawing calls.
+/* SH3EV_RENDER: one call per layer and rendered frame; the drawing calls are valid only inside it: the 2D ones
+ * (DrawString, DrawRect, DrawLine, DrawImage) in the 2D layers, the 3D ones (Draw3DLines, Draw3DQuads,
+ * Draw3DSprites) in the 3D layers (API 0.2).
  * 2D coordinates: pixels from the top left corner, x right, y down, in the layer's space of width x height:
  *   SH3RL_2D_HUD: the interface's layout (the size the game's menus are laid out in; with the Resolution options'
  *                 interface scaling it differs from the screen), so a mod's drawing scales and moves with the HUD;
- *   SH3RL_TOP:    the screen (the game's viewport). */
+ *   SH3RL_TOP:    the screen (the game's viewport).
+ * The 3D layers come wherever the game draws its 3D scene (a mission's views, the museum, the event camera):
+ *   SH3RL_3D_WORLD:   right after the scene's objects, the sea and the transparent ones, with the scene's camera,
+ *                     its depth buffer and its fog; when the camera is at the water line the scene is drawn in two
+ *                     passes (under the water, then above it) and the layer comes once in each (`underwater`);
+ *   SH3RL_3D_OVERLAY: once, after the scene and its screen effects (night vision, fades excepted), before the
+ *                     interface: over the scene, no depth test, no fog. */
 enum SH3RenderLayer {
-    SH3RL_3D_WORLD = 1,             /* in the scene, with its camera and fog (later) */
-    SH3RL_3D_OVERLAY = 2,           /* after the scene, before the interface (later) */
+    SH3RL_3D_WORLD = 1,             /* in the scene, with its camera, depth and fog (API 0.2) */
+    SH3RL_3D_OVERLAY = 2,           /* after the scene, before the interface (API 0.2) */
     SH3RL_2D_HUD = 3,               /* over the game's interface, under the mouse cursor */
     SH3RL_TOP = 4                   /* over everything, the cursor included */
 };
 typedef struct SH3EvRender {
     sh3u32 size;
     sh3i32 layer;                   /* SH3RenderLayer */
-    sh3i32 width, height;           /* the layer's 2D space: the interface layout (2D_HUD) or the screen (TOP) */
+    sh3i32 width, height;           /* the layer's 2D space: the interface layout (2D_HUD) or the screen (TOP); the
+                                     * 3D layers: the viewport */
+    /* ---- 0.2 */
+    sh3i32 underwater;              /* SH3RL_3D_WORLD: 1 in the pass under the water line */
 } SH3EvRender;
 
 /* SH3EV_MISSION_START / SH3EV_MISSION_END.  START: the mission is loaded, a save's state included, and the first
@@ -405,6 +415,28 @@ typedef struct SH3EvGroupArranged {
 #define SH3_RGBA(r, g, b, a) ((sh3u32)(((sh3u32)(r) << 24) | ((sh3u32)(g) << 16) | ((sh3u32)(b) << 8) | (sh3u32)(a)))
 
 typedef sh3u32 SH3Image;            /* an image loaded by LoadImageFile; 0 = none */
+
+/* 3D drawing (API 0.2), inside SH3EV_RENDER's 3D layers.  A call's points are offsets in metres from an origin given
+ * in map coordinates (x east, y up, z north: GetCamera's and the units' x / y / z), so a batch around the camera or a
+ * unit keeps float precision anywhere on the map.  A colour's alpha blends (0: not drawn).  At most
+ * SH3_DRAW3D_MAX vertices or sprites a call. */
+typedef struct SH3Vertex3D {
+    float x, y, z;                  /* metres from the origin */
+    sh3u32 color;                   /* 0xRRGGBBAA */
+    float u, v;                     /* texture coordinates (quads with an image: 0..1 over the image) */
+} SH3Vertex3D;
+typedef struct SH3Sprite3D {        /* a square facing the camera */
+    float x, y, z;                  /* its centre, metres from the origin */
+    float size;                     /* its side, metres */
+    sh3u32 color;
+} SH3Sprite3D;
+enum SH3Draw3DFlags {
+    SH3D3_FOG = 1,                  /* SH3RL_3D_WORLD: the scene's fog fades it with the distance (else none) */
+    SH3D3_NO_DEPTH_TEST = 2,        /* SH3RL_3D_WORLD: drawn over the scene (else hidden behind what is nearer) */
+    SH3D3_DEPTH_WRITE = 4,          /* SH3RL_3D_WORLD: what it draws hides what a later call draws behind it */
+    SH3D3_ADDITIVE = 8              /* added to the picture (light, glow) rather than blended over it */
+};
+#define SH3_DRAW3D_MAX 65536
 
 enum SH3TextAlign { SH3TA_LEFT = 0, SH3TA_CENTER = 1, SH3TA_RIGHT = 2 };   /* about x */
 #define SH3_DEFAULT_FONT (-1)       /* the font of the game's map labels */
@@ -845,6 +877,16 @@ typedef struct SH3ModApi {
     /* the weather provider's state, also outside its callbacks (after the mod reread its settings, say): applied at
      * the environment's next update.  Only for the mod that owns SH3OV_WEATHER (else E_REFUSED); in a mission only */
     int  (SH3MOD_CALL *SetWeather)(const SH3WeatherState *state);
+    /* 3D drawing, only inside SH3EV_RENDER's 3D layers (else E_STATE); see SH3Vertex3D.  E_INVALID: a count that is
+     * negative, above SH3_DRAW3D_MAX or not a whole number of primitives, an origin or a point that is not finite, an
+     * unknown image.  Lines: count vertices, two a line.  Quads: four vertices a quad, in order round it; image 0: plain
+     * colour, else an image of LoadImageFile (its alpha blends).  Sprites: count sprites, the image over each */
+    int  (SH3MOD_CALL *Draw3DLines)(double originX, double originY, double originZ, const SH3Vertex3D *vertices,
+                                    sh3i32 count, sh3u32 flags);
+    int  (SH3MOD_CALL *Draw3DQuads)(double originX, double originY, double originZ, const SH3Vertex3D *vertices,
+                                    sh3i32 count, SH3Image image, sh3u32 flags);
+    int  (SH3MOD_CALL *Draw3DSprites)(double originX, double originY, double originZ, const SH3Sprite3D *sprites,
+                                      sh3i32 count, SH3Image image, sh3u32 flags);
     /* new functions are appended here */
 } SH3ModApi;
 

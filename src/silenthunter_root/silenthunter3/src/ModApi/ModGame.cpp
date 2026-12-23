@@ -498,6 +498,136 @@ void DrawImage(void *image, float x, float yTop, float w, float h, sh3u32 color)
     DrawMaterial((sMaterial *)image, x, yTop, w, h, color);
 }
 
+// ---- 3D drawing (step 3) with the scene's camera (CGameSim::DrawMuseum's).  Every point goes to camera space in
+// double (map metres -> scene units, metres / 10, less the floating origin, less the camera), and the world
+// transform is the identity (LoadModelViewMatrix(0)): lines with Kernel's line list (as the rain draws), quads and
+// sprites with sCamera::DrawPrimitive (as the bitmap particles, camera-space points).
+struct CamFrame {
+    double t[3];                            // the camera's scene position, origin added back: map metres / 10
+    float m[3][3];
+};
+
+void ToCamera(const CamFrame &f, const double base[3], const float *p, float out[3])
+{
+    double d[3] = { base[0] + p[0] * 0.1 - f.t[0], base[1] + p[1] * 0.1 - f.t[1], base[2] + p[2] * 0.1 - f.t[2] };
+    for (int j = 0; j < 3; j++)
+        out[j] = (float)(d[0] * f.m[0][j] + d[1] * f.m[1][j] + d[2] * f.m[2][j]);   // VectorInverseTransform
+}
+
+void PointColor(sPoint &p, sh3u32 c)
+{
+    ColorFloats(c, &p.r, &p.g, &p.b, &p.a);
+}
+
+// Quads in the order that faces the camera (the particles' corner order, clockwise on the screen), so that both
+// sides show whatever the culling.
+bool FacesCamera(const float a[3], const float b[3], const float c[3])
+{
+    float u[3] = { b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+    float v[3] = { c[0] - a[0], c[1] - a[1], c[2] - a[2] };
+    float n[3] = { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
+    return n[0] * a[0] + n[1] * a[1] + n[2] * a[2] <= 0.0f;
+}
+
+void Draw3D(const Draw3DCall &c)
+{
+    static sMaterial *plain = 0;            // untextured: the vertex colours (as DrawRect's)
+    static sPoint pts[4];
+    static sPoint *list[5] = { &pts[0], &pts[1], &pts[2], &pts[3], 0 };
+    sCamera *cam = (sCamera *)c.camera;
+    if (!cam)
+        return;
+    CamFrame f;
+    float o[3] = { 0.0f, 0.0f, 0.0f };
+    if (g_pSim && g_pSim->m_loader && g_pSim->m_loader->World()) {
+        const float *w = g_pSim->m_loader->World()->local.t;
+        o[0] = w[0];
+        o[1] = w[1];
+        o[2] = w[2];
+    }
+    for (int i = 0; i < 3; i++) {
+        f.t[i] = (double)o[i] + cam->world.t[i];
+        for (int j = 0; j < 3; j++)
+            f.m[i][j] = cam->world.m[i][j];
+    }
+    double base[3] = { c.origin[0] * 0.1, c.origin[1] * 0.1, c.origin[2] * 0.1 };
+    bool world = c.layer == SH3RL_3D_WORLD;
+    bool noFog = world && !(c.flags & SH3D3_FOG);
+    if (noFog)
+        sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
+    sCamera::EnableDepthTest(world && !(c.flags & SH3D3_NO_DEPTH_TEST));
+    sCamera::EnableDepthWrite(world && (c.flags & SH3D3_DEPTH_WRITE));
+    if (c.flags & SH3D3_ADDITIVE)
+        sCamera::SetBlendFunction((BlendFunc)5, (BlendFunc)1);     // (the particles' additive blending)
+    sCamera::LoadModelViewMatrix(0);
+    if (c.kind == Draw3DCall::kLines) {
+        const SH3Vertex3D *v = (const SH3Vertex3D *)c.items;
+        sCamera::SetLineStyle(1.0f, 0x1FFFF, false);
+        cam->BeginLines(false);
+        for (int i = 0; i + 1 < c.count; i += 2) {
+            if (!(v[i].color & 0xFF) && !(v[i + 1].color & 0xFF))
+                continue;
+            float a[3], b[3];
+            ToCamera(f, base, &v[i].x, a);
+            ToCamera(f, base, &v[i + 1].x, b);
+            cam->MoveTo3D(a, v[i].color ? v[i].color : 1u);          // (colour 0 would keep the last one)
+            cam->LineTo3D(b, v[i + 1].color ? v[i + 1].color : 1u);
+        }
+        cam->EndLines();
+        sCamera::SetLineStyle(1.0f, 0x1FFFF, false);
+    } else {
+        if (!plain)
+            plain = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+        cam->BeginDrawPrimitive(c.image ? (sMaterial *)c.image : plain, 4, false);
+        if (c.kind == Draw3DCall::kQuads) {
+            const SH3Vertex3D *v = (const SH3Vertex3D *)c.items;
+            for (int i = 0; i + 3 < c.count; i += 4) {
+                for (int k = 0; k < 4; k++) {
+                    ToCamera(f, base, &v[i + k].x, &pts[k].x);
+                    PointColor(pts[k], v[i + k].color);
+                    pts[k].u = v[i + k].u;
+                    pts[k].v = v[i + k].v;
+                }
+                if (!FacesCamera(&pts[0].x, &pts[1].x, &pts[2].x)) {
+                    sPoint t = pts[1];
+                    pts[1] = pts[3];
+                    pts[3] = t;
+                }
+                cam->DrawPrimitive(list, false);
+            }
+        } else {
+            const SH3Sprite3D *s = (const SH3Sprite3D *)c.items;
+            static const float kU[4] = { 0.0f, 1.0f, 1.0f, 0.0f }, kV[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+            static const float kX[4] = { -1.0f, 1.0f, 1.0f, -1.0f }, kY[4] = { 1.0f, 1.0f, -1.0f, -1.0f };
+            for (int i = 0; i < c.count; i++) {
+                if (!(s[i].color & 0xFF))
+                    continue;
+                float p[3];
+                ToCamera(f, base, &s[i].x, p);
+                float h = s[i].size * 0.05f;            // half the side, scene units
+                if (p[2] + h <= cam->zNear)
+                    continue;                           // behind the camera
+                for (int k = 0; k < 4; k++) {
+                    pts[k].x = p[0] + kX[k] * h;
+                    pts[k].y = p[1] + kY[k] * h;
+                    pts[k].z = p[2];
+                    PointColor(pts[k], s[i].color);
+                    pts[k].u = kU[k];
+                    pts[k].v = kV[k];
+                }
+                cam->DrawPrimitive(list, false);
+            }
+        }
+        cam->EndDrawPrimitive();
+    }
+    if (c.flags & SH3D3_ADDITIVE)
+        sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
+    sCamera::EnableDepthWrite(true);
+    sCamera::EnableDepthTest(world);
+    if (noFog)
+        sCamera::SetFog(1, c.fogColor, c.fogStart, c.fogEnd, 1.0f);
+}
+
 int KeyState(int vk)
 {
     sInput *in = sInput::Input;
@@ -607,7 +737,7 @@ const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
-    StartupMessage, Tunables, GetEnvironment
+    StartupMessage, Tunables, GetEnvironment, Draw3D
 };
 } // namespace
 

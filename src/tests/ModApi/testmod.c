@@ -262,7 +262,8 @@ static void RunActions(void)
     sprintf(line, "a crew %d; unmanned %d; bad station %d", g_api->CrewMessage(SH3CREW_WATCH, "Ship sighted"),
             g_api->CrewMessage(SH3CREW_SONAR, "Contact"), g_api->CrewMessage(9, "x"));
     g_api->Log(line);
-    sprintf(line, "a draw outside render %d", g_api->DrawRect(0, 0, 1, 1, 0xffffffffu));
+    sprintf(line, "a draw outside render %d; 3d %d", g_api->DrawRect(0, 0, 1, 1, 0xffffffffu),
+            g_api->Draw3DLines(0.0, 0.0, 0.0, 0, 0, 0));
     g_api->Log(line);
     r = g_api->SetGameOption(SH3OPT_VOLUME_MUSIC, 40);
     g_api->GetGameOption(SH3OPT_VOLUME_MUSIC, &v);
@@ -309,6 +310,38 @@ static void Draw(void)
             g_api->DrawString(0, 0, "x", 0xffffffffu, 10, 0), g_api->DrawImage(77, 0, 0, 0, 0, 0xffffffffu));
     g_api->Log(line);
     sprintf(line, "d transparent %d", g_api->DrawRect(0, 0, 5, 5, 0xffffff00u));   /* alpha 0: nothing drawn */
+    g_api->Log(line);
+}
+
+/* step 3: the 3D drawing calls, in the 3D layers (good); the fake game logs what reached it */
+static void Draw3D(int layer)
+{
+    char line[200];
+    SH3Vertex3D v[4] = { { 0.0f, 0.0f, 0.0f, 0xff0000ffu, 0.0f, 0.0f }, { 10.0f, 5.0f, 0.0f, 0x00ff00ffu, 1.0f, 0.0f },
+                         { 10.0f, 5.0f, 10.0f, 0xffffffffu, 1.0f, 1.0f }, { 0.0f, 0.0f, 10.0f, 0xffffffffu, 0.0f, 1.0f } };
+    SH3Sprite3D s[2] = { { 1.0f, 2.0f, 3.0f, 4.0f, 0xffffffffu }, { -1.0f, -2.0f, -3.0f, 0.5f, 0x80808080u } };
+    volatile double big = 1e300;
+    SH3Image img = g_api->LoadImageFile("good/pic.tga");
+    int lines, quads, sprites, odd, quad3, flags, image, inf, size, none, flat;
+    if (layer != SH3RL_3D_WORLD) {
+        sprintf(line, "d3 overlay lines %d", g_api->Draw3DLines(0.0, 0.0, 0.0, v, 2, 0));
+        g_api->Log(line);
+        return;
+    }
+    lines = g_api->Draw3DLines(1000.0, 2.0, -500.0, v, 2, SH3D3_FOG);
+    quads = g_api->Draw3DQuads(1000.0, 2.0, -500.0, v, 4, img, SH3D3_DEPTH_WRITE);
+    sprites = g_api->Draw3DSprites(1000.0, 2.0, -500.0, s, 2, 0, SH3D3_ADDITIVE | SH3D3_NO_DEPTH_TEST);
+    odd = g_api->Draw3DLines(0.0, 0.0, 0.0, v, 3, 0);                 /* not a whole line */
+    quad3 = g_api->Draw3DQuads(0.0, 0.0, 0.0, v, 3, 0, 0);
+    flags = g_api->Draw3DLines(0.0, 0.0, 0.0, v, 2, 0x100);
+    image = g_api->Draw3DQuads(0.0, 0.0, 0.0, v, 4, 77, 0);
+    inf = g_api->Draw3DLines(big, 0.0, 0.0, v, 2, 0);
+    s[1].size = -1.0f;
+    size = g_api->Draw3DSprites(0.0, 0.0, 0.0, s, 2, 0, 0);
+    none = g_api->Draw3DSprites(0.0, 0.0, 0.0, 0, 0, 0, 0);          /* nothing to draw */
+    flat = g_api->DrawRect(0, 0, 1, 1, 0xffffffffu);                  /* a 2D call in a 3D layer */
+    sprintf(line, "d3 lines %d quads %d sprites %d; odd %d quad3 %d flags %d image %d inf %d size %d none %d; 2d %d",
+            lines, quads, sprites, odd, quad3, flags, image, inf, size, none, flat);
     g_api->Log(line);
 }
 
@@ -366,9 +399,18 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_RENDER: {
         const SH3EvRender *e = (const SH3EvRender *)payload;
         sprintf(line, "render layer %d %dx%d", e->layer, e->width, e->height);
-        if (e->layer == SH3RL_2D_HUD && IsGood())
+        if (e->layer <= SH3RL_3D_OVERLAY)
+            sprintf(line + strlen(line), " size %u underwater %d", e->size, e->underwater);
+        if (e->layer == SH3RL_2D_HUD && IsGood()) {
             Draw();
+            sprintf(line + strlen(line), "; 3d in 2d %d", g_api->Draw3DLines(0.0, 0.0, 0.0, 0, 0, 0));
+        }
+        if (e->layer <= SH3RL_3D_OVERLAY && IsGood())
+            Draw3D(e->layer);
         break; }
+    case SH3EV_DEVICE_LOST:
+        sprintf(line, "device lost size %u", ((const SH3EvHeader *)payload)->size);
+        break;
     case SH3EV_DEVICE_RESET:
         sprintf(line, "device reset size %u", ((const SH3EvHeader *)payload)->size);
         break;
@@ -456,7 +498,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     if (api->OnEvent(SH3EV_SHUTDOWN, OnShutdown, 0) != SH3MOD_OK)
         return 101;
     {
-        static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_RESET, SH3EV_MISSION_START,
+        static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_LOST, SH3EV_DEVICE_RESET,
+                                   SH3EV_MISSION_START,
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
                                    SH3EV_SAVE_LOADED, SH3EV_ENV_INIT };
         int i;
