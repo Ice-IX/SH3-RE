@@ -321,7 +321,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     g_keyPing = api->BindKey("ping", "Ctrl+Shift+P");
     g_keyReport = api->BindKey("report", "Ctrl+Shift+R");
     g_keyPeriscope = api->BindKey("periscope", "Ctrl+Shift+C");
-    /* calls whose hooks or entries come later; logged with their answers */
+    /* the report filter (hooked since API 0.2, passed through here) and a role whose hook comes later; logged with
+     * their answers */
     Logf("report filter %d, music override %d", api->OnFilter(SH3F_REPORT_TEXT, OnReportText, 0),
          api->ClaimOverride(SH3OV_MUSIC, 0, g_musicCallbacks, sizeof(g_musicCallbacks)));
     Logf("cloud texture filter %d, ambient volume filter %d", api->OnFilter(SH3F_CLOUD_TEXTURE, OnPassThrough, 0),

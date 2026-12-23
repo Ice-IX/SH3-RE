@@ -252,6 +252,32 @@ void Rain::Action(float dt)
     }
 }
 
+#include "../ModApi/ModFilterHooks.h"    // SH3F_PRECIP_RENDER (the mod API, step 3; nothing without it)
+#if defined(SH3MOD_DLL)
+#include <float.h>                          // _finite
+// SH3F_PRECIP_RENDER: the look of this frame's streaks; false: none drawn.
+static bool ModPrecipRender(void *root, float intensity, int drops, SH3PrecipRender *look)
+{
+    SH3CtxPrecipRender ctx = { sizeof(ctx), intensity, drops, 0.0f, 0.0f, 0.0f };
+    if (root) {
+        ctx.windSpeed = ((CGameSim *)root)->m_water.m_sea.m_windSpeed;
+        ctx.windDirX = ((CGameSim *)root)->m_water.m_sea.m_windDir[0];
+        ctx.windDirZ = ((CGameSim *)root)->m_water.m_sea.m_windDir[2];
+    }
+    SH3MOD_FILTER_VALUE(SH3F_PRECIP_RENDER, &ctx, look, sizeof(*look));
+    if (!_finite(look->lengthFactor) || look->lengthFactor < 0.0f)
+        look->lengthFactor = 1.0f;
+    return look->draw != 0;
+}
+#define RAIN_HEAD look.headColor            // (the mod API's look of the streaks; the game's without a filter)
+#define RAIN_TAIL look.tailColor
+#define RAIN_SIZE(s) ((s) * look.lengthFactor)
+#else
+#define RAIN_HEAD m_dwHeadColor
+#define RAIN_TAIL m_dwTailColor
+#define RAIN_SIZE(s) (s)
+#endif
+
 // Draws intensity * DropsNumber drops as lines (head colour to tail colour, one drop size long,
 // along the drop's velocity) in a cylinder just in front of the camera; nothing during the water
 // reflection pass (the owner answers message 10).
@@ -263,6 +289,13 @@ bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         return false;
     if (m_pRoot && m_pRoot->Message(10, 0, 0))
         return false;
+#if defined(SH3MOD_DLL)
+    SH3PrecipRender look = { 1, m_dwHeadColor, m_dwTailColor, 1.0f };
+    if (SH3MOD_FILTERING(SH3F_PRECIP_RENDER) && !ModPrecipRender(m_pRoot, m_fIntensity, count, &look)) {
+        m_fTimeSinceDraw = 0;               // (drawn as far as the rain's update knows)
+        return false;
+    }
+#endif
     static float s_pos[3];
     static float s_dir[3];
     static Transform3D s_view;
@@ -291,15 +324,15 @@ bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         VectorInverseTransform(p, cam->world, w);
         if (!cam->ProjectToViewport(scr, p))
             continue;
-        cam->MoveTo3D(w, m_dwHeadColor);
-        float l2 = drop->vel[2] * drop->vel[2] + drop->vel[1] * drop->vel[1]; l2 += drop->vel[0] * drop->vel[0]; float k = FastInvSqrt(l2) * drop->size;   // P4b: the original's (z^2 + y^2) + x^2
+        cam->MoveTo3D(w, RAIN_HEAD);
+        float l2 = drop->vel[2] * drop->vel[2] + drop->vel[1] * drop->vel[1]; l2 += drop->vel[0] * drop->vel[0]; float k = FastInvSqrt(l2) * RAIN_SIZE(drop->size);   // P4b: the original's (z^2 + y^2) + x^2
         p[0] = k * drop->vel[0];
         p[1] = k * drop->vel[1];
         p[2] = k * drop->vel[2];
         w[0] -= p[0];
         w[1] -= p[1];
         w[2] -= p[2];
-        cam->LineTo3D(w, m_dwTailColor);
+        cam->LineTo3D(w, RAIN_TAIL);
     }
     cam->EndLines();
     sCamera::SetLineStyle(1.0f, 0x1FFFF, false);

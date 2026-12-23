@@ -315,12 +315,14 @@ def host_blob(base, present, teeth=False):
 
 
 GPA = 'imp:kernel32.dll!GetProcAddress'
-# The CRT functions the helpers call, run for real (cdecl): _finite(double), floor(double), memcmp(a, b, n).
+# The CRT functions the helpers call, run for real (cdecl): _finite(double), floor(double), memcmp(a, b, n),
+# memcpy(dst, src, n) (step 3: the report text's copies).
 CRT = {
     '_finite': bytes.fromhex('8B442408' '250000F07F' '3D0000F07F' '0F95C0' '0FB6C0' 'C3'),
     'floor': emucheck._round(0x0400),
     'memcmp': bytes.fromhex('5657' '8B74240C' '8B7C2410' '8B4C2414' '33C0' 'F3A6' '740A' '0FB646FF' '0FB64FFF'
                             '2BC1' '5F5E' 'C3'),
+    'memcpy': bytes.fromhex('5657' '8B7C240C' '8B742410' '8B4C2414' '8BC7' 'F3A4' '5F5E' 'C3'),
 }
 
 

@@ -54,6 +54,11 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
     case 6: strcat((char *)a->value, IsGoodId() ? " G" : " Z"); return SH3MOD_OK;   /* CHAIN: the report text */
     case 7: *(float *)a->value = 60.0f; return SH3MOD_OK;
     case 8: *(float *)a->value = 1.0f; return SH3MOD_OK;          /* a pass-through factor (step 2 WP1) */
+    case 10: {                                                      /* step 3: the rain's look (good) */
+        SH3PrecipRender *r = (SH3PrecipRender *)a->value;
+        r->headColor = 0x0000ffffu;
+        r->lengthFactor *= 2.0f;
+        return SH3MOD_OK; }
     }
     return SH3MOD_DEFAULT;
 }
@@ -147,6 +152,7 @@ static void Wp6Init(const SH3ModApi *api)
     } else if (IsGoodId()) {
         Log2("f light report", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
         Log2("f unhooked bad", api->OnFilter(SH3F_TEXTURE_LOAD, Filter, (void *)1), api->OnFilter(0, Filter, 0));   /* (no hook in step 2) */
+        Log2("f rain", api->OnFilter(SH3F_PRECIP_RENDER, Filter, (void *)10), 0);
         Log2("o music weather", api->ClaimOverride(SH3OV_MUSIC, 0, g_weatherCallbacks, 4),
              api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)));
         Log2("t radius volume", api->SetTunable("Test.Radius", 1000.0), api->SetTunable("Test.Volume", 1.5));

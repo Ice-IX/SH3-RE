@@ -45,8 +45,8 @@ const FilterDef kFilters[] = {
     { SH3F_LIGHTNING, "LIGHTNING", SH3FR_CHAIN, false, "sh3i32", "SH3CtxLightning" },             // EnvSim SEnvMgr::Update
     { SH3F_CLOUD_TEXTURE, "CLOUD_TEXTURE", SH3FR_CHAIN, true, "char[128]", "SH3CtxCloudTexture" }, // EnvSim Clouds::Action
     { SH3F_ENV_PROFILE, "ENV_PROFILE", SH3FR_REPLACE, false, "sh3i32", "SH3CtxEnvProfile" },   // sh3.exe CGameSim::LoadScene / LoadMuseumScene
-    { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true, 0, 0 },
-    { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true, "SH3PrecipRender", "SH3CtxPrecipRender" },   // EnvSim Rain::BeforeRender (step 3)
+    { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true, "char[4096]", "SH3CtxReport" },   // sh3.exe CRadioReports::Report, SendPatrolReport, FormatContactReport (step 3)
     { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true, "float", "SH3CtxAmbientVolume" },   // SH3Sound SdAmbient::SetVolume, Action
     { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true, 0, 0 },

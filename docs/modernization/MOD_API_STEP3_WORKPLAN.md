@@ -156,3 +156,16 @@ Order: WP1, then WP2 to WP4 in any order (each committed on its own and listed h
     origin, last point, image, flags, camera and fog; the refusals (a partial primitive, unknown flags or image, an
     infinite origin, a negative sprite size, 2D in 3D and 3D in 2D, 3D outside a render); `DEVICE_LOST` through
     the DLL route.
+- **WP4** (the presentation filters, API 0.2):
+  - `SH3F_PRECIP_RENDER` in `Rain::BeforeRender` (EnvSim), once per frame the rain is drawn (not in the water's
+    reflection), before the streaks: value `SH3PrecipRender` (draw on / off, head and tail colour, a length factor;
+    a factor that is not finite or below 0 counts as 1), context `SH3CtxPrecipRender` (intensity, streaks drawn,
+    the wind at sea). With the drawing off the rain's update still sees it drawn (`m_fTimeSinceDraw`), so the drops
+    move as without the mod. The VC7.1 build keeps the original code (`#if defined(SH3MOD_DLL)`).
+  - `SH3F_REPORT_TEXT` at the three reports of sh3.exe: the watch officer's weather report (`CRadioReports::Report`,
+    before the message log), the patrol report (`SendPatrolReport`, before the radio log) and the crew's contact
+    report (`FormatContactReport`, after its text). Value `char[4096]`, cut back to the report's buffer
+    (`maxLength`); context `SH3CtxReport` (the kind and the game's values behind the text: the weather's indices
+    and temperature, torpedoes and tonnage, the contact's type, aspect and bearing).
+  - Tests: good's rain look through the DLL route (colour and length changed, the rest kept); the report chain
+    as before; the hud sample's report filter now registers (0).

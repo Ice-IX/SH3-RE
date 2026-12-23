@@ -337,6 +337,10 @@ static void CheckDllHooks(float light, float dive, const char *report)
     char text[64] = "Report";
     s_hook.value(SH3F_REPORT_TEXT, text, sizeof(text));
     CHECK(!strcmp(text, report), "filterhook: report '%s'", text);
+    SH3PrecipRender rain = { 1, 0x11111111u, 0x22222222u, 1.0f };     // step 3: good's look of the rain
+    s_hook.value(SH3F_PRECIP_RENDER, &rain, sizeof(rain));
+    CHECK(rain.draw == 1 && rain.headColor == 0x0000ffffu && rain.tailColor == 0x22222222u && rain.lengthFactor == 2.0f,
+          "filterhook: rain %d %08x %08x %g", rain.draw, rain.headColor, rain.tailColor, rain.lengthFactor);
     CHECK(s_hook.filtering(SH3F_CREW_FOG_DISTANCE_SEA) && s_hook.filtering(SH3F_CREW_FOG_DISTANCE_OBJECT),
           "filterhook: the pass-through filters are not asked");
     for (size_t i = 0; i < sizeof(kF32Bits) / sizeof(kF32Bits[0]); i++) {
@@ -465,6 +469,7 @@ int main(int argc, char **argv)
     sh3mod::SetHookPresent(true, SH3F_CRASH_DIVE_DEPTH);
     sh3mod::SetHookPresent(true, SH3F_MOON_PHASE);
     sh3mod::SetHookPresent(true, SH3F_REPORT_TEXT);
+    sh3mod::SetHookPresent(true, SH3F_PRECIP_RENDER);
     sh3mod::SetHookPresent(true, SH3F_CREW_FOG_DISTANCE_SEA);
     sh3mod::SetHookPresent(true, SH3F_CREW_FOG_DISTANCE_OBJECT);
     sh3mod::SetHookPresent(false, SH3OV_WEATHER);

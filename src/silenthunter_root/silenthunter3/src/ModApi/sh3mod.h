@@ -494,8 +494,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_LIGHTNING = 12,            /* chain: the lightning effect on or off */
     SH3F_CLOUD_TEXTURE = 13,        /* chain, pres.: the cloud texture of a weather type */
     SH3F_ENV_PROFILE = 14,          /* replace: the environment set (the sea type whose colour tables load) */
-    SH3F_PRECIP_RENDER = 15,        /* chain, pres.: the rain drawing */
-    SH3F_REPORT_TEXT = 16,          /* chain, pres.: a report's text before it is shown */
+    SH3F_PRECIP_RENDER = 15,        /* chain, pres.: the rain drawing (on / off, colours, streak length) */
+    SH3F_REPORT_TEXT = 16,          /* chain, pres.: a report's text before it is shown (weather, patrol, contact) */
     SH3F_AMBIENT_VOLUME = 17,       /* multiply, pres.: the ambient loops' level (sea, underwater, interior, ...) */
     SH3F_TEXTURE_LOAD = 18,         /* chain, pres.: the format a texture is loaded with */
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
@@ -621,6 +621,42 @@ typedef struct SH3CtxEnvProfile {   /* SH3F_ENV_PROFILE (value: sh3i32, the sea 
     sh3i32 year, month, day;        /* the mission's date */
     sh3i32 reserved;                /* 0 */
 } SH3CtxEnvProfile;
+typedef struct SH3PrecipRender {    /* SH3F_PRECIP_RENDER's value (API 0.2) */
+    sh3i32 draw;                    /* 1: the game draws its rain streaks, 0: none this frame (a mod drawing its own) */
+    sh3u32 headColor, tailColor;    /* a streak's colour at its lower and upper end, 0xRRGGBBAA (Env.cfg [Rain]) */
+    float lengthFactor;             /* times the drops' length (1: the game's; 0..; a value that is not finite: 1) */
+} SH3PrecipRender;
+typedef struct SH3CtxPrecipRender { /* SH3F_PRECIP_RENDER (presentation, API 0.2): once per frame the rain is drawn
+                                     * (rain clouds and a rain intensity above 0; not in the water's reflection) */
+    sh3u32 size;
+    float intensity;                /* the rain's intensity now, 0..1 (it fades in and out over the weather change) */
+    sh3i32 drops;                   /* the streaks drawn this frame (intensity x Env.cfg DropsNumber) */
+    float windSpeed;                /* the wind at sea, m/s */
+    float windDirX, windDirZ;       /* the direction it blows towards (x east, z north) */
+} SH3CtxPrecipRender;
+enum SH3ReportKind {
+    SH3RK_WEATHER = 1,              /* the watch officer's weather report (the message log; the "report weather" order) */
+    SH3RK_PATROL = 2,               /* the patrol report the player sends (the radio log: date, position, torpedoes,
+                                     * the sinkings) */
+    SH3RK_CONTACT = 3               /* the crew's report on the current target (type, bearing, speed, aspect) */
+};
+typedef struct SH3CtxReport {       /* SH3F_REPORT_TEXT (presentation, API 0.2; value: char[4096], the text, lines
+                                     * separated by '\n'): once per report, before it is shown; the result is cut to
+                                     * maxLength characters (the game's buffer) */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3ReportKind */
+    sh3i32 maxLength;
+    /* WEATHER: the game's values behind the sentence (the indices of its strings) */
+    sh3i32 windForce, seaState, clouds, windDirection;   /* windDirection: degrees */
+    float temperature;              /* degrees Celsius */
+    /* PATROL */
+    sh3i32 torpedoes;               /* aboard */
+    sh3i32 tonnage;                 /* sunk this patrol, GRT */
+    /* CONTACT */
+    sh3i32 contactType;             /* 0 a ship, 1 a submarine */
+    sh3i32 aspect;                  /* 0 broadside, 1 bow, 2 stern */
+    sh3i32 bearing;                 /* degrees, relative to the player's bow */
+} SH3CtxReport;
 enum SH3AmbientSound {              /* SH3CtxAmbientVolume.sound: the player's ambient loops (SH3Sound's AmbientSound) */
     SH3AMB_SEA = 1,                 /* Ambient.OceanSkyline: outside above water (grows with the wind) */
     SH3AMB_UNDERWATER = 2,          /* Ambient.Underwater: outside below water */

@@ -16,6 +16,34 @@ float AddAngles(float a, float b);                              // 0x4bc400 (Mis
 
 CRadioReports* g_pRadioReports;     // 0x55408c
 
+// The mod API (step 3): SH3F_REPORT_TEXT at the three reports.  MOD_REPORT(kind, text, size, fill): fill sets the
+// context's game values (statements, no commas); nothing outside the VS2022 sh3.exe.
+#include "../ModApi/ModFilterHooks.h"
+#if defined(SH3MOD_ENABLED)
+static void ModReportText(char* text, int size, SH3CtxReport* ctx)
+{
+    char value[4096];                       // (on the stack; the game's buffer is written only when a mod changed it,
+    ctx->maxLength = size - 1;              // and only up to the new text's end: a pass-through leaves every byte)
+    size_t n = strlen(text);
+    if (n > sizeof(value) - 1)
+        n = sizeof(value) - 1;
+    memcpy(value, text, n);
+    value[n] = 0;
+    SH3MOD_FILTER_VALUE(SH3F_REPORT_TEXT, ctx, value, sizeof(value));
+    value[sizeof(value) - 1] = 0;
+    if (value[n] == 0 && !memcmp(value, text, n))
+        return;                             // (unchanged: also a text longer than the copy stays whole)
+    n = strlen(value);
+    if (n > (size_t)(size - 1))
+        n = size - 1;
+    memcpy(text, value, n);
+    text[n] = 0;
+}
+#define MOD_REPORT(k_, t_, n_, f_) if (SH3MOD_FILTERING(SH3F_REPORT_TEXT)) { SH3CtxReport modCtx; memset(&modCtx, 0, sizeof(modCtx)); modCtx.size = sizeof(modCtx); modCtx.kind = k_; f_ ModReportText(t_, n_, &modCtx); }
+#else
+#define MOD_REPORT(k_, t_, n_, f_)
+#endif
+
 // FUNCTION: SH3 0x00490810
 CRadioReports::CRadioReports()
 {
@@ -339,6 +367,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
         strcat(text, "\n");
         strcat(text, line);
     }
+    MOD_REPORT(SH3RK_PATROL, text, sizeof(text), modCtx.torpedoes = torpedoes; modCtx.tonnage = tonnage;)
     sim->m_units->m_log1.AddEntry((CLogEntry*)new CLogText(text, header, 2, date, time, 0));
     sim->m_units->OnRadioMessageSent();
     sim->m_units->m_nPatrolDate = date;
@@ -511,6 +540,7 @@ void CRadioReports::Report()
                 char* sSea = g_MenuStrings.GetString(id);
                 char* fmt = g_MenuStrings.GetString(0x1020);
                 STAB_DO(StabFmt(buf, sizeof(buf), fmt, "sssdd", StabSLen(sSea, sClouds, sWind), sSea, sClouds, sWind, (int)temp, dir)) STAB_ORIG(sprintf(buf, fmt, sSea, sClouds, sWind, (int)temp, dir))   // UI-12
+                MOD_REPORT(SH3RK_WEATHER, buf, sizeof(buf), modCtx.windForce = wind; modCtx.seaState = sea; modCtx.clouds = clouds; modCtx.windDirection = dir; modCtx.temperature = temp;)
                 sim->m_gameInfo->PostLogMessage(buf, 1, sim, -1, false, 0);
             }
         }
@@ -576,6 +606,7 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
     char* sType = g_MenuStrings.GetString(typeId);
     char* sAspect = g_MenuStrings.GetString(aspectId);
     STAB_DO(StabFmt(out, 0x200, fmt, "sfss", StabSLen(sType, sSpeed, sAspect), sType, (double)s_lastBearing, sSpeed, sAspect)) STAB_ORIG(sprintf(out, fmt, sType, (double)s_lastBearing, sSpeed, sAspect))   // UI-12: out is PlayCrewSound's buf[0x200] (the only caller)
+    MOD_REPORT(SH3RK_CONTACT, out, 0x200, modCtx.contactType = typeId - 0x335; modCtx.aspect = aspectId - 0x348; modCtx.bearing = s_lastBearing;)   // (from the locals: *type / *aspect are not read again)
     return out;
 }
 

@@ -379,6 +379,7 @@ def main():
         # good, a presentation mod
         "[good] API error -7 in OnFilter",
         "[good] f light report -7 0",
+        "[good] f rain 0 0",
         "[good] f unhooked bad -6 -1",
         "[zeta] f fog pass 0 0",
         "[good] o music weather -6 -7",
@@ -495,7 +496,7 @@ def main():
             "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.2, affects the simulation",
             "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.2, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
-            "[hud_sample] report filter -6, music override -6",
+            "[hud_sample] report filter 0, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",
             "[sim_sample] pass-through filters: 0 0 0 0 0 0 0 0 0 0 0 0 0",
