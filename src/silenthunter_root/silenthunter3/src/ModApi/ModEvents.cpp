@@ -49,6 +49,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     g_inMission = eventId == SH3EV_MISSION_START;
     g_replaying = false;                    // (a load's replay ends with its mission start; an end also clears it)
     g_multiplayer = g_inMission && multiplayer;
+    UpdateRoleOwned();                      // a simulation role is not owned in a multiplayer mission (step 3)
     bool loaded = MissionSaveData(gameMode);
     SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
     if (g_eventHandlers[eventId]) {

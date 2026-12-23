@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 1
+#define SH3MOD_API_VERSION_MINOR 2
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -108,6 +108,7 @@ enum {
     SH3EV_EXPLOSION = 16,           /* a depth charge, bomb, shell or torpedo exploded          SH3EvExplosion */
     SH3EV_GROUP_ARRANGED = 17,      /* a group (convoy, column) was put in formation            SH3EvGroupArranged */
     SH3EV_WEATHER_CHANGED = 18,     /* the environment took new weather targets                 SH3EvWeatherChanged */
+    SH3EV_ENV_INIT = 19,            /* the environment started: a new mission or a loaded save (0.2) SH3EvEnvInit */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -294,6 +295,14 @@ typedef struct SH3Environment {
     float stormFactor;              /* the season's storm value (0..1); lightning needs more than 0.5 and rain clouds */
     sh3i32 lightning;               /* 1 while the lightning effect is on (after SH3F_LIGHTNING) */
     SH3Weather target;              /* the weather it moves to (SH3EV_WEATHER_CHANGED) */
+    /* ---- 0.2 (step 3); a mod built for 0.1 passes the smaller struct and gets the fields above */
+    sh3i32 nearLand;                /* a land location with its own file (a harbour) is in the loaded terrain: the
+                                     * game caps the target wind at 6 m/s while it is */
+    sh3i32 weatherProvider;         /* 1 while a mod's weather provider (SH3OV_WEATHER) owns the weather */
+    sh3u32 reportMask;              /* SH3WS_REPORT when the provider gave the three values below, else 0 */
+    float airTemperature;           /* degrees Celsius (the game has no temperature: the provider's value) */
+    float waterTemperature;         /* degrees Celsius */
+    float pressure;                 /* hPa */
 } SH3Environment;
 
 typedef struct SH3CameraState {
@@ -369,6 +378,16 @@ typedef struct SH3EvWeatherChanged {
     SH3Weather weather;             /* the new targets (after SH3F_WEATHER_TRANSITION) */
     sh3i32 received;                /* 1: taken from the host or the save, 0: this machine's weather step */
 } SH3EvWeatherChanged;
+/* SH3EV_ENV_INIT (0.2): the environment has its start weather, at the first environment update of a mission: a new
+ * mission's (from the mission), or a save's (the weather it was saved with).  After the weather provider's Init. */
+typedef struct SH3EvEnvInit {
+    sh3u32 size;
+    sh3i32 load;                    /* 1: a save was loaded, 0: a new mission */
+    sh3i32 date, time;              /* the environment's clock (GMT): yyyymmdd, hhmmss */
+    double lon, lat;                /* the player's position, degrees */
+    SH3Weather weather;             /* the targets now (after the provider's Init) */
+    sh3i32 provider;                /* 1: a weather provider set the start weather */
+} SH3EvEnvInit;
 typedef struct SH3EvGroupArranged {
     sh3u32 size;
     SH3Unit leader;                 /* the group's leading unit (SH3UnitInfo.groupLeader of its members) */
@@ -648,6 +667,85 @@ typedef struct SH3Scope {
     sh3i32 sensor;                  /* a sensor kind (hook table) */
 } SH3Scope;
 
+/* SH3OV_WEATHER (0.2): the weather provider.  The owner supplies the weather.  The game's own weather step still runs
+ * (its random numbers are drawn, so the rest of the game sees the random sequence it would see without the mod) and
+ * its result is offered in the context, but the provider's state is applied over it in the same frame, and its last
+ * state again after every game step, so the game's targets never show.  SH3F_WEATHER_TRANSITION is not asked while a
+ * provider owns the weather; SH3EV_WEATHER_CHANGED comes when the provider's state changes the targets.  The filters
+ * on the weather's effects (the light, the fog distances, the sensors, the lightning) run on the provider's weather.
+ * The game's rules still hold: the ranges of SH3Weather, the wind now within its limits, the target wind capped at
+ * 6 m/s near a harbour (SH3WeatherCtx.nearLand).  Not in a multiplayer mission (the game's weather runs there).
+ *   static SH3WeatherProvider p = { sizeof(p), 0, MyInit, MyUpdate, MyRelease };
+ *   api->ClaimOverride(SH3OV_WEATHER, 0, &p, sizeof(p));          (in SH3Mod_Init) */
+enum SH3WeatherStateMask {          /* SH3WeatherState.mask: the fields that apply */
+    SH3WS_CLOUDS = 0x1,             /* weather.clouds */
+    SH3WS_PRECIPITATION = 0x2,      /* weather.precipitation */
+    SH3WS_FOG = 0x4,                /* weather.fog */
+    SH3WS_WIND = 0x8,               /* weather.windSpeed, weather.windHeading: the target wind (the wind now turns and
+                                     * changes towards it at the environment's WindHeadingChangeSpeed and
+                                     * WindSpeedChangeSpeed) */
+    SH3WS_WIND_NOW = 0x10,          /* windSpeedNow, windHeadingNow: the wind now, at once (the sea, the clouds, the
+                                     * flags and the sound follow it) */
+    SH3WS_WIND_LIMITS = 0x20,       /* minWindSpeed, maxWindSpeed: the wind now's limits (the game's: 0.45 m/s, 7.5
+                                     * beyond 60 degrees latitude, and 15 m/s, set again every frame); kept until the
+                                     * provider sets them again or the claim ends */
+    SH3WS_LIGHTNING = 0x40,         /* lightning: the effect on (1) or off (0) instead of the game's rule (rain clouds
+                                     * and a storm factor above 0.5); kept like the limits; SH3F_LIGHTNING runs after */
+    SH3WS_WAVES = 0x80,             /* waves: the environment's four wave sets (read from Data/Env at each scene load,
+                                     * so a provider sets them again in Init) */
+    SH3WS_REPORT = 0x100            /* airTemperature, waterTemperature, pressure: for the query and the reports only */
+};
+typedef struct SH3WaveSet {         /* one of the environment's wave sets (Env data "WavesProperties"); the sea takes
+                                     * the two sets around the wind now and interpolates by the wind speed */
+    float windSpeed;                /* m/s where this set applies fully; the four sets in rising order */
+    float scale[4];                 /* the waves' x, y (height), z and normal scale */
+    float bumpScale[3];             /* the bump map's u, v and amplitude */
+    float fresnel;
+    sh3i32 largeWavesHarmonics;     /* a change of the interpolated count rebuilds the sea's waves */
+    float largeWavesCoef;
+    float seaSpeed;
+    float reflIntensity, reflBias;
+    float windCoef;                 /* the bump map's scroll speed per wind */
+} SH3WaveSet;
+typedef struct SH3WeatherState {    /* what a provider's Init / Update fills in, and SetWeather's argument.  The host
+                                     * fills it with the environment's values before a callback (mask 0) */
+    sh3u32 size;
+    sh3u32 mask;                    /* SH3WS_* */
+    SH3Weather weather;             /* the targets; the game's rules apply (as SH3Weather) */
+    float windSpeedNow;             /* m/s */
+    float windHeadingNow;           /* degrees, 0..360 */
+    float minWindSpeed, maxWindSpeed;   /* m/s */
+    sh3i32 lightning;               /* 1 on, 0 off */
+    float airTemperature;           /* degrees Celsius */
+    float waterTemperature;         /* degrees Celsius */
+    float pressure;                 /* hPa */
+    SH3WaveSet waves[4];
+} SH3WeatherState;
+typedef struct SH3WeatherCtx {
+    sh3u32 size;
+    sh3i32 load;                    /* Init: 1 a save was loaded (its weather is the save's), 0 a new mission */
+    float gameDt;                   /* Update: game seconds since the last update (0 while paused) */
+    sh3i32 gameStep;                /* Update: 1 when the game's own weather step ran in this frame */
+    SH3Weather game;                /* Init: the start weather (the mission's or the save's); Update: the game's
+                                     * targets after its step (gameStep), else the targets now */
+    sh3i32 date, time;              /* the environment's clock (GMT): yyyymmdd, hhmmss */
+    double lon, lat;                /* the player's position, degrees */
+    float minWindSpeed, maxWindSpeed;   /* the game's limits of the wind now, this frame */
+    float stormFactor;              /* as SH3Environment */
+    sh3i32 nearLand;                /* as SH3Environment */
+} SH3WeatherCtx;
+typedef struct SH3WeatherProvider { /* ClaimOverride(SH3OV_WEATHER, ...)'s callbacks; each returns SH3MOD_OK when the
+                                     * state's masked fields apply, SH3MOD_DEFAULT to change nothing */
+    sh3u32 size;
+    void *user;                     /* passed to the callbacks */
+    /* the start weather, at the environment's first update of a mission (before SH3EV_ENV_INIT) */
+    int  (SH3MOD_CALL *Init)(void *user, const SH3WeatherCtx *ctx, SH3WeatherState *state);
+    /* at every environment update (once per frame in a mission) */
+    int  (SH3MOD_CALL *Update)(void *user, const SH3WeatherCtx *ctx, SH3WeatherState *state);
+    /* the claim ended (ReleaseOverride, or the game is closing); may be 0 */
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3WeatherProvider;
+
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {
     sh3u32 size;                    /* sizeof(SH3ModApi) in this game build */
@@ -742,6 +840,11 @@ typedef struct SH3ModApi {
     /* ---- step 2 */
     /* the light and the sky (in a mission, once the 3D scene exists; E_STATE before) */
     int  (SH3MOD_CALL *GetEnvironment)(SH3Environment *out);
+
+    /* ---- 0.2 (step 3) */
+    /* the weather provider's state, also outside its callbacks (after the mod reread its settings, say): applied at
+     * the environment's next update.  Only for the mod that owns SH3OV_WEATHER (else E_REFUSED); in a mission only */
+    int  (SH3MOD_CALL *SetWeather)(const SH3WeatherState *state);
     /* new functions are appended here */
 } SH3ModApi;
 

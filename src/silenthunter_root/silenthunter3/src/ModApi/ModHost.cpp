@@ -31,13 +31,18 @@ SH3MOD_LAYOUT(SH3EvKey, 20, 24)
 SH3MOD_LAYOUT(SH3FilterArgs, 24, 40)
 SH3MOD_LAYOUT(SH3Scope, 32, 48)
 SH3MOD_LAYOUT(SH3Weather, 20, 20)
-SH3MOD_LAYOUT(SH3Environment, 76, 76)
+SH3MOD_LAYOUT(SH3Environment, 100, 100)
 SH3MOD_LAYOUT(SH3EvWeatherChanged, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWeather, 40, 40)
 SH3MOD_LAYOUT(SH3CtxLightning, 12, 12)
 SH3MOD_LAYOUT(SH3CtxCloudTexture, 12, 16)
 SH3MOD_LAYOUT(SH3CtxEnvProfile, 40, 40)
 SH3MOD_LAYOUT(SH3CtxAmbientVolume, 24, 24)
+SH3MOD_LAYOUT(SH3EvEnvInit, 56, 56)         // 0.2 (step 3)
+SH3MOD_LAYOUT(SH3WaveSet, 60, 60)
+SH3MOD_LAYOUT(SH3WeatherState, 300, 300)
+SH3MOD_LAYOUT(SH3WeatherCtx, 80, 80)
+SH3MOD_LAYOUT(SH3WeatherProvider, 20, 40)
 SH3MOD_LAYOUT(SH3LightColor, 16, 16)
 SH3MOD_LAYOUT(SH3CtxLight, 16, 16)
 SH3MOD_LAYOUT(SH3CtxMoon, 28, 28)
@@ -52,7 +57,7 @@ SH3MOD_LAYOUT(SH3CtxCrashDive, 12, 12)
 SH3MOD_LAYOUT(SH3CtxGroup, 20, 20)
 SH3MOD_LAYOUT(SH3GroupSlot, 16, 16)
 SH3MOD_LAYOUT(SH3CtxGroupSlot, 40, 40)
-SH3MOD_LAYOUT(SH3ModApi, 172, 336)      // 0.1: 41 functions after size and version (step 2: GetEnvironment)
+SH3MOD_LAYOUT(SH3ModApi, 176, 344)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather
 
 namespace sh3mod
 {
@@ -82,7 +87,7 @@ bool s_filterInstalled = false;
 const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
-    "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED"
+    "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -151,9 +156,14 @@ int SH3MOD_CALL Api_IsMainThread(void)
 // ------------------------------------------------------------------------------------------- queries (WP3)
 // A struct from a mod: its size field says how much of it the mod knows.  The host fills a full copy and gives the
 // mod as much as it asked for; a size below the API 0.1 struct is refused (no 0.1 field may be missing).
-template <class T> int FillOut(ModRecord *mod, const char *fn, T *out, int (*get)(T *))
+// minSize: the struct's size in the first API version that had it (a mod built then passes that size and gets the
+// fields it knows; 0: sizeof(T))
+template <class T> int FillOut(ModRecord *mod, const char *fn, T *out, int (*get)(T *), sh3u32 minSize = 0,
+                               void (*extra)(T *) = 0)
 {
-    if (!out || out->size < sizeof(T))
+    if (!minSize)
+        minSize = sizeof(T);
+    if (!out || out->size < minSize)
         return ApiError(mod, fn, SH3MOD_E_INVALID);
     T full;
     memset(&full, 0, sizeof(full));
@@ -161,8 +171,10 @@ template <class T> int FillOut(ModRecord *mod, const char *fn, T *out, int (*get
     int r = get(&full);
     if (r != SH3MOD_OK)
         return r;           // E_STATE / E_NOTFOUND are answers, not errors of the mod: not logged
+    if (extra)
+        extra(&full);
     sh3u32 size = out->size;
-    memcpy(out, &full, sizeof(T));
+    memcpy(out, &full, size < sizeof(T) ? size : sizeof(T));
     out->size = size;       // (a later, larger struct: its extra fields stay as the mod set them)
     return SH3MOD_OK;
 }
@@ -245,10 +257,19 @@ int SH3MOD_CALL Api_GetCamera(SH3CameraState *out)
     return FillOut(mod, "GetCamera", out, Game().GetCamera);
 }
 
+// The host's own fields of the environment query (0.2): the weather provider and its report values.
+void EnvironmentHost(SH3Environment *e)
+{
+    e->weatherProvider = g_roleOwned[SH3OV_WEATHER] ? 1 : 0;
+    if (WeatherReport(&e->airTemperature, &e->waterTemperature, &e->pressure))
+        e->reportMask = SH3WS_REPORT;
+}
+
 int SH3MOD_CALL Api_GetEnvironment(SH3Environment *out)
 {
     QUERY_PROLOGUE(true)
-    return FillOut(mod, "GetEnvironment", out, Game().GetEnvironment);
+    return FillOut(mod, "GetEnvironment", out, Game().GetEnvironment, (sh3u32)offsetof(SH3Environment, nearLand),
+                   EnvironmentHost);
 }
 
 int SH3MOD_CALL Api_GetGridName(double lon, double lat, char *buffer, sh3u32 size)
@@ -427,6 +448,7 @@ const SH3ModApi g_api = {
     Api_SetTunable,
     Api_GetTunable,
     Api_GetEnvironment,                     // step 2
+    Api_SetWeather,                         // 0.2, step 3 (ModWeather.cpp)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -558,8 +580,10 @@ double LinkF64(int f, const void *c, double v) { return sh3mod::FilterF64(f, c, 
 sh3i32 LinkI32(int f, const void *c, sh3i32 v) { return sh3mod::FilterI32(f, c, v); }
 void LinkValue(int f, const void *c, void *v, size_t n) { sh3mod::FilterValue(f, c, v, n); }
 void LinkRaise(int id, const void *payload) { sh3mod::Raise(id, payload); }
+int LinkOverride(int role, int call, const void *c, void *out) { return sh3mod::OverrideCall(role, call, c, out); }
 const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VERSION, sh3mod::g_filterCount,
-                                    sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise };
+                                    sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise,
+                                    sh3mod::g_roleOwned, LinkOverride };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

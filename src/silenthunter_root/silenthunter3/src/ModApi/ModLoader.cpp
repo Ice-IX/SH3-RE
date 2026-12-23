@@ -295,6 +295,7 @@ void Shutdown()
         SH3EvHeader ev = { sizeof(SH3EvHeader) };
         Raise(SH3EV_SHUTDOWN, &ev);
     }
+    EndClaims();                            // the owners' Release callbacks, while their DLLs are loaded
     for (int i = g_modCount - 1; i >= 0; i--) {
         ModRecord *m = &g_mods[i];
         if (m->shutdown) {

@@ -19,6 +19,12 @@
 //   SH3MOD_FILTER_F32 / _F64 / _I32(id, ctxPtr, value)   the combined value (every combine rule)
 //   SH3MOD_FILTER_VALUE(id, ctxPtr, ptr, size)           CHAIN / REPLACE on a struct, in place (a colour)
 //   SH3MOD_DLL_LISTENING(id), SH3MOD_DLL_RAISE(id, payloadPtr)   events raised from a DLL (from WP4)
+//   SH3MOD_OWNED(role)                                   a mod owns the override role now (step 3)
+//   SH3MOD_LINKED                                        the host is there (sh3.exe has the API; a DLL found the
+//                                                        export): test it before a site reads its own state, so a
+//                                                        run without the host reads nothing 1.4b doesn't (T7), and
+//                                                        the site compiles out of VC7.1 (constant false there)
+//   SH3MOD_OVERRIDE(role, call, ctxPtr, outPtr)          the owner's callback `call` (SH3MOD_OK: *out applies)
 //
 //   SH3MOD_UNIT_HANDLE(cunitPtr)                         a SimData CUnit's SH3Unit (as GetUnit's), 0 for none
 //
@@ -42,8 +48,16 @@ struct SH3ModHostLink {
     sh3i32 (*FilterI32)(int filter, const void *context, sh3i32 value);
     void (*FilterValue)(int filter, const void *context, void *value, size_t size);
     void (*Raise)(int eventId, const void *payload);
+    // ---- step 3 (appended)
+    const unsigned char *roleOwned;                     // [SH3OV_COUNT_] 1 while a mod owns the role (not in a
+                                                        // multiplayer mission for a simulation role)
+    int (*Override)(int role, int call, const void *context, void *out);   // SH3MOD_OK / SH3MOD_DEFAULT
 };
 #define SH3MOD_HOST_LINK_VERSION 1
+
+// SH3MOD_OVERRIDE's calls per role.  SH3OV_WEATHER (context SH3WeatherCtx, out SH3WeatherState):
+enum { SH3MOD_WEATHER_INIT = 1, SH3MOD_WEATHER_UPDATE = 2,
+       SH3MOD_WEATHER_PENDING = 3 };                    // SetWeather's state, once (context 0)
 
 // A mission unit's handle: its id (SimData's id manager), machine + 1 in the high half so that 0 is never a handle.
 #define SH3MOD_UNIT_HANDLE(u) ((u) ? ((sh3u32)((u)->m_ID.machine + 1) << 16) | (sh3u32)(u)->m_ID.id : (sh3u32)0)
@@ -59,6 +73,9 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_FILTER_VALUE(id, ctx, p, size)   sh3mod::FilterValue(id, ctx, p, size)
 #define SH3MOD_DLL_LISTENING(id)                (sh3mod::g_eventHandlers[id] != 0)
 #define SH3MOD_DLL_RAISE(id, payloadPtr)        if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
+#define SH3MOD_OWNED(role)                      (sh3mod::g_roleOwned[role] != 0)
+#define SH3MOD_LINKED                           true
+#define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod::OverrideCall(role, call, ctx, out)
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -97,6 +114,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_FILTER_VALUE(id, ctx, p, size)   sh3mod_dll::Link()->FilterValue(id, ctx, p, size)
 #define SH3MOD_DLL_LISTENING(id)                (sh3mod_dll::Link() && sh3mod_dll::Link()->eventHandlers[id] != 0)
 #define SH3MOD_DLL_RAISE(id, payloadPtr)        if (SH3MOD_DLL_LISTENING(id)) sh3mod_dll::Link()->Raise(id, payloadPtr);
+#define SH3MOD_OWNED(role)                      (sh3mod_dll::Link() && sh3mod_dll::Link()->roleOwned[role] != 0)
+#define SH3MOD_LINKED                           (sh3mod_dll::Link() != 0)
+#define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod_dll::Link()->Override(role, call, ctx, out)
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -106,6 +126,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_FILTER_VALUE(id, ctx, p, size)
 #define SH3MOD_DLL_LISTENING(id)                false
 #define SH3MOD_DLL_RAISE(id, payloadPtr)
+#define SH3MOD_OWNED(role)                      false
+#define SH3MOD_LINKED                           false
+#define SH3MOD_OVERRIDE(role, call, ctx, out)   SH3MOD_DEFAULT
 #endif
 
 #endif // MODFILTERHOOKS_H

@@ -13,6 +13,8 @@
  * "clash" (simulation) declares a conflict with zeta: it registers in SH3Mod_Init (refused where zeta was first,
  * accepted elsewhere), then the host refuses it and must drop everything it got.  The exported Test_*
  * functions let the test call the API from outside a callback and from another thread.
+ * Step 3: zeta is the weather provider (SH3OV_WEATHER); its Update calls SetWeather; good is refused SetWeather; both
+ * log SH3EV_ENV_INIT.
  */
 #include <windows.h>
 #include <stdio.h>
@@ -58,6 +60,54 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
 static const int g_weatherCallbacks[4] = { 1, 2, 3, 4 };   /* a role's callbacks struct (the test checks the size) */
 static sh3i32 g_aiClaim;
 
+/* step 3: zeta's weather provider (user 7).  Init sets the start weather; the first Update sets the target wind and
+ * asks SetWeather for a fog; the later Updates change nothing */
+static int g_weatherUpdates;
+static int SH3MOD_CALL WeatherInit(void *user, const SH3WeatherCtx *ctx, SH3WeatherState *s)
+{
+    char line[128];
+    sprintf(line, "w init user %d load %d game %d %d %d wind %.0f date %d", (int)(sh3iptr)user, ctx->load,
+            ctx->game.clouds, ctx->game.precipitation, ctx->game.fog, ctx->game.windSpeed, ctx->date);
+    g_api->Log(line);
+    s->mask = SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_REPORT;
+    s->weather.clouds = 2;
+    s->weather.precipitation = 1;
+    s->airTemperature = 12.5f;
+    s->waterTemperature = 9.0f;
+    s->pressure = 995.0f;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL WeatherUpdate(void *user, const SH3WeatherCtx *ctx, SH3WeatherState *s)
+{
+    char line[128];
+    (void)user;
+    g_weatherUpdates++;
+    sprintf(line, "w update %d dt %.2f step %d game clouds %d", g_weatherUpdates, ctx->gameDt, ctx->gameStep,
+            ctx->game.clouds);
+    g_api->Log(line);
+    if (g_weatherUpdates != 1)
+        return SH3MOD_DEFAULT;
+    {
+        SH3WeatherState fog = *s;
+        fog.mask = SH3WS_FOG;
+        fog.weather.fog = 2;
+        sprintf(line, "w set weather %d", g_api->SetWeather(&fog));
+        g_api->Log(line);
+    }
+    s->mask = SH3WS_WIND;
+    s->weather.windSpeed = 12.0f;
+    s->weather.windHeading = 270.0f;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL WeatherRelease(void *user)
+{
+    char line[64];
+    sprintf(line, "w release user %d", (int)(sh3iptr)user);
+    g_api->Log(line);
+}
+static SH3WeatherProvider g_provider = { sizeof(SH3WeatherProvider), (void *)7, WeatherInit, WeatherUpdate,
+                                         WeatherRelease };
+
 static void Log2(const char *what, int a, int b)
 {
     char line[128];
@@ -79,7 +129,8 @@ static void Wp6Init(const SH3ModApi *api)
         Log2("f light", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)2));
         Log2("f dive", api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)4), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)3));
         Log2("f moon report", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
-        Log2("o weather", api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, sizeof(g_weatherCallbacks)), 0);
+        Log2("o weather", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
+             api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, 4));     /* (too small for SH3WeatherProvider) */
         g_aiClaim = api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4);
         Log2("o ai side 1", g_aiClaim, api->ClaimOverride(SH3OV_WEATHER, &side1, g_weatherCallbacks, 4));   /* WEATHER has no scopes */
         Log2("t radius player", api->SetTunable("Test.Radius", 30000.0), api->SetTunable("Test.Player", 50.0));
@@ -89,7 +140,7 @@ static void Wp6Init(const SH3ModApi *api)
              api->OnFilter(SH3F_CREW_FOG_DISTANCE_OBJECT, Filter, (void *)9));
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
-        Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4),
+        Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
              api->ClaimOverride(SH3OV_UNIT_AI, &side2, g_weatherCallbacks, 4) > 0);
         Log2("o ai side 1", api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4), 0);
         Log2("t count", api->SetTunable("Test.Count", 7.0), 0);
@@ -97,7 +148,7 @@ static void Wp6Init(const SH3ModApi *api)
         Log2("f light report", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
         Log2("f unhooked bad", api->OnFilter(SH3F_TEXTURE_LOAD, Filter, (void *)1), api->OnFilter(0, Filter, 0));   /* (no hook in step 2) */
         Log2("o music weather", api->ClaimOverride(SH3OV_MUSIC, 0, g_weatherCallbacks, 4),
-             api->ClaimOverride(SH3OV_WEATHER, 0, g_weatherCallbacks, 4));
+             api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)));
         Log2("t radius volume", api->SetTunable("Test.Radius", 1000.0), api->SetTunable("Test.Volume", 1.5));
         Log2("t range none", api->SetTunable("Test.Volume", 2.5), api->SetTunable("No.Such", 1.0));
         api->GetTunable("Test.Radius", &v);
@@ -158,6 +209,14 @@ static void RunQueries(void)
     r = g_api->GetEnvironment(&env);
     sprintf(line, "q environment %d light %.3f sun %.0f moon %.0f phase %.2f lit %.2f", r, env.lightLevel,
             env.sunAltitude, env.moonAltitude, env.moonPhase, env.moonIllumination);
+    g_api->Log(line);
+    sprintf(line, "q environment 0.2 land %d provider %d report %u air %.1f water %.1f pressure %.0f", env.nearLand,
+            env.weatherProvider, env.reportMask, env.airTemperature, env.waterTemperature, env.pressure);
+    g_api->Log(line);
+    env.size = (sh3u32)offsetof(SH3Environment, nearLand);      /* a mod built for API 0.1 */
+    r = g_api->GetEnvironment(&env);
+    env.size = (sh3u32)offsetof(SH3Environment, nearLand) - 4;
+    sprintf(line, "q environment 0.1 %d smaller %d", r, g_api->GetEnvironment(&env));
     g_api->Log(line);
     r = g_api->GetGridName(-5.0, 50.0, buf, sizeof(buf));
     sprintf(line, "q grid %d %s", r, buf);
@@ -222,6 +281,16 @@ static void RunActions(void)
     r = g_api->GetLockedTarget(&c);
     sprintf(line, "a locked %d unit %08x speed %.0f", r, c.unit, c.speed);
     g_api->Log(line);
+    {   /* step 3: SetWeather is the weather provider's (zeta's); good is refused, a bad state is invalid */
+        SH3WeatherState s;
+        memset(&s, 0, sizeof(s));
+        s.size = sizeof(s);
+        s.mask = SH3WS_FOG;
+        r = g_api->SetWeather(&s);
+        s.size = 8;
+        sprintf(line, "a set weather %d; small %d", r, g_api->SetWeather(&s));
+        g_api->Log(line);
+    }
 }
 
 /* WP4: the 2D drawing calls, in the 2D_HUD layer (good) */
@@ -303,6 +372,11 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_DEVICE_RESET:
         sprintf(line, "device reset size %u", ((const SH3EvHeader *)payload)->size);
         break;
+    case SH3EV_ENV_INIT: {
+        const SH3EvEnvInit *e = (const SH3EvEnvInit *)payload;
+        sprintf(line, "env init size %u load %d provider %d clouds %d date %d lat %.1f", e->size, e->load, e->provider,
+                e->weather.clouds, e->date, e->lat);
+        break; }
     case SH3EV_MISSION_START:
     case SH3EV_MISSION_END: {
         const SH3EvMission *e = (const SH3EvMission *)payload;
@@ -384,7 +458,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     {
         static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_RESET, SH3EV_MISSION_START,
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
-                                   SH3EV_SAVE_LOADED };
+                                   SH3EV_SAVE_LOADED, SH3EV_ENV_INIT };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)

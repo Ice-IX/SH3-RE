@@ -11,6 +11,7 @@
 #include "ModHooks.h"     // (compiled with SH3MOD_ENABLED, as in the VS2022 sh3.exe)
 
 #include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
+#include "ModFilterHooks.h" // SH3MOD_WEATHER_* (step 3)
 #include "ModTunableTable.h"    // the game's tunables, for the hook table
 
 // ---- a fake game for the queries (WP3): three units (the player, a group leader and its follower), one contact
@@ -180,6 +181,9 @@ typedef double (*HookF64Fn)(int, double);
 typedef int (*HookI32Fn)(int, int);
 typedef void (*HookValueFn)(int, void *, unsigned);
 typedef int (*HookRaiseFn)();
+typedef int (*HookOwnedFn)(int);
+typedef int (*HookOverrideFn)(int, int, const void *, void *);
+typedef int (*HookEnvInitFn)(int);
 struct HookDll {
     HookFilteringFn filtering;
     HookF32Fn f32;
@@ -187,6 +191,9 @@ struct HookDll {
     HookI32Fn i32;
     HookValueFn value;
     HookRaiseFn raise;
+    HookOwnedFn owned;                      // step 3: the override roles
+    HookOverrideFn override_;
+    HookEnvInitFn envInit;
 };
 static HookDll s_hook, s_hookOff;
 
@@ -204,7 +211,10 @@ static bool LoadHookDll(const char *dir, const char *name, HookDll &d)
     d.i32 = (HookI32Fn)GetProcAddress(h, "Hook_I32");
     d.value = (HookValueFn)GetProcAddress(h, "Hook_Value");
     d.raise = (HookRaiseFn)GetProcAddress(h, "Hook_RaiseFrame");
-    return d.filtering && d.f32 && d.f64 && d.i32 && d.value && d.raise;
+    d.owned = (HookOwnedFn)GetProcAddress(h, "Hook_Owned");
+    d.override_ = (HookOverrideFn)GetProcAddress(h, "Hook_Override");
+    d.envInit = (HookEnvInitFn)GetProcAddress(h, "Hook_RaiseEnvInit");
+    return d.filtering && d.f32 && d.f64 && d.i32 && d.value && d.raise && d.owned && d.override_ && d.envInit;
 }
 
 static void LoadHookDlls(const char *dir)
@@ -235,6 +245,64 @@ static void CheckPlainOne(const HookDll &d, const char *which, const char *when)
     d.value(SH3F_REPORT_TEXT, text, sizeof(text));
     CHECK(!strcmp(text, "abc"), "%s %s: the report text changed", which, when);
     CHECK(d.raise() == 0, "%s %s: a frame listener", which, when);
+    SH3WeatherCtx ctx;
+    SH3WeatherState s;
+    memset(&ctx, 0, sizeof(ctx));
+    memset(&s, 0, sizeof(s));
+    ctx.size = sizeof(ctx);
+    s.size = sizeof(s);
+    for (int role = 1; role <= SH3OV_CAMERA_DIRECTOR; role++)
+        CHECK(!d.owned(role), "%s %s: role %d owned", which, when, role);
+    CHECK(d.override_(SH3OV_WEATHER, SH3MOD_WEATHER_INIT, &ctx, &s) == SH3MOD_DEFAULT && !s.mask,
+          "%s %s: the weather provider answered", which, when);
+    CHECK(d.envInit(0) == 0, "%s %s: an ENV_INIT listener", which, when);
+}
+
+// Step 3: zeta's weather provider through the DLL route, as EnvSim asks it (SEnvMgr::Animate)
+static void CheckWeatherHooks()
+{
+    CHECK(s_hook.owned(SH3OV_WEATHER) && s_hook.owned(SH3OV_UNIT_AI) && !s_hook.owned(SH3OV_SENSOR),
+          "filterhook: owned roles");
+    SH3WeatherCtx ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.size = sizeof(ctx);
+    ctx.game.fog = 1;
+    ctx.game.windSpeed = 5.0f;
+    ctx.game.windHeading = 90.0f;
+    ctx.date = 19390903;
+    SH3WeatherState s;
+    memset(&s, 0, sizeof(s));
+    s.size = sizeof(s);
+    s.weather = ctx.game;
+    s.mask = SH3WS_WAVES;                   // (the host clears the mask before the callback)
+    int r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_INIT, &ctx, &s);
+    CHECK(r == SH3MOD_OK && s.mask == (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_REPORT) && s.weather.clouds == 2
+              && s.weather.precipitation == 1 && s.weather.fog == 1 && s.weather.windSpeed == 5.0f,
+          "weather Init: %d mask %x clouds %d rain %d fog %d", r, s.mask, s.weather.clouds, s.weather.precipitation,
+          s.weather.fog);
+    float air = 0, water = 0, pressure = 0;
+    CHECK(sh3mod::WeatherReport(&air, &water, &pressure) && air == 12.5f && water == 9.0f && pressure == 995.0f,
+          "weather report %g %g %g", air, water, pressure);
+    ctx.gameDt = 0.5f;
+    ctx.gameStep = 1;
+    s.mask = 0;
+    r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s);
+    CHECK(r == SH3MOD_OK && s.mask == SH3WS_WIND && s.weather.windSpeed == 12.0f && s.weather.windHeading == 270.0f
+              && s.weather.clouds == 2, "weather Update 1: %d mask %x wind %g %g", r, s.mask, s.weather.windSpeed,
+          s.weather.windHeading);
+    SH3WeatherState p;
+    memset(&p, 0, sizeof(p));
+    p.size = sizeof(p);
+    r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &p);
+    CHECK(r == SH3MOD_OK && p.mask == SH3WS_FOG && p.weather.fog == 2, "SetWeather's state: %d mask %x fog %d", r,
+          p.mask, p.weather.fog);
+    CHECK(s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &p) == SH3MOD_DEFAULT, "SetWeather's state twice");
+    SH3WeatherState before = s;
+    r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s);
+    CHECK(r == SH3MOD_DEFAULT && !memcmp(&before, &s, sizeof(s)), "weather Update 2 (DEFAULT) changed the state");
+    CHECK(s_hook.envInit(0) == 1, "filterhook: no ENV_INIT listener");
+    CHECK(!s_hookOff.owned(SH3OV_WEATHER) && s_hookOff.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s)
+              == SH3MOD_DEFAULT && s_hookOff.envInit(0) == 0, "filterhook_off: a role hook reached the host");
 }
 
 static void CheckDllHooksPlain(const char *when)
@@ -424,11 +492,12 @@ int main(int argc, char **argv)
         CHECK(sh3mod::FilterF32(SH3F_SENSOR_RANGE, 0, 3.0f) == 3.0f && !sh3mod::FilterUsed(SH3F_SENSOR_RANGE),
               "an unused filter changed its value");
         CheckDllHooks(light, dive, report);
+        CheckWeatherHooks();
         sh3mod::OverrideMatch any = { 0, 0, 0, 0, 0, 0 }, s1 = { SH3SCOPE_SIDE, 1, 0, 0, 0, 0 }, s2 = s1;
         s2.side = 2;
         const sh3mod::OverrideClaim *w = sh3mod::FindOverride(SH3OV_WEATHER, any);
         const sh3mod::OverrideClaim *a1 = sh3mod::FindOverride(SH3OV_UNIT_AI, s1);
-        CHECK(w && !strcmp(w->mod->id, "zeta") && w->callbacksSize == 16, "weather owner");
+        CHECK(w && !strcmp(w->mod->id, "zeta") && w->callbacksSize == sizeof(SH3WeatherProvider), "weather owner");
         CHECK(a1 && a1->mod == w->mod, "unit AI side 1 owner");
         CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, s2), "clash's released side-2 claim still answers");
         CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, any), "a side claim answered a case without a side");
@@ -488,6 +557,11 @@ int main(int argc, char **argv)
     SH3MOD_SAVE_LOADING(saves, "s1")                            // a load that does not start a saved mission:
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)  // no data, no SAVE_LOADED
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, true)
+    // step 3: in a multiplayer mission a simulation role has no owner (the game's weather runs); after it, again
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION, true)
+    CHECK(!s_hook.owned(SH3OV_WEATHER) && !sh3mod::g_roleOwned[SH3OV_WEATHER], "the weather owned in a multiplayer mission");
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
+    CHECK(s_hook.owned(SH3OV_WEATHER), "the weather not owned again after the multiplayer mission");
     SH3MOD_EV_FRAME((float)Touch(1), 1.0f, false, true)
     CHECK(s_evaluated == 1, "FRAME arguments evaluated %d times with listeners", s_evaluated);
 

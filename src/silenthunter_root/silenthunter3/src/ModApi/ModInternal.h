@@ -153,6 +153,9 @@ void CheckDeclarations(const char *ini);    // after and requiresOff, once every
 void WriteReport();
 void ShowStartupWarnings();
 void ReleaseConflictsOf(ModRecord *mod);    // a refused mod: its filters, claims and tunable values
+void UpdateRoleOwned();                     // g_roleOwned after a claim, a release, a mission start or end
+const OverrideClaim *OwnerOf(int role);     // the claim that owns a role now (g_roleOwned), or 0
+void EndClaims();                           // Shutdown: every claim ends, before SH3Mod_Shutdown
 void ShutdownConflicts();
 void InitTunables(const char *ini);         // the game's table and the player's [ModTunables]
 bool TunablesFromIni(const char *ini);      // [ModTunables] has an entry (the log is opened for it)
@@ -161,6 +164,13 @@ bool CurrentSimTunable(const std::string &name, double *value);
 void ReportTunables();
 void ReleaseTunablesOf(ModRecord *mod);
 void ShutdownTunables();
+
+// ---- ModWeather.cpp: the weather provider (step 3)
+int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state);
+int WeatherCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_WEATHER_*
+void ClaimEnded(const OverrideClaim &claim);    // a released claim: the owner's Release callback
+// the provider's report values (SH3WS_REPORT), for the environment query; false: none
+bool WeatherReport(float *air, float *water, float *pressure);
 
 const char *EventName(int id);              // ModHost.cpp: "FRAME", ...; 0 for an unknown id
 void DumpHookTable(FILE *f);                // ModConflicts.cpp: the filters and roles (MOD_API_HOOKS.md)

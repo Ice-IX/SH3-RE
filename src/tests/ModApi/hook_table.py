@@ -193,13 +193,15 @@ def generate(dump_path):
     o.append('')
     o.append('`ClaimOverride(role, scope, callbacks, size)` / `ReleaseOverride(claim)`: one owner per role and scope, '
              'the first in load order; the owner\'s callbacks may return `SH3MOD_DEFAULT` to leave a case to the game. '
-             'None is hooked in this build.')
+             'A role without a hook in this build answers `SH3MOD_E_UNSUPPORTED`.')
     o.append('')
-    o.append('| Id | Role | Scope fields | Class | What the owner replaces |')
-    o.append('|---|---|---|---|---|')
-    for rid, name, scopes, cls in roles:
+    o.append('| Id | Role | Scope fields | Class | What the owner replaces | Hooked |')
+    o.append('|---|---|---|---|---|---|')
+    for rid, name, scopes, cls, callbacks in roles:
         what = re.sub(r'^(-|[a-z]+(, [a-z]+)*)\s+(\(pres\.\)\s*)?', '', r_doc[name][1]).strip()
-        o.append('| %s | `SH3OV_%s` | %s | %s | %s |' % (rid, name, scopes.replace(',', ', '), cls, md(what)))
+        hooked = 'no' if callbacks == '-' else '`%s`' % callbacks
+        o.append('| %s | `SH3OV_%s` | %s | %s | %s | %s |' % (rid, name, scopes.replace(',', ', '), cls, md(what),
+                                                            hooked))
     o.append('')
     o.append('## Tunables')
     o.append('')

@@ -343,6 +343,7 @@ int GetEnvironment(SH3Environment *out)
     out->target.fog = m.m_fog.m_nTarget;
     out->target.windSpeed = m.m_fEndWindSpeed;
     out->target.windHeading = m.m_fEndWindHeading;
+    out->nearLand = m.m_bGenActive ? 1 : 0;   // (0.2; the provider and report fields are the host's)
     return SH3MOD_OK;
 }
 

@@ -17,6 +17,7 @@
 namespace sh3mod
 {
 bool g_inMissionStart = false;
+unsigned char g_roleOwned[SH3OV_COUNT_];    // (ModFilterHooks.h's SH3MOD_OWNED; UpdateRoleOwned)
 
 namespace
 {
@@ -57,22 +58,24 @@ struct RoleDef {
     const char *name;
     sh3u32 scopes;                          // the SH3SCOPE_* fields a claim may use
     bool presentation;
+    const char *callbacks;                  // the callbacks struct of the game's hook, or 0: no hook in this build
+    sh3u32 callbacksMin;                    // the smallest callbacks size a claim may pass
 };
 // The hook table's override roles (design 5.3).
 const RoleDef kRoles[] = {
-    { SH3OV_WEATHER, "WEATHER", 0, false },
-    { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false },
-    { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false },
-    { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON, false },
-    { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false },
-    { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false },
-    { SH3OV_CREW, "CREW", 0, false },
-    { SH3OV_CAREER, "CAREER", 0, false },
-    { SH3OV_RADIO, "RADIO", 0, false },
-    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false },
-    { SH3OV_TC_POLICY, "TC_POLICY", 0, false },
-    { SH3OV_MUSIC, "MUSIC", 0, true },
-    { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true },
+    { SH3OV_WEATHER, "WEATHER", 0, false, "SH3WeatherProvider", (sh3u32)offsetof(SH3WeatherProvider, Release) },   // EnvSim SEnvMgr::Animate (step 3)
+    { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false, 0, 0 },
+    { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false, 0, 0 },
+    { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON, false, 0, 0 },
+    { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, 0, 0 },
+    { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, 0, 0 },
+    { SH3OV_CREW, "CREW", 0, false, 0, 0 },
+    { SH3OV_CAREER, "CAREER", 0, false, 0, 0 },
+    { SH3OV_RADIO, "RADIO", 0, false, 0, 0 },
+    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, 0, 0 },
+    { SH3OV_TC_POLICY, "TC_POLICY", 0, false, 0, 0 },
+    { SH3OV_MUSIC, "MUSIC", 0, true, 0, 0 },
+    { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true, 0, 0 },
 };
 
 bool s_filterPresent[SH3F_COUNT_];
@@ -247,6 +250,18 @@ bool SimChangeAllowed()
     return !g_inMission || g_inMissionStart;
 }
 
+// g_roleOwned: a role with a claim; a simulation role not in a multiplayer mission (the game's logic runs there).
+// After every claim and release, and at each mission start and end (EvMission).
+void UpdateRoleOwned()
+{
+    memset(g_roleOwned, 0, sizeof(g_roleOwned));
+    for (size_t i = 0; i < s_claims.size(); i++) {
+        const RoleDef *def = FindRole(s_claims[i].role);
+        if (def && (def->presentation || !(g_inMission && g_multiplayer)))
+            g_roleOwned[s_claims[i].role] = 1;
+    }
+}
+
 void SetHookPresent(bool filter, int id)
 {
     if (filter && id > 0 && id < SH3F_COUNT_)
@@ -317,6 +332,8 @@ sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const v
         c.sensor = scope->sensor;
     if (!s_rolePresent[role])
         return SH3MOD_E_UNSUPPORTED;
+    if (callbacksSize < def->callbacksMin || *(const sh3u32 *)callbacks < def->callbacksMin)
+        return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);    // (every callbacks struct starts with its size)
     if (!def->presentation && !(mod->info.flags & SH3MOD_AFFECTS_SIM))
         return ApiError(mod, "ClaimOverride", SH3MOD_E_PRESENTATION);
     if (!def->presentation && !SimChangeAllowed())
@@ -338,6 +355,7 @@ sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const v
     c.callbacks = callbacks;
     c.callbacksSize = callbacksSize;
     s_claims.push_back(c);
+    UpdateRoleOwned();
     std::string text = ScopeText(c);
     HostLog("override %s: '%s' (%s)", def->name, mod->id, text.c_str());
     return c.id;
@@ -356,7 +374,10 @@ int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim)
         if (!def->presentation && !SimChangeAllowed())
             return SH3MOD_E_STATE;
         HostLog("override %s: '%s' released it", def->name, mod->id);
+        OverrideClaim ended = s_claims[i];
         s_claims.erase(s_claims.begin() + i);
+        UpdateRoleOwned();
+        ClaimEnded(ended);
         return SH3MOD_OK;
     }
     return SH3MOD_E_NOTFOUND;
@@ -372,6 +393,33 @@ void MarkHookSites()
     for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
         if (kFilters[i].value)
             s_filterPresent[kFilters[i].id] = true;
+    for (size_t i = 0; i < sizeof(kRoles) / sizeof(kRoles[0]); i++)
+        if (kRoles[i].callbacks)
+            s_rolePresent[kRoles[i].id] = true;
+}
+
+// The owner's callback for the game's hook (SH3MOD_OVERRIDE): the role's own code calls it (ModWeather.cpp).
+int OverrideCall(int role, int call, const void *context, void *out)
+{
+    if (role <= 0 || role >= SH3OV_COUNT_ || !g_roleOwned[role])
+        return SH3MOD_DEFAULT;
+    OverrideMatch any;
+    memset(&any, 0, sizeof(any));
+    const OverrideClaim *c = FindOverride(role, any);
+    if (!c)
+        return SH3MOD_DEFAULT;
+    if (role == SH3OV_WEATHER)
+        return WeatherCall(*c, call, context, out);
+    return SH3MOD_DEFAULT;
+}
+
+const OverrideClaim *OwnerOf(int role)
+{
+    if (role <= 0 || role >= SH3OV_COUNT_ || !g_roleOwned[role])
+        return 0;
+    OverrideMatch any;
+    memset(&any, 0, sizeof(any));
+    return FindOverride(role, any);
 }
 
 void FilterValue(int filter, const void *context, void *value, size_t size)
@@ -427,7 +475,7 @@ const OverrideClaim *FindOverride(int role, const OverrideMatch &m)
 
 // The hook table's filters and roles, one line each (for the generated MOD_API_HOOKS.md, WP7):
 //   filter <id> <name> <rule> <simulation|presentation>
-//   role <id> <name> <scope fields or -> <simulation|presentation>
+//   role <id> <name> <scope fields or -> <simulation|presentation> <callbacks struct or ->
 void DumpHookTable(FILE *f)
 {
     for (size_t i = 0; i < sizeof(kFilters) / sizeof(kFilters[0]); i++)
@@ -440,8 +488,8 @@ void DumpHookTable(FILE *f)
         for (int b = 0; b < 5; b++)
             if (kRoles[i].scopes & (1u << b))
                 scopes += (scopes.empty() ? "" : ",") + std::string(kScopeNames[b]);
-        fprintf(f, "role %d %s %s %s\n", kRoles[i].id, kRoles[i].name, scopes.empty() ? "-" : scopes.c_str(),
-                kRoles[i].presentation ? "presentation" : "simulation");
+        fprintf(f, "role %d %s %s %s %s\n", kRoles[i].id, kRoles[i].name, scopes.empty() ? "-" : scopes.c_str(),
+                kRoles[i].presentation ? "presentation" : "simulation", kRoles[i].callbacks ? kRoles[i].callbacks : "-");
     }
 }
 
@@ -546,7 +594,18 @@ void ReleaseConflictsOf(ModRecord *mod)
     for (size_t i = s_claims.size(); i-- > 0;)
         if (s_claims[i].mod == mod)
             s_claims.erase(s_claims.begin() + i);
+    UpdateRoleOwned();
     ReleaseTunablesOf(mod);
+}
+
+// Shutdown, before the mods' SH3Mod_Shutdown: every claim ends (the owners' Release callbacks).
+void EndClaims()
+{
+    std::vector<OverrideClaim> claims;
+    claims.swap(s_claims);
+    UpdateRoleOwned();
+    for (size_t i = 0; i < claims.size(); i++)
+        ClaimEnded(claims[i]);
 }
 
 void ShutdownConflicts()
@@ -555,6 +614,7 @@ void ShutdownConflicts()
         s_filters[f].clear();
     CountFilters();
     s_claims.clear();
+    UpdateRoleOwned();
     s_notes.clear();
     s_warnings.clear();
     s_reportWritten = false;

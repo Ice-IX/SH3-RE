@@ -506,6 +506,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModTunables.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModWeather.cpp">
+      <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="$(IntDir)rc\sh3.rc" />

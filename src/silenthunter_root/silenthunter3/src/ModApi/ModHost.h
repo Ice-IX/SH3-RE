@@ -72,6 +72,10 @@ struct OverrideMatch {                      // what the game knows about the cas
     int weapon, sensor;
 };
 const OverrideClaim *FindOverride(int role, const OverrideMatch &match);  // the owner, or 0: the game's own logic
+// Step 3: the roles with an owner now (a simulation role not in a multiplayer mission), and the owner's callback for
+// the game's hook (ModFilterHooks.h's SH3MOD_OWNED / SH3MOD_OVERRIDE; the calls per role are listed there).
+extern unsigned char g_roleOwned[SH3OV_COUNT_];
+int OverrideCall(int role, int call, const void *context, void *out);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

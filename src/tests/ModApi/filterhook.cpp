@@ -54,3 +54,24 @@ extern "C" __declspec(dllexport) int Hook_RaiseFrame()
     SH3MOD_DLL_RAISE(SH3EV_FRAME, &ev)
     return listening;
 }
+
+// step 3: an override role's hook (EnvSim's weather provider asks this way)
+extern "C" __declspec(dllexport) int Hook_Owned(int role)
+{
+    return SH3MOD_OWNED(role) ? 1 : 0;
+}
+
+extern "C" __declspec(dllexport) int Hook_Override(int role, int call, const void *ctx, void *out)
+{
+    if (!SH3MOD_OWNED(role))
+        return SH3MOD_DEFAULT;
+    return SH3MOD_OVERRIDE(role, call, ctx, out);
+}
+
+extern "C" __declspec(dllexport) int Hook_RaiseEnvInit(int load)
+{
+    SH3EvEnvInit ev = { sizeof(SH3EvEnvInit), load, 19390903, 123005, -5.0, 50.5, { 2, 1, 3, 12.0f, 270.0f }, 1 };
+    int listening = SH3MOD_DLL_LISTENING(SH3EV_ENV_INIT) ? 1 : 0;
+    SH3MOD_DLL_RAISE(SH3EV_ENV_INIT, &ev)
+    return listening;
+}

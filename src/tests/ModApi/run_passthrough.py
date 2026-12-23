@@ -251,10 +251,16 @@ def host_blob(base, present, teeth=False):
         body = body if isinstance(body, tuple) else (body,)
         a.emit(b'\xff\x05', ('abs', 'calls'), *body, b'\xc3')      # inc dword [calls]; ...; ret
     a.align()
-    a.label('link')                         # SH3ModHostLink (x86)
-    a.emit(struct.pack('<II', 36, 1), ('abs', 'filters'), ('abs', 'events'),
-           ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'))
+    a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
+    a.emit(b'\xb8\x01\x00\x00\x00\xc3')
     a.align()
+    a.label('link')                         # SH3ModHostLink (x86; step 3: roleOwned and Override appended)
+    a.emit(struct.pack('<II', 44, 1), ('abs', 'filters'), ('abs', 'events'),
+           ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
+           ('abs', 'override'))
+    a.align()
+    a.label('roles')
+    a.emit(b'\0' * 256)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')

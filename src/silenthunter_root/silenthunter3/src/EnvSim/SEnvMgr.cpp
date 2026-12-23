@@ -123,6 +123,258 @@ static void ModLightning(Flash *flash, float weather, float stormFactor)
     SH3CtxLightning ctx = { sizeof(ctx), weather, stormFactor };
     flash->m_bActive = SH3MOD_FILTER_I32(SH3F_LIGHTNING, &ctx, flash->m_bActive ? 1 : 0) != 0;
 }
+
+// ---- step 3 (MOD_API_STEP3_WORKPLAN.md WP2): the weather provider (SH3OV_WEATHER) and SH3EV_ENV_INIT.  Nothing here
+// runs while no mod owns the weather or listens to SH3EV_ENV_INIT.  The game's weather step keeps running (its random
+// numbers are drawn); the provider's state is applied after it, with the game's rules, and its last targets again
+// after every game step.
+static SEnvMgr *s_modEnvInit;           // Init ran: SH3EV_ENV_INIT and the provider's Init at the next Animate
+static bool s_modOwned;                 // a provider owned the weather in the last frame
+static bool s_modLimits;                // SH3WS_WIND_LIMITS: kept, set again every frame (RandomWeather resets them)
+static float s_modMinWind, s_modMaxWind;
+static int s_modLightning = -1;         // SH3WS_LIGHTNING: kept (-1: the game's rule)
+static SH3WeatherState s_modLast;       // the provider's targets (mask: the target fields it has set)
+
+static const sh3u32 kModTargets = SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG | SH3WS_WIND;
+
+static void ModWeatherFill(SEnvMgr *m, SH3WeatherState *s)
+{
+    memset(s, 0, sizeof(*s));
+    s->size = sizeof(*s);
+    ModWeatherGet(m, &s->weather);
+    s->windSpeedNow = m->m_fStartWindSpeed;
+    s->windHeadingNow = m->m_fStartWindHeading;
+    s->minWindSpeed = m->m_fMinWindSpeed;
+    s->maxWindSpeed = m->m_fMaxWindSpeed;
+    s->lightning = m->m_pFlash && m->m_pFlash->m_bActive ? 1 : 0;
+    for (int i = 0; i < 4; i++) {
+        const EnvWaveParams &w = m->m_waves[i];
+        SH3WaveSet &o = s->waves[i];
+        o.windSpeed = w.m_fWindSpeed;
+        memcpy(o.scale, w.m_vScale, sizeof(o.scale));
+        memcpy(o.bumpScale, w.m_vBumpScale, sizeof(o.bumpScale));
+        o.fresnel = w.m_fFresnelCoef;
+        o.largeWavesHarmonics = w.m_nLargeWavesArmonics;
+        o.largeWavesCoef = w.m_fLargeWavesCoef;
+        o.seaSpeed = w.m_fSeaSpeed;
+        o.reflIntensity = w.m_fReflIntensity;
+        o.reflBias = w.m_fReflBias;
+        o.windCoef = w.m_fWindCoef;
+    }
+}
+
+static void ModWeatherClock(const SEnvMgr *m, sh3i32 *date, sh3i32 *time, double *lon, double *lat)
+{
+    *date = (m->m_date.m_nYear * 100 + m->m_date.m_nMonth) * 100 + m->m_date.m_nDay;
+    *time = (m->m_date.m_nHour * 100 + m->m_date.m_nMinute) * 100 + m->m_date.m_nSecond;
+    *lon = m->m_fLongitude * 57.29577951308232;
+    *lat = m->m_fLatitude * 57.29577951308232;
+}
+
+static bool ModFinite(float v) { return _finite(v) != 0; }
+
+// The provider's state with the game's rules (SetWeather's): clouds 0..2; precipitation 0..2 and only under rain
+// clouds; fog in the cloud type's range and 3 while it rains; the winds at least 0, the headings in 0..360; a value
+// that is not finite keeps the game's.  `start`: the start weather (Init) is there at once, as SEnvMgr::Init sets the
+// mission's, not faded in.
+static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
+{
+    bool waves = false;
+    if (s.mask & (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG)) {
+        int clouds = m->m_pClouds ? m->m_pClouds->m_nChangeToWeather : m->m_nCloudsType;
+        if (s.mask & SH3WS_CLOUDS)
+            clouds = s.weather.clouds < 0 ? 0 : s.weather.clouds > 2 ? 2 : s.weather.clouds;
+        int rain = m->m_nPrecipitation;
+        if (s.mask & SH3WS_PRECIPITATION)
+            rain = s.weather.precipitation < 0 ? 0 : s.weather.precipitation > 2 ? 2 : s.weather.precipitation;
+        if (clouds != 2)
+            rain = 0;
+        int fog = (s.mask & SH3WS_FOG) ? s.weather.fog : m->m_fog.m_nTarget;
+        int fmin, fmax;
+        m->GetFogRange(clouds, &fmin, &fmax);
+        fog = fog < fmin ? fmin : fog > fmax ? fmax : fog;
+        if (rain)
+            fog = 3;
+        if (m->m_pClouds) {
+            m->m_pClouds->m_nChangeToWeather = clouds;
+            if (start)
+                m->m_pClouds->m_nCurrentWeather = clouds;
+        }
+        m->m_nCloudsType = clouds;
+        m->m_nPrecipitation = rain;
+        if (m->m_pRain) {
+            m->m_pRain->m_fTargetIntensity = (float)rain * 0.5f;
+            if (start)
+                m->m_pRain->m_fIntensity = (float)rain * 0.5f;
+        }
+        if (start && m->m_pRoot)
+            EnvGameRoot(m->m_pRoot)->m_precipitation = (float)rain * 0.5f;
+        m->m_fog.m_nTarget = fog;
+        if (start) {
+            m->m_fog.m_nCurrent = fog;
+            m->m_nFogType = fog;
+        }
+    }
+    if (s.mask & SH3WS_WIND) {
+        if (ModFinite(s.weather.windSpeed))
+            m->m_fEndWindSpeed = s.weather.windSpeed < 0.0f ? 0.0f : s.weather.windSpeed;
+        if (ModFinite(s.weather.windHeading))
+            m->m_fEndWindHeading = s.weather.windHeading - (float)floor(s.weather.windHeading / 360.0f) * 360.0f;
+    }
+    if (s.mask & SH3WS_WIND_LIMITS) {
+        if (ModFinite(s.minWindSpeed) && ModFinite(s.maxWindSpeed) && s.minWindSpeed >= 0.0f
+            && s.maxWindSpeed >= s.minWindSpeed) {
+            s_modLimits = true;
+            s_modMinWind = s.minWindSpeed;
+            s_modMaxWind = s.maxWindSpeed;
+        }
+    }
+    if (s_modLimits) {
+        m->m_fMinWindSpeed = s_modMinWind;
+        m->m_fMaxWindSpeed = s_modMaxWind;
+    }
+    if (s.mask & SH3WS_WIND_NOW) {
+        if (ModFinite(s.windSpeedNow)) {
+            float v = s.windSpeedNow < m->m_fMinWindSpeed ? m->m_fMinWindSpeed : s.windSpeedNow;
+            m->m_fStartWindSpeed = v > m->m_fMaxWindSpeed ? m->m_fMaxWindSpeed : v;
+            if (m->m_pClouds)
+                m->m_pClouds->m_fWindSpeed = m->m_fStartWindSpeed;
+            if (m->m_pRoot)
+                EnvGameRoot(m->m_pRoot)->m_water.m_foam->m_wind = m->m_fStartWindSpeed;
+        }
+        if (ModFinite(s.windHeadingNow)) {
+            m->m_fStartWindHeading = s.windHeadingNow - (float)floor(s.windHeadingNow / 360.0f) * 360.0f;
+            if (m->m_pClouds)
+                m->m_pClouds->SetWindHeading(m->m_fStartWindHeading);
+        }
+        waves = true;                       // (UpdateWaves writes the sea's wind and the waves for the speed)
+    }
+    if (s.mask & SH3WS_LIGHTNING)
+        s_modLightning = s.lightning ? 1 : 0;
+    if (s.mask & SH3WS_WAVES) {
+        for (int i = 0; i < 4; i++) {
+            const SH3WaveSet &w = s.waves[i];
+            EnvWaveParams &o = m->m_waves[i];
+            o.m_fWindSpeed = w.windSpeed;
+            memcpy(o.m_vScale, w.scale, sizeof(o.m_vScale));
+            memcpy(o.m_vBumpScale, w.bumpScale, sizeof(o.m_vBumpScale));
+            o.m_fFresnelCoef = w.fresnel;
+            o.m_nLargeWavesArmonics = w.largeWavesHarmonics;
+            o.m_fLargeWavesCoef = w.largeWavesCoef;
+            o.m_fSeaSpeed = w.seaSpeed;
+            o.m_fReflIntensity = w.reflIntensity;
+            o.m_fReflBias = w.reflBias;
+            o.m_fWindCoef = w.windCoef;
+        }
+        waves = true;
+    }
+    if (waves)
+        m->UpdateWaves(0.0f);               // the whole sea at once; a new harmonics count rebuilds it (m_sea.Init)
+}
+
+// What the provider has set stays its own: the target fields of s join s_modLast.
+static void ModWeatherKeep(const SH3WeatherState &s)
+{
+    if (s.mask & SH3WS_CLOUDS) s_modLast.weather.clouds = s.weather.clouds;
+    if (s.mask & SH3WS_PRECIPITATION) s_modLast.weather.precipitation = s.weather.precipitation;
+    if (s.mask & SH3WS_FOG) s_modLast.weather.fog = s.weather.fog;
+    if (s.mask & SH3WS_WIND) {
+        s_modLast.weather.windSpeed = s.weather.windSpeed;
+        s_modLast.weather.windHeading = s.weather.windHeading;
+    }
+    s_modLast.mask |= s.mask & kModTargets;
+}
+
+static void ModWeatherCall(SEnvMgr *m, int call, const SH3WeatherCtx *ctx, bool start)
+{
+    SH3WeatherState s;
+    ModWeatherFill(m, &s);
+    if (SH3MOD_OVERRIDE(SH3OV_WEATHER, call, ctx, &s) != SH3MOD_OK)
+        return;
+    ModWeatherApply(m, s, start);
+    ModWeatherKeep(s);
+}
+
+// Once per Animate, after the weather step (step: the game's own step ran in this frame; received: the weather came
+// from a save being loaded or the multiplayer host; previous: the targets before the step).
+static void ModWeatherFrame(SEnvMgr *m, float dt, bool step, bool received, const SH3Weather &previous)
+{
+    bool owned = SH3MOD_OWNED(SH3OV_WEATHER);
+    bool init = s_modEnvInit == m;
+    if (init)
+        s_modEnvInit = 0;
+    if (!owned && s_modOwned) {             // the claim ended (or a multiplayer mission): the game's weather again
+        s_modOwned = false;
+        s_modLimits = false;
+        s_modLightning = -1;
+        s_modLast.mask = 0;
+    }
+    bool started = false;
+    if (owned) {
+        if (!s_modOwned || init) {
+            s_modOwned = true;
+            s_modLast.mask = 0;
+        }
+        SH3Weather before;
+        if (step)
+            before = previous;
+        else
+            ModWeatherGet(m, &before);
+        SH3WeatherCtx ctx;
+        memset(&ctx, 0, sizeof(ctx));
+        ctx.size = sizeof(ctx);
+        ModWeatherGet(m, &ctx.game);
+        ModWeatherClock(m, &ctx.date, &ctx.time, &ctx.lon, &ctx.lat);
+        ctx.minWindSpeed = m->m_fMinWindSpeed;
+        ctx.maxWindSpeed = m->m_fMaxWindSpeed;
+        ctx.stormFactor = m->m_fStormFactor;
+        ctx.nearLand = m->m_bGenActive ? 1 : 0;
+        if (init) {
+            ctx.load = received ? 1 : 0;
+            SH3WeatherState s;
+            ModWeatherFill(m, &s);
+            if (SH3MOD_OVERRIDE(SH3OV_WEATHER, SH3MOD_WEATHER_INIT, &ctx, &s) == SH3MOD_OK) {
+                ModWeatherApply(m, s, true);
+                ModWeatherKeep(s);
+                started = true;
+            }
+        } else {
+            ctx.gameDt = dt;
+            ctx.gameStep = step ? 1 : 0;
+            if (step && s_modLast.mask) {   // the game's step never shows: the provider's targets again
+                SH3WeatherState again = s_modLast;
+                ModWeatherApply(m, again, false);
+            }
+            ModWeatherCall(m, SH3MOD_WEATHER_UPDATE, &ctx, false);
+        }
+        SH3WeatherState pending;
+        ModWeatherFill(m, &pending);
+        if (SH3MOD_OVERRIDE(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &pending) == SH3MOD_OK) {
+            ModWeatherApply(m, pending, init);
+            ModWeatherKeep(pending);
+        }
+        if (s_modLimits) {                  // (RandomWeather set the season's limits again this frame)
+            m->m_fMinWindSpeed = s_modMinWind;
+            m->m_fMaxWindSpeed = s_modMaxWind;
+        }
+        if (!init && SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED)) {
+            SH3Weather now;
+            ModWeatherGet(m, &now);
+            if (memcmp(&now, &before, sizeof(now)))
+                ModWeatherChanged(m, before, false);
+        }
+    }
+    if (init && SH3MOD_DLL_LISTENING(SH3EV_ENV_INIT)) {
+        SH3EvEnvInit ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.size = sizeof(ev);
+        ev.load = received ? 1 : 0;
+        ModWeatherClock(m, &ev.date, &ev.time, &ev.lon, &ev.lat);
+        ModWeatherGet(m, &ev.weather);
+        ev.provider = started ? 1 : 0;
+        SH3MOD_DLL_RAISE(SH3EV_ENV_INIT, &ev)
+    }
+}
 STAB_SWITCH(FixSunDeclination, 1)
 STAB_SWITCH(FixEnvDateAfterLoad, 1)
 STAB_SWITCH(FixSeaWindDirection, 1)
@@ -2307,6 +2559,8 @@ void SEnvMgr::Update()
             if (w >= 2.0f) flash->m_bActive = true; else flash->m_bActive = false;
         } else if (flash->m_bActive)
             flash->m_bActive = false;
+        if (SH3MOD_LINKED && s_modOwned && s_modLightning >= 0)     // (the mod API, step 3: the provider's lightning)
+            flash->m_bActive = s_modLightning != 0;
         if (SH3MOD_FILTERING(SH3F_LIGHTNING))
             ModLightning(flash, w, m_fStormFactor);
     }
@@ -2660,6 +2914,8 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bMPMode3 = false;
     m_fStormFactor = 0;
     m_nShips = 0;
+    if (SH3MOD_OWNED(SH3OV_WEATHER) || SH3MOD_DLL_LISTENING(SH3EV_ENV_INIT))
+        s_modEnvInit = this;                // (the mod API, step 3: at the first Animate, once a save's weather is in)
     return m_pSunObj && m_pMoonObj;
 }
 
@@ -2735,6 +2991,7 @@ void SEnvMgr::Animate(float dt)
 #endif
     bool changed = false;
     bool net = false;
+    SH3Weather modPrevious = { 0, 0, 0, 0.0f, 0.0f };   // (the mod API, WP5: the targets before the weather step)
     if (!m_bUseControllersWeatherData && m_pRoot) {
         int period = ENV_MISSION(m_nWeatherInterval) * 3600;
         if (m_bMaster) {
@@ -2775,8 +3032,8 @@ void SEnvMgr::Animate(float dt)
             }
         }
         if (net) {
-            SH3Weather modPrevious = { 0, 0, 0, 0.0f, 0.0f };   // (the mod API, WP5: the targets before)
-            if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION) || SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED))
+            if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION) || SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED)
+                || SH3MOD_OWNED(SH3OV_WEATHER))
                 ModWeatherGet(this, &modPrevious);
             if (m_bMaster) {
 #ifdef ENVSIM_CP
@@ -2862,7 +3119,7 @@ void SEnvMgr::Animate(float dt)
                     m_fog.m_nTarget = fmax;
                 if (m_nPrecipitation)
                     m_fog.m_nTarget = 3;
-                if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION))
+                if (SH3MOD_FILTERING(SH3F_WEATHER_TRANSITION) && !SH3MOD_OWNED(SH3OV_WEATHER))     // (step 3: not with a provider)
                     ModWeatherStep(this, modPrevious, period);
                 ENV_MISSION(m_nFog) = m_fog.m_nTarget;
                 FillWeatherMsg(x, z, Random32());
@@ -2936,10 +3193,12 @@ void SEnvMgr::Animate(float dt)
                 }
                 changed = true;
             }
-            if (SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED))
-                ModWeatherChanged(this, modPrevious, !m_bMaster);
+            if (SH3MOD_DLL_LISTENING(SH3EV_WEATHER_CHANGED) && !(m_bMaster && SH3MOD_OWNED(SH3OV_WEATHER)))
+                ModWeatherChanged(this, modPrevious, !m_bMaster);   // (step 3: a provider's step raises its own)
         }
     }
+    if (SH3MOD_LINKED && (s_modEnvInit == this || SH3MOD_OWNED(SH3OV_WEATHER) || s_modOwned))     // the mod API, step 3
+        ModWeatherFrame(this, dt, net && !changed, changed, modPrevious);
     float t = dt + m_fGenTimer;
     m_fGenTimer = t;
     if (t > 10.0f) {

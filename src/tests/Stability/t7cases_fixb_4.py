@@ -1756,11 +1756,22 @@ def _eda_on(pair, f):
     return out
 
 
+_EDA_OWN = []
+
+
+def _eda_off(pair):
+    """The off inputs; own_reads is the community patches' gate g_cpEnvSim (CPEnvSim.h), found by its name: its
+    address follows our image's layout."""
+    a = ours(pair, '?g_cpEnvSim@@3UCPEnvSimGate@@A')[0]
+    _EDA_OWN[:] = [(a, a + 0x1c)]
+    return [_eda(), _eda(19431345), _eda(mode3=0), _eda(netdt=0)]
+
+
 bcase('SEnvMgr::Animate (FixEnvDateAfterLoad)', 'envsim', 0x1000d8c0, '?Animate@SEnvMgr@@QAEXM@Z', 'void',
       'FixEnvDateAfterLoad', 'GC-16',
-      lambda pair: [_eda(), _eda(19431345), _eda(mode3=0), _eda(netdt=0)], _eda_on,
+      _eda_off, _eda_on,
       'after an in-mission load the environment takes the saved year, month and day (not only the time of day)',
-      own_reads=[(0x10022524, 0x10022540)],
+      own_reads=_EDA_OWN,
       partial='the date taken over; the sky update put back by one period is not run on to the next frame')
 
 

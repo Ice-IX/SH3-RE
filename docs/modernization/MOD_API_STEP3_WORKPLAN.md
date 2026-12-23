@@ -51,7 +51,7 @@ exercise it and reproduce no analysed mod.
 
 | WP | Content | Depends on |
 |---|---|---|
-| WP1 | The interface: `SH3WeatherState` (a mask of the fields set: the cloud type, the rain level, the fog type, the wind speed and heading targets, lightning; air and water temperature and pressure, kept for the reports; the wave fields if WP2 finds a safe way to set them), the provider's callbacks struct (`Init`, `Update`, `Release`) and its context (date, time, position, the game's own weather of this step, whether a load, the game dt), `SetWeather` (a provider only), `SH3EV_ENV_INIT` and its payload; the environment query's new fields (the port zone, which caps the wind; appended, size-versioned); the test host's coverage (claim, refusal, release, the callbacks called in order, `SetWeather` refused to others) | – |
+| WP1 | The interface: `SH3WeatherState` (a mask of the fields set: the cloud type, the rain level, the fog type, the wind speed and heading targets, lightning; air and water temperature and pressure, kept for the reports; the wave fields: the four wave sets, the wave height and scale), the provider's callbacks struct (`Init`, `Update`, `Release`) and its context (date, time, position, the game's own weather of this step, whether a load, the game dt), `SetWeather` (a provider only), `SH3EV_ENV_INIT` and its payload; the environment query's new fields (the port zone, which caps the wind; appended, size-versioned); the test host's coverage (claim, refusal, release, the callbacks called in order, `SetWeather` refused to others) | – |
 | WP2 | The provider in EnvSim: `Init` and `SH3EV_ENV_INIT` at the end of `SEnvMgr::Init` (a new mission and a load); `Update` at the weather step of `Animate`, its state applied with the game's rules (as `SEnvMgr::SetWeather`); `WEATHER_TRANSITION` not asked while a provider owns the weather (logged once), `WEATHER_CHANGED` still raised; `SetWeather` outside `Update` (applied at the next frame of `Animate`); `Release` and the return to the game's weather (the claim released, `[Mods] Enabled=0`); the save: the game's weather is saved as it is, the provider keeps its own state in its save data | WP1 |
 | WP3 | 3D drawing: the `3D_WORLD` layer (in the scene, with its camera and fog) and `3D_OVERLAY` (after the scene, before the interface); the drawing calls in world coordinates (line lists, textured quads, point sprites; batched; with or without the game's fog), through Kernel's camera drawing as the rain uses it; `SH3EV_DEVICE_LOST` / `SH3EV_DEVICE_RESET` (reserved in step 1 for API 0.2) | WP1 |
 | WP4 | The presentation filters: `PRECIP_RENDER` (`Rain::BeforeRender`: on/off, head and tail colour, length factor; context: rain intensity, wind, the camera), `REPORT_TEXT` (the watch officer's weather report, the patrol status report, the contact report: the game's text in, a mod's text out, chained in load order) | WP1 |
@@ -66,29 +66,70 @@ Order: WP1, then WP2 to WP4 in any order (each committed on its own and listed h
 - `SH3F_TEXTURE_LOAD`, `SH3F_FILE_OPEN`: as in step 2's list.
 - The candidate native fixes of design 6.3 / 6.4: design step 4.
 
-## 5. Open points (to settle before or in the WP that meets them)
+## 5. Decisions (the user, 2026-12-22)
 
-- **The game's random numbers while a provider owns the weather.** The game's weather step draws from Kernel's
-  `Random32`, the generator the rest of the game shares. If the step is skipped, every later draw of the game
-  (the AI, the campaign, the damage) comes out different from a game without the provider. Proposed: the game's
-  step still runs (its draws are made, its result goes into the provider's context as "the game's weather") and
-  the provider's state replaces it. A provider that returns the game's weather is then bit-identical, which is
-  the test of design 15 step 3, and a provider changes only the weather. The alternative (skip the step) is what
-  the design text says ("generation skipped") and what the weather mod does today; it changes the random stream.
-  The user's decision.
-- **The API version.** Step 2 appended `GetEnvironment` and stayed at 0.1. Step 3 adds a role, a struct, actions
-  and the device events that step 1 marked "from API 0.2": proposed 0.2 for step 3, with the 0.1 table a prefix of
-  it (mods built for 0.1 keep working).
-- **The waves.** `m_waves[4]` are the environment's four wave sets by wind speed (Env data). The weather mod
-  writes them; a provider setting them must not leave the sea's rebuild (`m_sea.Init` on a harmonics change)
-  half-done. WP2 decides whether `SH3WeatherState` carries wave fields or only the wind (the game then derives
-  the sea from the wind as now).
+- **The game's weather step keeps running while a provider owns the weather**: its random draws are made, its
+  result is the context's "game's weather", and the provider's state is applied over it in the same frame (and
+  again after each game step, so the game's targets never show between the provider's updates).
+- **`SetWeather` carries the wave fields** (the four wave sets, the wave height and scale): what the Dynamic Weather
+  Simulation writes today. WP2 applies them so that the sea's rebuild is never left half-done.
+- **API 0.2** for step 3; the 0.1 table is a prefix of it, mods built for 0.1 keep working.
+
+## 6. Open points (to settle in the WP that meets them)
+
+- **The frame-by-frame code around the provider.** Outside the weather step `Animate` keeps running every frame:
+  the wind turns towards its target, `UpdateWaves` sets the sea from the wind, the wind target is capped at 6 m/s
+  near land with files, and `RandomWeather` recomputes the season values (minimum and maximum wind, the storm
+  factor). WP2 decides which of these act on the provider's state (the land cap, for one, may be applied or
+  reported in the context) and how the wave fields survive `UpdateWaves`.
 - **Multiplayer clients.** The provider runs only where simulation mods may (single player). The master/client
   weather messages stay the game's.
 - **`3D_WORLD`'s site.** Candidates: the environment's own drawing pass (EnvSim, where the rain is drawn, with the
   scene camera), or Kernel's scene render after the opaque objects. WP3 picks the one with the scene's fog and
   depth state and the smallest change.
 
-## 6. Progress
+## 7. Progress
 
-(none yet)
+- **WP1** (the interface, API 0.2):
+  - `sh3mod.h`: `SH3MOD_API_VERSION_MINOR` 2; `SH3EV_ENV_INIT` (19) with `SH3EvEnvInit` (load, clock, position, the
+    targets after the provider's Init, whether a provider set them); `SH3WeatherState` (a mask `SH3WS_*` over the
+    targets as `SH3Weather`, the wind now, the wind limits, lightning, the four `SH3WaveSet`s, air and water
+    temperature and pressure), `SH3WeatherCtx` and `SH3WeatherProvider` (`Init`, `Update`, `Release`, a user
+    pointer); the environment query's 0.2 fields (`nearLand`, `weatherProvider`, `reportMask` and the three report
+    values); `SetWeather` appended to the API table.
+  - A 0.1 mod keeps working: the query helper (`FillOut`) now takes the struct's first size (a mod built for 0.1
+    passes the smaller `SH3Environment` and gets the fields it knows); before, any growth of a query struct would
+    have refused every older mod.
+  - The DLL link (`SH3ModHostLink`, appended): `roleOwned[]` and `Override(role, call, ctx, out)`;
+    `ModFilterHooks.h`: `SH3MOD_OWNED`, `SH3MOD_OVERRIDE`, the calls `SH3MOD_WEATHER_INIT / _UPDATE / _PENDING`, and
+    `SH3MOD_LINKED` (the host is there; tested before a site reads its own state, so a run without the host reads
+    nothing 1.4b doesn't, T7 fixb's `Animate` case, and the site compiles out of VC7.1).
+  - Host: `g_roleOwned` (a claim; a simulation role is not owned in a multiplayer mission), updated after every claim
+    and release and at each mission start and end; a role's callbacks struct is checked against its smallest size
+    (every struct starts with its size); `ModWeather.cpp`: the provider's calls (the host fills the state, clears the
+    mask, calls with the mod as the current one, keeps the report values), `SetWeather` (the owner only, in a
+    mission; two calls before the next update merge), the owner's `Release` when a claim ends (`ReleaseOverride`,
+    and at shutdown after `SH3EV_SHUTDOWN`, before `SH3Mod_Shutdown`). The hook table lists each role's callbacks
+    struct.
+  - Tests (`test_host`, `testmod.c`, `filterhook.cpp`): zeta is the provider; its Init and Update through the DLL
+    route, SetWeather from its Update and the pending state taken once, a DEFAULT update that changes nothing, the
+    report values, no owner in a multiplayer mission and the owner back after it, `ENV_INIT` from the DLL, the
+    Release between `SH3EV_SHUTDOWN` and `SH3Mod_Shutdown`; good is refused SetWeather; a too small callbacks struct
+    is invalid; a 0.1-sized environment query works and a smaller one is invalid; the plain DLL never asks.
+- **WP2** (the provider in EnvSim, `SEnvMgr.cpp`):
+  - `SEnvMgr::Init` marks the environment for `SH3EV_ENV_INIT` (only while a provider owns the weather or a mod
+    listens). The first `Animate` after it raises it, after the provider's `Init`: on a load the save's weather has
+    come in by then (the save's weather message is taken in that frame), so `load` is right and the provider sees the
+    save's weather. The start weather applies at once (the clouds, the rain intensity and the fog as `Init` sets the
+    mission's), not faded in.
+  - Every `Animate` while a provider owns the weather, after the weather step: the step's filter
+    (`WEATHER_TRANSITION`) is not asked and its `WEATHER_CHANGED` not raised; after a game step the provider's last
+    targets are applied again; then `Update` (context: the game's targets after its step, the clock, the position,
+    the game's wind limits, the storm factor, `nearLand`), then a pending `SetWeather` state; `WEATHER_CHANGED` when
+    the targets differ from before the frame's step. The game's rules apply (the ranges of `SH3Weather`, a value
+    that is not finite keeps the game's). The wind limits and the lightning switch are kept until set again or the
+    claim ends (the limits set again every frame, as `RandomWeather` resets the season's). The wind now and the wave
+    sets apply through `UpdateWaves(0)` (the whole sea at once; a new harmonics count rebuilds it with `m_sea.Init`,
+    as the game's own wind change does). The land cap (6 m/s near a harbour) applies after the provider.
+  - Lightning: the provider's switch after the game's rule, before `SH3F_LIGHTNING`.
+  - When the claim ends (or in a multiplayer mission) the game's weather runs on from the provider's last state.

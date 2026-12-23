@@ -127,7 +127,8 @@ def main():
     for src in (os.path.join(HERE, 'test_host.cpp'), os.path.join(MODAPI, 'ModHost.cpp'),
                 os.path.join(MODAPI, 'ModLoader.cpp'), os.path.join(MODAPI, 'ModEvents.cpp'),
                 os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp'),
-                os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp')):
+                os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp'),
+                os.path.join(MODAPI, 'ModWeather.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -247,6 +248,8 @@ def main():
         "[good] q contact 0 unit 00010003 kind 1 speed 12 age 30; next -5",
         "[good] q camera 0 1920x1080 y 15",
         "[good] q environment 0 light 0.125 sun -12 moon 30 phase 0.50 lit 1.00",
+        "[good] q environment 0.2 land 0 provider 1 report 0 air 0.0 water 0.0 pressure 0",
+        "[good] q environment 0.1 0 smaller -1",
         "[good] q grid 0 AN45; outside -5",
         "[good] q profile C:\\SH3User\\data\\cfg\\Profile\\",     # fixed-path-ok (test data)
         "[good] q config 0 blue",
@@ -294,8 +297,18 @@ def main():
         "[host] fake sound ping.wav 0.50",
         "[good] a sound 0; missing -5; outside -1",
         "[good] a locked 0 unit 00010002 speed 9",
+        "[good] a set weather -4; small -1",
+        # step 3: zeta's weather provider through filterhook.dll (test_host CheckWeatherHooks); ENV_INIT from the DLL
+        "[zeta] w init user 7 load 0 game 0 0 1 wind 5 date 19390903",
+        "[zeta] w update 1 dt 0.50 step 1 game clouds 0",
+        "[zeta] w set weather 0",
+        "[zeta] w update 2 dt 0.50 step 1 game clouds 0",
+        "[good] env init size 56 load 0 provider 1 clouds 2 date 19390903 lat 50.5",
+        "[zeta] env init size 56 load 0 provider 1 clouds 2 date 19390903 lat 50.5",
+        "[good] mission start mode 0 mp 1",
+        "[zeta] w release user 7",
         # WP5: saves (zeta is the simulation mod)
-        "[host] loaded 'zeta' (zeta by test), version 7, API 0.1, affects the simulation",
+        "[host] loaded 'zeta' (zeta by test), version 7, API 0.2, affects the simulation",
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
         "[good] save begin s1 put 0 0 0 -1",
@@ -333,7 +346,7 @@ def main():
         "[zeta] f dive 0 0",
         "[zeta] f moon report 0 0",
         "[host] override WEATHER: 'zeta' (everything)",
-        "[zeta] o weather 1 0",
+        "[zeta] o weather 1 -1",
         "[host] override UNIT_AI: 'zeta' (side 1)",
         "[zeta] API error -1 in ClaimOverride",
         "[zeta] o ai side 1 2 -1",
@@ -404,6 +417,8 @@ def main():
         fail('WP2 events not delivered in load order')
     if not index_of("[host] unloaded 'good'") < index_of("[host] unloaded 'zeta'"):
         fail('mods not unloaded in reverse order')
+    if not index_of('[zeta] shutdown event') < index_of('[zeta] w release user 7') < index_of('[zeta] SH3Mod_Shutdown'):
+        fail('the weather provider was not released between SH3EV_SHUTDOWN and SH3Mod_Shutdown')
     if not index_of('[zeta] shutdown event') < index_of('[good] SH3Mod_Shutdown'):
         fail('SH3EV_SHUTDOWN not raised before SH3Mod_Shutdown')
     if '[fail_init] frame' in log or '[bad_api] frame' in log:
@@ -465,9 +480,9 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.1, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.1, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.1, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.2, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.2, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.2, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             "[hud_sample] report filter -6, music override -6",
             "[hud_sample] tunable lookup -5, release -5",
