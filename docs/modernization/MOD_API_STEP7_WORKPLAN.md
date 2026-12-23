@@ -1,0 +1,101 @@
+# Mod API step 7: work plan
+
+Branch SH3-Modding-API. Design: [MOD_API_DESIGN.md](MOD_API_DESIGN.md) (section 15 step 7, section 8);
+step 3: [MOD_API_STEP3_WORKPLAN.md](MOD_API_STEP3_WORKPLAN.md). Started 2026-12-23, after step 3 was done in code.
+The user chose the order 7, then their testing, then 6 (the scripting host); steps 4 and 5 stay parked.
+
+Step 7 is AI unit control and UI controls: what SH3 Prize Rules v0.3.4 (design section 8) would need. AI unit
+overrides, `SH3EV_SHELL_IMPACT`, the unit classification query, mod UI controls, props, per-unit mod data. Scope as
+before: the interface only; the samples exercise it and reproduce no analysed mod.
+
+## 1. Ground rules (in addition to steps 1 to 3)
+
+- **Pass-through stays identical by construction.** With no mod holding a unit the hooks are one test of a count
+  (`SH3MOD_LINKED` first, so a run without the host reads nothing 1.4b doesn't); no UI control registered, no prop,
+  no unit data: nothing runs.
+- **Unit control is simulation.** The unit actions are refused to presentation mods (`SH3MOD_E_PRESENTATION`) and
+  in multiplayer missions, like every simulation change; they are made in a mission only. Props, the UI controls
+  and the message log are presentation.
+- **Already there:** the message-log line (`CrewMessage`, step 1), the target lock (`GetLockedTarget`, step 1),
+  `SH3EV_EXPLOSION` for a shell's hit and its fuse (step 2), the unit list and `GetUnit`. Step 7 adds what is
+  missing around them.
+- **Repository rules** as always.
+
+## 2. Where the game does it (traced for this plan)
+
+- **Steering and throttle:** `cmdr_AIShip::Navigate` (SH3Sim/AIShip.cpp, 0x1001cab0) computes `rudder` and `speed`
+  from the waypoints, the formation or the current order, then sends the rudder (`Message(0, rudder * 40 deg)`) and
+  the throttle (`OrderPropeller`) at its end; `cmdr_AIShip::AvoidCollisions` (0x1001d110) may overwrite both after
+  it. The two ends are the sites of a hold (Prize Rules patches the same four calls).
+- **Orders:** the ship's order list (`m_pOrders`; type 1 `CAIShipGo`: a point, speed, radius, side). A "go there"
+  order from a mod is a `CAIShipGo` appended as the AI's own escort sweeps do (`SimAIShipAppend`).
+- **Weapons:** `cmdr_AIFight::ShareContact` and `FireControl` (AIFight.cpp) run only after a scan pass
+  (`m_bContactsScanned`, +0xdd), `cmdr_AIShip::ChooseTarget` picks the target: a weapons hold skips the two and
+  clears the target, where Prize Rules patches the three reads.
+- **Groups:** `CUnitGroup::m_pLeader`; the leader's commander is what the others keep station on (Navigate's
+  `SimAIShipKeep`). A new leader is the group's leader record changed and the formation re-arranged
+  (`SH3EV_GROUP_ARRANGED` follows).
+- **Shells:** `amun_Shell::Update` (Shell.cpp, 0x100206f0): the splash where the shell enters the water (no event
+  yet), the fuse (`SH3EV_EXPLOSION`, no unit), the hit (`SH3EV_EXPLOSION` with the unit struck), then
+  `SH3ColManager::Explode`, which deals the damage. The bombs and depth charges have the same three places.
+- **Units:** the mission's `CUnit` (type, side, group) and, when spawned, the simulation's ship (`unit_Ship`: hit
+  points, the damage and flooding, the guns of its armament `SSimArmament`). The game's own category of a type
+  (`GetUnitCategory`, sh3.exe: the crew order menu's 0..4) is the classification the API gives.
+- **UI:** every menu button click goes through `MenuButton::Action` (menubase/menucontrols.cpp, sh3.exe 0x4d01a0),
+  which sends `0xaaaa0004` (BUTTON_RELEASED) with the item's id to its page; Stiebler's grid button already hooks
+  there (`CP_MENU_BUTTON_RELEASED`). Check boxes send BUTTON_CHECKED with the new state. A control's look is its
+  `m_state` (0 hidden / disabled, 1 normal, 2 pressed); pages find items with `FindByID`. The menu ini
+  (`data/Menu/menu_1024_768.ini` and the other resolutions) is data: a mod adds its buttons there, with ids of its
+  own.
+- **Props:** the object library (data/Library) is loaded into the scene at start (`CGameSim::LoadObjectLibrary`);
+  the game clones its templates with `SimSpawn` (Sim/Amun.h: `Clone`, `RecCloneSubHierarchy`, `ChangeParent`), as
+  for a shell's splash.
+
+## 3. Work packages
+
+| WP | Content | Depends on |
+|---|---|---|
+| WP1 | The interface (API 0.3): the unit actions (`UnitHold`: throttle and rudder held; `UnitWeaponsHold`; `UnitOrder`: go to a point or along a course for a distance at a speed; `UnitRelease`; `GroupSetLeader`) and the query of a unit's control state; `SH3EV_SHELL_IMPACT` and its payload; `GetUnitDetails` (category, armed, guns, hit points, damage and flooding fractions, tonnage, maximum speed, the game's type and class names) and `GroupMember`; `RegisterUiControl`, `SetUiControl`, `SH3EV_UI`; `SpawnProp`, `MoveProp`, `RemoveProp`; `SetUnitData` / `GetUnitData`; the test host's coverage (the refusals, the owner of a held unit, the events through the DLL route) | – |
+| WP2 | Unit control in SH3Sim: the hold at the ends of `Navigate` and `AvoidCollisions`, the weapons hold at `ShareContact`, `FireControl` and `ChooseTarget`, the order as a `CAIShipGo`, the group leader; released when the unit sinks or leaves the mission; kept across a save (section 5) | WP1 |
+| WP3 | `SH3EV_SHELL_IMPACT` at the shells' (and bombs' and depth charges') water entry and hits, with the damage the hit dealt (the unit's damage before and after `Explode`); `GetUnitDetails` and `GroupMember` in ModGame.cpp | WP1 |
+| WP4 | UI controls: the click and check hooks in `MenuButton::Action` and the check box, routed to the mod that registered the id; `SetUiControl` (shown, enabled, pressed, the tooltip text) through `FindByID` on the open pages | WP1 |
+| WP5 | Props (clones of library templates attached to a unit at an offset, presentation only, removed with the unit, at mission end or by the mod) and per-unit data (kept with the unit, saved in the side file, dropped when the unit leaves the mission) | WP1 |
+| WP6 | Tests and documentation: the pass-through test over the new sites (and `--effects` cases: a hold, a weapons hold, the impact event); a sample (a mod button that holds and releases the locked target, the shell impacts logged, a prop on the held ship, unit data across a save); the in-game check; the hook table; the guide's chapter | WP2-WP5 |
+
+Order: WP1, then WP2 to WP5 in any order (each committed on its own and listed here when done), then WP6.
+
+## 4. Not in step 7
+
+- `RegisterCommand` (design 8.4): the game build has no debug console; key bindings (`BindKey`) and a mod's own
+  files cover test commands.
+- `SH3OV_UNIT_AI` as a role with callbacks (a mod deciding every step of a unit's AI): a later step if an author
+  asks; the actions here cover what Prize Rules does.
+- New menu pages (design 11.8): still out of reach; new controls on existing pages are in.
+- The loader's other features (design 8.5): their domains belong to design step 5.
+
+## 5. Decisions
+
+Made by the user on 2026-12-23:
+
+- **Unit control as per-unit actions** (`UnitHold`, `UnitWeaponsHold`, `UnitOrder`, `GroupSetLeader`), kept until
+  released. The first mod that holds a unit owns it; another mod's action on that unit is refused (`E_REFUSED`,
+  logged). No `SH3OV_UNIT_AI` callbacks in this step.
+- **The host saves the holds** in the `.sh3mods` side file and restores them at the load, before the first
+  simulation step; the owner gets them back with its claim (a mod that is not loaded loses its holds, logged).
+- **Props are geometry only:** a clone of a library model without its controllers, so a prop cannot touch the
+  simulation; presentation, not saved (the mod spawns its props again after a load).
+- **API 0.3** for step 7; the 0.2 table is a prefix of it.
+
+## 6. Open points (to settle in the WP that meets them)
+
+- **Which units a hold applies to.** Ships (`cmdr_AIShip`) first; submarines and aircraft answer
+  `SH3MOD_E_UNSUPPORTED` unless their commanders have the same two ends (WP2 checks).
+- **The units that are not spawned.** A unit only on the map has no commander: a hold on it is kept and applies
+  when it spawns; its map point keeps moving at its ordered speed (WP2 decides whether a hold stops the map point
+  too).
+- **Prop models.** Which library objects can be cloned safely (no controllers that act on the simulation), and how
+  a prop follows a ship's roll (WP5).
+
+## 7. Progress
+
+(each WP listed here when done)
