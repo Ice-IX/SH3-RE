@@ -128,7 +128,8 @@ def main():
                 os.path.join(MODAPI, 'ModLoader.cpp'), os.path.join(MODAPI, 'ModEvents.cpp'),
                 os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp'),
                 os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp'),
-                os.path.join(MODAPI, 'ModWeather.cpp')):
+                os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
+                os.path.join(MODAPI, 'ModPresent.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -249,7 +250,7 @@ def main():
         "[good] frame 9 dt 1.000",           # (after the five frames of the WP4 key test and filterhook.dll's one)
         # WP3: the queries (against test_host's fake game)
         "[good] q time 0 1939-09-03 12:30:05 ms 4500 tc 8",
-        "[good] q unit 0 00010001 SSTypeVIIB unit0 type 100 side 2 flags 15 lon -5.00 leader 00000000",
+        "[good] q unit 0 00010001 SSTypeVIIB unit0 type 200 side 2 flags 15 lon -5.00 leader 00000000",
         "[good] q unit 0 00010002 NKSClemson unit1 type 2 side 1 flags 21 lon -4.99 leader 00010002",
         "[good] q unit 0 00010003 NKSClemson unit2 type 2 side 1 flags 01 lon -4.98 leader 00010002",
         "[good] q units 3 player 00010001",
@@ -318,8 +319,46 @@ def main():
         "[zeta] env init size 56 load 0 provider 1 clouds 2 date 19390903 lat 50.5",
         "[good] mission start mode 0 mp 1",
         "[zeta] w release user 7",
+        # step 7: zeta's unit controls, good's refusals and queries, a prop, the UI controls, the impact event; the
+        # controls and the unit data across the save s1; an order's arrival and a sunk unit in the loaded mission
+        "[zeta] ui register 0 -1",
+        "[host] UI control 5f000001: 'zeta' has it; 'good' refused",
+        "[good] ui register -4 0",
+        "[host] unit 00010003: controlled by 'zeta'",
+        "[zeta] u hold 0 -1",
+        "[zeta] u weapons 0 -6",
+        "[host] unit 00010002: controlled by 'zeta'",
+        "[zeta] u order 0 -1",
+        "[host] fake leader 00010003 (was 00010002) by the simulation",
+        "[zeta] u leader 0 -5",
+        "[zeta] u data 0 -1",
+        "[zeta] u control 0 flags b throttle 0.00 rudder 0.25 prev 00010002 owner zeta",
+        "[good] u refused -7 -4",
+        "[good] u sees 0 flags b owner zeta; leader unit 4",
+        "[good] u details 0 cat 1 guns 1 group 2 hp 1200 damage 0.25 grt 5000 speed 11",
+        "[good] u group 00010002 00010003 00000000",           # (the simulation hands the group over later)
+        "[good] u other's data -5 0",
+        "[host] fake prop lifeboat on 00010003 at 6 1 -20 heading 90",
+        "[good] u prop 1 -5",
+        "[host] fake prop move 1 6 1 -20 heading 45",
+        "[good] u prop move 0 -5",
+        "[host] fake ui 5f000002 flags 4 text 'Stop'",
+        "[good] ui set 0 -4",
+        "[host] unit 00010003: leads its group now",
+        "[zeta] ui 5f000001 action 1 value 0 size 16",
+        "[good] ui 5f000002 action 2 value 1 size 16",
+        "[zeta] impact kind 2 weapon 3 owner 00010001 hit 00010003 damage 0.25 0.50 size 56",
+        "[good] impact kind 1 weapon 3 owner 00010001 hit 00000000 damage -1.00 -1.00 size 56",
+        "[host] fake prop removed 1",
+        "[host] save: 2 unit control(s) of 'zeta' restored",
+        "[zeta] save loaded s1 flags 0 z 0 'zz'; unit data 0 'held' control b",
+        "[host] unit 00010002: the order of 'zeta' arrived",
+        "[zeta] unit control ended 00010002 flags 4 reason 1",
+        "[host] unit 00010003: sunk; the controls of 'zeta' end",
+        "[zeta] unit control ended 00010003 flags b reason 2",
+        "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] loaded 'zeta' (zeta by test), version 7, API 0.2, affects the simulation",
+        "[host] loaded 'zeta' (zeta by test), version 7, API 0.3, affects the simulation",
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
         "[good] save begin s1 put 0 0 0 -1",
@@ -446,11 +485,15 @@ def main():
     if not index_of('[zeta] game option 2 = 60') < index_of("'good' sets 40 over"):
         fail('game options not applied in load order')
     # WP5: the file of save s1, read with this script's own reader; the failed save s2 left its old file alone; one
-    # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission
+    # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission.
+    # Step 7: zeta's record has the host's blocks of its unit controls (two units, 44 bytes each) and unit data
     s1 = parse_mods_file(open(os.path.join(saves, 's1.sh3mods'), 'rb').read())
     if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1[0]] != [
-            ('zeta', 7, 1, ['z']), ('good', 7, 0, ['state', 'count'])] or s1[0][1][3][0][1] != b'abc' \
-            or not s1[0][1][3][1][1].isdigit() or s1[1] != [('Test.Radius', 30000.0), ('Test.Player', 20.0)]:
+            ('zeta', 7, 1, ['z', '@controls', '@unitdata']), ('good', 7, 0, ['state', 'count'])] \
+            or s1[0][1][3][0][1] != b'abc' or not s1[0][1][3][1][1].isdigit() \
+            or s1[1] != [('Test.Radius', 30000.0), ('Test.Player', 20.0)] \
+            or s1[0][0][3][1][1][:4] != b'\x02\0\0\0' or len(s1[0][0][3][1][1]) != 4 + 2 * 44 \
+            or s1[0][0][3][2][1] != b'\x01\0\0\0\x03\0\x01\0\x05\0prize\x04\0\0\0held':
         fail('s1.sh3mods: %r' % (s1,))
     # WP6: clash never ran past its refusal; the startup message once
     if 'filter AMBIENT_LIGHT (multiply)' in log or 'filter CRASH_DIVE_DEPTH (min)' in log:
@@ -492,15 +535,15 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.2, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.2, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.2, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.3, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.3, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.3, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             # step 3: the weather provider passes the game's weather through; the world sample draws and filters
             "[weather_sample] mode game, weather claim granted",
-            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.2, affects the simulation",
+            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.3, affects the simulation",
             "[world_sample] markers on 0, rain snow 0, reports on 0",
-            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.2, presentation only",
+            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.3, presentation only",
             "[weather_sample] init (game): the save's weather is clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[host] fake draw3d kind 1 layer 1 count 4 origin 0 15 0 last -598000 45 6000000 image 0 flags 1 camera 1 fog 00808080 2 300",
             "[host] fake draw3d kind 3 layer 1 count 2 origin 0 15 0 last -598000 47 6000000 image 0 flags 10 camera 1 fog 00808080 2 300",
@@ -529,6 +572,16 @@ def main():
             "sensor range 0, crash dive 0, group spacing 0, group slot 0, weather 0, lightning 0, sea type 0",
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
+            # step 7: prize_sample
+            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.3, affects the simulation",
+            "[prize_sample] prop '', UI control 00000000: 0",
+            "[prize_sample] stop 00010002: hold 0, weapons hold 0",
+            "[prize_sample]   category 2, 4 gun(s), group of 2 (leader 00010002), 0 GRT, 0 m, damage 0.25",
+            "[prize_sample] escort 00010002: order 0, hold released 0",
+            "[prize_sample] shell from 00010001 hit 00010003: damage 0.25 -> 0.50",
+            "[prize_sample] mission end: 1 shell(s) and bomb(s) into the water",
+            "[host] save: 1 unit control(s) of 'prize_sample' restored",
+            "[prize_sample] loaded: 00010002 is our prize, controls 6",
             "[hud_sample] the game is closing"):
         if text not in slog:
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))

@@ -15,6 +15,9 @@
  * functions let the test call the API from outside a callback and from another thread.
  * Step 3: zeta is the weather provider (SH3OV_WEATHER); its Update calls SetWeather; good is refused SetWeather; both
  * log SH3EV_ENV_INIT.
+ * Step 7: zeta controls two AI units (hold, weapons hold, an order, the group's leader) and keeps unit data; good is
+ * refused the controls, reads them, the details and the group, spawns a prop; zeta registers a UI control first, so
+ * good is refused it and registers its own; all three new events are logged.
  */
 #include <windows.h>
 #include <stdio.h>
@@ -387,6 +390,64 @@ static void SaveLoaded(const SH3EvSave *e, char *line)
     sprintf(line, "save loaded %s flags %u %s %d '%s'", e->name, e->flags, key, r, buf);
 }
 
+/* step 7: the AI unit controls (zeta, simulation; good is refused them), unit data, the details, props (good) */
+#define TM_LEADER 0x10002u
+#define TM_SHIP 0x10003u
+static void RunUnits(void)
+{
+    char line[200];
+    SH3UnitControl uc;
+    SH3UnitDetails ud;
+    float off[3] = { 6.0f, 1.0f, -20.0f };
+    int r;
+    if (!strcmp(TM_ID, "zeta")) {
+        r = g_api->UnitHold(TM_SHIP, 0.0f, 0.25f);                  /* (separate statements: the order of the calls) */
+        Log2("u hold", r, g_api->UnitHold(TM_SHIP, 2.0f, 0.0f));
+        r = g_api->UnitWeaponsHold(TM_SHIP, 1);
+        Log2("u weapons", r, g_api->UnitHold(0x10001u, 0.0f, 0.0f));
+        r = g_api->UnitOrder(TM_LEADER, -590000.0, 6010000.0, 18.0f, 500.0f);
+        Log2("u order", r, g_api->UnitOrder(TM_LEADER, 0.0, 0.0, 18.0f, 10.0f));
+        r = g_api->GroupSetLeader(TM_SHIP);
+        Log2("u leader", r, g_api->UnitHold(0x99999u, 0.0f, 0.0f));
+        r = g_api->SetUnitData(TM_SHIP, "prize", "held", 4);
+        Log2("u data", r, g_api->SetUnitData(TM_SHIP, "bad key", "x", 1));
+        uc.size = sizeof(uc);
+        r = g_api->GetUnitControl(TM_SHIP, &uc);
+        sprintf(line, "u control %d flags %x throttle %.2f rudder %.2f prev %08x owner %s", r, uc.flags, uc.throttle,
+                uc.rudder, uc.previousLeader, uc.owner);
+        g_api->Log(line);
+    } else if (IsGood()) {
+        sh3u32 n = 0;
+        SH3Prop p, q;
+        r = g_api->UnitHold(TM_SHIP, 0.0f, 0.0f);
+        Log2("u refused", r, g_api->UnitRelease(TM_SHIP, 0));
+        uc.size = sizeof(uc);
+        r = g_api->GetUnitControl(TM_SHIP, &uc);
+        sprintf(line, "u sees %d flags %x owner %s", r, uc.flags, uc.owner);
+        uc.size = sizeof(uc);
+        g_api->GetUnitControl(TM_LEADER, &uc);
+        sprintf(line + strlen(line), "; leader unit %x", uc.flags);
+        g_api->Log(line);
+        ud.size = sizeof(ud);
+        r = g_api->GetUnitDetails(TM_SHIP, &ud);
+        sprintf(line, "u details %d cat %d guns %d group %d hp %.0f damage %.2f grt %.0f speed %.0f", r, ud.category,
+                ud.guns, ud.groupSize, ud.hitPoints, ud.damage, ud.tonnage, ud.maxSpeed);
+        g_api->Log(line);
+        sprintf(line, "u group %08x %08x %08x", g_api->GroupMember(TM_SHIP, 0), g_api->GroupMember(TM_SHIP, 1),
+                g_api->GroupMember(TM_SHIP, 2));
+        g_api->Log(line);
+        r = g_api->GetUnitData(TM_SHIP, "prize", 0, 0, &n);
+        Log2("u other's data", r, (int)n);
+        p = g_api->SpawnProp("lifeboat", TM_SHIP, off, 90.0f);
+        q = g_api->SpawnProp("nothing", TM_SHIP, off, 0.0f);
+        Log2("u prop", p, q);
+        r = g_api->MoveProp(p, off, 45.0f);
+        Log2("u prop move", r, g_api->RemoveProp(77));
+        r = g_api->SetUiControl(0x5f000002u, SH3UIF_CHECKED, "Stop");
+        Log2("ui set", r, g_api->SetUiControl(0x5f000001u, 0, 0));
+    }
+}
+
 /* the WP2 events: one log line per event with its payload, user = the event id */
 static void SH3MOD_CALL OnAny(void *user, const void *payload)
 {
@@ -425,6 +486,19 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         sprintf(line, "env init size %u load %d provider %d clouds %d date %d lat %.1f", e->size, e->load, e->provider,
                 e->weather.clouds, e->date, e->lat);
         break; }
+    case SH3EV_UI: {
+        const SH3EvUi *e = (const SH3EvUi *)payload;
+        sprintf(line, "ui %08x action %d value %d size %u", e->control, e->action, e->value, e->size);
+        break; }
+    case SH3EV_UNIT_CONTROL_ENDED: {
+        const SH3EvUnitControlEnded *e = (const SH3EvUnitControlEnded *)payload;
+        sprintf(line, "unit control ended %08x flags %x reason %d", e->unit, e->flags, e->reason);
+        break; }
+    case SH3EV_SHELL_IMPACT: {
+        const SH3EvShellImpact *e = (const SH3EvShellImpact *)payload;
+        sprintf(line, "impact kind %d weapon %d owner %08x hit %08x damage %.2f %.2f size %u", e->kind, e->weapon,
+                e->owner, e->hit, e->damageBefore, e->damageAfter, e->size);
+        break; }
     case SH3EV_MISSION_START:
     case SH3EV_MISSION_END: {
         const SH3EvMission *e = (const SH3EvMission *)payload;
@@ -437,6 +511,7 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
                     Log2("mission start tunable", g_api->SetTunable("Test.Count", 5.0), 0);
                 RunQueries();
                 RunActions();
+                RunUnits();
                 if (IsGood())
                     g_api->PutSaveData("temp", "t", 1);
             }
@@ -456,6 +531,17 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         break;
     case SH3EV_SAVE_LOADED:
         SaveLoaded((const SH3EvSave *)payload, line);
+        if (!strcmp(TM_ID, "zeta")) {       /* step 7: the unit controls and data came back with the save */
+            char more[96], buf[16];
+            sh3u32 n = 0;
+            SH3UnitControl uc;
+            int r = g_api->GetUnitData(TM_SHIP, "prize", buf, sizeof(buf) - 1, &n);
+            buf[r == SH3MOD_OK ? n : 0] = 0;
+            uc.size = sizeof(uc);
+            g_api->GetUnitControl(TM_SHIP, &uc);
+            sprintf(more, "; unit data %d '%s' control %x", r, buf, uc.flags);
+            strcat(line, more);
+        }
         break;
     case SH3EV_COMMAND: {
         const SH3EvCommand *e = (const SH3EvCommand *)payload;
@@ -507,7 +593,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         static const int ids[] = { SH3EV_SIM_STEP, SH3EV_LOGIC_STEP, SH3EV_RENDER, SH3EV_DEVICE_LOST, SH3EV_DEVICE_RESET,
                                    SH3EV_MISSION_START,
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
-                                   SH3EV_SAVE_LOADED, SH3EV_ENV_INIT };
+                                   SH3EV_SAVE_LOADED, SH3EV_ENV_INIT, SH3EV_UI, SH3EV_UNIT_CONTROL_ENDED,
+                                   SH3EV_SHELL_IMPACT };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)
@@ -524,6 +611,18 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         return 120;
     if (api->PutSaveData("x", "y", 1) != SH3MOD_E_STATE)         /* save data belongs to a mission */
         return 121;
+    if (api->UnitHold(TM_SHIP, 0.0f, 0.0f) != SH3MOD_E_STATE)
+        return 122;                                              /* unit controls belong to a mission */
+    {   /* step 7: zeta (loaded first) takes the UI control 0x5f000001; good is refused it and takes 0x5f000002 */
+        char line[64];
+        if (!strcmp(TM_ID, "zeta")) {
+            Log2("ui register", api->RegisterUiControl(0x5f000001u), api->RegisterUiControl(0));
+        } else if (IsGoodId()) {
+            int a = api->RegisterUiControl(0x5f000001u);
+            sprintf(line, "ui register %d %d", a, api->RegisterUiControl(0x5f000002u));
+            api->Log(line);
+        }
+    }
     Wp6Init(api);
     {
         /* WP4 key bindings: zeta (loaded first) takes Ctrl+F9; good asks for it too, and for F2, which the user

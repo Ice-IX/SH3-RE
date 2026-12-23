@@ -1,6 +1,6 @@
 /* sh3mod.h -- the SH3-RE mod API: the one header a mod author needs.
  *
- * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.1 (step 1 in progress); until 1.0 the table may
+ * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.3; until 1.0 the table may
  * still change between minor versions.  Licence: MIT No Attribution, like the rest of the project, so a mod may
  * use any licence of its own.
  *
@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 2
+#define SH3MOD_API_VERSION_MINOR 3
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -109,6 +109,9 @@ enum {
     SH3EV_GROUP_ARRANGED = 17,      /* a group (convoy, column) was put in formation            SH3EvGroupArranged */
     SH3EV_WEATHER_CHANGED = 18,     /* the environment took new weather targets                 SH3EvWeatherChanged */
     SH3EV_ENV_INIT = 19,            /* the environment started: a new mission or a loaded save (0.2) SH3EvEnvInit */
+    SH3EV_SHELL_IMPACT = 20,        /* a shell or bomb entered the water or struck something (0.3) SH3EvShellImpact */
+    SH3EV_UI = 21,                  /* a mod's UI control was used (0.3; to its mod only)        SH3EvUi */
+    SH3EV_UNIT_CONTROL_ENDED = 22,  /* the game ended a mod's control of a unit (0.3; to the owner) SH3EvUnitControlEnded */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -243,7 +246,8 @@ enum SH3UnitFlags {
 typedef struct SH3UnitInfo {
     sh3u32 size;
     SH3Unit unit;
-    sh3i32 type;                    /* the game's unit type: 0..13 surface ships, 100..104 submarines, ... */
+    sh3i32 type;                    /* the game's unit type: 0..13 warships, 100..104 merchants (and more in some
+                                     * mods' data), 200..203 submarines, 300..306 aircraft, 400..408 land units */
     sh3i32 side;                    /* 0 neutral, 1 Allies, 2 Axis (the mission file's values) */
     sh3u32 flags;                   /* SH3UnitFlags */
     char className[48];             /* e.g. "NKSClemson" */
@@ -814,6 +818,112 @@ typedef struct SH3WeatherProvider { /* ClaimOverride(SH3OV_WEATHER, ...)'s callb
     void (SH3MOD_CALL *Release)(void *user);
 } SH3WeatherProvider;
 
+/* ------------------------------------------------------------------------------------------------ AI units (0.3)
+ * A simulation mod can take parts of an AI ship's driving over (design 8.4): hold its throttle and rudder
+ * (UnitHold), keep its guns silent (UnitWeaponsHold), send it to a point (UnitOrder), make it its group's leader
+ * (GroupSetLeader).  A control stands until the mod releases it (UnitRelease), the unit sinks or leaves the mission
+ * (SH3EV_UNIT_CONTROL_ENDED tells the owner), or the mission ends.  The first mod that controls a unit owns it:
+ * another mod's control of that unit is refused (E_REFUSED, logged) until the owner has released every control of
+ * it.  The host writes the controls into the save's side file and restores them when that save is loaded, before
+ * the simulation runs; a control whose owner is not loaded then is dropped (logged).
+ * The unit actions: in a mission only, not while a save loads (its controls come from the save) and not in a
+ * multiplayer mission (E_STATE); only for SH3MOD_AFFECTS_SIM mods (E_PRESENTATION); ships only (a submarine, an
+ * aircraft, a land unit and the player's boat: E_UNSUPPORTED); E_NOTFOUND for a unit that is not in the mission or
+ * is sunk.  A unit that is not spawned keeps its controls; they act once it is in the 3D scene. */
+enum SH3UnitControlFlags {
+    SH3UC_HOLD = 0x1,               /* throttle and rudder held (UnitHold); the collision avoidance is held too */
+    SH3UC_WEAPONS_HOLD = 0x2,       /* the unit's guns don't fire and it chooses no target */
+    SH3UC_ORDER = 0x4,              /* the unit steers to a mod's point (UnitOrder); it still avoids collisions */
+    SH3UC_LEADER = 0x8              /* the unit was made its group's leader (GroupSetLeader) */
+};
+typedef struct SH3UnitControl {     /* GetUnitControl */
+    sh3u32 size;
+    sh3u32 flags;                   /* SH3UC_* in force; 0: the game's AI drives the unit */
+    float throttle;                 /* HOLD: -1 full astern .. 1 full ahead (a share of the unit's maximum speed) */
+    float rudder;                   /* HOLD: -1 hard to port .. 1 hard to starboard */
+    double orderX, orderZ;          /* ORDER: the point, map metres */
+    float orderSpeed;               /* ORDER: knots */
+    float orderRadius;              /* ORDER: metres; the order ends within it (SH3CE_ARRIVED) */
+    SH3Unit previousLeader;         /* LEADER: the group's leader before (UnitRelease of SH3UC_LEADER gives it back) */
+    char owner[64];                 /* the id of the mod that controls the unit, "" for none */
+} SH3UnitControl;
+enum SH3ControlEndReason {
+    SH3CE_ARRIVED = 1,              /* an order reached its point */
+    SH3CE_SUNK = 2,                 /* the unit sank: every control ended */
+    SH3CE_REMOVED = 3               /* the unit left the mission: every control ended */
+};
+/* SH3EV_UNIT_CONTROL_ENDED (0.3): delivered to the owner only, when the game ended controls of one of its units. */
+typedef struct SH3EvUnitControlEnded {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3u32 flags;                   /* the controls that ended (SH3UC_*) */
+    sh3i32 reason;                  /* SH3ControlEndReason */
+} SH3EvUnitControlEnded;
+/* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
+ * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
+ * both, SH3EV_EXPLOSION first. */
+enum SH3ImpactKind { SH3IK_WATER = 1, SH3IK_HIT = 2 };
+typedef struct SH3EvShellImpact {
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3ImpactKind */
+    sh3i32 weapon;                  /* SH3ExplosionKind: SH3XK_SHELL or SH3XK_BOMB */
+    SH3Unit owner;                  /* the unit that fired it, or SH3_NO_UNIT */
+    SH3Unit hit;                    /* HIT: the unit struck, or SH3_NO_UNIT (the terrain, an object of no unit) */
+    sh3i32 reserved;                /* 0 */
+    double x, z;                    /* where, map metres */
+    float y;
+    float damageBefore;             /* HIT on a unit: its damage 0..1 before the hit and after it; -1 when not known */
+    float damageAfter;
+    float reserved2;                /* 0 */
+} SH3EvShellImpact;
+/* GetUnitDetails (0.3): what a unit is, beyond SH3UnitInfo.  Fields marked 3D are known only while the unit is in
+ * the 3D scene (SH3UF_SPAWNED); else -1. */
+enum SH3UnitCategory {
+    SH3CAT_OTHER = 0, SH3CAT_MERCHANT = 1, SH3CAT_WARSHIP = 2, SH3CAT_SUBMARINE = 3, SH3CAT_AIRCRAFT = 4,
+    SH3CAT_LAND = 5                 /* a coastal gun, a harbour unit */
+};
+typedef struct SH3UnitDetails {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 category;                /* SH3UnitCategory, from the game's unit type */
+    sh3i32 guns;                    /* 3D: the guns aboard (deck and flak guns; not depth-charge weapons) */
+    sh3i32 groupSize;               /* the units of its group, the leader's included; 0 when not in a group */
+    float hitPoints;                /* the class's hit points (its .cfg), 0 when not known */
+    float damage;                   /* 3D: 0 intact .. 1 destroyed */
+    float flooding;                 /* 3D: 0 .. 1 */
+    float tonnage;                  /* GRT (the class data), 0 when not known */
+    float maxSpeed;                 /* knots (the class data), 0 when not known */
+    float length, beam;             /* metres (the class data), 0 when not known */
+} SH3UnitDetails;
+
+/* ------------------------------------------------------------------------------------------------ UI controls (0.3)
+ * A mod adds buttons and check boxes to the game's existing pages in the menu ini (data/Menu/menu_1024_768.ini and
+ * the other resolutions), with item ids of its own, and registers those ids (RegisterUiControl): their clicks then
+ * come to it as SH3EV_UI.  The first mod that registers an id keeps it (a later one: E_REFUSED, logged).  A game
+ * control's id may be registered too: the game still does what the control does, the mod is told after. */
+enum SH3UiAction {
+    SH3UIA_CLICK = 1,               /* a button was clicked (released over it) or its hot key released */
+    SH3UIA_CHECK = 2                /* a check box changed; value: its new state (1 checked, 0 not) */
+};
+typedef struct SH3EvUi {            /* SH3EV_UI: delivered to the mod that registered the control only */
+    sh3u32 size;
+    sh3u32 control;                 /* the item id */
+    sh3i32 action;                  /* SH3UiAction */
+    sh3i32 value;
+} SH3EvUi;
+enum SH3UiControlFlags {            /* SetUiControl */
+    SH3UIF_HIDDEN = 0x1,
+    SH3UIF_DISABLED = 0x2,          /* shown, does not take clicks */
+    SH3UIF_CHECKED = 0x4            /* a check box's state (buttons: no effect) */
+};
+
+/* ------------------------------------------------------------------------------------------------ props (0.3)
+ * A prop is a model of the game's object library (the objects of data/Library, by name) attached to a unit in the
+ * 3D scene: drawn with it, moving and rolling with it.  Only the model's geometry is cloned, never its controllers,
+ * so a prop cannot change the simulation; any mod may spawn props.  A prop goes with its unit (when the unit leaves
+ * the 3D scene or sinks), at the mission's end, or by RemoveProp; it is not saved (spawn it again after a load). */
+typedef sh3i32 SH3Prop;             /* > 0; 0 = none */
+
 /* ------------------------------------------------------------------------------------------------ the API table */
 typedef struct SH3ModApi {
     sh3u32 size;                    /* sizeof(SH3ModApi) in this game build */
@@ -923,6 +1033,39 @@ typedef struct SH3ModApi {
                                     sh3i32 count, SH3Image image, sh3u32 flags);
     int  (SH3MOD_CALL *Draw3DSprites)(double originX, double originY, double originZ, const SH3Sprite3D *sprites,
                                       sh3i32 count, SH3Image image, sh3u32 flags);
+
+    /* ---- 0.3 (step 7) */
+    /* AI units (see SH3UnitControl for the rules).  UnitHold: throttle and rudder -1..1 (E_INVALID outside it or not
+     * finite).  UnitOrder: steer to the point (map metres) at speed knots (> 0), ending within radius metres (at least
+     * 50).  UnitRelease: ends the controls in flags (SH3UC_*; 0: all of them); releasing SH3UC_LEADER makes the
+     * previous leader lead again if it can.  GroupSetLeader: the unit leads its group (E_INVALID when it is in no
+     * group); the group re-forms on it */
+    int  (SH3MOD_CALL *UnitHold)(SH3Unit unit, float throttle, float rudder);
+    int  (SH3MOD_CALL *UnitWeaponsHold)(SH3Unit unit, sh3i32 on);
+    int  (SH3MOD_CALL *UnitOrder)(SH3Unit unit, double x, double z, float speed, float radius);
+    int  (SH3MOD_CALL *UnitRelease)(SH3Unit unit, sh3u32 flags);
+    int  (SH3MOD_CALL *GroupSetLeader)(SH3Unit unit);
+    /* any mod; flags 0 and owner "" when no mod controls the unit */
+    int  (SH3MOD_CALL *GetUnitControl)(SH3Unit unit, SH3UnitControl *out);
+    int  (SH3MOD_CALL *GetUnitDetails)(SH3Unit unit, SH3UnitDetails *out);
+    /* the members of the unit's group, index 0 the leader; SH3_NO_UNIT past the last or when it is in no group */
+    SH3Unit (SH3MOD_CALL *GroupMember)(SH3Unit unit, sh3i32 index);
+    /* UI controls: an item id of the menu ini; any time from SH3Mod_Init on */
+    int  (SH3MOD_CALL *RegisterUiControl)(sh3u32 control);
+    /* a registered control's look (SH3UiControlFlags) and, unless text is 0, its text; E_REFUSED for a control the mod
+     * did not register, E_NOTFOUND while no loaded page has it */
+    int  (SH3MOD_CALL *SetUiControl)(sh3u32 control, sh3u32 flags, const char *text);
+    /* props: model, an object name of data/Library; offset (3 floats) metres in the unit's frame (x to starboard, y up,
+     * z ahead), heading degrees from its bow.  Returns the prop (> 0) or an error: E_NOTFOUND (no such model, or the
+     * unit is not in the 3D scene), E_STATE outside a mission */
+    SH3Prop (SH3MOD_CALL *SpawnProp)(const char *model, SH3Unit unit, const float *offset, float heading);
+    int  (SH3MOD_CALL *MoveProp)(SH3Prop prop, const float *offset, float heading);   /* E_NOTFOUND: gone with its unit */
+    int  (SH3MOD_CALL *RemoveProp)(SH3Prop prop);
+    /* per-unit data: a mod's named bytes kept with a unit (keys as PutSaveData's; at most 4096 bytes a value and
+     * 256 KiB a mod), saved with the game's save like the save data, dropped when the unit leaves the mission; size
+     * 0 removes.  GetUnitData as GetSaveData.  In a mission only */
+    int  (SH3MOD_CALL *SetUnitData)(SH3Unit unit, const char *key, const void *data, sh3u32 size);
+    int  (SH3MOD_CALL *GetUnitData)(SH3Unit unit, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
     /* new functions are appended here */
 } SH3ModApi;
 

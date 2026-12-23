@@ -20,7 +20,8 @@ live there).  The fake host lives in emucheck's intrinsics region, whose code ru
 
 The hooked functions are found in the images, not listed: in a DLL, the functions that read the inline Link()'s
 static (ModFilterHooks.h); in sh3.exe, the functions outside the host's own objects (Mod*.obj) that read
-sh3mod::g_filterCount or g_eventHandlers.  Not run: the hooks' helpers (Mod..., SimMod...), which ask the host
+sh3mod::g_filterCount, g_eventHandlers, or step 7's counts g_uiControls and g_unitControls (set to 1 in both runs:
+the host's functions behind them do nothing).  Not run: the hooks' helpers (Mod..., SimMod...), which ask the host
 without testing for it first and are called only while a mod has the hook (their callers are run).  Every other
 input has small integers (0..7) for its arguments, so that a hook behind an index test is reached as well.  The
 function's callees are emucheck's stubs (the same generated results in both runs), except the API's own code, which
@@ -66,10 +67,15 @@ DEFAULT_BIN = os.path.join(REPO, 'build', 'vs2022', 'Release')
 LINK_STATIC = re.compile(r'\?s_looked@\?1\?\?Link@sh3mod_dll@@')
 LINK_STATICS = re.compile(r'\?s_(looked|link)@\?1\?\?Link@sh3mod_dll@@')
 EXE_COUNTS = ('?g_filterCount@sh3mod@@3PAEA', '?g_eventHandlers@sh3mod@@3PAHA')
+EXE_FLAGS = ('?g_uiControls@sh3mod@@3HA', '?g_unitControls@sh3mod@@3HA')   # step 7: an int each, 1 in both runs
+# Not run: CGame::Action (its SH3MOD_UNITS_FRAME is a bare call of the host's UnitsFrame, no game value in or out;
+# the function's own step-1 code leaves the emulator's stack astray in both runs alike)
+EXE_NOT_RUN = ('?Action@CGame@@UAEXM@Z',)
 EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-through stub that replaces them
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
-                                             'ModLoader', 'ModSave', 'ModSound', 'ModTunables'))   # sh3.exe's host
+                                             'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
+                                             'ModPresent'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -257,10 +263,29 @@ def host_blob(base, present, teeth=False):
     a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
     a.emit(b'\xb8\x01\x00\x00\x00\xc3')
     a.align()
-    a.label('link')                         # SH3ModHostLink (x86; step 3: roleOwned and Override appended)
-    a.emit(struct.pack('<II', 44, 1), ('abs', 'filters'), ('abs', 'events'),
+    a.label('unitctl')                      # step 7: UnitControl(unit, out): SH3MOD_E_NOTFOUND (no unit is controlled)
+    a.emit(b'\xff\x05', ('abs', 'calls'))                          # inc dword [calls] (the hook was reached)
+    if teeth:
+        # every unit controlled: hold (throttle 0.5, rudder -0.5), weapons hold, an order to (0, 0) at 6 kn, 100 m
+        a.emit(b'\x8b\x44\x24\x08',                                   # mov eax, [esp+8]
+               b'\xc7\x00' + struct.pack('<I', 7),                     # flags HOLD | WEAPONS_HOLD | ORDER
+               b'\xc7\x40\x04' + struct.pack('<f', 0.5),              # throttle
+               b'\xc7\x40\x08' + struct.pack('<f', -0.5),             # rudder
+               b'\xc7\x40\x0c' + struct.pack('<f', 6.0),              # orderSpeed
+               b'\xc7\x40\x10' + struct.pack('<f', 100.0),            # orderRadius
+               b'\xc7\x40\x18\0\0\0\0', b'\xc7\x40\x1c\0\0\0\0',     # orderX
+               b'\xc7\x40\x20\0\0\0\0', b'\xc7\x40\x24\0\0\0\0',     # orderZ
+               b'\x33\xc0\xc3')                                       # xor eax, eax (SH3MOD_OK); ret
+    else:
+        a.emit(b'\xb8\xfb\xff\xff\xff\xc3')
+    a.align()
+    a.label('link')                         # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units)
+    a.emit(struct.pack('<II', 56, 1), ('abs', 'filters'), ('abs', 'events'),
            ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
-           ('abs', 'override'))
+           ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'))
+    a.align()
+    a.label('unitcount')                    # units controlled: 1, so the AI hooks ask (and are told: not this one)
+    a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
     a.emit(b'\0' * 256)
@@ -492,7 +517,12 @@ def run_image(path, ncases, fn_filter, listing):
         ev = side.by_name[EXE_COUNTS[1]]
         ranges = [(side.by_name[EXE_COUNTS[0]], side.by_name[EXE_COUNTS[0]] + COUNTS),
                   (ev + 4 * STEP2_EVENTS[0], ev + 4 * (STEP2_EVENTS[-1] + 1))]
-        fns = referrers(side, ranges, skip=host)
+        for flag in EXE_FLAGS:
+            if flag in side.by_name:
+                ranges.append((side.by_name[flag], side.by_name[flag] + 4))
+                lo, _ = symbol_range(side, flag)
+                patches.append((lo, struct.pack('<I', 1)))
+        fns = referrers(side, ranges, skip=lambda n: host(n) or n in EXE_NOT_RUN)
         lo, _ = symbol_range(side, EXE_COUNTS[0])
         patches.append((lo, b'\x01' * COUNTS))
         lo, _ = symbol_range(side, EXE_COUNTS[1])

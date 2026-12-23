@@ -1,0 +1,627 @@
+// ModUnits.cpp -- AI unit control, the unit details query and per-unit data (docs/modernization/
+// MOD_API_STEP7_WORKPLAN.md WP1).  Host side: who controls which unit and how, the checks of the API calls, the
+// controls' end, the save side file's "@controls" and "@unitdata" blocks.  The simulation (SH3Sim's cmdr_AIShip)
+// reads a unit's controls through the DLL link (ModFilterHooks.h's SH3MOD_UNIT_CONTROL) and reports an order's
+// arrival and a leader's takeover; the game's adapter checks a unit, changes the leader of a group that is not in
+// the 3D scene (a spawned group's leader changes in the simulation: a leader request, SH3MOD_UC_LEADER_NOW) and
+// answers the details.  Compiled only with SH3MOD_ENABLED.
+//
+// "@controls": u32 count, per control: u32 unit, u32 flags, f32 throttle, f32 rudder, f32 order speed, f32 order
+//              radius, f64 order x, f64 order z, u32 previous leader
+// "@unitdata": u32 count, per value: u32 unit, u16 key length, key, u32 size, bytes
+#include "ModInternal.h"
+#include "ModFilterHooks.h"                 // SH3ModUnitControl
+#include <math.h>
+#include <string.h>
+#include <string>
+#include <vector>
+
+namespace sh3mod
+{
+int g_unitControls = 0;
+
+namespace
+{
+const sh3u32 kAllControls = SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_ORDER | SH3UC_LEADER;
+const size_t kMaxControls = 4096;
+const sh3u32 kMaxUnitValue = 4096;
+const size_t kMaxUnitDataPerMod = 256u << 10;
+const unsigned kMaxUnitValues = 65536;
+const int kMaxKey = 63;
+
+struct Control {
+    SH3Unit unit;
+    ModRecord *mod;
+    SH3ModUnitControl c;
+    SH3Unit previousLeader;
+};
+std::vector<Control> s_controls;
+
+struct UnitValue {
+    SH3Unit unit;
+    std::string key;
+    std::vector<unsigned char> bytes;
+};
+std::vector<UnitValue> s_unitData[kMaxMods];
+size_t s_unitDataTotal[kMaxMods];
+
+std::vector<SH3Unit> s_leaderRequests;      // units the simulation is to make their group's leader (any owner)
+
+void Count() { g_unitControls = (int)(s_controls.size() + s_leaderRequests.size()); }
+
+int FindRequest(SH3Unit unit)
+{
+    for (size_t i = 0; i < s_leaderRequests.size(); i++)
+        if (s_leaderRequests[i] == unit)
+            return (int)i;
+    return -1;
+}
+
+// The unit to lead its group: at once when it is not in the 3D scene, else by the simulation at its next step.
+int NewLeader(SH3Unit unit, SH3Unit *previous)
+{
+    int r = Game().SetGroupLeader(unit, previous);
+    if (r == SH3MOD_DEFAULT) {
+        if (FindRequest(unit) < 0)
+            s_leaderRequests.push_back(unit);
+        Count();
+        return SH3MOD_OK;
+    }
+    return r;
+}
+
+int FindControl(SH3Unit unit)
+{
+    for (size_t i = 0; i < s_controls.size(); i++)
+        if (s_controls[i].unit == unit)
+            return (int)i;
+    return -1;
+}
+
+bool Finite(double v) { return v == v && v - v == 0.0; }
+
+bool ValidKey(const char *key)              // as the save data's keys (ModSave.cpp)
+{
+    size_t n = strlen(key);
+    if (n == 0 || n > (size_t)kMaxKey)
+        return false;
+    for (size_t i = 0; i < n; i++) {
+        char c = key[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' ||
+              c == '.'))
+            return false;
+    }
+    return true;
+}
+
+// The checks of a unit action: the caller, the state, the unit, its owner.  SH3MOD_OK with *out the caller.
+int ActionPrologue(const char *fn, SH3Unit unit, ModRecord **out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    *out = mod;
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, fn, SH3MOD_E_PRESENTATION);
+    if (unit == SH3_NO_UNIT)
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    int r = Game().ControlCheck(unit);
+    if (r != SH3MOD_OK)
+        return r;                           // (answers about the unit, not errors of the mod)
+    int i = FindControl(unit);
+    if (i >= 0 && s_controls[i].mod != mod) {
+        HostLog("unit %08x: '%s' controls it; %s of '%s' refused", unit, s_controls[i].mod->id, fn, mod->id);
+        return ApiError(mod, fn, SH3MOD_E_REFUSED);
+    }
+    if (i < 0 && s_controls.size() >= kMaxControls)
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    return SH3MOD_OK;
+}
+
+// The unit's entry, made for `mod` when it has none (after ActionPrologue).
+Control &Entry(SH3Unit unit, ModRecord *mod)
+{
+    int i = FindControl(unit);
+    if (i < 0) {
+        Control c;
+        memset(&c, 0, sizeof(c));
+        c.unit = unit;
+        c.mod = mod;
+        s_controls.push_back(c);
+        Count();
+        HostLog("unit %08x: controlled by '%s'", unit, mod->id);
+        return s_controls.back();
+    }
+    return s_controls[i];
+}
+
+void EraseIfEmpty(SH3Unit unit)
+{
+    int i = FindControl(unit);
+    if (i >= 0 && !s_controls[i].c.flags) {
+        HostLog("unit %08x: released by '%s'", unit, s_controls[i].mod->id);
+        s_controls.erase(s_controls.begin() + i);
+        Count();
+    }
+}
+
+void RaiseEnded(ModRecord *mod, SH3Unit unit, sh3u32 flags, int reason)
+{
+    SH3EvUnitControlEnded ev = { sizeof(SH3EvUnitControlEnded), unit, flags, reason };
+    RaiseTo(mod, SH3EV_UNIT_CONTROL_ENDED, &ev);
+}
+
+// A unit that is gone from the mission: its values go.
+bool UnitExists(SH3Unit unit)
+{
+    SH3UnitInfo info;
+    memset(&info, 0, sizeof(info));
+    info.size = sizeof(info);
+    return Game().GetUnit(unit, &info) == SH3MOD_OK;
+}
+
+void DropUnitData(int m, size_t i)
+{
+    s_unitDataTotal[m] -= s_unitData[m][i].bytes.size();
+    s_unitData[m].erase(s_unitData[m].begin() + i);
+}
+
+void ClearAll()
+{
+    s_controls.clear();
+    s_leaderRequests.clear();
+    Count();
+    for (int m = 0; m < kMaxMods; m++) {
+        s_unitData[m].clear();
+        s_unitDataTotal[m] = 0;
+    }
+}
+
+void ParseControls(ModRecord *mod, const std::vector<unsigned char> &b)
+{
+    ByteReader r = { b.empty() ? 0 : &b[0], b.empty() ? 0 : &b[0] + b.size(), true };
+    unsigned n = r.U32();
+    int restored = 0;
+    for (unsigned i = 0; i < n && r.ok && s_controls.size() < kMaxControls; i++) {
+        Control c;
+        memset(&c, 0, sizeof(c));
+        c.mod = mod;
+        c.unit = r.U32();
+        c.c.flags = r.U32() & kAllControls;
+        c.c.throttle = r.F32();
+        c.c.rudder = r.F32();
+        c.c.orderSpeed = r.F32();
+        c.c.orderRadius = r.F32();
+        c.c.orderX = r.F64();
+        c.c.orderZ = r.F64();
+        c.previousLeader = r.U32();
+        if (!r.ok || c.unit == SH3_NO_UNIT || !c.c.flags || FindControl(c.unit) >= 0 || !Finite(c.c.throttle) ||
+            !Finite(c.c.rudder) || !Finite(c.c.orderSpeed) || !Finite(c.c.orderRadius) || !Finite(c.c.orderX) ||
+            !Finite(c.c.orderZ))
+            continue;
+        s_controls.push_back(c);
+        restored++;
+    }
+    Count();
+    if (restored || !r.ok)
+        HostLog("save: %d unit control(s) of '%s' restored%s", restored, mod->id, r.ok ? "" : " (the block is damaged)");
+}
+
+void ParseUnitData(ModRecord *mod, const std::vector<unsigned char> &b)
+{
+    ByteReader r = { b.empty() ? 0 : &b[0], b.empty() ? 0 : &b[0] + b.size(), true };
+    unsigned n = r.U32();
+    int m = mod->index;
+    for (unsigned i = 0; i < n && i < kMaxUnitValues && r.ok; i++) {
+        UnitValue v;
+        v.unit = r.U32();
+        unsigned kn = r.U16();
+        if (!kn || kn > (unsigned)kMaxKey)
+            break;
+        char key[kMaxKey + 1];
+        r.Bytes(key, kn);
+        key[kn] = 0;
+        unsigned size = r.U32();
+        if (!r.ok || size == 0 || size > kMaxUnitValue || s_unitDataTotal[m] + size > kMaxUnitDataPerMod)
+            break;
+        v.bytes.resize(size);
+        if (!r.Bytes(&v.bytes[0], size) || !ValidKey(key) || v.unit == SH3_NO_UNIT)
+            break;
+        v.key = key;
+        s_unitDataTotal[m] += size;
+        s_unitData[m].push_back(v);
+    }
+}
+} // namespace
+
+// ------------------------------------------------------------------------------------------- the API: unit actions
+int SH3MOD_CALL Api_UnitHold(SH3Unit unit, float throttle, float rudder)
+{
+    ModRecord *mod;
+    int r = ActionPrologue("UnitHold", unit, &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(throttle) || !Finite(rudder) || throttle < -1.0f || throttle > 1.0f || rudder < -1.0f || rudder > 1.0f)
+        return ApiError(mod, "UnitHold", SH3MOD_E_INVALID);
+    Control &c = Entry(unit, mod);
+    c.c.flags |= SH3UC_HOLD;
+    c.c.throttle = throttle;
+    c.c.rudder = rudder;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_UnitWeaponsHold(SH3Unit unit, sh3i32 on)
+{
+    ModRecord *mod;
+    int r = ActionPrologue("UnitWeaponsHold", unit, &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (on) {
+        Entry(unit, mod).c.flags |= SH3UC_WEAPONS_HOLD;
+    } else {
+        int i = FindControl(unit);
+        if (i >= 0) {
+            s_controls[i].c.flags &= ~(sh3u32)SH3UC_WEAPONS_HOLD;
+            EraseIfEmpty(unit);
+        }
+    }
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_UnitOrder(SH3Unit unit, double x, double z, float speed, float radius)
+{
+    ModRecord *mod;
+    int r = ActionPrologue("UnitOrder", unit, &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(x) || !Finite(z) || !Finite(speed) || !Finite(radius) || speed <= 0.0f || speed > 100.0f ||
+        radius < 50.0f || radius > 1.0e6f)
+        return ApiError(mod, "UnitOrder", SH3MOD_E_INVALID);
+    Control &c = Entry(unit, mod);
+    c.c.flags |= SH3UC_ORDER;
+    c.c.orderX = x;
+    c.c.orderZ = z;
+    c.c.orderSpeed = speed;
+    c.c.orderRadius = radius;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_UnitRelease(SH3Unit unit, sh3u32 flags)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (unit == SH3_NO_UNIT || (flags & ~kAllControls))
+        return ApiError(mod, "UnitRelease", SH3MOD_E_INVALID);
+    int i = FindControl(unit);
+    if (i < 0)
+        return SH3MOD_E_NOTFOUND;
+    if (s_controls[i].mod != mod)
+        return ApiError(mod, "UnitRelease", SH3MOD_E_REFUSED);
+    if (!flags)
+        flags = kAllControls;
+    Control &c = s_controls[i];
+    if ((flags & c.c.flags & SH3UC_LEADER) && c.previousLeader != SH3_NO_UNIT) {
+        SH3Unit was = SH3_NO_UNIT;
+        if (Game().ControlCheck(c.previousLeader) == SH3MOD_OK && NewLeader(c.previousLeader, &was) == SH3MOD_OK)
+            HostLog("unit %08x: its group's leader is %08x again", unit, c.previousLeader);
+        else
+            HostLog("unit %08x: the group's previous leader %08x can't lead again; it stays", unit, c.previousLeader);
+    }
+    c.c.flags &= ~flags;
+    EraseIfEmpty(unit);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GroupSetLeader(SH3Unit unit)
+{
+    ModRecord *mod;
+    int r = ActionPrologue("GroupSetLeader", unit, &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    SH3Unit previous = SH3_NO_UNIT;
+    r = NewLeader(unit, &previous);
+    if (r != SH3MOD_OK)
+        return r;                           // E_INVALID: the unit is in no group (an answer)
+    Control &c = Entry(unit, mod);
+    if (!(c.c.flags & SH3UC_LEADER))
+        c.previousLeader = previous == unit ? SH3_NO_UNIT : previous;
+    c.c.flags |= SH3UC_LEADER;
+    return SH3MOD_OK;
+}
+
+// ------------------------------------------------------------------------------------------- the API: queries
+int SH3MOD_CALL Api_GetUnitControl(SH3Unit unit, SH3UnitControl *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (!out || out->size < sizeof(SH3UnitControl) || unit == SH3_NO_UNIT)
+        return ApiError(mod, "GetUnitControl", SH3MOD_E_INVALID);
+    sh3u32 size = out->size;
+    memset(out, 0, sizeof(SH3UnitControl));
+    out->size = size;
+    int i = FindControl(unit);
+    if (i < 0)
+        return UnitExists(unit) ? SH3MOD_OK : SH3MOD_E_NOTFOUND;
+    const Control &c = s_controls[i];
+    out->flags = c.c.flags;
+    out->throttle = c.c.throttle;
+    out->rudder = c.c.rudder;
+    out->orderX = c.c.orderX;
+    out->orderZ = c.c.orderZ;
+    out->orderSpeed = c.c.orderSpeed;
+    out->orderRadius = c.c.orderRadius;
+    out->previousLeader = c.previousLeader;
+    CopyString(out->owner, sizeof(out->owner), c.mod->id);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetUnitDetails(SH3Unit unit, SH3UnitDetails *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (!out || out->size < sizeof(SH3UnitDetails) || unit == SH3_NO_UNIT)
+        return ApiError(mod, "GetUnitDetails", SH3MOD_E_INVALID);
+    SH3UnitDetails full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    full.unit = unit;
+    full.guns = -1;
+    full.damage = -1.0f;
+    full.flooding = -1.0f;
+    int r = Game().UnitDetails(unit, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+SH3Unit SH3MOD_CALL Api_GroupMember(SH3Unit unit, sh3i32 index)
+{
+    int err;
+    if (!Caller(&err) || !g_inMission || unit == SH3_NO_UNIT || index < 0)
+        return SH3_NO_UNIT;
+    return Game().GroupMember(unit, index);
+}
+
+// ------------------------------------------------------------------------------------------- the API: unit data
+int SH3MOD_CALL Api_SetUnitData(SH3Unit unit, const char *key, const void *data, sh3u32 size)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (unit == SH3_NO_UNIT || !key || !ValidKey(key) || (size && !data) || size > kMaxUnitValue)
+        return ApiError(mod, "SetUnitData", SH3MOD_E_INVALID);
+    if (!UnitExists(unit))
+        return SH3MOD_E_NOTFOUND;
+    int m = mod->index;
+    std::vector<UnitValue> &list = s_unitData[m];
+    size_t at = list.size();
+    for (size_t i = 0; i < list.size(); i++)
+        if (list[i].unit == unit && list[i].key == key)
+            at = i;
+    size_t old = at < list.size() ? list[at].bytes.size() : 0;
+    if (s_unitDataTotal[m] - old + size > kMaxUnitDataPerMod || (at == list.size() && size && list.size() >= kMaxUnitValues))
+        return ApiError(mod, "SetUnitData", SH3MOD_E_INVALID);
+    if (!size) {
+        if (at < list.size())
+            DropUnitData(m, at);
+        return SH3MOD_OK;
+    }
+    if (at == list.size()) {
+        list.push_back(UnitValue());
+        list.back().unit = unit;
+        list.back().key = key;
+    }
+    const unsigned char *p = (const unsigned char *)data;
+    list[at].bytes.assign(p, p + size);
+    s_unitDataTotal[m] = s_unitDataTotal[m] - old + size;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetUnitData(SH3Unit unit, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (unit == SH3_NO_UNIT || !key || !size)
+        return ApiError(mod, "GetUnitData", SH3MOD_E_INVALID);
+    *size = 0;
+    int m = mod->index;
+    std::vector<UnitValue> &list = s_unitData[m];
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i].unit != unit || list[i].key != key)
+            continue;
+        if (!UnitExists(unit)) {            // the unit left the mission: its values go
+            for (size_t j = list.size(); j > 0; j--)
+                if (list[j - 1].unit == unit)
+                    DropUnitData(m, j - 1);
+            return SH3MOD_E_NOTFOUND;
+        }
+        sh3u32 n = (sh3u32)list[i].bytes.size();
+        *size = n;
+        if (!buffer)
+            return SH3MOD_OK;
+        if (bufferSize < n)
+            return ApiError(mod, "GetUnitData", SH3MOD_E_INVALID);
+        memcpy(buffer, &list[i].bytes[0], n);
+        return SH3MOD_OK;
+    }
+    return SH3MOD_E_NOTFOUND;
+}
+
+// ------------------------------------------------------------------------------------------- the game's side
+int UnitControlOf(sh3u32 unit, SH3ModUnitControl *out)
+{
+    int i = FindControl(unit);
+    bool request = !s_leaderRequests.empty() && FindRequest(unit) >= 0;
+    if (i < 0 && !request)
+        return SH3MOD_E_NOTFOUND;
+    if (i >= 0)
+        *out = s_controls[i].c;
+    else
+        memset(out, 0, sizeof(*out));
+    if (request)
+        out->flags |= SH3MOD_UC_LEADER_NOW;
+    return SH3MOD_OK;
+}
+
+void UnitDone(sh3u32 unit, sh3u32 what)
+{
+    if (what == SH3UC_LEADER) {
+        int k = FindRequest(unit);
+        if (k >= 0) {
+            s_leaderRequests.erase(s_leaderRequests.begin() + k);
+            Count();
+            HostLog("unit %08x: leads its group now", unit);
+        }
+        return;
+    }
+    int i = FindControl(unit);
+    if (what != SH3UC_ORDER || i < 0 || !(s_controls[i].c.flags & SH3UC_ORDER))
+        return;
+    ModRecord *mod = s_controls[i].mod;
+    s_controls[i].c.flags &= ~(sh3u32)SH3UC_ORDER;
+    HostLog("unit %08x: the order of '%s' arrived", unit, mod->id);
+    EraseIfEmpty(unit);
+    RaiseEnded(mod, unit, SH3UC_ORDER, SH3CE_ARRIVED);
+}
+
+void UnitsFrame()
+{
+    if (!g_inMission || g_replaying)        // (a save's history: the units come and go as they did)
+        return;
+    // the controls of units that sank or left the mission end (collected first: an owner's handler may act)
+    struct Ended { SH3Unit unit; ModRecord *mod; sh3u32 flags; int reason; };
+    std::vector<Ended> ended;
+    for (size_t i = s_controls.size(); i > 0; i--) {
+        const Control &c = s_controls[i - 1];
+        SH3UnitInfo info;
+        memset(&info, 0, sizeof(info));
+        info.size = sizeof(info);
+        int reason = 0;
+        if (Game().GetUnit(c.unit, &info) != SH3MOD_OK)
+            reason = SH3CE_REMOVED;
+        else if (info.flags & SH3UF_SUNK)
+            reason = SH3CE_SUNK;
+        if (!reason)
+            continue;
+        Ended e = { c.unit, c.mod, c.c.flags, reason };
+        ended.push_back(e);
+        HostLog("unit %08x: %s; the controls of '%s' end", c.unit, reason == SH3CE_SUNK ? "sunk" : "left the mission",
+                c.mod->id);
+        s_controls.erase(s_controls.begin() + (i - 1));
+    }
+    for (size_t i = s_leaderRequests.size(); i > 0; i--)  // (a request for a unit that sank or left: nobody serves it)
+        if (Game().ControlCheck(s_leaderRequests[i - 1]) != SH3MOD_OK)
+            s_leaderRequests.erase(s_leaderRequests.begin() + (i - 1));
+    Count();
+    for (size_t i = ended.size(); i > 0; i--)
+        RaiseEnded(ended[i - 1].mod, ended[i - 1].unit, ended[i - 1].flags, ended[i - 1].reason);
+}
+
+void UnitsMission(bool start, bool loaded)
+{
+    ClearAll();
+    if (!start || !loaded)
+        return;
+    for (int i = 0; i < g_modCount; i++) {
+        ModRecord *m = &g_mods[i];
+        if (!m->active)
+            continue;
+        std::vector<unsigned char> b;
+        if (TakeHostBlock(m, "@controls", &b)) {
+            if (m->info.flags & SH3MOD_AFFECTS_SIM)
+                ParseControls(m, b);
+            else
+                HostLog("save: the unit controls of '%s' are dropped (it is a presentation mod now)", m->id);
+        }
+        if (TakeHostBlock(m, "@unitdata", &b))
+            ParseUnitData(m, b);
+    }
+}
+
+void UnitsSaveBegin()
+{
+    for (int i = 0; i < g_modCount; i++) {
+        ModRecord *m = &g_mods[i];
+        if (!m->active)
+            continue;
+        std::vector<unsigned char> b;
+        unsigned n = 0;
+        for (size_t c = 0; c < s_controls.size(); c++)
+            if (s_controls[c].mod == m)
+                n++;
+        if (n) {
+            PutU32(b, n);
+            for (size_t c = 0; c < s_controls.size(); c++) {
+                const Control &k = s_controls[c];
+                if (k.mod != m)
+                    continue;
+                PutU32(b, k.unit);
+                PutU32(b, k.c.flags);
+                PutF32(b, k.c.throttle);
+                PutF32(b, k.c.rudder);
+                PutF32(b, k.c.orderSpeed);
+                PutF32(b, k.c.orderRadius);
+                PutF64Le(b, k.c.orderX);
+                PutF64Le(b, k.c.orderZ);
+                PutU32(b, k.previousLeader);
+            }
+        }
+        PutHostBlock(m, "@controls", b);
+        b.clear();
+        std::vector<UnitValue> &list = s_unitData[m->index];
+        for (size_t v = list.size(); v > 0; v--)          // the values of units that left the mission go
+            if (!UnitExists(list[v - 1].unit))
+                DropUnitData(m->index, v - 1);
+        if (!list.empty()) {
+            PutU32(b, (unsigned)list.size());
+            for (size_t v = 0; v < list.size(); v++) {
+                PutU32(b, list[v].unit);
+                PutU16(b, (unsigned)list[v].key.size());
+                b.insert(b.end(), list[v].key.begin(), list[v].key.end());
+                PutU32(b, (unsigned)list[v].bytes.size());
+                b.insert(b.end(), list[v].bytes.begin(), list[v].bytes.end());
+            }
+        }
+        PutHostBlock(m, "@unitdata", b);
+    }
+}
+
+void ReleaseUnitsOf(ModRecord *mod)
+{
+    for (size_t i = s_controls.size(); i > 0; i--)
+        if (s_controls[i - 1].mod == mod)
+            s_controls.erase(s_controls.begin() + (i - 1));
+    Count();
+    if (mod && mod->index >= 0 && mod->index < kMaxMods) {
+        s_unitData[mod->index].clear();
+        s_unitDataTotal[mod->index] = 0;
+    }
+}
+
+void ShutdownUnits() { ClearAll(); }
+} // namespace sh3mod

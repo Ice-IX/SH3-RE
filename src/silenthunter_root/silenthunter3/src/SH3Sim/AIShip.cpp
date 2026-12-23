@@ -514,6 +514,17 @@ void cmdr_AIShip::ReshiftWaypoints()
     }
 }
 
+#if defined(SH3MOD_DLL)
+// The mod API's AI unit controls (docs/modernization/MOD_API_STEP7_WORKPLAN.md WP2): the controls a mod set on this
+// ship's unit.  Asked only while a mod controls a unit (SH3MOD_UNITS_CONTROLLED: the host is there and has one), so
+// without a control the ships run exactly the game's code; the VC7.1 build has none of it.
+#include "SimModHooks.h"
+static bool ModUnitControl(cmdr_AIShip *me, SH3ModUnitControl *c)
+{
+    return me->m_pRecord && SH3MOD_UNIT_CONTROL(SH3MOD_UNIT_HANDLE(me->m_pRecord), c) == SH3MOD_OK;
+}
+#endif
+
 // The fight steps, then the ship's: its heading (+0x178/+0x180), target choice (35), the moves
 // (36, 37, 38) and every 0.9-1.1 s slot 39.
 // FUNCTION: SH3SIM 0x100199d0
@@ -524,6 +535,16 @@ void cmdr_AIShip::Update(float dt)
         return;
     m_bContactsScanned = false;
     Scan(dt);
+#if defined(SH3MOD_DLL)
+    // A weapons hold (SH3UC_WEAPONS_HOLD): this frame counts as one whose scan held no contacts, so the flag's three
+    // readers (ShareContact, FireControl, ChooseTarget) share nothing, open no fire and keep the target they had
+    // (the reads Prize Rules patches); guns already firing finish their rounds.
+    {
+        SH3ModUnitControl mc;
+        if (SH3MOD_UNITS_CONTROLLED && ModUnitControl(this, &mc) && (mc.flags & SH3UC_WEAPONS_HOLD))
+            m_bContactsScanned = false;
+    }
+#endif
     ShareContact();
     FireControl();
     CountDownTimer(dt);
@@ -1488,6 +1509,46 @@ done:
     *speed = SimAIShipThrottle((CSimUnit *)me->m_nShip, v);
 }
 
+#if defined(SH3MOD_DLL)
+// A mod's order (SH3UC_ORDER): steer to its point at its speed, as an own "go" order (CAIShipGo, Navigate's case 1)
+// steers; within its radius the order has arrived (the host ends it and tells the mod).
+static void ModSteer(cmdr_AIShip *me, const SH3ModUnitControl &mc, float *rudder, float *speed)
+{
+    CSimUnit *u = (CSimUnit *)me->m_nShip;
+    sObject *o0 = me->m_pGame->m_loader->World();
+    float d[3];
+    d[0] = (float)(mc.orderX - o0->local.t[0] * 10.0f) - u->m_Frame.t[0];
+    d[1] = 0;
+    d[2] = (float)(mc.orderZ - o0->local.t[2] * 10.0f) - u->m_Frame.t[2];
+    float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
+    *speed = SimAIShipThrottle(u, mc.orderSpeed * 0.51499933f);
+    *rudder = SimClamp((d[2] * u->m_Frame.r.m[0][2] - d[0] * u->m_Frame.r.m[2][2]) * 4.0f, -1.0f, 1.0f);
+    if (dist < mc.orderRadius)
+        SH3MOD_UNIT_DONE(SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3UC_ORDER);
+}
+
+// A mod made this ship its group's leader (GroupSetLeader, SH3MOD_UC_LEADER_NOW): hand the formation over as
+// LeaveFormation does (the mission's leader through the host, the others' station offsets from this ship's), the
+// old leader keeping station where it was; this ship's own offset is cleared (a leader has none).
+static void ModTakeLead(cmdr_AIShip *me)
+{
+    CUnitGroup *f = me->m_pRecord->m_pGroup;
+    if (f && f->m_pLeader != me->m_pRecord) {
+        me->AIHost()->SetGroupLeader(me->m_pRecord);
+        for (int i = 0; i < f->m_units.m_size; i++) {
+            cmdr_AIShip *c = (cmdr_AIShip *)SimUnitCmdr(f->m_units.m_data[i]);
+            if (c && c != me) {
+                c->m_fStationSide -= me->m_fStationSide;
+                c->m_fStationUp -= me->m_fStationUp;
+                c->m_fStationAlong -= me->m_fStationAlong;
+            }
+        }
+        me->m_fStationSide = me->m_fStationUp = me->m_fStationAlong = 0;
+    }
+    SH3MOD_UNIT_DONE(SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3UC_LEADER);
+}
+#endif
+
 // The steering: without orders the next waypoint (or the formation station: escorts may break off
 // on a sweep), else the current order; slot 3 of the ship sets the rudder, slot 41 the throttle
 // (less while flooding).  Evading (+0x148) turns hard away at full speed.
@@ -1598,6 +1659,16 @@ void cmdr_AIShip::Navigate(float dt)
             break;
         }
     }
+#if defined(SH3MOD_DLL)
+    // The mods' controls: a leader takeover, an order (the torpedo evasion below still wins over it), a hold (wins
+    // over everything; the flooding still slows the ship).  The game's own steering above ran as without them.
+    SH3ModUnitControl mc;
+    bool modded = SH3MOD_UNITS_CONTROLLED && ModUnitControl(this, &mc);
+    if (modded && (mc.flags & SH3MOD_UC_LEADER_NOW))
+        ModTakeLead(this);
+    if (modded && (mc.flags & SH3UC_ORDER))
+        ModSteer(this, mc, &rudder, &speed);
+#endif
     if (m_nTorpedoSeen) {
         float s = speed;
         rudder = -(rudder < 0 ? -1.0f : 1.0f);
@@ -1605,6 +1676,12 @@ void cmdr_AIShip::Navigate(float dt)
         if (!(s < 0))
             speed = 1.0f;
     }
+#if defined(SH3MOD_DLL)
+    if (modded && (mc.flags & SH3UC_HOLD)) {
+        rudder = mc.rudder;
+        speed = mc.throttle;
+    }
+#endif
     float r = rudder * 0.6981317f;
     ((CSimUnit *)m_nShip)->Message(0, *(unsigned int *)&r, 0);
     float fl = *(float *)&m_nFloodBits < 0.5f ? *(float *)&m_nFloodBits : 0.5f;
@@ -1770,6 +1847,13 @@ void cmdr_AIShip::AvoidCollisions()
             } while (side < 2.0f);
         }
     }
+#if defined(SH3MOD_DLL)
+    {   // a mod's hold (SH3UC_HOLD): its throttle and rudder stand (Navigate set them); no avoidance over them
+        SH3ModUnitControl mc;
+        if (SH3MOD_UNITS_CONTROLLED && ModUnitControl(this, &mc) && (mc.flags & SH3UC_HOLD))
+            return;
+    }
+#endif
     if (rudder != 3.402823466e+38f)
         ((CSimUnit *)m_nShip)->Message(0, *(unsigned int *)&rudder, 0);
     if (speed != 3.402823466e+38f)

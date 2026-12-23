@@ -27,6 +27,12 @@
 //   SH3MOD_OVERRIDE(role, call, ctxPtr, outPtr)          the owner's callback `call` (SH3MOD_OK: *out applies)
 //
 //   SH3MOD_UNIT_HANDLE(cunitPtr)                         a SimData CUnit's SH3Unit (as GetUnit's), 0 for none
+//   SH3MOD_UNITS_CONTROLLED                              a mod controls an AI unit now (step 7; test it first)
+//   SH3MOD_UNIT_CONTROL(handle, outPtr)                  that unit's controls (SH3ModUnitControl): SH3MOD_OK, or
+//                                                        SH3MOD_E_NOTFOUND when no mod controls it
+//   SH3MOD_UNIT_DONE(handle, what)                       the simulation did what a control asked: SH3UC_ORDER the
+//                                                        order reached its point (the host ends it), SH3UC_LEADER
+//                                                        the unit leads its group now (SH3MOD_UC_LEADER_NOW served)
 //
 // Each hooked filter is listed with its value and context type in ModConflicts.cpp's kFilters (the hook table);
 // that entry is what makes the host accept registrations for it.
@@ -38,6 +44,7 @@
 
 // What SH3Mod_GetHost returns: a fixed block in sh3.exe, valid for the whole run (counts are 0 with no mods).
 // Append only; a DLL refuses a block smaller than its own idea of it.
+struct SH3ModUnitControl;
 struct SH3ModHostLink {
     sh3u32 size;
     sh3u32 version;                                     // SH3MOD_HOST_LINK_VERSION
@@ -52,6 +59,23 @@ struct SH3ModHostLink {
     const unsigned char *roleOwned;                     // [SH3OV_COUNT_] 1 while a mod owns the role (not in a
                                                         // multiplayer mission for a simulation role)
     int (*Override)(int role, int call, const void *context, void *out);   // SH3MOD_OK / SH3MOD_DEFAULT
+    // ---- step 7 (appended)
+    const int *unitControls;                            // units a mod controls now (0: the AI hooks ask nothing)
+    int (*UnitControl)(sh3u32 unit, SH3ModUnitControl *out);   // SH3MOD_OK / SH3MOD_E_NOTFOUND
+    void (*UnitDone)(sh3u32 unit, sh3u32 what);
+};
+
+// SH3ModUnitControl.flags: besides sh3mod.h's SH3UC_*, a request to the simulation: make this unit its group's leader
+// at its next step and re-form the group on it (as cmdr_AIShip::LeaveFormation hands a formation over), then report
+// SH3MOD_UNIT_DONE(unit, SH3UC_LEADER).  (A unit that is not in the 3D scene: the host changed the mission's leader.)
+#define SH3MOD_UC_LEADER_NOW 0x80000000u
+
+// One unit's controls as the simulation applies them (sh3mod.h's SH3UnitControl without the owner).
+struct SH3ModUnitControl {
+    sh3u32 flags;                                       // SH3UC_*
+    float throttle, rudder;                             // HOLD: -1..1
+    float orderSpeed, orderRadius;                      // ORDER: knots, metres
+    double orderX, orderZ;                              // ORDER: map metres
 };
 #define SH3MOD_HOST_LINK_VERSION 1
 
@@ -76,6 +100,9 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_OWNED(role)                      (sh3mod::g_roleOwned[role] != 0)
 #define SH3MOD_LINKED                           true
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod::OverrideCall(role, call, ctx, out)
+#define SH3MOD_UNITS_CONTROLLED                 (sh3mod::g_unitControls != 0)
+#define SH3MOD_UNIT_CONTROL(h, out)             sh3mod::UnitControlOf(h, out)
+#define SH3MOD_UNIT_DONE(h, what)               sh3mod::UnitDone(h, what)
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -117,6 +144,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OWNED(role)                      (sh3mod_dll::Link() && sh3mod_dll::Link()->roleOwned[role] != 0)
 #define SH3MOD_LINKED                           (sh3mod_dll::Link() != 0)
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod_dll::Link()->Override(role, call, ctx, out)
+#define SH3MOD_UNITS_CONTROLLED                 (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitControls != 0)
+#define SH3MOD_UNIT_CONTROL(h, out)             sh3mod_dll::Link()->UnitControl(h, out)
+#define SH3MOD_UNIT_DONE(h, what)               sh3mod_dll::Link()->UnitDone(h, what)
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -129,6 +159,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OWNED(role)                      false
 #define SH3MOD_LINKED                           false
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   SH3MOD_DEFAULT
+#define SH3MOD_UNITS_CONTROLLED                 false
+#define SH3MOD_UNIT_CONTROL(h, out)             SH3MOD_E_NOTFOUND
+#define SH3MOD_UNIT_DONE(h, what)
 #endif
 
 #endif // MODFILTERHOOKS_H

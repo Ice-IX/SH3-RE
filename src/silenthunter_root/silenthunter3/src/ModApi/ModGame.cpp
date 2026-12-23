@@ -11,6 +11,7 @@
 #include "ModFilterHooks.h"                 // SH3MOD_UNIT_HANDLE
 #include <string.h>
 #include <stdio.h>
+#include <vector>
 #include "../game/GameSim.h"
 #include "../Mission/MisUnitsHelpers.h"     // CMisUnitsConfig (CGameSim::m_units)
 #include "../Mission/MisContacts.h"         // g_pContactList
@@ -31,6 +32,7 @@
 #include "../EnvSim/SEnvMgr.h"              // EnvSim (ENVSIM_CLASSID) and its SEnvMgr
 #include "../Mission/SubTargeting.h"        // g_pSubWeapon (the player's hydrophone, SH3OPT_VOLUME_HYDROPHONE)
 #include "../Mission/SonarStation.h"        // CSonarStation::m_fHydrophoneVolume
+#include "../SH3Collisions/ColisionableObject.h"   // the hull's hit points (GetUnitDetails)
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -215,8 +217,8 @@ int GetUnit(SH3Unit h, SH3UnitInfo *out)
         f |= SH3UF_PLAYER;
     if (u->m_nCommander == 1 || u->m_nCommander == 2)
         f |= SH3UF_HUMAN;
-    if (u->m_eType >= 100 && u->m_eType <= 104)
-        f |= SH3UF_SUBMARINE;
+    if (u->m_eType >= 200 && u->m_eType <= 299)        // (the game's submarine types 200..203; step 1 had 100..104,
+        f |= SH3UF_SUBMARINE;                          // the merchants')
     if (u->m_pGroup && u->m_pGroup->m_pLeader == u)
         f |= SH3UF_GROUP_LEADER;
     out->flags = f;
@@ -733,11 +735,281 @@ const TunableDef *Tunables(int *count)
     return *count ? kGameTunables : 0;
 }
 
+// ------------------------------------------------------------------------------------------- step 7
+// The game's categories of unit types (CPageLayout's GetUnitCategory, CGameInfo's renown count): 0..13 warships,
+// 100.. merchants (GWX's data has 105 as well), 200..203 submarines, 300..306 aircraft, 400..408 land units.
+int CategoryOf(long type)
+{
+    if (type >= 0 && type <= 13)
+        return SH3CAT_WARSHIP;
+    if (type >= 100 && type < 200)
+        return SH3CAT_MERCHANT;
+    if (type >= 200 && type < 300)
+        return SH3CAT_SUBMARINE;
+    if (type >= 300 && type < 400)
+        return SH3CAT_AIRCRAFT;
+    if (type >= 400 && type < 500)
+        return SH3CAT_LAND;
+    return SH3CAT_OTHER;
+}
+
+const unsigned kAIShipClass = 0x4dcab593;  // cmdr_AIShip (as UnitSpeed and NavMap's sensor display check it)
+
+// A spawned unit's commander (CUnit::m_lTypeID holds it while the unit is in the 3D scene), or 0.
+sVirtual *CommanderOf(CUnit *u) { return u->m_pObject ? (sVirtual *)u->m_lTypeID : 0; }
+
+// The unit controls act on AI surface ships: their commander is a cmdr_AIShip once they are spawned (a ship whose
+// commander left it at 80% damage has none: nothing steers it, a control waits).
+int ControlCheck(SH3Unit h)
+{
+    CUnit *u = UnitOf(h);
+    if (!u || (u->m_nFlags & 1))
+        return SH3MOD_E_NOTFOUND;
+    CMisUnitsConfig *cfg = g_pSim->m_units;
+    int cat = CategoryOf(u->m_eType);
+    if ((cfg && u == cfg->m_pPlayerUnit) || u->m_nCommander == 1 || u->m_nCommander == 2 ||
+        (cat != SH3CAT_WARSHIP && cat != SH3CAT_MERCHANT))
+        return SH3MOD_E_UNSUPPORTED;
+    sVirtual *cmdr = CommanderOf(u);
+    if (cmdr && !cmdr->IsKindOf(kAIShipClass))
+        return SH3MOD_E_UNSUPPORTED;
+    return SH3MOD_OK;
+}
+
+// A spawned ship takes the lead in the simulation (its commander re-forms the group on it, as LeaveFormation does);
+// a group only on the map through the mission's own call (CMisUnitsConfig::SetGroupLeader: the leader and its
+// network message, as when a leader sinks).
+int SetGroupLeader(SH3Unit h, SH3Unit *previous)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    CUnitGroup *g = u->m_pGroup;
+    if (!g)
+        return SH3MOD_E_INVALID;
+    *previous = g->m_pLeader ? HandleOf(g->m_pLeader) : SH3_NO_UNIT;
+    if (g->m_pLeader == u)
+        return SH3MOD_OK;
+    sVirtual *cmdr = CommanderOf(u);
+    if (cmdr && cmdr->IsKindOf(kAIShipClass))
+        return SH3MOD_DEFAULT;
+    g_pSim->m_units->SetGroupLeader(u);
+    return SH3MOD_OK;
+}
+
+int CountList(SSimAutoList *l)
+{
+    int n = 0;
+    for (; l; l = (SSimAutoList *)l->next)
+        n++;
+    return n;
+}
+
+// The class data from the game's platform library (CPlatformsLibrary::FindPlatform(CUnit *)), the hull's hit
+// points and damage from its collisionable object (the hits SH3ColManager deals), the guns (free and engaged) and the
+// flooding (as CheckDamage weighs it, about once a second) from an AI ship's commander.
+int UnitDetails(SH3Unit h, SH3UnitDetails *out)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    out->category = CategoryOf(u->m_eType);
+    out->groupSize = u->m_pGroup ? u->m_pGroup->m_units.m_size : 0;
+    CPlatform *pl = g_pSim->m_simData ? g_pSim->m_simData->m_platforms.FindPlatform(u) : 0;
+    if (pl) {
+        out->tonnage = pl->m_fDisplacement;
+        out->maxSpeed = pl->m_fMaxSpeed;
+        out->length = pl->m_fLength;
+        out->beam = pl->m_fWidth;
+    }
+    if (u->m_pObject) {
+        ColisionableObject *c = (ColisionableObject *)utl::FindCtl(u->m_pObject, COLOBJECT_CLASSID, false);
+        if (c && c->m_fHitPoints > 0.0f) {
+            out->hitPoints = c->m_fHitPoints;
+            float d = 1.0f - c->m_fHitPointsLeft / c->m_fHitPoints;
+            out->damage = d < 0.0f ? 0.0f : d > 1.0f ? 1.0f : d;
+        }
+        sVirtual *cmdr = CommanderOf(u);
+        if (cmdr && cmdr->IsKindOf(kAIShipClass)) {
+            cmdr_AIShip *s = (cmdr_AIShip *)cmdr;
+            out->guns = CountList(s->m_pUnits) + (s->m_pArmament ? CountList(s->m_pArmament->m_pWeapons) : 0);
+            float f = *(float *)&s->m_nFloodBits;
+            out->flooding = f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f;
+        }
+    }
+    return SH3MOD_OK;
+}
+
+// The group's members: the leader first, then the others in the group's order.
+SH3Unit GroupMember(SH3Unit h, int index)
+{
+    CUnit *u = UnitOf(h);
+    if (!u || !u->m_pGroup)
+        return SH3_NO_UNIT;
+    CUnitGroup *g = u->m_pGroup;
+    int k = 0;
+    if (g->m_pLeader) {
+        if (index == 0)
+            return HandleOf(g->m_pLeader);
+        k = 1;
+    }
+    for (int i = 0; i < g->m_units.m_size; i++) {
+        CUnit *m = g->m_units.m_data[i];
+        if (m == g->m_pLeader)
+            continue;
+        if (k++ == index)
+            return HandleOf(m);
+    }
+    return SH3_NO_UNIT;
+}
+
+// A mod's control text: the menu item keeps the pointer (MenuText::SetText), so each control id has its own buffer
+// for the rest of the run (at most the host's 1024 registered ids).
+struct UiText {
+    unsigned control;
+    char *text;
+};
+std::vector<UiText> s_uiTexts;
+
+char *UiTextBuffer(unsigned control)
+{
+    for (size_t i = 0; i < s_uiTexts.size(); i++)
+        if (s_uiTexts[i].control == control)
+            return s_uiTexts[i].text;
+    UiText t = { control, new char[256] };
+    s_uiTexts.push_back(t);
+    return t.text;
+}
+
+// A control on the game's pages (all of them are under the game's menu root, CGame), as the pages set their own:
+// shown or hidden at once (MenuItem::Show), enabled (m_state 1) or not (0: it takes no input), a check box's state
+// (as its click sets it), the text.
+int UiControl(unsigned control, unsigned flags, const char *text)
+{
+    MenuItem *it = g_pGame ? g_pGame->FindByID(control, 0, true) : 0;
+    if (!it)
+        return SH3MOD_E_NOTFOUND;
+    it->Show(!(flags & SH3UIF_HIDDEN), 0.0f, true);
+    it->m_state = (flags & SH3UIF_DISABLED) ? 0 : 1;
+    if (it->IsKindOf(MCID_CHECK_BOX)) {
+        MenuCheckBox *c = (MenuCheckBox *)it;
+        c->m_checked = (flags & SH3UIF_CHECKED) != 0;
+        if (!c->m_checkBoxWidth)
+            c->m_focusable = c->m_checked ? 3 : 1;
+    }
+    if (text) {
+        char *buf = UiTextBuffer(control);
+        CopyText(buf, 256, text);
+        it->SetText(buf);
+    }
+    return SH3MOD_OK;
+}
+
+// A prop: a copy of a library model's hierarchy that shares its geometries (new scene objects in no list, as a clone
+// is), with no controllers, render controllers or sub-objects: it draws, it does nothing.  It hangs under the unit's
+// 3D object as its equipment does (CGameSim's equipment pass), so it moves and rolls with the unit, and goes when the
+// game deletes that object.  The record keeps the object and a tag in its ID[1]: before each use the prop is looked
+// for among the unit's object's children (pointer and tag), so a prop deleted with its unit is never touched.
+struct PropRec {
+    SH3Unit unit;
+    sObject *root;
+    unsigned tag;
+};
+unsigned s_propTag = 0x5d000001;
+
+sObject *CopyGeometry(sObject *src, sObject *parent)
+{
+    sObject *o = new sObject(parent, src->geometry, 0);
+    o->local = src->local;
+    o->local.flag = true;
+    o->visible = src->visible;
+    for (sObject *c = src->child; c; c = c->sibling)
+        CopyGeometry(c, o);
+    return o;
+}
+
+// Offset (metres in the unit's frame) and heading (degrees from the bow, clockwise seen from above) into the local
+// transform: scene units are metres / 10; the frame's z is ahead (column 2), x to starboard, y up.
+void PlaceProp(sObject *o, const float *offset, float heading)
+{
+    float a = heading * 0.017453292f, c = cosf(a), s = sinf(a);
+    o->local.m[0][0] = c;    o->local.m[0][1] = 0.0f; o->local.m[0][2] = s;
+    o->local.m[1][0] = 0.0f; o->local.m[1][1] = 1.0f; o->local.m[1][2] = 0.0f;
+    o->local.m[2][0] = -s;   o->local.m[2][1] = 0.0f; o->local.m[2][2] = c;
+    o->local.t[0] = offset[0] * 0.1f;
+    o->local.t[1] = offset[1] * 0.1f;
+    o->local.t[2] = offset[2] * 0.1f;
+    o->local.flag = true;
+    o->UpdateMatrix(1);
+}
+
+sObject *LiveProp(PropRec *p, sObject **parentOut)
+{
+    if (!g_inMission)
+        return 0;
+    CUnit *u = UnitOf(p->unit);
+    sObject *parent = u ? u->m_pObject : 0;
+    if (!parent)
+        return 0;
+    for (sObject *c = parent->child; c; c = c->sibling)
+        if (c == p->root && c->ID[1] == p->tag) {
+            if (parentOut)
+                *parentOut = parent;
+            return c;
+        }
+    return 0;
+}
+
+void *SpawnProp(const char *model, SH3Unit unit, const float *offset, float heading, int *err)
+{
+    CUnit *u = UnitOf(unit);
+    sObject *lib = g_pSim ? g_pSim->m_equipmentLib : 0;
+    if (!u || !u->m_pObject || !lib || !lib->child) {
+        *err = SH3MOD_E_NOTFOUND;
+        return 0;
+    }
+    char name[64];
+    CopyText(name, sizeof(name), model);
+    sStdNameFinder finder(name);
+    sObject *src = lib->child->HierarchySweep(&finder, 0, 2);
+    if (!src) {
+        *err = SH3MOD_E_NOTFOUND;
+        return 0;
+    }
+    PropRec *p = new PropRec;
+    p->unit = unit;
+    p->tag = s_propTag++;
+    p->root = CopyGeometry(src, u->m_pObject);
+    p->root->ID[1] = p->tag;
+    PlaceProp(p->root, offset, heading);
+    return p;
+}
+
+int MoveProp(void *prop, const float *offset, float heading)
+{
+    sObject *o = LiveProp((PropRec *)prop, 0);
+    if (!o)
+        return SH3MOD_E_NOTFOUND;
+    PlaceProp(o, offset, heading);
+    return SH3MOD_OK;
+}
+
+void RemoveProp(void *prop)                 // (at the mission's end the game's scene takes them with it)
+{
+    PropRec *p = (PropRec *)prop;
+    sObject *parent = 0;
+    sObject *o = LiveProp(p, &parent);
+    if (o)
+        parent->RemoveChild(o, false, true);
+    delete p;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
-    StartupMessage, Tunables, GetEnvironment, Draw3D
+    StartupMessage, Tunables, GetEnvironment, Draw3D,
+    ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp
 };
 } // namespace
 

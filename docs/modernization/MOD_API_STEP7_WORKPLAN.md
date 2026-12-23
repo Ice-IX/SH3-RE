@@ -98,4 +98,55 @@ Made by the user on 2026-12-23:
 
 ## 7. Progress
 
-(each WP listed here when done)
+- **WP1 (interface).** sh3mod.h API 0.3 (the 15 functions, the 3 events, the structs and their layouts in
+  ModHost.cpp); ModUnits.cpp (the controls, their owners, their end, the "@controls" and "@unitdata" blocks in the
+  side file: keys starting with '@' inside a mod's record, file version still 1, refused to GetSaveData);
+  ModPresent.cpp (the UI registrations, the props' handles); the DLL link grows by the controls' count and two calls
+  (SH3MOD_UNIT_CONTROL, SH3MOD_UNIT_DONE).  Tests: the host test drives every function, the side file's blocks byte
+  for byte, the restore at load, the refusals.
+- **WP2 (unit control in SH3Sim).** cmdr_AIShip (AIShip.cpp), all under `SH3MOD_DLL` and asked only while a mod
+  controls a unit (`SH3MOD_UNITS_CONTROLLED`):
+  - weapons hold: after Scan the frame counts as one without contacts (`m_bContactsScanned` false), so
+    ShareContact, FireControl and ChooseTarget do nothing, exactly the three reads Prize Rules patches;
+  - order: after the game's own steering, steer to the map point as an own "go" order does (world origin * 10 +
+    the ship's frame), speed through SimAIShipThrottle; the torpedo evasion still wins; within the radius
+    `SH3MOD_UNIT_DONE(unit, SH3UC_ORDER)` and the host ends it (SH3EV_UNIT_CONTROL_ENDED, ARRIVED);
+  - hold: throttle and rudder win over everything at Navigate's end, AvoidCollisions sends nothing over them;
+  - leader: a spawned ship takes the lead in the simulation at its next step, as LeaveFormation hands a formation
+    over (the mission's leader through the host, the others' station offsets re-based on it), then reports
+    `SH3MOD_UNIT_DONE(unit, SH3UC_LEADER)`; a group only on the map changes at once through the game's
+    `CMisUnitsConfig::SetGroupLeader`.  The host keeps a takeover request apart from the controls
+    (`SH3MOD_UC_LEADER_NOW` in the link's control).
+  - ModGame.cpp: ControlCheck (AI warships and merchants only: the player, human units, submarines, aircraft and
+    land units answer E_UNSUPPORTED; a spawned unit's commander must be a cmdr_AIShip), SetGroupLeader,
+    GroupMember, the category and group size of GetUnitDetails (WP3 fills the rest).
+  - Open points settled: a control on a unit only on the map is kept and acts when it spawns; the map point
+    of an unspawned unit moves as the game moves it (no change).
+  - Found on the way: step 1's `SH3UF_SUBMARINE` tested types 100..104 (the merchants); the game's submarine types
+    are 200..203 (the stock Submarine folder, CPageLayout's categories).  Fixed to 200..299; the type comment in
+    sh3mod.h corrected.
+- **WP3 (impacts, details).** SH3EV_SHELL_IMPACT in SH3Sim (SimModHooks.h `SimModShellImpact`, `SimModHullDamage`):
+  a shell's water entry (the step that crosses the surface, splash model or not) and hit (Shell.cpp), a bomb's water
+  entry and hit (DepthCharge.cpp, `IsKindOf(BOMB_CLASSID)`; depth charges raise SH3EV_EXPLOSION only).  The damage
+  before and after is the struck hull's `ColisionableObject` hit points (`1 - left / full`), read around
+  `SH3ColManager::Explode`, which deals the hit at once (ApplyDamage -> HitDamage).  All under `SH3MOD_DLL` and
+  `SH3MOD_DLL_LISTENING`.  GetUnitDetails: the class data from `CPlatformsLibrary::FindPlatform(CUnit *)`
+  (Displacement, MaxSpeed, Length, Width), the hull's hit points and damage, an AI ship's guns (free and engaged)
+  and flooding (CheckDamage's weighted sum, refreshed about once a second).
+- **WP4 (UI controls).** menucontrols.cpp: `SH3MOD_UI_CLICK` after the page's 0xaaaa0004 (hot key release, mouse
+  release over the button), `SH3MOD_UI_CHECK` after both 0xaaaa0005 of the check box; the include only with
+  SH3MOD_ENABLED (empty macros otherwise, as the CP hooks there).  SetUiControl: the item under the game's menu root
+  (`g_pGame->FindByID`), `Show` at once, `m_state` 1 / 0, a check box's state, the text in a per-id buffer of the
+  adapter (the item keeps the pointer).  SH3UIF_CHECKED is for check boxes only (doc corrected).
+- **WP5 (props, unit data).** A prop is a new hierarchy of scene objects sharing the library model's geometries (no
+  controllers, render controllers or sub-objects), under the unit's 3D object like its equipment; the library
+  lookup as CGameSim's equipment pass (`sStdNameFinder` over `m_equipmentLib`).  The adapter tags the prop's root
+  (ID[1]) and finds it among the unit's object's children before each use, so a prop the game deleted with its unit
+  is never touched; at the mission's end only the records go.  Unit data: done in WP1 (host side).
+- **WP6 (sample, tests, docs).** `prize_sample` (keys: stop, escort, lead, release; impacts; unit data after a
+  load; optional prop and UI control) built and run in the samples session; run_passthrough finds sh3.exe's
+  functions that read `g_uiControls` / `g_unitControls` (both 1 in both runs) and, with `--teeth`, its fake link
+  controls every unit (hold, weapons hold, an order), so the AI hooks must change something;
+  MOD_API_STEP7_INGAME_CHECK.md; the guide's section 10 (API 0.3), the samples README.
+  - Still open for the in-game check: whether the game's save keeps a group leader changed by GroupSetLeader (the
+    host does not set it again at load; the mission's own leader message may be part of the save's history).

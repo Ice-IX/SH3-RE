@@ -119,6 +119,21 @@ struct GameAdapter {
     int (*GetEnvironment)(SH3Environment *out);    // E_STATE without the 3D scene
     // ---- step 3
     void (*Draw3D)(const Draw3DCall &call);
+    // ---- step 7
+    // SH3MOD_OK: an AI ship the unit controls act on; E_NOTFOUND: not in the mission or sunk; E_UNSUPPORTED: not a
+    // ship, or the player's boat
+    int (*ControlCheck)(SH3Unit unit);
+    // the unit to lead its group; *previous: the leader before.  SH3MOD_OK: done (the unit is not in the 3D scene: the
+    // mission's leader changed); SH3MOD_DEFAULT: the simulation makes the change (SH3MOD_UC_LEADER_NOW); E_INVALID: the
+    // unit is in no group
+    int (*SetGroupLeader)(SH3Unit unit, SH3Unit *previous);
+    int (*UnitDetails)(SH3Unit unit, SH3UnitDetails *out);
+    SH3Unit (*GroupMember)(SH3Unit unit, int index);
+    int (*UiControl)(unsigned control, unsigned flags, const char *text);  // E_NOTFOUND: no loaded page has it
+    // a prop: the game's object (0 and *err: E_NOTFOUND / E_STATE); MoveProp E_NOTFOUND once it went with its unit
+    void *(*SpawnProp)(const char *model, SH3Unit unit, const float *offset, float heading, int *err);
+    int (*MoveProp)(void *prop, const float *offset, float heading);
+    void (*RemoveProp)(void *prop);         // also for a prop that went with its unit (the game keeps a stub)
 };
 const GameAdapter &Game();
 
@@ -197,6 +212,51 @@ bool WeatherReport(float *air, float *water, float *pressure);
 
 const char *EventName(int id);              // ModHost.cpp: "FRAME", ...; 0 for an unknown id
 void DumpHookTable(FILE *f);                // ModConflicts.cpp: the filters and roles (MOD_API_HOOKS.md)
+
+// ---- ModSave.cpp: the host's own blocks in a mod's record of the side file (keys starting with '@', which a mod's
+// key can't); step 7 keeps the unit controls and the unit data there
+void PutHostBlock(ModRecord *mod, const char *key, const std::vector<unsigned char> &bytes);   // empty: removed
+bool TakeHostBlock(ModRecord *mod, const char *key, std::vector<unsigned char> *out);     // and removes it
+void PutU16(std::vector<unsigned char> &out, unsigned v);  // little-endian helpers of the file format
+void PutU32(std::vector<unsigned char> &out, unsigned v);
+void PutF32(std::vector<unsigned char> &out, float v);
+void PutF64Le(std::vector<unsigned char> &out, double v);
+struct ByteReader {                         // bounds-checked; ok goes false at the first read past the end
+    const unsigned char *p, *end;
+    bool ok;
+    unsigned U16();
+    unsigned U32();
+    float F32();
+    double F64();
+    bool Bytes(void *out, size_t n);
+};
+
+// ---- ModUnits.cpp: AI unit control, the details query, unit data (step 7)
+int SH3MOD_CALL Api_UnitHold(SH3Unit unit, float throttle, float rudder);
+int SH3MOD_CALL Api_UnitWeaponsHold(SH3Unit unit, sh3i32 on);
+int SH3MOD_CALL Api_UnitOrder(SH3Unit unit, double x, double z, float speed, float radius);
+int SH3MOD_CALL Api_UnitRelease(SH3Unit unit, sh3u32 flags);
+int SH3MOD_CALL Api_GroupSetLeader(SH3Unit unit);
+int SH3MOD_CALL Api_GetUnitControl(SH3Unit unit, SH3UnitControl *out);
+int SH3MOD_CALL Api_GetUnitDetails(SH3Unit unit, SH3UnitDetails *out);
+SH3Unit SH3MOD_CALL Api_GroupMember(SH3Unit unit, sh3i32 index);
+int SH3MOD_CALL Api_SetUnitData(SH3Unit unit, const char *key, const void *data, sh3u32 size);
+int SH3MOD_CALL Api_GetUnitData(SH3Unit unit, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+void UnitsMission(bool start, bool loaded); // EvMission, after MissionSaveData: a load's controls and data come back;
+                                            // an end drops them
+void UnitsSaveBegin();                      // SaveBegin, before the file is built: the controls and data as blocks
+void ReleaseUnitsOf(ModRecord *mod);        // a refused mod
+void ShutdownUnits();
+
+// ---- ModPresent.cpp: UI controls and props (step 7)
+int SH3MOD_CALL Api_RegisterUiControl(sh3u32 control);
+int SH3MOD_CALL Api_SetUiControl(sh3u32 control, sh3u32 flags, const char *text);
+SH3Prop SH3MOD_CALL Api_SpawnProp(const char *model, SH3Unit unit, const float *offset, float heading);
+int SH3MOD_CALL Api_MoveProp(SH3Prop prop, const float *offset, float heading);
+int SH3MOD_CALL Api_RemoveProp(SH3Prop prop);
+void PresentMissionEnd();                   // EvMission's end: every prop goes
+void ReleasePresentOf(ModRecord *mod);
+void ShutdownPresent();
 
 // ---- ModLoader.cpp
 bool ReadPeMachine(const char *path, unsigned short *machine);

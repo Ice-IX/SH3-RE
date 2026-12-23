@@ -11,6 +11,8 @@
 //   u32 tunable count
 //   per tunable: u16 name length, name  f64 value    (the simulation tunables that differ from their default, WP6)
 //   u32 FNV-1a of everything before it
+// A block whose key starts with '@' is the host's own (a mod's keys can't): step 7's unit controls ("@controls") and
+// unit data ("@unitdata") of that mod (ModUnits.cpp has their layout).
 // A mod is recorded when it affects the simulation or has save data.  A save without simulation mods, data and
 // changed simulation tunables gets no file (and an older file of the same name goes).  The game's own delete of a save removes
 // "<name>.*", so the file goes with its save.
@@ -459,6 +461,10 @@ int SH3MOD_CALL Api_GetSaveData(const char *key, void *buffer, sh3u32 bufferSize
         return SH3MOD_E_STATE;
     if (!key || !size)
         return ApiError(mod, "GetSaveData", SH3MOD_E_INVALID);
+    if (key[0] == '@') {                    // (the host's own blocks, step 7)
+        *size = 0;
+        return SH3MOD_E_NOTFOUND;
+    }
     const ModData &d = s_data[mod->index];
     for (size_t i = 0; i < d.blocks.size(); i++) {
         if (d.blocks[i].key != key)
@@ -483,6 +489,7 @@ void SaveBegin(const char *folder, const char *name)
     if (!folder || !name)
         return;
     RaiseSave(SH3EV_SAVE_BEGIN, folder, name, 0);
+    UnitsSaveBegin();                       // (step 7: the host's blocks, after the mods put theirs)
     std::vector<unsigned char> file = BuildFile();
     if (file.empty())
         return;
@@ -591,6 +598,89 @@ bool MissionSaveData(int gameMode)
 void RaiseSaveLoaded()
 {
     RaiseSave(SH3EV_SAVE_LOADED, s_loadedFolder.c_str(), s_loadedName.c_str(), s_loadedFlags);
+}
+
+// ---- the host's blocks (step 7)
+void PutHostBlock(ModRecord *mod, const char *key, const std::vector<unsigned char> &bytes)
+{
+    if (!mod || mod->index < 0 || mod->index >= kMaxMods || !key || key[0] != '@')
+        return;
+    ModData &d = s_data[mod->index];
+    for (size_t i = 0; i < d.blocks.size(); i++)
+        if (d.blocks[i].key == key) {
+            d.total -= d.blocks[i].bytes.size();
+            d.blocks.erase(d.blocks.begin() + i);
+            break;
+        }
+    if (bytes.empty())
+        return;
+    d.blocks.push_back(Block());
+    d.blocks.back().key = key;
+    d.blocks.back().bytes = bytes;
+    d.total += bytes.size();
+}
+
+bool TakeHostBlock(ModRecord *mod, const char *key, std::vector<unsigned char> *out)
+{
+    out->clear();
+    if (!mod || mod->index < 0 || mod->index >= kMaxMods || !key || key[0] != '@')
+        return false;
+    ModData &d = s_data[mod->index];
+    for (size_t i = 0; i < d.blocks.size(); i++)
+        if (d.blocks[i].key == key) {
+            out->swap(d.blocks[i].bytes);
+            d.total -= out->size();
+            d.blocks.erase(d.blocks.begin() + i);
+            return true;
+        }
+    return false;
+}
+
+void PutU16(std::vector<unsigned char> &out, unsigned v) { Put16(out, v); }
+void PutU32(std::vector<unsigned char> &out, unsigned v) { Put32(out, v); }
+void PutF32(std::vector<unsigned char> &out, float v)
+{
+    unsigned b;
+    memcpy(&b, &v, 4);
+    Put32(out, b);
+}
+void PutF64Le(std::vector<unsigned char> &out, double v) { PutF64(out, v); }
+
+bool ByteReader::Bytes(void *out, size_t n)
+{
+    if (!ok || (size_t)(end - p) < n) {
+        ok = false;
+        return false;
+    }
+    if (n)
+        memcpy(out, p, n);
+    p += n;
+    return true;
+}
+unsigned ByteReader::U16()
+{
+    unsigned char b[2] = { 0, 0 };
+    Bytes(b, 2);
+    return b[0] | (b[1] << 8);
+}
+unsigned ByteReader::U32()
+{
+    unsigned char b[4] = { 0, 0, 0, 0 };
+    Bytes(b, 4);
+    return b[0] | (b[1] << 8) | (b[2] << 16) | ((unsigned)b[3] << 24);
+}
+float ByteReader::F32()
+{
+    unsigned u = U32();
+    float f;
+    memcpy(&f, &u, 4);
+    return f;
+}
+double ByteReader::F64()
+{
+    double v = 0;
+    Bytes(&v, 8);
+    return v;
 }
 
 void ReleaseSaveDataOf(ModRecord *mod)

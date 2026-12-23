@@ -191,6 +191,12 @@ void amun_DepthCharge::Update(float dt)
             float v1 = m_vVel[1] + -step * d[1];
             m_vVel[2] += -step * d[2];
             m_vVel[1] = v1 - step * m_fFallSpeed;
+#if defined(SH3MOD_DLL)
+            if (y0 > 0 && SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT) && IsKindOf(BOMB_CLASSID)) {   // a bomb's water entry
+                float at[3] = { pos[0], 0, obj->local.t[2] };
+                SimModShellImpact(SH3XK_BOMB, this, (CSimController *)m_Link.m_pTarget, at, 0, -1.0f, -1.0f);
+            }
+#endif
             if (y0 > 0 && m_pSplash) {
                 float at[3] = { pos[0], 0, obj->local.t[2] };
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
@@ -236,6 +242,16 @@ void amun_DepthCharge::Update(float dt)
             if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
                 SimModExplosion(IsKindOf(BOMB_CLASSID) ? SH3XK_BOMB : SH3XK_DEPTH_CHARGE, this, (CSimController *)m_Link.m_pTarget,
                                 pos, m_fRange * 10.0f, hit ? (CSimController *)hit->m_pBody : 0);
+#if defined(SH3MOD_DLL)
+            if (hit && SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT) && IsKindOf(BOMB_CLASSID)) {     // a bomb's hit
+                float before = SimModHullDamage(hit);
+                if ((mgr = SimHitMgr(m_pGame)) != 0)
+                    mgr->Explode(pos, m_fRange, this, hit);
+                SimModShellImpact(SH3XK_BOMB, this, (CSimController *)m_Link.m_pTarget, pos, hit, before,
+                                  SimModHullDamage(hit));
+                break;
+            }
+#endif
             if ((mgr = SimHitMgr(m_pGame)) != 0)
                 mgr->Explode(pos, m_fRange, this, hit);
             break;

@@ -33,6 +33,11 @@
 //   SH3MOD_HYDROPHONE_START(v)                    CSonarStation::FindSensors, after the game's start gain (0.9): a
 //                                                 mod's SH3OPT_VOLUME_HYDROPHONE instead
 //
+// AI units and UI controls (step 7):
+//   SH3MOD_UNITS_FRAME()                          CGame::Action: ends the controls of units that sank or left
+//   SH3MOD_UI_CLICK(id)                           MenuButton::Action, when a click (or the hot key) is released
+//   SH3MOD_UI_CHECK(id, value)                    a check box changed
+//
 // The save side file (WP5; always run, a save or a load is rare):
 //   SH3MOD_SAVE_BEGIN(folder, name)               CPageSaveInGame, right before the save command (0x12f)
 //   SH3MOD_SAVE_END(folder, name, saved)          right after it, with its result
@@ -60,6 +65,9 @@
 #define SH3MOD_SAVE_LOADING(folder, name)           sh3mod::SaveLoading(folder, name);
 #define SH3MOD_TUNABLE(index, def)                  sh3mod::TunableValue(index, def)
 #define SH3MOD_HYDROPHONE_START(v)                  if (sh3mod::g_hydrophoneSet) (v) = sh3mod::HydrophoneStartVolume();
+#define SH3MOD_UNITS_FRAME()                        if (sh3mod::g_unitControls) sh3mod::UnitsFrame();
+#define SH3MOD_UI_CLICK(id)                         if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CLICK, 0);
+#define SH3MOD_UI_CHECK(id, value)                  if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CHECK, value);
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -79,6 +87,9 @@
 #define SH3MOD_SAVE_LOADING(folder, name)
 #define SH3MOD_TUNABLE(index, def)                  (def)
 #define SH3MOD_HYDROPHONE_START(v)
+#define SH3MOD_UNITS_FRAME()
+#define SH3MOD_UI_CLICK(id)
+#define SH3MOD_UI_CHECK(id, value)
 #endif
 
 #endif // MODHOOKS_H

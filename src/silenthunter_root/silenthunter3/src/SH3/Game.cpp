@@ -1429,6 +1429,7 @@ void CGame::Action(float dt)
         g_MenuHover_m5 = NULL;
     GetTimeComprManager()->SetTimeCompr(((MenuPage*)m_page31)->IsActive() ? 14 : 4, 1.0f);
     SH3MOD_TIME_CAPS()   // the mods' time compression caps, as one more cause (ModHooks.h)
+    SH3MOD_UNITS_FRAME()   // the mods' unit controls of units that sank or left end (ModHooks.h)
     m_sim->m_camera.Action(dt);
     sInput* in = sInput::Input;
     if (in->keys[VK_DECIMAL] > in->prevKeys[VK_DECIMAL] && in->keys[VK_CONTROL] == 0.0f &&

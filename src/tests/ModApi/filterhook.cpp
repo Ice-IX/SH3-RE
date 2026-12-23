@@ -81,3 +81,33 @@ extern "C" __declspec(dllexport) int Hook_RaiseEnvInit(int load)
     SH3MOD_DLL_RAISE(SH3EV_ENV_INIT, &ev)
     return listening;
 }
+
+// step 7: the AI unit hooks (SH3Sim's cmdr_AIShip asks this way): the unit's control flags, or -1 when no mod
+// controls it; the throttle and the order's x through the pointers
+extern "C" __declspec(dllexport) int Hook_UnitControl(sh3u32 unit, float *throttle, double *orderX)
+{
+    if (!SH3MOD_UNITS_CONTROLLED)
+        return -1;
+    SH3ModUnitControl c;
+    if (SH3MOD_UNIT_CONTROL(unit, &c) != SH3MOD_OK)
+        return -1;
+    *throttle = c.throttle;
+    *orderX = c.orderX;
+    return (int)c.flags;
+}
+
+extern "C" __declspec(dllexport) void Hook_UnitDone(sh3u32 unit, sh3u32 what)
+{
+    if (SH3MOD_UNITS_CONTROLLED) {
+        SH3MOD_UNIT_DONE(unit, what);
+    }
+}
+
+extern "C" __declspec(dllexport) int Hook_RaiseShellImpact(sh3u32 owner, sh3u32 hit)
+{
+    SH3EvShellImpact ev = { sizeof(SH3EvShellImpact), hit ? SH3IK_HIT : SH3IK_WATER, SH3XK_SHELL, owner, hit, 0,
+                            -599000.0, 6000250.0, hit ? 4.0f : 0.0f, hit ? 0.25f : -1.0f, hit ? 0.5f : -1.0f, 0.0f };
+    int listening = SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT) ? 1 : 0;
+    SH3MOD_DLL_RAISE(SH3EV_SHELL_IMPACT, &ev)
+    return listening;
+}

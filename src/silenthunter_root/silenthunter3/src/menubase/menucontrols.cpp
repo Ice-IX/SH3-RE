@@ -21,6 +21,12 @@
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
+#ifdef SH3MOD_ENABLED                       // the mod API's UI controls (docs/modernization/MOD_API_STEP7_WORKPLAN.md WP4)
+#include "../ModApi/ModHooks.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define SH3MOD_UI_CLICK(id)
+#define SH3MOD_UI_CHECK(id, value)
+#endif
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixToolTipFadeIn, 1)   // A3-G2-22
 
@@ -1547,6 +1553,7 @@ void MenuButton::Action(float dt)
         g_MenuInput.ClearReleased(m_hotKey);
         m_focusable = 2;
         m_parent->Message(0xaaaa0004, ID[0], 0);
+        SH3MOD_UI_CLICK(ID[0])                  // (the mod that registered the id is told after the page)
     }
     // mouse
     if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this)
@@ -1558,8 +1565,10 @@ void MenuButton::Action(float dt)
     if (MenuLReleased() && g_MenuInput.m_modal == this) {
         g_MenuInput.RestoreModal();
         m_focusable = 2;
-        if (g_MenuInput.IsMouseOver(this))
+        if (g_MenuInput.IsMouseOver(this)) {
             CP_MENU_BUTTON_RELEASED(ID[0]) m_parent->Message(0xaaaa0004, ID[0], 0);   // (community-patch build: Stiebler's request-new-grid button)
+            SH3MOD_UI_CLICK(ID[0])
+        }
         g_MenuInputCaptured_g3 = true;
     }
     MenuControl::Action(dt);
@@ -1918,6 +1927,7 @@ void MenuCheckBox::Action(float dt)
             if (!m_checkBoxWidth)
                 m_focusable = m_checked ? 3 : 1;
             m_parent->Message(0xaaaa0005, ID[0], m_checked);
+            SH3MOD_UI_CHECK(ID[0], m_checked ? 1 : 0)
         }
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this) && g_MenuInput.HasEvent(3)) {
             m_checked = !m_checked;
@@ -1932,6 +1942,7 @@ void MenuCheckBox::Action(float dt)
                 }
             }
             m_parent->Message(0xaaaa0005, ID[0], m_checked);
+            SH3MOD_UI_CHECK(ID[0], m_checked ? 1 : 0)
             if (!m_checkBoxWidth)
                 m_focusable = m_checked ? 3 : 1;
             g_MenuInputCaptured_g3 = true;

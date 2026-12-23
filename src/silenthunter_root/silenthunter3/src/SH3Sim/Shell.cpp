@@ -138,6 +138,12 @@ void amun_Shell::Update(float dt)
         m_vVel[1] += a[1] * step;
         m_vVel[2] += a[2] * step;
         if (obj->local.t[1] < 0) {
+#if defined(SH3MOD_DLL)
+            if (SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT) && !(obj->local.t[1] - d[1] < 0)) {    // (this step's entry)
+                float at[3] = { pos[0], 0, obj->local.t[2] };
+                SimModShellImpact(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, at, 0, -1.0f, -1.0f);
+            }
+#endif
             if (m_pSplash) {
                 float at[3] = { pos[0], 0, obj->local.t[2] };
                 m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
@@ -175,6 +181,15 @@ void amun_Shell::Update(float dt)
                 if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
                     SimModExplosion(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, hit->m_vPoint, 0.0f,
                                     (CSimController *)hit->m_pBody);
+#if defined(SH3MOD_DLL)
+                if (SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT)) {
+                    float before = SimModHullDamage(hit);
+                    SimHitMgr(m_pGame)->Explode(hit->m_vPoint, 0, this, hit);
+                    SimModShellImpact(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, hit->m_vPoint, hit,
+                                      before, SimModHullDamage(hit));
+                    break;
+                }
+#endif
                 SimHitMgr(m_pGame)->Explode(hit->m_vPoint, 0, this, hit);
                 break;
             }

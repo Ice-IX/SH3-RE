@@ -1,9 +1,9 @@
-# Writing a mod for the SH3 mod API (API 0.2)
+# Writing a mod for the SH3 mod API (API 0.3)
 
 This guide is for mod authors. It covers what a mod is, how the game loads it, what it may and may not do, and how
 to test it. The reference is the header `src/silenthunter_root/silenthunter3/src/ModApi/sh3mod.h`, the one file a
 mod needs; the generated [hook table](MOD_API_HOOKS.md) lists every event, filter, override role, tunable and API
-function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Five sample mods, built and run by the
+function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Six sample mods, built and run by the
 project's tests, are in `src/mods/samples/` ([README](../../src/mods/samples/README.md)).
 
 API 0.1 is step 1 of the design: events, queries, actions, 2D drawing, keys, sounds, game options, save data, and
@@ -16,6 +16,9 @@ API 0.2 is step 3 (section 9): the weather provider, 3D drawing, the rain's look
 `SH3EV_DEVICE_LOST`. The 0.1 table is a prefix of the 0.2 one: a mod built for 0.1 loads unchanged, and a mod that
 uses a 0.2 call checks for it with `SH3MOD_HAS(api, SetWeather)` (or the call it needs) when it should also run on
 an older game.
+
+API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
+data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
 
 ## 1. A mod
 
@@ -285,7 +288,62 @@ when it is back: a mod that animates or caches what it draws may pause in betwee
 `world_sample` (`src/mods/samples/world_sample`) draws a mast over every ship in `SH3RL_3D_WORLD`, turns the rain
 into snow and adds a line to each report.
 
-## 10. Testing a mod
+## 10. Step 7 (API 0.3): AI units, impacts, UI controls, props, unit data
+
+### Controlling an AI ship
+
+A simulation mod (`SH3MOD_AFFECTS_SIM`) can take over parts of an AI surface ship (a warship or a merchant; not the
+player, not a human player's unit, not a submarine, an aircraft or a land unit: `SH3MOD_E_UNSUPPORTED`):
+
+* `UnitHold(unit, throttle, rudder)`: the ship keeps that throttle and rudder (-1..1), over the game's steering, its
+  torpedo evasion and its collision avoidance. Throttle 0, rudder 0 stops it.
+* `UnitWeaponsHold(unit, 1)`: the ship shares no contacts, opens no fire and keeps its target (guns already firing
+  finish their rounds).
+* `UnitOrder(unit, x, z, knots, radius)`: the ship steers to a map point at that speed, as the game steers to a
+  waypoint; its torpedo evasion and collision avoidance still act. Within the radius (at least 50 m) the order ends.
+* `GroupSetLeader(unit)`: the ship leads its group; the group re-forms on it (as when a leader leaves its formation).
+* `UnitRelease(unit, flags)` ends controls (0: all); `GetUnitControl` tells any mod who controls a unit and how.
+
+The first mod that controls a unit owns it: another mod's control answers `SH3MOD_E_REFUSED` (logged) until the
+owner releases it. A control on a unit that is not in the 3D scene waits until it is. The game ends controls itself
+when an order arrives, the unit sinks or it leaves the mission, and tells the owner (`SH3EV_UNIT_CONTROL_ENDED`,
+with the reason). The host keeps the controls in the save (`<save>.sh3mods`) and gives them back at load, before
+the simulation runs, so a stopped ship stays stopped. Actions answer `SH3MOD_E_STATE` outside a mission, while a
+save's history replays, and in multiplayer.
+
+### Impacts and unit details
+
+* `SH3EV_SHELL_IMPACT`: a shell or a bomb entered the water or hit something, with where, who fired it, the unit hit
+  and that hull's damage (0..1) before and after the hit (the damage is dealt at once). A hit also raises
+  `SH3EV_EXPLOSION`, before it.
+* `GetUnitDetails(unit)`: the category (merchant, warship, submarine, aircraft, land), the group's size, and from
+  the class data the tonnage, top speed, length and beam; in the 3D scene also the hull's hit points and damage, an
+  AI ship's guns and flooding. `GroupMember(unit, i)` walks a group, the leader first.
+
+### UI controls
+
+A mod adds buttons and check boxes to the game's pages in the menu ini (`data/Menu/menu_1024_768.ini` and the other
+resolutions) with item ids of its own and registers them with `RegisterUiControl(id)`; their clicks come to that
+mod only as `SH3EV_UI` (a click, or a check box's new state). The first mod that registers an id keeps it. A game
+control's id can be registered too: the game still does what the control does, and the mod is told after.
+`SetUiControl(id, flags, text)` hides, disables or checks the control and sets its text.
+
+### Props and unit data
+
+* `SpawnProp(model, unit, offset, heading)` puts a model of the game's object library (an object name of
+  `data/Library`) on a unit in the 3D scene: drawn with it, moving and rolling with it. Only the model's geometry
+  is copied, never its controllers, so a prop changes nothing in the simulation and any mod may use props. A prop
+  goes with its unit, at the mission's end or by `RemoveProp`, and is not saved: put it back after a load.
+* `SetUnitData(unit, key, bytes, size)` keeps a mod's named bytes with a unit (at most 4096 bytes a value, 256 KiB a
+  mod), saved with the game like the save data and dropped when the unit leaves the mission; `GetUnitData` reads
+  them back, after a load too.
+
+`prize_sample` (`src/mods/samples/prize_sample`) stops the nearest ship and holds its fire (Ctrl+Shift+1), sails it
+to a point ahead of the boat (Ctrl+Shift+2), makes it its group's leader (Ctrl+Shift+3) and releases it
+(Ctrl+Shift+4); it logs the hits, marks its ship in its unit data, finds it again after a load, and can put a
+library model on its deck and take clicks from a UI control (`prize_sample\settings.ini`).
+
+## 11. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

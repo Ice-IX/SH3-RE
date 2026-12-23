@@ -497,6 +497,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModLoader.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModPresent.cpp">
+      <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModSave.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
@@ -504,6 +507,9 @@
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModTunables.cpp">
+      <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModUnits.cpp">
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)SH3;$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet;$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)Utils</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModWeather.cpp">

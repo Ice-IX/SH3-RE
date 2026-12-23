@@ -62,7 +62,12 @@ SH3MOD_LAYOUT(SH3CtxCrashDive, 12, 12)
 SH3MOD_LAYOUT(SH3CtxGroup, 20, 20)
 SH3MOD_LAYOUT(SH3GroupSlot, 16, 16)
 SH3MOD_LAYOUT(SH3CtxGroupSlot, 40, 40)
-SH3MOD_LAYOUT(SH3ModApi, 188, 368)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing
+SH3MOD_LAYOUT(SH3UnitControl, 112, 112)     // 0.3 (step 7)
+SH3MOD_LAYOUT(SH3EvUnitControlEnded, 16, 16)
+SH3MOD_LAYOUT(SH3EvShellImpact, 56, 56)
+SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
+SH3MOD_LAYOUT(SH3EvUi, 16, 16)
+SH3MOD_LAYOUT(SH3ModApi, 248, 488)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7)
 
 namespace sh3mod
 {
@@ -92,7 +97,7 @@ bool s_filterInstalled = false;
 const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
-    "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT"
+    "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -457,6 +462,21 @@ const SH3ModApi g_api = {
     Api_Draw3DLines,                        // 0.2, step 3 (ModActions.cpp)
     Api_Draw3DQuads,
     Api_Draw3DSprites,
+    Api_UnitHold,                           // 0.3, step 7 (ModUnits.cpp)
+    Api_UnitWeaponsHold,
+    Api_UnitOrder,
+    Api_UnitRelease,
+    Api_GroupSetLeader,
+    Api_GetUnitControl,
+    Api_GetUnitDetails,
+    Api_GroupMember,
+    Api_RegisterUiControl,                  // 0.3, step 7 (ModPresent.cpp)
+    Api_SetUiControl,
+    Api_SpawnProp,
+    Api_MoveProp,
+    Api_RemoveProp,
+    Api_SetUnitData,                        // 0.3, step 7 (ModUnits.cpp)
+    Api_GetUnitData,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -589,9 +609,12 @@ sh3i32 LinkI32(int f, const void *c, sh3i32 v) { return sh3mod::FilterI32(f, c, 
 void LinkValue(int f, const void *c, void *v, size_t n) { sh3mod::FilterValue(f, c, v, n); }
 void LinkRaise(int id, const void *payload) { sh3mod::Raise(id, payload); }
 int LinkOverride(int role, int call, const void *c, void *out) { return sh3mod::OverrideCall(role, call, c, out); }
+int LinkUnitControl(sh3u32 unit, SH3ModUnitControl *out) { return sh3mod::UnitControlOf(unit, out); }
+void LinkUnitDone(sh3u32 unit, sh3u32 what) { sh3mod::UnitDone(unit, what); }
 const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VERSION, sh3mod::g_filterCount,
                                     sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise,
-                                    sh3mod::g_roleOwned, LinkOverride };
+                                    sh3mod::g_roleOwned, LinkOverride,
+                                    &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

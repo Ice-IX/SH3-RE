@@ -18,6 +18,8 @@
 namespace
 {
 SH3Unit kUnits[3] = { 0x10001, 0x10002, 0x10003 };
+SH3Unit s_sunk = SH3_NO_UNIT;               // step 7: a unit booked as sunk (UnitsFrame ends its controls)
+SH3Unit s_leader = 0x10002;                 // the group's leader (GroupSetLeader)
 int FakeTime(SH3Time *o) { o->year = 1939; o->month = 9; o->day = 3; o->hour = 12; o->minute = 30; o->second = 5;
                            o->missionSeconds = 4500.0; o->timeCompression = 8.0f; o->paused = 0; o->windowActive = 1;
                            return SH3MOD_OK; }
@@ -31,9 +33,10 @@ int FakeUnit(SH3Unit u, SH3UnitInfo *o)
     if (i == 3)
         return SH3MOD_E_NOTFOUND;
     o->unit = u;
-    o->type = i == 0 ? 100 : 2;
+    o->type = i == 0 ? 200 : 2;                         // (a submarine, a warship)
     o->side = i == 0 ? 2 : 1;
-    o->flags = SH3UF_SPAWNED | (i == 0 ? SH3UF_PLAYER | SH3UF_SUBMARINE : 0) | (i == 1 ? SH3UF_GROUP_LEADER : 0);
+    o->flags = SH3UF_SPAWNED | (i == 0 ? SH3UF_PLAYER | SH3UF_SUBMARINE : 0) | (u == s_leader ? SH3UF_GROUP_LEADER : 0) |
+               (u == s_sunk ? SH3UF_SUNK : 0);
     strcpy(o->className, i == 0 ? "SSTypeVIIB" : "NKSClemson");
     sprintf(o->name, "unit%d", i);
     o->x = -600000.0 + i * 1000.0;
@@ -42,7 +45,7 @@ int FakeUnit(SH3Unit u, SH3UnitInfo *o)
     o->lat = o->z / 120000.0;
     o->heading = 90.0f;
     o->speed = 5.0f;
-    o->groupLeader = i == 0 ? SH3_NO_UNIT : kUnits[1];
+    o->groupLeader = i == 0 ? SH3_NO_UNIT : s_leader;
     return SH3MOD_OK;
 }
 int FakeContact(int index, SH3Contact *o)
@@ -117,6 +120,78 @@ void FakeDraw3D(const sh3mod::Draw3DCall &c)
                     p[0], p[1], p[2], c.image == (void *)&s_imageLoads, c.flags, c.camera != 0, c.fogColor,
                     c.fogStart, c.fogEnd);
 }
+// step 7: units 1 and 2 are AI ships in one group (the player's boat is not controllable)
+int FakeControlCheck(SH3Unit u)
+{
+    if (u == kUnits[0])
+        return SH3MOD_E_UNSUPPORTED;
+    if ((u != kUnits[1] && u != kUnits[2]) || u == s_sunk)
+        return SH3MOD_E_NOTFOUND;
+    return SH3MOD_OK;
+}
+int FakeSetLeader(SH3Unit u, SH3Unit *previous)       // unit 2 is in the 3D scene: the simulation changes it
+{
+    if (u != kUnits[1] && u != kUnits[2])
+        return SH3MOD_E_INVALID;
+    *previous = s_leader;
+    sh3mod::HostLog("fake leader %08x (was %08x)%s", u, *previous, u == kUnits[2] ? " by the simulation" : "");
+    if (u == kUnits[2])
+        return SH3MOD_DEFAULT;
+    s_leader = u;
+    return SH3MOD_OK;
+}
+int FakeDetails(SH3Unit u, SH3UnitDetails *o)
+{
+    if (u != kUnits[1] && u != kUnits[2])
+        return SH3MOD_E_NOTFOUND;
+    o->category = u == kUnits[1] ? SH3CAT_WARSHIP : SH3CAT_MERCHANT;
+    o->guns = u == kUnits[1] ? 4 : 1;
+    o->groupSize = 2;
+    o->hitPoints = 1200.0f;
+    o->damage = 0.25f;
+    o->flooding = 0.0f;
+    o->tonnage = u == kUnits[1] ? 0.0f : 5000.0f;
+    o->maxSpeed = 11.0f;
+    return SH3MOD_OK;
+}
+SH3Unit FakeMember(SH3Unit u, int index)
+{
+    if (u != kUnits[1] && u != kUnits[2])
+        return SH3_NO_UNIT;
+    if (index == 0)
+        return s_leader;
+    if (index == 1)
+        return s_leader == kUnits[1] ? kUnits[2] : kUnits[1];
+    return SH3_NO_UNIT;
+}
+int FakeUiControl(unsigned control, unsigned flags, const char *text)
+{
+    if (control != 0x5f000002u)
+        return SH3MOD_E_NOTFOUND;
+    sh3mod::HostLog("fake ui %08x flags %u text '%s'", control, flags, text ? text : "(unchanged)");
+    return SH3MOD_OK;
+}
+int s_props = 0;                            // props alive in the fake game
+void *FakeSpawnProp(const char *model, SH3Unit u, const float *off, float heading, int *err)
+{
+    if (strcmp(model, "lifeboat") || FakeControlCheck(u) != SH3MOD_OK) {
+        *err = SH3MOD_E_NOTFOUND;
+        return 0;
+    }
+    s_props++;
+    sh3mod::HostLog("fake prop %s on %08x at %.0f %.0f %.0f heading %.0f", model, u, off[0], off[1], off[2], heading);
+    return &s_props;
+}
+int FakeMoveProp(void *p, const float *off, float heading)
+{
+    sh3mod::HostLog("fake prop move %d %.0f %.0f %.0f heading %.0f", p == &s_props, off[0], off[1], off[2], heading);
+    return SH3MOD_OK;
+}
+void FakeRemoveProp(void *p)
+{
+    s_props--;
+    sh3mod::HostLog("fake prop removed %d", p == &s_props);
+}
 int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
 bool s_keyboardFree = true;
 int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
@@ -164,7 +239,9 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakePost, FakeCommandId, FakeCap, FakeRadio, FakeCrew, FakeFonts, FakeString,
                                      FakeRect, FakeLine, FakeLoadImage, FakeImage, FakeKey, FakeKeyboardFree, FakeSound,
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
-                                     FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D };
+                                     FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
+                                     FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
+                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -193,6 +270,15 @@ typedef int (*HookRaiseFn)();
 typedef int (*HookOwnedFn)(int);
 typedef int (*HookOverrideFn)(int, int, const void *, void *);
 typedef int (*HookEnvInitFn)(int);
+typedef int (*HookUnitControlFn)(sh3u32, float *, double *);     // step 7 (looked up apart: optional in LoadHookDll)
+typedef void (*HookUnitDoneFn)(sh3u32, sh3u32);
+typedef int (*HookShellImpactFn)(sh3u32, sh3u32);
+struct HookDll7 {
+    HookUnitControlFn control;
+    HookUnitDoneFn done;
+    HookShellImpactFn impact;
+};
+static HookDll7 s_hook7, s_hook7Off;
 struct HookDll {
     HookFilteringFn filtering;
     HookF32Fn f32;
@@ -230,6 +316,31 @@ static void LoadHookDlls(const char *dir)
 {
     CHECK(LoadHookDll(dir, "filterhook.dll", s_hook), "filterhook.dll did not load");
     CHECK(LoadHookDll(dir, "filterhook_off.dll", s_hookOff), "filterhook_off.dll did not load");
+    const char *names[2] = { "filterhook.dll", "filterhook_off.dll" };
+    HookDll7 *d7[2] = { &s_hook7, &s_hook7Off };
+    for (int i = 0; i < 2; i++) {
+        HMODULE h = GetModuleHandleA(names[i]);
+        d7[i]->control = (HookUnitControlFn)GetProcAddress(h, "Hook_UnitControl");
+        d7[i]->done = (HookUnitDoneFn)GetProcAddress(h, "Hook_UnitDone");
+        d7[i]->impact = (HookShellImpactFn)GetProcAddress(h, "Hook_RaiseShellImpact");
+        CHECK(d7[i]->control && d7[i]->done && d7[i]->impact, "%s: the step 7 hooks are missing", names[i]);
+    }
+}
+
+// step 7: the unit controls as the simulation reads them (filterhook.dll's route); filterhook_off never has any
+static int UnitFlags(SH3Unit u, float *throttle = 0, double *orderX = 0)
+{
+    float t = 0.0f;
+    double x = 0.0;
+    int f = s_hook7.control(u, &t, &x);
+    float t2 = 0.0f;
+    double x2 = 0.0;
+    CHECK(s_hook7Off.control(u, &t2, &x2) == -1, "filterhook_off: a unit control");
+    if (throttle)
+        *throttle = t;
+    if (orderX)
+        *orderX = x;
+    return f;
 }
 
 // Bit patterns a pass-through must keep: zeros, a denormal, ordinary values, the largest float, infinities, a quiet
@@ -367,7 +478,7 @@ static void Press(int a, int b, int c)             // keys down for one frame, t
 static int SampleRun(const char *game)
 {
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 5, "samples loaded: %d, expected 5", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3)
+    CHECK(sh3mod::ModCount() == 6, "samples loaded: %d, expected 6", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -380,6 +491,16 @@ static int SampleRun(const char *game)
     Press(0x11, 0x10, 'C');                 // Ctrl+Shift+C: the periscope command
     Press(0x11, 0x10, 'H');                 // Ctrl+Shift+H: the panel off
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)   // (nothing drawn)
+    // step 7: prize_sample stops the nearest ship (unit 1), orders it on, and logs a hit; the save keeps its control
+    Press(0x11, 0x10, '1');
+    Press(0x11, 0x10, '2');
+    {
+        SH3EvShellImpact hit = { sizeof(hit), SH3IK_HIT, SH3XK_SHELL, kUnits[0], kUnits[2], 0, -597600.0, 6000000.0,
+                                 3.0f, 0.25f, 0.5f, 0.0f };
+        sh3mod::Raise(SH3EV_SHELL_IMPACT, &hit);
+        hit.kind = SH3IK_WATER;
+        sh3mod::Raise(SH3EV_SHELL_IMPACT, &hit);
+    }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);
     CreateDirectoryA(saves, 0);
@@ -560,6 +681,28 @@ int main(int argc, char **argv)
               "an unused filter changed its value");
         CheckDllHooks(light, dive, report);
         CheckWeatherHooks();
+        // step 7: zeta's unit controls (RunUnits at this mission start) as SH3Sim reads them; good's prop; the UI
+        // events to their mods only; the impact event through the DLL route
+        float throttle = -9.0f;
+        double orderX = 0.0;
+        int f2 = UnitFlags(kUnits[2], &throttle), f1 = UnitFlags(kUnits[1], 0, &orderX);
+        CHECK(f2 == (int)(SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_LEADER | SH3MOD_UC_LEADER_NOW) && throttle == 0.0f,
+              "unit 2 controls %x %g", f2, throttle);
+        CHECK(f1 == SH3UC_ORDER && orderX == -590000.0, "unit 1 controls %x %g", f1, orderX);
+        CHECK(UnitFlags(kUnits[0]) == -1 && sh3mod::g_unitControls == 3, "controls %d", sh3mod::g_unitControls);
+        s_leader = kUnits[2];                                   // the simulation hands the group over, and says so
+        s_hook7.done(kUnits[2], SH3UC_LEADER);
+        f2 = UnitFlags(kUnits[2]);
+        CHECK(f2 == (SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_LEADER) && sh3mod::g_unitControls == 2,
+              "unit 2 controls after the takeover %x (%d)", f2, sh3mod::g_unitControls);
+        CHECK(s_props == 1, "props %d", s_props);
+        SH3MOD_UI_CLICK(0x5f000001u)                            // zeta's
+        SH3MOD_UI_CHECK(0x5f000002u, 1)                         // good's
+        SH3MOD_UI_CLICK(0x12345678u)                            // nobody's: nothing
+        CHECK(s_hook7.impact(kUnits[0], kUnits[2]) == 1 && s_hook7Off.impact(kUnits[0], 0) == 0, "impact listeners");
+        s_hook7.impact(kUnits[0], 0);
+        SH3MOD_UNITS_FRAME()                                    // nothing sank: the controls stay
+        CHECK(sh3mod::g_unitControls == 2, "controls after a frame %d", sh3mod::g_unitControls);
         sh3mod::OverrideMatch any = { 0, 0, 0, 0, 0, 0 }, s1 = { SH3SCOPE_SIDE, 1, 0, 0, 0, 0 }, s2 = s1;
         s2.side = 2;
         const sh3mod::OverrideClaim *w = sh3mod::FindOverride(SH3OV_WEATHER, any);
@@ -603,10 +746,24 @@ int main(int argc, char **argv)
     SH3MOD_SAVE_END(saves, "s2", false)
     CHECK(!Exists(saves, "s2.sh3mods.tmp"), "save s2: the temporary of a failed save stayed");
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
+    CHECK(UnitFlags(kUnits[2]) == -1 && !sh3mod::g_unitControls && s_props == 0,
+          "step 7: controls %d or props %d after the mission's end", sh3mod::g_unitControls, s_props);
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
     SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 1)                  // the replay of its history: flagged
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION_SAVE, false)
+    {   // step 7: the save's unit controls are back before the simulation runs; an order arrives; a unit sinks
+        double orderX = 0.0;
+        int f2 = UnitFlags(kUnits[2]), f1 = UnitFlags(kUnits[1], 0, &orderX);
+        CHECK(f2 == (SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_LEADER) && f1 == SH3UC_ORDER && orderX == -590000.0,
+              "controls after the load %x %x %g", f2, f1, orderX);
+        s_hook7.done(kUnits[1], SH3UC_ORDER);
+        CHECK(UnitFlags(kUnits[1]) == -1, "the arrived order stayed");
+        s_sunk = kUnits[2];
+        SH3MOD_UNITS_FRAME()
+        CHECK(UnitFlags(kUnits[2]) == -1 && !sh3mod::g_unitControls, "a sunk unit's controls stayed");
+        s_sunk = SH3_NO_UNIT;
+    }
     SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 2)                  // live: not flagged
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION_SAVE, false)
     SH3MOD_SAVE_LOADING(saves, "other")                         // another simulation mod set: the message, once

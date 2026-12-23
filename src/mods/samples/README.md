@@ -1,6 +1,6 @@
 # Mod API samples
 
-Five sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3). They are the starting point of the mod
+Six sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3; API 0.3, step 7). They are the starting point of the mod
 author's guide ([docs/modernization/MOD_API_GUIDE.md](../../../docs/modernization/MOD_API_GUIDE.md)) and the mods
 of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../docs/modernization/MOD_API_INGAME_CHECK.md)).
 
@@ -10,6 +10,7 @@ of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../doc
 | `sim_sample/` | simulation | the smallest simulation mod: `SH3MOD_AFFECTS_SIM`, its state in the save, pass-through handlers on every hooked simulation filter and counts of the simulation's events. It changes nothing, so a state dump with it is bit-identical to one without it |
 | `weather_sample/` | simulation | a weather provider (API 0.2, `SH3OV_WEATHER`) in three modes from `weather_sample\settings.ini`: `game` (the default) passes the game's weather of each frame through the provider unchanged, so a state dump with it is bit-identical to one without it; `calm` and `storm` fix the weather from the mission start. The mod of step 3's in-game check ([MOD_API_STEP3_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP3_INGAME_CHECK.md)) |
 | `world_sample/` | presentation | 3D drawing (API 0.2): a coloured mast over every ship in `SH3RL_3D_WORLD` (lines and sprites); the rain's look (`SH3F_PRECIP_RENDER`: snow, or off) and a line added to the weather, patrol and contact reports (`SH3F_REPORT_TEXT`), chosen in `world_sample\settings.ini` |
+| `prize_sample/` | simulation | AI unit control (API 0.3) by keys: the nearest ship stops and holds its fire (`UnitHold`, `UnitWeaponsHold`), sails to a point ahead of the boat (`UnitOrder`), leads its group (`GroupSetLeader`), is released; the hits with their damage (`SH3EV_SHELL_IMPACT`), what the ship is (`GetUnitDetails`, `GroupMember`), its mark in the unit data found again after a load, and from `prize_sample\settings.ini` a library model on its deck (`SpawnProp`) and a UI control's clicks (`RegisterUiControl`). The mod of step 7's in-game check ([MOD_API_STEP7_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP7_INGAME_CHECK.md)) |
 | `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (the boat lit red, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
 
 ## Building
@@ -22,9 +23,9 @@ python -I src\mods\samples\build_samples.py <out> --x64      for the x64 game
 ```
 
 `<out>` then holds what goes next to `sh3.exe`: `hud_sample.sh3mod.dll`, `sim_sample.sh3mod.dll`,
-`filter_demo.sh3mod.dll`, `weather_sample.sh3mod.dll`, `world_sample.sh3mod.dll`, the folder `hud_sample\` (its
-`settings.ini`, a compass image and a ping sound, both made by the script) and the folders `filter_demo\`,
-`weather_sample\` and `world_sample\` (each with its `settings.ini`). By hand:
+`filter_demo.sh3mod.dll`, `weather_sample.sh3mod.dll`, `world_sample.sh3mod.dll`, `prize_sample.sh3mod.dll`, the
+folder `hud_sample\` (its `settings.ini`, a compass image and a ping sound, both made by the script) and the folders
+`filter_demo\`, `weather_sample\`, `world_sample\` and `prize_sample\` (each with its `settings.ini`). By hand:
 
 ```
 cl /nologo /LD /O2 /W4 /I<repo>\src\silenthunter_root\silenthunter3\src\ModApi hud_sample.c /Fehud_sample.sh3mod.dll /link /NOIMPLIB /NOEXP

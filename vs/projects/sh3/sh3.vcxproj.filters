@@ -238,6 +238,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModLoader.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModPresent.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModSave.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
@@ -245,6 +248,9 @@
       <Filter>ModApi</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModTunables.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModUnits.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModWeather.cpp">

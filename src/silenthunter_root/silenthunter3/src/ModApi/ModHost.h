@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+struct SH3ModUnitControl;                   // ModFilterHooks.h (step 7)
+
 namespace sh3mod
 {
 // Handlers per event id: the hook macros test this before building a payload, so a hook costs one load and
@@ -82,6 +84,14 @@ int OverrideCall(int role, int call, const void *context, void *out);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's
+
+// ---- step 7 (ModUnits.cpp, ModPresent.cpp)
+extern int g_unitControls;                  // units a mod controls now (ModFilterHooks.h's SH3MOD_UNITS_CONTROLLED)
+int UnitControlOf(sh3u32 unit, SH3ModUnitControl *out);   // SH3MOD_OK / SH3MOD_E_NOTFOUND
+void UnitDone(sh3u32 unit, sh3u32 what);    // the simulation: an order arrived (SH3UC_ORDER), a leader took over
+void UnitsFrame();                          // CGame::Action: controls of units that sank or left the mission end
+extern int g_uiControls;                    // registered UI controls (ModHooks.h's SH3MOD_UI_*)
+void UiEvent(unsigned control, int action, int value);    // a click or check of a menu item
 
 // The host's log, SH3Mods.log in the game folder (started anew each run, written only when there is a mod).
 void HostLog(const char *fmt, ...);
