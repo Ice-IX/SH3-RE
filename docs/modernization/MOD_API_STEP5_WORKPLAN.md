@@ -17,8 +17,8 @@ step 6 (the scripting host) is a decision (section 7).
   Every provider hook runs the game's own code with its own draws, hands the game's result to the provider in the
   context, and applies the provider's answer over it, as the weather provider already does. A provider never
   changes the number of draws, so the rest of the game sees the same sequence, presentation roles included.
-- **Providers draw from their own stream.** `GetRandom(stream)` (added in step 6): a host generator per mod and
-  stream, seeded from the mission's seed and kept in the save side file. A provider must not call anything that draws `Random32`.
+- **Providers draw from their own stream.** `GetRandom(stream)`: a host generator per mod and stream, seeded from
+  the mission's seed and kept in the save side file. A provider must not call anything that draws `Random32`.
 - **Pass-through stays identical by construction.** No claim: one byte read (`SH3MOD_OWNED(role)`) per site. A
   claim whose callback answers `SH3MOD_DEFAULT`: the game's values stand, nothing is written. Each role gets
   `run_passthrough` cases (plain, teeth, effects) like the filters.
@@ -76,18 +76,18 @@ Each sub-step is its own API minor version, committed and tested on its own (bot
 run_passthrough with new cases, the run_all subset, an in-game check document), with a guide chapter and the hook
 table updated. Cheap filters ship with their sub-step even where a whole role would be overkill for most mods.
 
-### 5A Foundations (API 0.5; step 6 takes 0.4)
+### 5A Foundations (API 0.4)
 
 | WP | Content |
 |---|---|
 | A1 | Scoped overrides: `SH3MOD_OVERRIDE_AT(role, match, call, ctx, out)` (ModFilterHooks.h, an appended host-link function for the DLLs), a dispatch table per role, the owning claim cached per unit and sensor kind (a claim generation counter), the conflict report listing scopes |
-| A2 | (`GetRandom(stream)` comes with step 6, which needs it for scripts) The "game draws first" helper used by every role; `SH3MOD_SUPPRESS` (a new return code for "drop this", used by radio and filters that veto) |
+| A2 | `GetRandom(stream)` per mod and stream (a fixed algorithm, the same on x86 and x64), seeded from the mission's seed and the mod's id, saved in the side file; the "game draws first" helper used by every role; `SH3MOD_SUPPRESS` (a new return code for "drop this", used by radio and filters that veto) |
 | A3 | Round handles (`SH3Round` for torpedoes, depth charges, bombs, hedgehog projectiles), per-round data, `round` in `SH3EV_WEAPON_FIRED` (appended) |
 | A4 | Career data: `PutCareerData` / `GetCareerData` (stored per career next to Careers.cfg); `GetCareer` (captain, boat name and number, flotilla, base, rank, renown, patrol number, career folder) |
 | A5 | Hook plumbing in SH3Collisions.act and MissionEngine.dll (the include and the link; no hooks yet), and the AI queries every AI role needs: `GetAIContact(unit, i)` (target, sensor flags, level, position, unseen time, the four detection rates) and `GetAIState(unit)` (kind, skill, target, orders, group role and timer, damage, flooding, weapons left) |
 | A6 | Tests: the test host's scoped claims (overlap, refusal, cache invalidation), the random streams across a save, the career store; pass-through unchanged |
 
-### 5B The weather mod v0.5, without graphics (API 0.6)
+### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |
 |---|---|
@@ -99,7 +99,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | B6 | Lightning: `SH3F_LIGHTNING_STRIKE` (veto, distance, bearing, height, effect) and `SH3EV_LIGHTNING`; tunables for its times and distances |
 | B7 | Tests and docs: test host coverage, pass-through cases (a fog-in-rain provider returning the game's state, the filters at identity), `weather_sample` extended (a light-rain-light-fog mode), the in-game check, the guide |
 
-### 5C The graphics extension (API 0.7)
+### 5C The graphics extension (API 0.6)
 
 | WP | Content |
 |---|---|
@@ -109,7 +109,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | C4 | `QuerySkyVisibility(direction, radius)` (a host occlusion query like the sun halo's, one frame late); optionally a layer before the game's transparent faces (a Kernel hook, `sCamera::Render`) |
 | C5 | Tests and docs: a sample drawing stars in the sky layer and a lens drop with a shader over the scene texture (shader bytecode built by the sample's own build step, or committed as a binary blob built from its HLSL); device loss and reset; x86/x64; the in-game check; the guide |
 
-### 5D Sensors, guidance, air strikes (API 0.8)
+### 5D Sensors, guidance, air strikes (API 0.7)
 
 | WP | Content |
 |---|---|
@@ -118,7 +118,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | D3 | `SH3OV_AIRSTRIKE`: `Session` and `Pair` in `UpdateAirStrikes` (MisFight.cpp:51; the fog skip at 55, the roll at 170), odds events (391, 398, 408); `SpawnAirStrike` (CreateAirStrike with a seed from the mod's stream, posted like the game's message); `SH3F_AIRSTRIKE_ODDS`, `SH3F_AIRSTRIKE_SIZE`, `SH3EV_AIRSTRIKE`; tunables (fog threshold, 41/10/50 km) |
 | D4 | Tests, a sample per role (a sonar model with a ping cycle; a pattern-running torpedo; air cover by date), pass-through cases, in-game check, guide |
 
-### 5E Unit AI and damage (API 0.9)
+### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |
 |---|---|
@@ -127,7 +127,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | E3 | `SH3OV_DAMAGE` (scope side, class): `Hit` in `HitDamage`, `ZoneDamage`, `CrashDamage` and the collision effects (SH3Collisions), `Sink` at the sinking decision (ColisionableObject.cpp:775), a destroyed critical zone (DamageEffects.cpp:561) and the AI's leave (AIShip.cpp:1877), `Flood` per zone (opt-in); zone queries and `SetZoneState`, `SinkUnit`; `SH3EV_DAMAGE`, `SH3F_DAMAGE`, `SH3F_COLLISION_DAMAGE`; placed after the community-patch hull hooks |
 | E4 | Tests, samples (an escort doctrine; progressive flooding), pass-through cases, in-game check, guide |
 
-### 5F Campaign (API 0.10)
+### 5F Campaign (API 0.9)
 
 | WP | Content |
 |---|---|
@@ -135,7 +135,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | F2 | `SpawnGroup` (classes, side, country, waypoints and speeds, formation), `RemoveGroup`, `SetRoute`, a random-group list query; `SH3F_SPAWN`; tunables for the radii and the layer window |
 | F3 | Tests, a sample (a convoy that appears on a schedule kept in career data), pass-through cases, in-game check, guide |
 
-### 5G Crew and career (API 0.11)
+### 5G Crew and career (API 0.10)
 
 | WP | Content |
 |---|---|
@@ -143,7 +143,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | G2 | `SH3OV_CAREER`: one `PatrolResult` just before `SaveCareer` (PageFinal.cpp:300) with a write-back of renown, rank, medals, crew medals and promotions, the career's end; `PatrolOrders` at the grid pick (CareerUtils.cpp:938); `CanTransfer` (PageTransfer.cpp:58); flotilla moves; queries of the patrol records and the destroyed units; actions `SetRenown`, `AwardMedal`, `SetPatrolGrid`, `SetFlotilla`; `SH3EV_PATROL_START`, `SH3EV_PATROL_END`, `SH3EV_CAREER_SAVED`; `SH3F_RENOWN`, `SH3F_PROMOTION`, `SH3F_MEDAL`, `SH3F_PATROL_ORDERS`, `SH3F_REFIT_TIME` |
 | G3 | Tests (the career write-back leaves the career files byte-identical on DEFAULT), samples (fatigue by watch system; renown by tonnage class), in-game check, guide |
 
-### 5H Radio and time compression (API 0.12)
+### 5H Radio and time compression (API 0.11)
 
 | WP | Content |
 |---|---|
@@ -151,7 +151,7 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | H2 | `SH3OV_TC_POLICY`: one sh3.exe helper wrapping the ~15 sh3.exe callers of `SetTimeCompr` with the cause and its unit (Utils.dll unchanged), `Cause` per call and `Frame` after `CGame::Action`'s own cap; `GetTimeCompression`, `SH3EV_TC_CHANGED`, `SH3F_TC_CAUSE` (min); before it, the replay's handling of time compression checked |
 | H3 | Tests, samples (a radio filter that rewrites BdU traffic; a TC policy that ignores far contacts), pass-through cases, in-game check, guide |
 
-### 5I Music and the camera director (API 0.13, presentation)
+### 5I Music and the camera director (API 0.12, presentation)
 
 | WP | Content |
 |---|---|
@@ -215,7 +215,8 @@ Made by the user on 2026-12-23 (the recommendations taken as given):
 9. **TC policy:** the sh3.exe callers wrapped, Utils.dll unchanged; the community patches that set the time
    compression directly documented.
 10. **Order:** the user's testing, step 6 (the scripting host), then 5A, 5B, 5C; then the roles in the order above
-    unless an author asks for one first.
+    unless an author asks for one first. On 2026-12-24 the user put step 6 off until later: 5A comes next (it
+    takes API 0.4 and `GetRandom` again).
 
 The questions as they were put:
 

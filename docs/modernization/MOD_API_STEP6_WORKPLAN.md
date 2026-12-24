@@ -5,6 +5,10 @@ decisions: [MOD_API_DECISIONS.md](MOD_API_DECISIONS.md) (3: `Scripts\<name>\mod.
 commit). Planned 2026-12-23. The user chose the order: their testing, step 6, then step 5's 5A to 5C
 ([MOD_API_STEP5_WORKPLAN.md](MOD_API_STEP5_WORKPLAN.md)).
 
+**Deferred (user, 2026-12-24): Lua scripts are put off until later; step 5's 5A to 5C come first.** The plan
+stays as written for when the step is taken up; `GetRandom` (WP2) moves to step 5's 5A, so this step's API version
+will be whatever comes next then.
+
 Step 6 lets a mod be a folder of Lua scripts: no compiler, no separate x86 and x64 builds. Script mods go through
 the same loading, declarations, conflict rules, save records and crash attribution as DLL mods, and reach the whole
 API 0.4 (0.3 plus `GetRandom`). Scope as always: the interface; the samples reproduce no analysed mod.
@@ -82,7 +86,10 @@ Order: WP1 and WP2 (independent), then WP3 to WP6. Each WP committed on its own 
 
 ## 6. Decisions
 
-Open, for the user (recommendations first):
+Answered by the user on 2026-12-24, before deferring the step: 1, the host in sh3.exe; 3, the JIT on. The rest
+stay open until the step is taken up.
+
+The questions as they were put (recommendations first):
 
 1. **Where the host lives:** in sh3.exe (ModApi, LuaJIT linked statically, about half a megabyte, VS2022 builds
    only); recommended, because the binding calls the host's table with the script mod in scope and nothing else has
