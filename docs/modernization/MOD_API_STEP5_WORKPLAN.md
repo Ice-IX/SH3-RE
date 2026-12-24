@@ -1,0 +1,218 @@
+# Mod API step 5: work plan (the remaining roles, the weather mod v0.5, the graphics extension)
+
+Branch SH3-Modding-API. Design: [MOD_API_DESIGN.md](MOD_API_DESIGN.md) (section 15 step 5 "further domains",
+sections 5.3, 7, 11); earlier plans: [step 3](MOD_API_STEP3_WORKPLAN.md), [step 7](MOD_API_STEP7_WORKPLAN.md).
+Planned 2026-12-23, after step 7 and its audit fixes (4cf25e2c).
+
+The user asked for a plan of everything at once: what the Dynamic Weather Simulation v0.5 needs that API 0.3
+lacks, and the functionality behind the 12 override roles that `sh3mod.h` reserves but that are not implemented
+(only `SH3OV_WEATHER` is; a claim of any other role answers `SH3MOD_E_UNSUPPORTED`). Scope as always: the interface
+only; samples exercise it and reproduce no analysed mod. The order of this step relative to the user's testing and
+step 6 (the scripting host) is a decision (section 7).
+
+## 1. Ground rules (in addition to steps 1 to 7)
+
+- **The game draws first.** The game has one random generator (`Random32`, Kernel/Math.cpp:659) shared by the
+  simulation, the music pick, the event camera's shake, the radio rolls, the crew casualties and the career picks.
+  Every provider hook runs the game's own code with its own draws, hands the game's result to the provider in the
+  context, and applies the provider's answer over it, as the weather provider already does. A provider never
+  changes the number of draws, so the rest of the game sees the same sequence, presentation roles included.
+- **Providers draw from their own stream.** `GetRandom(stream)`: a host generator per mod and stream, seeded from
+  the mission's seed and kept in the save side file. A provider must not call anything that draws `Random32`.
+- **Pass-through stays identical by construction.** No claim: one byte read (`SH3MOD_OWNED(role)`) per site. A
+  claim whose callback answers `SH3MOD_DEFAULT`: the game's values stand, nothing is written. Each role gets
+  `run_passthrough` cases (plain, teeth, effects) like the filters.
+- **Simulation roles are off in multiplayer** (as now); every traced site is master- or server-only already.
+- **Presentation stays presentation.** The graphics extension, music and the camera director are refused nothing
+  for presentation mods, and change no simulation state (the "game draws first" rule covers their random draws).
+- **The VC7.1 build compiles all of it out**; the VS2022 builds add no call, read or data without the host.
+- **Repository rules** as always.
+
+## 2. Findings that shape the plan (traced for this plan)
+
+- **Scoped claims can't be found today.** `OverrideCall` (ModApi/ModConflicts.cpp:402) always searches with an
+  empty match, and `FindOverride` (449) skips every claim scoped by side, class, units, weapon or sensor when the
+  match lacks that field. Harmless now (the weather role has no scope); every scoped role needs a scoped call, a
+  per-role dispatch (today only `WeatherCall`), and a per-unit cache of the owning claim (a class-name compare on
+  every sensor check would be too slow).
+- **Fog in rain.** Rain forces fog 3 in six places: SEnvMgr.cpp:1742 (`SetWeather`), 2884 (`Init`), 3161
+  (`Animate`), our hooks at 121 and 227, and MissionGenerator.cpp:593. The visual range follows the fog type, not
+  the rain. The mission's fog copy (`CMission::m_nFog`) stops air strikes above 1 (MisFight.cpp:54) and feeds the
+  community-patch wolfpack sensor, fog warnings and weather meter. The rain intensity is continuous 0..1
+  (Rain.cpp:186) but its targets are only 0, 0.5 and 1.
+- **The harbour cap.** v0.5 keeps the 6 m/s cap ("works from the first moment"); its "+0x3FC" port flag is the field
+  `SH3Environment.nearLand` already reads (`m_bGenActive`). Nothing to add.
+- **The game's lens effect** (sh3.exe 0x4D9BCA) is the post-effect tail of `CGameSim::DrawMuseum` (scene.cpp:1170):
+  `SH3RL_3D_OVERLAY` already comes after it. `SH3RL_3D_WORLD` is drawn into the effect's render target while an
+  effect runs, so world-layer drawing is blurred with the scene (to document).
+- **Optics.** The camera manager answers the active camera type (`Query(0xce48e00a)`, 28 types,
+  camera/GameCameras.h:40), `CGameSim::m_opticalZoom` the zoom; periscope heads are `obj_Extensible` parts
+  (Extensible.cpp:214 `GetHeight`). Binoculars and UZO "raised" are camera activations (types 6 and 18).
+- **Sky.** The game has stars already (500, `DrawStars`, SEnvMgr.cpp:1260). `Sky::AfterRender` (Sky.cpp:89) is the
+  site for a sky layer and also runs for the water's reflection camera (a moon path). The order of dome, moon and
+  clouds inside the Sky node comes from scene.dat: to confirm with a run log. The moon's and sun's azimuth and
+  direction are SEnvMgr fields (+0xA4/+0xA8, +0x84/+0x88). The clouds' vs.1.1 program takes the light in c9-c11
+  (Clouds.cpp:346). The Kernel has occlusion queries (only the sun halo uses them).
+- **Screen copy.** No permanent copy of the scene exists ("GameRenderTarget" is filled only during a lens effect).
+  `GrabScreen` / `StretchRect` (TEXMGR_dx.CPP:1063) can fill a host texture before `SH3RL_3D_OVERLAY`; Kernel
+  render targets survive a device reset by themselves (OTLENG_dx.CPP:542).
+- **Shaders.** The game assembles vs.1.1 / ps.1.1 text with D3DX; the rest is fixed function. Mod bytecode needs
+  only the core `CreateVertexShader` / `CreatePixelShader` (VC7.1 and x64 alike). A shaded draw must flush the
+  Kernel's batched draws and reset its cached state afterwards (`CurPixelShader`, the vertex program, the stream).
+- **Sea height.** `CWaterObject::GetHeight` (WaterObject.cpp:394) is an O(1) CPU query on the 65x65 FFT mesh
+  (nearest vertex; a bilinear one in EnvSim/Float.h:36). During drawing `DrawMuseum` scales the sea's grid by the
+  optical zoom (scene.cpp:1004), and far away the drawn sea adds the earth's curvature.
+- **Lightning.** `Flash::Action` (Flash.cpp:~103-150): a strike every MinTime..MaxTime s at MinDistance..MaxDistance
+  and Height, at a random bearing; no event.
+- **Possible 1.4b bug (not part of this step).** Flooding (PageBarracks.cpp:10278) and an efficiency below 0.33
+  (gameinfo.cpp:5214) call `CTimeComprManager::DoCommand(6/7)`, which handles only 0, 1, 16, 17 and 18
+  (Utils/TimeCompr.cpp:117): probably meant as `SetTimeCompr`. To confirm against the original binary's call (a
+  vtable slot mix-up in our header would look the same) before the TC role lists its causes; fixing it would be a
+  separate, switchable native fix.
+
+## 3. Sub-steps and work packages
+
+Each sub-step is its own API minor version, committed and tested on its own (both builds, run_tests x86/x64,
+run_passthrough with new cases, the run_all subset, an in-game check document), with a guide chapter and the hook
+table updated. Cheap filters ship with their sub-step even where a whole role would be overkill for most mods.
+
+### 5A Foundations (API 0.4)
+
+| WP | Content |
+|---|---|
+| A1 | Scoped overrides: `SH3MOD_OVERRIDE_AT(role, match, call, ctx, out)` (ModFilterHooks.h, an appended host-link function for the DLLs), a dispatch table per role, the owning claim cached per unit and sensor kind (a claim generation counter), the conflict report listing scopes |
+| A2 | `GetRandom(stream)` per mod and stream, saved in the side file; the "game draws first" helper used by every role; `SH3MOD_SUPPRESS` (a new return code for "drop this", used by radio and filters that veto) |
+| A3 | Round handles (`SH3Round` for torpedoes, depth charges, bombs, hedgehog projectiles), per-round data, `round` in `SH3EV_WEAPON_FIRED` (appended) |
+| A4 | Career data: `PutCareerData` / `GetCareerData` (stored per career next to Careers.cfg); `GetCareer` (captain, boat name and number, flotilla, base, rank, renown, patrol number, career folder) |
+| A5 | Hook plumbing in SH3Collisions.act and MissionEngine.dll (the include and the link; no hooks yet), and the AI queries every AI role needs: `GetAIContact(unit, i)` (target, sensor flags, level, position, unseen time, the four detection rates) and `GetAIState(unit)` (kind, skill, target, orders, group role and timer, damage, flooding, weapons left) |
+| A6 | Tests: the test host's scoped claims (overlap, refusal, cache invalidation), the random streams across a save, the career store; pass-through unchanged |
+
+### 5B The weather mod v0.5, without graphics (API 0.5)
+
+| WP | Content |
+|---|---|
+| B1 | Fog in rain (if decided): `SH3WS_FOG_IN_RAIN` in the provider's mask and a context flag for `SH3F_WEATHER_TRANSITION`; the six forcing sites gated; `GetFogRange`'s "1..3 under rain clouds" kept or opened (decision); the save re-apply after a load; the side effects (air strikes, community-patch fog readers) documented |
+| B2 | `precipIntensity` (0..1) in the weather state: the rain's target intensity, the 0/1/2 level still derived for reports and saves; `SH3PrecipRender.kind` (rain, snow, off) |
+| B3 | Optics: `GetOptics` (view = the 28 camera types or a full-screen page, zoom, eye above the local wave, periscope heads above the water and how far raised, the game's lens effect and its amount); `SH3EV_VIEW_CHANGED` and `SH3EV_MAST_MOVED`; `SH3F_GAME_LENS_EFFECT` (presentation: suppress or change the game's drops and blur) |
+| B4 | The sea: `SeaHeight(x, z, flags)` (metres, bilinear or the game's nearest vertex, from the unzoomed scales), `GetSeaPatch` (the 65x65 heights, scales and period, read-only for the frame), `SH3F_WAVE_PARAMS` (the interpolated wave parameters) |
+| B5 | Sky values and small filters: sun and moon azimuth and direction in `SH3Environment`; `SH3F_STARS` (on/off, brightness); `SH3F_CLOUD_LIGHT` (the clouds' light direction and colours, for moonlight); `SH3F_SUN_VISIBILITY` (disc and halo, with the view and zoom in the context, so the optics can be told apart) |
+| B6 | Lightning: `SH3F_LIGHTNING_STRIKE` (veto, distance, bearing, height, effect) and `SH3EV_LIGHTNING`; tunables for its times and distances |
+| B7 | Tests and docs: test host coverage, pass-through cases (a fog-in-rain provider returning the game's state, the filters at identity), `weather_sample` extended (a light-rain-light-fog mode), the in-game check, the guide |
+
+### 5C The graphics extension (API 0.6)
+
+| WP | Content |
+|---|---|
+| C1 | `SH3RL_3D_SKY` from `Sky::AfterRender`, in the main and the reflection pass (`SH3EvRender.reflection`), depth-tested against the units, no depth write, no fog; the order inside the Sky node checked with a run log first |
+| C2 | The scene texture: `RequestSceneTexture` / `GetSceneTexture`, one StretchRect a frame only when a mod asked, in `SH3RL_3D_OVERLAY` and `SH3RL_TOP`; multisampling, letterboxed and Hor+ views handled; no depth texture |
+| C3 | Mod shaders: `CreateShader(vs bytecode, ps bytecode)` (compiled by the author; the host checks the version against the caps, pairs vs_3_0 with ps_3_0, limits the size), `DestroyShader`, `SetShaderConstants` (c16 up; c0-c15 filled by the host: matrices, camera, viewport, times, sun and moon, fog, underwater, zoom), a shaded draw path with its own vertex format (`Draw3DTriangles` with a shader and up to four images), the Kernel's batches flushed and its state caches reset after |
+| C4 | `QuerySkyVisibility(direction, radius)` (a host occlusion query like the sun halo's, one frame late); optionally a layer before the game's transparent faces (a Kernel hook, `sCamera::Render`) |
+| C5 | Tests and docs: a sample drawing stars in the sky layer and a lens drop with a shader over the scene texture (shader bytecode built by the sample's own build step, or committed as a binary blob built from its HLSL); device loss and reset; x86/x64; the in-game check; the guide |
+
+### 5D Sensors, guidance, air strikes (API 0.7)
+
+| WP | Content |
+|---|---|
+| D1 | `SH3OV_SENSOR` (scope sensor, side, class): AI side in `cmdr_AIFight::Detect` (AIFight.cpp:290; after the game's rate 397 and roll 398, with a second call for sensors the game's gates rejected when the provider asks), player side in `CSensorsCtl::Detect` (Sensors.cpp:293, after the roll 548); the answer written into the contact's rate and flag, so the "pinging us" flag, the ping sound, the air-strike odds and the escorts follow; sensor data queries; `SH3F_SENSOR_AVAILABLE`, `SH3F_SONAR_PING` (presentation, at SdDetect), `SH3F_CONTACT_REPORT` |
+| D2 | `SH3OV_WEAPON_GUIDANCE` (scope weapon): `Launch` (torpedo copy constructor and Init, depth-charge Init, shell fuse), `Steer` after the game's `Steer` in `amun_Torpedo::Update` (Torpedo.cpp:475), `Pistol` at end of run, premature, impact and proximity (519-629), depth-charge detonation (DepthCharge.cpp:224); `SH3F_TORPEDO_FAILURE` (arming distance, dud table, premature rate, magnetic), `SH3EV_TORPEDO_HIT`, `SH3F_RELOAD_TIME` |
+| D3 | `SH3OV_AIRSTRIKE`: `Session` and `Pair` in `UpdateAirStrikes` (MisFight.cpp:51; the fog skip at 55, the roll at 170), odds events (391, 398, 408); `SpawnAirStrike` (CreateAirStrike with a seed from the mod's stream, posted like the game's message); `SH3F_AIRSTRIKE_ODDS`, `SH3F_AIRSTRIKE_SIZE`, `SH3EV_AIRSTRIKE`; tunables (fog threshold, 41/10/50 km) |
+| D4 | Tests, a sample per role (a sonar model with a ping cycle; a pattern-running torpedo; air cover by date), pass-through cases, in-game check, guide |
+
+### 5E Unit AI and damage (API 0.8)
+
+| WP | Content |
+|---|---|
+| E1 | `SH3OV_UNIT_AI` (scope side, class, units): `Think` once per scan (~1 Hz, in `cmdr_AIShip::Update` after the scan), `Decide` at the decision points the provider asks for (target AIShip.cpp:1172, escort tasking 910, giving up 1215, depth-charge release 1416, gun fire 656, star shells 831, leaving after damage 1877; aircraft approach and release AIAirplane.cpp:109) with the game's choice in the context |
+| E2 | The AI actions: `UnitSetTarget`, `UnitOrders` (go, hold station, attack run, zigzag, star shell, follow; generalises `UnitOrder`), `UnitDropCharges`, `UnitThrowCharges`, `UnitFireHedgehog`, `UnitFireGuns`, `UnitStarShell`, `GroupTask`, `UnitLeaveFormation`, `UnitReleaseBombs`, `UnitFlyTo`; `SH3EV_AI_STATE`, `SH3F_AI_ORDER`, `SH3F_UNIT_MAX_SPEED`; tunables (group times, rack limits, the night threshold, the priority tables) |
+| E3 | `SH3OV_DAMAGE` (scope side, class): `Hit` in `HitDamage`, `ZoneDamage`, `CrashDamage` and the collision effects (SH3Collisions), `Sink` at the sinking decision (ColisionableObject.cpp:775), a destroyed critical zone (DamageEffects.cpp:561) and the AI's leave (AIShip.cpp:1877), `Flood` per zone (opt-in); zone queries and `SetZoneState`, `SinkUnit`; `SH3EV_DAMAGE`, `SH3F_DAMAGE`, `SH3F_COLLISION_DAMAGE`; placed after the community-patch hull hooks |
+| E4 | Tests, samples (an escort doctrine; progressive flooding), pass-through cases, in-game check, guide |
+
+### 5F Campaign (API 0.9)
+
+| WP | Content |
+|---|---|
+| F1 | `SH3OV_CAMPAIGN`: `Load` (the layers and the date window in `CGameInfo::LoadMission`, gameinfo.cpp:2077), `Init` after the initial evolve, `Evolve` (MissionEngine `Evolve`, MissionEngine.cpp:536, on the engine's own seed), `RandomSpawn` (396), `Materialize` (spawn within 34 km, release beyond 36 km, random groups within 45 km, MisUnits.cpp) |
+| F2 | `SpawnGroup` (classes, side, country, waypoints and speeds, formation), `RemoveGroup`, `SetRoute`, a random-group list query; `SH3F_SPAWN`; tunables for the radii and the layer window |
+| F3 | Tests, a sample (a convoy that appears on a schedule kept in career data), pass-through cases, in-game check, guide |
+
+### 5G Crew and career (API 0.10)
+
+| WP | Content |
+|---|---|
+| G1 | `SH3OV_CREW`: `Tick` at the end of the 600 s tick (`CPageBarracks::UpdateWatch`, PageBarracks.cpp:10193), `Efficiency` at `GetSkill` (3083; one site for its ~40 callers), `Casualties` in the casualty roll (5578, after the game's draws), `Repair` at the repair decay (3708, 3694; where H.sie's hooks are), `Heal`; crew queries (members, compartments, items), actions (fatigue, morale, health, oxygen, `MoveCrew` through the page's own transfer so its UI follows); `SH3EV_CREW_TICK`, `SH3EV_CREW_CASUALTY`, `SH3EV_REPAIRED`; `SH3F_REPAIR_TIME` (and the displayed time), `SH3F_CREW_FATIGUE`, `SH3F_CREW_MORALE`, `SH3F_CREW_EFFICIENCY`; the tunable `Crew.TickSeconds` |
+| G2 | `SH3OV_CAREER`: one `PatrolResult` just before `SaveCareer` (PageFinal.cpp:300) with a write-back of renown, rank, medals, crew medals and promotions, the career's end; `PatrolOrders` at the grid pick (CareerUtils.cpp:938); `CanTransfer` (PageTransfer.cpp:58); flotilla moves; queries of the patrol records and the destroyed units; actions `SetRenown`, `AwardMedal`, `SetPatrolGrid`, `SetFlotilla`; `SH3EV_PATROL_START`, `SH3EV_PATROL_END`, `SH3EV_CAREER_SAVED`; `SH3F_RENOWN`, `SH3F_PROMOTION`, `SH3F_MEDAL`, `SH3F_PATROL_ORDERS`, `SH3F_REFIT_TIME` |
+| G3 | Tests (the career write-back leaves the career files byte-identical on DEFAULT), samples (fatigue by watch system; renown by tonnage class), in-game check, guide |
+
+### 5H Radio and time compression (API 0.11)
+
+| WP | Content |
+|---|---|
+| H1 | `SH3OV_RADIO`: `Message` inside `ShowRadioMessage` (0x4917d0, the funnel of every source, with the source's kind), `Step` with the campaign messages (CampaignRadioMessages.cpp:278), `ContactReport` (483), `CanReceive` (RadioReports.cpp:462); the TC drop decided by the provider handed back to the caller; `SH3EV_RADIO_MESSAGE`, `SH3F_RADIO_MESSAGE`, `SH3F_PLAYER_REPORT`; `GetRadioState`, `GetRadioLog`; `RadioMessage` with "deferred until the radio can receive"; `ReportContact` |
+| H2 | `SH3OV_TC_POLICY`: one sh3.exe helper wrapping the ~15 sh3.exe callers of `SetTimeCompr` with the cause and its unit (Utils.dll unchanged), `Cause` per call and `Frame` after `CGame::Action`'s own cap; `GetTimeCompression`, `SH3EV_TC_CHANGED`, `SH3F_TC_CAUSE` (min); before it, the replay's handling of time compression checked |
+| H3 | Tests, samples (a radio filter that rewrites BdU traffic; a TC policy that ignores far contacts), pass-through cases, in-game check, guide |
+
+### 5I Music and the camera director (API 0.12, presentation)
+
+| WP | Content |
+|---|---|
+| I1 | `SH3OV_MUSIC`: `State` at `SdMusic::GetState` (SdMusic.cpp:286), `Track` after the game's draw in `StartLoad` (460); `GetSituation` (the report state), `SH3EV_MUSIC_CHANGED`; tracks from the mod's folder |
+| I2 | `SH3OV_CAMERA_DIRECTOR`: `Event` at `CEventCamera::Message` (EventCamera.cpp:386; the game's start and shake still run), `Frame` overriding the event camera's transform; `SetCamera`, `SH3EV_CAMERA_EVENT`, the event view's state; `SH3F_CAMERA` (the active camera behaviour's parameters) |
+| I3 | Tests, samples, in-game check, guide |
+
+Order inside the step: 5A first (every role needs it), then 5B and 5C (the weather mod), then 5D to 5I. Sub-steps
+5D to 5I are independent of each other after 5A and could be reordered by demand. Rough size: 5A medium; 5B medium;
+5C large; 5D medium-large; 5E large; 5F large; 5G large; 5H medium; 5I small-medium.
+
+## 4. What the weather mod v0.5 then has
+
+| v0.5 feature | API |
+|---|---|
+| the weather, its clock, start weather, waves, swell, the harbour cap, lightning on/off | the provider (step 3), unchanged |
+| lighter fog in light rain; rain only once overcast | B1; the game's rule (unchanged) |
+| rain and snow seen in depth, driven by gusts | B2, the 3D drawing (step 3) or C3 shaders |
+| rain splashes on the sea | B4 (`SeaHeight`, `GetSeaPatch`), C3 |
+| drops, snow and salt on the optics, per station, wiped when raised, the periscope washed under water | B3, C2, C3, `SH3RL_3D_OVERLAY` |
+| no sun through overcast in the optics | B5 `SH3F_SUN_VISIBILITY` |
+| stars, the Milky Way, the moon's glow and its path on the water, clouds lit near the moon | C1 (with the reflection pass), C3, C4, B5 |
+| lightning closer as the storm comes | B6 |
+| reports, radio, BdU calls, the chronicle, the weather file with each save, keys | steps 1 to 3, A4 (the career's names) |
+| Direct3D 9 / 9Ex / DXVK, Alt+Tab and resolution changes | the host |
+
+## 5. Not in step 5
+
+- New menu pages (design 11.8) and the network protocol.
+- New object types with their own C++ behaviour (design 11.8).
+- `SH3OV_OCEAN` (design 11.5): a later role if a sensor author asks.
+- A depth texture for mod shaders (Direct3D 9 needs vendor formats).
+- Fixing the possible time-compression slip of section 2 (a native fix, the user's decision).
+
+## 6. Risks
+
+- **Size.** About 9 sub-steps, ~60 new entry points, 12 roles. Each sub-step must stay shippable on its own.
+- **Mod shaders on Direct3D 9** tie mods to this renderer: the new renderer (roadmap stage 4) will need its own shader
+  path, and mods would need new shaders then. This reverses design 11.8 ("the renderer only after the new renderer").
+- **Data-driven order** inside the Sky node and data-driven camera types (scene.dat, cameras.dat) that mods like GWX
+  change: checked at run time, documented.
+- **The player's sensor check runs per rendered frame** (as in 1.4b): a provider there is as frame-dependent as the
+  game; documented, not changed.
+- **The crew and career run in menu pages,** so their hooks sit in sh3.exe's page code (12,000 lines of barracks).
+- **Behaviour changes** (fog in rain, the TC slip) stay the user's decisions.
+
+## 7. Decisions
+
+Open, for the user:
+
+1. **Fog in rain:** may a provider set fog 0..3 while it rains, or 1..3 (rain clouds keep fog at least 1)? Either way
+   aircraft can fly in rain at fog 1 or less, and the community-patch fog readers see the lower fog.
+2. **Rain intensity:** a continuous intensity for the provider, the 0/1/2 level kept for reports and saves?
+3. **Mod shaders now on Direct3D 9** (compiled bytecode only, ps_2_0 minimum, ps_3_0 with a caps check), knowing they
+   must be redone for the new renderer; or the graphics extension (5C) deferred to the renderer stage?
+4. **Scene texture:** a copy on request each frame (one StretchRect), no depth texture?
+5. **Sky layer** including the water's reflection pass, with the order confirmed by a run log before the contract is
+   fixed?
+6. **Optics events:** polled once per frame (one frame late), or a hook in CameraManager.act?
+7. **Lightning:** a per-strike filter plus tunables, or tunables and an event only?
+8. **Career info** (captain, boat) through the API?
+9. **TC policy:** wrap the sh3.exe callers (Utils.dll unchanged) or hook Utils.dll's setter through the DLL link?
+10. **Order:** this step before or after step 6 (the scripting host); and 5A-5C first, then the roles by demand, or
+    all in the order above?
