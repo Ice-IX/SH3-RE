@@ -503,6 +503,22 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         const SH3EvUi *e = (const SH3EvUi *)payload;
         sprintf(line, "ui %08x action %d value %d size %u", e->control, e->action, e->value, e->size);
         break; }
+    case SH3EV_ROUND_LAUNCHED: {       /* step 5A: the round answers; good keeps data on it */
+        const SH3EvRoundLaunched *e = (const SH3EvRoundLaunched *)payload;
+        SH3RoundInfo ri;
+        char buf[8];
+        sh3u32 n = 0;
+        int q, s = 0, g = 0;
+        memset(&ri, 0, sizeof(ri));
+        ri.size = sizeof(ri);
+        q = g_api->GetRound(e->round, &ri);
+        if (IsGood()) {
+            s = g_api->SetRoundData(e->round, "fuse", "deep", 4);
+            g = g_api->GetRoundData(e->round, "fuse", buf, sizeof(buf), &n);
+        }
+        sprintf(line, "round launched kind %d round %u owner %08x y %.0f size %u; info %d kind %d owner %08x; data %d %d %u",
+                e->kind, e->round, e->owner, e->y, e->size, q, ri.kind, ri.owner, s, g, n);
+        break; }
     case SH3EV_UNIT_CONTROL_ENDED: {
         const SH3EvUnitControlEnded *e = (const SH3EvUnitControlEnded *)payload;
         sprintf(line, "unit control ended %08x flags %x reason %d", e->unit, e->flags, e->reason);
@@ -614,7 +630,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
                                    SH3EV_MISSION_START,
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
                                    SH3EV_SAVE_LOADED, SH3EV_ENV_INIT, SH3EV_UI, SH3EV_UNIT_CONTROL_ENDED,
-                                   SH3EV_SHELL_IMPACT };
+                                   SH3EV_SHELL_IMPACT, SH3EV_ROUND_LAUNCHED };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)

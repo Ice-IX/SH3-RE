@@ -254,6 +254,8 @@ void wpn_DCRack::Update(float dt)
         dc->m_fDetonateDepth = m_fDepth;
         dc->m_Link.Set(m_Link.m_pTarget);
         dc->m_bMaster = m_bMaster;
+        if (SH3MOD_DLL_LISTENING(SH3EV_ROUND_LAUNCHED))
+            SimModRoundLaunched(SH3WK_DEPTH_CHARGE_RACK, dc, u);
     }
     STAB_DO(stab_nodc:) if (*m_pBoundDamage > 0.5f)   // SIM-115
         *(int *)&m_fChargesLeft = 1;

@@ -99,7 +99,9 @@ void amun_Bomb::Update(float dt)
         if (m_bMaster && m_pNet)
             m_pNet->Message(SIMMSG_BOMBDROP, 0, 0);
         if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
-            SimModWeaponFired(SH3WK_BOMB, plane, 1, -1);
+            SimModWeaponFired(SH3WK_BOMB, plane, 1, -1, this);
+        if (SH3MOD_DLL_LISTENING(SH3EV_ROUND_LAUNCHED))
+            SimModRoundLaunched(SH3WK_BOMB, this, plane);
     }
     amun_DepthCharge::Update(dt);
 }

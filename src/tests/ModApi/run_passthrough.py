@@ -279,12 +279,17 @@ def host_blob(base, present, teeth=False):
     else:
         a.emit(b'\xb8\xfb\xff\xff\xff\xc3')
     a.align()
+    a.align()
+    a.label('round')                        # step 5A: Round(ammo, kind, owner): handle 7 (any non-zero handle)
+    a.emit(b'\xb8\x07\x00\x00\x00\xc3')
     # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units; step 5A: OverrideAt, answered as
-    # Override).  Its size must be the DLLs' sizeof: a smaller block is refused and every hook passes through.
+    # Override, and the rounds: one known, so CSimAmmo's destructor tells RoundGone, the counting 'ret').  Its size
+    # must be the DLLs' sizeof: a smaller block is refused and every hook passes through.
     a.label('link')
-    a.emit(struct.pack('<II', 60, 1), ('abs', 'filters'), ('abs', 'events'),
+    a.emit(struct.pack('<II', 72, 1), ('abs', 'filters'), ('abs', 'events'),
            ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
-           ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'), ('abs', 'override'))
+           ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'), ('abs', 'override'),
+           ('abs', 'unitcount'), ('abs', 'round'), ('abs', 'ret'))
     a.align()
     a.label('unitcount')                    # units controlled: 1, so the AI hooks ask (and are told: not this one)
     a.emit(struct.pack('<I', 1))

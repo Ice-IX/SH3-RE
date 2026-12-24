@@ -33,6 +33,11 @@
 //   SH3MOD_UNITS_CONTROLLED                              a mod controls an AI unit now (step 7; test it first)
 //   SH3MOD_UNIT_CONTROL(handle, outPtr)                  that unit's controls (SH3ModUnitControl): SH3MOD_OK, or
 //                                                        SH3MOD_E_NOTFOUND when no mod controls it
+//   SH3MOD_ROUND(ammoPtr, kind, owner)                   a round's SH3Round (step 5A): the host gives the round (a
+//                                                        CSimAmmo) a handle the first time, the same one after;
+//                                                        0 without the host
+//   SH3MOD_ROUNDS_KNOWN                                  the host holds a round handle now (test it first)
+//   SH3MOD_ROUND_GONE(ammoPtr)                           the round is being destroyed: its handle and data go
 //   SH3MOD_UNIT_DONE(handle, what)                       the simulation did what a control asked: SH3UC_ORDER the
 //                                                        order reached its point (the host ends it), SH3UC_LEADER
 //                                                        the unit leads its group now (SH3MOD_UC_LEADER_NOW served)
@@ -69,6 +74,9 @@ struct SH3ModHostLink {
     void (*UnitDone)(sh3u32 unit, sh3u32 what);
     // ---- step 5A (appended)
     int (*OverrideAt)(int role, const SH3ModOverrideMatch *match, int call, const void *context, void *out);
+    const int *rounds;                                  // round handles the host holds now (0: nothing to forget)
+    sh3u32 (*Round)(const void *ammo, int kind, sh3u32 owner);   // SH3WeaponKind, SH3MOD_UNIT_HANDLE
+    void (*RoundGone)(const void *ammo);
 };
 
 // What a scoped role's site knows about its case (SH3MOD_OVERRIDE_AT): the SH3SCOPE_* bits in `have` say which fields
@@ -139,6 +147,9 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod::g_unitControls != 0)
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod::UnitControlOf(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod::UnitDone(h, what)
+#define SH3MOD_ROUND(p, kind, owner)            sh3mod::RoundOf(p, kind, owner)
+#define SH3MOD_ROUNDS_KNOWN                     (sh3mod::g_rounds != 0)
+#define SH3MOD_ROUND_GONE(p)                    sh3mod::RoundGone(p)
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -184,6 +195,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitControls != 0)
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod_dll::Link()->UnitControl(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod_dll::Link()->UnitDone(h, what)
+#define SH3MOD_ROUND(p, kind, owner)            (sh3mod_dll::Link() ? sh3mod_dll::Link()->Round(p, kind, owner) : 0u)
+#define SH3MOD_ROUNDS_KNOWN                     (sh3mod_dll::Link() && *sh3mod_dll::Link()->rounds != 0)
+#define SH3MOD_ROUND_GONE(p)                    sh3mod_dll::Link()->RoundGone(p)
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -200,6 +214,9 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_UNITS_CONTROLLED                 false
 #define SH3MOD_UNIT_CONTROL(h, out)             SH3MOD_E_NOTFOUND
 #define SH3MOD_UNIT_DONE(h, what)
+#define SH3MOD_ROUND(p, kind, owner)            0u
+#define SH3MOD_ROUNDS_KNOWN                     false
+#define SH3MOD_ROUND_GONE(p)
 #endif
 
 #endif // MODFILTERHOOKS_H

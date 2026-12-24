@@ -210,6 +210,8 @@ void wpn_KGun::Update(float dt)
         dc->m_fDetonateDepth = m_fDepth;
         dc->m_Link.Set(u);
         dc->m_bMaster = m_bMaster;
+        if (SH3MOD_DLL_LISTENING(SH3EV_ROUND_LAUNCHED))
+            SimModRoundLaunched(SH3WK_DEPTH_CHARGE_THROWER, dc, u);
         if (m_bMaster && m_pNet)
             m_pNet->Message(0x976, *(int *)&m_fThrowRec, (uintptr_t)dc);
     }

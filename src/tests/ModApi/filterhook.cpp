@@ -68,6 +68,19 @@ extern "C" __declspec(dllexport) int Hook_Override(int role, int call, const voi
     return SH3MOD_OVERRIDE(role, call, ctx, out);
 }
 
+// step 5A: a round's handle and its end, as SH3Sim's hooks ask (CSimAmmo's destructor tests ROUNDS_KNOWN first)
+extern "C" __declspec(dllexport) sh3u32 Hook_Round(const void *ammo, int kind, sh3u32 owner)
+{
+    return SH3MOD_ROUND(ammo, kind, owner);
+}
+
+extern "C" __declspec(dllexport) void Hook_RoundGone(const void *ammo)
+{
+    if (SH3MOD_ROUNDS_KNOWN) {
+        SH3MOD_ROUND_GONE(ammo);
+    }
+}
+
 // step 5A: a scoped role's call through the DLL route
 extern "C" __declspec(dllexport) int Hook_OverrideAt(int role, const SH3ModOverrideMatch *m)
 {

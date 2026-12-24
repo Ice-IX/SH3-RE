@@ -12,6 +12,9 @@
 #include "Sim.h"
 #include "../Stability/Stability.h"     // SIM-110 (~CSimAmmo)
 #include "../SimData/SimData.h"         // CUnit: SimData.dll's mission unit record (amun_Bold's sonar contact)
+#if defined(SH3MOD_ENABLED) || defined(SH3MOD_DLL)
+#include "../ModApi/ModFilterHooks.h"   // SH3MOD_ROUND_GONE (~CSimAmmo; the VS2022 builds with the mod API only)
+#endif
 
 #define SIMAMMO_SLOTS           1024        // CSimController::s_ap44988; m_nSlot == SIMAMMO_SLOTS: no slot (table full)
 #define SIMAMMO_CLASSID        0x3689B344
@@ -69,6 +72,10 @@ public:
     CSimAmmo(CSimAmmo &other);                                             // 0x1001e830
     virtual ~CSimAmmo()
     {
+#if defined(SH3MOD_ENABLED) || defined(SH3MOD_DLL)
+        if (SH3MOD_ROUNDS_KNOWN)            // mod API step 5A: the host forgets this round's handle and data
+            SH3MOD_ROUND_GONE(this);
+#endif
         if (m_pRoot == this && STAB_SEL(m_nSlot < SIMAMMO_SLOTS, true))     // SIM-110: a root created with the table full has no slot (m_nSlot == 1024): s_ap44988[1024] is past the table
             s_ap44988[m_nSlot] = 0;
         if (m_pTargetInfo)

@@ -269,6 +269,8 @@ void wpn_Hedgehog::Update(float dt)
                     c->m_bAlignToVel = true;
                     c->m_bMaster = m_bMaster;
                     c->m_Link.Set(m_Link.m_pTarget);
+                    if (SH3MOD_DLL_LISTENING(SH3EV_ROUND_LAUNCHED))
+                        SimModRoundLaunched(SH3WK_HEDGEHOG, c, u);
                     *q = 0;
                     sObject *a = (sObject *)m_nFireEffect;
                     if (a) {

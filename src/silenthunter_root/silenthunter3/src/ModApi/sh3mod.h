@@ -115,6 +115,7 @@ enum {
     SH3EV_SHELL_IMPACT = 20,        /* a shell or bomb entered the water or struck something (0.3) SH3EvShellImpact */
     SH3EV_UI = 21,                  /* a mod's UI control was used (0.3; to its mod only)        SH3EvUi */
     SH3EV_UNIT_CONTROL_ENDED = 22,  /* the game ended a mod's control of a unit (0.3; to the owner) SH3EvUnitControlEnded */
+    SH3EV_ROUND_LAUNCHED = 23,      /* a torpedo, depth charge, bomb or hedgehog bomb set off (0.4) SH3EvRoundLaunched */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -229,6 +230,9 @@ typedef struct SH3EvCommand {
 
 typedef sh3u32 SH3Unit;             /* a mission unit; 0 = none.  Stable for the mission, and across a save and load */
 #define SH3_NO_UNIT 0u
+typedef sh3u32 SH3Round;            /* a torpedo, depth charge, bomb or hedgehog bomb on its way (0.4); 0 = none.  Valid
+                                     * while the round exists; never used again in the run */
+#define SH3_NO_ROUND 0u
 
 typedef struct SH3Time {
     sh3u32 size;
@@ -358,7 +362,8 @@ typedef struct SH3EvWeaponFired {
     sh3i32 count;                   /* what the order fires (charges, rounds, salvos; 1 for a torpedo or bomb), after the
                                      * game limited it to the stock; 0: an attempt with nothing left (racks, K-guns, guns) */
     sh3i32 left;                    /* that ammunition's stock before the order, or -1 where the weapon counts none */
-    sh3i32 reserved;                /* 0 */
+    SH3Round round;                 /* 0.4: the torpedo or bomb it set off; 0 for the other weapons (their rounds leave
+                                     * one by one later: SH3EV_ROUND_LAUNCHED) and before 0.4 */
     double x, z;                    /* the firing unit's position */
     float y;
     float reserved2;                /* 0 */
@@ -888,6 +893,25 @@ typedef struct SH3EvShellImpact {
     float damageAfter;
     float reserved2;                /* 0 */
 } SH3EvShellImpact;
+/* SH3EV_ROUND_LAUNCHED (0.4): a round left its weapon: a torpedo its tube, a depth charge its rack or thrower, a bomb
+ * its aircraft, a hedgehog bomb its spigot (each one; a gun's shells raise nothing).  Raised where the round is
+ * made, on every unit; the round already exists (GetRound answers). */
+typedef struct SH3EvRoundLaunched {
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3WeaponKind of the weapon that set it off */
+    SH3Round round;
+    SH3Unit owner;                  /* the unit it belongs to, or SH3_NO_UNIT */
+    double x, z;                    /* the round's position, map metres */
+    float y;
+    float reserved;                 /* 0 */
+} SH3EvRoundLaunched;
+/* GetRound (0.4) */
+typedef struct SH3RoundInfo {
+    sh3u32 size;                    /* in: sizeof(SH3RoundInfo) */
+    SH3Round round;
+    sh3i32 kind;                    /* SH3WeaponKind of the weapon that set it off */
+    SH3Unit owner;                  /* as SH3EvRoundLaunched */
+} SH3RoundInfo;
 /* GetUnitDetails (0.3): what a unit is, beyond SH3UnitInfo.  Fields marked 3D are known only while the unit is in
  * the 3D scene (SH3UF_SPAWNED); else -1. */
 enum SH3UnitCategory {
@@ -1087,6 +1111,13 @@ typedef struct SH3ModApi {
      * only from here stays deterministic (the same on x86 and x64).  In the mod's callbacks on the game's thread (0
      * elsewhere); outside a mission the streams start from a seed of 0 */
     sh3u32 (SH3MOD_CALL *GetRandom)(sh3u32 stream);
+    /* rounds: GetRound fills *info (info->size set by the caller) while the round exists; SH3MOD_E_NOTFOUND once it
+     * exploded, sank or went with the mission.  SetRoundData / GetRoundData as SetUnitData / GetUnitData (keys, at
+     * most 4096 bytes a value, 64 KiB a mod), dropped when the round ends.  Not saved: a loaded save starts with no
+     * rounds known.  In a mission only */
+    int  (SH3MOD_CALL *GetRound)(SH3Round round, SH3RoundInfo *info);
+    int  (SH3MOD_CALL *SetRoundData)(SH3Round round, const char *key, const void *data, sh3u32 size);
+    int  (SH3MOD_CALL *GetRoundData)(SH3Round round, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
     /* new functions are appended here */
 } SH3ModApi;
 

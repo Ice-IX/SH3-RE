@@ -557,7 +557,9 @@ int wpn_SubTorpedoSys::FireTube(int i, bool aim)
                 t->m_fLaunch = 1.0f;
                 m_nPending |= 2;
                 if (SH3MOD_DLL_LISTENING(SH3EV_WEAPON_FIRED))
-                    SimModWeaponFired(SH3WK_TORPEDO, (CSimUnitBase *)m_Link.m_pTarget, 1, -1);
+                    SimModWeaponFired(SH3WK_TORPEDO, (CSimUnitBase *)m_Link.m_pTarget, 1, -1, (CSimController *)t->m_pTorpedo);
+                if (SH3MOD_DLL_LISTENING(SH3EV_ROUND_LAUNCHED))
+                    SimModRoundLaunched(SH3WK_TORPEDO, (CSimController *)t->m_pTorpedo, (CSimController *)m_Link.m_pTarget);
                 return 0;
             }
             return 3;

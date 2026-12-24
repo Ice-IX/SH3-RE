@@ -258,6 +258,14 @@ void RandomSaveBegin();                     // SaveBegin: the streams as each mo
 void ReleaseRandomOf(ModRecord *mod);
 void ShutdownRandom();
 
+// ---- ModRounds.cpp: the rounds' handles and data (step 5A, A3; the game's side is in ModHost.h)
+int SH3MOD_CALL Api_GetRound(SH3Round round, SH3RoundInfo *info);
+int SH3MOD_CALL Api_SetRoundData(SH3Round round, const char *key, const void *data, sh3u32 size);
+int SH3MOD_CALL Api_GetRoundData(SH3Round round, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+void RoundsMission();                       // EvMission: a start or an end forgets every round
+void ReleaseRoundsOf(ModRecord *mod);
+void ShutdownRounds();
+
 // ---- ModPresent.cpp: UI controls and props (step 7)
 int SH3MOD_CALL Api_RegisterUiControl(sh3u32 control);
 int SH3MOD_CALL Api_SetUiControl(sh3u32 control, sh3u32 flags, const char *text);

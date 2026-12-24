@@ -96,6 +96,13 @@ Done: A1 + A2 (API 0.4).
 - `GetRandom` (ModRandom.cpp) uses PCG32 streams per mod and stream. They are seeded at each mission start from the game's `Random32` state and the mod's id. The state is read without drawing: one `Random32`, then a step back with the inverse multiplier 0x1f6931e5 and `RandomSeed`, so the game's sequence is untouched and no Kernel export is added. Only Kernel's [Debug] RandomLog sees the extra draw. The streams are saved as the host block `@random` and come back on load.
 - Tests: scoped claims by side and unit through the cache, the macro and the DLL route; the streams after a save, a load and a fresh start; the cache after shutdown; the side file's `@random` blocks.
 
+Done: A3 (rounds).
+- `SH3Round` handles (ModRounds.cpp). The game's hooks name a round by its `CSimAmmo` (`SH3MOD_ROUND`): the first time it gets the next handle, after that the same one. `~CSimAmmo` tells the host when the round goes (`SH3MOD_ROUND_GONE`), but only while the host holds a handle. Handles are never reused in a run; a mission's start and end forget every round.
+- `SH3EvWeaponFired.round` (the reserved field, same size) carries the torpedo or bomb the order set off; it is 0 for the racks, K-guns, hedgehogs and guns.
+- A new event, `SH3EV_ROUND_LAUNCHED`, is raised for each round as it leaves its weapon: the torpedo tube, the DC rack and K-gun drops, each hedgehog bomb, and a bomb's release. The plan did not list it; it was added because per-round data is no use to a mod that never learns of a rack's or hedgehog's rounds.
+- `GetRound` (kind and owner; `SH3MOD_E_NOTFOUND` once the round has gone), and `SetRoundData` / `GetRoundData` (at most 4096 bytes a value, 64 KiB a mod). Round data is not saved.
+- The host link is now 72 bytes (x86) and 136 (x64); run_passthrough.py's fake link follows. Pass-through now covers 40 hooked functions (the rack, K-gun and hedgehog updates and `~CSimAmmo` are new) with 0 differ. The teeth run shows 11 differences (10 before): the extra one is `cmdr_AIFight::Detect`'s sensor filter. emucheck's inputs depend on code addresses, which moved when SH3Sim was rebuilt.
+
 ### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |

@@ -170,6 +170,7 @@ void LoadOne(const Found &f)
         ReleaseSaveDataOf(m);
         ReleaseUnitsOf(m);
         ReleaseRandomOf(m);
+        ReleaseRoundsOf(m);
         ReleasePresentOf(m);
         ReleaseConflictsOf(m);
         FreeLibrary(dll);
@@ -318,6 +319,7 @@ void Shutdown()
     ShutdownActions();
     ShutdownUnits();
     ShutdownRandom();
+    ShutdownRounds();
     ShutdownPresent();
     ShutdownSaveData();
     ShutdownConflicts();

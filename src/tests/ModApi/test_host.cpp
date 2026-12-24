@@ -246,16 +246,23 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
-// step 5A: a mod's GetRandom, as the mod would call it
-static sh3u32 Rand(const char *mod, sh3u32 stream)
+// step 5A: a loaded mod's record; its GetRandom, as the mod would call it
+static sh3mod::ModRecord *ModById(const char *mod)
 {
     for (int i = 0; i < sh3mod::g_modCount; i++)
-        if (!strcmp(sh3mod::g_mods[i].id, mod)) {
-            sh3mod::CurrentScope scope(&sh3mod::g_mods[i]);
-            return sh3mod::g_api.GetRandom(stream);
-        }
+        if (!strcmp(sh3mod::g_mods[i].id, mod))
+            return &sh3mod::g_mods[i];
     return 0;
 }
+static sh3u32 Rand(const char *mod, sh3u32 stream)
+{
+    sh3mod::ModRecord *m = ModById(mod);
+    if (!m)
+        return 0;
+    sh3mod::CurrentScope scope(m);
+    return sh3mod::g_api.GetRandom(stream);
+}
+static int s_ammo[2];                       // step 5A: two rounds (only their addresses count)
 static sh3u32 s_rand[3];
 
 static int s_evaluated = 0;
@@ -287,11 +294,15 @@ typedef int (*HookUnitControlFn)(sh3u32, float *, double *);     // step 7 (look
 typedef void (*HookUnitDoneFn)(sh3u32, sh3u32);
 typedef int (*HookShellImpactFn)(sh3u32, sh3u32);
 typedef int (*HookOverrideAtFn)(int, const SH3ModOverrideMatch *);   // step 5A
+typedef sh3u32 (*HookRoundFn)(const void *, int, sh3u32);
+typedef void (*HookRoundGoneFn)(const void *);
 struct HookDll7 {
     HookUnitControlFn control;
     HookUnitDoneFn done;
     HookShellImpactFn impact;
     HookOverrideAtFn overrideAt;
+    HookRoundFn round;
+    HookRoundGoneFn roundGone;
 };
 static HookDll7 s_hook7, s_hook7Off;
 struct HookDll {
@@ -339,7 +350,9 @@ static void LoadHookDlls(const char *dir)
         d7[i]->done = (HookUnitDoneFn)GetProcAddress(h, "Hook_UnitDone");
         d7[i]->impact = (HookShellImpactFn)GetProcAddress(h, "Hook_RaiseShellImpact");
         d7[i]->overrideAt = (HookOverrideAtFn)GetProcAddress(h, "Hook_OverrideAt");
-        CHECK(d7[i]->control && d7[i]->done && d7[i]->impact && d7[i]->overrideAt, "%s: the step 7 / 5A hooks are missing",
+        d7[i]->round = (HookRoundFn)GetProcAddress(h, "Hook_Round");
+        d7[i]->roundGone = (HookRoundGoneFn)GetProcAddress(h, "Hook_RoundGone");
+        CHECK(d7[i]->control && d7[i]->done && d7[i]->impact && d7[i]->overrideAt && d7[i]->round && d7[i]->roundGone, "%s: the step 7 / 5A hooks are missing",
               names[i]);
     }
 }
@@ -761,6 +774,44 @@ int main(int argc, char **argv)
             CHECK(s_rand[0] != s_rand[1] && s_rand[0] != s_rand[2] && Rand("good", 0) != s_rand[0],
                   "random streams %08x %08x %08x", s_rand[0], s_rand[1], s_rand[2]);
         }
+        {   // step 5A: rounds.  Handles through the DLL route and the host's; the launch event; the data; the end
+            SH3Round r1 = s_hook7.round(&s_ammo[0], SH3WK_TORPEDO, kUnits[2]);
+            CHECK(r1 == 1 && s_hook7.round(&s_ammo[0], SH3WK_TORPEDO, kUnits[2]) == r1 && sh3mod::g_rounds == 1
+                      && s_hook7Off.round(&s_ammo[1], SH3WK_TORPEDO, 0) == 0, "round handle %u (%d)", r1,
+                  sh3mod::g_rounds);
+            SH3Round r2 = sh3mod::RoundOf(&s_ammo[1], SH3WK_DEPTH_CHARGE_RACK, kUnits[1]);
+            CHECK(r2 == 2 && sh3mod::g_rounds == 2, "second round %u (%d)", r2, sh3mod::g_rounds);
+            SH3EvRoundLaunched launched = { sizeof(launched), SH3WK_TORPEDO, r1, kUnits[2], 100.0, 200.0, -3.0f, 0.0f };
+            sh3mod::Raise(SH3EV_ROUND_LAUNCHED, &launched);
+            sh3mod::ModRecord *z = ModById("zeta");
+            CHECK(z != 0, "no zeta");
+            if (z) {
+                sh3mod::CurrentScope scope(z);
+                SH3RoundInfo ri = { sizeof(ri), 0, 0, 0 };
+                char b[8];
+                sh3u32 n = 0;
+                int q = sh3mod::g_api.GetRound(r2, &ri);
+                CHECK(q == SH3MOD_OK && ri.round == r2 && ri.kind == SH3WK_DEPTH_CHARGE_RACK && ri.owner == kUnits[1],
+                      "GetRound %d %u %d %08x", q, ri.round, ri.kind, ri.owner);
+                CHECK(sh3mod::g_api.SetRoundData(r2, "k", "abc", 3) == SH3MOD_OK
+                          && sh3mod::g_api.GetRoundData(r2, "k", b, sizeof(b), &n) == SH3MOD_OK && n == 3
+                          && !memcmp(b, "abc", 3), "round data %u", n);
+                CHECK(sh3mod::g_api.GetRoundData(r1, "fuse", b, sizeof(b), &n) == SH3MOD_E_NOTFOUND,
+                      "good's round data seen by zeta");
+                CHECK(sh3mod::g_api.SetRoundData(r1, "no key", "x", 1) == SH3MOD_E_INVALID
+                          && sh3mod::g_api.SetRoundData(99, "k", "x", 1) == SH3MOD_E_NOTFOUND, "bad round data");
+            }
+            s_hook7.roundGone(&s_ammo[1]);          // its destructor ran: the handle and its data go
+            if (z) {
+                sh3mod::CurrentScope scope(z);
+                SH3RoundInfo ri = { sizeof(ri), 0, 0, 0 };
+                sh3u32 n = 0;
+                CHECK(sh3mod::g_api.GetRound(r2, &ri) == SH3MOD_E_NOTFOUND
+                          && sh3mod::g_api.GetRoundData(r2, "k", 0, 0, &n) == SH3MOD_E_NOTFOUND, "a gone round answers");
+            }
+            SH3Round r3 = sh3mod::RoundOf(&s_ammo[1], SH3WK_HEDGEHOG, kUnits[1]);
+            CHECK(sh3mod::g_rounds == 2 && r3 == 3, "a round at a gone round's address: %u (%d)", r3, sh3mod::g_rounds);
+        }
         CHECK(SH3MOD_TUNABLE(0, 0.0) == 30000.0 && SH3MOD_TUNABLE(1, 0.0) == 5.0 && SH3MOD_TUNABLE(2, 0.0) == 1.5
                   && SH3MOD_TUNABLE(3, 0.0) == 20.0, "tunables %g %g %g %g", SH3MOD_TUNABLE(0, 0.0),
               SH3MOD_TUNABLE(1, 0.0), SH3MOD_TUNABLE(2, 0.0), SH3MOD_TUNABLE(3, 0.0));
@@ -798,6 +849,9 @@ int main(int argc, char **argv)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION, true)
     CHECK(UnitFlags(kUnits[2]) == -1 && !sh3mod::g_unitControls && s_props == 0,
           "step 7: controls %d or props %d after the mission's end", sh3mod::g_unitControls, s_props);
+    CHECK(sh3mod::g_rounds == 0 && s_hook7.round(&s_ammo[0], SH3WK_TORPEDO, kUnits[2]) == 4,
+          "step 5A: rounds after the mission's end %d", sh3mod::g_rounds);
+    s_hook7.roundGone(&s_ammo[0]);
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
     SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 1)                  // the replay of its history: flagged

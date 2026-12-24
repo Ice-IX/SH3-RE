@@ -86,6 +86,11 @@ int OverrideCall(int role, int call, const void *context, void *out);
 // sensor) until a claim changes; SH3MOD_DEFAULT when no claim covers it.
 int OverrideCallAt(int role, const SH3ModOverrideMatch *match, int call, const void *context, void *out);
 const OverrideClaim *OwnerFor(int role, const OverrideMatch &match);   // the cached FindOverride
+
+// Step 5A, ModRounds.cpp: the rounds' handles (SH3MOD_ROUND, SH3MOD_ROUND_GONE)
+extern int g_rounds;                        // handles held now
+sh3u32 RoundOf(const void *ammo, int kind, sh3u32 owner);
+void RoundGone(const void *ammo);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

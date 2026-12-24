@@ -23,10 +23,13 @@ inline SH3Unit SimModUnit(CSimController *unit)
 }
 
 // SH3EV_WEAPON_FIRED for an order of weapon `kind` on unit u: count what it fires, left the stock before (-1: none
-// counted); the position is the unit's (its frame, metres from the floating origin).
-inline void SimModWeaponFired(int kind, CSimUnitBase *u, int count, int left)
+// counted); the position is the unit's (its frame, metres from the floating origin).  round: the one round the order
+// sets off at once (a torpedo, a bomb: its CSimAmmo), or 0.
+inline void SimModWeaponFired(int kind, CSimUnitBase *u, int count, int left, CSimController *round = 0)
 {
     SH3EvWeaponFired ev = { sizeof(ev), kind, SimModUnit(u), count, left, 0, 0.0, 0.0, 0.0f, 0.0f };
+    if (round)
+        ev.round = SH3MOD_ROUND(round, kind, ev.owner);
     if (u) {
         CEarthCoords p;
         u->FromScene(&p, u->m_Frame.t);
@@ -35,6 +38,22 @@ inline void SimModWeaponFired(int kind, CSimUnitBase *u, int count, int left)
         ev.y = p.m_fY;
     }
     SH3MOD_DLL_RAISE(SH3EV_WEAPON_FIRED, &ev)
+}
+
+// SH3EV_ROUND_LAUNCHED (step 5A) of the round `round` (its CSimAmmo, already in the scene) that weapon `kind` of unit
+// owner set off; the position is the round's.
+inline void SimModRoundLaunched(int kind, CSimController *round, CSimController *owner)
+{
+    SH3Unit o = SimModUnit(owner);
+    SH3EvRoundLaunched ev = { sizeof(ev), kind, SH3MOD_ROUND(round, kind, o), o, 0.0, 0.0, 0.0f, 0.0f };
+    float *t = ((sObject *)round->target)->world.t;
+    float v[3] = { t[0], t[1], t[2] };
+    CEarthCoords p;
+    round->FromSceneScaled(&p, v);
+    ev.x = p.m_dX;
+    ev.z = p.m_dZ;
+    ev.y = p.m_fY;
+    SH3MOD_DLL_RAISE(SH3EV_ROUND_LAUNCHED, &ev)
 }
 
 // SH3EV_EXPLOSION of ammunition `ammo` (a controller of the round; owner its launching unit) at the scene point at

@@ -20,8 +20,8 @@ an older game.
 API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
 data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
 
-API 0.4 is the start of step 5 (section 11): the mod's own random numbers and the rules for the roles still to
-come (`SH3MOD_HAS(api, GetRandom)`).
+API 0.4 is the start of step 5 (section 11): the mod's own random numbers, rounds and the rules for the roles still
+to come (`SH3MOD_HAS(api, GetRandom)`, `SH3MOD_HAS(api, GetRound)`).
 
 A mod declares the version it was built for (`SH3MOD_API_VERSION`). A game with the same major version loads it,
 also when the game's minor version is older (the log says so): the mod then checks each newer call with
@@ -358,7 +358,7 @@ to a point ahead of the boat (Ctrl+Shift+2), makes it its group's leader (Ctrl+S
 (Ctrl+Shift+4); it logs the hits, marks its ship in its unit data, finds it again after a load, and can put a
 library model on its deck and take clicks from a UI control (`prize_sample\settings.ini`).
 
-## 11. Step 5A (API 0.4): random numbers, the game draws first
+## 11. Step 5A (API 0.4): random numbers, rounds, the game draws first
 
 * `GetRandom(stream)` gives 32 random bits from one of the mod's own streams (any number; the streams do not
   affect each other or another mod's). Each mission seeds them from the game's random state at its start, without
@@ -371,6 +371,11 @@ library model on its deck and take clicks from a UI control (`prize_sample\setti
   game's random numbers for your own decisions; use `GetRandom`.
 * `SH3MOD_SUPPRESS` is a third answer a callback may give where its hook says so: drop this one (a message, a
   strike). Elsewhere it counts as `SH3MOD_DEFAULT`.
+* Rounds: a torpedo, depth charge, bomb or hedgehog bomb on its way has a handle (`SH3Round`).
+  `SH3EV_ROUND_LAUNCHED` reports each one as it leaves its weapon, with its kind, owner and position.
+  `SH3EvWeaponFired.round` names the torpedo or bomb that an order set off.
+  `GetRound` answers while the round exists. `SetRoundData` / `GetRoundData` keep a mod's bytes on a round until
+  it explodes, sinks or the mission ends. Round data is not saved: a loaded save starts with no rounds known.
 * Roles can be claimed per side, class or unit, and the host keeps the owner of each unit until a claim changes.
   The roles with such scopes arrive with the following steps (the hook table lists the roles and their scopes).
 

@@ -129,7 +129,8 @@ def main():
                 os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp'),
                 os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp'),
                 os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
-                os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp')):
+                os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
+                os.path.join(MODAPI, 'ModRounds.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -352,6 +353,10 @@ def main():
         "[good] ui 5f000002 action 2 value 1 size 16",
         "[zeta] impact kind 2 weapon 3 owner 00010001 hit 00010003 damage 0.25 0.50 size 56",
         "[good] impact kind 1 weapon 3 owner 00010001 hit 00000000 damage -1.00 -1.00 size 56",
+        # step 5A: a round's launch; good keeps data on it (zeta cannot see it: test_host)
+        "[zeta] round launched kind 5 round 1 owner 00010003 y -3 size 40; info 0 kind 5 owner 00010003; data 0 0 0",
+        "[good] round launched kind 5 round 1 owner 00010003 y -3 size 40; info 0 kind 5 owner 00010003; data 0 0 4",
+        "[zeta] API error -1 in SetRoundData",
         "[host] fake prop removed 1",
         "[host] save: 2 unit control(s) of 'zeta' restored",
         "[zeta] save loaded s1 flags 0 z 0 'zz'; unit data 0 'held' control b",
