@@ -1026,13 +1026,54 @@ unsigned RandomState()
     return state;
 }
 
+// GetCareer (step 5A A4): the career as the game holds it during a patrol.  g_PlayerName is the captain and the name
+// of the career folder (data\cfg\Careers\<name> of the user folder, as CGameInfo's career files); the boat's names are
+// those of playersettings' [PLAYER_SUBMARINE] (m_subUnitName, m_subClassName); the flotilla is the career's entry of
+// m_flotList and the base m_startLocation + 750, both menu string ids (as the radio reports and the patrol records
+// use them).  During a patrol m_curPatrol counts the patrols before it (SaveCareer fills record m_curPatrol; the
+// radio report prints m_curPatrol + 1).
+int GetCareer(SH3CareerInfo *out)
+{
+    CGameInfo *gi = g_pSim ? g_pSim->m_gameInfo : 0;
+    if (!gi || !g_PlayerName[0])
+        return SH3MOD_E_STATE;
+    CopyText(out->captain, sizeof(out->captain), g_PlayerName);
+    CopyText(out->boat, sizeof(out->boat), gi->m_subUnitName);
+    CopyText(out->boatClass, sizeof(out->boatClass), gi->m_subClassName);
+    int number = 0;
+    for (const char *p = out->boat; *p; p++) {
+        if (*p >= '0' && *p <= '9') {
+            while (*p >= '0' && *p <= '9' && number < 100000)
+                number = number * 10 + (*p++ - '0');
+            break;
+        }
+    }
+    out->boatNumber = number;
+    out->boatType = g_CampaignMode;
+    if (gi->m_flotillaIdx >= 0 && gi->m_flotillaIdx < 10 && gi->m_flotList[gi->m_flotillaIdx] > 0) {
+        out->flotilla = gi->m_flotList[gi->m_flotillaIdx];
+        CopyText(out->flotillaName, sizeof(out->flotillaName), g_MenuStrings.GetString(out->flotilla));
+    }
+    out->base = gi->m_startLocation + 750;
+    CopyText(out->baseName, sizeof(out->baseName), g_MenuStrings.GetString(out->base));
+    out->rank = g_PlayerRank;
+    out->renown = g_PlayerRenown;
+    out->patrol = gi->m_curPatrol + 1;
+    char folder[1024];
+    _snprintf(folder, sizeof(folder), "%s\\data\\cfg\\Careers\\%s\\", GetUserPath(), g_PlayerName);
+    folder[sizeof(folder) - 1] = 0;
+    if (strlen(folder) < sizeof(out->folder))
+        strcpy(out->folder, folder);
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState
+    RandomState, GetCareer
 };
 } // namespace
 

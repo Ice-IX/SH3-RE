@@ -30,6 +30,7 @@ STAB_SWITCH(FixPortTorpedoLoadout, 0)      // A3-G1-39 (changes the career file:
 STAB_SWITCH(FixCareerStatusText, 1)        // CAREER-STATUS (the WarOver key read in Init; the line is PageCareerHist.cpp)
 STAB_SWITCH(CheckBrokenFiles, 1)           // BROKEN-FILES: a cut crew file is not loaded (LoadCrewFile, StabCrewFileOk)
 #include "../Stability/StabLog.h"          // BROKEN-FILES
+#include "../ModApi/ModHooks.h"            // SH3MOD_CAREER_DELETED
 
 // A3-G1-39 (B, FixPortTorpedoLoadout): the torpedo loadout arranged in port is kept in the career record as one more
 // key of the section [CAREER nnn] of the current patrol in Careers_0.cfg:
@@ -5455,6 +5456,7 @@ void CGameInfo::DeleteCurrentCareer(int, bool all)
     }
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers.cfg", GetUserPath(), g_PlayerName);
     remove(path);
+    SH3MOD_CAREER_DELETED(path)             // (the mod API: the mods' career data next to it)
     m_curPatrol = 0;
     m_careerChangePending = true;
 }

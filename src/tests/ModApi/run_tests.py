@@ -130,7 +130,7 @@ def main():
                 os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp'),
                 os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
                 os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
-                os.path.join(MODAPI, 'ModRounds.cpp')):
+                os.path.join(MODAPI, 'ModRounds.cpp'), os.path.join(MODAPI, 'ModCareer.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -357,6 +357,8 @@ def main():
         "[zeta] round launched kind 5 round 1 owner 00010003 y -3 size 40; info 0 kind 5 owner 00010003; data 0 0 0",
         "[good] round launched kind 5 round 1 owner 00010003 y -3 size 40; info 0 kind 5 owner 00010003; data 0 0 4",
         "[zeta] API error -1 in SetRoundData",
+        "[zeta] API error -1 in PutCareerData",            # step 5A A4: a key of the host's
+        "[host] career data: none left, Careers.sh3mods removed",
         "[host] fake prop removed 1",
         "[host] save: 2 unit control(s) of 'zeta' restored",
         "[zeta] save loaded s1 flags 0 z 0 'zz'; unit data 0 'held' control b",

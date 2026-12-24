@@ -136,6 +136,7 @@ struct GameAdapter {
     void (*RemoveProp)(void *prop);         // also for a prop that went with its unit (the game keeps a stub)
     // ---- step 5A
     unsigned (*RandomState)();              // the game's random state, read without drawing (GetRandom's seed)
+    int (*GetCareer)(SH3CareerInfo *out);   // the running career (A4): SH3MOD_OK, or E_STATE when the game has none
 };
 const GameAdapter &Game();
 
@@ -265,6 +266,13 @@ int SH3MOD_CALL Api_GetRoundData(SH3Round round, const char *key, void *buffer, 
 void RoundsMission();                       // EvMission: a start or an end forgets every round
 void ReleaseRoundsOf(ModRecord *mod);
 void ShutdownRounds();
+
+// ---- ModCareer.cpp: GetCareer and the career data (step 5A, A4; the game's side is in ModHost.h)
+int SH3MOD_CALL Api_GetCareer(SH3CareerInfo *info);
+int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size);
+int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+void CareerMission(bool start, int gameMode);   // EvMission: a career patrol's start reads the file, its end writes it
+void ShutdownCareer();                      // the host's end: written if the patrol is still running
 
 // ---- ModPresent.cpp: UI controls and props (step 7)
 int SH3MOD_CALL Api_RegisterUiControl(sh3u32 control);

@@ -73,7 +73,8 @@ SH3MOD_LAYOUT(SH3ModHostLink, 72, 136)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
-SH3MOD_LAYOUT(SH3ModApi, 264, 520)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds (5A)
+SH3MOD_LAYOUT(SH3CareerInfo, 516, 516)
+SH3MOD_LAYOUT(SH3ModApi, 276, 544)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career (5A)
 
 namespace sh3mod
 {
@@ -488,6 +489,9 @@ const SH3ModApi g_api = {
     Api_GetRound,                           // (ModRounds.cpp)
     Api_SetRoundData,
     Api_GetRoundData,
+    Api_GetCareer,                          // (ModCareer.cpp)
+    Api_PutCareerData,
+    Api_GetCareerData,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

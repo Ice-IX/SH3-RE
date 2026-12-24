@@ -20,8 +20,9 @@ an older game.
 API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
 data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
 
-API 0.4 is the start of step 5 (section 11): the mod's own random numbers, rounds and the rules for the roles still
-to come (`SH3MOD_HAS(api, GetRandom)`, `SH3MOD_HAS(api, GetRound)`).
+API 0.4 is the start of step 5 (section 11): the mod's own random numbers, rounds, the career and its data, and the
+rules for the roles still to come (`SH3MOD_HAS(api, GetRandom)`, `SH3MOD_HAS(api, GetRound)`,
+`SH3MOD_HAS(api, GetCareer)`).
 
 A mod declares the version it was built for (`SH3MOD_API_VERSION`). A game with the same major version loads it,
 also when the game's minor version is older (the log says so): the mod then checks each newer call with
@@ -358,7 +359,7 @@ to a point ahead of the boat (Ctrl+Shift+2), makes it its group's leader (Ctrl+S
 (Ctrl+Shift+4); it logs the hits, marks its ship in its unit data, finds it again after a load, and can put a
 library model on its deck and take clicks from a UI control (`prize_sample\settings.ini`).
 
-## 11. Step 5A (API 0.4): random numbers, rounds, the game draws first
+## 11. Step 5A (API 0.4): random numbers, rounds, the career, the game draws first
 
 * `GetRandom(stream)` gives 32 random bits from one of the mod's own streams (any number; the streams do not
   affect each other or another mod's). Each mission seeds them from the game's random state at its start, without
@@ -376,6 +377,15 @@ library model on its deck and take clicks from a UI control (`prize_sample\setti
   `SH3EvWeaponFired.round` names the torpedo or bomb that an order set off.
   `GetRound` answers while the round exists. `SetRoundData` / `GetRoundData` keep a mod's bytes on a round until
   it explodes, sinks or the mission ends. Round data is not saved: a loaded save starts with no rounds known.
+* The career: in a career patrol `GetCareer` names the captain, the boat (its name, number, class and type), the
+  flotilla and the home base (their ids and names in the game's language), the rank, the renown, the patrol's
+  number and the career's folder. `PutCareerData` / `GetCareerData` keep a mod's bytes with the career (keys as
+  the save data's; at most 64 KiB a value and 1 MiB a mod) in `Careers.sh3mods` in the career's folder. The host
+  reads that file when a patrol starts and writes it when the patrol ends or the game closes. Loading a save does not
+  take career data back, so keep what must follow the saves in the save data. Deleting the career in the game
+  deletes the file too, but deleting a patrol from the career's list does not roll the data back: key your values by
+  patrol number if that matters. The data of mods that are not loaded stays in the file. Outside a career patrol
+  these calls return `SH3MOD_E_STATE`.
 * Roles can be claimed per side, class or unit, and the host keeps the owner of each unit until a claim changes.
   The roles with such scopes arrive with the following steps (the hook table lists the roles and their scopes).
 

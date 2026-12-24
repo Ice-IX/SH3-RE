@@ -193,6 +193,26 @@ void FakeRemoveProp(void *p)
     sh3mod::HostLog("fake prop removed %d", p == &s_props);
 }
 unsigned FakeRandomState() { return 0x2468ace0u; }     // step 5A: GetRandom's seed
+char s_careerFolder[MAX_PATH];              // step 5A A4: the career's folder (main sets it; "" = no career)
+int FakeCareer(SH3CareerInfo *o)
+{
+    if (!s_careerFolder[0])
+        return SH3MOD_E_STATE;
+    strcpy(o->captain, "Test Kapitan");
+    strcpy(o->boat, "U-48");
+    strcpy(o->boatClass, "Type VIIB");
+    o->boatNumber = 48;
+    o->boatType = 1;
+    o->flotilla = 0x387;
+    strcpy(o->flotillaName, "7. Flottille");
+    o->base = 751;
+    strcpy(o->baseName, "Kiel");
+    o->rank = 11;
+    o->renown = 1234.5f;
+    o->patrol = 3;
+    strcpy(o->folder, s_careerFolder);
+    return SH3MOD_OK;
+}
 int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
 bool s_keyboardFree = true;
 int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
@@ -242,7 +262,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
                                      FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
-                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState };
+                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -263,6 +283,30 @@ static sh3u32 Rand(const char *mod, sh3u32 stream)
     return sh3mod::g_api.GetRandom(stream);
 }
 static int s_ammo[2];                       // step 5A: two rounds (only their addresses count)
+// step 5A A4: a mod's career data calls, as the mod would make them
+static int CareerPut(const char *mod, const char *key, const char *text)
+{
+    sh3mod::ModRecord *m = ModById(mod);
+    if (!m)
+        return -100;
+    sh3mod::CurrentScope scope(m);
+    return sh3mod::g_api.PutCareerData(key, text, text ? (sh3u32)strlen(text) : 0);
+}
+static int CareerGet(const char *mod, const char *key, std::string *text)
+{
+    text->clear();
+    sh3mod::ModRecord *m = ModById(mod);
+    if (!m)
+        return -100;
+    sh3mod::CurrentScope scope(m);
+    char buf[64];
+    sh3u32 n = 0;
+    int rc = sh3mod::g_api.GetCareerData(key, buf, sizeof(buf), &n);
+    if (rc == SH3MOD_OK)
+        text->assign(buf, n);
+    return rc;
+}
+static bool CareerFile() { return Exists(s_careerFolder, "Careers.sh3mods"); }
 static sh3u32 s_rand[3];
 
 static int s_evaluated = 0;
@@ -672,6 +716,15 @@ int main(int argc, char **argv)
     LoadHookDlls(argv[1]);
     CheckDllHooksPlain("before startup");
 
+    {   // step 5A A4: the career's folder (a stale data file from an earlier run goes)
+        char p[MAX_PATH];
+        sprintf(p, "%s\\Careers", argv[1]);
+        CreateDirectoryA(p, 0);
+        sprintf(s_careerFolder, "%s\\Careers\\Test Kapitan\\", argv[1]);
+        CreateDirectoryA(s_careerFolder, 0);
+        sprintf(p, "%sCareers.sh3mods", s_careerFolder);
+        DeleteFileA(p);
+    }
     sh3mod::Startup(argv[1]);
     // good + zeta load; bad_api, fail_init, noinit, wrongarch, disabled do not; notmod.dll is never touched.
     CHECK(sh3mod::ModCount() == 2, "ModCount %d, expected 2", sh3mod::ModCount());
@@ -836,6 +889,31 @@ int main(int argc, char **argv)
     }
     SH3MOD_EV_COMMAND(12, "Interior fore camera", 1, -2, 3)
     SH3MOD_EV_COMMAND(99, (const char *)0, 0, 0, 0)
+    {   // step 5A A4: the career and its data in a career patrol (the file is written at the patrol's end)
+        sh3mod::ModRecord *z = ModById("zeta");
+        if (z) {
+            sh3mod::CurrentScope scope(z);
+            SH3CareerInfo ci;
+            memset(&ci, 0x55, sizeof(ci));
+            ci.size = sizeof(ci);
+            int rc = sh3mod::g_api.GetCareer(&ci);
+            CHECK(rc == SH3MOD_OK && !strcmp(ci.captain, "Test Kapitan") && !strcmp(ci.boat, "U-48")
+                      && ci.boatNumber == 48 && ci.flotilla == 0x387 && !strcmp(ci.baseName, "Kiel") && ci.rank == 11
+                      && ci.renown == 1234.5f && ci.patrol == 3 && !strcmp(ci.folder, s_careerFolder),
+                  "GetCareer %d: '%s' '%s' %d %x '%s' %d %g %d", rc, ci.captain, ci.boat, ci.boatNumber, ci.flotilla,
+                  ci.baseName, ci.rank, ci.renown, ci.patrol);
+            ci.size = 8;
+            CHECK(sh3mod::g_api.GetCareer(&ci) == SH3MOD_E_INVALID, "GetCareer with a short size");
+        }
+        std::string v;
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_NOTFOUND, "career data before any was put");
+        CHECK(CareerPut("zeta", "plan", "convoy 3") == SH3MOD_OK && CareerPut("zeta", "tally", "7") == SH3MOD_OK
+                  && CareerPut("good", "plan", "good's") == SH3MOD_OK, "PutCareerData refused");
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_OK && v == "convoy 3", "zeta's career data '%s'", v.c_str());
+        CHECK(CareerGet("good", "plan", &v) == SH3MOD_OK && v == "good's", "good's career data '%s'", v.c_str());
+        CHECK(CareerPut("zeta", "@host", "x") == SH3MOD_E_INVALID, "a career data key of the host's");
+        CHECK(!CareerFile(), "the career data written before the patrol's end");
+    }
     // WP5: saves.  The mods put their data at SAVE_BEGIN; the file goes in place only when the game's save succeeded
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", argv[1]);
@@ -852,10 +930,20 @@ int main(int argc, char **argv)
     CHECK(sh3mod::g_rounds == 0 && s_hook7.round(&s_ammo[0], SH3WK_TORPEDO, kUnits[2]) == 4,
           "step 5A: rounds after the mission's end %d", sh3mod::g_rounds);
     s_hook7.roundGone(&s_ammo[0]);
+    {   // step 5A A4: the patrol's end wrote the career data; outside a patrol there is no career
+        CHECK(CareerFile(), "no career data file after the patrol's end");
+        std::string v;
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_STATE && CareerPut("zeta", "plan", "x") == SH3MOD_E_STATE,
+              "career data outside a patrol");
+    }
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
     SH3MOD_EV_LOGIC_STEP(91.0f, 19400101L, 1)                  // the replay of its history: flagged
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION_SAVE, false)
+    {
+        std::string v;
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_STATE, "career data in a single mission");
+    }
     {   // step 7: the save's unit controls are back before the simulation runs; an order arrives; a unit sinks
         double orderX = 0.0;
         int f2 = UnitFlags(kUnits[2]), f1 = UnitFlags(kUnits[1], 0, &orderX);
@@ -873,7 +961,34 @@ int main(int argc, char **argv)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_SINGLE_MISSION_SAVE, false)
     SH3MOD_SAVE_LOADING(saves, "other")                         // another simulation mod set: the message, once
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
+    {   // step 5A A4: the next patrol reads the career data back; zeta removes its values, good keeps its own
+        std::string v, g;
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_OK && v == "convoy 3" && CareerGet("good", "plan", &g) == SH3MOD_OK
+                  && g == "good's", "career data in the next patrol '%s' '%s'", v.c_str(), g.c_str());
+        CHECK(CareerGet("zeta", "tally", &v) == SH3MOD_OK && v == "7", "zeta's second value '%s'", v.c_str());
+        CHECK(CareerPut("zeta", "plan", 0) == SH3MOD_OK && CareerPut("zeta", "tally", 0) == SH3MOD_OK
+                  && CareerGet("zeta", "plan", &v) == SH3MOD_E_NOTFOUND, "career data removed");
+    }
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
+    {
+        std::string v, g;
+        CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_NOTFOUND && CareerGet("good", "plan", &g) == SH3MOD_OK,
+              "career data after the removal: zeta %d", CareerGet("zeta", "plan", &v));
+        CHECK(CareerPut("good", "plan", 0) == SH3MOD_OK, "good's career data removed");
+    }
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, false)
+    CHECK(!CareerFile(), "a career data file with no data left");
+    SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
+    CHECK(CareerPut("zeta", "plan", "again") == SH3MOD_OK, "career data put again");
+    SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, false)
+    {   // the game deletes the career: the data goes with it
+        char cfg[MAX_PATH];
+        sprintf(cfg, "%sCareers.cfg", s_careerFolder);
+        CHECK(CareerFile(), "no career data file before the career's deletion");
+        SH3MOD_CAREER_DELETED(cfg)
+        CHECK(!CareerFile(), "the career data stayed after the career's deletion");
+    }
     SH3MOD_SAVE_LOADING(saves, "none")                          // no mods file
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)

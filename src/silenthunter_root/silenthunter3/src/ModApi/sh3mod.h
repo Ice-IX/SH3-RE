@@ -912,6 +912,24 @@ typedef struct SH3RoundInfo {
     sh3i32 kind;                    /* SH3WeaponKind of the weapon that set it off */
     SH3Unit owner;                  /* as SH3EvRoundLaunched */
 } SH3RoundInfo;
+/* GetCareer (0.4): the career of the running patrol.  The names are the game's own (its menu strings in the game's
+ * language); a text that does not fit is cut. */
+typedef struct SH3CareerInfo {
+    sh3u32 size;                    /* in: sizeof(SH3CareerInfo) */
+    char captain[52];               /* the captain's name, also the name of the career's folder */
+    char boat[16];                  /* the boat's name, e.g. "U-48" */
+    char boatClass[28];             /* the boat's class as the game names it */
+    sh3i32 boatNumber;              /* the number in the boat's name (48), 0 when it has none */
+    sh3i32 boatType;                /* the career's boat type: 0 type II, 1 VII, 2 IX, 3 XXI */
+    sh3i32 flotilla;                /* the flotilla's id (the game's menu string of its name) */
+    char flotillaName[64];
+    sh3i32 base;                    /* the home base's id (the game's menu string of its name) */
+    char baseName[64];
+    sh3i32 rank;                    /* the game's rank: 10 at the start, 11 to 13 as the renown grows */
+    float renown;                   /* the career's renown */
+    sh3i32 patrol;                  /* the patrol's number, 1 for the career's first */
+    char folder[260];               /* the career's folder (where Careers.cfg is), ending in a backslash */
+} SH3CareerInfo;
 /* GetUnitDetails (0.3): what a unit is, beyond SH3UnitInfo.  Fields marked 3D are known only while the unit is in
  * the 3D scene (SH3UF_SPAWNED); else -1. */
 enum SH3UnitCategory {
@@ -1118,6 +1136,16 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetRound)(SH3Round round, SH3RoundInfo *info);
     int  (SH3MOD_CALL *SetRoundData)(SH3Round round, const char *key, const void *data, sh3u32 size);
     int  (SH3MOD_CALL *GetRoundData)(SH3Round round, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+    /* the career: GetCareer fills *info (info->size set by the caller).  Career data: a mod's named bytes kept with
+     * the career (keys as PutSaveData's; at most 64 KiB a value and 1 MiB a mod; size 0 removes), in the file
+     * Careers.sh3mods of the career's folder.  The host reads it at the patrol's start and writes it when the patrol
+     * ends (after SH3EV_MISSION_END) or the game closes; a loaded save does not take it back (use PutSaveData for
+     * what must follow the saves), and a career's deletion removes it.  The data of mods not loaded stays in the
+     * file.  GetCareerData as GetSaveData.  In a career patrol only (SH3GM_CAREER, SH3GM_CAREER_SAVE), else
+     * SH3MOD_E_STATE */
+    int  (SH3MOD_CALL *GetCareer)(SH3CareerInfo *info);
+    int  (SH3MOD_CALL *PutCareerData)(const char *key, const void *data, sh3u32 size);
+    int  (SH3MOD_CALL *GetCareerData)(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
     /* new functions are appended here */
 } SH3ModApi;
 

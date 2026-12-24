@@ -91,6 +91,9 @@ const OverrideClaim *OwnerFor(int role, const OverrideMatch &match);   // the ca
 extern int g_rounds;                        // handles held now
 sh3u32 RoundOf(const void *ammo, int kind, sh3u32 owner);
 void RoundGone(const void *ammo);
+
+// Step 5A, ModCareer.cpp: a career deleted (SH3MOD_CAREER_DELETED); careersCfg: the path of its Careers.cfg
+void CareerDeleted(const char *careersCfg);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

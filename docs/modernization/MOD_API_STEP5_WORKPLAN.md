@@ -103,6 +103,12 @@ Done: A3 (rounds).
 - `GetRound` (kind and owner; `SH3MOD_E_NOTFOUND` once the round has gone), and `SetRoundData` / `GetRoundData` (at most 4096 bytes a value, 64 KiB a mod). Round data is not saved.
 - The host link is now 72 bytes (x86) and 136 (x64); run_passthrough.py's fake link follows. Pass-through now covers 40 hooked functions (the rack, K-gun and hedgehog updates and `~CSimAmmo` are new) with 0 differ. The teeth run shows 11 differences (10 before): the extra one is `cmdr_AIFight::Detect`'s sensor filter. emucheck's inputs depend on code addresses, which moved when SH3Sim was rebuilt.
 
+Done: A4 (the career).
+- `GetCareer` (`SH3CareerInfo`, 516 bytes on both): the captain (`g_PlayerName`, also the career folder's name), the boat's `UnitName` and `ClassName` with the number taken from the name, the boat type (`g_CampaignMode`), the flotilla (`m_flotList[m_flotillaIdx]`) and the base (`m_startLocation + 750`), both as menu string ids with their names, `g_PlayerRank`, `g_PlayerRenown`, the patrol's number (`m_curPatrol + 1`: during a patrol `m_curPatrol` counts the patrols before it, as `SaveCareer` and the radio report use it), and the folder `<user>\data\cfg\Careers\<captain>\`. GameAdapter gains `GetCareer`.
+- `PutCareerData` / `GetCareerData` (ModCareer.cpp): per mod, in `Careers.sh3mods` next to Careers.cfg (version 1, an FNV-1a check). It is read at a career patrol's start (`SH3GM_CAREER`, `SH3GM_CAREER_SAVE`) and written after `SH3EV_MISSION_END` or at the host's shutdown, only when a mod changed something. It is written through a temporary file; when no data is left, the file is removed. The data of mods not loaded is kept. A damaged file is set aside as `.bad` and the data starts empty. Limits: 64 KiB a value, 1 MiB a mod.
+- `CGameInfo::DeleteCurrentCareer` calls `SH3MOD_CAREER_DELETED(path)` after it removes Careers.cfg, and the host deletes `Careers.sh3mods` (and a `.bad`) next to it. Like the save hooks, it always runs (a deletion is rare). Not covered: deleting a patrol from the career list (PageLoadCareer) does not roll the career data back. The guide says to key values by patrol number where that matters.
+- Tests: GetCareer through the fake career; the data's isolation per mod; its absence before the patrol's end; read back in the next patrol; removed values and the file going when none are left; the deletion hook; `SH3MOD_E_STATE` outside a career patrol. Pass-through is unchanged (40 functions, 0 differ; teeth 11; effects 0).
+
 ### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |

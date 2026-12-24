@@ -68,6 +68,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     UnitsMission(g_inMission, loaded);      // step 7: a load's unit controls and data are back before the start event
     RandomMission(g_inMission, loaded);     // step 5A: GetRandom's streams seeded, or the save's back
     RoundsMission();                        // step 5A: no round is known across a mission's start or end
+    CareerMission(g_inMission, gameMode);   // step 5A: a career patrol's data read (start) or written (end)
     if (!g_inMission)
         PresentMissionEnd();                // (the props go with the mission)
     if (eventId == SH3EV_MISSION_START && g_eventHandlers[eventId]) {

@@ -320,6 +320,7 @@ void Shutdown()
     ShutdownUnits();
     ShutdownRandom();
     ShutdownRounds();
+    ShutdownCareer();
     ShutdownPresent();
     ShutdownSaveData();
     ShutdownConflicts();

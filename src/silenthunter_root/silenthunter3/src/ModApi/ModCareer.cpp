@@ -1,0 +1,335 @@
+// ModCareer.cpp -- GetCareer and the mods' career data (docs/modernization/MOD_API_STEP5_WORKPLAN.md 5A, A4).
+// Host side only (no game header): the career comes through GameAdapter::GetCareer, the deletion through ModHooks.h.
+//
+// The career data is kept per career in <career folder>\Careers.sh3mods, next to the game's Careers.cfg.  A career
+// patrol's start (SH3GM_CAREER, SH3GM_CAREER_SAVE) reads the whole file, the data of every mod in it; the patrol's end
+// (after SH3EV_MISSION_END) and the host's end write it back when a mod changed something, so the data of mods not
+// loaded now stays.  A file with no data left is removed.  The game's deletion of a career removes it too.
+//
+// The file, version 1, little-endian:
+//   "SH3MODC\0"  u32 version (1)  u32 mod count
+//   per mod:     u16 id length, id  u32 block count
+//     per block: u16 key length, key  u32 size, bytes
+//   u32 FNV-1a of everything before it
+#include "ModInternal.h"
+#include <stdio.h>
+#include <string.h>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace sh3mod
+{
+namespace
+{
+const unsigned kVersion = 1;
+const sh3u32 kMaxValue = 64u << 10;         // 64 KiB a value
+const size_t kMaxModData = 1u << 20;        // 1 MiB a mod
+const size_t kMaxKey = 63;
+const unsigned kMaxFileMods = 1024, kMaxBlocks = 4096;
+const long kMaxFile = 64L << 20;            // a larger file is not read
+const char kMagic[8] = { 'S', 'H', '3', 'M', 'O', 'D', 'C', 0 };
+const char kFileName[] = "Careers.sh3mods";
+
+typedef std::map<std::string, std::vector<unsigned char> > Values;
+struct ModValues {
+    Values values;
+    size_t total;
+    ModValues() : total(0) {}
+};
+typedef std::map<std::string, ModValues> Store;    // by mod id, lower case
+
+bool s_active = false;                      // a career patrol runs
+bool s_dirty = false;                       // a mod changed the data since the file was read
+std::string s_path;                         // its Careers.sh3mods
+Store s_store;
+
+bool ValidKey(const char *key)              // as the save data's keys (ModSave.cpp)
+{
+    size_t n = strlen(key);
+    if (n == 0 || n > kMaxKey)
+        return false;
+    for (size_t i = 0; i < n; i++) {
+        char c = key[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' ||
+              c == '.'))
+            return false;
+    }
+    return true;
+}
+
+std::string Lower(const char *s)
+{
+    std::string r = s;
+    for (size_t i = 0; i < r.size(); i++)
+        if (r[i] >= 'A' && r[i] <= 'Z')
+            r[i] = (char)(r[i] - 'A' + 'a');
+    return r;
+}
+
+unsigned Fnv1a(const unsigned char *p, size_t n)
+{
+    unsigned h = 2166136261u;
+    for (size_t i = 0; i < n; i++) {
+        h ^= p[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+void PutText(std::vector<unsigned char> &out, const std::string &s)
+{
+    PutU16(out, (unsigned)s.size());
+    out.insert(out.end(), s.begin(), s.end());
+}
+
+std::string ReadText(ByteReader &r)
+{
+    unsigned n = r.U16();
+    std::string s(n, '\0');
+    if (n)
+        r.Bytes(&s[0], n);
+    return s;
+}
+
+// The path of Careers.sh3mods for a folder that ends in a backslash.
+std::string FilePath(const char *folder)
+{
+    std::string p = folder;
+    if (!p.empty() && p[p.size() - 1] != '\\' && p[p.size() - 1] != '/')
+        p += '\\';
+    return p + kFileName;
+}
+
+bool ReadFile(const std::string &path, Store *store)
+{
+    store->clear();
+    FILE *f = fopen(path.c_str(), "rb");
+    if (!f)
+        return true;                        // (no file: no data)
+    std::vector<unsigned char> file;
+    bool ok = fseek(f, 0, SEEK_END) == 0;
+    long size = ok ? ftell(f) : -1;
+    ok = ok && size >= 12 && size <= kMaxFile && fseek(f, 0, SEEK_SET) == 0;
+    if (ok) {
+        file.resize((size_t)size);
+        ok = fread(&file[0], 1, (size_t)size, f) == (size_t)size;
+    }
+    fclose(f);
+    if (!ok || memcmp(&file[0], kMagic, 8) != 0)
+        return false;
+    size_t body = file.size() - 4;
+    unsigned sum = file[body] | (file[body + 1] << 8) | (file[body + 2] << 16) | ((unsigned)file[body + 3] << 24);
+    if (sum != Fnv1a(&file[0], body))
+        return false;
+    ByteReader r = { &file[8], &file[0] + body, true };
+    if (r.U32() != kVersion)
+        return false;
+    unsigned mods = r.U32();
+    if (mods > kMaxFileMods)
+        return false;
+    for (unsigned m = 0; m < mods && r.ok; m++) {
+        std::string id = Lower(ReadText(r).c_str());
+        unsigned blocks = r.U32();
+        if (blocks > kMaxBlocks || id.empty())
+            return false;
+        ModValues &mv = (*store)[id];
+        for (unsigned b = 0; b < blocks && r.ok; b++) {
+            std::string key = ReadText(r);
+            sh3u32 n = r.U32();
+            if (!r.ok || n > kMaxValue || (size_t)(r.end - r.p) < n || !ValidKey(key.c_str()))
+                return false;
+            std::vector<unsigned char> &v = mv.values[key];
+            mv.total -= v.size();
+            v.assign(r.p, r.p + n);
+            r.p += n;
+            mv.total += n;
+        }
+    }
+    return r.ok && r.p == r.end;
+}
+
+std::vector<unsigned char> BuildFile()
+{
+    std::vector<unsigned char> out(kMagic, kMagic + 8);
+    PutU32(out, kVersion);
+    unsigned mods = 0;
+    for (Store::const_iterator it = s_store.begin(); it != s_store.end(); ++it)
+        if (!it->second.values.empty())
+            mods++;
+    PutU32(out, mods);
+    for (Store::const_iterator it = s_store.begin(); it != s_store.end(); ++it) {
+        if (it->second.values.empty())
+            continue;
+        PutText(out, it->first);
+        PutU32(out, (unsigned)it->second.values.size());
+        for (Values::const_iterator v = it->second.values.begin(); v != it->second.values.end(); ++v) {
+            PutText(out, v->first);
+            PutU32(out, (unsigned)v->second.size());
+            out.insert(out.end(), v->second.begin(), v->second.end());
+        }
+    }
+    PutU32(out, Fnv1a(&out[0], out.size()));
+    return out;
+}
+
+// Writes the data (through a temporary, then in place); no data left removes the file.
+void WriteStore()
+{
+    if (!s_dirty || s_path.empty())
+        return;
+    s_dirty = false;
+    bool any = false;
+    for (Store::const_iterator it = s_store.begin(); it != s_store.end(); ++it)
+        if (!it->second.values.empty())
+            any = true;
+    if (!any) {
+        if (DeleteFileA(s_path.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND)
+            HostLog("career data: none left, %s removed", kFileName);
+        return;
+    }
+    std::vector<unsigned char> bytes = BuildFile();
+    std::string tmp = s_path + ".tmp";
+    FILE *f = fopen(tmp.c_str(), "wb");
+    bool ok = f != 0;
+    if (f) {
+        ok = fwrite(&bytes[0], 1, bytes.size(), f) == bytes.size();
+        if (fflush(f) != 0)
+            ok = false;
+        if (fclose(f) != 0)
+            ok = false;
+    }
+    if (ok)
+        ok = MoveFileExA(tmp.c_str(), s_path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+    if (!ok) {
+        DeleteFileA(tmp.c_str());
+        HostLog("career data: %s could not be written", s_path.c_str());
+    }
+}
+
+void EndCareer()
+{
+    WriteStore();
+    s_active = false;
+    s_dirty = false;
+    s_path.clear();
+    s_store.clear();
+}
+} // namespace
+
+// ------------------------------------------------------------------------------------------- the API
+int SH3MOD_CALL Api_GetCareer(SH3CareerInfo *info)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!s_active)
+        return SH3MOD_E_STATE;
+    if (!info || info->size < sizeof(SH3CareerInfo))
+        return ApiError(mod, "GetCareer", SH3MOD_E_INVALID);
+    sh3u32 size = info->size;
+    memset(info, 0, sizeof(SH3CareerInfo));
+    info->size = size;
+    return Game().GetCareer(info);
+}
+
+int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!s_active)
+        return SH3MOD_E_STATE;
+    if (!key || !ValidKey(key) || (size && !data) || size > kMaxValue)
+        return ApiError(mod, "PutCareerData", SH3MOD_E_INVALID);
+    ModValues &mv = s_store[Lower(mod->id)];
+    Values::iterator it = mv.values.find(key);
+    size_t old = it != mv.values.end() ? it->second.size() : 0;
+    if (mv.total - old + size > kMaxModData)
+        return ApiError(mod, "PutCareerData", SH3MOD_E_INVALID);
+    if (!size) {
+        if (it != mv.values.end())
+            mv.values.erase(it);
+    } else {
+        const unsigned char *p = (const unsigned char *)data;
+        mv.values[key].assign(p, p + size);
+    }
+    mv.total = mv.total - old + size;
+    s_dirty = true;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!s_active)
+        return SH3MOD_E_STATE;
+    if (!key || !size)
+        return ApiError(mod, "GetCareerData", SH3MOD_E_INVALID);
+    *size = 0;
+    Store::const_iterator m = s_store.find(Lower(mod->id));
+    if (m == s_store.end())
+        return SH3MOD_E_NOTFOUND;
+    Values::const_iterator it = m->second.values.find(key);
+    if (it == m->second.values.end())
+        return SH3MOD_E_NOTFOUND;
+    sh3u32 n = (sh3u32)it->second.size();
+    *size = n;
+    if (!buffer)
+        return SH3MOD_OK;
+    if (bufferSize < n)
+        return ApiError(mod, "GetCareerData", SH3MOD_E_INVALID);
+    memcpy(buffer, &it->second[0], n);
+    return SH3MOD_OK;
+}
+
+// ------------------------------------------------------------------------------------------- the host
+void CareerMission(bool start, int gameMode)
+{
+    EndCareer();                            // (an end writes; a start after an end that never came, too)
+    if (!start || g_modCount == 0 || (gameMode != SH3GM_CAREER && gameMode != SH3GM_CAREER_SAVE))
+        return;
+    SH3CareerInfo info;
+    memset(&info, 0, sizeof(info));
+    info.size = sizeof(info);
+    if (Game().GetCareer(&info) != SH3MOD_OK || !info.folder[0]) {
+        HostLog("career data: the career patrol has no career folder; career data is off");
+        return;
+    }
+    s_path = FilePath(info.folder);
+    if (!ReadFile(s_path, &s_store)) {
+        s_store.clear();
+        // (the damaged file is kept aside, not overwritten by the next write)
+        std::string bad = s_path + ".bad";
+        MoveFileExA(s_path.c_str(), bad.c_str(), MOVEFILE_REPLACE_EXISTING);
+        HostLog("career data: %s is damaged; kept as %s.bad, the career data starts empty", s_path.c_str(), kFileName);
+    }
+    s_active = true;
+}
+
+void CareerDeleted(const char *careersCfg)
+{
+    if (!careersCfg)
+        return;
+    std::string p = careersCfg;
+    size_t slash = p.find_last_of("\\/");
+    p = (slash == std::string::npos ? std::string() : p.substr(0, slash + 1)) + kFileName;
+    if (s_active && !_stricmp(p.c_str(), s_path.c_str())) {    // (not in a patrol; to be sure)
+        s_store.clear();
+        s_dirty = false;
+    }
+    DeleteFileA(p.c_str());
+    std::string bad = p + ".bad";
+    DeleteFileA(bad.c_str());
+}
+
+void ShutdownCareer()
+{
+    EndCareer();
+}
+}

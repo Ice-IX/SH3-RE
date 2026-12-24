@@ -42,6 +42,10 @@
 //   SH3MOD_SAVE_BEGIN(folder, name)               CPageSaveInGame, right before the save command (0x12f)
 //   SH3MOD_SAVE_END(folder, name, saved)          right after it, with its result
 //   SH3MOD_SAVE_LOADING(folder, name)             the load pages, after the load command (0xc9) succeeded
+//
+// The career data (step 5A A4; always run, a deletion is rare):
+//   SH3MOD_CAREER_DELETED(careersCfg)             CGameInfo::DeleteCurrentCareer, after Careers.cfg went: the mods'
+//                                                 Careers.sh3mods next to it goes too
 #ifndef MODHOOKS_H
 #define MODHOOKS_H
 
@@ -63,6 +67,7 @@
 #define SH3MOD_SAVE_BEGIN(folder, name)             sh3mod::SaveBegin(folder, name);
 #define SH3MOD_SAVE_END(folder, name, saved)        sh3mod::SaveEnd(folder, name, saved);
 #define SH3MOD_SAVE_LOADING(folder, name)           sh3mod::SaveLoading(folder, name);
+#define SH3MOD_CAREER_DELETED(careersCfg)           sh3mod::CareerDeleted(careersCfg);
 #define SH3MOD_TUNABLE(index, def)                  sh3mod::TunableValue(index, def)
 #define SH3MOD_HYDROPHONE_START(v)                  if (sh3mod::g_hydrophoneSet) (v) = sh3mod::HydrophoneStartVolume();
 #define SH3MOD_UNITS_FRAME()                        if (sh3mod::g_unitControls) sh3mod::UnitsFrame();
@@ -85,6 +90,7 @@
 #define SH3MOD_SAVE_BEGIN(folder, name)
 #define SH3MOD_SAVE_END(folder, name, saved)
 #define SH3MOD_SAVE_LOADING(folder, name)
+#define SH3MOD_CAREER_DELETED(careersCfg)
 #define SH3MOD_TUNABLE(index, def)                  (def)
 #define SH3MOD_HYDROPHONE_START(v)
 #define SH3MOD_UNITS_FRAME()
