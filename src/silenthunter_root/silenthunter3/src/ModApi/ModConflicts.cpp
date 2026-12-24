@@ -6,11 +6,13 @@
 // moon-mod filters (step 2) and the weather provider (step 3).  A hook that exists marks itself present
 // (SetHookPresent); until then registering for it answers SH3MOD_E_UNSUPPORTED.
 #include "ModInternal.h"
+#include "ModFilterHooks.h"                 // SH3ModOverrideMatch (5A)
 #include "../Stability/IniValue.h"         // StabSwitchValue: the ini's switch rules (no CRT, no other include)
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
 #include <math.h>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -96,6 +98,26 @@ void CountFilters()
 
 std::vector<OverrideClaim> s_claims;
 int s_nextClaim = 1;
+unsigned s_claimGeneration = 1;             // changes with every claim and release: the owner cache's key (5A)
+
+// OwnerFor's cache: per role, unit, weapon and sensor, the owning claim's id (0: none) of a claim generation.
+struct OwnerKey {
+    int role;
+    SH3Unit unit;
+    int weapon, sensor;
+    bool operator<(const OwnerKey &o) const
+    {
+        if (role != o.role) return role < o.role;
+        if (unit != o.unit) return unit < o.unit;
+        if (weapon != o.weapon) return weapon < o.weapon;
+        return sensor < o.sensor;
+    }
+};
+std::map<OwnerKey, int> s_ownerCache;
+unsigned s_ownerCacheGeneration = 0;
+const size_t kOwnerCacheMax = 65536;        // (a long mission's units come and go: start again past this)
+
+void ClaimsChanged() { s_claimGeneration++; }
 
 std::vector<std::string> s_notes;           // for the conflict report
 std::vector<std::string> s_warnings;        // for the startup message (also notes)
@@ -355,6 +377,7 @@ sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const v
     c.callbacks = callbacks;
     c.callbacksSize = callbacksSize;
     s_claims.push_back(c);
+    ClaimsChanged();
     UpdateRoleOwned();
     std::string text = ScopeText(c);
     HostLog("override %s: '%s' (%s)", def->name, mod->id, text.c_str());
@@ -376,6 +399,7 @@ int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim)
         HostLog("override %s: '%s' released it", def->name, mod->id);
         OverrideClaim ended = s_claims[i];
         s_claims.erase(s_claims.begin() + i);
+        ClaimsChanged();
         UpdateRoleOwned();
         ClaimEnded(ended);
         return SH3MOD_OK;
@@ -398,7 +422,19 @@ void MarkHookSites()
             s_rolePresent[kRoles[i].id] = true;
 }
 
-// The owner's callback for the game's hook (SH3MOD_OVERRIDE): the role's own code calls it (ModWeather.cpp).
+namespace
+{
+// The role's own code for a call of its owner (ModWeather.cpp, ...): one entry per role with a game hook.
+int RoleCall(const OverrideClaim &owner, int call, const void *context, void *out)
+{
+    switch (owner.role) {
+    case SH3OV_WEATHER: return WeatherCall(owner, call, context, out);
+    default: return SH3MOD_DEFAULT;
+    }
+}
+}
+
+// The owner's callback for the game's hook (SH3MOD_OVERRIDE): a role without a scope.
 int OverrideCall(int role, int call, const void *context, void *out)
 {
     if (role <= 0 || role >= SH3OV_COUNT_ || !g_roleOwned[role])
@@ -406,11 +442,56 @@ int OverrideCall(int role, int call, const void *context, void *out)
     OverrideMatch any;
     memset(&any, 0, sizeof(any));
     const OverrideClaim *c = FindOverride(role, any);
-    if (!c)
+    return c ? RoleCall(*c, call, context, out) : SH3MOD_DEFAULT;
+}
+
+// A scoped role's call (SH3MOD_OVERRIDE_AT, 5A).
+int OverrideCallAt(int role, const SH3ModOverrideMatch *match, int call, const void *context, void *out)
+{
+    if (role <= 0 || role >= SH3OV_COUNT_ || !g_roleOwned[role] || !match)
         return SH3MOD_DEFAULT;
-    if (role == SH3OV_WEATHER)
-        return WeatherCall(*c, call, context, out);
-    return SH3MOD_DEFAULT;
+    OverrideMatch m;
+    m.have = match->have;
+    m.side = match->side;
+    m.unitClass = match->unitClass;
+    m.unit = match->unit;
+    m.weapon = match->weapon;
+    m.sensor = match->sensor;
+    const OverrideClaim *c = OwnerFor(role, m);
+    return c ? RoleCall(*c, call, context, out) : SH3MOD_DEFAULT;
+}
+
+// FindOverride, remembered per role, unit, weapon and sensor while no claim changes (a site asks for every unit at
+// every step: no class compare each time).  Without a unit in the match it asks FindOverride each time.
+const OverrideClaim *OwnerFor(int role, const OverrideMatch &match)
+{
+    if (!(match.have & SH3SCOPE_UNITS) || !match.unit)
+        return FindOverride(role, match);
+    if (s_ownerCacheGeneration != s_claimGeneration || s_ownerCache.size() >= kOwnerCacheMax) {
+        s_ownerCache.clear();
+        s_ownerCacheGeneration = s_claimGeneration;
+    }
+    OwnerKey k = { role, match.unit, (match.have & SH3SCOPE_WEAPON) ? match.weapon : 0,
+                   (match.have & SH3SCOPE_SENSOR) ? match.sensor : 0 };
+    std::map<OwnerKey, int>::const_iterator it = s_ownerCache.find(k);
+    if (it != s_ownerCache.end()) {
+        for (size_t i = 0; it->second && i < s_claims.size(); i++)
+            if (s_claims[i].id == it->second)
+                return &s_claims[i];
+        return 0;
+    }
+    const OverrideClaim *c = FindOverride(role, match);
+    s_ownerCache[k] = c ? c->id : 0;
+    return c;
+}
+
+// A claim that ended (released, or the mod refused or shut down): the role's Release callback.
+void ClaimEnded(const OverrideClaim &claim)
+{
+    switch (claim.role) {
+    case SH3OV_WEATHER: WeatherClaimEnded(claim); break;
+    default: break;
+    }
 }
 
 const OverrideClaim *OwnerOf(int role)
@@ -594,6 +675,7 @@ void ReleaseConflictsOf(ModRecord *mod)
     for (size_t i = s_claims.size(); i-- > 0;)
         if (s_claims[i].mod == mod)
             s_claims.erase(s_claims.begin() + i);
+    ClaimsChanged();
     UpdateRoleOwned();
     ReleaseTunablesOf(mod);
 }
@@ -603,6 +685,7 @@ void EndClaims()
 {
     std::vector<OverrideClaim> claims;
     claims.swap(s_claims);
+    ClaimsChanged();
     UpdateRoleOwned();
     for (size_t i = 0; i < claims.size(); i++)
         ClaimEnded(claims[i]);
@@ -614,6 +697,8 @@ void ShutdownConflicts()
         s_filters[f].clear();
     CountFilters();
     s_claims.clear();
+    ClaimsChanged();
+    s_ownerCache.clear();
     UpdateRoleOwned();
     s_notes.clear();
     s_warnings.clear();

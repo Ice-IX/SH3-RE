@@ -87,6 +87,15 @@ table updated. Cheap filters ship with their sub-step even where a whole role wo
 | A5 | Hook plumbing in SH3Collisions.act and MissionEngine.dll (the include and the link; no hooks yet), and the AI queries every AI role needs: `GetAIContact(unit, i)` (target, sensor flags, level, position, unseen time, the four detection rates) and `GetAIState(unit)` (kind, skill, target, orders, group role and timer, damage, flooding, weapons left) |
 | A6 | Tests: the test host's scoped claims (overlap, refusal, cache invalidation), the random streams across a save, the career store; pass-through unchanged |
 
+Done: A1 + A2 (API 0.4).
+- `SH3MOD_OVERRIDE_AT` and `SH3ModOverrideMatch` are in ModFilterHooks.h; `OverrideAt` is appended to the host link (60 bytes on x86, 112 on x64; ModHost.cpp asserts both sizes, and run_passthrough.py's fake link follows them).
+- `OverrideCallAt` dispatches per role (`RoleCall`; `ClaimEnded` too, so ModWeather.cpp's is now `WeatherClaimEnded`). `OwnerFor` caches the owner per role, unit, weapon and sensor, keyed by a claim generation that every claim and release bumps.
+- The conflict report already listed scopes.
+- The "game draws first" rule is in sh3mod.h's override section. Each role's context will carry the game's own result as its hooks arrive (5B onwards).
+- `SH3MOD_SUPPRESS` (2) is defined; hooks say where they take it.
+- `GetRandom` (ModRandom.cpp) uses PCG32 streams per mod and stream. They are seeded at each mission start from the game's `Random32` state and the mod's id. The state is read without drawing: one `Random32`, then a step back with the inverse multiplier 0x1f6931e5 and `RandomSeed`, so the game's sequence is untouched and no Kernel export is added. Only Kernel's [Debug] RandomLog sees the extra draw. The streams are saved as the host block `@random` and come back on load.
+- Tests: scoped claims by side and unit through the cache, the macro and the DLL route; the streams after a save, a load and a fresh start; the cache after shutdown; the side file's `@random` blocks.
+
 ### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |

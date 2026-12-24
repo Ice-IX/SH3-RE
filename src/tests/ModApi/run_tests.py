@@ -129,7 +129,7 @@ def main():
                 os.path.join(MODAPI, 'ModActions.cpp'), os.path.join(MODAPI, 'ModSave.cpp'),
                 os.path.join(MODAPI, 'ModConflicts.cpp'), os.path.join(MODAPI, 'ModTunables.cpp'),
                 os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
-                os.path.join(MODAPI, 'ModPresent.cpp')):
+                os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -361,7 +361,7 @@ def main():
         "[zeta] unit control ended 00010003 flags b reason 2",
         "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] 'zeta' was built for API 0.99, this game has 0.3: functions it needs may be missing",
+        "[host] 'zeta' was built for API 0.99, this game has 0.4: functions it needs may be missing",
         "[host] loaded 'zeta' (zeta by test), version 7, API 0.99, affects the simulation",   # a newer minor runs
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
@@ -490,14 +490,18 @@ def main():
         fail('game options not applied in load order')
     # WP5: the file of save s1, read with this script's own reader; the failed save s2 left its old file alone; one
     # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission.
-    # Step 7: zeta's record has the host's blocks of its unit controls (two units, 44 bytes each) and unit data
+    # Step 7: zeta's record has the host's blocks of its unit controls (two units, 44 bytes each) and unit data.
+    # Step 5A: the GetRandom streams test_host drew (zeta: streams 0 and 5, good: 0), with the fake game's seed
     s1 = parse_mods_file(open(os.path.join(saves, 's1.sh3mods'), 'rb').read())
     if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1[0]] != [
-            ('zeta', 7, 1, ['z', '@controls', '@unitdata']), ('good', 7, 0, ['state', 'count'])] \
+            ('zeta', 7, 1, ['z', '@controls', '@unitdata', '@random']), ('good', 7, 0, ['state', 'count', '@random'])] \
             or s1[0][1][3][0][1] != b'abc' or not s1[0][1][3][1][1].isdigit() \
             or s1[1] != [('Test.Radius', 30000.0), ('Test.Player', 20.0)] \
             or s1[0][0][3][1][1][:4] != b'\x02\0\0\0' or len(s1[0][0][3][1][1]) != 4 + 2 * 44 \
-            or s1[0][0][3][2][1] != b'\x01\0\0\0\x03\0\x01\0\x05\0prize\x04\0\0\0held':
+            or s1[0][0][3][2][1] != b'\x01\0\0\0\x03\0\x01\0\x05\0prize\x04\0\0\0held' \
+            or s1[0][0][3][3][1][:8] != b'\xe0\xac\x68\x24\x02\0\0\0' or len(s1[0][0][3][3][1]) != 8 + 2 * 12 \
+            or s1[0][0][3][3][1][8:12] != b'\0\0\0\0' or s1[0][0][3][3][1][20:24] != b'\x05\0\0\0' \
+            or s1[0][1][3][2][1][:8] != b'\xe0\xac\x68\x24\x01\0\0\0' or len(s1[0][1][3][2][1]) != 8 + 12:
         fail('s1.sh3mods: %r' % (s1,))
     # WP6: clash never ran past its refusal; the startup message once
     if 'filter AMBIENT_LIGHT (multiply)' in log or 'filter CRASH_DIVE_DEPTH (min)' in log:
@@ -539,15 +543,15 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.3, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.3, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.3, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.4, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.4, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.4, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             # step 3: the weather provider passes the game's weather through; the world sample draws and filters
             "[weather_sample] mode game, weather claim granted",
-            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.3, affects the simulation",
+            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.4, affects the simulation",
             "[world_sample] markers on 0, rain snow 0, reports on 0",
-            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.3, presentation only",
+            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.4, presentation only",
             "[weather_sample] init (game): the save's weather is clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[host] fake draw3d kind 1 layer 1 count 4 origin 0 15 0 last -598000 45 6000000 image 0 flags 1 camera 1 fog 00808080 2 300",
             "[host] fake draw3d kind 3 layer 1 count 2 origin 0 15 0 last -598000 47 6000000 image 0 flags 10 camera 1 fog 00808080 2 300",
@@ -577,7 +581,7 @@ def main():
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
             # step 7: prize_sample
-            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.3, affects the simulation",
+            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.4, affects the simulation",
             "[prize_sample] prop '', UI control 00000000: 0",
             "[prize_sample] stop 00010002: hold 0, weapons hold 0",
             "[prize_sample]   category 2, 4 gun(s), group of 2 (leader 00010002), 0 GRT, 0 m, damage 0.25",

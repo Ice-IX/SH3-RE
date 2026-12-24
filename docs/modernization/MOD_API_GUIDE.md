@@ -1,4 +1,4 @@
-# Writing a mod for the SH3 mod API (API 0.3)
+# Writing a mod for the SH3 mod API (API 0.4)
 
 This guide is for mod authors. It covers what a mod is, how the game loads it, what it may and may not do, and how
 to test it. The reference is the header `src/silenthunter_root/silenthunter3/src/ModApi/sh3mod.h`, the one file a
@@ -19,6 +19,9 @@ an older game.
 
 API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
 data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
+
+API 0.4 is the start of step 5 (section 11): the mod's own random numbers and the rules for the roles still to
+come (`SH3MOD_HAS(api, GetRandom)`).
 
 A mod declares the version it was built for (`SH3MOD_API_VERSION`). A game with the same major version loads it,
 also when the game's minor version is older (the log says so): the mod then checks each newer call with
@@ -355,7 +358,23 @@ to a point ahead of the boat (Ctrl+Shift+2), makes it its group's leader (Ctrl+S
 (Ctrl+Shift+4); it logs the hits, marks its ship in its unit data, finds it again after a load, and can put a
 library model on its deck and take clicks from a UI control (`prize_sample\settings.ini`).
 
-## 11. Testing a mod
+## 11. Step 5A (API 0.4): random numbers, the game draws first
+
+* `GetRandom(stream)` gives 32 random bits from one of the mod's own streams (any number; the streams do not
+  affect each other or another mod's). Each mission seeds them from the game's random state at its start, without
+  drawing from it, and the mod's id. A save keeps the streams and a load gives them back, so a simulation mod that
+  takes its random numbers only from here plays the same after a load, on x86 and on x64 alike. Call it from your
+  callbacks (it gives 0 elsewhere).
+* The game draws first: where a role takes over a decision that draws the game's random numbers, the game's own
+  code still runs and draws, and the callback gets its result in the context. Your answer replaces the result,
+  not the draws, so the rest of the game sees the random sequence it would see without your mod. Never draw the
+  game's random numbers for your own decisions; use `GetRandom`.
+* `SH3MOD_SUPPRESS` is a third answer a callback may give where its hook says so: drop this one (a message, a
+  strike). Elsewhere it counts as `SH3MOD_DEFAULT`.
+* Roles can be claimed per side, class or unit, and the host keeps the owner of each unit until a claim changes.
+  The roles with such scopes arrive with the following steps (the hook table lists the roles and their scopes).
+
+## 12. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

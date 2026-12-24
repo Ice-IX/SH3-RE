@@ -66,6 +66,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     UpdateRoleOwned();                      // a simulation role is not owned in a multiplayer mission (step 3)
     bool loaded = MissionSaveData(gameMode);
     UnitsMission(g_inMission, loaded);      // step 7: a load's unit controls and data are back before the start event
+    RandomMission(g_inMission, loaded);     // step 5A: GetRandom's streams seeded, or the save's back
     if (!g_inMission)
         PresentMissionEnd();                // (the props go with the mission)
     if (eventId == SH3EV_MISSION_START && g_eventHandlers[eventId]) {

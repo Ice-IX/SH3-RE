@@ -1,6 +1,6 @@
 /* sh3mod.h -- the SH3-RE mod API: the one header a mod author needs.
  *
- * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.3; until 1.0 the table may
+ * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.4; until 1.0 the table may
  * still change between minor versions.  Licence: MIT No Attribution, like the rest of the project, so a mod may
  * use any licence of its own.
  *
@@ -54,12 +54,14 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 3
+#define SH3MOD_API_VERSION_MINOR 4
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
 #define SH3MOD_OK             0
 #define SH3MOD_DEFAULT        1     /* a provider or filter: let the game's own logic decide this call */
+#define SH3MOD_SUPPRESS       2     /* a provider or filter: drop this one (a message, a strike); only where its hook
+                                     * says it takes it (0.4), elsewhere it counts as SH3MOD_DEFAULT */
 #define SH3MOD_E_INVALID     -1     /* a bad argument: null pointer, unknown id, size too small */
 #define SH3MOD_E_THREAD      -2     /* called from a thread other than the game's main thread */
 #define SH3MOD_E_STATE       -3     /* not allowed here (outside the mod's callbacks, drawing outside SH3EV_RENDER) */
@@ -708,7 +710,11 @@ typedef int (SH3MOD_CALL *SH3FilterFn)(void *user, const SH3FilterArgs *args);
  * that claims it; a claim that overlaps an existing one is refused (logged: the user picks the owner by the order in
  * [Mods] Order).  The owner's callbacks may return SH3MOD_DEFAULT for a call, and the game's own logic runs for it.
  * The callbacks struct of each role is in the hook table; a role whose hook is not in this build yet answers
- * SH3MOD_E_UNSUPPORTED.  Roles affect the simulation unless marked "pres.". */
+ * SH3MOD_E_UNSUPPORTED.  Roles affect the simulation unless marked "pres.".
+ * The game draws first (0.4): where the decision a role takes over draws the game's random numbers, the game's own
+ * code still runs with its draws and its result is in the callback's context; the owner's answer applies over it.
+ * So the rest of the game sees the random sequence it would see without the mod, presentation roles included.  An
+ * owner that needs random numbers of its own draws them with GetRandom, never through anything of the game's. */
 enum SH3OverrideRole {              /* the scope fields a claim may use */
     SH3OV_WEATHER = 1,              /* -                     the weather generation */
     SH3OV_CAMPAIGN = 2,             /* -                     campaign traffic and events */
@@ -1073,6 +1079,14 @@ typedef struct SH3ModApi {
      * 0 removes.  GetUnitData as GetSaveData.  In a mission only */
     int  (SH3MOD_CALL *SetUnitData)(SH3Unit unit, const char *key, const void *data, sh3u32 size);
     int  (SH3MOD_CALL *GetUnitData)(SH3Unit unit, const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+
+    /* ---- 0.4 (step 5A) */
+    /* the mod's own random numbers: 32 uniformly distributed bits from the mod's stream `stream` (any number; streams
+     * are independent).  Each mission seeds the streams afresh from the game's random state at its start (without
+     * drawing from it) and the mod's id; a save keeps them and its load gives them back, so a simulation mod that draws
+     * only from here stays deterministic (the same on x86 and x64).  In the mod's callbacks on the game's thread (0
+     * elsewhere); outside a mission the streams start from a seed of 0 */
+    sh3u32 (SH3MOD_CALL *GetRandom)(sh3u32 stream);
     /* new functions are appended here */
 } SH3ModApi;
 

@@ -68,6 +68,12 @@ extern "C" __declspec(dllexport) int Hook_Override(int role, int call, const voi
     return SH3MOD_OVERRIDE(role, call, ctx, out);
 }
 
+// step 5A: a scoped role's call through the DLL route
+extern "C" __declspec(dllexport) int Hook_OverrideAt(int role, const SH3ModOverrideMatch *m)
+{
+    return SH3MOD_OWNED(role) ? SH3MOD_OVERRIDE_AT(role, m, 1, 0, 0) : SH3MOD_DEFAULT;
+}
+
 extern "C" __declspec(dllexport) void Hook_DeviceLost()
 {
     SH3EvHeader ev = { sizeof(SH3EvHeader) };

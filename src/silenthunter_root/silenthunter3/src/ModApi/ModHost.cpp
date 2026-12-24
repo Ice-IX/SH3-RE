@@ -67,7 +67,11 @@ SH3MOD_LAYOUT(SH3EvUnitControlEnded, 16, 16)
 SH3MOD_LAYOUT(SH3EvShellImpact, 56, 56)
 SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
 SH3MOD_LAYOUT(SH3EvUi, 16, 16)
-SH3MOD_LAYOUT(SH3ModApi, 248, 488)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7)
+// the DLLs' link (append-only): src/tests/ModApi/run_passthrough.py builds an x86 copy of this size (a smaller one
+// is refused by the DLLs, and the pass-through check would test nothing); change both together
+SH3MOD_LAYOUT(SH3ModHostLink, 60, 112)
+SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
+SH3MOD_LAYOUT(SH3ModApi, 252, 496)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom (5A)
 
 namespace sh3mod
 {
@@ -477,6 +481,7 @@ const SH3ModApi g_api = {
     Api_RemoveProp,
     Api_SetUnitData,                        // 0.3, step 7 (ModUnits.cpp)
     Api_GetUnitData,
+    Api_GetRandom,                          // 0.4, step 5A (ModRandom.cpp)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -611,10 +616,14 @@ void LinkRaise(int id, const void *payload) { sh3mod::Raise(id, payload); }
 int LinkOverride(int role, int call, const void *c, void *out) { return sh3mod::OverrideCall(role, call, c, out); }
 int LinkUnitControl(sh3u32 unit, SH3ModUnitControl *out) { return sh3mod::UnitControlOf(unit, out); }
 void LinkUnitDone(sh3u32 unit, sh3u32 what) { sh3mod::UnitDone(unit, what); }
+int LinkOverrideAt(int role, const SH3ModOverrideMatch *m, int call, const void *c, void *out)
+{
+    return sh3mod::OverrideCallAt(role, m, call, c, out);
+}
 const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VERSION, sh3mod::g_filterCount,
                                     sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise,
                                     sh3mod::g_roleOwned, LinkOverride,
-                                    &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone };
+                                    &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone, LinkOverrideAt };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

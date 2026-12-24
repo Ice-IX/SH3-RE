@@ -192,6 +192,7 @@ void FakeRemoveProp(void *p)
     s_props--;
     sh3mod::HostLog("fake prop removed %d", p == &s_props);
 }
+unsigned FakeRandomState() { return 0x2468ace0u; }     // step 5A: GetRandom's seed
 int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
 bool s_keyboardFree = true;
 int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
@@ -241,9 +242,21 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
                                      FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
-                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp };
+                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
+
+// step 5A: a mod's GetRandom, as the mod would call it
+static sh3u32 Rand(const char *mod, sh3u32 stream)
+{
+    for (int i = 0; i < sh3mod::g_modCount; i++)
+        if (!strcmp(sh3mod::g_mods[i].id, mod)) {
+            sh3mod::CurrentScope scope(&sh3mod::g_mods[i]);
+            return sh3mod::g_api.GetRandom(stream);
+        }
+    return 0;
+}
+static sh3u32 s_rand[3];
 
 static int s_evaluated = 0;
 static int Touch(int v) { s_evaluated++; return v; }    // counts the evaluation of a hook macro's arguments
@@ -273,10 +286,12 @@ typedef int (*HookEnvInitFn)(int);
 typedef int (*HookUnitControlFn)(sh3u32, float *, double *);     // step 7 (looked up apart: optional in LoadHookDll)
 typedef void (*HookUnitDoneFn)(sh3u32, sh3u32);
 typedef int (*HookShellImpactFn)(sh3u32, sh3u32);
+typedef int (*HookOverrideAtFn)(int, const SH3ModOverrideMatch *);   // step 5A
 struct HookDll7 {
     HookUnitControlFn control;
     HookUnitDoneFn done;
     HookShellImpactFn impact;
+    HookOverrideAtFn overrideAt;
 };
 static HookDll7 s_hook7, s_hook7Off;
 struct HookDll {
@@ -323,7 +338,9 @@ static void LoadHookDlls(const char *dir)
         d7[i]->control = (HookUnitControlFn)GetProcAddress(h, "Hook_UnitControl");
         d7[i]->done = (HookUnitDoneFn)GetProcAddress(h, "Hook_UnitDone");
         d7[i]->impact = (HookShellImpactFn)GetProcAddress(h, "Hook_RaiseShellImpact");
-        CHECK(d7[i]->control && d7[i]->done && d7[i]->impact, "%s: the step 7 hooks are missing", names[i]);
+        d7[i]->overrideAt = (HookOverrideAtFn)GetProcAddress(h, "Hook_OverrideAt");
+        CHECK(d7[i]->control && d7[i]->done && d7[i]->impact && d7[i]->overrideAt, "%s: the step 7 / 5A hooks are missing",
+              names[i]);
     }
 }
 
@@ -726,6 +743,24 @@ int main(int argc, char **argv)
         CHECK(a1 && a1->mod == w->mod, "unit AI side 1 owner");
         CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, s2), "clash's released side-2 claim still answers");
         CHECK(!sh3mod::FindOverride(SH3OV_UNIT_AI, any), "a side claim answered a case without a side");
+        {   // step 5A: a scoped role's owner per unit (cached), through the game's macro
+            sh3mod::OverrideMatch u1 = { SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, 0, kUnits[1], 0, 0 }, u2 = u1;
+            u2.side = 2;
+            u2.unit = kUnits[2];
+            CHECK(sh3mod::OwnerFor(SH3OV_UNIT_AI, u1) == a1 && sh3mod::OwnerFor(SH3OV_UNIT_AI, u1) == a1,
+                  "the side-1 unit's owner (cached)");
+            CHECK(!sh3mod::OwnerFor(SH3OV_UNIT_AI, u2) && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u2), "a side-2 unit has an owner");
+            SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, 0, kUnits[1], 0, 0 };
+            CHECK(SH3MOD_OWNED(SH3OV_UNIT_AI) && SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, 1, 0, 0) == SH3MOD_DEFAULT,
+                  "a role without game code answered");
+            CHECK(s_hook7.overrideAt(SH3OV_UNIT_AI, &m) == SH3MOD_DEFAULT && s_hook7Off.overrideAt(SH3OV_UNIT_AI, &m)
+                      == SH3MOD_DEFAULT, "the DLL route of a scoped call");
+            s_rand[0] = Rand("zeta", 0);              // GetRandom: drawn before the save s1
+            s_rand[1] = Rand("zeta", 0);
+            s_rand[2] = Rand("zeta", 5);
+            CHECK(s_rand[0] != s_rand[1] && s_rand[0] != s_rand[2] && Rand("good", 0) != s_rand[0],
+                  "random streams %08x %08x %08x", s_rand[0], s_rand[1], s_rand[2]);
+        }
         CHECK(SH3MOD_TUNABLE(0, 0.0) == 30000.0 && SH3MOD_TUNABLE(1, 0.0) == 5.0 && SH3MOD_TUNABLE(2, 0.0) == 1.5
                   && SH3MOD_TUNABLE(3, 0.0) == 20.0, "tunables %g %g %g %g", SH3MOD_TUNABLE(0, 0.0),
               SH3MOD_TUNABLE(1, 0.0), SH3MOD_TUNABLE(2, 0.0), SH3MOD_TUNABLE(3, 0.0));
@@ -774,6 +809,7 @@ int main(int argc, char **argv)
               "controls after the load %x %x %g", f2, f1, orderX);
         s_hook7.done(kUnits[1], SH3UC_ORDER);
         CHECK(UnitFlags(kUnits[1]) == -1, "the arrived order stayed");
+        s_rand[2] = Rand("zeta", 0);                  // step 5A: the stream goes on from the save
         s_sunk = kUnits[2];
         SH3MOD_UNITS_FRAME()
         CHECK(UnitFlags(kUnits[2]) == -1 && !sh3mod::g_unitControls, "a sunk unit's controls stayed");
@@ -795,6 +831,11 @@ int main(int argc, char **argv)
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
     SH3MOD_SAVE_LOADING(saves, "s1")                            // a load that does not start a saved mission:
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)  // no data, no SAVE_LOADED
+    {   // step 5A: a fresh start seeds the streams again (the same game state: the same numbers)
+        sh3u32 r0 = Rand("zeta", 0), r1 = Rand("zeta", 0), r2 = Rand("zeta", 0);
+        CHECK(r0 == s_rand[0] && r1 == s_rand[1] && r2 == s_rand[2], "random after a fresh start %08x %08x %08x, "
+              "the load's third %08x", r0, r1, r2, s_rand[2]);
+    }
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, true)
     // step 3: in a multiplayer mission a simulation role has no owner (the game's weather runs); after it, again
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_SINGLE_MISSION, true)
@@ -811,6 +852,10 @@ int main(int argc, char **argv)
 
     sh3mod::Shutdown();
     CHECK(sh3mod::ModCount() == 0, "mods left after shutdown");
+    {   // step 5A: the owner cache follows the claims (all ended)
+        sh3mod::OverrideMatch u1 = { SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, 0, kUnits[1], 0, 0 };
+        CHECK(!sh3mod::OwnerFor(SH3OV_UNIT_AI, u1), "a cached owner after shutdown");
+    }
     CHECK(sh3mod::g_keyBindings == 0 && !sh3mod::g_timeCapActive, "key bindings or caps left after shutdown");
     CHECK(s_imageLoads == 2, "images loaded %d times, expected 2 (pic.tga once, the missing file once)", s_imageLoads);
     CHECK(GetModuleHandleA("good.sh3mod.dll") == 0, "good.sh3mod.dll still loaded after shutdown");

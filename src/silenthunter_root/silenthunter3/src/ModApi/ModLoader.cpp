@@ -169,6 +169,7 @@ void LoadOne(const Found &f)
         ReleaseActionsOf(m);                // (its record is reused by the next mod)
         ReleaseSaveDataOf(m);
         ReleaseUnitsOf(m);
+        ReleaseRandomOf(m);
         ReleasePresentOf(m);
         ReleaseConflictsOf(m);
         FreeLibrary(dll);
@@ -316,6 +317,7 @@ void Shutdown()
     }
     ShutdownActions();
     ShutdownUnits();
+    ShutdownRandom();
     ShutdownPresent();
     ShutdownSaveData();
     ShutdownConflicts();

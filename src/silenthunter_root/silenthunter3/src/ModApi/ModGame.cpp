@@ -1014,12 +1014,25 @@ void RemoveProp(void *prop)                 // (at the mission's end the game's 
     delete p;
 }
 
+// GetRandom's seed (step 5A): the game's random state, read without drawing.  Random32 steps it (state * 0x7ff8a3ed +
+// 0x2aa01d31, Kernel Math.cpp); the inverse step (0x1f6931e5 is the multiplier's inverse mod 2^32) gives the state
+// before, and RandomSeed puts it back, so the game's sequence goes on untouched.  (Kernel's [Debug] RandomLog would
+// list the draw and the seed.)
+unsigned RandomState()
+{
+    unsigned next = Random32();
+    unsigned state = (next - 0x2aa01d31u) * 0x1f6931e5u;
+    RandomSeed(state);
+    return state;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
-    ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp
+    ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
+    RandomState
 };
 } // namespace
 

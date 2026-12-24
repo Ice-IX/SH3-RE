@@ -25,6 +25,9 @@
 //                                                        run without the host reads nothing 1.4b doesn't (T7), and
 //                                                        the site compiles out of VC7.1 (constant false there)
 //   SH3MOD_OVERRIDE(role, call, ctxPtr, outPtr)          the owner's callback `call` (SH3MOD_OK: *out applies)
+//   SH3MOD_OVERRIDE_AT(role, matchPtr, call, ctxPtr, outPtr)   the same for a scoped role (step 5A): the claim whose
+//                                                        scope covers the case in *matchPtr (SH3ModOverrideMatch);
+//                                                        SH3MOD_DEFAULT when none does.  Test SH3MOD_OWNED first
 //
 //   SH3MOD_UNIT_HANDLE(cunitPtr)                         a SimData CUnit's SH3Unit (as GetUnit's), 0 for none
 //   SH3MOD_UNITS_CONTROLLED                              a mod controls an AI unit now (step 7; test it first)
@@ -45,6 +48,7 @@
 // What SH3Mod_GetHost returns: a fixed block in sh3.exe, valid for the whole run (counts are 0 with no mods).
 // Append only; a DLL refuses a block smaller than its own idea of it.
 struct SH3ModUnitControl;
+struct SH3ModOverrideMatch;
 struct SH3ModHostLink {
     sh3u32 size;
     sh3u32 version;                                     // SH3MOD_HOST_LINK_VERSION
@@ -63,6 +67,20 @@ struct SH3ModHostLink {
     const int *unitControls;                            // units a mod controls now (0: the AI hooks ask nothing)
     int (*UnitControl)(sh3u32 unit, SH3ModUnitControl *out);   // SH3MOD_OK / SH3MOD_E_NOTFOUND
     void (*UnitDone)(sh3u32 unit, sh3u32 what);
+    // ---- step 5A (appended)
+    int (*OverrideAt)(int role, const SH3ModOverrideMatch *match, int call, const void *context, void *out);
+};
+
+// What a scoped role's site knows about its case (SH3MOD_OVERRIDE_AT): the SH3SCOPE_* bits in `have` say which fields
+// are filled in.  A claim scoped by a field the site does not fill in never covers the case.  With a unit, the host
+// keeps the answer per unit (and weapon and sensor) until a claim changes, so the site fills side and class from the
+// unit itself.
+struct SH3ModOverrideMatch {
+    sh3u32 have;                                        // SH3SCOPE_*
+    sh3i32 side;                                        // as SH3UnitInfo.side
+    const char *unitClass;                              // the unit's class or type name
+    sh3u32 unit;                                        // SH3MOD_UNIT_HANDLE
+    sh3i32 weapon, sensor;                              // the role's weapon / sensor kinds (sh3mod.h)
 };
 
 // SH3ModUnitControl.flags: besides sh3mod.h's SH3UC_*, a request to the simulation: make this unit its group's leader
@@ -117,6 +135,7 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_OWNED(role)                      (sh3mod::g_roleOwned[role] != 0)
 #define SH3MOD_LINKED                           true
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod::OverrideCall(role, call, ctx, out)
+#define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) sh3mod::OverrideCallAt(role, m, call, ctx, out)
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod::g_unitControls != 0)
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod::UnitControlOf(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod::UnitDone(h, what)
@@ -161,6 +180,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OWNED(role)                      (sh3mod_dll::Link() && sh3mod_dll::Link()->roleOwned[role] != 0)
 #define SH3MOD_LINKED                           (sh3mod_dll::Link() != 0)
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod_dll::Link()->Override(role, call, ctx, out)
+#define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) sh3mod_dll::Link()->OverrideAt(role, m, call, ctx, out)
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitControls != 0)
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod_dll::Link()->UnitControl(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod_dll::Link()->UnitDone(h, what)
@@ -176,6 +196,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OWNED(role)                      false
 #define SH3MOD_LINKED                           false
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   SH3MOD_DEFAULT
+#define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) SH3MOD_DEFAULT
 #define SH3MOD_UNITS_CONTROLLED                 false
 #define SH3MOD_UNIT_CONTROL(h, out)             SH3MOD_E_NOTFOUND
 #define SH3MOD_UNIT_DONE(h, what)

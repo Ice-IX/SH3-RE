@@ -279,10 +279,12 @@ def host_blob(base, present, teeth=False):
     else:
         a.emit(b'\xb8\xfb\xff\xff\xff\xc3')
     a.align()
-    a.label('link')                         # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units)
-    a.emit(struct.pack('<II', 56, 1), ('abs', 'filters'), ('abs', 'events'),
+    # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units; step 5A: OverrideAt, answered as
+    # Override).  Its size must be the DLLs' sizeof: a smaller block is refused and every hook passes through.
+    a.label('link')
+    a.emit(struct.pack('<II', 60, 1), ('abs', 'filters'), ('abs', 'events'),
            ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
-           ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'))
+           ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'), ('abs', 'override'))
     a.align()
     a.label('unitcount')                    # units controlled: 1, so the AI hooks ask (and are told: not this one)
     a.emit(struct.pack('<I', 1))

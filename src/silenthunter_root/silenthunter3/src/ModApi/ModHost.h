@@ -9,6 +9,7 @@
 #include <vector>
 
 struct SH3ModUnitControl;                   // ModFilterHooks.h (step 7)
+struct SH3ModOverrideMatch;                 // ModFilterHooks.h (step 5A)
 
 namespace sh3mod
 {
@@ -81,6 +82,10 @@ const OverrideClaim *FindOverride(int role, const OverrideMatch &match);  // the
 // the game's hook (ModFilterHooks.h's SH3MOD_OWNED / SH3MOD_OVERRIDE; the calls per role are listed there).
 extern unsigned char g_roleOwned[SH3OV_COUNT_];
 int OverrideCall(int role, int call, const void *context, void *out);
+// Step 5A: a scoped role's call (SH3MOD_OVERRIDE_AT): the claim covering the case, cached per unit (and weapon and
+// sensor) until a claim changes; SH3MOD_DEFAULT when no claim covers it.
+int OverrideCallAt(int role, const SH3ModOverrideMatch *match, int call, const void *context, void *out);
+const OverrideClaim *OwnerFor(int role, const OverrideMatch &match);   // the cached FindOverride
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def before the host runs
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

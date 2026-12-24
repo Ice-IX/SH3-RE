@@ -134,6 +134,8 @@ struct GameAdapter {
     void *(*SpawnProp)(const char *model, SH3Unit unit, const float *offset, float heading, int *err);
     int (*MoveProp)(void *prop, const float *offset, float heading);
     void (*RemoveProp)(void *prop);         // also for a prop that went with its unit (the game keeps a stub)
+    // ---- step 5A
+    unsigned (*RandomState)();              // the game's random state, read without drawing (GetRandom's seed)
 };
 const GameAdapter &Game();
 
@@ -206,7 +208,8 @@ void ShutdownTunables();
 // ---- ModWeather.cpp: the weather provider (step 3)
 int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state);
 int WeatherCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_WEATHER_*
-void ClaimEnded(const OverrideClaim &claim);    // a released claim: the owner's Release callback
+void WeatherClaimEnded(const OverrideClaim &claim);    // ClaimEnded's for the weather: the provider's Release
+void ClaimEnded(const OverrideClaim &claim);    // ModConflicts.cpp: a released claim, the role's Release callback
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 
@@ -247,6 +250,13 @@ void UnitsMission(bool start, bool loaded); // EvMission, after MissionSaveData:
 void UnitsSaveBegin();                      // SaveBegin, before the file is built: the controls and data as blocks
 void ReleaseUnitsOf(ModRecord *mod);        // a refused mod
 void ShutdownUnits();
+
+// ---- ModRandom.cpp: GetRandom's streams (step 5A)
+sh3u32 SH3MOD_CALL Api_GetRandom(sh3u32 stream);
+void RandomMission(bool start, bool loaded);    // EvMission, after MissionSaveData: seeded, or a load's streams back
+void RandomSaveBegin();                     // SaveBegin: the streams as each mod's "@random" block
+void ReleaseRandomOf(ModRecord *mod);
+void ShutdownRandom();
 
 // ---- ModPresent.cpp: UI controls and props (step 7)
 int SH3MOD_CALL Api_RegisterUiControl(sh3u32 control);

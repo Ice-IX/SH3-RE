@@ -12,7 +12,8 @@
 //   per tunable: u16 name length, name  f64 value    (the simulation tunables that differ from their default, WP6)
 //   u32 FNV-1a of everything before it
 // A block whose key starts with '@' is the host's own (a mod's keys can't): step 7's unit controls ("@controls") and
-// unit data ("@unitdata") of that mod (ModUnits.cpp has their layout).
+// unit data ("@unitdata") of that mod (ModUnits.cpp has their layout); step 5A's random streams ("@random",
+// ModRandom.cpp).
 // A mod is recorded when it affects the simulation or has save data.  A save without simulation mods, data and
 // changed simulation tunables gets no file (and an older file of the same name goes).  The game's own delete of a save removes
 // "<name>.*", so the file goes with its save.
@@ -490,6 +491,7 @@ void SaveBegin(const char *folder, const char *name)
         return;
     RaiseSave(SH3EV_SAVE_BEGIN, folder, name, 0);
     UnitsSaveBegin();                       // (step 7: the host's blocks, after the mods put theirs)
+    RandomSaveBegin();                      // (step 5A)
     std::vector<unsigned char> file = BuildFile();
     if (file.empty())
         return;

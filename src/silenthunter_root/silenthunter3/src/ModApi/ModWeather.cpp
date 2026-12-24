@@ -126,10 +126,8 @@ int WeatherCall(const OverrideClaim &owner, int call, const void *context, void 
     return SH3MOD_OK;
 }
 
-void ClaimEnded(const OverrideClaim &claim)
+void WeatherClaimEnded(const OverrideClaim &claim)
 {
-    if (claim.role != SH3OV_WEATHER)
-        return;
     Forget();
     const SH3WeatherProvider *p = (const SH3WeatherProvider *)claim.callbacks;
     if (claim.callbacksSize >= offsetof(SH3WeatherProvider, Release) + sizeof(p->Release) &&
