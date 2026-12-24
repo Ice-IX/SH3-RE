@@ -537,12 +537,22 @@ void cmdr_AIShip::Update(float dt)
     Scan(dt);
 #if defined(SH3MOD_DLL)
     // A weapons hold (SH3UC_WEAPONS_HOLD): this frame counts as one whose scan held no contacts, so the flag's three
-    // readers (ShareContact, FireControl, ChooseTarget) share nothing, open no fire and keep the target they had
-    // (the reads Prize Rules patches); guns already firing finish their rounds.
+    // readers (ShareContact, FireControl, ChooseTarget) share nothing and open no fire (the reads Prize Rules
+    // patches); guns already firing finish their rounds.  The ship drops its target when a scan pass ran (the pass
+    // may have recycled the target's point: ChooseTarget, which would pick again, does not run), as ChooseTarget
+    // clears it, and tells the other machines as it does.
     {
         SH3ModUnitControl mc;
-        if (SH3MOD_UNITS_CONTROLLED && ModUnitControl(this, &mc) && (mc.flags & SH3UC_WEAPONS_HOLD))
+        if (SH3MOD_UNITS_CONTROLLED && ModUnitControl(this, &mc) && (mc.flags & SH3UC_WEAPONS_HOLD)) {
+            if (m_bContactsScanned && m_nTargetPoint) {
+                intptr_t old = m_nTargetPoint;
+                m_nTargetPoint = 0;
+                m_Target.Clear();
+                if (m_bMaster && m_pNet)
+                    m_pNet->Message(0x981, 0, old);
+            }
             m_bContactsScanned = false;
+        }
     }
 #endif
     ShareContact();

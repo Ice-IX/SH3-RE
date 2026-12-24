@@ -94,7 +94,7 @@ Report the lines.
 | `world_sample`, `Markers=1` | a coloured mast over every ship in the 3D view (outside, the periscope, the bridge): a line from 20 to 60 m above the ship that fades in fog and is hidden behind nearer ships, and a light at its top seen through everything. Blue: Allies, red: Axis, white: neutral |
 | `world_sample`, `Rain=snow` | in rain, the streaks are white and short, like snow |
 | `world_sample`, `Rain=off` | in rain, no streaks (the rain's sound and the clouds stay) |
-| `world_sample`, `Reports=1` | the watch officer's weather report ends with `[wind force N, N C]`; the patrol report in the radio log has a last line `[world_sample: N torpedoes aboard, N GRT this patrol]`; the contact report ends with `[bearing NNN]` |
+| `world_sample`, `Reports=1` | the watch officer's weather report ends with `[fog N, wind N m/s from NNN]`; the patrol report in the radio log has a last line `[world_sample: N torpedoes aboard, N GRT this patrol]`; the contact report ends with `[bearing NNN]` |
 | `weather_sample`, `Mode=calm` | from the mission start: a clear sky, no rain, no fog, a light wind from the west; it stays that way through the weather changes |
 | `weather_sample`, `Mode=storm` | from the mission start: rain clouds, heavy rain, a strong wind from the north-west, lightning; it stays that way |
 

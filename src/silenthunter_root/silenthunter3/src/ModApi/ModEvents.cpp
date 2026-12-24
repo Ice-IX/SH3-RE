@@ -53,8 +53,13 @@ void EvHeader(int eventId)
 
 // Runs at every mission start and end (the macro does not test for handlers): the mission state, then the save data
 // (a mission loaded from a save gets that save's data before its SH3EV_MISSION_START, then SH3EV_SAVE_LOADED).
+// SH3EV_MISSION_END is raised first, while the mission's state is still there (CGame::LeaveGame's start: the
+// simulation exists, and the queries, GetSaveData and GetUnitData answer); the host's mission state goes after it.
 void EvMission(int eventId, int gameMode, bool multiplayer)
 {
+    SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
+    if (eventId == SH3EV_MISSION_END && g_eventHandlers[eventId])
+        Raise(eventId, &ev);
     g_inMission = eventId == SH3EV_MISSION_START;
     g_replaying = false;                    // (a load's replay ends with its mission start; an end also clears it)
     g_multiplayer = g_inMission && multiplayer;
@@ -63,9 +68,8 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     UnitsMission(g_inMission, loaded);      // step 7: a load's unit controls and data are back before the start event
     if (!g_inMission)
         PresentMissionEnd();                // (the props go with the mission)
-    SH3EvMission ev = { sizeof(SH3EvMission), gameMode, multiplayer ? 1 : 0 };
-    if (g_eventHandlers[eventId]) {
-        g_inMissionStart = eventId == SH3EV_MISSION_START;    // simulation changes are allowed in it (WP6)
+    if (eventId == SH3EV_MISSION_START && g_eventHandlers[eventId]) {
+        g_inMissionStart = true;            // simulation changes are allowed in it (WP6)
         Raise(eventId, &ev);
         g_inMissionStart = false;
     }

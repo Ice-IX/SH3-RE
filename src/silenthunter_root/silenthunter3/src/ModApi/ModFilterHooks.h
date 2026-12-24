@@ -83,6 +83,23 @@ struct SH3ModUnitControl {
 enum { SH3MOD_WEATHER_INIT = 1, SH3MOD_WEATHER_UPDATE = 2,
        SH3MOD_WEATHER_PENDING = 3 };                    // SetWeather's state, once (context 0)
 
+// SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
+// speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the
+// fog divides by it), the harmonics 0..32 (CSeaWaves' grid is -32..32).  (No code where it is not called.)
+inline bool SH3ModWavesValid(const SH3WaveSet *w)
+{
+    for (int i = 0; i < 4; i++) {
+        float k = w[i].windSpeed + w[i].scale[0] + w[i].scale[1] + w[i].scale[2] + w[i].scale[3] + w[i].bumpScale[0] +
+                  w[i].bumpScale[1] + w[i].bumpScale[2] + w[i].fresnel + w[i].largeWavesCoef + w[i].seaSpeed +
+                  w[i].reflIntensity + w[i].reflBias + w[i].windCoef;
+        if (!(k - k == 0.0f) || w[i].largeWavesHarmonics < 0 || w[i].largeWavesHarmonics > 32)
+            return false;
+        if (i && !(w[i].windSpeed > w[i - 1].windSpeed))
+            return false;
+    }
+    return w[0].scale[0] > 0.0f;
+}
+
 // A mission unit's handle: its id (SimData's id manager), machine + 1 in the high half so that 0 is never a handle.
 #define SH3MOD_UNIT_HANDLE(u) ((u) ? ((sh3u32)((u)->m_ID.machine + 1) << 16) | (sh3u32)(u)->m_ID.id : (sh3u32)0)
 #define SH3MOD_HOST_EXPORT "SH3Mod_GetHost"

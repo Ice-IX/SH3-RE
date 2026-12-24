@@ -690,6 +690,21 @@ int main(int argc, char **argv)
               "unit 2 controls %x %g", f2, throttle);
         CHECK(f1 == SH3UC_ORDER && orderX == -590000.0, "unit 1 controls %x %g", f1, orderX);
         CHECK(UnitFlags(kUnits[0]) == -1 && sh3mod::g_unitControls == 3, "controls %d", sh3mod::g_unitControls);
+        {   // released before the simulation served it: the request goes with the control; taken again, it is back
+            sh3mod::OverrideMatch anyCase = { 0, 0, 0, 0, 0, 0 };
+            const sh3mod::OverrideClaim *z = sh3mod::FindOverride(SH3OV_WEATHER, anyCase);
+            CHECK(z != 0, "no weather owner (zeta)");
+            sh3mod::CurrentScope scope(z->mod);
+            int rel = sh3mod::g_api.UnitRelease(kUnits[2], SH3UC_LEADER);
+            int f = UnitFlags(kUnits[2]);
+            CHECK(rel == SH3MOD_OK && f == (SH3UC_HOLD | SH3UC_WEAPONS_HOLD) && sh3mod::g_unitControls == 2,
+                  "leader release %d: flags %x, controls %d", rel, f, sh3mod::g_unitControls);
+            rel = sh3mod::g_api.GroupSetLeader(kUnits[2]);
+            f = UnitFlags(kUnits[2]);
+            CHECK(rel == SH3MOD_OK && f == (int)(SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_LEADER | SH3MOD_UC_LEADER_NOW)
+                      && sh3mod::g_unitControls == 3, "leader again %d: flags %x, controls %d", rel, f,
+                  sh3mod::g_unitControls);
+        }
         s_leader = kUnits[2];                                   // the simulation hands the group over, and says so
         s_hook7.done(kUnits[2], SH3UC_LEADER);
         f2 = UnitFlags(kUnits[2]);

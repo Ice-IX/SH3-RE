@@ -528,19 +528,21 @@ void CRadioReports::Report()
         if (sky) {
             EnvSim* w = (EnvSim*)sky->FindSubObjectByID(0, ENVSIM_CLASSID, 0);
             if (w) {
-                int wind, sea, clouds, dir;
-                float temp;
+                // (SEnvMgr::GetWeather's order; the format 0x1020 is "Clouds %s, Precipitations %s, Fog %s|Wind Speed
+                // %d meters per second, direction %3d": strings 0x1004 + fog, 0x100e + clouds, 0x1018 + precipitation)
+                int fog, clouds, precip, windHeading;
+                float windSpeed;
                 char buf[0x800];
-                w->m_mgr.GetWeather(&wind, &sea, &clouds, &dir, &temp);
-                int id = wind + 0x1004;
-                char* sWind = g_MenuStrings.GetString(id);
-                id = clouds + 0x1018;
+                w->m_mgr.GetWeather(&fog, &clouds, &precip, &windHeading, &windSpeed);
+                int id = fog + 0x1004;
+                char* sFog = g_MenuStrings.GetString(id);
+                id = precip + 0x1018;
+                char* sPrecip = g_MenuStrings.GetString(id);
+                id = clouds + 0x100e;
                 char* sClouds = g_MenuStrings.GetString(id);
-                id = sea + 0x100e;
-                char* sSea = g_MenuStrings.GetString(id);
                 char* fmt = g_MenuStrings.GetString(0x1020);
-                STAB_DO(StabFmt(buf, sizeof(buf), fmt, "sssdd", StabSLen(sSea, sClouds, sWind), sSea, sClouds, sWind, (int)temp, dir)) STAB_ORIG(sprintf(buf, fmt, sSea, sClouds, sWind, (int)temp, dir))   // UI-12
-                MOD_REPORT(SH3RK_WEATHER, buf, sizeof(buf), modCtx.windForce = wind; modCtx.seaState = sea; modCtx.clouds = clouds; modCtx.windDirection = dir; modCtx.temperature = temp;)
+                STAB_DO(StabFmt(buf, sizeof(buf), fmt, "sssdd", StabSLen(sClouds, sPrecip, sFog), sClouds, sPrecip, sFog, (int)windSpeed, windHeading)) STAB_ORIG(sprintf(buf, fmt, sClouds, sPrecip, sFog, (int)windSpeed, windHeading))   // UI-12
+                MOD_REPORT(SH3RK_WEATHER, buf, sizeof(buf), modCtx.fog = fog; modCtx.clouds = clouds; modCtx.precipitation = precip; modCtx.windHeading = windHeading; modCtx.windSpeed = windSpeed;)
                 sim->m_gameInfo->PostLogMessage(buf, 1, sim, -1, false, 0);
             }
         }

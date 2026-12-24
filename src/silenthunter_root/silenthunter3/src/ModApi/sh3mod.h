@@ -76,7 +76,8 @@ typedef struct SH3ModInfo {
     const char *name;               /* display name; the mod's id is its file name (<name>.sh3mod.dll) */
     const char *author;
     sh3u32 version;                 /* the mod's own version, recorded in saves for simulation mods */
-    sh3u32 apiVersion;              /* set to SH3MOD_API_VERSION */
+    sh3u32 apiVersion;              /* set to SH3MOD_API_VERSION: a game of the same major runs the mod (an older
+                                     * minor too: check newer functions with SH3MOD_HAS) */
     sh3u32 flags;                   /* SH3MOD_AFFECTS_SIM, ... */
     const char *const *after;       /* optional, null-terminated: mod ids this one must run after */
     const char *const *conflicts;   /* optional, null-terminated: mod ids that must not run together with it */
@@ -173,7 +174,8 @@ typedef struct SH3EvRender {
 
 /* SH3EV_MISSION_START / SH3EV_MISSION_END.  START: the mission is loaded, a save's state included, and the first
  * frame is about to run.  END: the player leaves it for the menus (mission over, Escape, or a new load); the
- * simulation still exists during the call. */
+ * simulation still exists during the call, and the queries, GetSaveData and GetUnitData still answer; the mission's
+ * save data, unit controls, unit data and props go after it. */
 enum SH3GameMode {
     SH3GM_SINGLE_MISSION = 0,       /* also a multiplayer game */
     SH3GM_CAREER = 1,
@@ -650,9 +652,11 @@ typedef struct SH3CtxReport {       /* SH3F_REPORT_TEXT (presentation, API 0.2; 
     sh3u32 size;
     sh3i32 kind;                    /* SH3ReportKind */
     sh3i32 maxLength;
-    /* WEATHER: the game's values behind the sentence (the indices of its strings) */
-    sh3i32 windForce, seaState, clouds, windDirection;   /* windDirection: degrees */
-    float temperature;              /* degrees Celsius */
+    /* WEATHER: the game's values behind the sentence (SEnvMgr::GetWeather; the first three are the indices of its
+     * strings: fog 0 none .. 3 heavy, clouds 0 clear .. 2 overcast, precipitation 0 none .. 2 heavy) */
+    sh3i32 fog, clouds, precipitation;
+    sh3i32 windHeading;             /* degrees, where the wind comes from */
+    float windSpeed;                /* m/s */
     /* PATROL */
     sh3i32 torpedoes;               /* aboard */
     sh3i32 tonnage;                 /* sunk this patrol, GRT */
@@ -764,7 +768,9 @@ enum SH3WeatherStateMask {          /* SH3WeatherState.mask: the fields that app
     SH3WS_LIGHTNING = 0x40,         /* lightning: the effect on (1) or off (0) instead of the game's rule (rain clouds
                                      * and a storm factor above 0.5); kept like the limits; SH3F_LIGHTNING runs after */
     SH3WS_WAVES = 0x80,             /* waves: the environment's four wave sets (read from Data/Env at each scene load,
-                                     * so a provider sets them again in Init) */
+                                     * so a provider sets them again in Init).  All four or none: every field finite,
+                                     * the wind speeds strictly rising, the first set's scale[0] above 0, the
+                                     * harmonics 0..32; else the sets are ignored (SetWeather: E_INVALID) */
     SH3WS_REPORT = 0x100            /* airTemperature, waterTemperature, pressure: for the query and the reports only */
 };
 typedef struct SH3WaveSet {         /* one of the environment's wave sets (Env data "WavesProperties"); the sea takes
@@ -911,10 +917,11 @@ typedef struct SH3EvUi {            /* SH3EV_UI: delivered to the mod that regis
     sh3i32 action;                  /* SH3UiAction */
     sh3i32 value;
 } SH3EvUi;
-enum SH3UiControlFlags {            /* SetUiControl */
-    SH3UIF_HIDDEN = 0x1,
-    SH3UIF_DISABLED = 0x2,          /* shown, does not take clicks */
-    SH3UIF_CHECKED = 0x4            /* a check box's state (buttons: no effect) */
+enum SH3UiControlFlags {            /* SetUiControl: the control's whole look, unless SH3UIF_TEXT_ONLY */
+    SH3UIF_HIDDEN = 0x1,            /* not drawn, takes no clicks */
+    SH3UIF_DISABLED = 0x2,          /* drawn, takes no clicks and no hot key */
+    SH3UIF_CHECKED = 0x4,           /* a check box's state (buttons: no effect) */
+    SH3UIF_TEXT_ONLY = 0x8          /* only the text changes; the other flags are ignored */
 };
 
 /* ------------------------------------------------------------------------------------------------ props (0.3)

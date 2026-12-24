@@ -30,6 +30,11 @@
 #define MOD_LOAD_W(v)                       v
 #define MOD_LOAD_H(v)                       v
 #endif
+#ifdef SH3MOD_ENABLED                       // the mod API: SH3EV_DEVICE_RESET after a reset while loading
+#include "../ModApi/ModHooks.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define SH3MOD_EV_DEVICE_RESET()
+#endif
 #include "PageLoading.h"                    // CLoadingPage
 #include "../Stability/Stability.h"
 #define LOAD_PROGRESS_MSG 0x194e
@@ -134,7 +139,7 @@ bool CPageLoadMenu::UpdateBar()
                         0.0f, 0.0f, 1.0f, 1.0f);
         cam->EndDrawPrimitive();
         if ((g_bActivated || !g_bFS) && BufferSwap() == 2)
-            RequestQuit();
+            { RequestQuit(); SH3MOD_EV_DEVICE_RESET() }     // (2: the device was reset; the mod API's event, as WinMain)
     }
     m_lastBar = m_bar;
     return true;
@@ -218,7 +223,7 @@ bool CLoadingPage::UpdateProgress()
                            1.0f, 1.0f, 0, 0, 0, 0);
         }
         if ((g_bActivated || !g_bFS) && BufferSwap() == 2)
-            RequestQuit();
+            { RequestQuit(); SH3MOD_EV_DEVICE_RESET() }     // (as above)
     }
     m_lastDrawn = m_drawn;
     return true;

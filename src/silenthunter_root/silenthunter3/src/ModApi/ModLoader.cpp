@@ -139,10 +139,15 @@ void LoadOne(const Found &f)
     if (r != SH3MOD_OK) {
         sprintf(whyBuf, "SH3Mod_Init returned %d", r);
         why = whyBuf;
-    } else if (major != SH3MOD_API_VERSION_MAJOR || minor > SH3MOD_API_VERSION_MINOR) {
+    } else if (major != SH3MOD_API_VERSION_MAJOR) {
         sprintf(whyBuf, "needs API %u.%u, this game has %d.%d", major, minor, SH3MOD_API_VERSION_MAJOR,
                 SH3MOD_API_VERSION_MINOR);
         why = whyBuf;
+    } else if (minor > SH3MOD_API_VERSION_MINOR) {
+        // a mod built for a newer minor runs: the table only grows, and the mod checks each newer function
+        // (SH3MOD_HAS); newer events, filters and roles are refused by their registration calls
+        HostLog("'%s' was built for API %u.%u, this game has %d.%d: functions it needs may be missing", f.id, major,
+                minor, SH3MOD_API_VERSION_MAJOR, SH3MOD_API_VERSION_MINOR);
     }
     bool byNew = false;
     const char *other = why ? 0 : DeclaredConflict(m, &byNew);

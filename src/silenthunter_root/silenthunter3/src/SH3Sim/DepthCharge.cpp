@@ -244,11 +244,13 @@ void amun_DepthCharge::Update(float dt)
                                 pos, m_fRange * 10.0f, hit ? (CSimController *)hit->m_pBody : 0);
 #if defined(SH3MOD_DLL)
             if (hit && SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT) && IsKindOf(BOMB_CLASSID)) {     // a bomb's hit
-                float before = SimModHullDamage(hit);
+                SimModHit h = SimModTakeHit(hit);
+                float at[3] = { pos[0], pos[1], pos[2] };
+                float before = SimModHullDamage(&h);
                 if ((mgr = SimHitMgr(m_pGame)) != 0)
                     mgr->Explode(pos, m_fRange, this, hit);
-                SimModShellImpact(SH3XK_BOMB, this, (CSimController *)m_Link.m_pTarget, pos, hit, before,
-                                  SimModHullDamage(hit));
+                SimModShellImpact(SH3XK_BOMB, this, (CSimController *)m_Link.m_pTarget, at, &h, before,
+                                  SimModHullDamage(&h));
                 break;
             }
 #endif

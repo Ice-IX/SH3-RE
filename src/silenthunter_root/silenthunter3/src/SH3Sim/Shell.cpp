@@ -183,10 +183,11 @@ void amun_Shell::Update(float dt)
                                     (CSimController *)hit->m_pBody);
 #if defined(SH3MOD_DLL)
                 if (SH3MOD_DLL_LISTENING(SH3EV_SHELL_IMPACT)) {
-                    float before = SimModHullDamage(hit);
+                    SimModHit h = SimModTakeHit(hit);
+                    float before = SimModHullDamage(&h);
                     SimHitMgr(m_pGame)->Explode(hit->m_vPoint, 0, this, hit);
-                    SimModShellImpact(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, hit->m_vPoint, hit,
-                                      before, SimModHullDamage(hit));
+                    SimModShellImpact(SH3XK_SHELL, this, (CSimController *)m_Link.m_pTarget, h.at, &h, before,
+                                      SimModHullDamage(&h));
                     break;
                 }
 #endif

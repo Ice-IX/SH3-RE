@@ -42,17 +42,36 @@ static void ModFogEnd(int filter, float *start, float *end, float metresPerUnit)
 
 // A scene light's colour and intensity (the sun's diffuse follows its colour, as the table sets both).  A
 // result with a value that is not finite is dropped; an unchanged result writes nothing (WP7's pass-through test).
+// The colour table sets every light's colour each update, but only the sun's intensity: the ambient light and the
+// sun's reflection keep the scene file's.  So the filter always starts from the game's intensity: once a mod changed
+// it, the game's value is kept here (while the light still has the value written) and given back when a mod no
+// longer changes it.  (A new scene's light has another value: the game's again.)
+static float s_modGameIntensity[3], s_modWrittenIntensity[3];
+static bool s_modIntensityKept[3];
+
 static void ModLightColor(int kind, sLight *l, bool diffuse, float weather, float sunAltitude)
 {
     SH3CtxLight ctx = { sizeof(ctx), kind, weather, sunAltitude * 57.29578f };
-    SH3LightColor c = { l->color[0], l->color[1], l->color[2], l->intensity };
+    float gameIntensity = l->intensity;
+    if (s_modIntensityKept[kind]) {         // (written only once a mod changed the intensity: pass-through writes none)
+        if (l->intensity == s_modWrittenIntensity[kind])
+            gameIntensity = s_modGameIntensity[kind];
+        s_modIntensityKept[kind] = false;
+    }
+    SH3LightColor c = { l->color[0], l->color[1], l->color[2], gameIntensity };
     SH3LightColor game = c;
     SH3MOD_FILTER_VALUE(SH3F_LIGHT_COLOR, &ctx, &c, sizeof(c));
-    if (!memcmp(&c, &game, sizeof(c)))
-        return;
     float k = c.r + c.g + c.b + c.intensity;
-    if (!(k - k == 0.0f))                   // (NaN or infinite)
+    if (!memcmp(&c, &game, sizeof(c)) || !(k - k == 0.0f)) {   // unchanged, or NaN / infinite: the game's values
+        if (l->intensity != gameIntensity)  // (only when a mod changed it before: no write otherwise)
+            l->intensity = gameIntensity;
         return;
+    }
+    if (c.intensity != gameIntensity) {
+        s_modGameIntensity[kind] = gameIntensity;
+        s_modWrittenIntensity[kind] = c.intensity;
+        s_modIntensityKept[kind] = true;
+    }
     l->color[0] = c.r;
     l->color[1] = c.g;
     l->color[2] = c.b;
@@ -229,10 +248,16 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
             m->m_fog.m_nCurrent = fog;
             m->m_nFogType = fog;
         }
+        // the mission's copy, as the game's weather step keeps it (ENV_MISSION(m_nFog) = the fog target): the
+        // mission's air patrols (MisFight: none above fog 1), the community patches' weather snapshot and meter
+        if (m->m_pRoot && EnvGameRoot(m->m_pRoot)->m_mission)
+            EnvGameRoot(m->m_pRoot)->m_mission->m_nFog = m->m_fog.m_nTarget;
     }
     if (s.mask & SH3WS_WIND) {
         if (ModFinite(s.weather.windSpeed))
             m->m_fEndWindSpeed = s.weather.windSpeed < 0.0f ? 0.0f : s.weather.windSpeed;
+        if (m->m_bGenActive && m->m_fEndWindSpeed > 6.0f)    // near a port the game caps the target at 6 m/s after us:
+            m->m_fEndWindSpeed = 6.0f;      // cap it here as well, so the next frame's targets compare equal
         if (ModFinite(s.weather.windHeading))
             m->m_fEndWindHeading = ModHeading(s.weather.windHeading);
     }
@@ -266,7 +291,7 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
     }
     if (s.mask & SH3WS_LIGHTNING)
         s_modLightning = s.lightning ? 1 : 0;
-    if (s.mask & SH3WS_WAVES) {
+    if ((s.mask & SH3WS_WAVES) && SH3ModWavesValid(s.waves)) {     // (sets the sea can't take: the game's stay)
         for (int i = 0; i < 4; i++) {
             const SH3WaveSet &w = s.waves[i];
             EnvWaveParams &o = m->m_waves[i];

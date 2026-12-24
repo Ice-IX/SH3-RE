@@ -20,6 +20,11 @@ an older game.
 API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
 data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
 
+A mod declares the version it was built for (`SH3MOD_API_VERSION`). A game with the same major version loads it,
+also when the game's minor version is older (the log says so): the mod then checks each newer call with
+`SH3MOD_HAS` and runs without it, or returns an error from `SH3Mod_Init`. A newer event, filter or role is refused
+by its registration call on an older game.
+
 ## 1. A mod
 
 A mod is a DLL named `<id>.sh3mod.dll` next to `sh3.exe`. The file name is the mod's id. Its other files go into
@@ -162,7 +167,8 @@ belong to the running mission:
 2. `SH3EV_SAVE_WRITTEN` comes after a successful save.
 3. When a save is loaded, `GetSaveData` returns its blocks from the `SH3EV_MISSION_START` of that mission on, and
    `SH3EV_SAVE_LOADED` follows the start.
-4. When the mission ends, the blocks are dropped. A new mission starts empty.
+4. When the mission ends, the blocks are dropped, after `SH3EV_MISSION_END` (in it, `GetSaveData`, `GetUnitData` and
+   the queries still answer). A new mission starts empty.
 
 A save made without mods has no `.sh3mods` file (`SH3SAVE_NO_RECORD`); a mod then starts from its defaults. Store
 plain bytes with a version field, never pointers.
@@ -250,7 +256,9 @@ The game's rules still hold: rain only under rain clouds, the fog in the cloud t
 the target wind capped at 6 m/s near a harbour, the wind now within the season's limits (a provider may set its own
 limits: `SH3WS_WIND_LIMITS`). A target equal to the environment's changes nothing, so a provider that returns
 `ctx->game` leaves the game exactly as it is. `SH3WS_WAVES` sets the four wave sets (the sea's look by wind), read
-from `Data/Env` at each scene load: set them again in `Init`. `SH3WS_REPORT` gives the temperatures and pressure
+from `Data/Env` at each scene load: set them again in `Init`. The sets must be usable by the sea (every value
+finite, the wind speeds strictly rising, the first set's `scale[0]` above 0, the harmonics 0..32); else they are
+ignored (`SetWeather`: `SH3MOD_E_INVALID`). `SH3WS_REPORT` gives the temperatures and pressure
 the reports show. While a provider owns the weather `SH3F_WEATHER_TRANSITION` is not asked; `SH3EV_WEATHER_CHANGED`
 comes when its state changes the targets. No provider in a multiplayer mission.
 
@@ -282,7 +290,7 @@ when it is back: a mod that animates or caches what it draws may pause in betwee
   The drops keep moving as without the mod, the drawing off included.
 * `SH3F_REPORT_TEXT` (chain): the text of the watch officer's weather report, the patrol report the player sends,
   and the crew's contact report, before it is shown (`char[4096]`, lines separated by `\n`). The context has the
-  report's kind and the game's values behind the text (the weather's indices and temperature; torpedoes and
+  report's kind and the game's values behind the text (the weather's fog, cloud and rain indices and the wind; torpedoes and
   tonnage; the contact's type, aspect and bearing). The result is cut to the game's buffer (`maxLength`).
 
 `world_sample` (`src/mods/samples/world_sample`) draws a mast over every ship in `SH3RL_3D_WORLD`, turns the rain
@@ -297,11 +305,13 @@ player, not a human player's unit, not a submarine, an aircraft or a land unit: 
 
 * `UnitHold(unit, throttle, rudder)`: the ship keeps that throttle and rudder (-1..1), over the game's steering, its
   torpedo evasion and its collision avoidance. Throttle 0, rudder 0 stops it.
-* `UnitWeaponsHold(unit, 1)`: the ship shares no contacts, opens no fire and keeps its target (guns already firing
+* `UnitWeaponsHold(unit, 1)`: the ship shares no contacts, opens no fire and drops its target (guns already firing
   finish their rounds).
 * `UnitOrder(unit, x, z, knots, radius)`: the ship steers to a map point at that speed, as the game steers to a
   waypoint; its torpedo evasion and collision avoidance still act. Within the radius (at least 50 m) the order ends.
 * `GroupSetLeader(unit)`: the ship leads its group; the group re-forms on it (as when a leader leaves its formation).
+  The lead of a group belongs to the first mod that changed it: another mod's `GroupSetLeader` on any ship of that
+  group answers `SH3MOD_E_REFUSED`. Releasing the leader control gives the lead back to the previous leader.
 * `UnitRelease(unit, flags)` ends controls (0: all); `GetUnitControl` tells any mod who controls a unit and how.
 
 The first mod that controls a unit owns it: another mod's control answers `SH3MOD_E_REFUSED` (logged) until the
@@ -326,7 +336,9 @@ A mod adds buttons and check boxes to the game's pages in the menu ini (`data/Me
 resolutions) with item ids of its own and registers them with `RegisterUiControl(id)`; their clicks come to that
 mod only as `SH3EV_UI` (a click, or a check box's new state). The first mod that registers an id keeps it. A game
 control's id can be registered too: the game still does what the control does, and the mod is told after.
-`SetUiControl(id, flags, text)` hides, disables or checks the control and sets its text.
+`SetUiControl(id, flags, text)` sets the control's whole look: shown and enabled (0), `SH3UIF_HIDDEN` (not drawn,
+no clicks), `SH3UIF_DISABLED` (drawn, no clicks, no hot key), `SH3UIF_CHECKED` (a check box), and its text unless
+`text` is 0. With `SH3UIF_TEXT_ONLY` only the text changes.
 
 ### Props and unit data
 

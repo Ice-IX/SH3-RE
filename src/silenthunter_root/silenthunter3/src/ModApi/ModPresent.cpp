@@ -98,7 +98,8 @@ int SH3MOD_CALL Api_SetUiControl(sh3u32 control, sh3u32 flags, const char *text)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (flags & ~(sh3u32)(SH3UIF_HIDDEN | SH3UIF_DISABLED | SH3UIF_CHECKED) || (text && strlen(text) > kMaxUiText))
+    if (flags & ~(sh3u32)(SH3UIF_HIDDEN | SH3UIF_DISABLED | SH3UIF_CHECKED | SH3UIF_TEXT_ONLY) ||
+        (text && strlen(text) > kMaxUiText))
         return ApiError(mod, "SetUiControl", SH3MOD_E_INVALID);
     int i = FindUi(control);
     if (i < 0 || s_ui[i].mod != mod)

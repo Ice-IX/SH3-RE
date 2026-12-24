@@ -881,16 +881,26 @@ char *UiTextBuffer(unsigned control)
     return t.text;
 }
 
-// A control on the game's pages (all of them are under the game's menu root, CGame), as the pages set their own:
-// shown or hidden at once (MenuItem::Show), enabled (m_state 1) or not (0: it takes no input), a check box's state
-// (as its click sets it), the text.
+// A control on the game's pages (all of them are under the game's menu root, CGame), with the menu library's states:
+// m_state 1 takes the mouse (CMenuInput::IsMouseOver wants 1) and its hot key (MenuButton::Action returns at 0 and
+// 2); 2 is drawn but takes neither (disabled); 0 is neither drawn (the controls' Draw returns at 0) nor takes input,
+// and with alpha 0 (MenuItem::Show at once) it is hidden.  A check box's state as its click sets it; the text.
+// SH3UIF_TEXT_ONLY changes the text alone.
 int UiControl(unsigned control, unsigned flags, const char *text)
 {
     MenuItem *it = g_pGame ? g_pGame->FindByID(control, 0, true) : 0;
     if (!it)
         return SH3MOD_E_NOTFOUND;
+    if (flags & SH3UIF_TEXT_ONLY) {
+        if (text) {
+            char *buf = UiTextBuffer(control);
+            CopyText(buf, 256, text);
+            it->SetText(buf);
+        }
+        return SH3MOD_OK;
+    }
     it->Show(!(flags & SH3UIF_HIDDEN), 0.0f, true);
-    it->m_state = (flags & SH3UIF_DISABLED) ? 0 : 1;
+    it->m_state = (flags & SH3UIF_HIDDEN) ? 0 : (flags & SH3UIF_DISABLED) ? 2 : 1;
     if (it->IsKindOf(MCID_CHECK_BOX)) {
         MenuCheckBox *c = (MenuCheckBox *)it;
         c->m_checked = (flags & SH3UIF_CHECKED) != 0;

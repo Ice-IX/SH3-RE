@@ -63,8 +63,8 @@ escorts and merchants, a group).
    ends (`control of XXXXXXXX ended: flags 4, reason 1`) and the ship goes on as the game steers it.
 5. **Lead.** With a ship of a group stopped (step 1 on a convoy's merchant or an escort), press **Ctrl+Shift+3**
    (`lead ...: 0`): the group re-forms on that ship (on the map the group's leader changes; the others take their
-   stations around it). Save, quit to the menu, load: say whether the group is still led by that ship (the host
-   does not set the leader again at load; this tells whether the game's save keeps it).
+   stations around it). Save, quit to the menu, load: the group is still led by that ship (the host asks for it
+   again at load when the game's save did not keep it); say what you see.
 6. **Release.** Press **Ctrl+Shift+4** (`release ...: 0`): the ship sails and fights as before.
 7. **Sinking.** Stop a ship, then sink it: `control of XXXXXXXX ended: flags ..., reason 2`.
 
@@ -83,3 +83,16 @@ Report what you saw per step and `SH3Mods.log`.
   button instead: the game still does what the button does, and the log shows the click.
 
 Report: seen / not seen, with a screenshot of the prop, and `SH3Mods.log`.
+
+## Part D: the audit fixes
+
+* **Visibility under a weather provider.** `weather_sample` set to the storm: the watch officer's weather report
+  and the weather meter (GWX's visibility readout) say the same fog. Before the fix the meter kept the mission's
+  fog.
+* **Weapons hold.** Stop a warship that is firing at the boat (Ctrl+Shift+1): it finishes the rounds in the air,
+  then fires no more (it dropped its target). Release: it engages again.
+* **A second stop.** Stop one ship, then another (Ctrl+Shift+1 twice near two ships): the first one sails on
+  (`release ...: 0`), the second is held.
+* **Prop after a load far away.** Stop a ship with a prop, sail until the ship is off the 3D scene (more than about
+  15 km), save, load, come back: the prop is on the ship again when it appears (`the prop comes back when the
+  ship is in the 3D scene` in the log after the load).

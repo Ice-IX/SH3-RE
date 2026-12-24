@@ -150,3 +150,37 @@ Made by the user on 2026-12-23:
   MOD_API_STEP7_INGAME_CHECK.md; the guide's section 10 (API 0.3), the samples README.
   - Still open for the in-game check: whether the game's save keeps a group leader changed by GroupSetLeader (the
     host does not set it again at load; the mission's own leader message may be part of the save's history).
+- **Audit fixes (2026-12-23, after the Fable audit and the user's storm screenshot).**
+  - B1: a weapons hold drops the ship's target after a scan pass (the pass may recycle the target's point while
+    ChooseTarget does not run), with the net message ChooseTarget sends.
+  - B2: the shell impact copies the hit (body, collisionable object, point) before `SH3ColManager::Explode`, which
+    refills the manager's one static `SRayHit` for every object in the blast radius (`SimModTakeHit`).
+  - B3: SetUiControl uses the menu library's states: enabled 1, `SH3UIF_DISABLED` 2 (drawn, no mouse, no hot key),
+    `SH3UIF_HIDDEN` 0 + alpha 0; new `SH3UIF_TEXT_ONLY` (0x8) changes the text alone.
+  - B4: SH3CtxReport's weather fields named after what `SEnvMgr::GetWeather` gives (fog, clouds, precipitation,
+    windHeading, windSpeed; the string table 0x1004/0x100e/0x1018 and format 0x1020 agree); RadioReports' locals
+    likewise; world_sample's line is `[fog N, wind N m/s from NNN]`.
+  - B5: SH3EV_DEVICE_RESET also after a reset on the loading page (PageLoading.cpp's two BufferSwap sites).
+  - B6: SH3F_LIGHT_COLOR always starts from the game's intensity: the colour table does not set the ambient and
+    sun-reflection lights' intensity each update, so a changed one is remembered and given back.
+  - B7: a provider's wind target is capped at 6 m/s near a port as the game caps it after, so the next frame's
+    targets compare equal (no SH3EV_WEATHER_CHANGED every frame).
+  - B8: releasing a leader control (UnitRelease, a mod's release) cancels the simulation's pending request; the
+    lead of a group belongs to the first mod that changed it (another mod's GroupSetLeader on any member:
+    E_REFUSED); a restored leader control asks for the leader again when the save did not keep it.
+  - B9 (user decision): a mod built for a newer minor version loads (logged); SH3MOD_HAS decides.
+  - B10: prize_sample: a second stop releases the first ship; the hold stays when UnitOrder fails;
+    GetUnitControl's result is checked; the prop comes back when the ship enters the 3D scene after a load.
+  - B11 (the user's screenshot): a provider's fog also sets the mission's fog (`CMission::m_nFog`), as the game's
+    weather step does; the readers (MisFight's air patrols, the community patches' weather snapshot and meter) saw
+    the mission's fog before.
+  - R1 (user decision): SH3EV_MISSION_END is raised before the host drops the mission's state (save data, unit
+    controls and data, props), so the queries answer in it, as sh3mod.h says.
+  - R5: the "@controls" restore applies the API calls' range checks and ControlCheck.
+  - R7: SH3WS_WAVES is taken only when the sea can use it (`SH3ModWavesValid`: finite, the wind speeds strictly
+    rising, the first set's height scale above 0, harmonics 0..32); SetWeather answers E_INVALID.
+  - Tests: zeta declares API 0.99 (loads, logged); good's MISSION_END queries; a leader release before the
+    simulation served it (test_host, as zeta); SetUiControl TEXT_ONLY and a bad flag; SetWeather with bad wave
+    sets.  The SEnvMgr, SH3Sim, menu and adapter fixes need the game: MOD_API_STEP7_INGAME_CHECK.md part D.
+  - Not changed (documented risks): R3 (ModTakeLead does not move the old leader's orders), R4 (reused unit ids),
+    R8, R9, R10 and the report's DOC/TEST/NIT items, for the full audit planned when the whole API is done.

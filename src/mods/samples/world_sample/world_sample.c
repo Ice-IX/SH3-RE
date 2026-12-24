@@ -8,7 +8,7 @@
  *   Rain      (SH3F_PRECIP_RENDER) "snow": the rain's streaks white and short (a tenth of their length); "off": no
  *             streaks; "game": the game's rain (the filter is not registered).
  *   Reports   (SH3F_REPORT_TEXT) a line added to each report with the game's values behind it: the weather report's
- *             wind force and temperature, the patrol report's torpedoes and tonnage, the contact report's bearing.
+ *             fog index and wind, the patrol report's torpedoes and tonnage, the contact report's bearing.
  *
  * Chosen in world_sample\settings.ini ([World] Markers=1, Rain=snow, Reports=1).  A presentation mod: it changes what
  * the player sees, never the simulation (no SH3MOD_AFFECTS_SIM), so it may be added or removed at any time.
@@ -99,7 +99,7 @@ static int SH3MOD_CALL OnReport(void *user, const SH3FilterArgs *a)
     size_t len = strlen(text);
     (void)user;
     if (c->kind == SH3RK_WEATHER)
-        sprintf(line, " [wind force %d, %.0f C]", c->windForce, c->temperature);
+        sprintf(line, " [fog %d, wind %.0f m/s from %03d]", c->fog, c->windSpeed, c->windHeading);
     else if (c->kind == SH3RK_PATROL)
         sprintf(line, "\n[world_sample: %d torpedoes aboard, %d GRT this patrol]", c->torpedoes, c->tonnage);
     else if (c->kind == SH3RK_CONTACT)

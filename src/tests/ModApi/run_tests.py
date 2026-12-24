@@ -139,7 +139,7 @@ def main():
 
     # 2. the sample mods
     mods = {
-        'good': [], 'zeta': ['/DTM_SIM'], 'clash': ['/DTM_SIM'], 'disabled': [],
+        'good': [], 'zeta': ['/DTM_SIM', '/DTM_API=0x00000063'], 'clash': ['/DTM_SIM'], 'disabled': [],
         'bad_api': ['/DTM_API=0x00090000'],
         'fail_init': ['/DTM_FAIL_INIT'],
         'noinit': ['/DTM_NO_INIT'],
@@ -245,7 +245,7 @@ def main():
         "[good] mission start mode 7 mp 0",
         "[good] command 12 'Interior fore camera' 1 -2 3",
         "[good] command 99 '(null)' 0 0 0",
-        "[good] mission end mode 0 mp 1",
+        "[good] mission end mode 0 mp 1; player 0 data 0",     # R1: the mission is still there in the event
         "[zeta] mission end mode 0 mp 1",
         "[good] frame 9 dt 1.000",           # (after the five frames of the WP4 key test and filterhook.dll's one)
         # WP3: the queries (against test_host's fake game)
@@ -313,7 +313,7 @@ def main():
         # step 3: zeta's weather provider through filterhook.dll (test_host CheckWeatherHooks); ENV_INIT from the DLL
         "[zeta] w init user 7 load 0 game 0 0 1 wind 5 date 19390903",
         "[zeta] w update 1 dt 0.50 step 1 game clouds 0",
-        "[zeta] w set weather 0",
+        "[zeta] w set weather 0; bad waves -1",             # wave sets the sea can't take: E_INVALID
         "[zeta] w update 2 dt 0.50 step 1 game clouds 0",
         "[good] env init size 56 load 0 provider 1 clouds 2 date 19390903 lat 50.5",
         "[zeta] env init size 56 load 0 provider 1 clouds 2 date 19390903 lat 50.5",
@@ -330,6 +330,7 @@ def main():
         "[host] unit 00010002: controlled by 'zeta'",
         "[zeta] u order 0 -1",
         "[host] fake leader 00010003 (was 00010002) by the simulation",
+        "[host] unit 00010003: its group's leader is 00010002 again",   # the release (test_host: the request went)
         "[zeta] u leader 0 -5",
         "[zeta] u data 0 -1",
         "[zeta] u control 0 flags b throttle 0.00 rudder 0.25 prev 00010002 owner zeta",
@@ -344,6 +345,8 @@ def main():
         "[good] u prop move 0 -5",
         "[host] fake ui 5f000002 flags 4 text 'Stop'",
         "[good] ui set 0 -4",
+        "[host] fake ui 5f000002 flags 8 text 'Halt'",
+        "[good] ui text 0 -1",
         "[host] unit 00010003: leads its group now",
         "[zeta] ui 5f000001 action 1 value 0 size 16",
         "[good] ui 5f000002 action 2 value 1 size 16",
@@ -358,7 +361,8 @@ def main():
         "[zeta] unit control ended 00010003 flags b reason 2",
         "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] loaded 'zeta' (zeta by test), version 7, API 0.3, affects the simulation",
+        "[host] 'zeta' was built for API 0.99, this game has 0.3: functions it needs may be missing",
+        "[host] loaded 'zeta' (zeta by test), version 7, API 0.99, affects the simulation",   # a newer minor runs
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
         "[good] save begin s1 put 0 0 0 -1",

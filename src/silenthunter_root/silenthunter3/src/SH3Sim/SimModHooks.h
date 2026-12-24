@@ -55,11 +55,25 @@ inline void SimModExplosion(int kind, CSimController *ammo, CSimController *owne
 #if defined(SH3MOD_DLL)                     // (the VS2022 builds with the API only: not even the include elsewhere)
 #include "../SH3Collisions/ColisionableObject.h"    // SRayHit::m_pColObj: the struck hull's hit points
 
+// A hit as SH3EV_SHELL_IMPACT needs it, copied before SH3ColManager::Explode: the hit RayCollide returns is the
+// manager's one static record (s_RayHit), which Explode fills again for every other object in the blast radius.
+struct SimModHit {
+    ColisionableObject *col;                // the struck hull's collisionable object, or 0
+    CSimController *body;                   // the struck unit, or 0
+    float at[3];                            // the scene point
+};
+inline SimModHit SimModTakeHit(const SRayHit *hit)
+{
+    SimModHit h = { hit->m_pColObj, (CSimController *)hit->m_pBody, { hit->m_vPoint[0], hit->m_vPoint[1],
+                                                                      hit->m_vPoint[2] } };
+    return h;
+}
+
 // The damage of the hull a hit struck, 0 intact .. 1 destroyed, from its collisionable object's hit points (the ones
 // SH3ColManager::Explode takes the hit from at once); -1 when the hit struck nothing that has them.
-inline float SimModHullDamage(SRayHit *hit)
+inline float SimModHullDamage(const SimModHit *hit)
 {
-    ColisionableObject *c = hit ? hit->m_pColObj : 0;
+    ColisionableObject *c = hit ? hit->col : 0;
     if (!c || !(c->m_fHitPoints > 0.0f))
         return -1.0f;
     float d = 1.0f - c->m_fHitPointsLeft / c->m_fHitPoints;
@@ -68,12 +82,11 @@ inline float SimModHullDamage(SRayHit *hit)
 
 // SH3EV_SHELL_IMPACT of a shell or bomb `ammo` (owner its launching unit) at the scene point at: the water entry
 // (hit 0), or a hit and the struck hull's damage before it and after it (SimModHullDamage).
-inline void SimModShellImpact(int weapon, CSimController *ammo, CSimController *owner, const float *at, SRayHit *hit,
-                              float before, float after)
+inline void SimModShellImpact(int weapon, CSimController *ammo, CSimController *owner, const float *at,
+                              const SimModHit *hit, float before, float after)
 {
     SH3EvShellImpact ev = { sizeof(ev), hit ? SH3IK_HIT : SH3IK_WATER, weapon, SimModUnit(owner),
-                            hit ? SimModUnit((CSimController *)hit->m_pBody) : SH3_NO_UNIT, 0, 0.0, 0.0, 0.0f,
-                            before, after, 0.0f };
+                            hit ? SimModUnit(hit->body) : SH3_NO_UNIT, 0, 0.0, 0.0, 0.0f, before, after, 0.0f };
     float v[3] = { at[0], at[1], at[2] };
     CEarthCoords p;
     ammo->FromSceneScaled(&p, v);

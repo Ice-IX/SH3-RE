@@ -96,10 +96,21 @@ static int SH3MOD_CALL WeatherUpdate(void *user, const SH3WeatherCtx *ctx, SH3We
     if (g_weatherUpdates != 1)
         return SH3MOD_DEFAULT;
     {
-        SH3WeatherState fog = *s;
+        SH3WeatherState fog = *s, bad;
+        int i, r;
         fog.mask = SH3WS_FOG;
         fog.weather.fog = 2;
-        sprintf(line, "w set weather %d", g_api->SetWeather(&fog));
+        r = g_api->SetWeather(&fog);
+        memset(&bad, 0, sizeof(bad));       /* wave sets the sea can't take: two equal wind speeds */
+        bad.size = sizeof(bad);
+        bad.mask = SH3WS_WAVES;
+        for (i = 0; i < 4; i++) {
+            bad.waves[i].windSpeed = 5.0f * (float)i;
+            bad.waves[i].scale[0] = 1.0f;
+            bad.waves[i].largeWavesHarmonics = 3;
+        }
+        bad.waves[2].windSpeed = 5.0f;
+        sprintf(line, "w set weather %d; bad waves %d", r, g_api->SetWeather(&bad));
         g_api->Log(line);
     }
     s->mask = SH3WS_WIND;
@@ -445,6 +456,8 @@ static void RunUnits(void)
         Log2("u prop move", r, g_api->RemoveProp(77));
         r = g_api->SetUiControl(0x5f000002u, SH3UIF_CHECKED, "Stop");
         Log2("ui set", r, g_api->SetUiControl(0x5f000001u, 0, 0));
+        r = g_api->SetUiControl(0x5f000002u, SH3UIF_TEXT_ONLY, "Halt");
+        Log2("ui text", r, g_api->SetUiControl(0x5f000002u, 0x10, 0));
     }
 }
 
@@ -503,6 +516,13 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_MISSION_END: {
         const SH3EvMission *e = (const SH3EvMission *)payload;
         sprintf(line, "mission %s mode %d mp %d", id == SH3EV_MISSION_START ? "start" : "end", e->gameMode, e->multiplayer);
+        if (id == SH3EV_MISSION_END && IsGood()) {    /* the mission is still there during the call */
+            SH3UnitInfo me;
+            sh3u32 n = 0;
+            me.size = sizeof(me);
+            sprintf(line + strlen(line), "; player %d data %d", g_api->GetUnit(g_api->GetPlayerUnit(), &me),
+                    g_api->GetSaveData("state", 0, 0, &n));
+        }
         if (id == SH3EV_MISSION_START) {
             static int starts = 0;
             sh3u32 n = 0;

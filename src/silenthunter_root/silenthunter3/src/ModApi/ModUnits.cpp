@@ -57,6 +57,15 @@ int FindRequest(SH3Unit unit)
     return -1;
 }
 
+void CancelRequest(SH3Unit unit)
+{
+    int k = FindRequest(unit);
+    if (k >= 0) {
+        s_leaderRequests.erase(s_leaderRequests.begin() + k);
+        Count();
+    }
+}
+
 // The unit to lead its group: at once when it is not in the 3D scene, else by the simulation at its next step.
 int NewLeader(SH3Unit unit, SH3Unit *previous)
 {
@@ -198,12 +207,31 @@ void ParseControls(ModRecord *mod, const std::vector<unsigned char> &b)
         c.c.orderX = r.F64();
         c.c.orderZ = r.F64();
         c.previousLeader = r.U32();
+        // (the checks of the API calls: a damaged or edited block restores nothing the calls would refuse)
         if (!r.ok || c.unit == SH3_NO_UNIT || !c.c.flags || FindControl(c.unit) >= 0 || !Finite(c.c.throttle) ||
             !Finite(c.c.rudder) || !Finite(c.c.orderSpeed) || !Finite(c.c.orderRadius) || !Finite(c.c.orderX) ||
             !Finite(c.c.orderZ))
             continue;
+        if ((c.c.flags & SH3UC_HOLD) && (c.c.throttle < -1.0f || c.c.throttle > 1.0f || c.c.rudder < -1.0f ||
+                                         c.c.rudder > 1.0f))
+            continue;
+        if ((c.c.flags & SH3UC_ORDER) && (c.c.orderSpeed <= 0.0f || c.c.orderSpeed > 100.0f ||
+                                          c.c.orderRadius < 50.0f || c.c.orderRadius > 1.0e6f))
+            continue;
+        if (Game().ControlCheck(c.unit) != SH3MOD_OK)
+            continue;
         s_controls.push_back(c);
         restored++;
+        // a leader control: the group is led by the unit again (the host's request: the game's save may not keep
+        // a change the simulation made; when it does, nothing happens)
+        SH3UnitInfo info;
+        memset(&info, 0, sizeof(info));
+        info.size = sizeof(info);
+        if ((c.c.flags & SH3UC_LEADER) && Game().GetUnit(c.unit, &info) == SH3MOD_OK && info.groupLeader != c.unit &&
+            info.groupLeader != SH3_NO_UNIT && Game().ControlCheck(c.unit) == SH3MOD_OK) {
+            SH3Unit was = SH3_NO_UNIT;
+            NewLeader(c.unit, &was);
+        }
     }
     Count();
     if (restored || !r.ok)
@@ -307,6 +335,8 @@ int SH3MOD_CALL Api_UnitRelease(SH3Unit unit, sh3u32 flags)
     if (!flags)
         flags = kAllControls;
     Control &c = s_controls[i];
+    if (flags & c.c.flags & SH3UC_LEADER)
+        CancelRequest(unit);                // (a takeover the simulation has not made yet: not any more)
     if ((flags & c.c.flags & SH3UC_LEADER) && c.previousLeader != SH3_NO_UNIT) {
         SH3Unit was = SH3_NO_UNIT;
         if (Game().ControlCheck(c.previousLeader) == SH3MOD_OK && NewLeader(c.previousLeader, &was) == SH3MOD_OK)
@@ -325,6 +355,18 @@ int SH3MOD_CALL Api_GroupSetLeader(SH3Unit unit)
     int r = ActionPrologue("GroupSetLeader", unit, &mod);
     if (r != SH3MOD_OK)
         return r;
+    // the lead of a group belongs to the first mod that changed it: another mod's leader control on any member
+    for (int k = 0; k < 4096; k++) {
+        SH3Unit member = Game().GroupMember(unit, k);
+        if (member == SH3_NO_UNIT)
+            break;
+        int j = FindControl(member);
+        if (j >= 0 && s_controls[j].mod != mod && (s_controls[j].c.flags & SH3UC_LEADER)) {
+            HostLog("unit %08x: '%s' leads its group (through %08x); '%s' refused", unit, s_controls[j].mod->id,
+                    member, mod->id);
+            return SH3MOD_E_REFUSED;
+        }
+    }
     SH3Unit previous = SH3_NO_UNIT;
     r = NewLeader(unit, &previous);
     if (r != SH3MOD_OK)
@@ -614,8 +656,11 @@ void UnitsSaveBegin()
 void ReleaseUnitsOf(ModRecord *mod)
 {
     for (size_t i = s_controls.size(); i > 0; i--)
-        if (s_controls[i - 1].mod == mod)
+        if (s_controls[i - 1].mod == mod) {
+            if (s_controls[i - 1].c.flags & SH3UC_LEADER)
+                CancelRequest(s_controls[i - 1].unit);
             s_controls.erase(s_controls.begin() + (i - 1));
+        }
     Count();
     if (mod && mod->index >= 0 && mod->index < kMaxMods) {
         s_unitData[mod->index].clear();

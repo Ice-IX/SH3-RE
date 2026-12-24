@@ -32,6 +32,7 @@ static char g_propModel[64];
 static sh3u32 g_uiControl;
 static SH3Unit g_prize;                     /* the ship this mod stopped, or SH3_NO_UNIT */
 static SH3Prop g_prop;
+static int g_propWanted;                /* the prop is to go back on the prize's deck */
 static sh3u32 g_waterImpacts;
 
 static void Logf(const char *fmt, int a, int b, int c)
@@ -55,17 +56,23 @@ static double Distance(const SH3UnitInfo *a, const SH3UnitInfo *b)
     return sqrt(dx * dx + dz * dz);
 }
 
-static void PutProp(void)
+/* the prop on the prize's deck; quiet: no log line when it fails (a ship not in the 3D scene yet, retried at each
+ * logic step while g_propWanted) */
+static void PutProp(int quiet)
 {
     float deck[3] = { 0.0f, 6.0f, 0.0f };   /* metres: amidships, 6 m up */
     if (g_propModel[0] && g_prize != SH3_NO_UNIT && !g_prop) {
         g_prop = g_api->SpawnProp(g_propModel, g_prize, deck, 0.0f);
+        g_propWanted = g_prop < 0;
         if (g_prop < 0) {
-            Logf("prop: %d", g_prop, 0, 0);
+            if (!quiet)
+                Logf("prop: %d", g_prop, 0, 0);
             g_prop = 0;
         }
     }
 }
+
+static void Release(void);
 
 static void Stop(void)
 {
@@ -90,6 +97,8 @@ static void Stop(void)
         g_api->Log("stop: no ship within 8 km");
         return;
     }
+    if (g_prize != SH3_NO_UNIT && g_prize != best)
+        Release();                          /* one prize at a time: the previous one goes free */
     r1 = g_api->UnitHold(best, 0.0f, 0.0f);
     r2 = g_api->UnitWeaponsHold(best, 1);
     Logf("stop %08x: hold %d, weapons hold %d", (int)best, r1, r2);
@@ -104,7 +113,7 @@ static void Stop(void)
                 d.category, d.guns, d.groupSize, (unsigned)g_api->GroupMember(best, 0), d.tonnage, d.length, d.damage);
         g_api->Log(line);
     }
-    PutProp();
+    PutProp(0);
 }
 
 static void Escort(void)
@@ -117,6 +126,10 @@ static void Escort(void)
         return;
     a = me.heading * 3.14159265358979 / 180.0;
     r = g_api->UnitOrder(g_prize, me.x + sin(a) * 3000.0, me.z + cos(a) * 3000.0, 6.0f, 200.0f);
+    if (r != SH3MOD_OK) {                   /* the ship stays stopped */
+        Logf("escort %08x: order %d", (int)g_prize, r, 0);
+        return;
+    }
     Logf("escort %08x: order %d, hold released %d", (int)g_prize, r, g_api->UnitRelease(g_prize, SH3UC_HOLD));
 }
 
@@ -128,6 +141,7 @@ static void Release(void)
     if (g_prop)
         g_api->RemoveProp(g_prop);
     g_prop = 0;
+    g_propWanted = 0;
     g_api->SetUnitData(g_prize, "prize", 0, 0);
     g_prize = SH3_NO_UNIT;
 }
@@ -177,6 +191,7 @@ static void SH3MOD_CALL OnControlEnded(void *user, const void *payload)
     if (e->unit == g_prize && e->reason != SH3CE_ARRIVED) {     /* sunk or gone */
         g_prize = SH3_NO_UNIT;
         g_prop = 0;                         /* (the prop went with its unit) */
+        g_propWanted = 0;
     }
 }
 
@@ -187,7 +202,20 @@ static void SH3MOD_CALL OnMission(void *user, const void *payload)
         Logf("mission end: %u shell(s) and bomb(s) into the water", (int)g_waterImpacts, 0, 0);
     g_prize = SH3_NO_UNIT;
     g_prop = 0;
+    g_propWanted = 0;
     g_waterImpacts = 0;
+}
+
+static void SH3MOD_CALL OnLogicStep(void *user, const void *payload)
+{
+    SH3UnitInfo u;
+    (void)user;
+    (void)payload;
+    u.size = sizeof(u);
+    if (!g_propWanted || g_api->GetUnit(g_prize, &u) != SH3MOD_OK || !(u.flags & SH3UF_SPAWNED))
+        return;
+    PutProp(0);                             /* in the 3D scene now: one try, logged if it fails */
+    g_propWanted = 0;
 }
 
 /* after a load: the host gave back the controls and the unit data; find the marked ship and put the prop back */
@@ -203,9 +231,12 @@ static void SH3MOD_CALL OnLoaded(void *user, const void *payload)
         if (g_api->GetUnitData(h, "prize", mark, sizeof(mark), &n) == SH3MOD_OK) {
             g_prize = h;
             c.size = sizeof(c);
-            g_api->GetUnitControl(h, &c);
+            if (g_api->GetUnitControl(h, &c) != SH3MOD_OK)
+                c.flags = 0;
             Logf("loaded: %08x is our prize, controls %x", (int)h, (int)c.flags, 0);
-            PutProp();
+            PutProp(1);
+            if (g_propWanted)
+                g_api->Log("  the prop comes back when the ship is in the 3D scene");
             break;
         }
 }
@@ -228,6 +259,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     api->OnEvent(SH3EV_MISSION_START, OnMission, (void *)1);
     api->OnEvent(SH3EV_MISSION_END, OnMission, (void *)0);
     api->OnEvent(SH3EV_SAVE_LOADED, OnLoaded, 0);
+    if (g_propModel[0])
+        api->OnEvent(SH3EV_LOGIC_STEP, OnLogicStep, 0);
     g_keyStop = api->BindKey("stop", "Ctrl+Shift+1");
     g_keyEscort = api->BindKey("escort", "Ctrl+Shift+2");
     g_keyLead = api->BindKey("lead", "Ctrl+Shift+3");

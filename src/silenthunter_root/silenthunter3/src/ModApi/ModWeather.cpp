@@ -41,7 +41,8 @@ int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (!state || state->size < sizeof(SH3WeatherState))
+    if (!state || state->size < sizeof(SH3WeatherState) ||
+        ((state->mask & SH3WS_WAVES) && !SH3ModWavesValid(state->waves)))
         return ApiError(mod, "SetWeather", SH3MOD_E_INVALID);
     const OverrideClaim *owner = OwnerOf(SH3OV_WEATHER);
     if (!owner && g_inMission && g_multiplayer)
