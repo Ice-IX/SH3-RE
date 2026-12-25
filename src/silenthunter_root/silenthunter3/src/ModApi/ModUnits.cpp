@@ -434,6 +434,53 @@ int SH3MOD_CALL Api_GetUnitDetails(SH3Unit unit, SH3UnitDetails *out)
     return SH3MOD_OK;
 }
 
+// ---- step 5A A5: the AI queries (the game's side: GameAdapter::AIContact / AIState, ModGame.cpp)
+int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (!out || out->size < sizeof(SH3AIContact) || unit == SH3_NO_UNIT || index < 0)
+        return ApiError(mod, "GetAIContact", SH3MOD_E_INVALID);
+    SH3AIContact full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    full.unit = unit;
+    int r = Game().AIContact(unit, index, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetAIState(SH3Unit unit, SH3AIState *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (!out || out->size < sizeof(SH3AIState) || unit == SH3_NO_UNIT)
+        return ApiError(mod, "GetAIState", SH3MOD_E_INVALID);
+    SH3AIState full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    full.unit = unit;
+    int r = Game().AIState(unit, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
 SH3Unit SH3MOD_CALL Api_GroupMember(SH3Unit unit, sh3i32 index)
 {
     int err;

@@ -213,6 +213,41 @@ int FakeCareer(SH3CareerInfo *o)
     strcpy(o->folder, s_careerFolder);
     return SH3MOD_OK;
 }
+// step 5A A5: the AI.  Unit 1 (an escort) holds one contact, the player's boat; unit 2 has no commander
+int FakeAIContact(SH3Unit u, int i, SH3AIContact *o)
+{
+    if (u == kUnits[2])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u != kUnits[1] || i > 0)
+        return SH3MOD_E_NOTFOUND;
+    o->target = kUnits[0];
+    o->flags = SH3AIC_HYDROPHONE | SH3AIC_NEW;
+    o->level = 2;
+    o->rate[SH3AIS_HYDROPHONE] = 0.75f;
+    o->x = -597000.0;
+    o->z = 6001000.0;
+    o->y = -40.0f;
+    o->range = 1800.0f;
+    return SH3MOD_OK;
+}
+int FakeAIState(SH3Unit u, SH3AIState *o)
+{
+    if (u == kUnits[2])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u != kUnits[1])
+        return SH3MOD_E_NOTFOUND;
+    o->kind = SH3AIK_ESCORT;
+    o->skill = 0.6f;
+    o->contacts = 1;
+    o->target = kUnits[0];
+    o->order = SH3AIO_SEARCH;
+    o->orders = 2;
+    o->groupKind = 3;
+    o->groupLeader = 1;
+    o->groupTime = 1200.0f;
+    o->depthCharges = 30;
+    return SH3MOD_OK;
+}
 int s_keys[256];                            // the test's keyboard: bit 0 down now, bit 1 down the frame before
 bool s_keyboardFree = true;
 int FakeKey(int vk) { return vk > 0 && vk < 256 ? s_keys[vk] : 0; }
@@ -262,7 +297,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeGetVolume, FakeSetVolume, FakeLocked, FakeMessage,
                                      FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
-                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer };
+                                     FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
+                                     FakeAIContact, FakeAIState };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -913,6 +949,31 @@ int main(int argc, char **argv)
         CHECK(CareerGet("good", "plan", &v) == SH3MOD_OK && v == "good's", "good's career data '%s'", v.c_str());
         CHECK(CareerPut("zeta", "@host", "x") == SH3MOD_E_INVALID, "a career data key of the host's");
         CHECK(!CareerFile(), "the career data written before the patrol's end");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5A A5: the AI queries pass the game's answers on
+        sh3mod::CurrentScope scope(z);
+        SH3AIContact c;
+        memset(&c, 0x55, sizeof(c));
+        c.size = sizeof(c);
+        int rc = sh3mod::g_api.GetAIContact(kUnits[1], 0, &c);
+        CHECK(rc == SH3MOD_OK && c.unit == kUnits[1] && c.target == kUnits[0] && c.flags == (SH3AIC_HYDROPHONE | SH3AIC_NEW)
+                  && c.level == 2 && c.rate[SH3AIS_HYDROPHONE] == 0.75f && c.rate[SH3AIS_LOOKOUT] == 0.0f
+                  && c.z == 6001000.0 && c.range == 1800.0f && c.reserved == 0.0f,
+              "GetAIContact %d: %08x flags %x level %d", rc, c.target, c.flags, c.level);
+        CHECK(sh3mod::g_api.GetAIContact(kUnits[1], 1, &c) == SH3MOD_E_NOTFOUND
+                  && sh3mod::g_api.GetAIContact(kUnits[2], 0, &c) == SH3MOD_E_UNSUPPORTED
+                  && sh3mod::g_api.GetAIContact(0x7777u, 0, &c) == SH3MOD_E_NOTFOUND, "GetAIContact's refusals");
+        SH3AIState s;
+        memset(&s, 0x55, sizeof(s));
+        s.size = sizeof(s);
+        rc = sh3mod::g_api.GetAIState(kUnits[1], &s);
+        CHECK(rc == SH3MOD_OK && s.unit == kUnits[1] && s.kind == SH3AIK_ESCORT && s.skill == 0.6f && s.contacts == 1
+                  && s.target == kUnits[0] && s.order == SH3AIO_SEARCH && s.orders == 2 && s.groupKind == 3
+                  && s.groupLeader == 1 && s.depthCharges == 30 && s.guns == 0 && s.evading == 0,
+              "GetAIState %d: kind %d order %d group %d", rc, s.kind, s.order, s.groupKind);
+        CHECK(sh3mod::g_api.GetAIState(kUnits[2], &s) == SH3MOD_E_UNSUPPORTED, "GetAIState of a unit without a commander");
+        s.size = 8;
+        CHECK(sh3mod::g_api.GetAIState(kUnits[1], &s) == SH3MOD_E_INVALID, "GetAIState with a short size");
     }
     // WP5: saves.  The mods put their data at SAVE_BEGIN; the file goes in place only when the game's save succeeded
     char saves[MAX_PATH];

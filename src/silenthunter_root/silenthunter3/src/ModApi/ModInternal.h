@@ -137,6 +137,10 @@ struct GameAdapter {
     // ---- step 5A
     unsigned (*RandomState)();              // the game's random state, read without drawing (GetRandom's seed)
     int (*GetCareer)(SH3CareerInfo *out);   // the running career (A4): SH3MOD_OK, or E_STATE when the game has none
+    // the AI (A5); unit and size filled, the rest 0: SH3MOD_OK, E_NOTFOUND (no such unit or contact), E_UNSUPPORTED
+    // (no commander)
+    int (*AIContact)(SH3Unit unit, int index, SH3AIContact *out);
+    int (*AIState)(SH3Unit unit, SH3AIState *out);
 };
 const GameAdapter &Game();
 
@@ -268,6 +272,8 @@ void ReleaseRoundsOf(ModRecord *mod);
 void ShutdownRounds();
 
 // ---- ModCareer.cpp: GetCareer and the career data (step 5A, A4; the game's side is in ModHost.h)
+int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out);    // (ModUnits.cpp, A5)
+int SH3MOD_CALL Api_GetAIState(SH3Unit unit, SH3AIState *out);
 int SH3MOD_CALL Api_GetCareer(SH3CareerInfo *info);
 int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size);
 int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);

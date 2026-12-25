@@ -20,9 +20,9 @@ an older game.
 API 0.3 is step 7 (section 10): control of AI ships, shell impacts, what a unit is, UI controls, props and per-unit
 data. The 0.2 table is a prefix of it, as before (`SH3MOD_HAS(api, UnitHold)`).
 
-API 0.4 is the start of step 5 (section 11): the mod's own random numbers, rounds, the career and its data, and the
-rules for the roles still to come (`SH3MOD_HAS(api, GetRandom)`, `SH3MOD_HAS(api, GetRound)`,
-`SH3MOD_HAS(api, GetCareer)`).
+API 0.4 is the start of step 5 (section 11): the mod's own random numbers, rounds, the career and its data, what
+the AI knows and does, and the rules for the roles still to come (`SH3MOD_HAS(api, GetRandom)`,
+`SH3MOD_HAS(api, GetRound)`, `SH3MOD_HAS(api, GetCareer)`, `SH3MOD_HAS(api, GetAIState)`).
 
 A mod declares the version it was built for (`SH3MOD_API_VERSION`). A game with the same major version loads it,
 also when the game's minor version is older (the log says so): the mod then checks each newer call with
@@ -359,7 +359,7 @@ to a point ahead of the boat (Ctrl+Shift+2), makes it its group's leader (Ctrl+S
 (Ctrl+Shift+4); it logs the hits, marks its ship in its unit data, finds it again after a load, and can put a
 library model on its deck and take clicks from a UI control (`prize_sample\settings.ini`).
 
-## 11. Step 5A (API 0.4): random numbers, rounds, the career, the game draws first
+## 11. Step 5A (API 0.4): random numbers, rounds, the career, the AI, the game draws first
 
 * `GetRandom(stream)` gives 32 random bits from one of the mod's own streams (any number; the streams do not
   affect each other or another mod's). Each mission seeds them from the game's random state at its start, without
@@ -386,6 +386,17 @@ library model on its deck and take clicks from a UI control (`prize_sample\setti
   deletes the file too, but deleting a patrol from the career's list does not roll the data back: key your values by
   patrol number if that matters. The data of mods that are not loaded stays in the file. Outside a career patrol
   these calls return `SH3MOD_E_STATE`.
+* The AI: a unit in the 3D scene has an AI commander. `GetAIContact(unit, i, &c)` reads its contacts one by one:
+  - which unit each contact is and which sensors detected it in the last scan (`SH3AIC_*`);
+  - the contact level and the seconds since the last detection;
+  - the detection rate per sensor type (lookout, radar, hydrophone, sonar);
+  - where the unit believes the contact is, and its range and speed.
+
+  `GetAIState(unit, &s)` gives the unit's kind and crew skill and the number of contacts it holds. For a ship it
+  also gives the target it chose, its current order and how many are queued, the hunt group it leads or follows
+  with the time that group has left, its damage, flooding and torpedo evasion, and its guns, depth charges and
+  hedgehog salvos. A unit without a commander (not in the 3D scene, or a wreck the AI has left) answers
+  `SH3MOD_E_UNSUPPORTED`. The contacts change with every scan, so read them within one callback.
 * Roles can be claimed per side, class or unit, and the host keeps the owner of each unit until a claim changes.
   The roles with such scopes arrive with the following steps (the hook table lists the roles and their scopes).
 

@@ -19,6 +19,7 @@
 #include <set>      // COL-12
 #include "DamageEffects.h"   // DamageEffects (CreateDamage sets its m_vDir)
 #include "SH3ColManager.h"   // COLMANAGER_CLASSID
+#include "ColModHooks.h"     // the mod API's hook macros (step 5A A5; no hook yet)
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
 #define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
 #define HALFBODY_CLASSID        0x2DD74AF8      // the rigid body of a broken half (another DLL)

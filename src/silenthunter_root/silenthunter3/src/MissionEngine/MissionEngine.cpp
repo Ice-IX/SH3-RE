@@ -6,6 +6,7 @@
 // Exports come from __declspec(dllexport); see re/archive/docs/missionengine.md.
 #include "StdAfx.h"
 #include "../Stability/Stability.h"
+#include "MisEngModHooks.h"  // the mod API's hook macros (step 5A A5; no hook yet)
 HANDLE g_hModule;
 static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: it is in .rdata ahead of the vftable
 // MIS-28 (B, FixTrafficSkipAfterRemoval): an evolve step that removed the list's current entry (the unit, group

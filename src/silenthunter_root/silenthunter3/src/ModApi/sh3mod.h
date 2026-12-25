@@ -930,6 +930,64 @@ typedef struct SH3CareerInfo {
     sh3i32 patrol;                  /* the patrol's number, 1 for the career's first */
     char folder[260];               /* the career's folder (where Careers.cfg is), ending in a backslash */
 } SH3CareerInfo;
+/* GetAIContact, GetAIState (0.4): what an AI unit's commander knows and does, as the game's AI holds it.  Only a unit
+ * in the 3D scene (SH3UF_SPAWNED) has a commander; the player's boat has one too (its contacts are those the game's
+ * AI keeps for it, not the crew's). */
+enum SH3AISensor {                  /* the sensor types, the index of SH3AIContact.rate */
+    SH3AIS_LOOKOUT = 0, SH3AIS_RADAR = 1, SH3AIS_HYDROPHONE = 2, SH3AIS_SONAR = 3
+};
+#define SH3AIC_LOOKOUT      0x01u   /* detected by the lookouts in the last scan */
+#define SH3AIC_RADAR        0x02u   /* by radar */
+#define SH3AIC_HYDROPHONE   0x04u   /* by the hydrophone */
+#define SH3AIC_SONAR        0x08u   /* by the active sonar */
+#define SH3AIC_LOST         0x10u   /* no longer detected (the position is dead-reckoned) */
+#define SH3AIC_NEW          0x20u   /* new in the last scan */
+#define SH3AIC_GROUPED      0x40u   /* a hunt group was formed against it */
+typedef struct SH3AIContact {
+    sh3u32 size;                    /* in: sizeof(SH3AIContact) */
+    SH3Unit unit;                   /* the unit that holds the contact */
+    SH3Unit target;                 /* the contact's unit, SH3_NO_UNIT when it has left the mission */
+    sh3u32 flags;                   /* SH3AIC_* */
+    sh3i32 level;                   /* 3 seen (lookouts, sonar), 2 heard or on radar (hydrophone, radar), 1 lost, 0 none */
+    float unseenTime;               /* seconds since it was last detected */
+    float rate[4];                  /* the detection rate per sensor type (SH3AISensor), 0 when that sensor has none */
+    double x, z;                    /* where the unit believes the contact is, map metres */
+    float y;
+    float range;                    /* metres from the unit */
+    float speed;                    /* m/s, along the contact's heading */
+    float reserved;                 /* 0 */
+} SH3AIContact;
+enum SH3AIKind {                    /* the AI's unit kind, from the unit's type */
+    SH3AIK_OTHER = 0, SH3AIK_SUBMARINE = 1, SH3AIK_ESCORT = 2 /* warship types 0-4 */, SH3AIK_MERCHANT = 3,
+    SH3AIK_WARSHIP = 4 /* warship types 5-13 */, SH3AIK_AIRCRAFT = 5, SH3AIK_LAND = 6
+};
+enum SH3AIOrder {                   /* a ship commander's current order */
+    SH3AIO_NONE = 0, SH3AIO_GO = 1, SH3AIO_SEARCH = 2 /* hold a position and search */, SH3AIO_TURN_AWAY = 3,
+    SH3AIO_WAIT = 4, SH3AIO_ZIGZAG = 5
+};
+typedef struct SH3AIState {
+    sh3u32 size;                    /* in: sizeof(SH3AIState) */
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3AIKind */
+    float skill;                    /* the crew's skill: 0.2, 0.4, 0.6, 0.8 or 1 (the mission's crew rating) */
+    sh3i32 contacts;                /* the contacts it holds (GetAIContact's indices 0 .. contacts - 1) */
+    float hostileTime;              /* seconds a neutral still treats an attacker as hostile, else 0 */
+    sh3i32 attackers;               /* the ships attacking it */
+    /* the rest: a ship's commander only (also the aircraft's); 0 and SH3_NO_UNIT for the others */
+    SH3Unit target;                 /* the contact it chose to attack */
+    sh3i32 order;                   /* SH3AIOrder: the order it carries out */
+    sh3i32 orders;                  /* the orders queued, the current one included */
+    sh3i32 groupKind;               /* the hunt group it leads or follows: the game's kind 1..5, 0 for none */
+    sh3i32 groupLeader;             /* 1 when it leads that group */
+    float groupTime;                /* the seconds the group still has */
+    float damage;                   /* the rudder and propeller damage its commander reacts to (0 none) */
+    float flooding;                 /* its weighted flooding (0 none) */
+    sh3i32 evading;                 /* 1 while it evades a torpedo it saw */
+    /* a ship's weapons */
+    sh3i32 guns;                    /* deck and flak guns */
+    sh3i32 depthCharges;            /* the charges left in its racks and K-guns */
+    sh3i32 hedgehogSalvos;          /* the hedgehog salvos left */
+} SH3AIState;
 /* GetUnitDetails (0.3): what a unit is, beyond SH3UnitInfo.  Fields marked 3D are known only while the unit is in
  * the 3D scene (SH3UF_SPAWNED); else -1. */
 enum SH3UnitCategory {
@@ -1146,6 +1204,13 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetCareer)(SH3CareerInfo *info);
     int  (SH3MOD_CALL *PutCareerData)(const char *key, const void *data, sh3u32 size);
     int  (SH3MOD_CALL *GetCareerData)(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
+    /* the AI: GetAIContact fills *out (out->size set by the caller) with contact `index` (0 first) of the unit's
+     * commander; SH3MOD_E_NOTFOUND past the last one, or for a unit not in the mission.  GetAIState fills *out with
+     * what its commander does.  Both SH3MOD_E_UNSUPPORTED for a unit without a commander (not in the 3D scene, or one
+     * the AI has left: a wreck).  The contact list changes with every scan; read it within one callback.  In a mission
+     * only */
+    int  (SH3MOD_CALL *GetAIContact)(SH3Unit unit, sh3i32 index, SH3AIContact *out);
+    int  (SH3MOD_CALL *GetAIState)(SH3Unit unit, SH3AIState *out);
     /* new functions are appended here */
 } SH3ModApi;
 

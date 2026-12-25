@@ -109,6 +109,14 @@ Done: A4 (the career).
 - `CGameInfo::DeleteCurrentCareer` calls `SH3MOD_CAREER_DELETED(path)` after it removes Careers.cfg, and the host deletes `Careers.sh3mods` (and a `.bad`) next to it. Like the save hooks, it always runs (a deletion is rare). Not covered: deleting a patrol from the career list (PageLoadCareer) does not roll the career data back. The guide says to key values by patrol number where that matters.
 - Tests: GetCareer through the fake career; the data's isolation per mod; its absence before the patrol's end; read back in the next patrol; removed values and the file going when none are left; the deletion hook; `SH3MOD_E_STATE` outside a career patrol. Pass-through is unchanged (40 functions, 0 differ; teeth 11; effects 0).
 
+Done: A5 (plumbing, the AI queries).
+- SH3Collisions and MissionEngine include ModFilterHooks.h through their own headers (`SH3Collisions/ColModHooks.h` from ColisionableObject.cpp, `MissionEngine/MisEngModHooks.h` from MissionEngine.cpp). No hook uses them yet; both modules already get SH3MOD_DLL from vs\Directory.Build.props, and the link is the header's inline lookup, so neither image changes until a hook arrives (5E, 5F).
+- `GetAIContact(unit, i, &c)` (`SH3AIContact`, 72 bytes on both) walks the unit's fight commander's `m_pContacts` (`CAIPoint`). It gives the target (the point's link targets the contact's commander, whose `m_pRecord` is the unit), `m_nFlags` & 0x7f (sensor bits 0-3, lost 0x10, new 0x20, grouped 0x40), the level, the unseen time, the four rates, the position (`m_fPos` plus the floating origin x 10, as `CSimController::FromScene`, without its wrap), the range and the speed.
+- `GetAIState(unit, &s)` (`SH3AIState`, 76 bytes): `m_nKind`, `m_fSkill`, the contacts, `m_dHostile`, `m_nAttackers`. For a ship commander it adds the target point's unit, the current order (`CAIShipOrder::m_nType`) and the queue length, the group it leads (`m_pLedGroups`) or follows (`m_pFollowGroup`) with its kind and `m_fTime`, `CheckDamage`'s damage and flooding sums, `m_nTorpedoSeen`, the guns, and for a `unit_Ship` the charges left in `m_pRacks` and `m_pKGuns` and the salvos of `m_pHedgehogs`.
+- So that sh3.exe can read them, `CAIShipGroup` and the base `CAIShipOrder` moved unchanged from AIShip.cpp into `Sim/AIShipParts.h`.
+- Not done here: GetAIState's "orders" is the order queue, not the mission's orders; the group kinds 1..5 are reported as the game numbers them (their meaning comes with the escort role, 5D).
+- Tests: the test host's fake answers passed through, the refusals (past the last contact, no commander, unknown unit, a short size). Pass-through is unchanged (40 functions, 0 differ; teeth 11; effects 0).
+
 ### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |

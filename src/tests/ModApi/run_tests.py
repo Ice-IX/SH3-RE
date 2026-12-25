@@ -358,6 +358,7 @@ def main():
         "[good] round launched kind 5 round 1 owner 00010003 y -3 size 40; info 0 kind 5 owner 00010003; data 0 0 4",
         "[zeta] API error -1 in SetRoundData",
         "[zeta] API error -1 in PutCareerData",            # step 5A A4: a key of the host's
+        "[zeta] API error -1 in GetAIState",               # step 5A A5: a short size
         "[host] career data: none left, Careers.sh3mods removed",
         "[host] fake prop removed 1",
         "[host] save: 2 unit control(s) of 'zeta' restored",

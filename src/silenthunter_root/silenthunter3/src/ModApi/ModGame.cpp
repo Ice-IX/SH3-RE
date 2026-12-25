@@ -33,6 +33,11 @@
 #include "../Mission/SubTargeting.h"        // g_pSubWeapon (the player's hydrophone, SH3OPT_VOLUME_HYDROPHONE)
 #include "../Mission/SonarStation.h"        // CSonarStation::m_fHydrophoneVolume
 #include "../SH3Collisions/ColisionableObject.h"   // the hull's hit points (GetUnitDetails)
+#include "../Sim/AIShipParts.h"             // CAIPoint, cmdr_AIShip's groups and orders (the AI queries, step 5A A5)
+#include "../Sim/DCRack.h"                  // the ship's weapons left (GetAIState)
+#include "../SH3Sim/SimInline.h"         // (KGun.h's inline copy uses its SimDupBlock, as in KGun.cpp)
+#include "../Sim/KGun.h"
+#include "../Sim/Hedgehog.h"
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -840,6 +845,130 @@ int UnitDetails(SH3Unit h, SH3UnitDetails *out)
     return SH3MOD_OK;
 }
 
+// ---- step 5A A5: the AI queries.  A spawned unit's commander (CommanderOf) is a cmdr_AIUnit; a fight commander
+// (cmdr_AIFight: every ship, aircraft, shore battery and the player's boat) has the contact list m_pContacts (CAIPoint,
+// linked by next; a point's m_Link targets the contact's commander, whose m_pRecord is its unit, as cmdr_AIFight and
+// cmdr_AIShip read it); a ship commander (cmdr_AIShip; the aircraft's and the player's derive from it) has the target
+// point, the orders, the groups and CheckDamage's sums.  Positions in the simulation's frames are metres from the
+// floating origin (scene units x 10), as SH3Sim's CSimController::FromScene adds them back.
+const unsigned kAIUnitClass = 0x4f5e4ae3;   // cmdr_AIUnit (Sim/AICmdr.h AIUNIT_CLASSID)
+const unsigned kAIFightClass = 0xe3515253;  // cmdr_AIFight (AIFIGHT_CLASSID)
+const unsigned kShipClass = 0x2dd99997;     // unit_Ship (Sim/Hydro.h SHIP_CLASSID)
+
+cmdr_AIUnit *AICommanderOf(CUnit *u)
+{
+    sVirtual *c = CommanderOf(u);
+    return c && c->IsKindOf(kAIUnitClass) ? (cmdr_AIUnit *)c : 0;
+}
+
+SH3Unit PointUnit(const CAIPoint *p)
+{
+    cmdr_AIUnit *c = p ? (cmdr_AIUnit *)p->m_Link.m_pTarget : 0;
+    return c && c->m_pRecord ? HandleOf(c->m_pRecord) : SH3_NO_UNIT;
+}
+
+int AIContact(SH3Unit h, int index, SH3AIContact *out)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    cmdr_AIUnit *c = AICommanderOf(u);
+    if (!c)
+        return SH3MOD_E_UNSUPPORTED;
+    if (!c->IsKindOf(kAIFightClass))
+        return SH3MOD_E_NOTFOUND;           // (a commander without sensors holds no contact)
+    CAIPoint *p = ((cmdr_AIFight *)c)->m_pContacts;
+    for (int i = 0; p && i < index; i++)
+        p = (CAIPoint *)p->next;
+    if (!p)
+        return SH3MOD_E_NOTFOUND;
+    out->target = PointUnit(p);
+    out->flags = p->m_nFlags & 0x7fu;
+    out->level = p->m_nLevel;
+    out->unseenTime = p->m_fUnseenTime;
+    for (int k = 0; k < 4; k++)
+        out->rate[k] = p->m_afRate[k];
+    float o[3] = { 0.0f, 0.0f, 0.0f };
+    if (g_pSim->m_loader && g_pSim->m_loader->World()) {
+        const float *w = g_pSim->m_loader->World()->local.t;
+        o[0] = w[0];
+        o[1] = w[1];
+        o[2] = w[2];
+    }
+    out->x = o[0] * 10.0f + p->m_fPosX;
+    out->y = o[1] * 10.0f + p->m_fPosY;
+    out->z = o[2] * 10.0f + p->m_fPosZ;
+    out->range = p->m_fRange;
+    out->speed = p->m_fSpeed;
+    return SH3MOD_OK;
+}
+
+int SumLeft(SSimAutoList *list, bool racks)
+{
+    int n = 0;
+    for (SSimAutoList *e = list; e; e = (SSimAutoList *)e->next) {
+        if (!e->m_nMember)
+            continue;
+        if (racks) {
+            wpn_DCRack *r = (wpn_DCRack *)e->m_nMember;
+            for (int i = 0; i < r->m_nRecs && r->m_pRecs; i++)
+                n += r->m_pRecs[i].m_nLeft > 0 ? r->m_pRecs[i].m_nLeft : 0;
+        } else {
+            wpn_KGun *k = (wpn_KGun *)e->m_nMember;
+            for (int i = 0; i < k->m_nRecs && k->m_pRecs; i++)
+                n += k->m_pRecs[i].m_nLeft > 0 ? k->m_pRecs[i].m_nLeft : 0;
+        }
+    }
+    return n;
+}
+
+int AIState(SH3Unit h, SH3AIState *out)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    cmdr_AIUnit *c = AICommanderOf(u);
+    if (!c)
+        return SH3MOD_E_UNSUPPORTED;
+    out->kind = c->m_nKind;
+    out->skill = c->m_fSkill;
+    out->hostileTime = c->m_dHostile > 0.0 ? (float)c->m_dHostile : 0.0f;
+    out->attackers = c->m_nAttackers;
+    if (c->IsKindOf(kAIFightClass))
+        for (CAIPoint *p = ((cmdr_AIFight *)c)->m_pContacts; p; p = (CAIPoint *)p->next)
+            out->contacts++;
+    if (!c->IsKindOf(kAIShipClass))
+        return SH3MOD_OK;
+    cmdr_AIShip *s = (cmdr_AIShip *)c;
+    out->target = PointUnit((const CAIPoint *)s->m_nTargetPoint);
+    const CAIShipOrder *o = (const CAIShipOrder *)s->m_pOrders;
+    out->order = o ? o->m_nType : SH3AIO_NONE;
+    for (; o; o = (const CAIShipOrder *)o->next)
+        out->orders++;
+    const CAIShipGroup *g = (const CAIShipGroup *)s->m_pLedGroups;
+    if (g)
+        out->groupLeader = 1;
+    else
+        g = s->m_pFollowGroup;
+    if (g) {
+        out->groupKind = g->m_nType;
+        out->groupTime = g->m_fTime > 0.0f ? g->m_fTime : 0.0f;
+    }
+    out->damage = *(const float *)&s->m_nDamageBits;
+    out->flooding = *(const float *)&s->m_nFloodBits;
+    out->evading = s->m_nTorpedoSeen != 0;
+    out->guns = CountList(s->m_pUnits) + (s->m_pArmament ? CountList(s->m_pArmament->m_pWeapons) : 0);
+    sVirtual *ship = (sVirtual *)s->m_nShip;
+    if (ship && ship->IsKindOf(kShipClass)) {
+        unit_Ship *us = (unit_Ship *)ship;
+        out->depthCharges = SumLeft(us->m_pRacks, true) + SumLeft(us->m_pKGuns, false);
+        for (SSimAutoList *e = us->m_pHedgehogs; e; e = (SSimAutoList *)e->next)
+            if (e->m_nMember && ((wpn_Hedgehog *)e->m_nMember)->m_nLaunches > 0)
+                out->hedgehogSalvos += ((wpn_Hedgehog *)e->m_nMember)->m_nLaunches;
+    }
+    return SH3MOD_OK;
+}
+
 // The group's members: the leader first, then the others in the group's order.
 SH3Unit GroupMember(SH3Unit h, int index)
 {
@@ -1073,7 +1202,7 @@ const GameAdapter s_adapter = {
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer
+    RandomState, GetCareer, AIContact, AIState
 };
 } // namespace
 
