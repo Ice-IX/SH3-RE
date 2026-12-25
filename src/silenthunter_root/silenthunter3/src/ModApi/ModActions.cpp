@@ -54,7 +54,7 @@ unsigned s_fogColor = 0;
 float s_fogStart = 0.0f, s_fogEnd = 0.0f;
 
 bool Drawing2D() { return s_layer == SH3RL_2D_HUD || s_layer == SH3RL_TOP; }
-bool Drawing3D() { return s_layer == SH3RL_3D_WORLD || s_layer == SH3RL_3D_OVERLAY; }
+bool Drawing3D() { return s_layer == SH3RL_3D_WORLD || s_layer == SH3RL_3D_OVERLAY || s_layer == SH3RL_3D_SKY; }
 
 struct Image {
     std::string path;                       // as the mod gave it (compared without case)

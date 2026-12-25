@@ -256,6 +256,21 @@ int FakeOptics(SH3Optics *o)
     o->mastRaised[2] = -1.0f;               // no snorkel
     return SH3MOD_OK;
 }
+// 5C C1: the sky layer's frame: a 1280 x 720 viewport, the dome 9 km away; camera s_skyRefl is the reflection's,
+// dome s_noDome has no geometry
+static int s_skyRefl, s_noDome;
+bool FakeSkyBegin(void *camera, void *dome, const void *transform, sh3mod::SkyLayerInfo *out)
+{
+    (void)transform;
+    if (dome == &s_noDome)
+        return false;
+    out->width = 1280;
+    out->height = 720;
+    out->reflection = camera == &s_skyRefl;
+    out->radius = 9000.0f;
+    return true;
+}
+void FakeSkyEnd() { sh3mod::HostLog("fake sky end"); }
 int FakeSeaPatch(SH3SeaPatch *o, bool drawing)
 {
     o->originX = -600000.0;
@@ -334,7 +349,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
-                                     FakeCameraType, FakeOptics };
+                                     FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -962,6 +977,21 @@ int main(int argc, char **argv)
         struct { int viewportLeft, viewportTop, viewportRight, viewportBottom; } cam = { 0, 0, 1600, 900 };
         SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, true, 0x00808080u, 2.0f, 300.0f)
         SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, &cam, false, 0u, 0.0f, 0.0f)
+        // 5C C1: the sky layer, from Sky::AfterRender: the scene's camera, the reflection's, a dome without geometry,
+        // a dome not drawn; then good as a mod built for 0.6 (not raised to it)
+        int dome = 0;
+        float tr[12] = { 0 };
+        SH3MOD_SKY_LAYER(true, &cam, &dome, tr)
+        SH3MOD_SKY_LAYER(true, &s_skyRefl, &dome, tr)
+        SH3MOD_SKY_LAYER(true, &cam, &s_noDome, tr)
+        SH3MOD_SKY_LAYER(false, &cam, &dome, tr)
+        if (sh3mod::ModRecord *g = ModById("good")) {
+            sh3u32 v = g->info.apiVersion;
+            g->info.apiVersion = (SH3MOD_API_VERSION_MAJOR << 16) | 6;
+            sh3mod::HostLog("sky layer to an 0.6 mod");
+            SH3MOD_SKY_LAYER(true, &cam, &dome, tr)
+            g->info.apiVersion = v;
+        }
     }
     SH3MOD_EV_DEVICE_RESET()
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)

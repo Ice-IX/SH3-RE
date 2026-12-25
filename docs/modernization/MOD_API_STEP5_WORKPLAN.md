@@ -187,7 +187,7 @@ Done: B7 (tests and docs; 5B done in code).
 - `weather_sample` mode `drizzle`: rain clouds, intensity 0.25, fog 1 with the fog-in-rain flag, 5 m/s from 225.
 - MOD_API_STEP5B_INGAME_CHECK.md (parts A to F). Results: (the user's run, here).
 
-### 5C The graphics extension (API 0.6)
+### 5C The graphics extension (API 0.7: after 5D D1 part 1)
 
 | WP | Content |
 |---|---|
@@ -212,12 +212,27 @@ materials are queued and drawn last, depth-sorted; opaque ones write depth. `sce
 install alike) has `Sky` with Rain, Flash, fog, Clouds, Moon, Sun and three lights; prepended, they are walked in
 reverse. `LoadScene` moves `SkyColor` (the dome, SkyColors_*.dat, no parent in the file) under `Sky` afterwards
 (scene.cpp:786), so the dome is `Sky`'s first child: a layer drawn in `Sky::AfterRender` comes before the sun, the
-moon and the clouds, and the transparent ones blend over it. The units are added to the world when spawned and
-`Sky` sits under the root sector. With the layer depth-tested and not writing depth the order of the opaque objects
-does not matter. `CSkyController::BeforeRender` puts the dome at the camera (height 0) each frame and it is never
+moon and the clouds, and the transparent ones blend over it. `DrawMuseum` (the scene's draw) takes the terrain node,
+`Sky` and the water out of the world and adds them back each frame, so they are walked first (water, `Sky`,
+terrain) and the units after them. With the layer depth-tested and not writing depth the order of the opaque
+objects does not matter. `CSkyController::BeforeRender` puts the dome at the camera (height 0) each frame and it is never
 culled; stars drawn with the dome's transform at its radius (read from its geometry at run time) clip as it does.
 The water's reflection draws each object with a reflection controller alone (`CWaterObject::Message(1000)`), so
 `Sky::AfterRender` runs there with the reflection camera too.
+
+Done: C1 (API 0.7).
+- `SH3RL_3D_SKY` (5); `SH3EvRender` 28 bytes: `reflection`, `skyRadius` (0.7). Raised only to mods built for 0.7 or
+  later (`RaiseFromMinor`): a mod that draws 3D for any layer that is not 2D would otherwise draw in it.
+- `Sky::AfterRender`, after its own resets and only when the dome is drawn (`render`; its early return when the
+  scene hides the sky stays first): `SH3MOD_SKY_LAYER` calls the host link's new `SkyLayer` (84 / 160 bytes).
+- Host: `SkyBegin` measures the dome once per geometry (its nearest vertex, ignoring those within 1% of the
+  farthest's distance), scales it by the transform's smallest axis, takes 0.9 of it (a face is nearer than its
+  corners) less the camera's offset from the dome's centre, caps it at 0.98 of the far plane; saves the fog
+  (`sCamera::fogtype` and the rest, exported) and turns it off. `Draw3D` in the layer: depth test on, depth write off,
+  only `SH3D3_ADDITIVE`. `SkyEnd`: depth test and write on (both passes draw with them on: scene.cpp turns the depth
+  test on before the reflection), the fog back.
+- Tests: test_host (the scene's camera, the reflection's, a dome without geometry, a dome not drawn, an 0.6 mod);
+  `run_passthrough`'s DLL link has a render listener, so `Sky::AfterRender` calls the counting `SkyLayer` stub.
 
 ### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 

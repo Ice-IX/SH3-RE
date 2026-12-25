@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 6
+#define SH3MOD_API_VERSION_MINOR 7
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -162,12 +162,19 @@ typedef struct SH3EvLogicStep {
  *                     its depth buffer and its fog; when the camera is at the water line the scene is drawn in two
  *                     passes (under the water, then above it) and the layer comes once in each (`underwater`);
  *   SH3RL_3D_OVERLAY: once, after the scene and its screen effects (night vision, fades excepted), before the
- *                     interface: over the scene, no depth test, no fog. */
+ *                     interface: over the scene, no depth test, no fog;
+ *   SH3RL_3D_SKY:     the sky (API 0.7; only to mods built for 0.7 or later): right after the sky dome, before the
+ *                     sun, the moon and the clouds (the transparent ones blend over it), with the camera that draws
+ *                     the dome: the scene's, and the water's reflection's (`reflection`).  Depth-tested against what
+ *                     is drawn before it, no depth write, no fog (only SH3D3_ADDITIVE has an effect); what is nearer
+ *                     and drawn later covers it.  Points up to `skyRadius` metres from the camera are in front of the
+ *                     dome; farther ones are hidden by it.  Not when the game does not draw the dome. */
 enum SH3RenderLayer {
     SH3RL_3D_WORLD = 1,             /* in the scene, with its camera, depth and fog (API 0.2) */
     SH3RL_3D_OVERLAY = 2,           /* after the scene, before the interface (API 0.2) */
     SH3RL_2D_HUD = 3,               /* over the game's interface, under the mouse cursor */
-    SH3RL_TOP = 4                   /* over everything, the cursor included */
+    SH3RL_TOP = 4,                  /* over everything, the cursor included */
+    SH3RL_3D_SKY = 5                /* the sky, after the dome (API 0.7; mods built for 0.7 or later) */
 };
 typedef struct SH3EvRender {
     sh3u32 size;
@@ -176,6 +183,10 @@ typedef struct SH3EvRender {
                                      * 3D layers: the viewport */
     /* ---- 0.2 */
     sh3i32 underwater;              /* SH3RL_3D_WORLD: 1 in the pass under the water line */
+    /* ---- 0.7 */
+    sh3i32 reflection;              /* SH3RL_3D_SKY: 1 in the water's reflection (a mirrored camera; its own picture) */
+    float skyRadius;                /* SH3RL_3D_SKY: metres from the camera up to which points are in front of the
+                                     * dome (and inside the camera's far plane) */
 } SH3EvRender;
 
 /* SH3EV_MISSION_START / SH3EV_MISSION_END.  START: the mission is loaded, a save's state included, and the first
@@ -455,6 +466,7 @@ typedef struct SH3Sprite3D {        /* a square facing the camera */
 } SH3Sprite3D;
 enum SH3Draw3DFlags {
     SH3D3_FOG = 1,                  /* SH3RL_3D_WORLD: the scene's fog fades it with the distance (else none) */
+                                    /* (SH3RL_3D_SKY: depth-tested, no depth write, no fog, whatever the flags) */
     SH3D3_NO_DEPTH_TEST = 2,        /* SH3RL_3D_WORLD: drawn over the scene (else hidden behind what is nearer) */
     SH3D3_DEPTH_WRITE = 4,          /* SH3RL_3D_WORLD: what it draws hides what a later call draws behind it */
     SH3D3_ADDITIVE = 8              /* added to the picture (light, glow) rather than blended over it */

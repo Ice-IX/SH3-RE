@@ -487,6 +487,13 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         }
         if (e->layer <= SH3RL_3D_OVERLAY && IsGood())
             Draw3D(e->layer);
+        if (e->layer == SH3RL_3D_SKY) {         /* 5C: the sky layer; good draws a star just inside the dome */
+            SH3Sprite3D star = { 0.0f, 0.0f, 0.0f, 50.0f, 0xffffffffu };
+            star.y = e->skyRadius * 0.95f;
+            sprintf(line + strlen(line), " size %u reflection %d radius %.0f", e->size, e->reflection, e->skyRadius);
+            if (IsGood())
+                sprintf(line + strlen(line), "; star %d", g_api->Draw3DSprites(0.0, 0.0, 0.0, &star, 1, 0, SH3D3_ADDITIVE));
+        }
         break; }
     case SH3EV_DEVICE_LOST:
         sprintf(line, "device lost size %u", ((const SH3EvHeader *)payload)->size);

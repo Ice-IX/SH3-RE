@@ -47,6 +47,21 @@ void EvRender3D(int layer, void *camera, int width, int height, bool underwater,
     EndRenderLayer();
 }
 
+// SH3RL_3D_SKY (5C C1): from Sky::AfterRender, after the dome; the fog is off while the mods draw.  Only mods built
+// for 0.7 or later get it (an older mod's 3D drawing for "a layer that is not 2D" would land in it).
+void SkyLayer(void *camera, void *dome, const void *transform)
+{
+    SkyLayerInfo info;
+    if (!camera || !dome || !Game().SkyBegin(camera, dome, transform, &info))
+        return;
+    SH3EvRender ev = { sizeof(SH3EvRender), SH3RL_3D_SKY, info.width, info.height, 0, info.reflection ? 1 : 0,
+                       info.radius };
+    BeginRender3D(SH3RL_3D_SKY, camera, 0, 0.0f, 0.0f);
+    RaiseFromMinor(SH3EV_RENDER, &ev, 7);
+    EndRenderLayer();
+    Game().SkyEnd();
+}
+
 void EvHeader(int eventId)
 {
     SH3EvHeader ev = { sizeof(SH3EvHeader) };

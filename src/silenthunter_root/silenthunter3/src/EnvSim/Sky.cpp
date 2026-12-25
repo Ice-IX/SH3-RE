@@ -3,6 +3,7 @@
 // atexit 0x10014960); its ??_G is folded (ICF) with SEnvMgr's 0x1000b240.
 #include "Sky.h"
 #include "../Stability/Stability.h"
+#include "../ModApi/ModFilterHooks.h"    // SH3RL_3D_SKY (the mod API, 5C; nothing without it)
 // FUNCTION: ENVSIM 0x10011990
 Sky::Sky(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderController(list)
 {
@@ -98,6 +99,7 @@ void Sky::AfterRender(sCamera *cam, Transform3D *tr, bool render)
     sObject *obj = (sObject *)target;
     obj->geometry->materials[0]->textures[0] = 0;
     obj->geometry->materials[0]->textures[1] = 0;
+    SH3MOD_SKY_LAYER(render, cam, obj, tr)  // the mod API (5C C1): the sky layer, right after the dome
 }
 
 // FUNCTION: ENVSIM 0x10011be0

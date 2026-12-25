@@ -19,7 +19,7 @@ SH3MOD_LAYOUT(SH3EvHeader, 4, 4)
 SH3MOD_LAYOUT(SH3EvFrame, 20, 20)
 SH3MOD_LAYOUT(SH3EvSimStep, 8, 8)
 SH3MOD_LAYOUT(SH3EvLogicStep, 20, 20)
-SH3MOD_LAYOUT(SH3EvRender, 20, 20)      // 0.2: underwater
+SH3MOD_LAYOUT(SH3EvRender, 28, 28)      // 0.2: underwater; 0.7: reflection, skyRadius
 SH3MOD_LAYOUT(SH3EvMission, 12, 12)
 SH3MOD_LAYOUT(SH3EvSave, 16, 32)
 SH3MOD_LAYOUT(SH3EvCommand, 24, 40)
@@ -69,7 +69,7 @@ SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
 SH3MOD_LAYOUT(SH3EvUi, 16, 16)
 // the DLLs' link (append-only): src/tests/ModApi/run_passthrough.py builds an x86 copy of this size (a smaller one
 // is refused by the DLLs, and the pass-through check would test nothing); change both together
-SH3MOD_LAYOUT(SH3ModHostLink, 80, 152)
+SH3MOD_LAYOUT(SH3ModHostLink, 84, 160)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -543,6 +543,22 @@ void Raise(int eventId, const void *payload)
     }
 }
 
+void RaiseFromMinor(int eventId, const void *payload, unsigned minor)
+{
+    if (eventId <= 0 || eventId >= SH3EV_COUNT_)
+        return;
+    std::vector<Handler> &list = s_handlers[eventId];
+    size_t n = list.size();
+    for (size_t i = 0; i < n && i < list.size(); i++) {
+        Handler h = list[i];
+        if (!h.mod->active || (h.mod->info.apiVersion >> 16) != SH3MOD_API_VERSION_MAJOR
+            || (h.mod->info.apiVersion & 0xFFFF) < minor)
+            continue;
+        CurrentScope scope(h.mod);
+        h.fn(h.user, payload);
+    }
+}
+
 void RaiseTo(ModRecord *mod, int eventId, const void *payload)
 {
     if (eventId <= 0 || eventId >= SH3EV_COUNT_ || !mod || !mod->active)
@@ -655,6 +671,7 @@ void LinkUnitDone(sh3u32 unit, sh3u32 what) { sh3mod::UnitDone(unit, what); }
 sh3u32 LinkRound(const void *ammo, int kind, sh3u32 owner) { return sh3mod::RoundOf(ammo, kind, owner); }
 void LinkRoundGone(const void *ammo) { sh3mod::RoundGone(ammo); }
 double LinkTunable(int index, double def) { return sh3mod::TunableValue(index, def); }
+void LinkSkyLayer(void *camera, void *dome, const void *transform) { sh3mod::SkyLayer(camera, dome, transform); }
 int LinkOverrideAt(int role, const SH3ModOverrideMatch *m, int call, const void *c, void *out)
 {
     return sh3mod::OverrideCallAt(role, m, call, c, out);
@@ -663,7 +680,8 @@ const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VER
                                     sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise,
                                     sh3mod::g_roleOwned, LinkOverride,
                                     &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone, LinkOverrideAt,
-                                    &sh3mod::g_rounds, LinkRound, LinkRoundGone, &sh3mod::g_tunablesSet, LinkTunable };
+                                    &sh3mod::g_rounds, LinkRound, LinkRoundGone, &sh3mod::g_tunablesSet, LinkTunable,
+                                    LinkSkyLayer };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

@@ -518,7 +518,23 @@ simulation role: claim it in `SH3Mod_Init` or between missions.
 * Only what you change is written back: a provider that gives the game's answer back changes nothing.
 * `Release(user)` runs when the claim ends.
 
-## 14. Testing a mod
+## 14. Step 5C (API 0.7): the sky layer
+
+`SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after
+the game draws the sky dome and before the sun, the moon and the clouds, once for the scene's camera and once for
+the water's reflection (`reflection` 1: a mirrored camera drawing into the reflection's own picture). Stars, a
+second moon, aurora: draw them with `Draw3DSprites`, `Draw3DQuads` or `Draw3DLines` around the camera
+(`GetCamera`'s position as the origin).
+
+* Keep the points within `skyRadius` metres of the camera: those are in front of the dome. Farther ones are hidden
+  by it.
+* The layer is depth-tested against what the game drew before it, writes no depth and has no fog; only
+  `SH3D3_ADDITIVE` changes anything. What is nearer and drawn later (the ships, the clouds) covers it, and the
+  transparent sky objects (the clouds, the sun's and moon's glow) blend over it.
+* Fade with the weather and the daylight yourself (`GetEnvironment`: the weather, the sun and the moon): the game's fog does not reach it.
+* Not when the game does not draw the dome (inside the boat, under the water).
+
+## 15. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

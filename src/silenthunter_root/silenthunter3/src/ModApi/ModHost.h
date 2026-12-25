@@ -111,6 +111,8 @@ void RoundGone(const void *ammo);
 // Step 5A, ModCareer.cpp: a career deleted (SH3MOD_CAREER_DELETED); careersCfg: the path of its Careers.cfg
 void CareerDeleted(const char *careersCfg);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def when nobody set it
+// Step 5C, ModEvents.cpp: SH3RL_3D_SKY from Sky::AfterRender (the dome's sObject and its transform to the camera)
+void SkyLayer(void *camera, void *dome, const void *transform);
 extern int g_tunablesSet;                   // tunables the player or a mod set (0: the sites ask nothing)
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

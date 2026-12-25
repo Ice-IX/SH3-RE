@@ -579,10 +579,11 @@ void Draw3D(const Draw3DCall &c)
     }
     double base[3] = { c.origin[0] * 0.1, c.origin[1] * 0.1, c.origin[2] * 0.1 };
     bool world = c.layer == SH3RL_3D_WORLD;
+    bool sky = c.layer == SH3RL_3D_SKY;     // (5C: the fog is already off, SkyBegin to SkyEnd)
     bool noFog = world && !(c.flags & SH3D3_FOG);
     if (noFog)
         sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
-    sCamera::EnableDepthTest(world && !(c.flags & SH3D3_NO_DEPTH_TEST));
+    sCamera::EnableDepthTest(sky || (world && !(c.flags & SH3D3_NO_DEPTH_TEST)));
     sCamera::EnableDepthWrite(world && (c.flags & SH3D3_DEPTH_WRITE));
     if (c.flags & SH3D3_ADDITIVE)
         sCamera::SetBlendFunction((BlendFunc)5, (BlendFunc)1);     // (the particles' additive blending)
@@ -650,9 +651,72 @@ void Draw3D(const Draw3DCall &c)
     if (c.flags & SH3D3_ADDITIVE)
         sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
     sCamera::EnableDepthWrite(true);
-    sCamera::EnableDepthTest(world);
+    sCamera::EnableDepthTest(world || sky);
     if (noFog)
         sCamera::SetFog(1, c.fogColor, c.fogStart, c.fogEnd, 1.0f);
+}
+
+// ---- the sky layer (5C C1).  Sky::AfterRender calls it right after the dome (SkyColor), with the camera drawing it
+// (the scene's, or the water's reflection camera) and the dome's transform to that camera.
+struct SkyFog { int type; unsigned color; float zmin, zmax, density; };
+SkyFog s_skyFog;
+sGeometry *s_skyGeometry = 0;               // the dome geometry s_skyNearest was measured on
+float s_skyNearest = 0.0f;                  // its nearest vertex to its origin, scene units (unscaled)
+
+bool SkyBegin(void *camera, void *dome, const void *transform, SkyLayerInfo *out)
+{
+    sCamera *cam = (sCamera *)camera;
+    sObject *o = (sObject *)dome;
+    const Transform3D *tr = (const Transform3D *)transform;
+    sGeometry *g = o->geometry;
+    if (!g || !g->vertices || g->numVertices <= 0 || !tr)
+        return false;
+    if (g != s_skyGeometry) {               // the dome's nearest point: a vertex (the far ones of a flat cap ignored)
+        float far2 = 0.0f, near2 = 0.0f;
+        for (int i = 0; i < g->numVertices; i++) {
+            const float *v = g->vertices[i];
+            float d = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+            far2 = d > far2 ? d : far2;
+        }
+        near2 = far2;
+        for (int i = 0; i < g->numVertices; i++) {
+            const float *v = g->vertices[i];
+            float d = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+            if (d > far2 * 0.0001f && d < near2)
+                near2 = d;
+        }
+        s_skyGeometry = g;
+        s_skyNearest = sqrtf(near2);
+    }
+    float scale = 1e30f;                    // the transform's smallest axis scale
+    for (int i = 0; i < 3; i++) {
+        float s = sqrtf(tr->m[i][0] * tr->m[i][0] + tr->m[i][1] * tr->m[i][1] + tr->m[i][2] * tr->m[i][2]);
+        scale = s < scale ? s : scale;
+    }
+    float off = sqrtf(tr->t[0] * tr->t[0] + tr->t[1] * tr->t[1] + tr->t[2] * tr->t[2]);   // the camera off the centre
+    // a face between vertices is nearer than its corners (a chord): 0.9 of the nearest vertex is in front of the dome
+    float r = s_skyNearest * scale * 0.9f - off;
+    float zf = cam->zFar * 0.98f;
+    r = r < zf ? r : zf;
+    if (!(r > cam->zNear))
+        return false;
+    out->width = cam->viewportRight - cam->viewportLeft;
+    out->height = cam->viewportBottom - cam->viewportTop;
+    out->reflection = cam != sCamera::camlist;
+    out->radius = r * 10.0f;
+    SkyFog f = { sCamera::fogtype, (unsigned)sCamera::fogcolor, sCamera::fogZmin, sCamera::fogZmax, sCamera::fogDensity };
+    s_skyFog = f;
+    if (f.type)
+        sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
+    return true;
+}
+
+void SkyEnd()
+{
+    sCamera::EnableDepthTest(true);
+    sCamera::EnableDepthWrite(true);
+    if (s_skyFog.type)
+        sCamera::SetFog(s_skyFog.type, s_skyFog.color, s_skyFog.zmin, s_skyFog.zmax, s_skyFog.density);
 }
 
 int KeyState(int vk)
@@ -1466,7 +1530,7 @@ const GameAdapter s_adapter = {
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd
 };
 } // namespace
 

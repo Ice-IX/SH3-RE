@@ -49,6 +49,7 @@ int CopyString(char *buffer, sh3u32 size, const char *text);
 bool SafeRelativePath(const char *path);    // relative, no drive, no ".." component
 void GamePath(char *out, size_t size, const char *relative);       // g_exeDir + relative, '/' -> '\'
 void RaiseTo(ModRecord *mod, int eventId, const void *payload);    // only `mod`'s handlers (SH3EV_KEY)
+void RaiseFromMinor(int eventId, const void *payload, unsigned minor);  // only mods built for that minor or later
 extern bool g_multiplayer;                  // the running mission is a multiplayer game (set by the mission hooks)
 extern bool g_replaying;                    // a save is loading: its history is being replayed (SaveLoading to EvMission)
 
@@ -68,15 +69,22 @@ struct TunableDef {
 struct Draw3DCall {
     enum Kind { kLines = 1, kQuads = 2, kSprites = 3 };
     int kind;
-    int layer;                              // SH3RL_3D_WORLD / SH3RL_3D_OVERLAY
+    int layer;                              // SH3RL_3D_WORLD / SH3RL_3D_OVERLAY / SH3RL_3D_SKY
     double origin[3];                       // map metres
     const void *items;                      // SH3Vertex3D (lines, quads) or SH3Sprite3D
     int count;
     void *image;                            // the game's material of LoadImage; 0: plain colour
     unsigned flags;                         // SH3Draw3DFlags
-    void *camera;                           // the scene's sCamera
+    void *camera;                           // the scene's sCamera (SH3RL_3D_SKY: the camera drawing the dome)
     unsigned fogColor;                      // the scene's fog (3D_WORLD), scene units
     float fogStart, fogEnd;
+};
+
+// The sky layer's frame (5C C1): what SkyBegin found; SkyBegin also turns the fog off until SkyEnd.
+struct SkyLayerInfo {
+    int width, height;                      // the camera's viewport
+    bool reflection;                        // not the main camera: the water's reflection
+    float radius;                           // metres up to which a point is in front of the dome
 };
 
 struct GameAdapter {
@@ -150,6 +158,9 @@ struct GameAdapter {
     // fields for the player's boat (the host fills the rest).  SH3MOD_OK, or E_STATE outside a mission's scene
     int (*CameraType)();
     int (*Optics)(SH3Optics *out);
+    // the sky layer (5C C1): false when there is nothing to draw in (no dome geometry); SkyEnd only after a true
+    bool (*SkyBegin)(void *camera, void *dome, const void *transform, SkyLayerInfo *out);
+    void (*SkyEnd)();
 };
 const GameAdapter &Game();
 

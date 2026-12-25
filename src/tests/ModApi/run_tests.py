@@ -234,14 +234,22 @@ def main():
         "[good] render layer 4 1920x1080",
         "[good] device reset size 4",
         # step 3: the 3D layers and the 3D drawing (the fake game logs what reached it)
-        "[good] render layer 1 1600x900 size 20 underwater 1",
-        "[good] render layer 2 1600x900 size 20 underwater 0",
+        "[good] render layer 1 1600x900 size 28 underwater 1",
+        "[good] render layer 2 1600x900 size 28 underwater 0",
         "[host] fake draw3d kind 1 layer 1 count 2 origin 1000 2 -500 last 10 5 0 image 0 flags 1 camera 1 fog 00808080 2 300",
         "[host] fake draw3d kind 2 layer 1 count 4 origin 1000 2 -500 last 0 0 10 image 1 flags 4 camera 1 fog 00808080 2 300",
         "[host] fake draw3d kind 3 layer 1 count 2 origin 1000 2 -500 last -1 -2 -3 image 0 flags 10 camera 1 fog 00808080 2 300",
         "[good] d3 lines 0 quads 0 sprites 0; odd -1 quad3 -1 flags -1 image -1 inf -1 size -1 none 0; 2d -3",
         "[host] fake draw3d kind 1 layer 2 count 2 origin 0 0 0 last 10 5 0 image 0 flags 0 camera 1 fog 00000000 0 0",
         "[good] d3 overlay lines 0",
+        # 5C C1: the sky layer (mods built for 0.7 or later), the scene's camera and the reflection's; a star from good
+        "[zeta] render layer 5 1280x720 size 28 reflection 0 radius 9000",
+        "[host] fake draw3d kind 3 layer 5 count 1 origin 0 0 0 last 0 8550 0 image 0 flags 8 camera 1 fog 00000000 0 0",
+        "[good] render layer 5 1280x720 size 28 reflection 0 radius 9000; star 0",
+        "[host] fake sky end",
+        "[zeta] render layer 5 1280x720 size 28 reflection 1 radius 9000",
+        "[good] render layer 5 1280x720 size 28 reflection 1 radius 9000; star 0",
+        "[host] sky layer to an 0.6 mod",
         "[good] device lost size 4",
         "[zeta] device lost size 4",
         "[good] mission start mode 7 mp 0",
@@ -382,7 +390,7 @@ def main():
         "[zeta] unit control ended 00010003 flags b reason 2",
         "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] 'zeta' was built for API 0.99, this game has 0.6: functions it needs may be missing",
+        "[host] 'zeta' was built for API 0.99, this game has 0.7: functions it needs may be missing",
         "[host] loaded 'zeta' (zeta by test), version 7, API 0.99, affects the simulation",   # a newer minor runs
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
@@ -524,6 +532,11 @@ def main():
             or s1[0][0][3][3][1][8:12] != b'\0\0\0\0' or s1[0][0][3][3][1][20:24] != b'\x05\0\0\0' \
             or s1[0][1][3][2][1][:8] != b'\xe0\xac\x68\x24\x01\0\0\0' or len(s1[0][1][3][2][1]) != 8 + 12:
         fail('s1.sh3mods: %r' % (s1,))
+    # 5C C1: the sky layer twice to good (scene, reflection), never when it is an 0.6 mod; the fog back after each
+    sky = log[log.index('[host] sky layer to an 0.6 mod'):].split('\n')[:4]
+    if log.count('[good] render layer 5') != 2 or log.count('fake sky end') != 3 \
+            or sky[1:3] != ['[zeta] render layer 5 1280x720 size 28 reflection 0 radius 9000', '[host] fake sky end']:
+        fail('the sky layer: %r' % (sky,))
     # WP6: clash never ran past its refusal; the startup message once
     if 'filter AMBIENT_LIGHT (multiply)' in log or 'filter CRASH_DIVE_DEPTH (min)' in log:
         fail('the report lists a filter only zeta uses')
@@ -564,15 +577,15 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.6, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.6, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.6, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.7, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.7, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.7, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             # step 3: the weather provider passes the game's weather through; the world sample draws and filters
             "[weather_sample] mode game, weather claim granted",
-            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.6, affects the simulation",
+            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.7, affects the simulation",
             "[world_sample] markers on 0, rain snow 0, reports on 0",
-            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.6, presentation only",
+            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.7, presentation only",
             "[weather_sample] init (game): the save's weather is clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[host] fake draw3d kind 1 layer 1 count 4 origin 0 15 0 last -598000 45 6000000 image 0 flags 1 camera 1 fog 00808080 2 300",
             "[host] fake draw3d kind 3 layer 1 count 2 origin 0 15 0 last -598000 47 6000000 image 0 flags 10 camera 1 fog 00808080 2 300",
@@ -602,7 +615,7 @@ def main():
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
             # step 7: prize_sample
-            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.6, affects the simulation",
+            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.7, affects the simulation",
             "[prize_sample] prop '', UI control 00000000: 0",
             "[prize_sample] stop 00010002: hold 0, weapons hold 0",
             "[prize_sample]   category 2, 4 gun(s), group of 2 (leader 00010002), 0 GRT, 0 m, damage 0.25",
@@ -612,7 +625,7 @@ def main():
             "[host] save: 1 unit control(s) of 'prize_sample' restored",
             "[prize_sample] loaded: 00010002 is our prize, controls 6",
             # step 5A: probe_sample
-            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.6, presentation only",
+            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.7, presentation only",
             "[probe_sample] mission start (mode 1): random stream 1: ",
             "[probe_sample] career: captain 'Test Kapitan', U-48 (Type VIIB, number 48, type 1), flotilla 903 "
             "'7. Flottille', base 751 'Kiel', rank 11, renown 1234, patrol 3",
@@ -629,7 +642,7 @@ def main():
             "[probe_sample] save loaded: random stream 1 goes on: ",
             "[probe_sample] career data: 1 earlier mission start(s) in this career",
             # step 5B: sky_sample (its filters: test_host's checks)
-            "[host] loaded 'sky_sample' (Sky sample by SH3 mod API samples), version 1, API 0.6, presentation only",
+            "[host] loaded 'sky_sample' (Sky sample by SH3 mod API samples), version 1, API 0.7, presentation only",
             "[sky_sample] optics: attack periscope (2), scene 0, zoom 6.0, eye -2.5 m above the water; attack periscope "
             "0.00 raised, head -3.0 m; observation 0.00, head -5.0 m; snorkel -1.00, head 0.0 m; lens effect 0 at 0.00",
             "[sky_sample] sea under the camera: 1.50 m (nearest vertex), 2.00 m (bilinear)",

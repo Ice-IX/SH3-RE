@@ -80,6 +80,8 @@ struct SH3ModHostLink {
     // ---- step 5B (appended)
     const int *tunablesSet;                             // tunables the player or a mod set (0: the sites ask nothing)
     double (*Tunable)(int index, double def);           // ModTunableTable.h's index: the set value, else def
+    // ---- step 5C (appended)
+    void (*SkyLayer)(void *camera, void *dome, const void *transform);   // Sky::AfterRender: SH3RL_3D_SKY
 };
 
 // What a scoped role's site knows about its case (SH3MOD_OVERRIDE_AT): the SH3SCOPE_* bits in `have` say which fields
@@ -156,6 +158,7 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_ROUNDS_KNOWN                     (sh3mod::g_rounds != 0)
 #define SH3MOD_ROUND_GONE(p)                    sh3mod::RoundGone(p)
 #define SH3MOD_TUNED(index, def)                (sh3mod::g_tunablesSet ? sh3mod::TunableValue(index, def) : (def))
+#define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)  if ((drawn) && sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::SkyLayer(cam, dome, tr);
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -206,6 +209,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUND_GONE(p)                    sh3mod_dll::Link()->RoundGone(p)
 #define SH3MOD_TUNED(index, def)                (sh3mod_dll::Link() && *sh3mod_dll::Link()->tunablesSet ? \
                                                  sh3mod_dll::Link()->Tunable(index, def) : (def))
+#define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)  if ((drawn) && SH3MOD_DLL_LISTENING(SH3EV_RENDER)) sh3mod_dll::Link()->SkyLayer(cam, dome, tr);
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -226,6 +230,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUNDS_KNOWN                     false
 #define SH3MOD_ROUND_GONE(p)
 #define SH3MOD_TUNED(index, def)                (def)
+#define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)
 #endif
 
 #endif // MODFILTERHOOKS_H

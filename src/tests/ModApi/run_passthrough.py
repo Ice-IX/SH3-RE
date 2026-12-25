@@ -91,6 +91,9 @@ COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3E
 # HUD layer, ...): step 1's in-game check covers them, and their raisers are no test targets.
 STEP2_EVENTS = range(15, 19)
 EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS else 0) for i in range(COUNTS))
+# The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
+# counting 'ret' (no DLL draws anything of its own for a render listener)
+DLL_EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i == 4 else 0) for i in range(COUNTS))
 
 
 def log(msg):
@@ -320,14 +323,15 @@ def host_blob(base, present, teeth=False):
     a.emit(b'\xff\x05', ('abs', 'calls'), b'\xdd\x44\x24\x08', b'\xd8\xc0' if teeth else b'', b'\xc3')
     # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units; step 5A: OverrideAt, answered as
     # Override, and the rounds: one known, so CSimAmmo's destructor tells RoundGone, the counting 'ret'; step 5B: the
-    # tunables).  Its size
+    # tunables; step 5C: SkyLayer, the counting 'ret').  Its size
     # must be the DLLs' sizeof: a smaller block is refused and every hook passes through.
     a.label('link')
-    a.emit(struct.pack('<II', 80, 1), ('abs', 'filters'), ('abs', 'events'),
+    a.emit(struct.pack('<II', 84, 1), ('abs', 'filters'), ('abs', 'events'),
            ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
            ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'), ('abs', 'override'),
            ('abs', 'unitcount'), ('abs', 'round'), ('abs', 'ret'),
-           ('abs', 'unitcount'), ('abs', 'tunable'))      # (step 5B: one tunable set, so the sites ask)
+           ('abs', 'unitcount'), ('abs', 'tunable'),      # (step 5B: one tunable set, so the sites ask)
+           ('abs', 'ret'))
     a.align()
     a.label('unitcount')                    # units controlled: 1, so the AI hooks ask (and are told: not this one)
     a.emit(struct.pack('<I', 1))
@@ -337,7 +341,7 @@ def host_blob(base, present, teeth=False):
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')
-    a.emit(EVENT_COUNTS)
+    a.emit(DLL_EVENT_COUNTS)
     a.label('name')
     a.emit(b'SH3Mod_GetHost\0')
     a.align(4)
