@@ -283,6 +283,61 @@ static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, flo
                          SH3MOD_UNIT_HANDLE(target), dist };
     return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
 }
+#if defined(SH3MOD_DLL)
+#define AIFIGHT_MOD
+// atan2 in degrees for the context (error below 0.001 degrees), without the maths library: the pass-through
+// emulation has no model of the VS2022 library's atan2 (the B5 / B6 note in MOD_API_STEP5_WORKPLAN.md); inline, as
+// the emulation takes a called function's float result from the x87 stack.
+static __forceinline float AtanDeg(float y, float x)
+{
+    float ax = x < 0.0f ? -x : x, ay = y < 0.0f ? -y : y;
+    if (ax == 0.0f && ay == 0.0f)
+        return 0.0f;
+    float z = ax > ay ? ay / ax : ax / ay, z2 = z * z;
+    float r = z * (0.9998660f + z2 * (-0.3302995f + z2 * (0.1801410f + z2 * (-0.0851330f + z2 * 0.0208351f))));
+    if (ay > ax)
+        r = 1.5707964f - r;
+    if (x < 0.0f)
+        r = 3.1415927f - r;
+    if (y < 0.0f)
+        r = -r;
+    return r * 57.29578f;
+}
+// The sensor model (SH3OV_SENSOR, MOD_API_STEP5_WORKPLAN.md D1): the owner's answer for one AI sensor check, after the
+// game's (its rate and its roll are in the contact already; the point's flags gather a whole scan's checks, so a
+// rejected check's own answer is "not detected").  `a`: the target's direction in the observer's frame, `d` in the
+// world's.  Only what the owner changed is written back.  Returns true when the target counts as detected by this
+// sensor now.
+static bool ModSensorCheck(cmdr_AIFight *f, CAIPoint *p, cmdr_AIUnit *u, int type, float dist, const float *a,
+                           const float *d, float maxRange, float t, bool rejected)
+{
+    static const sh3i32 kKind[4] = { SH3SK_VISUAL, SH3SK_RADAR, SH3SK_HYDROPHONE, SH3SK_SONAR };
+    if (type < 0 || type > 3)
+        return false;                       // (no sensor kind: the game's own answer stands)
+    CUnit *own = f->m_pRecord;
+    SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS | SH3SCOPE_SENSOR, own ? (sh3i32)own->m_nSide : 0,
+                              own ? own->m_pszClass : 0, SH3MOD_UNIT_HANDLE(own), 0, kKind[type] };
+    float brg = AtanDeg(a[0], a[2]);
+    if (brg < 0.0f)
+        brg += 360.0f;
+    float el = AtanDeg(d[1], SimFastSqrt(d[0] * d[0] + d[2] * d[2]));     // (no library sqrt either)
+    bool hit = !rejected && (p->m_nFlags & (1 << type)) != 0;
+    SH3SensorCheck c = { sizeof(c), kKind[type], 0, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(u->m_pRecord), dist, brg,
+                         el, maxRange, rejected ? SH3SG_REJECTED : SH3SG_PASSED,
+                         p->m_afRate[type], hit ? 1 : 0,
+                         p->m_Link.m_pTarget == u && (p->m_nLastFlags & (1 << type)) ? 1 : 0, t };
+    SH3SensorResult r = { hit ? 1 : 0, p->m_afRate[type] };
+    if (SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r) != SH3MOD_OK)
+        return hit;
+    if (r.rate != p->m_afRate[type])
+        p->m_afRate[type] = r.rate;
+    if (r.detected && !hit)
+        p->m_nFlags |= 1 << type;
+    else if (!r.detected && hit)
+        p->m_nFlags &= ~(1 << type);
+    return r.detected != 0;
+}
+#endif
 // A dot product.
 inline float AIDot(const float *a, const float *b) { return a[2] * b[2] + a[1] * b[1] + a[0] * b[0]; }
 
@@ -306,6 +361,9 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     VectorInverseRotate(a, me->m_Frame.r.m, d);
     VectorInverseRotate(b, o->m_Frame.r.m, d);
     bool seen = false;
+#ifdef AIFIGHT_MOD
+    unsigned modChecked = 0;                // the sensors whose check reached the roll (the rest: rejected, D1)
+#endif
     for (int i = 0; i < 4; i++) {
         obj_Sensor *s = m_pArmament->m_apSensors[i];
         if (!s || !s->m_bSwitchedOn)
@@ -397,8 +455,24 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             p->m_afRate[s->m_nType] = r * pr;
             if (SimRandExp() < t * p->m_afRate[s->m_nType])
                 p->m_nFlags |= 1 << s->m_nType;
+#ifdef AIFIGHT_MOD
+            modChecked |= 1u << i;
+            if (SH3MOD_OWNED(SH3OV_SENSOR))
+                ModSensorCheck(this, p, u, s->m_nType, dist, a, d, maxRange, t, false);
+#endif
         }
     }
+#ifdef AIFIGHT_MOD
+    if (SH3MOD_OWNED(SH3OV_SENSOR)) {       // the checks the game's gates rejected (the owner may ask for them too)
+        for (int i = 0; i < 4; i++) {
+            obj_Sensor *s = m_pArmament->m_apSensors[i];
+            if (!s || !s->m_bSwitchedOn || (modChecked & (1u << i)))
+                continue;
+            if (ModSensorCheck(this, p, u, s->m_nType, dist, a, d, s->m_fMaxRange, t, true))   // (range unfiltered)
+                seen = true;
+        }
+    }
+#endif
     if (!seen)
         return;
     float w1 = (float)fabs(d[0] * me->m_Frame.r.m[2][2] - d[2] * me->m_Frame.r.m[0][2]) * me->m_vBoxSize[2] + 50.0f;

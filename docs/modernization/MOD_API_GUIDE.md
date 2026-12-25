@@ -492,7 +492,33 @@ moonlit clouds, no sun in the optics under rain clouds, no drops on the lens); i
 and the lightning strikes. `weather_sample`'s `drizzle` mode sets the rain's intensity and fog in rain. A provider
 that gives back the environment's own values (any field) changes nothing, the wind included.
 
-## 13. Testing a mod
+## 13. Step 5D (API 0.6): sensors
+
+### The sensor model
+
+`ClaimOverride(SH3OV_SENSOR, scope, provider, sizeof(SH3SensorProvider))` hands a sensor kind's detection checks to
+a mod. The scope takes a sensor kind (`SH3SCOPE_SENSOR`, an `SH3SK_...` value), a side and a unit class, and the
+units: "the hydrophones of side 2" is one claim, "every sonar" another. Overlapping claims are refused. It is a
+simulation role: claim it in `SH3Mod_Init` or between missions.
+
+* `Check(user, check, result)` runs once per check, after the game's: an AI unit's scan of a target (about once a
+  second per pair, `player` 0) and each of the player's sensor checks (`player` 1). `check` holds the observer and
+  the target (unit handles), the distance (metres), the bearing from the observer's bow (0..360) and the elevation
+  (degrees), the sensor's range, the time step (`dt`, seconds), whether this sensor had the target the last time
+  (`held`), and the game's own answer: `gameRate` (AI: the detection rate per second; the player: the chance per
+  second) and `gameDetected`. `result` starts as the game's answer.
+* Return `SH3MOD_OK` with `result->detected` (0 or 1) and, for the AI, `result->rate` (finite, 0 or more; a rate
+  that is not a number keeps the game's) to put your answer in the game's place; `SH3MOD_DEFAULT` keeps the game's.
+  Your answer goes where the game's goes: the AI's contact flags and rates (so its alarm level, its escorts and
+  the "they are pinging us" state follow), and the player's contacts.
+* The game drops a check before the roll when the target is out of the sensor's range, arcs or depth band, or
+  (AI) shows too little. With `SH3SP_ASK_REJECTED` in `flags` those checks come to `Check` as well, with
+  `gate` `SH3SG_REJECTED`, `gameDetected` 0 and the sensor's own range (not filtered by `SH3F_SENSOR_RANGE`); a
+  detected answer counts. A sonar model whose ranges differ from the game's needs this.
+* Only what you change is written back: a provider that gives the game's answer back changes nothing.
+* `Release(user)` runs when the claim ends.
+
+## 14. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 5
+#define SH3MOD_API_VERSION_MINOR 6
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -976,6 +976,60 @@ typedef struct SH3WeatherProvider { /* ClaimOverride(SH3OV_WEATHER, ...)'s callb
     /* the claim ended (ReleaseOverride, or the game is closing); may be 0 */
     void (SH3MOD_CALL *Release)(void *user);
 } SH3WeatherProvider;
+
+/* SH3OV_SENSOR (0.6): a sensor model.  The owner decides each sensor check: one sensor of one unit (the player's boat
+ * or an AI unit with a commander) looking for one target.  Scope: SH3SCOPE_SENSOR (an SH3SensorKind), SH3SCOPE_SIDE
+ * and SH3SCOPE_CLASS (the observer's); one claim per sensor kind covers both the player's and the AI's checks.
+ *
+ * The game's check runs first, its random numbers drawn as always (so a provider that gives the game's answer back
+ * changes nothing); then Check gets the game's result and returns its own:
+ *   - the AI (cmdr_AIFight::Detect, at each of the unit's scans): `rate` is what the contact keeps as the sensor's
+ *     detection rate (SH3AIContact.rate: the escorts' hunt, the "pinging us" flag, the air strike odds follow it),
+ *     `detected` sets or clears the sensor's bit of the contact in this scan;
+ *   - the player's boat (CSensorsCtl::Detect, once per rendered frame for each target, as 1.4b): `detected` is
+ *     whether the crew detects the target with this sensor in this check; `rate` is not used.
+ * After the checks the game's own rules go on: other ships in the line of sight still hide a target from the lookouts
+ * (both sides) and, for the player, the terrain and the contact's reporting.  A check the game's gates rejected
+ * (out of range, out of the sensor's arcs, nothing of the target in its height window, no chance) reaches Check only
+ * when the provider sets SH3SP_ASK_REJECTED, with `gate` SH3SG_REJECTED.  A provider decides from the context, its own
+ * state and its own random stream (GetRandom), never from the game's: SH3MOD_AFFECTS_SIM. */
+enum SH3SensorGate {
+    SH3SG_PASSED = 0,               /* the game's gates passed: gameRate and gameDetected are the game's answer */
+    SH3SG_REJECTED = 1              /* a gate rejected it (only with SH3SP_ASK_REJECTED): gameRate 0, gameDetected 0 */
+};
+typedef struct SH3SensorCheck {
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3SensorKind */
+    sh3i32 player;                  /* 1: a sensor of the player's boat (its crew), 0: an AI unit's */
+    SH3Unit observer;               /* the unit with the sensor */
+    SH3Unit target;
+    float distance;                 /* metres */
+    float bearing;                  /* degrees from the observer's bow, clockwise, 0..360 */
+    float elevation;                /* degrees above the observer's horizontal plane (the AI: from the observer's centre;
+                                     * the player: as the game's sensors measure it) */
+    float maxRange;                 /* the sensor's range for this target, metres: after SH3F_SENSOR_RANGE for a passed
+                                       check, the sensor's own (unfiltered) range for a rejected one */
+    sh3i32 gate;                    /* SH3SensorGate */
+    float gameRate;                 /* the AI: the game's detection rate, per second; the player: the game's chance per
+                                     * second (the roll compares it times dt) */
+    sh3i32 gameDetected;            /* 1 when the game's roll detected the target in this check */
+    sh3i32 held;                    /* 1 when this sensor held the target at the observer's last check */
+    float dt;                       /* seconds the check covers (the AI's scan interval, the player's frame time) */
+} SH3SensorCheck;
+typedef struct SH3SensorResult {    /* filled with the game's answer before Check */
+    sh3i32 detected;                /* 1: detected in this check */
+    float rate;                     /* the AI: the detection rate kept with the contact, per second (at least 0) */
+} SH3SensorResult;
+#define SH3SP_ASK_REJECTED  0x1u    /* SH3SensorProvider.flags: Check also for the checks the game's gates rejected */
+typedef struct SH3SensorProvider {  /* ClaimOverride(SH3OV_SENSOR, scope, ...)'s callbacks */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* SH3SP_* */
+    /* one check: SH3MOD_OK when *result applies, SH3MOD_DEFAULT to keep the game's answer */
+    int  (SH3MOD_CALL *Check)(void *user, const SH3SensorCheck *check, SH3SensorResult *result);
+    /* the claim ended; may be 0 */
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3SensorProvider;
 
 /* ------------------------------------------------------------------------------------------------ AI units (0.3)
  * A simulation mod can take parts of an AI ship's driving over (design 8.4): hold its throttle and rudder

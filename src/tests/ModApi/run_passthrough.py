@@ -51,7 +51,9 @@ Exit status 0 = every filter that was asked applied its value.
 --provider: the pass-through run has a weather provider too (MOD_API_STEP5_WORKPLAN.md B7): SH3OV_WEATHER is owned,
 and the provider answers every update with the game's own targets, with SH3WS_FOG_IN_RAIN and
 SH3WS_PRECIP_INTENSITY set (the state the host filled in: the game's fog, level and rain target); its init and its
-pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  The game must not change.  Not compared: the
+pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  SH3OV_SENSOR is owned too (5D D1), by a provider
+that answers every check with the game's answer (SH3MOD_OK, the result as the site filled it in; in sh3.exe the
+host's OverrideCallAt, which answers so, and g_roleOwned set).  The game must not change.  Not compared: the
 weather path's own statics (SEnvMgr.cpp's s_mod..., the provider's kept state).  Exit status 0 = no function differs.
 """
 import argparse
@@ -81,7 +83,7 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
-                                             'ModPresent'))   # sh3.exe's host
+                                             'ModPresent', 'ModSensor'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -175,6 +177,7 @@ ALT_VALUES = {7: 0.0, 9: 1.0,       # 'controls': the other extreme (no range; t
 EFFECTS_ON = [False]
 PROVIDER = [False]                  # --provider: SH3OV_WEATHER owned, the game's targets given back
 PROVIDER_MASK = 0x60f               # SH3WS_CLOUDS | PRECIPITATION | FOG | WIND | FOG_IN_RAIN | PRECIP_INTENSITY
+EXE_ROLES = '?g_roleOwned@sh3mod@@3PAEA'   # --provider: SH3OV_WEATHER and SH3OV_SENSOR owned in sh3.exe too
 PROVIDER_STATICS = re.compile(r'\?s_mod\w+@@3')   # the weather path's statics (SEnvMgr.cpp), not compared
 EFFECTS_ALT = [False]               # the host's tables take ALT_VALUES (the third run)
 # sh3.exe's ENV_PROFILE refuses a sea type without colour files (FileManager's ExistFile): the cases run once with
@@ -280,8 +283,11 @@ def host_blob(base, present, teeth=False):
     a.align()
     a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
     if PROVIDER[0]:
-        # --provider: SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK (the host filled in the
+        # --provider: SH3OV_SENSOR (5): SH3MOD_OK, the result unchanged (the game's answer), counted;
+        # SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK (the host filled in the
         # game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
+        a.emit(b'\x83\x7c\x24\x04\x05', b'\x75\x09',                  # cmp dword [esp+4], 5; jne +9
+               b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
         a.emit(b'\x83\x7c\x24\x04\x01', b'\x75\x18',                  # cmp dword [esp+4], 1; jne +24
                b'\x83\x7c\x24\x08\x02', b'\x75\x11',                  # cmp dword [esp+8], 2; jne +17
                b'\x8b\x44\x24\x10',                                      # mov eax, [esp+16]
@@ -327,7 +333,7 @@ def host_blob(base, present, teeth=False):
     a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
-    a.emit(b'\0\x01' + b'\0' * 254 if PROVIDER[0] else b'\0' * 256)    # (--provider: SH3OV_WEATHER owned)
+    a.emit(b'\0\x01\0\0\0\x01' + b'\0' * 250 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, sensor)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')
@@ -568,6 +574,9 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, b'\x01' * COUNTS))
         lo, _ = symbol_range(side, EXE_COUNTS[1])
         patches.append((lo, EVENT_COUNTS))
+        if PROVIDER[0] and EXE_ROLES in side.by_name:
+            lo, _ = symbol_range(side, EXE_ROLES)
+            patches.append((lo, b'\0\x01\0\0\0\x01'))
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).

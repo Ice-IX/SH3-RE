@@ -228,6 +228,9 @@ int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state);
 int WeatherCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_WEATHER_*
 void WeatherClaimEnded(const OverrideClaim &claim);    // ClaimEnded's for the weather: the provider's Release
 void ClaimEnded(const OverrideClaim &claim);    // ModConflicts.cpp: a released claim, the role's Release callback
+// ---- ModSensor.cpp: the sensor model (5D D1)
+int SensorCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_SENSOR_CHECK
+void SensorClaimEnded(const OverrideClaim &claim);
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 

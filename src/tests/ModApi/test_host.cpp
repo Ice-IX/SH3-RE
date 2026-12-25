@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include <limits>
 #include "ModHooks.h"     // (compiled with SH3MOD_ENABLED, as in the VS2022 sh3.exe)
 
 #include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
@@ -689,6 +690,24 @@ static void Press(int a, int b, int c)             // keys down for one frame, t
     memset(s_keys, 0, sizeof(s_keys));
 }
 
+// step 5D D1: a sensor model for the host's sensor role checks: passed checks flip the game's answer and double its
+// rate (a rate that is not a number once: the game's rate stays); rejected ones detect at rate 0.5
+static int s_sensorChecks, s_sensorReleased, s_sensorNaN;
+static int SH3MOD_CALL TestSensorCheck(void *user, const SH3SensorCheck *c, SH3SensorResult *r)
+{
+    (void)user;
+    s_sensorChecks++;
+    if (c->gate == SH3SG_REJECTED) {
+        r->detected = 1;
+        r->rate = 0.5f;
+        return SH3MOD_OK;
+    }
+    r->detected = !c->gameDetected;
+    r->rate = s_sensorNaN ? std::numeric_limits<float>::quiet_NaN() : c->gameRate * 2.0f;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestSensorRelease(void *user) { (void)user; s_sensorReleased++; }
+
 static int SampleRun(const char *game)
 {
     {   // step 5A: probe_sample's career (a stale data file from an earlier run goes)
@@ -1318,6 +1337,62 @@ int main(int argc, char **argv)
             sh3mod::CurrentScope other(g);
             CHECK(sh3mod::g_api.ReleaseOverride(side1) == SH3MOD_E_NOTFOUND, "good released zeta's claim");
         }
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D1: the sensor role (a claim by sensor kind and side)
+        sh3mod::CurrentScope scope(z);
+        static SH3SensorProvider prov = { sizeof(SH3SensorProvider), 0, SH3SP_ASK_REJECTED, TestSensorCheck,
+                                          TestSensorRelease };
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_SENSOR | SH3SCOPE_SIDE;
+        sc.sensor = SH3SK_HYDROPHONE;
+        sc.side = 2;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_SENSOR, &sc, &prov, 8) == SH3MOD_E_INVALID, "a short sensor provider");
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_SENSOR, &sc, &prov, sizeof(prov));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_SENSOR), "the sensor claim %d", claim);
+        SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS | SH3SCOPE_SENSOR, 2, "Destroyer",
+                                  kUnits[2], 0, SH3SK_HYDROPHONE };
+        SH3SensorCheck c = { sizeof(c), SH3SK_HYDROPHONE, 0, kUnits[2], kUnits[0], 1500.0f, 45.0f, -2.0f, 4000.0f,
+                             SH3SG_PASSED, 0.25f, 0, 0, 1.0f };
+        SH3SensorResult r = { 0, 0.25f };
+        int rc = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r);
+        CHECK(rc == SH3MOD_OK && r.detected == 1 && r.rate == 0.5f, "a passed check: %d %d %g", rc, r.detected, r.rate);
+        s_sensorNaN = 1;
+        r.detected = 1;
+        r.rate = 0.25f;
+        c.gameDetected = 1;
+        rc = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r);
+        CHECK(rc == SH3MOD_OK && r.detected == 0 && r.rate == 0.25f, "a NaN rate: %d %d %g", rc, r.detected, r.rate);
+        s_sensorNaN = 0;
+        c.gate = SH3SG_REJECTED;
+        r.detected = 0;
+        r.rate = 0.0f;
+        rc = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r);
+        CHECK(rc == SH3MOD_OK && r.detected == 1 && r.rate == 0.5f, "a rejected check: %d %d %g", rc, r.detected, r.rate);
+        prov.flags = 0;                             // (the owner no longer asks for rejected checks)
+        r.detected = 0;
+        rc = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r);
+        CHECK(rc == SH3MOD_DEFAULT && r.detected == 0, "a rejected check without SH3SP_ASK_REJECTED");
+        prov.flags = SH3SP_ASK_REJECTED;
+        c.gate = SH3SG_PASSED;
+        SH3ModOverrideMatch sonar = m, side1 = m;
+        sonar.sensor = SH3SK_SONAR;
+        side1.side = 1;
+        side1.unit = kUnits[1];
+        CHECK(SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &sonar, SH3MOD_SENSOR_CHECK, &c, &r) == SH3MOD_DEFAULT
+                  && SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &side1, SH3MOD_SENSOR_CHECK, &c, &r) == SH3MOD_DEFAULT,
+              "another sensor kind or side reached the provider");
+        sc.mask = SH3SCOPE_SENSOR;                  // the hydrophones of every side: overlaps
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_SENSOR, &sc, &prov, sizeof(prov)) == SH3MOD_E_REFUSED,
+              "an overlapping sensor claim");
+        sc.mask = SH3SCOPE_WEAPON;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_SENSOR, &sc, &prov, sizeof(prov)) == SH3MOD_E_INVALID,
+              "a weapon scope on the sensor role");
+        CHECK(s_sensorChecks == 3 && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_sensorReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_SENSOR)
+                  && SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r) == SH3MOD_DEFAULT,
+              "the sensor claim's end: %d checks, %d releases", s_sensorChecks, s_sensorReleased);
     }
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message

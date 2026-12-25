@@ -197,8 +197,8 @@ Done: B7 (tests and docs; 5B done in code).
 | C4 | `QuerySkyVisibility(direction, radius)` (a host occlusion query like the sun halo's, one frame late); optionally a layer before the game's transparent faces (a Kernel hook, `sCamera::Render`) |
 | C5 | Tests and docs: a sample drawing stars in the sky layer and a lens drop with a shader over the scene texture (shader bytecode built by the sample's own build step, or committed as a binary blob built from its HLSL); device loss and reset; x86/x64; the in-game check; the guide |
 
-C1's run log (2026-12-26): the drawing order is in the engine's unreconstructed `sCamera::LowRender`. What the
-source shows: `sObject::AddChild` puts a new child in front of the earlier ones (later objects are walked first),
+C1's run log (2026-12-26): the drawing order is in the engine's `sCamera::LowRender` (Kernel/OTLENG_dx.CPP; first
+wrongly noted here as not reconstructed). What the source shows: `sObject::AddChild` puts a new child in front of the earlier ones (later objects are walked first),
 the transparent faces are queued and drawn last, and the dome's material is opaque (`Sky::Action` clears
 `transparent`), so it is drawn with depth writes (`sCamera::Render` turns them on). The rest comes from the run log:
 `[Debug] SkyRenderLog=1` (ModGame.cpp, while a mod watches the optics) writes the scene tree in the order walked,
@@ -206,7 +206,20 @@ the dome's distance and the camera's planes (MOD_API_STEP5B_INGAME_CHECK.md part
 to C5 wait for that log; 5D goes first. The header is append-only, so the versions follow the order done: 5D is
 API 0.6, 5C the version after the steps done before it.
 
-### 5D Sensors, guidance, air strikes (API 0.7)
+C1 settled from the source and the scene data (2026-12-26, the log no longer needed; user: start 5C after D1 part 1):
+`LowRender` draws an object (its render controllers around it), then its children, then its siblings; transparent
+materials are queued and drawn last, depth-sorted; opaque ones write depth. `scene.dat` (GWX and the user's
+install alike) has `Sky` with Rain, Flash, fog, Clouds, Moon, Sun and three lights; prepended, they are walked in
+reverse. `LoadScene` moves `SkyColor` (the dome, SkyColors_*.dat, no parent in the file) under `Sky` afterwards
+(scene.cpp:786), so the dome is `Sky`'s first child: a layer drawn in `Sky::AfterRender` comes before the sun, the
+moon and the clouds, and the transparent ones blend over it. The units are added to the world when spawned and
+`Sky` sits under the root sector. With the layer depth-tested and not writing depth the order of the opaque objects
+does not matter. `CSkyController::BeforeRender` puts the dome at the camera (height 0) each frame and it is never
+culled; stars drawn with the dome's transform at its radius (read from its geometry at run time) clip as it does.
+The water's reflection draws each object with a reflection controller alone (`CWaterObject::Message(1000)`), so
+`Sky::AfterRender` runs there with the reflection camera too.
+
+### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 
 | WP | Content |
 |---|---|
@@ -214,6 +227,12 @@ API 0.6, 5C the version after the steps done before it.
 | D2 | `SH3OV_WEAPON_GUIDANCE` (scope weapon): `Launch` (torpedo copy constructor and Init, depth-charge Init, shell fuse), `Steer` after the game's `Steer` in `amun_Torpedo::Update` (Torpedo.cpp:475), `Pistol` at end of run, premature, impact and proximity (519-629), depth-charge detonation (DepthCharge.cpp:224); `SH3F_TORPEDO_FAILURE` (arming distance, dud table, premature rate, magnetic), `SH3EV_TORPEDO_HIT`, `SH3F_RELOAD_TIME` |
 | D3 | `SH3OV_AIRSTRIKE`: `Session` and `Pair` in `UpdateAirStrikes` (MisFight.cpp:51; the fog skip at 55, the roll at 170), odds events (391, 398, 408); `SpawnAirStrike` (CreateAirStrike with a seed from the mod's stream, posted like the game's message); `SH3F_AIRSTRIKE_ODDS`, `SH3F_AIRSTRIKE_SIZE`, `SH3EV_AIRSTRIKE`; tunables (fog threshold, 41/10/50 km) |
 | D4 | Tests, a sample per role (a sonar model with a ping cycle; a pattern-running torpedo; air cover by date), pass-through cases, in-game check, guide |
+
+Done: D1 part 1 (the sensor role, API 0.6).
+- `SH3SensorCheck` (56 bytes), `SH3SensorResult` (8), `SH3SensorProvider` (20 / 40), `SH3SG_PASSED` / `SH3SG_REJECTED`, `SH3SP_ASK_REJECTED`; host side in ModSensor.cpp (`SensorCall`: OK applies `detected` and a finite rate of 0 or more; rejected checks only with the flag).
+- Sites (VS2022 only; the VC7.1 code is the original): `cmdr_AIFight::Detect` after the roll, and a pass over the switched-on sensors the gates dropped before `if (!seen) return;`; `CSensorsCtl::Detect` likewise. The point's flags gather a whole scan's checks, so a rejected check's game answer is "not detected" and only what the owner changed is written back. A rejected check gets the sensor's unfiltered range: `ModSensorRange` returns its float in xmm0 (LTCG) and the pass-through emulation takes a called function's float from the x87 stack; the bearing's atan2 is an inline polynomial for the same reason.
+- Tests: test_host (a passed check, a NaN rate, a rejected one with and without the flag, other kinds and sides, overlap, a weapon scope, the release); `run_passthrough --provider` owns SH3OV_SENSOR too (the stub answers OK with the game's answer; in sh3.exe `g_roleOwned` set and the host's own `OverrideCallAt`). `CSensorsCtl::Detect`'s 12 inputs all fault or time out in both runs (as before D1), so the player site is covered by test_host and the in-game check only.
+- Still in D1: sensor data queries, `SH3F_SENSOR_AVAILABLE`, `SH3F_SONAR_PING`, `SH3F_CONTACT_REPORT`.
 
 ### 5E Unit AI and damage (API 0.8)
 

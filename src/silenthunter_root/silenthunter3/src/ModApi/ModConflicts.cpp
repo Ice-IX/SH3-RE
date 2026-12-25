@@ -75,7 +75,7 @@ const RoleDef kRoles[] = {
     { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false, 0, 0 },
     { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false, 0, 0 },
     { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON, false, 0, 0 },
-    { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, 0, 0 },
+    { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3SensorProvider", (sh3u32)offsetof(SH3SensorProvider, Release) },   // SH3Sim cmdr_AIFight::Detect, sh3.exe CSensorsCtl::Detect (5D D1)
     { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, 0, 0 },
     { SH3OV_CREW, "CREW", 0, false, 0, 0 },
     { SH3OV_CAREER, "CAREER", 0, false, 0, 0 },
@@ -435,6 +435,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
 {
     switch (owner.role) {
     case SH3OV_WEATHER: return WeatherCall(owner, call, context, out);
+    case SH3OV_SENSOR: return SensorCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -496,6 +497,7 @@ void ClaimEnded(const OverrideClaim &claim)
 {
     switch (claim.role) {
     case SH3OV_WEATHER: WeatherClaimEnded(claim); break;
+    case SH3OV_SENSOR: SensorClaimEnded(claim); break;
     default: break;
     }
 }

@@ -166,6 +166,27 @@ static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, flo
     SH3CtxSensor ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist };
     return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
 }
+#if defined(SH3MOD_ENABLED)
+#define SENSORS_MOD
+// The sensor model (SH3OV_SENSOR, MOD_API_STEP5_WORKPLAN.md D1): the owner's answer for one of the player's sensor
+// checks, after the game's roll (`hit`; `chance`: the game's chance per second, 0 for a rejected check).
+static bool ModSensorCheck(CUnit *own, CUnit *target, int type, float dist, float bearing, float elevation,
+                           float maxRange, bool rejected, float chance, bool hit, bool held, float dt)
+{
+    int kind = type == SENSOR_VISUAL ? SH3SK_VISUAL : type == SENSOR_RADAR ? SH3SK_RADAR : type == SENSOR_SONAR
+        ? SH3SK_SONAR : type == SENSOR_HYDROPHONE ? SH3SK_HYDROPHONE : type == SENSOR_RADAR_WARNING ? SH3SK_RADAR_WARNING : 0;
+    if (!kind)
+        return hit;
+    SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS | SH3SCOPE_SENSOR, own ? (sh3i32)own->m_nSide : 0,
+                              own ? own->m_pszClass : 0, SH3MOD_UNIT_HANDLE(own), 0, kind };
+    SH3SensorCheck c = { sizeof(c), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist, bearing, elevation,
+                         maxRange, rejected ? SH3SG_REJECTED : SH3SG_PASSED, chance, hit ? 1 : 0, held ? 1 : 0, dt };
+    SH3SensorResult r = { hit ? 1 : 0, chance };
+    if (SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r) != SH3MOD_OK)
+        return hit;
+    return r.detected != 0;
+}
+#endif
 // Per-frame state of each collected sensor, ahead of the detection pass:
 //  * its height above the sea (m) and whether it is above or below the local wave surface;
 //    air sensors (visual, radar, RWR, DF) are off under water, sonar and hydrophone above it,
@@ -350,6 +371,9 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     unsigned int seen = 0;
     int cls = GetTargetClassGroup(target->m_eType);
     float bestHeight = -FLT_MAX;
+#ifdef SENSORS_MOD
+    unsigned modChecked = 0;                // the sensors whose check reached the roll (the rest: rejected, D1)
+#endif
     for (int i = 0; i < 10; i++) {
         if (!m_sensors[i].Get() || !m_bSensorActive[i])
             continue;
@@ -545,12 +569,39 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         // The roll.  bestHeight keeps the highest height among the successful visual/radar/
         // sonar/hydrophone sensors: the eye point of the occlusion and terrain tests below.
         float chance = prob * dt;
+#ifdef SENSORS_MOD
+        bool hit = chance >= RandomFloat(0.0f, 1.0f);
+        modChecked |= 1u << i;
+        if (SH3MOD_OWNED(SH3OV_SENSOR))
+            hit = ModSensorCheck(own, target, s->m_nSensorType, dist, bearing, aspect, maxRange, false, prob, hit,
+                                 contact && (contact->m_flags & s->m_nSensorType), dt);
+        if (hit) {
+#else
         if (chance >= RandomFloat(0.0f, 1.0f)) {
+#endif
             seen |= s->m_nSensorType;
             if ((s->m_nSensorType & 0xf) && !(bestHeight > s->m_fHeight))
                 bestHeight = s->m_fHeight;
         }
     }
+#ifdef SENSORS_MOD
+    if (SH3MOD_OWNED(SH3OV_SENSOR)) {       // the checks the game's gates rejected (the owner may ask for them too)
+        for (int i = 0; i < 10; i++) {
+            if ((modChecked & (1u << i)) || !m_sensors[i].Get() || !m_bSensorActive[i] || m_fEfficiency[i] == 0.0f
+                || m_fDamage[i] >= 0.6f)
+                continue;
+            CSensorData* s = (CSensorData*)m_sensors[i].Get();
+            if (!s->m_bManned || !(s->m_nFlags & 2) || s->m_nSensorType == SENSOR_RADIO_DF)
+                continue;
+            if (ModSensorCheck(own, target, s->m_nSensorType, dist, bearing, aspect, s->m_fMaxRange, true, 0.0f, false,
+                               contact && (contact->m_flags & s->m_nSensorType), dt)) {
+                seen |= s->m_nSensorType;
+                if ((s->m_nSensorType & 0xf) && !(bestHeight > s->m_fHeight))
+                    bestHeight = s->m_fHeight;
+            }
+        }
+    }
+#endif
     if (!seen)
         return;
 
