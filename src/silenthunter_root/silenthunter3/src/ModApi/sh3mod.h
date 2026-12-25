@@ -118,6 +118,7 @@ enum {
     SH3EV_ROUND_LAUNCHED = 23,      /* a torpedo, depth charge, bomb or hedgehog bomb set off (0.4) SH3EvRoundLaunched */
     SH3EV_VIEW_CHANGED = 24,        /* the camera type or the 3D scene's showing changed (0.5)  SH3EvViewChanged */
     SH3EV_MAST_MOVED = 25,          /* a periscope or the snorkel started, stopped, broke the surface (0.5) SH3EvMastMoved */
+    SH3EV_LIGHTNING = 26,           /* a lightning strike was placed in the scene (0.5)         SH3EvLightning */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -526,6 +527,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_STARS = 22,                /* chain, pres. (0.5): the stars' brightness (f32; 0 none) */
     SH3F_CLOUD_LIGHT = 23,          /* chain, pres. (0.5): the light on the clouds (direction, colours) */
     SH3F_SUN_VISIBILITY = 24,       /* chain, pres. (0.5): the sun's disc and its halo glare this frame */
+    SH3F_LIGHTNING_STRIKE = 25,     /* chain, pres. (0.5): one lightning strike: whether, where, which effect */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -729,6 +731,32 @@ typedef struct SH3CtxSunVisibility {    /* SH3F_SUN_VISIBILITY (presentation, 0.
     float zoom;                     /* the camera's optical zoom (1 none) */
     sh3i32 underwater;              /* 1 when the eye is under water */
 } SH3CtxSunVisibility;
+typedef struct SH3LightningStrike { /* SH3F_LIGHTNING_STRIKE's value */
+    float distance;                 /* metres from the player (the scene's origin) */
+    float bearing;                  /* compass degrees (0 north, 90 east) */
+    float height;                   /* metres */
+    sh3i32 effect;                  /* the index of the effect object in the Flash controller's EffectNames */
+    sh3i32 strike;                  /* 1 it is placed, 0 not (the game drops 70% of those outside the view) */
+} SH3LightningStrike;
+typedef struct SH3CtxLightningStrike {  /* SH3F_LIGHTNING_STRIKE (presentation, 0.5): after the game drew all its random
+                                     * numbers for a strike (the time to the next, the effect, the distance, the
+                                     * direction, the roll for one outside the view), also for one the game drops.  A
+                                     * result that is not finite, farther than 100 km or with an effect outside the
+                                     * list keeps the game's field.  The times and distances themselves are the tunables
+                                     * Lightning.MinTime, MaxTime, MinDistance, MaxDistance, Height (simulation: they
+                                     * change how often the game's random numbers are drawn) */
+    sh3u32 size;
+    sh3i32 effectCount;             /* the effects to choose from */
+    sh3i32 inView;                  /* 1 when the game's position is in the camera's view */
+    sh3i32 debugKey;                /* 1 for the Flash controller's debug key strike (straight north) */
+} SH3CtxLightningStrike;
+typedef struct SH3EvLightning {     /* SH3EV_LIGHTNING (0.5): once a strike is placed (a thunder sound may follow its
+                                     * distance: sound covers about 343 m a second) */
+    sh3u32 size;
+    float distance, bearing, height;    /* as SH3LightningStrike */
+    sh3i32 effect;
+    sh3i32 inView;                  /* 1 when it is in the camera's view */
+} SH3EvLightning;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */

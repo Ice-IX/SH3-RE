@@ -165,6 +165,12 @@ Done: B5 (the sky).
 - `SH3F_SUN_VISIBILITY` (24, chain, presentation): in sh3.exe (the camera and zoom are there): `DrawMuseum` asks it before the scene, next to the lens effect; no disc clears the sun object's `visible` for the frame (its halo child and `Sun::AfterRender`'s occlusion quad go with it, so `CSunHalo`'s visible fraction falls) and puts it back after the post effect; the halo factor scales `CSunHalo::m_intensity` around its `Render` and puts it back.
 - Tests: the environment's new fields and the 0.2 size; the sun filter hiding the disc and scaling the glare in the periscope, the game's values elsewhere; `run_passthrough --effects`: the stars change the outcome; the clouds are a 'controls' case (`ALT_VALUES` now takes struct values, the deref reads 192 bytes), not shown with generated inputs (the shader's error text is set).
 
+Done: B6 (lightning).
+- `SH3F_LIGHTNING_STRIKE` (25, chain, presentation; `SH3LightningStrike` 20 bytes): in `Flash::Action` after the game's last random number for the strike (the out-of-view roll is drawn as the game's `&&` would: only when out of view). The value is the game's strike in metres and compass degrees, its effect and whether it is placed; a changed position is placed from the bearing, a changed effect looked up in the equipment library (kept when not found). The VC7.1 build keeps the original lines (`#ifdef FLASH_MOD`).
+- `SH3EV_LIGHTNING` (26; `SH3EvLightning` 24 bytes) after the effect object is placed.
+- Tunables (the table's first rows): `Lightning.MinTime`, `MaxTime`, `MinDistance`, `MaxDistance`, `Height`, simulation. The sites pass the Flash controller's property (in the tunable's unit: v * 10 / 10 gives the same float back). `TunableValue` now returns the site's value while nobody set the tunable (it returned the table's default; with the table empty until now nothing changes). The DLLs reach it through the host link, appended: `tunablesSet` (the count, so the sites ask only while one is set) and `Tunable` (80 / 152 bytes).
+- Tests: an unset tunable gives the site's value, a set one wins; `run_passthrough`'s fake link has one tunable set (the sites ask, the stub answers the default; teeth: twice it) and `--effects` moves a strike.
+
 ### 5C The graphics extension (API 0.6)
 
 | WP | Content |

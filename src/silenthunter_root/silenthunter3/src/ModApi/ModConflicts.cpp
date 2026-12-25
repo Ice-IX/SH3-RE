@@ -57,6 +57,7 @@ const FilterDef kFilters[] = {
     { SH3F_STARS, "STARS", SH3FR_CHAIN, true, "float", "SH3CtxStars" },                             // EnvSim EnvSim::BeforeRender (5B)
     { SH3F_CLOUD_LIGHT, "CLOUD_LIGHT", SH3FR_CHAIN, true, "SH3CloudLight", "SH3CtxCloudLight" },    // EnvSim Clouds::BeforeRender (5B)
     { SH3F_SUN_VISIBILITY, "SUN_VISIBILITY", SH3FR_CHAIN, true, "SH3SunVisibility", "SH3CtxSunVisibility" },   // sh3.exe CGameSim::DrawMuseum (5B)
+    { SH3F_LIGHTNING_STRIKE, "LIGHTNING_STRIKE", SH3FR_CHAIN, true, "SH3LightningStrike", "SH3CtxLightningStrike" },   // EnvSim Flash::Action (5B)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 

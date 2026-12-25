@@ -17,6 +17,8 @@
 
 namespace sh3mod
 {
+int g_tunablesSet = 0;
+
 namespace
 {
 enum { kDefault = -1, kPlayer = -2 };       // TunableState::setBy, else the mod's index
@@ -28,6 +30,14 @@ struct TunableState {
 const TunableDef *s_defs = 0;
 int s_count = 0;
 std::vector<TunableState> s_state;
+
+void Recount()                              // g_tunablesSet: the sites ask the host only while one is set
+{
+    int n = 0;
+    for (size_t i = 0; i < s_state.size(); i++)
+        n += s_state[i].setBy != kDefault;
+    g_tunablesSet = n;
+}
 
 int Find(const char *name)
 {
@@ -98,6 +108,7 @@ void InitTunables(const char *ini)
             HostLog("tunable %s = %g ([ModTunables]; default %g)", s_defs[i].name, v, s_defs[i].def);
         }
     }
+    Recount();
 }
 
 bool TunablesFromIni(const char *ini)
@@ -106,9 +117,11 @@ bool TunablesFromIni(const char *ini)
     return GetPrivateProfileSectionA("ModTunables", probe, sizeof(probe), ini) > 0;
 }
 
+// What the game uses: the value the player or a mod set, else the site's own (def: the table's default for a constant,
+// the file's value for a property such as the lightning's).
 double TunableValue(int index, double def)
 {
-    return index >= 0 && index < (int)s_state.size() ? s_state[index].value : def;
+    return index >= 0 && index < (int)s_state.size() && s_state[index].setBy != kDefault ? s_state[index].value : def;
 }
 
 int SH3MOD_CALL Api_SetTunable(const char *name, double value)
@@ -140,6 +153,7 @@ int SH3MOD_CALL Api_SetTunable(const char *name, double value)
         HostLog("tunable %s: '%s' sets %g over '%s''s %g", d.name, mod->id, value, SetterName(st.setBy), st.value);
     st.value = value;
     st.setBy = mod->index;
+    Recount();
     char line[160];
     _snprintf(line, sizeof(line) - 1, "tunable %s = %g", d.name, value);
     line[sizeof(line) - 1] = 0;
@@ -196,6 +210,7 @@ void ReleaseTunablesOf(ModRecord *mod)
             s_state[i].value = s_defs[i].def;
             s_state[i].setBy = kDefault;
         }
+    Recount();
 }
 
 void ShutdownTunables()
@@ -203,5 +218,6 @@ void ShutdownTunables()
     s_state.clear();
     s_defs = 0;
     s_count = 0;
+    g_tunablesSet = 0;
 }
 }

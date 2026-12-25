@@ -160,6 +160,7 @@ EFFECTS = [
     # (step 5B) the stars' size scale (it reaches no call as it is) and the clouds' light (into the shader constants)
     (22, 'STARS', 'f32', 2.75, 'changed'),
     # (the constants reach LoadVParameters only when the shader compiled: generated memory mostly has its error text)
+    (25, 'LIGHTNING_STRIKE', 'val', struct.pack('<3f2i', 2500.0, 45.0, 300.0, 0, 1), 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
@@ -290,14 +291,19 @@ def host_blob(base, present, teeth=False):
     a.align()
     a.label('round')                        # step 5A: Round(ammo, kind, owner): handle 7 (any non-zero handle)
     a.emit(b'\xb8\x07\x00\x00\x00\xc3')
+    a.align()
+    a.label('tunable')                      # step 5B: Tunable(index, def): def (teeth: twice def), counted
+    a.emit(b'\xff\x05', ('abs', 'calls'), b'\xdd\x44\x24\x08', b'\xd8\xc0' if teeth else b'', b'\xc3')
     # SH3ModHostLink (x86; step 3: roleOwned and Override; step 7: the units; step 5A: OverrideAt, answered as
-    # Override, and the rounds: one known, so CSimAmmo's destructor tells RoundGone, the counting 'ret').  Its size
+    # Override, and the rounds: one known, so CSimAmmo's destructor tells RoundGone, the counting 'ret'; step 5B: the
+    # tunables).  Its size
     # must be the DLLs' sizeof: a smaller block is refused and every hook passes through.
     a.label('link')
-    a.emit(struct.pack('<II', 72, 1), ('abs', 'filters'), ('abs', 'events'),
+    a.emit(struct.pack('<II', 80, 1), ('abs', 'filters'), ('abs', 'events'),
            ('abs', 'f32'), ('abs', 'f64'), ('abs', 'i32'), ('abs', 'val'), ('abs', 'ret'), ('abs', 'roles'),
            ('abs', 'override'), ('abs', 'unitcount'), ('abs', 'unitctl'), ('abs', 'ret'), ('abs', 'override'),
-           ('abs', 'unitcount'), ('abs', 'round'), ('abs', 'ret'))
+           ('abs', 'unitcount'), ('abs', 'round'), ('abs', 'ret'),
+           ('abs', 'unitcount'), ('abs', 'tunable'))      # (step 5B: one tunable set, so the sites ask)
     a.align()
     a.label('unitcount')                    # units controlled: 1, so the AI hooks ask (and are told: not this one)
     a.emit(struct.pack('<I', 1))

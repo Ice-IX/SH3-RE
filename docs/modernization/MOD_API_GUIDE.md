@@ -468,6 +468,21 @@ launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
   glare is, with the camera type and zoom in its context: a mod can hide the sun in the periscope under overcast.
   Without the disc the glare fades out as when something hides the sun.
 
+### Lightning
+
+* `SH3F_LIGHTNING` (step 2) turns the lightning on or off. While it is on, `SH3F_LIGHTNING_STRIKE` (presentation) gets
+  each strike after the game has drawn its random numbers for it: the distance in metres from the player, the compass
+  bearing, the height, the effect (an index into the Flash controller's list) and whether the game places it (it
+  drops 70% of those outside the view). A mod can move it, change its effect, drop it, or place one the game dropped.
+* `SH3EV_LIGHTNING` comes once a strike is placed, with where it is and whether it is in view: a thunder sound can
+  follow its distance (about 343 m a second).
+* The times and distances are tunables: `Lightning.MinTime`, `Lightning.MaxTime` (seconds), `Lightning.MinDistance`,
+  `Lightning.MaxDistance`, `Lightning.Height` (metres). Nobody set: the scene file's own values. They are simulation
+  tunables, because they change how often the game draws its random numbers; a storm that comes closer is a mod
+  setting the distances as it goes.
+* A tunable nobody set now gives the game the value its own code or file has; `GetTunable` still answers the
+  table's default for it.
+
 ## 13. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

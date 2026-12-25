@@ -69,7 +69,7 @@ SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
 SH3MOD_LAYOUT(SH3EvUi, 16, 16)
 // the DLLs' link (append-only): src/tests/ModApi/run_passthrough.py builds an x86 copy of this size (a smaller one
 // is refused by the DLLs, and the pass-through check would test nothing); change both together
-SH3MOD_LAYOUT(SH3ModHostLink, 72, 136)
+SH3MOD_LAYOUT(SH3ModHostLink, 80, 152)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -87,6 +87,9 @@ SH3MOD_LAYOUT(SH3CloudLight, 40, 40)
 SH3MOD_LAYOUT(SH3CtxCloudLight, 12, 12)
 SH3MOD_LAYOUT(SH3SunVisibility, 8, 8)
 SH3MOD_LAYOUT(SH3CtxSunVisibility, 16, 16)
+SH3MOD_LAYOUT(SH3LightningStrike, 20, 20)
+SH3MOD_LAYOUT(SH3CtxLightningStrike, 16, 16)
+SH3MOD_LAYOUT(SH3EvLightning, 24, 24)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
 SH3MOD_LAYOUT(SH3ModApi, 296, 584)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B)
@@ -120,7 +123,7 @@ const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
-    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED"
+    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -648,6 +651,7 @@ int LinkUnitControl(sh3u32 unit, SH3ModUnitControl *out) { return sh3mod::UnitCo
 void LinkUnitDone(sh3u32 unit, sh3u32 what) { sh3mod::UnitDone(unit, what); }
 sh3u32 LinkRound(const void *ammo, int kind, sh3u32 owner) { return sh3mod::RoundOf(ammo, kind, owner); }
 void LinkRoundGone(const void *ammo) { sh3mod::RoundGone(ammo); }
+double LinkTunable(int index, double def) { return sh3mod::TunableValue(index, def); }
 int LinkOverrideAt(int role, const SH3ModOverrideMatch *m, int call, const void *c, void *out)
 {
     return sh3mod::OverrideCallAt(role, m, call, c, out);
@@ -656,7 +660,7 @@ const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VER
                                     sh3mod::g_eventHandlers, LinkF32, LinkF64, LinkI32, LinkValue, LinkRaise,
                                     sh3mod::g_roleOwned, LinkOverride,
                                     &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone, LinkOverrideAt,
-                                    &sh3mod::g_rounds, LinkRound, LinkRoundGone };
+                                    &sh3mod::g_rounds, LinkRound, LinkRoundGone, &sh3mod::g_tunablesSet, LinkTunable };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

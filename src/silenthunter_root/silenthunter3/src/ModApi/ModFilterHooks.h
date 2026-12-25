@@ -77,6 +77,9 @@ struct SH3ModHostLink {
     const int *rounds;                                  // round handles the host holds now (0: nothing to forget)
     sh3u32 (*Round)(const void *ammo, int kind, sh3u32 owner);   // SH3WeaponKind, SH3MOD_UNIT_HANDLE
     void (*RoundGone)(const void *ammo);
+    // ---- step 5B (appended)
+    const int *tunablesSet;                             // tunables the player or a mod set (0: the sites ask nothing)
+    double (*Tunable)(int index, double def);           // ModTunableTable.h's index: the set value, else def
 };
 
 // What a scoped role's site knows about its case (SH3MOD_OVERRIDE_AT): the SH3SCOPE_* bits in `have` say which fields
@@ -150,6 +153,7 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_ROUND(p, kind, owner)            sh3mod::RoundOf(p, kind, owner)
 #define SH3MOD_ROUNDS_KNOWN                     (sh3mod::g_rounds != 0)
 #define SH3MOD_ROUND_GONE(p)                    sh3mod::RoundGone(p)
+#define SH3MOD_TUNED(index, def)                (sh3mod::g_tunablesSet ? sh3mod::TunableValue(index, def) : (def))
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -198,6 +202,8 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUND(p, kind, owner)            (sh3mod_dll::Link() ? sh3mod_dll::Link()->Round(p, kind, owner) : 0u)
 #define SH3MOD_ROUNDS_KNOWN                     (sh3mod_dll::Link() && *sh3mod_dll::Link()->rounds != 0)
 #define SH3MOD_ROUND_GONE(p)                    sh3mod_dll::Link()->RoundGone(p)
+#define SH3MOD_TUNED(index, def)                (sh3mod_dll::Link() && *sh3mod_dll::Link()->tunablesSet ? \
+                                                 sh3mod_dll::Link()->Tunable(index, def) : (def))
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -217,6 +223,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUND(p, kind, owner)            0u
 #define SH3MOD_ROUNDS_KNOWN                     false
 #define SH3MOD_ROUND_GONE(p)
+#define SH3MOD_TUNED(index, def)                (def)
 #endif
 
 #endif // MODFILTERHOOKS_H

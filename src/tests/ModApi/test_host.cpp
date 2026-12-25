@@ -882,6 +882,8 @@ int main(int argc, char **argv)
         DeleteFileA(p);
     }
     sh3mod::Startup(argv[1]);
+    // step 5B: a tunable nobody set gives the site's own value (a property's from its file), not the table's default
+    CHECK(SH3MOD_TUNABLE(1, 7.0) == 7.0, "an unset tunable: %g, expected the site's 7", SH3MOD_TUNABLE(1, 7.0));
     // good + zeta load; bad_api, fail_init, noinit, wrongarch, disabled do not; notmod.dll is never touched.
     CHECK(sh3mod::ModCount() == 2, "ModCount %d, expected 2", sh3mod::ModCount());
     CHECK(sh3mod::g_eventHandlers[SH3EV_FRAME] == 2, "FRAME handlers %d", sh3mod::g_eventHandlers[SH3EV_FRAME]);
@@ -1021,9 +1023,12 @@ int main(int argc, char **argv)
             SH3Round r3 = sh3mod::RoundOf(&s_ammo[1], SH3WK_HEDGEHOG, kUnits[1]);
             CHECK(sh3mod::g_rounds == 2 && r3 == 3, "a round at a gone round's address: %u (%d)", r3, sh3mod::g_rounds);
         }
-        CHECK(SH3MOD_TUNABLE(0, 0.0) == 30000.0 && SH3MOD_TUNABLE(1, 0.0) == 5.0 && SH3MOD_TUNABLE(2, 0.0) == 1.5
+        // (5B: a set tunable wins over the site's value: zeta set Test.Count 5 at the mission's start)
+        CHECK(SH3MOD_TUNABLE(1, 7.0) == 5.0 && sh3mod::g_tunablesSet == 4, "a set tunable over the site's value (%d set)",
+              sh3mod::g_tunablesSet);
+        CHECK(SH3MOD_TUNABLE(0, 0.0) == 30000.0 && SH3MOD_TUNABLE(1, 5.0) == 5.0 && SH3MOD_TUNABLE(2, 0.0) == 1.5
                   && SH3MOD_TUNABLE(3, 0.0) == 20.0, "tunables %g %g %g %g", SH3MOD_TUNABLE(0, 0.0),
-              SH3MOD_TUNABLE(1, 0.0), SH3MOD_TUNABLE(2, 0.0), SH3MOD_TUNABLE(3, 0.0));
+              SH3MOD_TUNABLE(1, 5.0), SH3MOD_TUNABLE(2, 0.0), SH3MOD_TUNABLE(3, 0.0));
     }
     // WP4: good capped the time compression at mission start; the host applies the cap with the game's causes
     SH3MOD_TIME_CAPS()
