@@ -1563,6 +1563,78 @@ void StarPositions(float lon, float lat, EnvDate *date, float radius)
     }
 }
 
+// SH3F_STARS (the mod API, step 5B): DrawStars with the brightness a mod gave (in place of 1 - daylight).  While the
+// game draws the stars, the twinkle draws the game's random numbers exactly as DrawStars (at 0 nothing is drawn,
+// the numbers still are); by day, when the game draws none, from a random sequence of its own.
+static unsigned s_starsSeed = 0x2545f491u;
+static unsigned StarsRandom(bool own)
+{
+    if (!own)
+        return Random32();
+    s_starsSeed = s_starsSeed * 1664525u + 1013904223u;
+    return s_starsSeed;
+}
+
+#if _MSC_VER >= 1400
+__declspec(noinline)                        // (DrawStars keeps its own call: the game's path stays the game's)
+#endif
+static bool ModDrawStars(sCamera *cam, const SEnvMgr *m)
+{
+    float daylight = m->m_fSunLight;
+    bool gameDraws = daylight != 1.0f;
+    SH3CtxStars ctx = { sizeof(ctx), m->m_fSunAltitude * 57.29578f, m->m_fMoonAltitude * 57.29578f, m->m_fDayFraction };
+    float game = 1.0f - daylight;
+    float b = SH3MOD_FILTER_F32(SH3F_STARS, &ctx, game);
+    if (b == game)                          // the game's value: the caller draws them as the game
+        return false;
+    if (!_finite(b) || b < 0.0f)
+        b = 0.0f;
+    else if (b > 4.0f)
+        b = 4.0f;
+    if (!gameDraws && b == 0.0f)
+        return true;
+    bool own = !gameDraws;
+    sPoint p0, p1, p2, p3;
+    InitStarPoint(p0);
+    InitStarPoint(p1);
+    InitStarPoint(p2);
+    InitStarPoint(p3);
+    float k = b * cam->scaleX * m->m_fStarsRadius * 3.0f / (float)(cam->viewportRight - cam->viewportLeft);
+    sPoint *list[4] = { &p0, &p1, &p2, &p3 };
+    int fog = sCamera::fogtype;
+    sCamera::SetFog(0, sCamera::fogcolor, sCamera::fogZmin, sCamera::fogZmax, sCamera::fogDensity);
+    sCamera::EnableDepthWrite(false);
+    cam->BeginDrawPrimitive(cam->geometry->materials[0], 4, false);
+    for (EnvStar *s = g_Stars; s < g_Stars + 500; s++) {
+        if (s->m_vPos[1] == -1.0f)
+            continue;
+        float v[3];
+        VectorInverseRotate(v, cam->world.m, s->m_vPos);
+        if (v[2] <= 0)
+            continue;
+        float size = k * s->m_fMag;
+        if ((int)(5.0f * (StarsRandom(own) * 2.3283064365386963e-10)) == 0)
+            size = ((float)(0.4f * (StarsRandom(own) * 2.3283064365386963e-10)) + 0.6f) * size;
+        if (b == 0.0f)                      // (none drawn: the random numbers only)
+            continue;
+        float h = size * 0.7f;
+        p0.x = v[0] - size; p0.y = v[1]; p0.z = v[2];
+        p1.x = v[0]; p1.y = v[1] + h; p1.z = v[2];
+        p2.x = v[0] + size; p2.y = v[1]; p2.z = v[2];
+        p3.x = v[0]; p3.y = v[1] - h; p3.z = v[2];
+        cam->DrawPrimitive(list, false);
+        p0.x = v[0] - h; p0.y = v[1]; p0.z = v[2];
+        p1.x = v[0]; p1.y = v[1] + size; p1.z = v[2];
+        p2.x = v[0] + h; p2.y = v[1]; p2.z = v[2];
+        p3.x = v[0]; p3.y = v[1] - size; p3.z = v[2];
+        cam->DrawPrimitive(list, false);
+    }
+    cam->EndDrawPrimitive();
+    sCamera::SetFog(fog, sCamera::fogcolor, sCamera::fogZmin, sCamera::fogZmax, sCamera::fogDensity);
+    sCamera::EnableDepthWrite(true);
+    return true;
+}
+
 // The sun's horizontal position for a place and date
 // FUNCTION: ENVSIM 0x10007c10
 bool SunHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az, float *unused)
@@ -2477,7 +2549,8 @@ bool SEnvMgr::UpdateMoon()
 // FUNCTION: ENVSIM 0x1000b820
 bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
-    DrawStars(cam, m_mgr.m_fStarsRadius, m_mgr.m_fSunLight);
+    if (!SH3MOD_FILTERING(SH3F_STARS) || !ModDrawStars(cam, &m_mgr))  // the mod API (5B): the stars' brightness
+        DrawStars(cam, m_mgr.m_fStarsRadius, m_mgr.m_fSunLight);
     if (m_bShowInfo) {
         cam->WriteText(0x2EB, 0x68, -1, "N", 0xFF0000FF, -1);
         cam->WriteText(0x318, 0x39, -1, "E", 0xFF0000FF, -1);

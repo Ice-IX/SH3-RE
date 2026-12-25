@@ -4,6 +4,7 @@
 #include "../Stability/Stability.h"
 #include <math.h>
 #include <string.h>
+#include <float.h>                      // _finite (the mod API's results)
 
 char *g_szCloudsProgram =           // .data 0x1001d070
     "vs.1.1\n"
@@ -209,6 +210,40 @@ void Clouds::SetWindHeading(float heading)
 STAB_SWITCH(FixCloudDriftDirection, 1)   // GC-17 (Action, BeforeRender); here, after the constructors: their new() line numbers stay
 
 #include "../ModApi/ModFilterHooks.h"    // SH3F_CLOUD_TEXTURE (the mod API, WP5; nothing without it)
+// SH3F_CLOUD_LIGHT (5B): the light constants of one drawing (c9 the direction in the dome's space, c10 the light's
+// colour and factor, c11 the colour added).  The game's own values (the sun light's direction and colour, the
+// sky's cloud colour) are the value; a changed, valid result goes into the constants only.
+static void ModCloudLight(sObject *obj, float (*v)[4], const float *dir, int weather, bool reflection)
+{
+    SH3CtxCloudLight ctx = { sizeof(ctx), reflection ? 1 : 0, weather };
+    SH3CloudLight l, game;
+    for (int i = 0; i < 3; i++) {
+        l.direction[i] = dir[i];
+        l.lightColor[i] = v[10][i];
+        l.ambientColor[i] = v[11][i];
+    }
+    l.lightScale = v[10][3];
+    game = l;
+    SH3MOD_FILTER_VALUE(SH3F_CLOUD_LIGHT, &ctx, &l, sizeof(l));
+    if (!memcmp(&l, &game, sizeof(l)))
+        return;
+    const float *f = l.lightColor;
+    for (size_t i = 0; i < sizeof(l) / sizeof(float); i++)
+        if (!_finite(f[i]))
+            return;
+    double n = sqrt((double)l.direction[0] * l.direction[0] + (double)l.direction[1] * l.direction[1]
+                    + (double)l.direction[2] * l.direction[2]);
+    if (!(n > 1e-6))
+        return;
+    float d[3] = { (float)(l.direction[0] / n), (float)(l.direction[1] / n), (float)(l.direction[2] / n) };
+    VectorInverseRotate(*(float (*)[3])v[9], obj->world.m, d);
+    for (int i = 0; i < 3; i++) {
+        v[10][i] = l.lightColor[i];
+        v[11][i] = l.ambientColor[i];
+    }
+    v[10][3] = l.lightScale;
+}
+
 // SH3F_CLOUD_TEXTURE: the file a cloud texture is loaded from (weather 0..2, 3 the transition texture); true when a
 // mod changed it (path then holds the new file, at most 0x7f characters).
 static bool ModCloudTexture(int weather, const char *gameName, char *path)
@@ -403,6 +438,8 @@ bool Clouds::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         if (sCamera::camlist != cam)
             v[11][3] = m_scene[m_nCurrentWeather].m_fReflection;
         v[10][3] = m_fSunLightScale;
+        if (SH3MOD_FILTERING(SH3F_CLOUD_LIGHT))     // the mod API (5B): the shader's light, this drawing only
+            ModCloudLight(obj, v, m_vDir48, m_nCurrentWeather, sCamera::camlist != cam);
         if (m_pWaterReflection)
             m_pWaterReflection->Message(0, 0, 0);
         m_pProgram->Enable();

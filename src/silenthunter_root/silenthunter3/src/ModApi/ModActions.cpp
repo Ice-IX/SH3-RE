@@ -642,6 +642,63 @@ void SceneLensEnd(int *mode, float *amount, bool hasTexture)
     *amount = s_lensGameAmount;
 }
 
+// The sun (SH3F_SUN_VISIBILITY)
+bool g_sunHidden = false, g_sunHaloScaled = false;
+namespace
+{
+bool *s_sunVisible = 0;
+float s_sunHalo = 1.0f;                     // this frame's halo factor
+float *s_haloIntensity = 0, s_haloGame = 0.0f;
+}
+
+void SceneSun(bool *visible, bool underwater)
+{
+    g_sunHidden = false;
+    SH3SunVisibility v = { 1, 1.0f }, game = v;
+    SH3CtxSunVisibility ctx = { sizeof(ctx), Game().CameraType(), 1.0f, underwater ? 1 : 0 };
+    SH3Optics o;
+    memset(&o, 0, sizeof(o));
+    o.size = sizeof(o);
+    if (Game().Optics(&o) == SH3MOD_OK)
+        ctx.zoom = o.zoom;
+    FilterValue(SH3F_SUN_VISIBILITY, &ctx, &v, sizeof(v));
+    s_sunHalo = 1.0f;
+    if (!memcmp(&v, &game, sizeof(v)) || !_finite(v.halo))
+        return;
+    s_sunHalo = v.halo < 0.0f ? 0.0f : v.halo > 1.0f ? 1.0f : v.halo;
+    if (!v.disc && *visible) {
+        *visible = false;
+        s_sunVisible = visible;
+        g_sunHidden = true;
+    }
+}
+
+void SceneSunEnd()
+{
+    g_sunHidden = false;
+    if (s_sunVisible)
+        *s_sunVisible = true;
+    s_sunVisible = 0;
+}
+
+void SunHaloScale(float *intensity)
+{
+    if (s_sunHalo == 1.0f)
+        return;
+    s_haloIntensity = intensity;
+    s_haloGame = *intensity;
+    *intensity *= s_sunHalo;
+    g_sunHaloScaled = true;
+}
+
+void SunHaloBack()
+{
+    g_sunHaloScaled = false;
+    if (s_haloIntensity)
+        *s_haloIntensity = s_haloGame;
+    s_haloIntensity = 0;
+}
+
 void OpticsMissionEnd()
 {
     s_viewKnown = false;

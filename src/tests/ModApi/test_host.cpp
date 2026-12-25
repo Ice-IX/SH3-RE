@@ -60,6 +60,8 @@ int FakeEnvironment(SH3Environment *o)
 {
     o->lightLevel = 0.125f; o->sunAltitude = -12.0f; o->moonAltitude = 30.0f; o->moonPhase = 0.5f;
     o->moonIllumination = 1.0f;
+    o->sunAzimuth = 270.0f; o->moonAzimuth = 90.0f;     // (0.5, step 5B)
+    o->moonDirection[0] = 0.866f; o->moonDirection[1] = 0.5f;
     return SH3MOD_OK;
 }
 int FakeCamera(SH3CameraState *o) { o->y = 15.0f; o->viewportWidth = 1920; o->viewportHeight = 1080; return SH3MOD_OK; }
@@ -538,6 +540,16 @@ void SH3MOD_CALL OnMastMoved(void *, const void *p)
     const SH3EvMastMoved *e = (const SH3EvMastMoved *)p;
     if (e->mast == SH3MAST_ATTACK_PERISCOPE && e->change > 0 && e->change < 5)
         s_mastEvents[e->change]++;
+}
+int SH3MOD_CALL SunFilter(void *, const SH3FilterArgs *a)     // step 5B B5: no sun in the periscope, a third of the glare
+{
+    const SH3CtxSunVisibility *c = (const SH3CtxSunVisibility *)a->context;
+    SH3SunVisibility *v = (SH3SunVisibility *)a->value;
+    if (c->camera != SH3CAM_PERISCOPE || c->zoom != 6.0f)
+        return SH3MOD_DEFAULT;
+    v->disc = 0;
+    v->halo = 0.25f;
+    return SH3MOD_OK;
 }
 int SH3MOD_CALL LensFilter(void *, const SH3FilterArgs *a)
 {
@@ -1141,6 +1153,35 @@ int main(int argc, char **argv)
             op.size = sizeof(op);
             CHECK(sh3mod::g_api.GetOptics(&op) == SH3MOD_OK && op.camera == SH3CAM_NAVIGATOR && op.lensEffect == SH3LE_NONE,
                   "GetOptics after: %d %d", op.camera, op.lensEffect);
+            s_fakeCamera = SH3CAM_PERISCOPE;
+        }
+        {   // step 5B B5: the environment's 0.5 fields; the sun's disc and glare for one frame
+            SH3Environment env;
+            memset(&env, 0, sizeof(env));
+            env.size = sizeof(env);
+            CHECK(sh3mod::g_api.GetEnvironment(&env) == SH3MOD_OK && env.sunAzimuth == 270.0f && env.moonAzimuth == 90.0f
+                      && env.moonDirection[1] == 0.5f, "GetEnvironment 0.5: %g %g", env.sunAzimuth, env.moonAzimuth);
+            env.size = offsetof(SH3Environment, sunAzimuth);    // a mod built for 0.2: the fields after stay as set
+            env.sunAzimuth = -1.0f;
+            CHECK(sh3mod::g_api.GetEnvironment(&env) == SH3MOD_OK && env.sunAzimuth == -1.0f, "GetEnvironment 0.2 size");
+            CHECK(sh3mod::g_api.OnFilter(SH3F_SUN_VISIBILITY, SunFilter, 0) == SH3MOD_OK, "the sun's filter");
+            struct { bool visible; } sun = { true };
+            struct { float m_intensity; } halo = { 0.8f };
+            SH3MOD_SCENE_SUN(&sun, false)
+            bool hidden = !sun.visible;
+            SH3MOD_SUN_HALO(&halo)
+            float drawn = halo.m_intensity;
+            SH3MOD_SUN_HALO_END()
+            SH3MOD_SCENE_SUN_END()
+            CHECK(hidden && drawn == 0.2f && sun.visible && halo.m_intensity == 0.8f,
+                  "SH3F_SUN_VISIBILITY: hidden %d glare %g, after: %d %g", hidden, drawn, sun.visible, halo.m_intensity);
+            s_fakeCamera = SH3CAM_NAVIGATOR;    // not the periscope: as the game
+            SH3MOD_SCENE_SUN(&sun, false)
+            SH3MOD_SUN_HALO(&halo)
+            CHECK(sun.visible && halo.m_intensity == 0.8f && !sh3mod::g_sunHidden && !sh3mod::g_sunHaloScaled,
+                  "SH3F_SUN_VISIBILITY at the game's value");
+            SH3MOD_SUN_HALO_END()
+            SH3MOD_SCENE_SUN_END()
             s_fakeCamera = SH3CAM_PERISCOPE;
         }
         static const sh3u32 cb[2] = { sizeof(cb), 0 };         // step 5A A6: no simulation claim during a mission

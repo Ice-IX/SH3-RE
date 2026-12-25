@@ -453,6 +453,21 @@ launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
   breaks the surface, the blur of diving under, the glare) with the camera type, and may change or remove it. The
   result is drawn in that frame only: the game's own effect timers go on as they would.
 
+### The sky
+
+* `SH3Environment` (0.5) adds the sun's and the moon's compass bearings and their directions (x east, y up, z north).
+  The sun's direction is the drawn sun's, which the sun light comes from; at night the game holds it at its lowest
+  underwater angle, while `sunAltitude` goes on down.
+* `SH3F_STARS` (presentation) gets the stars' brightness: 1 minus the sun's light, which scales their size. 0 draws
+  none, up to 4 draws them larger. By day the game draws no stars; a value above 0 then draws them, twinkling from the
+  host's own random numbers, so the game's are not touched.
+* `SH3F_CLOUD_LIGHT` (presentation) gets the light the clouds are drawn with each time they are drawn, in the scene
+  and in the water's reflection: the direction (the sun light's), its colour, the colour added and its factor. Turn
+  it towards the moon and give it the moon's colour to light the clouds at night. Only that drawing changes.
+* `SH3F_SUN_VISIBILITY` (presentation) decides once per drawn frame whether the sun's disc is drawn and how strong its
+  glare is, with the camera type and zoom in its context: a mod can hide the sun in the periscope under overcast.
+  Without the disc the glare fades out as when something hides the sun.
+
 ## 13. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

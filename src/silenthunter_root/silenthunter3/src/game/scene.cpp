@@ -1025,7 +1025,7 @@ void CGameSim::DrawMuseum()
     m_loader->World()->AddChild(&m_water);
     sCamera *cam = &m_camera;
     m_water.ComputeHorizon(cam);
-    sCamera::EnableDepthTest(true); CP_SCENE_POST_EFFECT(&m_postEffectMode, &m_postEffect, g_bUnderwater) SH3MOD_SCENE_LENS(&m_postEffectMode, &m_postEffect, g_bUnderwater, m_postEffectMat.textures[0] != 0)   // the mod API (step 5B): SH3F_GAME_LENS_EFFECT
+    sCamera::EnableDepthTest(true); CP_SCENE_POST_EFFECT(&m_postEffectMode, &m_postEffect, g_bUnderwater) SH3MOD_SCENE_LENS(&m_postEffectMode, &m_postEffect, g_bUnderwater, m_postEffectMat.textures[0] != 0) SH3MOD_SCENE_SUN(m_sun, g_bUnderwater)   // the mod API (step 5B): SH3F_GAME_LENS_EFFECT, SH3F_SUN_VISIBILITY
     for (;;)
     {
         float zFar = g_bUnderwater ? m_fogUnder.end * m_fogDistance : m_fogDistance;
@@ -1117,7 +1117,7 @@ void CGameSim::DrawMuseum()
         else if (m_camera.worldObject == m_loader->World())
         {
             STAB_DO(if (m_sunHalo) m_sunHalo->Update(&m_camera)) STAB_ORIG(m_sunHalo->Update(&m_camera))   // SIM-223: a Sky without "Sun"
-            STAB_DO(if (m_sunHalo) m_sunHalo->Render(&m_camera)) STAB_ORIG(m_sunHalo->Render(&m_camera))
+            SH3MOD_SUN_HALO(m_sunHalo) STAB_DO(if (m_sunHalo) m_sunHalo->Render(&m_camera)) STAB_ORIG(m_sunHalo->Render(&m_camera)) SH3MOD_SUN_HALO_END()   // (the mod API, 5B: SH3F_SUN_VISIBILITY's glare)
         }
         if (!m_water.m_horizonCount || !g_bUnderwater)
             break;
@@ -1170,7 +1170,7 @@ void CGameSim::DrawMuseum()
         RenderPostEffect();
         m_postEffectMode = 0;
     }
-    SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, cam, false, 0, 0.0f, 0.0f) SH3MOD_SCENE_LENS_END(&m_postEffectMode, &m_postEffect, m_postEffectMat.textures[0] != 0)   // the mod API (steps 3, 5B): over the scene; the game's lens effect back
+    SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, cam, false, 0, 0.0f, 0.0f) SH3MOD_SCENE_LENS_END(&m_postEffectMode, &m_postEffect, m_postEffectMat.textures[0] != 0) SH3MOD_SCENE_SUN_END()   // the mod API (steps 3, 5B): over the scene; the game's lens effect and sun back
     m_water.m_sea.m_heightScale = savedSea[0];
     m_water.m_sea.m_scaleY = savedSea[1];
     m_water.m_sea.m_scaleZ = savedSea[2]; MOD_SCENE_END(&m_camera)

@@ -157,9 +157,14 @@ EFFECTS = [
     # (step 5B) the first four of the twelve: the waves' scales
     (20, 'WAVE_PARAMS', 'val', struct.pack('<4f', 3.25, 0.625, 3.5, 1.125), 'seen'),
     (21, 'GAME_LENS_EFFECT', 'val', struct.pack('<if', 2, 0.4375), 'seen'),
+    # (step 5B) the stars' size scale (it reaches no call as it is) and the clouds' light (into the shader constants)
+    (22, 'STARS', 'f32', 2.75, 'changed'),
+    # (the constants reach LoadVParameters only when the shader compiled: generated memory mostly has its error text)
+    (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
-ALT_VALUES = {7: 0.0, 9: 1.0}       # 'controls': the other extreme (no range; the closest spacing)
+ALT_VALUES = {7: 0.0, 9: 1.0,       # 'controls': the other extreme (no range; the closest spacing)
+              23: struct.pack('<10f', 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 1.0, 0.0, 0.0)}   # another light
 EFFECTS_ON = [False]
 EFFECTS_ALT = [False]               # the host's tables take ALT_VALUES (the third run)
 # sh3.exe's ENV_PROFILE refuses a sea type without colour files (FileManager's ExistFile): the cases run once with
@@ -322,6 +327,8 @@ def host_blob(base, present, teeth=False):
             elif kind == 'flip':
                 itab[fid] = 1
             elif kind == 'val':
+                if EFFECTS_ALT[0] and fid in ALT_VALUES:
+                    value = ALT_VALUES[fid]
                 vlen[fid] = len(value)
                 vtab[fid * 32:fid * 32 + len(value)] = value
         a.label('ftab')
@@ -692,7 +699,8 @@ def run_image(path, ncases, fn_filter, listing):
                 failed += not good and shown
                 log('%s %s!%s  %s: asked in %d input(s), the value %s in %d%s' % (
                     'PASS' if good else 'FAIL' if shown else 'NOT SHOWN', image, name, e[1], n_,
-                    {'changed': 'changed the outcome', 'controls': 'decided the outcome (against %g)' % ALT_VALUES.get(fid, 0)
+                    {'changed': 'changed the outcome', 'controls': 'decided the outcome (against %s)' % (
+                        'another value' if isinstance(ALT_VALUES.get(fid), bytes) else '%g' % ALT_VALUES.get(fid, 0))
                      }.get(e[4], 'reached the game'), k_,
                     '; without the colour files kept the game\'s in %d' % refused if fid == 14 else ''))
             continue
@@ -727,8 +735,8 @@ def main(argv=None):
         return 0
     TEETH[0] = a.teeth
     EFFECTS_ON[0] = a.effects
-    if a.effects:       # (a report's text goes to the game's log by a pointer to the stack: read what it points to)
-        emucheck.DEREF = 64
+    if a.effects:       # (a report's text goes to the game's log by a pointer to the stack: read what it points to;
+        emucheck.DEREF = 192    # the clouds' shader constants c0 to c11, 5B's CLOUD_LIGHT, by one too)
     if not os.path.isfile(os.path.join(a.bin, 'sh3.exe')):
         log('run_passthrough: no VS2022 x86 build in %s (build_vs.cmd -Arch x86)' % a.bin)
         return 1

@@ -355,6 +355,22 @@ int GetEnvironment(SH3Environment *out)
     out->target.windSpeed = m.m_fEndWindSpeed;
     out->target.windHeading = m.m_fEndWindHeading;
     out->nearLand = m.m_bGenActive ? 1 : 0;   // (0.2; the provider and report fields are the host's)
+    // 0.5 (5B): the azimuths (the environment's: from east towards north, radians) as compass bearings, and the
+    // directions of the sky positions it places the sun and the moon at
+    float az[2] = { m.m_fSunAzimuth, m.m_fMoonAzimuth };
+    float *bearing[2] = { &out->sunAzimuth, &out->moonAzimuth };
+    for (int i = 0; i < 2; i++) {
+        double b = 90.0 - az[i] * 57.29577951308232;
+        b -= floor(b / 360.0) * 360.0;
+        *bearing[i] = (float)b;
+    }
+    const float *pos[2] = { m.m_vSunPos, m.m_vMoonPos };
+    float *dir[2] = { out->sunDirection, out->moonDirection };
+    for (int i = 0; i < 2; i++) {
+        double l = sqrt((double)pos[i][0] * pos[i][0] + (double)pos[i][1] * pos[i][1] + (double)pos[i][2] * pos[i][2]);
+        for (int k = 0; k < 3; k++)
+            dir[i][k] = l > 0.0 ? (float)(pos[i][k] / l) : 0.0f;
+    }
     return SH3MOD_OK;
 }
 

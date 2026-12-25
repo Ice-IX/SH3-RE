@@ -75,6 +75,10 @@
 #define SH3MOD_UI_CHECK(id, value)                  if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CHECK, value);
 #define SH3MOD_SCENE_LENS(mode, amount, uw, tex)    if (sh3mod::g_filterCount[SH3F_GAME_LENS_EFFECT] || SH3MOD_OPTICS_WATCHED()) sh3mod::SceneLens(mode, amount, uw, tex);
 #define SH3MOD_SCENE_LENS_END(mode, amount, tex)    if (sh3mod::g_lensChanged) sh3mod::SceneLensEnd(mode, amount, tex);
+#define SH3MOD_SCENE_SUN(sun, uw)                   if (sh3mod::g_filterCount[SH3F_SUN_VISIBILITY] && (sun)) sh3mod::SceneSun(&(sun)->visible, uw);
+#define SH3MOD_SCENE_SUN_END()                      if (sh3mod::g_sunHidden) sh3mod::SceneSunEnd();
+#define SH3MOD_SUN_HALO(halo)                       if (sh3mod::g_filterCount[SH3F_SUN_VISIBILITY] && (halo)) sh3mod::SunHaloScale(&(halo)->m_intensity);
+#define SH3MOD_SUN_HALO_END()                       if (sh3mod::g_sunHaloScaled) sh3mod::SunHaloBack();
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -100,6 +104,10 @@
 #define SH3MOD_UI_CHECK(id, value)
 #define SH3MOD_SCENE_LENS(mode, amount, uw, tex)
 #define SH3MOD_SCENE_LENS_END(mode, amount, tex)
+#define SH3MOD_SCENE_SUN(sun, uw)
+#define SH3MOD_SCENE_SUN_END()
+#define SH3MOD_SUN_HALO(halo)
+#define SH3MOD_SUN_HALO_END()
 #endif
 
 #endif // MODHOOKS_H

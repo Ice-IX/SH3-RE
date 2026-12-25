@@ -328,6 +328,12 @@ typedef struct SH3Environment {
     float airTemperature;           /* degrees Celsius (the game has no temperature: the provider's value) */
     float waterTemperature;         /* degrees Celsius */
     float pressure;                 /* hPa */
+    /* ---- 0.5 (step 5B); a mod built for 0.2 to 0.4 gets the fields above */
+    float sunAzimuth;               /* compass bearing of the sun, degrees (0 north, 90 east) */
+    float moonAzimuth;
+    float sunDirection[3];          /* unit vector towards the drawn sun (x east, y up, z north): the direction the sun
+                                     * light comes from (at night held at the environment's lowest underwater angle) */
+    float moonDirection[3];         /* unit vector towards the moon */
 } SH3Environment;
 
 typedef struct SH3CameraState {
@@ -517,6 +523,9 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
     SH3F_WAVE_PARAMS = 20,          /* chain (0.5): the sea's wave parameters, interpolated from the wave sets */
     SH3F_GAME_LENS_EFFECT = 21,     /* chain, pres. (0.5): the game's lens effect of this frame (drops, blur, glare) */
+    SH3F_STARS = 22,                /* chain, pres. (0.5): the stars' brightness (f32; 0 none) */
+    SH3F_CLOUD_LIGHT = 23,          /* chain, pres. (0.5): the light on the clouds (direction, colours) */
+    SH3F_SUN_VISIBILITY = 24,       /* chain, pres. (0.5): the sun's disc and its halo glare this frame */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -686,6 +695,40 @@ typedef struct SH3CtxLensEffect {   /* SH3F_GAME_LENS_EFFECT (presentation, 0.5)
     sh3i32 camera;                  /* SH3CameraType */
     sh3i32 underwater;              /* 1 when the eye is under water */
 } SH3CtxLensEffect;
+typedef struct SH3CtxStars {        /* SH3F_STARS (presentation, 0.5): the value is the stars' brightness, 1 - the sun's
+                                     * light (0 by day, 1 at night): it scales their size.  0 draws none; up to 4.  By day
+                                     * the game draws none: a value above 0 then draws them (their twinkle from the host's
+                                     * own random numbers, not the game's) */
+    sh3u32 size;
+    float sunAltitude;              /* degrees, as SH3Environment */
+    float moonAltitude;
+    float moonPhase;                /* 0..1, as SH3Environment (the lit fraction: (1 - cos(2 pi phase)) / 2) */
+} SH3CtxStars;
+typedef struct SH3CloudLight {      /* SH3F_CLOUD_LIGHT's value: what the clouds' shader gets */
+    float lightColor[3];            /* the directional light's colour, 0..1 (the game's: the sun light's) */
+    float ambientColor[3];          /* added to it (the game's: the sky's cloud colour) */
+    float lightScale;               /* the directional light's factor (the clouds' SunLightScale) */
+    float direction[3];             /* towards the light (x east, y up, z north; the game's: the sun light's); the host
+                                     * normalizes it */
+} SH3CloudLight;
+typedef struct SH3CtxCloudLight {   /* SH3F_CLOUD_LIGHT (presentation, 0.5): each time the clouds are drawn, in the scene
+                                     * and in the water's reflection.  A result that is not finite or has no direction is
+                                     * ignored */
+    sh3u32 size;
+    sh3i32 reflection;              /* 1 in the water's reflection */
+    sh3i32 clouds;                  /* the cloud type drawn (0..2) */
+} SH3CtxCloudLight;
+typedef struct SH3SunVisibility {   /* SH3F_SUN_VISIBILITY's value */
+    sh3i32 disc;                    /* 1 the disc is drawn (when above the horizon), 0 not */
+    float halo;                     /* the halo glare's strength factor, 0..1 (the game: 1 times what shows of the sun) */
+} SH3SunVisibility;
+typedef struct SH3CtxSunVisibility {    /* SH3F_SUN_VISIBILITY (presentation, 0.5): once per drawn frame.  Without the disc
+                                     * the glare fades out, as when something hides the sun */
+    sh3u32 size;
+    sh3i32 camera;                  /* SH3CameraType */
+    float zoom;                     /* the camera's optical zoom (1 none) */
+    sh3i32 underwater;              /* 1 when the eye is under water */
+} SH3CtxSunVisibility;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */

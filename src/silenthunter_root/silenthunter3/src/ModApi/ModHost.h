@@ -28,6 +28,14 @@ extern bool g_opticsAsked;                  // a mod called GetOptics: the frame
 void SceneLens(int *mode, float *amount, bool underwater, bool hasTexture);
 void SceneLensEnd(int *mode, float *amount, bool hasTexture);
 extern bool g_lensChanged;
+// The sun (5B, SH3F_SUN_VISIBILITY): DrawMuseum before the scene hides the disc for the frame (*visible: the sun
+// object's flag) and keeps the halo factor; its end puts the flag back.  Around CSunHalo::Render the glare's intensity
+// is scaled and put back.
+void SceneSun(bool *visible, bool underwater);
+void SceneSunEnd();
+void SunHaloScale(float *intensity);
+void SunHaloBack();
+extern bool g_sunHidden, g_sunHaloScaled;
 extern bool g_timeCapActive;                // a mod's time compression cap stands (WP4)
 void ApplyTimeCaps();                       // CGame::Action, next to the game's own causes
 
