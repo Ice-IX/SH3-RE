@@ -14,6 +14,7 @@ laid out as they go next to sh3.exe:
   OUT\world_sample\settings.ini  its settings
   OUT\prize_sample.sh3mod.dll    AI unit control by keys (stop, escort, lead, release), impacts, a prop, unit data
   OUT\prize_sample\settings.ini  its prop model and UI control
+  OUT\probe_sample.sh3mod.dll    the step 5A calls logged: the career and its data, random numbers, rounds, the AI
 
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
@@ -34,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
-SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample')
+SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample')
 
 
 def compass_tga():

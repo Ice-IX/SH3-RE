@@ -3,7 +3,7 @@
 This guide is for mod authors. It covers what a mod is, how the game loads it, what it may and may not do, and how
 to test it. The reference is the header `src/silenthunter_root/silenthunter3/src/ModApi/sh3mod.h`, the one file a
 mod needs; the generated [hook table](MOD_API_HOOKS.md) lists every event, filter, override role, tunable and API
-function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Six sample mods, built and run by the
+function with its notes; the [design](MOD_API_DESIGN.md) explains the reasons. Seven sample mods, built and run by the
 project's tests, are in `src/mods/samples/` ([README](../../src/mods/samples/README.md)).
 
 API 0.1 is step 1 of the design: events, queries, actions, 2D drawing, keys, sounds, game options, save data, and
@@ -399,6 +399,10 @@ library model on its deck and take clicks from a UI control (`prize_sample\setti
   `SH3MOD_E_UNSUPPORTED`. The contacts change with every scan, so read them within one callback.
 * Roles can be claimed per side, class or unit, and the host keeps the owner of each unit until a claim changes.
   The roles with such scopes arrive with the following steps (the hook table lists the roles and their scopes).
+
+`probe_sample` (`src/mods/samples/probe_sample`) logs these calls without changing anything: the career and a count
+in its career data at each career mission start, its random numbers at each start and after a load, every round
+launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
 
 ## 12. Testing a mod
 

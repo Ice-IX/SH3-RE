@@ -587,8 +587,17 @@ static void Press(int a, int b, int c)             // keys down for one frame, t
 
 static int SampleRun(const char *game)
 {
+    {   // step 5A: probe_sample's career (a stale data file from an earlier run goes)
+        char p[MAX_PATH];
+        sprintf(p, "%s\\Careers", game);
+        CreateDirectoryA(p, 0);
+        sprintf(s_careerFolder, "%s\\Careers\\Test Kapitan\\", game);
+        CreateDirectoryA(s_careerFolder, 0);
+        sprintf(p, "%sCareers.sh3mods", s_careerFolder);
+        DeleteFileA(p);
+    }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 6, "samples loaded: %d, expected 6", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7)
+    CHECK(sh3mod::ModCount() == 7, "samples loaded: %d, expected 7", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -610,6 +619,13 @@ static int SampleRun(const char *game)
         sh3mod::Raise(SH3EV_SHELL_IMPACT, &hit);
         hit.kind = SH3IK_WATER;
         sh3mod::Raise(SH3EV_SHELL_IMPACT, &hit);
+    }
+    // step 5A: probe_sample reads the nearest ship's AI and logs a round
+    Press(0x11, 0x10, '5');
+    {
+        SH3Round r = sh3mod::RoundOf(&s_ammo[0], SH3WK_TORPEDO, kUnits[0]);
+        SH3EvRoundLaunched launched = { sizeof(launched), SH3WK_TORPEDO, r, kUnits[0], -600000.0, 6000010.0, -10.0f, 0.0f };
+        sh3mod::Raise(SH3EV_ROUND_LAUNCHED, &launched);
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);
@@ -974,6 +990,14 @@ int main(int argc, char **argv)
         CHECK(sh3mod::g_api.GetAIState(kUnits[2], &s) == SH3MOD_E_UNSUPPORTED, "GetAIState of a unit without a commander");
         s.size = 8;
         CHECK(sh3mod::g_api.GetAIState(kUnits[1], &s) == SH3MOD_E_INVALID, "GetAIState with a short size");
+        static const sh3u32 cb[2] = { sizeof(cb), 0 };         // step 5A A6: no simulation claim during a mission
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_SIDE;
+        sc.side = 3;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_STATE,
+              "a simulation claim during a mission");
     }
     // WP5: saves.  The mods put their data at SAVE_BEGIN; the file goes in place only when the game's save succeeded
     char saves[MAX_PATH];
@@ -996,6 +1020,63 @@ int main(int argc, char **argv)
         std::string v;
         CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_STATE && CareerPut("zeta", "plan", "x") == SH3MOD_E_STATE,
               "career data outside a patrol");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5A A6: scoped claims between missions: overlap, refusal, cache
+        static const sh3u32 cb[2] = { sizeof(cb), 0 };
+        sh3mod::CurrentScope scope(z);
+        sh3mod::OverrideMatch u1 = { SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, 0, kUnits[1], 0, 0 }, u2 = u1, u0 = u1;
+        u2.side = 2;
+        u2.unit = kUnits[2];
+        u0.side = 2;
+        u0.unit = kUnits[0];
+        const sh3mod::OverrideClaim *o = sh3mod::OwnerFor(SH3OV_UNIT_AI, u1);
+        int side1 = o ? o->id : 0;                  // (ids, not pointers: a claim may move the list)
+        CHECK(o && o->mod == z && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u2) && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u0),
+              "the owners before the claims");      // (unit 2's and unit 0's "none" are now cached)
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_UNITS;                   // unit 1 on any side: inside zeta's side 1
+        sc.units = &kUnits[1];
+        sc.unitCount = 1;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+              "a unit claim overlapping a side claim");
+        sc.mask = SH3SCOPE_CLASS;                   // a class on any side: overlaps side 1 too
+        sc.unitClass = "Destroyer";
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+              "a class claim overlapping a side claim");
+        sc.mask = SH3SCOPE_SIDE | SH3SCOPE_UNITS;   // side 2, unit 2: apart from side 1
+        sc.side = 2;
+        sc.units = &kUnits[2];
+        sh3i32 c2 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb));
+        o = sh3mod::OwnerFor(SH3OV_UNIT_AI, u2);
+        CHECK(c2 > 0 && o && o->id == c2 && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u0), "unit 2's cached owner after a claim (%d)",
+              c2);
+        sc.mask = SH3SCOPE_SIDE | SH3SCOPE_CLASS;   // side 2's destroyers: the same side as unit 2's claim
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+              "a class claim on a claimed side");
+        sc.mask = SH3SCOPE_SIDE | SH3SCOPE_UNITS;   // side 2, unit 0: no unit in common with unit 2's claim
+        sc.units = &kUnits[0];
+        sh3i32 c0 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb));
+        const sh3mod::OverrideClaim *w0 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u0), *w2 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u2),
+                                    *w1 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u1);
+        CHECK(c0 > 0 && w0 && w0->id == c0 && w2 && w2->id == c2 && w1 && w1->id == side1,
+              "the owners with three claims (%d)", c0);
+        CHECK(sh3mod::g_api.ReleaseOverride(c0) == SH3MOD_OK && sh3mod::g_api.ReleaseOverride(c2) == SH3MOD_OK
+                  && sh3mod::g_api.ReleaseOverride(c2) == SH3MOD_E_NOTFOUND, "the releases");
+        w1 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u1);
+        CHECK(!sh3mod::OwnerFor(SH3OV_UNIT_AI, u2) && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u0) && w1 && w1->id == side1,
+              "the cached owners after the releases");
+        sc.mask = SH3SCOPE_WEAPON;                  // UNIT_AI has no weapon scope
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_INVALID,
+              "a scope the role does not have");
+        sc.mask = SH3SCOPE_UNITS;
+        sc.unitCount = 0;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_INVALID, "an empty unit list");
+        if (sh3mod::ModRecord *g = ModById("good")) {
+            sh3mod::CurrentScope other(g);
+            CHECK(sh3mod::g_api.ReleaseOverride(side1) == SH3MOD_E_NOTFOUND, "good released zeta's claim");
+        }
     }
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message
@@ -1049,6 +1130,23 @@ int main(int argc, char **argv)
         CHECK(CareerFile(), "no career data file before the career's deletion");
         SH3MOD_CAREER_DELETED(cfg)
         CHECK(!CareerFile(), "the career data stayed after the career's deletion");
+    }
+    {   // step 5A A6: a damaged career data file is kept aside, the patrol starts empty; the deletion takes it too
+        char p[MAX_PATH], cfg[MAX_PATH];
+        sprintf(p, "%sCareers.sh3mods", s_careerFolder);
+        sprintf(cfg, "%sCareers.cfg", s_careerFolder);
+        if (FILE *f = fopen(p, "wb")) {
+            fputs("SH3MODC damaged", f);
+            fclose(f);
+        }
+        SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
+        std::string v;
+        CHECK(!CareerFile() && Exists(s_careerFolder, "Careers.sh3mods.bad") && CareerGet("zeta", "plan", &v)
+                  == SH3MOD_E_NOTFOUND, "a damaged career data file");
+        SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER, false)
+        CHECK(!CareerFile(), "a career data file written with no data");
+        SH3MOD_CAREER_DELETED(cfg)
+        CHECK(!Exists(s_careerFolder, "Careers.sh3mods.bad"), "the kept damaged file stayed after the career's deletion");
     }
     SH3MOD_SAVE_LOADING(saves, "none")                          // no mods file
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)

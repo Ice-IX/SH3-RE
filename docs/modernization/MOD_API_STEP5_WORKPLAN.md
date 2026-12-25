@@ -117,6 +117,14 @@ Done: A5 (plumbing, the AI queries).
 - Not done here: GetAIState's "orders" is the order queue, not the mission's orders; the group kinds 1..5 are reported as the game numbers them (their meaning comes with the escort role, 5D).
 - Tests: the test host's fake answers passed through, the refusals (past the last contact, no commander, unknown unit, a short size). Pass-through is unchanged (40 functions, 0 differ; teeth 11; effects 0).
 
+Done: A6 (tests, the sample, the in-game check). 5A is done in code.
+- A1 to A5 brought most of their tests with them: the claims by side and unit through the cache, the macro and the DLL route; the random streams after a save, a load and a fresh start; the rounds; the career data from a patrol to the next, its removal and the career's deletion; the AI queries.
+- Added: the scoped claims between missions. A unit claim and a class claim overlapping a side claim are refused, as is a class claim on a side a unit claim holds. A claim on another side and one with no unit in common are taken. After each claim and release the owner cache follows (a cached "no owner" becomes the new claim, and back). A second release, another mod's release, a scope the role lacks and an empty unit list are refused. A simulation claim during a mission is refused (`SH3MOD_E_STATE`).
+- Added: a damaged `Careers.sh3mods` is kept as `.bad`, the patrol starts empty, nothing is written while no data is put, and the career's deletion removes the `.bad` file too.
+- `probe_sample` (src/mods/samples): a read-only sample of the 5A calls (the career and its data, `GetRandom`, the rounds, `GetAIState` / `GetAIContact` by Ctrl+Shift+5). The ModApi test runs it in the scripted samples session.
+- MOD_API_STEP5A_INGAME_CHECK.md: a state dump with the sample (bit-identical), the career's names and data, the rounds, the AI at three moments, the random stream across a load. Not yet run.
+- Pass-through is unchanged: no game source changed in A6.
+
 ### 5B The weather mod v0.5, without graphics (API 0.5)
 
 | WP | Content |

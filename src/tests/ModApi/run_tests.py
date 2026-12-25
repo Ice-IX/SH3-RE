@@ -359,6 +359,13 @@ def main():
         "[zeta] API error -1 in SetRoundData",
         "[zeta] API error -1 in PutCareerData",            # step 5A A4: a key of the host's
         "[zeta] API error -1 in GetAIState",               # step 5A A5: a short size
+        # step 5A A6: scoped claims between missions
+        "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (1 unit(s))",
+        "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (class Destroyer)",
+        "[host] override UNIT_AI: 'zeta' (side 2, 1 unit(s))",
+        "[host] override UNIT_AI: 'zeta' has it (side 2, 1 unit(s)); 'zeta' refused (side 2, class Destroyer)",
+        "[host] override UNIT_AI: 'zeta' released it",
+        "Careers.sh3mods.bad, the career data starts empty",
         "[host] career data: none left, Careers.sh3mods removed",
         "[host] fake prop removed 1",
         "[host] save: 2 unit control(s) of 'zeta' restored",
@@ -598,6 +605,23 @@ def main():
             "[prize_sample] mission end: 1 shell(s) and bomb(s) into the water",
             "[host] save: 1 unit control(s) of 'prize_sample' restored",
             "[prize_sample] loaded: 00010002 is our prize, controls 6",
+            # step 5A: probe_sample
+            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.4, presentation only",
+            "[probe_sample] mission start (mode 1): random stream 1: ",
+            "[probe_sample] career: captain 'Test Kapitan', U-48 (Type VIIB, number 48, type 1), flotilla 903 "
+            "'7. Flottille', base 751 'Kiel', rank 11, renown 1234, patrol 3",
+            "[probe_sample] career data: 0 earlier mission start(s) in this career",
+            "[probe_sample] probe 00010002 at 1000 m: escort, skill 0.6, 1 contact(s), hostile 0 s, 0 attacker(s), "
+            "target 00010001",
+            "[probe_sample]   order 2 (2 queued), group kind 3 (leader), 1200 s left, damage 0.00, flooding 0.00, "
+            "evading 0, 0 gun(s), 30 depth charge(s), 0 hedgehog salvo(s)",
+            "[probe_sample]   contact 0: 00010001 (us), flags 24, level 2, unseen 0 s, rates 0.00 0.00 0.75 0.00, "
+            "at 1800 m, 0.0 m/s",
+            "[probe_sample] round 1 (#1): kind 5 from 00010001 at -600000 6000010, depth -10.0; GetRound 0: kind 5, "
+            "owner 00010001",
+            "[probe_sample] mission end: 1 round(s) launched",
+            "[probe_sample] save loaded: random stream 1 goes on: ",
+            "[probe_sample] career data: 1 earlier mission start(s) in this career",
             "[hud_sample] the game is closing"):
         if text not in slog:
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))
