@@ -197,6 +197,15 @@ Done: B7 (tests and docs; 5B done in code).
 | C4 | `QuerySkyVisibility(direction, radius)` (a host occlusion query like the sun halo's, one frame late); optionally a layer before the game's transparent faces (a Kernel hook, `sCamera::Render`) |
 | C5 | Tests and docs: a sample drawing stars in the sky layer and a lens drop with a shader over the scene texture (shader bytecode built by the sample's own build step, or committed as a binary blob built from its HLSL); device loss and reset; x86/x64; the in-game check; the guide |
 
+C1's run log (2026-12-26): the drawing order is in the engine's unreconstructed `sCamera::LowRender`. What the
+source shows: `sObject::AddChild` puts a new child in front of the earlier ones (later objects are walked first),
+the transparent faces are queued and drawn last, and the dome's material is opaque (`Sky::Action` clears
+`transparent`), so it is drawn with depth writes (`sCamera::Render` turns them on). The rest comes from the run log:
+`[Debug] SkyRenderLog=1` (ModGame.cpp, while a mod watches the optics) writes the scene tree in the order walked,
+the dome's distance and the camera's planes (MOD_API_STEP5B_INGAME_CHECK.md part G). User decision 2026-12-26: C1
+to C5 wait for that log; 5D goes first. The header is append-only, so the versions follow the order done: 5D is
+API 0.6, 5C the version after the steps done before it.
+
 ### 5D Sensors, guidance, air strikes (API 0.7)
 
 | WP | Content |

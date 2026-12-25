@@ -1313,8 +1313,107 @@ int CameraType()
     return (int)g_pGame->m_cameraManager->Query(0xCE48E00A, 0, 0);
 }
 
+// MOD_API_STEP5_WORKPLAN.md C1's run log: communitypatches.ini [Debug] SkyRenderLog=1 writes SkyRenderLog.txt next to
+// sh3.exe, once per scene world (while a mod watches the optics, e.g. sky_sample): the main camera's planes, the sky
+// dome (the object with EnvSim's Sky controller) and the scene tree in the order the engine walks it (children before
+// the next sibling; AddChild puts a new child in front of the earlier ones, so later objects come first).  It decides
+// how the sky layer (SH3RL_3D_SKY) can draw between the dome and the ships.  Nothing is drawn or changed.
+namespace {
+const unsigned kSkyClassId = 0x341631D6;    // EnvSim/Sky.h SKY_CLASSID
+int s_skyLog = -1;
+sObject *s_skyLogWorld = 0;
+
+bool HasSky(sObject *o)
+{
+    for (sController *c = o->renderControllers; c; c = (sController *)c->next)
+        if (c->IsKindOf(kSkyClassId))
+            return true;
+    return false;
+}
+
+sObject *FindSky(sObject *o, int depth)
+{
+    if (!o || depth > 40)
+        return 0;
+    if (HasSky(o))
+        return o;
+    for (sObject *c = o->child; c; c = c->sibling)
+        if (sObject *s = FindSky(c, depth + 1))
+            return s;
+    return 0;
+}
+
+void SkyLogTree(FILE *f, sObject *o, int depth, sObject *sky, int *count)
+{
+    int n = 0;
+    for (sObject *c = o->child; c; c = c->sibling, n++) {
+        bool onPath = false;
+        for (sObject *p = sky; p; p = p->parent)
+            if (p == c)
+                onPath = true;
+        if (++*count > 400) {
+            fprintf(f, "%*s(more)\n", depth * 2, "");
+            return;
+        }
+        sMaterial *m = c->geometry && c->geometry->materials ? c->geometry->materials[0] : 0;
+        fprintf(f, "%*s%d '%s'%s visible %d renderFlags %02x geometry %d transparent %d at %.0f %.0f %.0f\n", depth * 2, "",
+                n, c->name ? c->name : "", c == sky ? "   <== THE SKY DOME" : onPath ? "   <== the dome's branch" : "",
+                c->visible ? 1 : 0, c->renderFlags, c->geometry ? 1 : 0, m ? m->transparent : -1, c->world.t[0],
+                c->world.t[1], c->world.t[2]);
+        if (depth < 3 || onPath)
+            SkyLogTree(f, c, depth + 1, sky, count);
+    }
+}
+
+void SkyRenderLog()
+{
+    if (s_skyLog < 0) {
+        char ini[MAX_PATH + 32];
+        GamePath(ini, sizeof(ini), "communitypatches.ini");
+        s_skyLog = GetPrivateProfileIntA("Debug", "SkyRenderLog", 0, ini) ? 1 : 0;
+    }
+    sCamera *cam = sCamera::camlist;
+    if (!s_skyLog || !cam || !cam->worldObject || cam->worldObject == s_skyLogWorld)
+        return;
+    s_skyLogWorld = cam->worldObject;
+    sObject *root = cam->worldObject;
+    while (root->parent)
+        root = root->parent;
+    sObject *sky = FindSky(root, 0);
+    char path[MAX_PATH + 32];
+    GamePath(path, sizeof(path), "SkyRenderLog.txt");
+    FILE *f = fopen(path, "a");
+    if (!f)
+        return;
+    fprintf(f, "=== the main camera: zNear %g, zFar %g, at %.1f %.1f %.1f; its world '%s' (sectored %d), the root '%s'\n",
+            cam->zNear, cam->zFar, cam->world.t[0], cam->world.t[1], cam->world.t[2],
+            cam->worldObject->name ? cam->worldObject->name : "", cam->worldObject->IsKindOf(9) ? 1 : 0,
+            root->name ? root->name : "");
+    if (sky) {
+        float d[3] = { sky->world.t[0] - cam->world.t[0], sky->world.t[1] - cam->world.t[1],
+                       sky->world.t[2] - cam->world.t[2] };
+        float s = sky->world.m[0][0] * sky->world.m[0][0] + sky->world.m[0][1] * sky->world.m[0][1]
+                  + sky->world.m[0][2] * sky->world.m[0][2];
+        sMaterial *m = sky->geometry && sky->geometry->materials ? sky->geometry->materials[0] : 0;
+        fprintf(f, "the sky dome '%s': %.1f m from the camera (%.1f %.1f %.1f, scene units x 10), scale^2 %.3f, "
+                "material transparent %d, two-sided %d, sortBias %g; the path up:", sky->name ? sky->name : "",
+                sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) * 10.0f, d[0], d[1], d[2], s, m ? m->transparent : -1,
+                m ? m->twoSided : -1, sky->sortBias);
+        for (sObject *p = sky; p; p = p->parent)
+            fprintf(f, " '%s'", p->name ? p->name : "");
+        fprintf(f, "\n");
+    } else
+        fprintf(f, "no sky dome found under the root\n");
+    int count = 0;
+    fprintf(f, "the tree in the order drawn:\n'%s'\n", root->name ? root->name : "");
+    SkyLogTree(f, root, 1, sky, &count);
+    fclose(f);
+}
+}
+
 int Optics(SH3Optics *out)
 {
+    SkyRenderLog();                         // (C1's run log: nothing unless [Debug] SkyRenderLog=1)
     if (!g_pSim || !sCamera::activeCamera)
         return SH3MOD_E_STATE;
     float o[3] = { 0.0f, 0.0f, 0.0f };

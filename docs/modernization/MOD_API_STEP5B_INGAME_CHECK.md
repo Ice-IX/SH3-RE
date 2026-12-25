@@ -140,3 +140,14 @@ Report what you saw per step.
   three in ten of those).
 
 Report a few lines and whether the bearings match the flashes.
+
+## Part G: the sky render log (for step 5C)
+
+Step 5C's sky layer has to draw between the sky dome and the ships, and the order the engine draws them in is in
+the part of the engine that was never reconstructed. This run writes down the scene tree the engine walks.
+
+1. `communitypatches.ini`: `[Debug] SkyRenderLog=1` (and `StateDump=0`). `sky_sample.sh3mod.dll` next to
+   `sh3.exe` (the log runs while a mod watches the view; nothing is drawn or changed).
+2. Start a single mission at sea with ships in sight; stay a few seconds on the bridge. Then load a second mission
+   or a save (each new scene adds a block).
+3. Quit. Send `SkyRenderLog.txt` (next to `sh3.exe`), and set `SkyRenderLog=0` again.
