@@ -171,6 +171,22 @@ Done: B6 (lightning).
 - Tunables (the table's first rows): `Lightning.MinTime`, `MaxTime`, `MinDistance`, `MaxDistance`, `Height`, simulation. The sites pass the Flash controller's property (in the tunable's unit: v * 10 / 10 gives the same float back). `TunableValue` now returns the site's value while nobody set the tunable (it returned the table's default; with the table empty until now nothing changes). The DLLs reach it through the host link, appended: `tunablesSet` (the count, so the sites ask only while one is set) and `Tunable` (80 / 152 bytes).
 - Tests: an unset tunable gives the site's value, a set one wins; `run_passthrough`'s fake link has one tunable set (the sites ask, the stub answers the default; teeth: twice it) and `--effects` moves a strike.
 
+Done: B7 (tests and docs; 5B done in code).
+- `run_passthrough --provider` (also in run_all): SH3OV_WEATHER owned, the provider gives the game's targets back
+  with `SH3WS_FOG_IN_RAIN` and `SH3WS_PRECIP_INTENSITY` (init and pending: SH3MOD_DEFAULT); SEnvMgr.cpp's `s_mod...`
+  statics are not compared. The filters at identity are the plain run's (every filter has a pass-through handler).
+- It found two writes of the game's own values on the provider path, fixed in `ModWeatherApply`: the wind target was
+  written even when equal (and a negative one clamped, a heading normalized); the intensity was compared after its
+  clamp. Now a wind speed or heading equal to the environment's is left alone, and the intensity is compared as
+  given, as the step 3 rule says ("a target equal to the environment's changes nothing"). Only the provider path
+  changes; the game without a provider is untouched.
+- `sky_sample` (presentation): Ctrl+Shift+6 logs `GetOptics`, `SeaHeight` (both ways), `GetSeaPatch`'s range and
+  the sun's and moon's bearings; Ctrl+Shift+7 a sky demo (`SH3F_STARS` x2, moonlit `SH3F_CLOUD_LIGHT`, no sun or glare
+  in the optics under rain clouds, no lens drops); the three new events logged. In test_host's samples run, with its
+  filters checked.
+- `weather_sample` mode `drizzle`: rain clouds, intensity 0.25, fog 1 with the fog-in-rain flag, 5 m/s from 225.
+- MOD_API_STEP5B_INGAME_CHECK.md (parts A to F). Results: (the user's run, here).
+
 ### 5C The graphics extension (API 0.6)
 
 | WP | Content |

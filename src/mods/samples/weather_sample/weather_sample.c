@@ -1,6 +1,6 @@
-/* weather_sample.c -- a sample weather provider for the SH3 mod API (API 0.2, step 3).
+/* weather_sample.c -- a sample weather provider for the SH3 mod API (API 0.2, step 3; drizzle: API 0.5, step 5B).
  *
- * It claims SH3OV_WEATHER (the weather provider) and supplies the weather in one of three modes, chosen in
+ * It claims SH3OV_WEATHER (the weather provider) and supplies the weather in one of four modes, chosen in
  * weather_sample\settings.ini ([Weather] Mode=):
  *
  *   game   (the default) the game's own weather: every update returns the game's targets of that frame (after its
@@ -10,6 +10,9 @@
  *          mission's or the save's (Init answers SH3MOD_DEFAULT).
  *   calm   clear sky, no rain, no fog, 2 m/s from the west (the wind now follows at the game's speed); from the start
  *   storm  rain clouds, heavy rain, 15 m/s from the north-west, lightning on; from the start
+ *   drizzle  rain clouds, a light rain (intensity 0.25) under a light fog (fog 1: SH3WS_FOG_IN_RAIN; the game would
+ *          have fog 3 while it rains), 5 m/s from the south-west, no lightning; from the start.  A game older than API
+ *          0.5 has neither flag: the mode is then the game's
  *
  * Each mission end logs how often the provider was updated, in how many of those the game's step ran, and the last
  * targets.  A weather provider affects the simulation (the AI's sight, the sea, the sensors): SH3MOD_AFFECTS_SIM, and
@@ -26,13 +29,13 @@
 
 static const SH3ModApi *g_api;
 
-enum { M_GAME, M_CALM, M_STORM };
-static const char *const kModes[] = { "game", "calm", "storm" };
+enum { M_GAME, M_CALM, M_STORM, M_DRIZZLE };
+static const char *const kModes[] = { "game", "calm", "storm", "drizzle" };
 static int g_mode;
 static unsigned g_updates, g_steps;
 static SH3Weather g_last;
 
-/* the fixed weather of calm and storm */
+/* the fixed weather of calm, storm and drizzle */
 static void Fixed(SH3WeatherState *s)
 {
     if (g_mode == M_CALM) {
@@ -42,6 +45,17 @@ static void Fixed(SH3WeatherState *s)
         s->weather.windSpeed = 2.0f;
         s->weather.windHeading = 270.0f;
         s->lightning = 0;
+    } else if (g_mode == M_DRIZZLE) {
+        s->weather.clouds = 2;
+        s->weather.precipitation = 1;
+        s->precipIntensity = 0.25f;
+        s->weather.fog = 1;
+        s->weather.windSpeed = 5.0f;
+        s->weather.windHeading = 225.0f;
+        s->lightning = 0;
+        s->mask = SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_PRECIP_INTENSITY | SH3WS_FOG | SH3WS_FOG_IN_RAIN | SH3WS_WIND
+                  | SH3WS_LIGHTNING;
+        return;
     } else {
         s->weather.clouds = 2;
         s->weather.precipitation = 2;
@@ -118,9 +132,13 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     }
     api->ReadConfig("weather_sample/settings.ini", "Weather", "Mode", "game", mode, sizeof(mode));
     g_mode = M_GAME;
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < 4; i++)
         if (!_stricmp(mode, kModes[i]))
             g_mode = i;
+    if (g_mode == M_DRIZZLE && !SH3MOD_HAS(api, GetOptics)) {      /* (a game older than 0.5: no fog in rain) */
+        api->Log("drizzle needs API 0.5: the game's weather");
+        g_mode = M_GAME;
+    }
     r = api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider));
     sprintf(line, "mode %s, weather claim %s", kModes[g_mode], r > 0 ? "granted" : "refused");
     api->Log(line);

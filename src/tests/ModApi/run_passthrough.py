@@ -1,7 +1,7 @@
 r"""run_passthrough.py: the mod API's pass-through property (MOD_API_STEP2_WORKPLAN.md WP7), in the emulator.
 
 Usage: python run_passthrough.py --vs2022 [--bin DIR] [--cases N] [--only IMAGE,...] [--fn TEXT] [--list]
-                                  [--teeth | --effects]
+                                  [--teeth | --effects | --provider]
 
 (Without --vs2022, run_all's VC7.1 column: that build has no mod API; the run passes with a note.)
 
@@ -47,6 +47,12 @@ or spread over units (the sensor range, the group spacing) must decide the outco
 other extreme (ALT_VALUES), and is "not shown" when no generated input gets that far.  sh3.exe's ENV_PROFILE runs
 a third time with FileManager's ExistFile answering no: the game's sea type must then reach the colour loaders.
 Exit status 0 = every filter that was asked applied its value.
+
+--provider: the pass-through run has a weather provider too (MOD_API_STEP5_WORKPLAN.md B7): SH3OV_WEATHER is owned,
+and the provider answers every update with the game's own targets, with SH3WS_FOG_IN_RAIN and
+SH3WS_PRECIP_INTENSITY set (the state the host filled in: the game's fog, level and rain target); its init and its
+pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  The game must not change.  Not compared: the
+weather path's own statics (SEnvMgr.cpp's s_mod..., the provider's kept state).  Exit status 0 = no function differs.
 """
 import argparse
 import bisect
@@ -167,6 +173,9 @@ EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
 ALT_VALUES = {7: 0.0, 9: 1.0,       # 'controls': the other extreme (no range; the closest spacing)
               23: struct.pack('<10f', 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 1.0, 0.0, 0.0)}   # another light
 EFFECTS_ON = [False]
+PROVIDER = [False]                  # --provider: SH3OV_WEATHER owned, the game's targets given back
+PROVIDER_MASK = 0x60f               # SH3WS_CLOUDS | PRECIPITATION | FOG | WIND | FOG_IN_RAIN | PRECIP_INTENSITY
+PROVIDER_STATICS = re.compile(r'\?s_mod\w+@@3')   # the weather path's statics (SEnvMgr.cpp), not compared
 EFFECTS_ALT = [False]               # the host's tables take ALT_VALUES (the third run)
 # sh3.exe's ENV_PROFILE refuses a sea type without colour files (FileManager's ExistFile): the cases run once with
 # the files there (the value must reach GetEnvColors / GetSkyColors) and once without (it must not)
@@ -270,6 +279,15 @@ def host_blob(base, present, teeth=False):
         a.emit(b'\xff\x05', ('abs', 'calls'), *body, b'\xc3')      # inc dword [calls]; ...; ret
     a.align()
     a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
+    if PROVIDER[0]:
+        # --provider: SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK (the host filled in the
+        # game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
+        a.emit(b'\x83\x7c\x24\x04\x01', b'\x75\x18',                  # cmp dword [esp+4], 1; jne +24
+               b'\x83\x7c\x24\x08\x02', b'\x75\x11',                  # cmp dword [esp+8], 2; jne +17
+               b'\x8b\x44\x24\x10',                                      # mov eax, [esp+16]
+               b'\xc7\x40\x04' + struct.pack('<I', PROVIDER_MASK),        # mov dword [eax+4], mask
+               b'\xff\x05', ('abs', 'calls'),                              # inc dword [calls]
+               b'\x33\xc0\xc3')                                           # xor eax, eax; ret
     a.emit(b'\xb8\x01\x00\x00\x00\xc3')
     a.align()
     a.label('unitctl')                      # step 7: UnitControl(unit, out): SH3MOD_E_NOTFOUND (no unit is controlled)
@@ -309,7 +327,7 @@ def host_blob(base, present, teeth=False):
     a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
-    a.emit(b'\0' * 256)
+    a.emit(b'\0\x01' + b'\0' * 254 if PROVIDER[0] else b'\0' * 256)    # (--provider: SH3OV_WEATHER owned)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')
@@ -588,6 +606,12 @@ def run_image(path, ncases, fn_filter, listing):
         for n, va in side.by_name.items():
             if LINK_STATICS.match(n):
                 own.append((va, va + 4))
+        if PROVIDER[0]:                     # the weather path's statics: to the next symbol (at most 1 KB)
+            vas = sorted(set(side.by_name.values()))
+            for n, va in side.by_name.items():
+                if PROVIDER_STATICS.match(n) and not side.pe.is_code(va):
+                    i = bisect.bisect_right(vas, va)
+                    own.append((va, min(vas[i] if i < len(vas) else va + 1024, va + 1024)))
     fns = [f for f in fns if not HELPER.match(f[0]) and (not fn_filter or fn_filter in f[0])]
     for n, hva in side.by_name.items():     # (the API's own code runs for real in both runs)
         if (HELPER.match(n) or n.startswith('?Link@sh3mod_dll@@')) and side.pe.is_code(hva):
@@ -734,6 +758,8 @@ def main(argv=None):
     ap.add_argument('--teeth', action='store_true', help='handlers that change the values: some function must differ')
     ap.add_argument('--effects', action='store_true',
                     help='handlers that return a known value per filter: each hook must apply it')
+    ap.add_argument('--provider', action='store_true',
+                    help='the pass-through run with a weather provider that gives the game\'s targets back')
     ap.add_argument('--vs2022', action='store_true', help='run (the VC7.1 build has no mod API: without it, a note)')
     a = ap.parse_args(argv)
     if not a.vs2022:
@@ -741,6 +767,7 @@ def main(argv=None):
         return 0
     TEETH[0] = a.teeth
     EFFECTS_ON[0] = a.effects
+    PROVIDER[0] = a.provider and not (a.teeth or a.effects)
     if a.effects:       # (a report's text goes to the game's log by a pointer to the stack: read what it points to;
         emucheck.DEREF = 192    # the clouds' shader constants c0 to c11, 5B's CLOUD_LIGHT, by one too)
     if not os.path.isfile(os.path.join(a.bin, 'sh3.exe')):
@@ -765,7 +792,7 @@ def main(argv=None):
         log('run_passthrough --teeth: %d hooked function(s), %d differ with value-changing handlers%s' % (
             total, failed, '' if failed else ' (FAIL: the test sees no change)'))
         return 0 if failed else 1
-    log('run_passthrough: %d hooked function(s), %d differ' % (total, failed))
+    log('run_passthrough%s: %d hooked function(s), %d differ' % (' --provider' if PROVIDER[0] else '', total, failed))
     return 1 if failed else 0
 
 

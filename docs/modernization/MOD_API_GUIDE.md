@@ -266,8 +266,9 @@ ignored (`SetWeather`: `SH3MOD_E_INVALID`). `SH3WS_REPORT` gives the temperature
 the reports show. While a provider owns the weather `SH3F_WEATHER_TRANSITION` is not asked; `SH3EV_WEATHER_CHANGED`
 comes when its state changes the targets. No provider in a multiplayer mission.
 
-`weather_sample` (`src/mods/samples/weather_sample`) is a provider in three modes: the game's weather passed through
-(a state dump with it is bit-identical to one without it), a calm and a storm.
+`weather_sample` (`src/mods/samples/weather_sample`) is a provider in four modes: the game's weather passed through
+(a state dump with it is bit-identical to one without it), a calm, a storm and (API 0.5, section 12) a drizzle: a
+light rain under a light fog.
 
 ### 3D drawing
 
@@ -482,6 +483,14 @@ launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
   setting the distances as it goes.
 * A tunable nobody set now gives the game the value its own code or file has; `GetTunable` still answers the
   table's default for it.
+
+### The samples
+
+`sky_sample` (`src/mods/samples/sky_sample`) shows this section's calls: Ctrl+Shift+6 logs what the player looks
+through, the sea under the camera and the sun's and moon's bearings; Ctrl+Shift+7 turns on a sky demo (larger stars,
+moonlit clouds, no sun in the optics under rain clouds, no drops on the lens); it logs the view changes, the masts
+and the lightning strikes. `weather_sample`'s `drizzle` mode sets the rain's intensity and fog in rain. A provider
+that gives back the environment's own values (any field) changes nothing, the wind included.
 
 ## 13. Testing a mod
 

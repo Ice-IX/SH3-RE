@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
-SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample')
+SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample', 'sky_sample')
 
 
 def compass_tga():

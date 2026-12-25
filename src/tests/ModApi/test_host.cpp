@@ -701,7 +701,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 7, "samples loaded: %d, expected 7", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A)
+    CHECK(sh3mod::ModCount() == 8, "samples loaded: %d, expected 8", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -730,6 +730,43 @@ static int SampleRun(const char *game)
         SH3Round r = sh3mod::RoundOf(&s_ammo[0], SH3WK_TORPEDO, kUnits[0]);
         SH3EvRoundLaunched launched = { sizeof(launched), SH3WK_TORPEDO, r, kUnits[0], -600000.0, 6000010.0, -10.0f, 0.0f };
         sh3mod::Raise(SH3EV_ROUND_LAUNCHED, &launched);
+    }
+    {   // step 5B: sky_sample logs the optics, the sea and the sky; its demo (off at first) filters the stars, the
+        // clouds' light, the sun and the lens; it logs a view change, a mast and a lightning strike
+        float stars = sh3mod::FilterF32(SH3F_STARS, 0, 1.0f);
+        CHECK(stars == 1.0f, "sky_sample: stars %g with the demo off", stars);
+        Press(0x11, 0x10, '6');
+        Press(0x11, 0x10, '7');             // the demo on (the frames of the key read the environment)
+        SH3CtxStars sctx = { sizeof(sctx), -12.0f, 30.0f, 0.5f };
+        stars = sh3mod::FilterF32(SH3F_STARS, &sctx, 1.0f);
+        float day = sh3mod::FilterF32(SH3F_STARS, &sctx, 0.0f);
+        float bright = sh3mod::FilterF32(SH3F_STARS, &sctx, 3.0f);
+        CHECK(stars == 2.0f && day == 0.0f && bright == 4.0f, "sky_sample: stars %g %g %g", stars, day, bright);
+        SH3CloudLight light = { { 1.0f, 0.9f, 0.8f }, { 0.1f, 0.1f, 0.1f }, 1.0f, { 0.0f, 1.0f, 0.0f } };
+        SH3CtxCloudLight cctx = { sizeof(cctx), 0, 1 };
+        sh3mod::FilterValue(SH3F_CLOUD_LIGHT, &cctx, &light, sizeof(light));
+        CHECK(light.lightColor[0] == 0.8f * 0.35f && light.lightColor[2] == 0.35f && light.ambientColor[0] == 0.1f
+                  && light.direction[0] == 0.866f && light.direction[1] == 0.5f,
+              "sky_sample: cloud light %g %g %g, direction %g %g", light.lightColor[0], light.lightColor[1],
+              light.lightColor[2], light.direction[0], light.direction[1]);
+        SH3SunVisibility sun = { 1, 1.0f };
+        SH3CtxSunVisibility uctx = { sizeof(uctx), SH3CAM_PERISCOPE, 6.0f, 0 };
+        sh3mod::FilterValue(SH3F_SUN_VISIBILITY, &uctx, &sun, sizeof(sun));
+        CHECK(sun.disc == 1 && sun.halo == 1.0f, "sky_sample: the sun %d %g under clear skies", sun.disc, sun.halo);
+        SH3LensEffect lens = { SH3LE_DROPLETS, 0.75f };
+        SH3CtxLensEffect lctx = { sizeof(lctx), SH3CAM_PERISCOPE, 0 };
+        sh3mod::FilterValue(SH3F_GAME_LENS_EFFECT, &lctx, &lens, sizeof(lens));
+        SH3LensEffect blur = { SH3LE_BLUR, 0.5f };
+        sh3mod::FilterValue(SH3F_GAME_LENS_EFFECT, &lctx, &blur, sizeof(blur));
+        CHECK(lens.effect == SH3LE_NONE && lens.amount == 0.0f && blur.effect == SH3LE_BLUR && blur.amount == 0.5f,
+              "sky_sample: lens %d %g, blur %d %g", lens.effect, lens.amount, blur.effect, blur.amount);
+        SH3EvViewChanged view = { sizeof(view), SH3CAM_CONNING_DECK, SH3CAM_UZO, 1, 1 };
+        sh3mod::Raise(SH3EV_VIEW_CHANGED, &view);
+        SH3EvMastMoved mast = { sizeof(mast), SH3MAST_ATTACK_PERISCOPE, SH3MC_HEAD_UP, 0.6f, 0.2f };
+        sh3mod::Raise(SH3EV_MAST_MOVED, &mast);
+        SH3EvLightning bolt = { sizeof(bolt), 1715.0f, 45.0f, 200.0f, 0, 1 };
+        sh3mod::Raise(SH3EV_LIGHTNING, &bolt);
+        Press(0x11, 0x10, '7');             // the demo off
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);

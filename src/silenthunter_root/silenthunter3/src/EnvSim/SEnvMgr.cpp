@@ -271,7 +271,7 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
         && (start || ((s.mask & SH3WS_CLOUDS) && s.weather.clouds != nowClouds)
             || ((s.mask & SH3WS_PRECIPITATION) && s.weather.precipitation != m->m_nPrecipitation)
             || ((s.mask & SH3WS_FOG) && s.weather.fog != m->m_fog.m_nTarget)
-            || (intensity && target != ModRainTarget(m)) || endIntensity)) {
+            || (intensity && s.precipIntensity != ModRainTarget(m)) || endIntensity)) {   // (as given: 5B B7)
         int clouds = nowClouds;
         if (s.mask & SH3WS_CLOUDS)
             clouds = s.weather.clouds < 0 ? 0 : s.weather.clouds > 2 ? 2 : s.weather.clouds;
@@ -319,12 +319,13 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
         if (m->m_pRoot && EnvGameRoot(m->m_pRoot)->m_mission)
             EnvGameRoot(m->m_pRoot)->m_mission->m_nFog = m->m_fog.m_nTarget;
     }
-    if (s.mask & SH3WS_WIND) {
-        if (ModFinite(s.weather.windSpeed))
+    if (s.mask & SH3WS_WIND) {              // (5B: a target equal to the environment's is left alone, as above)
+        if (ModFinite(s.weather.windSpeed) && s.weather.windSpeed != m->m_fEndWindSpeed) {
             m->m_fEndWindSpeed = s.weather.windSpeed < 0.0f ? 0.0f : s.weather.windSpeed;
-        if (m->m_bGenActive && m->m_fEndWindSpeed > 6.0f)    // near a port the game caps the target at 6 m/s after us:
-            m->m_fEndWindSpeed = 6.0f;      // cap it here as well, so the next frame's targets compare equal
-        if (ModFinite(s.weather.windHeading))
+            if (m->m_bGenActive && m->m_fEndWindSpeed > 6.0f)    // near a port the game caps the target at 6 m/s
+                m->m_fEndWindSpeed = 6.0f;  // after us: cap it here as well, so the next frame's targets compare equal
+        }
+        if (ModFinite(s.weather.windHeading) && s.weather.windHeading != m->m_fEndWindHeading)
             m->m_fEndWindHeading = ModHeading(s.weather.windHeading);
     }
     if (s.mask & SH3WS_WIND_LIMITS) {

@@ -627,6 +627,18 @@ def main():
             "[probe_sample] mission end: 1 round(s) launched",
             "[probe_sample] save loaded: random stream 1 goes on: ",
             "[probe_sample] career data: 1 earlier mission start(s) in this career",
+            # step 5B: sky_sample (its filters: test_host's checks)
+            "[host] loaded 'sky_sample' (Sky sample by SH3 mod API samples), version 1, API 0.5, presentation only",
+            "[sky_sample] optics: attack periscope (2), scene 0, zoom 6.0, eye -2.5 m above the water; attack periscope "
+            "0.00 raised, head -3.0 m; observation 0.00, head -5.0 m; snorkel -1.00, head 0.0 m; lens effect 0 at 0.00",
+            "[sky_sample] sea under the camera: 1.50 m (nearest vertex), 2.00 m (bilinear)",
+            "[sky_sample] sea patch: 300 x 300 m, heights 0.00 to 1.50 m",
+            "[sky_sample] sky: sun -12.0 deg up at bearing 270, moon 30.0 deg up at bearing 90 (100% lit)",
+            "[sky_sample] sky demo on",
+            "[sky_sample] view: bridge -> UZO",
+            "[sky_sample] mast: the attack periscope breaks the surface (0.60 raised, head 0.2 m)",
+            "[sky_sample] lightning: 1715 m away at bearing 45 (in view); thunder in 5.0 s",
+            "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):
         if text not in slog:
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))

@@ -80,6 +80,7 @@ SUITES = [
     ('ModApi passthrough', r'ModApi\run_passthrough.py', [], 'tc'),     # hooks with pass-through handlers = no host (emulated, VS2022 x86)
     ('ModApi passthrough teeth', r'ModApi\run_passthrough.py', ['--teeth'], 'tc'),     # value-changing handlers: seen
     ('ModApi filter effects', r'ModApi\run_passthrough.py', ['--effects'], 'tc'),     # each filter's value applied
+    ('ModApi passthrough provider', r'ModApi\run_passthrough.py', ['--provider'], 'tc'),     # 5B: a weather provider giving the game's targets back (fog in rain, intensity)
     ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
     ('Modernization layout', r'Modernization\run_layout.py', [], 'tc'),
     ('movietex FFmpeg', r'movietex\run_ffmpeg.py', [], 'tc'),     # X3: x64 Bink on FFmpeg 9.x (x86 runs: SKIP)
