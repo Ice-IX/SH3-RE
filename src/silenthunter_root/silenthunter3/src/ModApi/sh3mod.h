@@ -1164,6 +1164,20 @@ typedef struct SH3Optics {
     sh3i32 lensEffect;              /* SH3LensEffectKind drawn in the last frame (after SH3F_GAME_LENS_EFFECT) */
     float lensAmount;               /* its amount, 0..1 */
 } SH3Optics;
+
+/* The scene's picture (API 0.7, 5C): while a mod asks (RequestSceneTexture), the game copies the 3D scene once a
+ * frame, after the scene and its screen effects and before SH3RL_3D_OVERLAY (the copy has no interface on it).  The
+ * copy is an image like LoadImageFile's: DrawImage shows it whole, and Draw3DQuads / Draw3DSprites map their 0..1
+ * texture coordinates over it.  The copy is the 3D view's rectangle (its viewport: without letterbox bars, the
+ * whole of a wide view); a multisampled scene is resolved.  No depth. */
+typedef struct SH3SceneTexture {
+    sh3u32 size;                    /* set by the caller: sizeof(SH3SceneTexture) */
+    SH3Image image;                 /* the copy (the same handle every frame) */
+    sh3i32 width, height;           /* its pixels: the 3D view's size */
+    float u0, v0, u1, v1;           /* where the picture lies in the device texture (a card that needs power-of-two
+                                     * sizes: a part of it; else 0, 0, 1, 1); the host applies it for the drawing
+                                     * calls, a shader (later) needs it */
+} SH3SceneTexture;
 typedef struct SH3EvViewChanged {   /* polled once per frame: a frame late at most */
     sh3u32 size;
     sh3i32 previousCamera, camera;  /* SH3CameraType */
@@ -1487,6 +1501,14 @@ typedef struct SH3ModApi {
     /* the optics: GetOptics fills *out (out->size set by the caller).  The first call turns the host's watch on (the
      * scene and lens fields are from the frames after it).  In a mission only (else E_STATE) */
     int  (SH3MOD_CALL *GetOptics)(SH3Optics *out);
+
+    /* ---- 0.7 (5C) */
+    /* the scene's picture: on 1 asks the game to copy it every frame (the copy costs a little each frame: ask only
+     * while you use it), 0 stops asking.  Valid at any time */
+    int  (SH3MOD_CALL *RequestSceneTexture)(sh3i32 on);
+    /* the copy of this frame: inside SH3EV_RENDER's SH3RL_3D_OVERLAY and SH3RL_TOP layers only (else E_STATE);
+     * E_NOTFOUND when no copy was made this frame (nobody asked, no 3D scene, the device could not make it) */
+    int  (SH3MOD_CALL *GetSceneTexture)(SH3SceneTexture *out);
     /* new functions are appended here */
 } SH3ModApi;
 

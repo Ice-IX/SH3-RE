@@ -60,6 +60,8 @@ struct Image {
     std::string path;                       // as the mod gave it (compared without case)
     void *game;                             // the game's material
     int width, height;
+    float uv[4];                            // where it lies in its texture (the scene's copy; else 0, 0, 1, 1)
+    bool part;                              // uv is not the whole texture
 };
 std::vector<Image> s_images;                // SH3Image = index + 1
 
@@ -325,6 +327,9 @@ SH3Image SH3MOD_CALL Api_LoadImageFile(const char *path)
     Image im;
     im.path = path;
     im.width = im.height = 0;
+    im.uv[0] = im.uv[1] = 0.0f;
+    im.uv[2] = im.uv[3] = 1.0f;
+    im.part = false;
     im.game = Game().LoadImage(path, &im.width, &im.height);
     s_images.push_back(im);                 // (a failed path is remembered too: not retried every frame)
     char line[MAX_PATH + 64];
@@ -351,7 +356,7 @@ int SH3MOD_CALL Api_DrawImage(SH3Image image, float x, float y, float w, float h
     if (h == 0.0f)
         h = (float)im.height;
     if (color & 0xFF)
-        Game().DrawImage(im.game, x, s_layerH - y, w, h, color);
+        Game().DrawImage(im.game, x, s_layerH - y, w, h, color, im.part ? im.uv : 0);
     return SH3MOD_OK;
 }
 
@@ -388,6 +393,7 @@ int Draw3D(ModRecord *mod, const char *what, int kind, double ox, double oy, dou
     c.items = items;
     c.count = count;
     c.image = image ? s_images[image - 1].game : 0;
+    c.uv = image && s_images[image - 1].part ? s_images[image - 1].uv : 0;
     c.flags = flags;
     c.camera = s_camera3D;
     c.fogColor = s_fogColor;
@@ -755,6 +761,73 @@ void OpticsFrame()
     s_lastScene = scene;
 }
 
+// ------------------------------------------------------------------------------------------- the scene's picture (5C C2)
+int g_sceneAsked = 0;
+namespace
+{
+bool s_sceneAsk[kMaxMods];                  // per mod: it asks
+SH3Image s_sceneImage = 0;                  // the copy's entry in s_images (its path "<scene>": no file has it)
+bool s_sceneCopied = false;                 // a copy was made this frame
+}
+
+void SceneCopy(void *camera)
+{
+    void *img = 0;
+    int w = 0, h = 0;
+    float uv[4];
+    s_sceneCopied = false;
+    if (!camera || !Game().CopyScene(camera, &img, &w, &h, uv) || !img)
+        return;
+    if (!s_sceneImage) {
+        Image im;
+        im.path = "<scene>";
+        s_images.push_back(im);
+        s_sceneImage = (SH3Image)s_images.size();
+    }
+    Image &im = s_images[s_sceneImage - 1];
+    im.game = img;
+    im.width = w;
+    im.height = h;
+    for (int i = 0; i < 4; i++)
+        im.uv[i] = uv[i];
+    im.part = uv[0] != 0.0f || uv[1] != 0.0f || uv[2] != 1.0f || uv[3] != 1.0f;
+    s_sceneCopied = true;
+}
+
+void SceneFrame() { s_sceneCopied = false; }
+
+int SH3MOD_CALL Api_RequestSceneTexture(sh3i32 on)
+{
+    ACTION_PROLOGUE()
+    bool want = on != 0;
+    if (s_sceneAsk[mod->index] != want) {
+        s_sceneAsk[mod->index] = want;
+        g_sceneAsked += want ? 1 : -1;
+        ModLog(mod, want ? "asks for the scene's picture" : "no longer asks for the scene's picture");
+    }
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetSceneTexture(SH3SceneTexture *out)
+{
+    ACTION_PROLOGUE()
+    if (!out || out->size < sizeof(SH3SceneTexture))
+        return ApiError(mod, "GetSceneTexture", SH3MOD_E_INVALID);
+    if (s_layer != SH3RL_3D_OVERLAY && s_layer != SH3RL_TOP)
+        return ApiError(mod, "GetSceneTexture", SH3MOD_E_STATE);
+    if (!s_sceneCopied)
+        return SH3MOD_E_NOTFOUND;
+    const Image &im = s_images[s_sceneImage - 1];
+    out->image = s_sceneImage;
+    out->width = im.width;
+    out->height = im.height;
+    out->u0 = im.uv[0];
+    out->v0 = im.uv[1];
+    out->u1 = im.uv[2];
+    out->v1 = im.uv[3];
+    return SH3MOD_OK;
+}
+
 int SH3MOD_CALL Api_GetOptics(SH3Optics *out)
 {
     int err;
@@ -839,6 +912,11 @@ void ShutdownActions()
         s_optionSetter[o] = 0;
     g_hydrophoneSet = false;
     s_images.clear();                       // (the game's materials stay with the engine until it closes)
+    s_sceneImage = 0;
+    s_sceneCopied = false;
+    g_sceneAsked = 0;
+    for (int i = 0; i < kMaxMods; i++)
+        s_sceneAsk[i] = false;
     s_layer = 0;
 }
 }

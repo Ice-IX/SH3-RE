@@ -234,6 +234,24 @@ Done: C1 (API 0.7).
 - Tests: test_host (the scene's camera, the reflection's, a dome without geometry, a dome not drawn, an 0.6 mod);
   `run_passthrough`'s DLL link has a render listener, so `Sky::AfterRender` calls the counting `SkyLayer` stub.
 
+Done: C2 (API 0.7, two functions appended: 304 / 600 bytes).
+- `RequestSceneTexture(on)` (per mod), `GetSceneTexture(SH3SceneTexture *)` (32 bytes) in `SH3RL_3D_OVERLAY` and
+  `SH3RL_TOP`. No game code: `EvRender3D` copies before raising the overlay while a mod asks; the end of
+  `SH3RL_TOP` (the frame's last layer) marks the copy old, so a frame without a 3D scene has none.
+- The copy uses the Kernel's own screen copy: a DataFormat 3 texture (as the sun halo's `SunBackBuffer`) whose
+  `sTexture::Update` calls `GrabScreen`: from the current render target, the multisampled one in the functional
+  build (`MS_GRAB_SOURCE`), else the back buffer; a StretchRect of the same size, so a multisampled source is
+  resolved. The source rectangle is the camera's viewport, rows counted from the bottom as `sCamera::SetActive`
+  gives D3D (`Y = BackBufferHeight - viewportBottom`): the letterboxed and Hor+ views copy their 3D part. The texture
+  is the viewport's size (`MatFlag 0x20`: no power-of-two rounding unless `sTexture::bForcePow2`, then the next
+  power of two up; the copy lands in its bottom left corner, D3D rows top down: `v0 = (texH - h) / texH`). One
+  texture per size (`ModSceneTexture<w>x<h>`); a device reset releases it and the next `Update` makes it again
+  without copying, so the host calls it twice then.
+- The image table keeps a uv rectangle; `DrawImage` passes it to `DrawBitmap` (start and size), the 3D quads and
+  sprites map their coordinates into it.
+- Tests: test_host (asked in the HUD layer; E_STATE there, E_NOTFOUND before the copy, the copy in the overlay, drawn
+  in TOP with its rectangle, gone in the next TOP).
+
 ### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 
 | WP | Content |

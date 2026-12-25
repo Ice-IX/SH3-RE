@@ -476,15 +476,18 @@ void ColorFloats(sh3u32 c, float *r, float *g, float *b, float *a)
     *a = al > 1.0f ? 1.0f : al;
 }
 
-void DrawMaterial(sMaterial *mat, float x, float yTop, float w, float h, sh3u32 color)
+void DrawMaterial(sMaterial *mat, float x, float yTop, float w, float h, sh3u32 color, const float *uv = 0)
 {
+    static const float kWhole[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
     sCamera *cam = MenuCamera();
     if (!cam || !mat)
         return;
+    if (!uv)
+        uv = kWhole;
     float r, g, b, a;
     ColorFloats(color, &r, &g, &b, &a);
     cam->BeginDrawPrimitive(mat, 4, false);     // as the menus' bitmaps (DrawBitmapStretched)
-    cam->DrawBitmap(x, yTop, w, h, -1.0f, r, g, b, a, 0.0f, 0.0f, 1.0f, 1.0f);
+    cam->DrawBitmap(x, yTop, w, h, -1.0f, r, g, b, a, uv[0], uv[1], uv[2] - uv[0], uv[3] - uv[1]);   // (start and size)
     cam->EndDrawPrimitive();
 }
 
@@ -520,9 +523,63 @@ void *LoadImage(const char *gamePath, int *width, int *height)
     return new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0);
 }
 
-void DrawImage(void *image, float x, float yTop, float w, float h, sh3u32 color)
+void DrawImage(void *image, float x, float yTop, float w, float h, sh3u32 color, const float *uv)
 {
-    DrawMaterial((sMaterial *)image, x, yTop, w, h, color);
+    DrawMaterial((sMaterial *)image, x, yTop, w, h, color, uv);
+}
+
+// ---- the scene's picture (5C C2): a screen-copy texture (DataFormat 3, as the sun halo's "SunBackBuffer"); its
+// Update copies with the Kernel's GrabScreen from the current target (the multisampled one when there is one) into
+// the texture's bottom left corner, rows counted from the bottom as the camera's viewport is.
+sTexture *s_sceneTex = 0;
+sMaterial *s_sceneMat = 0;
+int s_sceneW = 0, s_sceneH = 0;             // the viewport s_sceneTex was made for
+
+static int UpPow2(int n)
+{
+    int p = 1;
+    while (p < n && p < 0x40000000)
+        p <<= 1;
+    return p;
+}
+
+bool CopyScene(void *camera, void **image, int *width, int *height, float uv[4])
+{
+    sCamera *cam = (sCamera *)camera;
+    int w = cam->viewportRight - cam->viewportLeft, h = cam->viewportBottom - cam->viewportTop;
+    if (w <= 0 || h <= 0)
+        return false;
+    if (!s_sceneTex || w != s_sceneW || h != s_sceneH) {
+        int tw = sTexture::bForcePow2 ? UpPow2(w) : w, th = sTexture::bForcePow2 ? UpPow2(h) : h;
+        if (tw > sTexture::maxdimensions || th > sTexture::maxdimensions)
+            return false;
+        char name[48];
+        _snprintf(name, sizeof(name) - 1, "ModSceneTexture%dx%d", w, h);
+        name[sizeof(name) - 1] = 0;
+        sTexture *t = Tex.GetTexture(name);   // (one per size: a resolution change leaves the old one to the engine)
+        if (!t)
+            t = Tex.AddTexture(name, 0, (MatFlag)0x20, (TexFormat)9, tw, th, (DataFormat)3, (TexType)0, 1, true);
+        if (!t || t->width < w || t->height < h)
+            return false;
+        s_sceneTex = t;
+        s_sceneMat = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 1, t, 0);
+        s_sceneW = w;
+        s_sceneH = h;
+    }
+    bool made = s_sceneTex->renderTarget;   // (released by a device reset: Update makes it again and copies nothing)
+    s_sceneTex->Update(0, 0, w, h, cam->viewportLeft, cam->viewportTop, 0, 0, 0);
+    if (!made)
+        s_sceneTex->Update(0, 0, w, h, cam->viewportLeft, cam->viewportTop, 0, 0, 0);
+    if (!s_sceneTex->renderTarget || s_sceneTex->width < w || s_sceneTex->height < h)
+        return false;
+    *image = s_sceneMat;
+    *width = w;
+    *height = h;
+    uv[0] = 0.0f;                           // (D3D's texture rows run top down: the copy is the last h rows)
+    uv[1] = (float)(s_sceneTex->height - h) / (float)s_sceneTex->height;
+    uv[2] = (float)w / (float)s_sceneTex->width;
+    uv[3] = 1.0f;
+    return true;
 }
 
 // ---- 3D drawing (step 3) with the scene's camera (CGameSim::DrawMuseum's).  Every point goes to camera space in
@@ -613,8 +670,8 @@ void Draw3D(const Draw3DCall &c)
                 for (int k = 0; k < 4; k++) {
                     ToCamera(f, base, &v[i + k].x, &pts[k].x);
                     PointColor(pts[k], v[i + k].color);
-                    pts[k].u = v[i + k].u;
-                    pts[k].v = v[i + k].v;
+                    pts[k].u = c.uv ? c.uv[0] + v[i + k].u * (c.uv[2] - c.uv[0]) : v[i + k].u;
+                    pts[k].v = c.uv ? c.uv[1] + v[i + k].v * (c.uv[3] - c.uv[1]) : v[i + k].v;
                 }
                 if (!FacesCamera(&pts[0].x, &pts[1].x, &pts[2].x)) {
                     sPoint t = pts[1];
@@ -640,8 +697,8 @@ void Draw3D(const Draw3DCall &c)
                     pts[k].y = p[1] + kY[k] * h;
                     pts[k].z = p[2];
                     PointColor(pts[k], s[i].color);
-                    pts[k].u = kU[k];
-                    pts[k].v = kV[k];
+                    pts[k].u = c.uv ? c.uv[0] + kU[k] * (c.uv[2] - c.uv[0]) : kU[k];
+                    pts[k].v = c.uv ? c.uv[1] + kV[k] * (c.uv[3] - c.uv[1]) : kV[k];
                 }
                 cam->DrawPrimitive(list, false);
             }
@@ -1530,7 +1587,7 @@ const GameAdapter s_adapter = {
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene
 };
 } // namespace
 

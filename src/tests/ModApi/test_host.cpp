@@ -110,9 +110,29 @@ void *FakeLoadImage(const char *path, int *w, int *h)
     *h = 32;
     return (void *)&s_imageLoads;
 }
-void FakeImage(void *img, float x, float y, float w, float h, sh3u32 c)
+static int s_sceneImg;                      // 5C C2: the fake scene copy's material
+void FakeImage(void *img, float x, float y, float w, float h, sh3u32 c, const float *uv)
 {
-    sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x", img == (void *)&s_imageLoads, x, y, w, h, c);
+    if (uv)
+        sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x uv %.3f %.3f %.3f %.3f",
+                        img == (void *)&s_imageLoads ? 1 : img == (void *)&s_sceneImg ? 2 : 0, x, y, w, h, c, uv[0],
+                        uv[1], uv[2], uv[3]);
+    else
+        sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x", img == (void *)&s_imageLoads, x, y, w, h, c);
+}
+// 5C C2: the scene's copy: the viewport's size, a power-of-two texture (2048 x 1024)
+bool FakeCopyScene(void *camera, void **image, int *width, int *height, float uv[4])
+{
+    const int *vp = (const int *)camera;    // (the test cameras: left, top, right, bottom)
+    *image = &s_sceneImg;
+    *width = vp[2] - vp[0];
+    *height = vp[3] - vp[1];
+    uv[0] = 0.0f;
+    uv[1] = (1024.0f - *height) / 1024.0f;
+    uv[2] = *width / 2048.0f;
+    uv[3] = 1.0f;
+    sh3mod::HostLog("fake scene copy %dx%d", *width, *height);
+    return true;
 }
 void FakeDraw3D(const sh3mod::Draw3DCall &c)
 {
@@ -349,7 +369,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
-                                     FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd };
+                                     FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
+                                     FakeCopyScene };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -993,6 +1014,8 @@ int main(int argc, char **argv)
             g->info.apiVersion = v;
         }
     }
+    SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)        // 5C C2: the copy in the frame's last layer, then gone
+    SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)
     SH3MOD_EV_DEVICE_RESET()
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER_SAVE, false)
     // WP6: the filters combined by their rules, the override owners, the tunables (clash was refused: none of its own)

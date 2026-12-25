@@ -481,6 +481,19 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         sprintf(line, "render layer %d %dx%d", e->layer, e->width, e->height);
         if (e->layer <= SH3RL_3D_OVERLAY)
             sprintf(line + strlen(line), " size %u underwater %d", e->size, e->underwater);
+        if (IsGood() && e->layer != SH3RL_3D_WORLD && e->layer != SH3RL_3D_SKY) {   /* 5C C2: the scene's picture */
+            SH3SceneTexture st;
+            int r, d = 0;
+            memset(&st, 0, sizeof(st));
+            st.size = sizeof(st);
+            if (e->layer == SH3RL_2D_HUD)
+                g_api->RequestSceneTexture(1);
+            r = g_api->GetSceneTexture(&st);
+            if (r == SH3MOD_OK && e->layer == SH3RL_TOP)
+                d = g_api->DrawImage(st.image, 10.0f, 20.0f, 0.0f, 0.0f, 0xffffffffu);
+            sprintf(line + strlen(line), "; scene %d %dx%d uv %.3f %.3f %.3f %.3f draw %d", r, st.width, st.height,
+                    st.u0, st.v0, st.u1, st.v1, d);
+        }
         if (e->layer == SH3RL_2D_HUD && IsGood()) {
             Draw();
             sprintf(line + strlen(line), "; 3d in 2d %d", g_api->Draw3DLines(0.0, 0.0, 0.0, 0, 0, 0));

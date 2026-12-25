@@ -74,6 +74,7 @@ struct Draw3DCall {
     const void *items;                      // SH3Vertex3D (lines, quads) or SH3Sprite3D
     int count;
     void *image;                            // the game's material of LoadImage; 0: plain colour
+    const float *uv;                        // the image's u0, v0, u1, v1 in its texture (the scene's copy), or 0: whole
     unsigned flags;                         // SH3Draw3DFlags
     void *camera;                           // the scene's sCamera (SH3RL_3D_SKY: the camera drawing the dome)
     unsigned fogColor;                      // the scene's fog (3D_WORLD), scene units
@@ -110,7 +111,7 @@ struct GameAdapter {
     void (*DrawRect)(float x, float yTop, float w, float h, sh3u32 color);
     void (*DrawLine)(float x0, float y0, float x1, float y1, sh3u32 color);
     void *(*LoadImage)(const char *gamePath, int *width, int *height);   // 0 when it can't be loaded
-    void (*DrawImage)(void *image, float x, float yTop, float w, float h, sh3u32 color);
+    void (*DrawImage)(void *image, float x, float yTop, float w, float h, sh3u32 color, const float *uv);   // uv: Draw3DCall's
     int (*KeyState)(int vk);                // bit 0: down this frame, bit 1: down the frame before
     bool (*KeyboardFree)();                 // the game window is active and no text field has the keyboard
     int (*PlaySound)(const char *gamePath, float volume);
@@ -161,6 +162,9 @@ struct GameAdapter {
     // the sky layer (5C C1): false when there is nothing to draw in (no dome geometry); SkyEnd only after a true
     bool (*SkyBegin)(void *camera, void *dome, const void *transform, SkyLayerInfo *out);
     void (*SkyEnd)();
+    // the scene's picture (5C C2): copies the camera's viewport into the host's texture; false when it can't (no
+    // viewport, the device refused); *image the material (the same each time), uv where the copy lies in it
+    bool (*CopyScene)(void *camera, void **image, int *width, int *height, float uv[4]);
 };
 const GameAdapter &Game();
 
@@ -193,6 +197,11 @@ bool InRender3D();                          // inside a 3D layer (the game is dr
 void OpticsFrame();                         // EvFrame (5B): polls the view and the masts, raises their events
 void OpticsMissionEnd();                    // EvMission: forget the last view
 int SH3MOD_CALL Api_GetOptics(SH3Optics *out);
+int SH3MOD_CALL Api_RequestSceneTexture(sh3i32 on);    // 5C C2: the scene's picture
+int SH3MOD_CALL Api_GetSceneTexture(SH3SceneTexture *out);
+void SceneCopy(void *camera);               // EvRender3D before SH3RL_3D_OVERLAY: the copy, while a mod asks
+void SceneFrame();                          // EvRender after SH3RL_TOP (the frame's last layer): the copy is old now
+extern int g_sceneAsked;                    // mods asking for the scene's picture
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
 void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything

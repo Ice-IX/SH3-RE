@@ -534,6 +534,20 @@ second moon, aurora: draw them with `Draw3DSprites`, `Draw3DQuads` or `Draw3DLin
 * Fade with the weather and the daylight yourself (`GetEnvironment`: the weather, the sun and the moon): the game's fog does not reach it.
 * Not when the game does not draw the dome (inside the boat, under the water).
 
+### The scene's picture
+
+`RequestSceneTexture(1)` asks the game to copy the 3D scene every frame, after the scene and its screen effects and
+before `SH3RL_3D_OVERLAY`, so the copy has no interface on it. `RequestSceneTexture(0)` stops asking; the copy costs
+a little each frame, so ask only while you use it.
+
+* `GetSceneTexture` answers inside the `SH3RL_3D_OVERLAY` and `SH3RL_TOP` layers of a frame the copy was made in
+  (`SH3MOD_E_NOTFOUND` in a frame without one: no 3D scene, or the device could not make it).
+* `image` is a normal image handle: `DrawImage` shows the copy, `Draw3DQuads` and `Draw3DSprites` map their 0..1
+  texture coordinates over it. The host applies `u0, v0, u1, v1` (where the picture lies in a card's power-of-two
+  texture) for these calls.
+* The copy is the 3D view's rectangle: without the letterbox bars, the whole of a wide view. A multisampled scene is
+  resolved. There is no depth picture.
+
 ## 15. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

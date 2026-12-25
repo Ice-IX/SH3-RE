@@ -230,7 +230,9 @@ def main():
         "[good] logic step 91 19390903 1230",
         "[good] logic step 91 19400101 0001 replaying",     # a save's history, replayed while it loads
         "[good] logic step 91 19400101 0002",               # live again after the mission start (exact: below)
-        "[good] render layer 3 1920x1080; 3d in 2d -3",
+        "[good] asks for the scene's picture",            # 5C C2: asked in the HUD layer, read in each layer
+        "[good] render layer 3 1920x1080; scene -3 0x0 uv 0.000 0.000 0.000 0.000 draw 0; 3d in 2d -3",
+        "[good] render layer 4 1920x1080; scene -5 0x0 uv 0.000 0.000 0.000 0.000 draw 0",
         "[good] render layer 4 1920x1080",
         "[good] device reset size 4",
         # step 3: the 3D layers and the 3D drawing (the fake game logs what reached it)
@@ -250,6 +252,11 @@ def main():
         "[zeta] render layer 5 1280x720 size 28 reflection 1 radius 9000",
         "[good] render layer 5 1280x720 size 28 reflection 1 radius 9000; star 0",
         "[host] sky layer to an 0.6 mod",
+        # 5C C2: copied before the overlay; drawn in the frame's last layer (its part of the texture), then gone
+        "[host] fake scene copy 1600x900",
+        "[good] render layer 2 1600x900 size 28 underwater 0; scene 0 1600x900 uv 0.000 0.121 0.781 1.000 draw 0",
+        "[host] fake image 2 10 1060 1600 900 ffffffff uv 0.000 0.121 0.781 1.000",
+        "[good] render layer 4 1920x1080; scene 0 1600x900 uv 0.000 0.121 0.781 1.000 draw 0",
         "[good] device lost size 4",
         "[zeta] device lost size 4",
         "[good] mission start mode 7 mp 0",
@@ -537,6 +544,10 @@ def main():
     if log.count('[good] render layer 5') != 2 or log.count('fake sky end') != 3 \
             or sky[1:3] != ['[zeta] render layer 5 1280x720 size 28 reflection 0 radius 9000', '[host] fake sky end']:
         fail('the sky layer: %r' % (sky,))
+    # 5C C2: the copy only in the frame it was made in (the second TOP after it: E_NOTFOUND)
+    i = log.index('[good] render layer 4 1920x1080; scene 0 1600x900')
+    if '[good] render layer 4 1920x1080; scene -5' not in log[i:]:
+        fail('the scene copy outlived its frame')
     # WP6: clash never ran past its refusal; the startup message once
     if 'filter AMBIENT_LIGHT (multiply)' in log or 'filter CRASH_DIVE_DEPTH (min)' in log:
         fail('the report lists a filter only zeta uses')
