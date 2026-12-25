@@ -376,7 +376,7 @@ def main():
         "[zeta] unit control ended 00010003 flags b reason 2",
         "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] 'zeta' was built for API 0.99, this game has 0.4: functions it needs may be missing",
+        "[host] 'zeta' was built for API 0.99, this game has 0.5: functions it needs may be missing",
         "[host] loaded 'zeta' (zeta by test), version 7, API 0.99, affects the simulation",   # a newer minor runs
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
@@ -558,15 +558,15 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.4, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.4, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.4, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.5, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.5, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.5, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             # step 3: the weather provider passes the game's weather through; the world sample draws and filters
             "[weather_sample] mode game, weather claim granted",
-            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.4, affects the simulation",
+            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.5, affects the simulation",
             "[world_sample] markers on 0, rain snow 0, reports on 0",
-            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.4, presentation only",
+            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.5, presentation only",
             "[weather_sample] init (game): the save's weather is clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[host] fake draw3d kind 1 layer 1 count 4 origin 0 15 0 last -598000 45 6000000 image 0 flags 1 camera 1 fog 00808080 2 300",
             "[host] fake draw3d kind 3 layer 1 count 2 origin 0 15 0 last -598000 47 6000000 image 0 flags 10 camera 1 fog 00808080 2 300",
@@ -596,7 +596,7 @@ def main():
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
             # step 7: prize_sample
-            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.4, affects the simulation",
+            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.5, affects the simulation",
             "[prize_sample] prop '', UI control 00000000: 0",
             "[prize_sample] stop 00010002: hold 0, weapons hold 0",
             "[prize_sample]   category 2, 4 gun(s), group of 2 (leader 00010002), 0 GRT, 0 m, damage 0.25",
@@ -606,7 +606,7 @@ def main():
             "[host] save: 1 unit control(s) of 'prize_sample' restored",
             "[prize_sample] loaded: 00010002 is our prize, controls 6",
             # step 5A: probe_sample
-            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.4, presentation only",
+            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.5, presentation only",
             "[probe_sample] mission start (mode 1): random stream 1: ",
             "[probe_sample] career: captain 'Test Kapitan', U-48 (Type VIIB, number 48, type 1), flotilla 903 "
             "'7. Flottille', base 751 'Kiel', rank 11, renown 1234, patrol 3",

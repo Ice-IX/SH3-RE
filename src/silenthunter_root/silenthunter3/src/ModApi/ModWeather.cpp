@@ -11,7 +11,9 @@ namespace sh3mod
 namespace
 {
 const sh3u32 kStateMask = SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG | SH3WS_WIND | SH3WS_WIND_NOW |
-                          SH3WS_WIND_LIMITS | SH3WS_LIGHTNING | SH3WS_WAVES | SH3WS_REPORT;
+                          SH3WS_WIND_LIMITS | SH3WS_LIGHTNING | SH3WS_WAVES | SH3WS_REPORT | SH3WS_FOG_IN_RAIN |
+                          SH3WS_PRECIP_INTENSITY;
+const sh3u32 kStateSize02 = (sh3u32)offsetof(SH3WeatherState, precipIntensity);   // a mod built for 0.2 to 0.4
 
 bool s_pending = false;                     // SetWeather's state, taken at the environment's next update
 SH3WeatherState s_pendingState;
@@ -41,9 +43,14 @@ int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (!state || state->size < sizeof(SH3WeatherState) ||
-        ((state->mask & SH3WS_WAVES) && !SH3ModWavesValid(state->waves)))
+    if (!state || state->size < kStateSize02 || ((state->mask & SH3WS_WAVES) && !SH3ModWavesValid(state->waves)))
         return ApiError(mod, "SetWeather", SH3MOD_E_INVALID);
+    SH3WeatherState given;                  // (the 0.2 struct: the 0.5 fields are not there, nor their mask bits)
+    memset(&given, 0, sizeof(given));
+    memcpy(&given, state, state->size < sizeof(given) ? state->size : sizeof(given));
+    if (state->size < sizeof(SH3WeatherState))
+        given.mask &= ~(sh3u32)SH3WS_PRECIP_INTENSITY;
+    state = &given;
     const OverrideClaim *owner = OwnerOf(SH3OV_WEATHER);
     if (!owner && g_inMission && g_multiplayer)
         return SH3MOD_E_STATE;              // (a claim stands, but the game's weather runs in a multiplayer mission)
@@ -56,8 +63,15 @@ int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state)
         SH3WeatherState merged = s_pendingState;
         const SH3WeatherState &n = *state;
         if (n.mask & SH3WS_CLOUDS) merged.weather.clouds = n.weather.clouds;
-        if (n.mask & SH3WS_PRECIPITATION) merged.weather.precipitation = n.weather.precipitation;
-        if (n.mask & SH3WS_FOG) merged.weather.fog = n.weather.fog;
+        if (n.mask & SH3WS_PRECIPITATION) {
+            merged.weather.precipitation = n.weather.precipitation;
+            mask &= ~(sh3u32)SH3WS_PRECIP_INTENSITY;        // (a level without an intensity ends the intensity)
+        }
+        if (n.mask & SH3WS_PRECIP_INTENSITY) merged.precipIntensity = n.precipIntensity;
+        if (n.mask & SH3WS_FOG) {
+            merged.weather.fog = n.weather.fog;
+            mask &= ~(sh3u32)SH3WS_FOG_IN_RAIN;             // (the flag goes with the fog it came with)
+        }
         if (n.mask & SH3WS_WIND) {
             merged.weather.windSpeed = n.weather.windSpeed;
             merged.weather.windHeading = n.weather.windHeading;

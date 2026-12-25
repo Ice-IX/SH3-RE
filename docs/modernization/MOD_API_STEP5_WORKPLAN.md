@@ -137,6 +137,14 @@ Done: A6 (tests, the sample, the in-game check). 5A is done in code.
 | B6 | Lightning: `SH3F_LIGHTNING_STRIKE` (veto, distance, bearing, height, effect) and `SH3EV_LIGHTNING`; tunables for its times and distances |
 | B7 | Tests and docs: test host coverage, pass-through cases (a fog-in-rain provider returning the game's state, the filters at identity), `weather_sample` extended (a light-rain-light-fog mode), the in-game check, the guide |
 
+Done: B1 + B2 (fog in rain, the rain's intensity; API 0.5).
+- `SH3WS_FOG_IN_RAIN` (0x200) goes with `SH3WS_FOG`. In `ModWeatherApply` (SEnvMgr.cpp) it opens the rain clouds' fog range to 0..3 and drops "3 while it rains". The provider's last state keeps it with its fog, so the re-apply after each game step keeps it too. A fog without the flag ends it, as do the claim's end and a new mission (Init starts with no kept state; after a load the provider gives it again in Init).
+- The forcing sites: the provider's state is applied after the game's own in the same frame, so `SEnvMgr::Init` (2884), `Animate`'s step (3161) and `ModWeatherStep` (the transition filter, which never runs with a provider) are left as they are. `SetWeather` (1742) has no caller in the game's code. MissionGenerator.cpp:593 makes the mission's start weather before any provider runs.
+- No context flag for `SH3F_WEATHER_TRANSITION`: decision 1 gives fog in rain to a provider only, and the filter never runs while a provider owns the weather.
+- `SH3WS_PRECIP_INTENSITY` (0x400) with `SH3WeatherState.precipIntensity` (appended: 304 bytes) sets `Rain::m_fTargetIntensity`; the level follows (0 at 0, 1 below 0.75, else 2). A level without the intensity after an intensity sets the target back to the level's. Otherwise the target is touched only where the level changes, as before: after a load the level and the saved target may differ, and a provider passing the game's weather through must not change them. `SH3WeatherCtx.gamePrecipIntensity` (appended: 88 bytes).
+- `SetWeather` takes the 0.2 struct (without the intensity) and merges the two flags with their fields.
+- `SH3PrecipRender.kind` (appended: 20 bytes): snow draws the drops as flakes (a tenth of the length, the head colour), off draws none. The drops' motion is unchanged: it draws the game's random numbers.
+
 ### 5C The graphics extension (API 0.6)
 
 | WP | Content |

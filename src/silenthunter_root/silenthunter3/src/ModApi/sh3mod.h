@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 4
+#define SH3MOD_API_VERSION_MINOR 5
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -292,7 +292,8 @@ typedef struct SH3Weather {
     sh3i32 clouds;                  /* 0 clear, 1 overcast, 2 rain clouds */
     sh3i32 precipitation;           /* 0 none, 1 light, 2 heavy (only under rain clouds) */
     sh3i32 fog;                     /* 0 none .. 3 heaviest (0..1 under clear or overcast skies, 1..3 under rain clouds,
-                                     * 3 while it rains) */
+                                     * 3 while it rains; 0.5: a provider with SH3WS_FOG_IN_RAIN, 0..3 under rain
+                                     * clouds) */
     float windSpeed;                /* m/s */
     float windHeading;              /* degrees, 0..360 */
 } SH3Weather;
@@ -638,7 +639,16 @@ typedef struct SH3PrecipRender {    /* SH3F_PRECIP_RENDER's value (API 0.2) */
     sh3i32 draw;                    /* 1: the game draws its rain streaks, 0: none this frame (a mod drawing its own) */
     sh3u32 headColor, tailColor;    /* a streak's colour at its lower and upper end, 0xRRGGBBAA (Env.cfg [Rain]) */
     float lengthFactor;             /* times the drops' length (1: the game's; 0..; a value that is not finite: 1) */
+    /* ---- 0.5 (step 5B); a handler built for 0.2 to 0.4 sees and changes the fields above, the kind stays */
+    sh3i32 kind;                    /* SH3PrecipKind (the game's: rain) */
 } SH3PrecipRender;
+enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
+                                     * (their motion draws the game's random numbers, which a presentation filter must not
+                                     * change) */
+    SH3PK_RAIN = 0,                 /* streaks, head colour to tail colour */
+    SH3PK_SNOW = 1,                 /* flakes: each drop a tenth of a streak long, in the head colour */
+    SH3PK_OFF = 2                   /* none drawn (as draw 0) */
+};
 typedef struct SH3CtxPrecipRender { /* SH3F_PRECIP_RENDER (presentation, API 0.2): once per frame the rain is drawn
                                      * (rain clouds and a rain intensity above 0; not in the water's reflection) */
     sh3u32 size;
@@ -782,7 +792,20 @@ enum SH3WeatherStateMask {          /* SH3WeatherState.mask: the fields that app
                                      * so a provider sets them again in Init).  All four or none: every field finite,
                                      * the wind speeds strictly rising, the first set's scale[0] above 0, the
                                      * harmonics 0..32; else the sets are ignored (SetWeather: E_INVALID) */
-    SH3WS_REPORT = 0x100            /* airTemperature, waterTemperature, pressure: for the query and the reports only */
+    SH3WS_REPORT = 0x100,           /* airTemperature, waterTemperature, pressure: for the query and the reports only */
+    /* ---- 0.5 (step 5B) */
+    SH3WS_FOG_IN_RAIN = 0x200,      /* with SH3WS_FOG: the fog applies as given while it rains, 0..3 under rain clouds
+                                     * (the game: 1..3, and 3 while it rains).  Without it the game's rule holds.  It goes
+                                     * with the fog: a later SH3WS_FOG without it ends it; a claim's end or a new
+                                     * mission too (after a load, give it again in Init).  The game's readers of the
+                                     * fog then see the lower fog: aircraft fly in rain at fog 0 or 1 (the mission's air
+                                     * patrols stay down above fog 1), and the community patches' fog readers (the
+                                     * wolfpack sensor, the fog warnings, the weather meter) read it too */
+    SH3WS_PRECIP_INTENSITY = 0x400  /* precipIntensity: the rain's target intensity 0..1 (the rain fades to it at the
+                                     * environment's IntensityChangeSpeed), instead of the precipitation level's 0, 0.5
+                                     * or 1.  The level follows it (0 at 0, 1 below 0.75, else 2; the reports, the fog
+                                     * rule and the saves use the level).  Only under rain clouds; it wins over
+                                     * SH3WS_PRECIPITATION, and a later SH3WS_PRECIPITATION without it ends it */
 };
 typedef struct SH3WaveSet {         /* one of the environment's wave sets (Env data "WavesProperties"); the sea takes
                                      * the two sets around the wind now and interpolates by the wind speed */
@@ -809,6 +832,8 @@ typedef struct SH3WeatherState {    /* what a provider's Init / Update fills in,
     float waterTemperature;         /* degrees Celsius */
     float pressure;                 /* hPa */
     SH3WaveSet waves[4];
+    /* ---- 0.5 (step 5B); SetWeather takes the 0.2 struct too (without the fields below) */
+    float precipIntensity;          /* 0..1, SH3WS_PRECIP_INTENSITY; the host fills in the rain's target intensity */
 } SH3WeatherState;
 typedef struct SH3WeatherCtx {
     sh3u32 size;
@@ -822,6 +847,8 @@ typedef struct SH3WeatherCtx {
     float minWindSpeed, maxWindSpeed;   /* the game's limits of the wind now, this frame */
     float stormFactor;              /* as SH3Environment */
     sh3i32 nearLand;                /* as SH3Environment */
+    /* ---- 0.5 (step 5B) */
+    float gamePrecipIntensity;      /* the rain's target intensity (0..1) that goes with `game` */
 } SH3WeatherCtx;
 typedef struct SH3WeatherProvider { /* ClaimOverride(SH3OV_WEATHER, ...)'s callbacks; each returns SH3MOD_OK when the
                                      * state's masked fields apply, SH3MOD_DEFAULT to change nothing */

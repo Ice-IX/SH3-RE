@@ -1,4 +1,4 @@
-# Writing a mod for the SH3 mod API (API 0.4)
+# Writing a mod for the SH3 mod API (API 0.5)
 
 This guide is for mod authors. It covers what a mod is, how the game loads it, what it may and may not do, and how
 to test it. The reference is the header `src/silenthunter_root/silenthunter3/src/ModApi/sh3mod.h`, the one file a
@@ -404,7 +404,28 @@ library model on its deck and take clicks from a UI control (`prize_sample\setti
 in its career data at each career mission start, its random numbers at each start and after a load, every round
 launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
 
-## 12. Testing a mod
+## 12. Step 5B (API 0.5): what a weather mod needs beyond the weather
+
+### Fog in rain and the rain's intensity
+
+* The game keeps the fog at 3 while it rains, and at 1 or more under rain clouds. A weather provider that sets
+  `SH3WS_FOG_IN_RAIN` together with `SH3WS_FOG` gets its fog as given, 0 to 3, under rain clouds and in rain. The
+  flag goes with the fog: a later state with `SH3WS_FOG` and without the flag returns to the game's rule, and so
+  does the end of the claim or a new mission. After a load, return it again from `Init`.
+* The rest of the game reads that lower fog too. Aircraft fly in rain at fog 0 or 1 (the mission's air patrols stay
+  down above fog 1), and the community patches' fog readers (the wolfpack sensor, the fog warnings, the weather
+  meter) see it.
+* `SH3WS_PRECIP_INTENSITY` with `precipIntensity` (0..1) sets the rain's target intensity; the rain fades towards
+  it as it does towards the game's 0, 0.5 and 1. The precipitation level follows (0 at 0, 1 below 0.75, else 2),
+  because the reports, the fog rule and the saves use the level. It needs rain clouds. It wins over
+  `SH3WS_PRECIPITATION` in the same state, and a later state with `SH3WS_PRECIPITATION` alone ends it.
+  `SH3WeatherCtx.gamePrecipIntensity` gives the game's target intensity. `SetWeather` still takes the smaller
+  struct of a mod built for 0.2 to 0.4.
+* `SH3PrecipRender.kind`: `SH3PK_SNOW` draws each drop as a flake (a tenth of a streak, in the head colour),
+  `SH3PK_OFF` draws none. The drops still fall as the rain's: their motion draws the game's random numbers, which a
+  presentation filter must not change. For a different fall, draw your own with the 3D drawing calls.
+
+## 13. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

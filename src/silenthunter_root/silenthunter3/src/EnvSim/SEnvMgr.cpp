@@ -156,11 +156,18 @@ static SH3WeatherState s_modLast;       // the provider's targets (mask: the tar
 
 static const sh3u32 kModTargets = SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG | SH3WS_WIND;
 
+// The rain's target intensity (0..1): the precipitation level's 0, 0.5, 1, or a provider's (5B).
+static float ModRainTarget(const SEnvMgr *m)
+{
+    return m->m_pRain ? m->m_pRain->m_fTargetIntensity : (float)m->m_nPrecipitation * 0.5f;
+}
+
 static void ModWeatherFill(SEnvMgr *m, SH3WeatherState *s)
 {
     memset(s, 0, sizeof(*s));
     s->size = sizeof(*s);
     ModWeatherGet(m, &s->weather);
+    s->precipIntensity = ModRainTarget(m);
     s->windSpeedNow = m->m_fStartWindSpeed;
     s->windHeadingNow = m->m_fStartWindHeading;
     s->minWindSpeed = m->m_fMinWindSpeed;
@@ -194,7 +201,9 @@ static bool ModFinite(float v) { return _finite(v) != 0; }
 
 // The provider's state with the game's rules (SetWeather's): clouds 0..2; precipitation 0..2 and only under rain
 // clouds; fog in the cloud type's range and 3 while it rains; the winds at least 0, the headings in 0..360; a value
-// that is not finite keeps the game's.  `start`: the start weather (Init) is there at once, as SEnvMgr::Init sets the
+// that is not finite keeps the game's.  5B: SH3WS_FOG_IN_RAIN (with the fog, or kept from the provider's last fog)
+// opens the rain clouds' fog range to 0..3 and drops the "3 while it rains"; SH3WS_PRECIP_INTENSITY sets the rain's
+// target intensity and the level from it.  `start`: the start weather (Init) is there at once, as SEnvMgr::Init sets the
 // mission's, not faded in.  Otherwise a target equal to the environment's changes nothing (step 3 WP5: so a provider
 // that returns the game's weather leaves every value as the game set it, the ones that follow a target included:
 // the cloud type, the rain's target intensity).
@@ -207,23 +216,34 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
 {
     bool waves = false;
     int nowClouds = m->m_pClouds ? m->m_pClouds->m_nChangeToWeather : m->m_nCloudsType;
-    if ((s.mask & (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG))
+    bool intensity = (s.mask & SH3WS_PRECIP_INTENSITY) && ModFinite(s.precipIntensity);
+    float target = !intensity ? 0.0f : s.precipIntensity < 0.0f ? 0.0f : s.precipIntensity > 1.0f ? 1.0f : s.precipIntensity;
+    bool fogInRain = (((s.mask & SH3WS_FOG) ? s.mask : s_modLast.mask) & SH3WS_FOG_IN_RAIN) != 0;
+    // a level without an intensity after the provider's intensity: the target goes back to the level's
+    bool endIntensity = (s.mask & SH3WS_PRECIPITATION) && !intensity && (s_modLast.mask & SH3WS_PRECIP_INTENSITY);
+    if ((s.mask & (SH3WS_CLOUDS | SH3WS_PRECIPITATION | SH3WS_FOG | SH3WS_PRECIP_INTENSITY))
         && (start || ((s.mask & SH3WS_CLOUDS) && s.weather.clouds != nowClouds)
             || ((s.mask & SH3WS_PRECIPITATION) && s.weather.precipitation != m->m_nPrecipitation)
-            || ((s.mask & SH3WS_FOG) && s.weather.fog != m->m_fog.m_nTarget))) {
+            || ((s.mask & SH3WS_FOG) && s.weather.fog != m->m_fog.m_nTarget)
+            || (intensity && target != ModRainTarget(m)) || endIntensity)) {
         int clouds = nowClouds;
         if (s.mask & SH3WS_CLOUDS)
             clouds = s.weather.clouds < 0 ? 0 : s.weather.clouds > 2 ? 2 : s.weather.clouds;
         int rain = m->m_nPrecipitation;
         if (s.mask & SH3WS_PRECIPITATION)
             rain = s.weather.precipitation < 0 ? 0 : s.weather.precipitation > 2 ? 2 : s.weather.precipitation;
+        if (intensity)
+            rain = target <= 0.0f ? 0 : target < 0.75f ? 1 : 2;
         if (clouds != 2)
             rain = 0;
+        float rainTarget = intensity && rain ? target : (float)rain * 0.5f;
         int fog = (s.mask & SH3WS_FOG) ? s.weather.fog : m->m_fog.m_nTarget;
         int fmin, fmax;
         m->GetFogRange(clouds, &fmin, &fmax);
+        if (fogInRain && clouds == 2)
+            fmin = 0;
         fog = fog < fmin ? fmin : fog > fmax ? fmax : fog;
-        if (rain)
+        if (rain && !fogInRain)
             fog = 3;
         if (start || clouds != nowClouds) {
             if (m->m_pClouds) {
@@ -233,16 +253,16 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
             }
             m->m_nCloudsType = clouds;
         }
-        if (start || rain != m->m_nPrecipitation) {
+        if (start || rain != m->m_nPrecipitation || ((intensity || endIntensity) && rainTarget != ModRainTarget(m))) {
             m->m_nPrecipitation = rain;
             if (m->m_pRain) {
-                m->m_pRain->m_fTargetIntensity = (float)rain * 0.5f;
+                m->m_pRain->m_fTargetIntensity = rainTarget;
                 if (start)
-                    m->m_pRain->m_fIntensity = (float)rain * 0.5f;
+                    m->m_pRain->m_fIntensity = rainTarget;
             }
         }
         if (start && m->m_pRoot)
-            EnvGameRoot(m->m_pRoot)->m_precipitation = (float)rain * 0.5f;
+            EnvGameRoot(m->m_pRoot)->m_precipitation = rainTarget;
         m->m_fog.m_nTarget = fog;
         if (start) {
             m->m_fog.m_nCurrent = fog;
@@ -312,12 +332,24 @@ static void ModWeatherApply(SEnvMgr *m, const SH3WeatherState &s, bool start)
         m->UpdateWaves(0.0f);               // the whole sea at once; a new harmonics count rebuilds it (m_sea.Init)
 }
 
-// What the provider has set stays its own: the target fields of s join s_modLast.
+// What the provider has set stays its own: the target fields of s join s_modLast.  (5B: the fog-in-rain flag goes
+// with the fog it came with, the intensity with the precipitation: a level or a fog without them ends them.)
 static void ModWeatherKeep(const SH3WeatherState &s)
 {
     if (s.mask & SH3WS_CLOUDS) s_modLast.weather.clouds = s.weather.clouds;
-    if (s.mask & SH3WS_PRECIPITATION) s_modLast.weather.precipitation = s.weather.precipitation;
-    if (s.mask & SH3WS_FOG) s_modLast.weather.fog = s.weather.fog;
+    if (s.mask & SH3WS_PRECIPITATION) {
+        s_modLast.weather.precipitation = s.weather.precipitation;
+        if (!(s.mask & SH3WS_PRECIP_INTENSITY))
+            s_modLast.mask &= ~(sh3u32)SH3WS_PRECIP_INTENSITY;
+    }
+    if (s.mask & SH3WS_PRECIP_INTENSITY) {
+        s_modLast.precipIntensity = s.precipIntensity;
+        s_modLast.mask |= SH3WS_PRECIP_INTENSITY;
+    }
+    if (s.mask & SH3WS_FOG) {
+        s_modLast.weather.fog = s.weather.fog;
+        s_modLast.mask = (s_modLast.mask & ~(sh3u32)SH3WS_FOG_IN_RAIN) | (s.mask & SH3WS_FOG_IN_RAIN);
+    }
     if (s.mask & SH3WS_WIND) {
         s_modLast.weather.windSpeed = s.weather.windSpeed;
         s_modLast.weather.windHeading = s.weather.windHeading;
@@ -369,6 +401,7 @@ static void ModWeatherFrame(SEnvMgr *m, float dt, bool step, bool received, cons
         ctx.maxWindSpeed = m->m_fMaxWindSpeed;
         ctx.stormFactor = m->m_fStormFactor;
         ctx.nearLand = m->m_bGenActive ? 1 : 0;
+        ctx.gamePrecipIntensity = ModRainTarget(m);
         if (init) {
             ctx.load = received ? 1 : 0;
             SH3WeatherState s;

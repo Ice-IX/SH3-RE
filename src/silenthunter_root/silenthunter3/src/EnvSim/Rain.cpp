@@ -267,7 +267,11 @@ static bool ModPrecipRender(void *root, float intensity, int drops, SH3PrecipRen
     SH3MOD_FILTER_VALUE(SH3F_PRECIP_RENDER, &ctx, look, sizeof(*look));
     if (!_finite(look->lengthFactor) || look->lengthFactor < 0.0f)
         look->lengthFactor = 1.0f;
-    return look->draw != 0;
+    if (look->kind == SH3PK_SNOW) {         // (5B) flakes: a tenth of a streak, one colour; the drops fall as the rain's
+        look->tailColor = look->headColor;
+        look->lengthFactor *= 0.1f;
+    }
+    return look->draw != 0 && look->kind != SH3PK_OFF;
 }
 #define RAIN_HEAD look.headColor            // (the mod API's look of the streaks; the game's without a filter)
 #define RAIN_TAIL look.tailColor
@@ -290,7 +294,7 @@ bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     if (m_pRoot && m_pRoot->Message(10, 0, 0))
         return false;
 #if defined(SH3MOD_DLL)
-    SH3PrecipRender look = { 1, m_dwHeadColor, m_dwTailColor, 1.0f };
+    SH3PrecipRender look = { 1, m_dwHeadColor, m_dwTailColor, 1.0f, SH3PK_RAIN };
     if (SH3MOD_FILTERING(SH3F_PRECIP_RENDER) && !ModPrecipRender(m_pRoot, m_fIntensity, count, &look)) {
         m_fTimeSinceDraw = 0;               // (drawn as far as the rain's update knows)
         return false;

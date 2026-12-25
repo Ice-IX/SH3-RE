@@ -527,6 +527,37 @@ static void CheckWeatherHooks()
     CHECK(r == SH3MOD_OK && p.mask == SH3WS_FOG && p.weather.fog == 2, "SetWeather's state: %d mask %x fog %d", r,
           p.mask, p.weather.fog);
     CHECK(s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &p) == SH3MOD_DEFAULT, "SetWeather's state twice");
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5B: fog in rain and the rain's intensity through SetWeather;
+        sh3mod::CurrentScope scope(z);              // a 0.2 struct; the flags go with their fields
+        SH3WeatherState a;
+        memset(&a, 0, sizeof(a));
+        a.size = sizeof(a);
+        a.mask = SH3WS_PRECIPITATION | SH3WS_PRECIP_INTENSITY | SH3WS_FOG | SH3WS_FOG_IN_RAIN;
+        a.weather.precipitation = 1;
+        a.precipIntensity = 0.3f;
+        a.weather.fog = 0;
+        SH3WeatherState b = a;                      // as a mod built for 0.4 passes it: its intensity is not there
+        b.size = (sh3u32)offsetof(SH3WeatherState, precipIntensity);
+        b.mask = SH3WS_FOG | SH3WS_PRECIP_INTENSITY;
+        b.weather.fog = 2;
+        b.precipIntensity = 0.9f;
+        CHECK(sh3mod::g_api.SetWeather(&a) == SH3MOD_OK && sh3mod::g_api.SetWeather(&b) == SH3MOD_OK, "SetWeather 0.5 / 0.2");
+        memset(&p, 0, sizeof(p));
+        p.size = sizeof(p);
+        r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &p);
+        CHECK(r == SH3MOD_OK && p.mask == (SH3WS_PRECIPITATION | SH3WS_PRECIP_INTENSITY | SH3WS_FOG) && p.weather.fog == 2
+                  && p.precipIntensity == 0.3f && p.weather.precipitation == 1,
+              "SetWeather merged: %d mask %x fog %d intensity %g", r, p.mask, p.weather.fog, p.precipIntensity);
+        b.size = sizeof(b);                         // a level without an intensity ends it; a fog with the flag sets it
+        b.mask = SH3WS_PRECIPITATION;
+        a.mask = SH3WS_FOG | SH3WS_FOG_IN_RAIN;
+        CHECK(sh3mod::g_api.SetWeather(&a) == SH3MOD_OK && sh3mod::g_api.SetWeather(&b) == SH3MOD_OK, "SetWeather again");
+        memset(&p, 0, sizeof(p));
+        p.size = sizeof(p);
+        r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_PENDING, 0, &p);
+        CHECK(r == SH3MOD_OK && p.mask == (SH3WS_FOG | SH3WS_FOG_IN_RAIN | SH3WS_PRECIPITATION) && p.weather.fog == 0,
+              "SetWeather merged again: %d mask %x fog %d", r, p.mask, p.weather.fog);
+    }
     SH3WeatherState before = s;
     r = s_hook.override_(SH3OV_WEATHER, SH3MOD_WEATHER_UPDATE, &ctx, &s);
     CHECK(r == SH3MOD_DEFAULT && !memcmp(&before, &s, sizeof(s)), "weather Update 2 (DEFAULT) changed the state");
