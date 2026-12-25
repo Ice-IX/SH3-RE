@@ -230,6 +230,22 @@ int FakeAIContact(SH3Unit u, int i, SH3AIContact *o)
     o->range = 1800.0f;
     return SH3MOD_OK;
 }
+// step 5B B4: a sea 1.5 m high everywhere (2 m bilinear), with a period of 300 m (330 m while drawing: zoomed)
+int FakeSeaHeight(double x, double z, bool bilinear, bool drawing, float *h)
+{
+    (void)x; (void)z; (void)drawing;
+    *h = bilinear ? 2.0f : 1.5f;
+    return SH3MOD_OK;
+}
+int FakeSeaPatch(SH3SeaPatch *o, bool drawing)
+{
+    o->originX = -600000.0;
+    o->originZ = 6000000.0;
+    o->periodX = o->periodZ = drawing ? 330.0f : 300.0f;
+    for (int i = 0; i < SH3_SEA_GRID * SH3_SEA_GRID; i++)
+        o->heights[i] = (float)(i % 7) * 0.25f;
+    return SH3MOD_OK;
+}
 int FakeAIState(SH3Unit u, SH3AIState *o)
 {
     if (u == kUnits[2])
@@ -298,7 +314,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
-                                     FakeAIContact, FakeAIState };
+                                     FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1021,6 +1037,24 @@ int main(int argc, char **argv)
         CHECK(sh3mod::g_api.GetAIState(kUnits[2], &s) == SH3MOD_E_UNSUPPORTED, "GetAIState of a unit without a commander");
         s.size = 8;
         CHECK(sh3mod::g_api.GetAIState(kUnits[1], &s) == SH3MOD_E_INVALID, "GetAIState with a short size");
+        {   // step 5B B4: the sea
+            float h = 0.0f, hb = 0.0f;
+            static SH3SeaPatch patch;
+            memset(&patch, 0x55, sizeof(patch));
+            patch.size = sizeof(patch);
+            CHECK(sh3mod::g_api.SeaHeight(-600000.0, 6000000.0, 0, &h) == SH3MOD_OK
+                      && sh3mod::g_api.SeaHeight(-600000.0, 6000000.0, SH3SEA_BILINEAR, &hb) == SH3MOD_OK && h == 1.5f
+                      && hb == 2.0f, "SeaHeight %g %g", h, hb);
+            CHECK(sh3mod::g_api.GetSeaPatch(&patch) == SH3MOD_OK && patch.size == sizeof(patch) && patch.reserved == 0
+                      && patch.periodX == 300.0f && patch.heights[13] == 1.5f && patch.originZ == 6000000.0,
+                  "GetSeaPatch: period %g height %g", patch.periodX, patch.heights[13]);
+            double nan = 0.0;
+            nan = nan / nan;
+            patch.size = 64;
+            CHECK(sh3mod::g_api.SeaHeight(nan, 0.0, 0, &h) == SH3MOD_E_INVALID
+                      && sh3mod::g_api.SeaHeight(0.0, 0.0, 0, 0) == SH3MOD_E_INVALID
+                      && sh3mod::g_api.GetSeaPatch(&patch) == SH3MOD_E_INVALID, "the sea's refusals");
+        }
         static const sh3u32 cb[2] = { sizeof(cb), 0 };         // step 5A A6: no simulation claim during a mission
         SH3Scope sc;
         memset(&sc, 0, sizeof(sc));
@@ -1051,6 +1085,11 @@ int main(int argc, char **argv)
         std::string v;
         CHECK(CareerGet("zeta", "plan", &v) == SH3MOD_E_STATE && CareerPut("zeta", "plan", "x") == SH3MOD_E_STATE,
               "career data outside a patrol");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5B B4: no sea outside a mission
+        sh3mod::CurrentScope scope(z);
+        float h = 0.0f;
+        CHECK(sh3mod::g_api.SeaHeight(0.0, 0.0, 0, &h) == SH3MOD_E_STATE, "SeaHeight outside a mission");
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5A A6: scoped claims between missions: overlap, refusal, cache
         static const sh3u32 cb[2] = { sizeof(cb), 0 };

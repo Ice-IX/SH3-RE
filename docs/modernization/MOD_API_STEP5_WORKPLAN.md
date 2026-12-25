@@ -145,6 +145,13 @@ Done: B1 + B2 (fog in rain, the rain's intensity; API 0.5).
 - `SetWeather` takes the 0.2 struct (without the intensity) and merges the two flags with their fields.
 - `SH3PrecipRender.kind` (appended: 20 bytes): snow draws the drops as flakes (a tenth of the length, the head colour), off draws none. The drops' motion is unchanged: it draws the game's random numbers.
 
+Done: B4 (the sea).
+- `SeaHeight(x, z, flags, &h)`: the nearest vertex with `CWaterObject::GetHeight`'s own expression (FtoU), or bilinear with EnvSim's `FloatGetHeight` (the floating objects'), in metres (the mesh's y x `m_scaleY` x 10). Map metres become scene units as `GetCamera`'s inverse (/10, less the floating origin).
+- `GetSeaPatch` (`SH3SeaPatch`, 16936 bytes on both): the 65 x 65 heights, the period (3 x the sea's x / z scale x 10) and the map position of the patch's centre (the floating origin: vertex 32 sits at the scene's 0).
+- The zoom: `DrawMuseum` multiplies the sea's x and z scales by `m_opticalZoom` and puts them back after the overlay layer. Inside a 3D layer the host divides them by the camera manager's zoom answer (`Query(0xCE48E01E)`, as `CCameraManager::Action`).
+- `SH3F_WAVE_PARAMS` (20, chain, simulation): at the end of `SEnvMgr::UpdateWaves`, before the fog scale that follows the height scale. The value is what UpdateWaves wrote (the harmonics before its 0.1 rebuild test); a changed, valid result is written back with the same rebuild test. The bump scroll's u / v targets are left out (they move at a fixed rate).
+- Tests: the fake sea's answers, the refusals (a NaN position, no output, a short patch, outside a mission); `run_passthrough --effects` gives the filter its scales.
+
 ### 5C The graphics extension (API 0.6)
 
 | WP | Content |

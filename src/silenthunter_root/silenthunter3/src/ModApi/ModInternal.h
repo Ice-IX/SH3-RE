@@ -141,6 +141,11 @@ struct GameAdapter {
     // (no commander)
     int (*AIContact)(SH3Unit unit, int index, SH3AIContact *out);
     int (*AIState)(SH3Unit unit, SH3AIState *out);
+    // ---- step 5B
+    // the sea (B4), with its own scale: `drawing` while the game draws the 3D scene (the sea's scales are stretched
+    // by the optical zoom then).  SH3MOD_OK, or E_STATE without a sea
+    int (*SeaHeight)(double x, double z, bool bilinear, bool drawing, float *height);
+    int (*SeaPatch)(SH3SeaPatch *out, bool drawing);
 };
 const GameAdapter &Game();
 
@@ -169,6 +174,7 @@ int SH3MOD_CALL Api_Draw3DQuads(double ox, double oy, double oz, const SH3Vertex
 int SH3MOD_CALL Api_Draw3DSprites(double ox, double oy, double oz, const SH3Sprite3D *s, sh3i32 count, SH3Image image,
                                   sh3u32 flags);
 void EndRenderLayer();
+bool InRender3D();                          // inside a 3D layer (the game is drawing the scene: 5B's sea queries)
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
 void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything
@@ -274,6 +280,8 @@ void ShutdownRounds();
 // ---- ModCareer.cpp: GetCareer and the career data (step 5A, A4; the game's side is in ModHost.h)
 int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out);    // (ModUnits.cpp, A5)
 int SH3MOD_CALL Api_GetAIState(SH3Unit unit, SH3AIState *out);
+int SH3MOD_CALL Api_SeaHeight(double x, double z, sh3u32 flags, float *height);    // (ModWeather.cpp, 5B)
+int SH3MOD_CALL Api_GetSeaPatch(SH3SeaPatch *out);
 int SH3MOD_CALL Api_GetCareer(SH3CareerInfo *info);
 int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size);
 int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);

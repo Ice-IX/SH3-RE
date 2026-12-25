@@ -76,7 +76,10 @@ SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
 SH3MOD_LAYOUT(SH3CareerInfo, 516, 516)
 SH3MOD_LAYOUT(SH3AIContact, 72, 72)
 SH3MOD_LAYOUT(SH3AIState, 76, 76)
-SH3MOD_LAYOUT(SH3ModApi, 284, 560)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A)
+SH3MOD_LAYOUT(SH3SeaPatch, 16936, 16936)   // 0.5 (5B)
+SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
+SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
+SH3MOD_LAYOUT(SH3ModApi, 292, 576)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea (5B)
 
 namespace sh3mod
 {
@@ -496,6 +499,8 @@ const SH3ModApi g_api = {
     Api_GetCareerData,
     Api_GetAIContact,                       // (ModUnits.cpp)
     Api_GetAIState,
+    Api_SeaHeight,                          // 0.5, step 5B (ModWeather.cpp)
+    Api_GetSeaPatch,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

@@ -38,6 +38,7 @@
 #include "../SH3Sim/SimInline.h"         // (KGun.h's inline copy uses its SimDupBlock, as in KGun.cpp)
 #include "../Sim/KGun.h"
 #include "../Sim/Hedgehog.h"
+#include "../game/MathInline.h"         // FtoU (the sea's nearest vertex, as CWaterObject::GetHeight)
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -1196,13 +1197,101 @@ int GetCareer(SH3CareerInfo *out)
     return SH3MOD_OK;
 }
 
+// ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
+// centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
+// while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
+// camera manager's behaviour answers it (0xCE48E01E, as CCameraManager::Action reads it).
+struct SeaFrame {
+    const float (*v)[3];
+    float sx, sz, sy;                       // the sea's scales without the zoom (scene units)
+    float o[3];                             // the floating origin (scene units)
+};
+
+bool GetSeaFrame(bool drawing, SeaFrame *f)
+{
+    if (!g_pSim || !g_pSim->m_water.geometry || !g_pSim->m_water.geometry->vertices)
+        return false;
+    const CWaterObject &w = g_pSim->m_water;
+    float zoom = 1.0f;
+    if (drawing && g_pGame && g_pGame->m_cameraManager) {
+        int bits = (int)g_pGame->m_cameraManager->Query(0xCE48E01E, 0, 0);
+        float z;
+        memcpy(&z, &bits, sizeof(z));
+        if (z > 0.0f && z < 1000.0f)
+            zoom = z;
+    }
+    f->v = w.geometry->vertices;
+    f->sx = w.m_sea.m_heightScale / zoom;
+    f->sz = w.m_sea.m_scaleZ / zoom;
+    f->sy = w.m_sea.m_scaleY;
+    if (!(f->sx > 0.0f) || !(f->sz > 0.0f))
+        return false;
+    f->o[0] = f->o[1] = f->o[2] = 0.0f;
+    if (g_pSim->m_loader && g_pSim->m_loader->World()) {
+        const float *t = g_pSim->m_loader->World()->local.t;
+        f->o[0] = t[0];
+        f->o[1] = t[1];
+        f->o[2] = t[2];
+    }
+    return true;
+}
+
+// The index of a scene coordinate in the mesh, nearest vertex (CWaterObject::GetHeight's own expression)
+unsigned SeaNearest(float x, float scale)
+{
+    float r = 1.0f / (scale * 3.0f);
+    int s = x < 0.0f ? -1 : 1;
+    unsigned i = FtoU((r * x - (int)(fabs(x) * r + 0.5f) * s + 0.5f) * 64.0f);
+    return i > 64 ? 64 : i;
+}
+
+int SeaHeight(double x, double z, bool bilinear, bool drawing, float *height)
+{
+    SeaFrame f;
+    if (!GetSeaFrame(drawing, &f))
+        return SH3MOD_E_STATE;
+    float sx = (float)(x * 0.1 - f.o[0]), sz = (float)(z * 0.1 - f.o[2]);   // map metres -> scene units
+    float h;
+    if (!bilinear) {
+        h = f.v[SeaNearest(sz, f.sz) * 65 + SeaNearest(sx, f.sx)][1];
+    } else {                                // (EnvSim's FloatGetHeight: the floating objects)
+        float u = sx / (f.sx * 3.0f) + 0.5f;
+        u = (float)((u - floor(u)) * 64.0f);
+        float w = sz / (f.sz * 3.0f) + 0.5f;
+        w = (float)((w - floor(w)) * 64.0f);
+        int ix = (int)u, iz = (int)w;
+        if (ix > 63) ix = 63;
+        if (iz > 63) iz = 63;
+        float fx = u - ix, fz = w - iz;
+        const float (*p)[3] = &f.v[iz * 65 + ix];
+        const float (*q)[3] = &f.v[iz * 65 + ix + 65];
+        h = ((1.0f - fx) * p[0][1] + fx * p[1][1]) * (1.0f - fz) + ((1.0f - fx) * q[0][1] + fx * q[1][1]) * fz;
+    }
+    *height = h * f.sy * 10.0f;
+    return SH3MOD_OK;
+}
+
+int SeaPatch(SH3SeaPatch *out, bool drawing)
+{
+    SeaFrame f;
+    if (!GetSeaFrame(drawing, &f))
+        return SH3MOD_E_STATE;
+    out->originX = f.o[0] * 10.0;
+    out->originZ = f.o[2] * 10.0;
+    out->periodX = f.sx * 30.0f;
+    out->periodZ = f.sz * 30.0f;
+    for (int i = 0; i < SH3_SEA_GRID * SH3_SEA_GRID; i++)
+        out->heights[i] = f.v[i][1] * f.sy * 10.0f;
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch
 };
 } // namespace
 

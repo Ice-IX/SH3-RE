@@ -154,6 +154,8 @@ EFFECTS = [
     (15, 'PRECIP_RENDER', 'val', struct.pack('<iIIf', 0, 0x13572468, 0x24681357, 0.375), 'changed'),
     (16, 'REPORT_TEXT', 'val', b'ZZ demo report\0', 'seen'),
     (17, 'AMBIENT_VOLUME', 'f32', 42.0, 'seen'),
+    # (step 5B) the first four of the twelve: the waves' scales
+    (20, 'WAVE_PARAMS', 'val', struct.pack('<4f', 3.25, 0.625, 3.5, 1.125), 'seen'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
 ALT_VALUES = {7: 0.0, 9: 1.0}       # 'controls': the other extreme (no range; the closest spacing)

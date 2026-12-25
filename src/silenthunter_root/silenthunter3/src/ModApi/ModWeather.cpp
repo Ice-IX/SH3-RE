@@ -151,6 +151,37 @@ void WeatherClaimEnded(const OverrideClaim &claim)
     }
 }
 
+// ---- 5B (B4): the sea
+int SH3MOD_CALL Api_SeaHeight(double x, double z, sh3u32 flags, float *height)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!height || x != x || z != z)        // (a NaN position)
+        return ApiError(mod, "SeaHeight", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    return Game().SeaHeight(x, z, (flags & SH3SEA_BILINEAR) != 0, InRender3D(), height);
+}
+
+int SH3MOD_CALL Api_GetSeaPatch(SH3SeaPatch *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(SH3SeaPatch))
+        return ApiError(mod, "GetSeaPatch", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    sh3u32 size = out->size;
+    int r = Game().SeaPatch(out, InRender3D());
+    out->size = size;
+    out->reserved = 0;
+    return r;
+}
+
 bool WeatherReport(float *air, float *water, float *pressure)
 {
     if (!s_report || !g_roleOwned[SH3OV_WEATHER])

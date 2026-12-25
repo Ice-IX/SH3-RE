@@ -597,6 +597,8 @@ void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, f
     s_fogEnd = fogEnd;
 }
 
+bool InRender3D() { return s_camera3D != 0; }
+
 void EndRenderLayer()
 {
     s_layer = 0;

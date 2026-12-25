@@ -513,6 +513,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_AMBIENT_VOLUME = 17,       /* multiply, pres.: the ambient loops' level (sea, underwater, interior, ...) */
     SH3F_TEXTURE_LOAD = 18,         /* chain, pres.: the format a texture is loaded with */
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
+    SH3F_WAVE_PARAMS = 20,          /* chain (0.5): the sea's wave parameters, interpolated from the wave sets */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -642,6 +643,29 @@ typedef struct SH3PrecipRender {    /* SH3F_PRECIP_RENDER's value (API 0.2) */
     /* ---- 0.5 (step 5B); a handler built for 0.2 to 0.4 sees and changes the fields above, the kind stays */
     sh3i32 kind;                    /* SH3PrecipKind (the game's: rain) */
 } SH3PrecipRender;
+typedef struct SH3WaveParams {      /* SH3F_WAVE_PARAMS' value (0.5): the sea's parameters for the wind now, as the
+                                     * environment interpolates them from its four wave sets (SH3WaveSet) */
+    float scale[4];                 /* the waves' x, y (height), z and normal scale; x and z above 0 */
+    float bumpAmplitude;            /* the bump map's amplitude */
+    float fresnel;                  /* times the clouds' fresnel factor already */
+    float largeWavesHarmonics;      /* 0..32; a change of more than 0.1 from the sea's count rebuilds its waves */
+    float largeWavesCoef;
+    float seaSpeed;
+    float reflIntensity;            /* times the clouds' reflection factor already */
+    float reflBias;
+    float windCoef;                 /* the bump map's scroll speed per wind */
+} SH3WaveParams;
+typedef struct SH3CtxWaveParams {   /* SH3F_WAVE_PARAMS (simulation, 0.5): whenever the environment sets the sea's
+                                     * parameters: while the wind now changes, when a provider sets the wind now or the
+                                     * wave sets, and at a scene's load.  A simulation filter: the sea's heights are read
+                                     * by the sensors (a periscope hidden by the waves) and the torpedoes (broaching).  A
+                                     * result with a value that is not finite, a scale x or z not above 0, or harmonics
+                                     * outside 0..32 is ignored */
+    sh3u32 size;
+    float windSpeed;                /* the wind now, m/s */
+    sh3i32 lower, upper;            /* the two wave sets (0..3) interpolated */
+    float t;                        /* 0 the lower set .. 1 the upper */
+} SH3CtxWaveParams;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */
@@ -957,6 +981,18 @@ typedef struct SH3CareerInfo {
     sh3i32 patrol;                  /* the patrol's number, 1 for the career's first */
     char folder[260];               /* the career's folder (where Careers.cfg is), ending in a backslash */
 } SH3CareerInfo;
+/* SeaHeight, GetSeaPatch (0.5) */
+#define SH3SEA_BILINEAR     0x1u    /* SeaHeight: between the four vertices around, else the nearest vertex */
+#define SH3_SEA_GRID        65      /* the wave mesh's vertices per side; the last row and column repeat the first */
+typedef struct SH3SeaPatch {
+    sh3u32 size;                    /* in: sizeof(SH3SeaPatch) */
+    sh3u32 reserved;                /* 0 */
+    double originX, originZ;        /* the map position of the patch's centre (vertex 32, 32); the patch repeats every
+                                     * period in x and z from there.  It moves with the game's floating origin */
+    float periodX, periodZ;         /* metres */
+    float heights[SH3_SEA_GRID * SH3_SEA_GRID];     /* metres above the mean level, row by row in z: vertex (ix, iz)
+                                     * at [iz * 65 + ix], at map x = originX + (ix / 64 - 0.5) * periodX (z alike) */
+} SH3SeaPatch;
 /* GetAIContact, GetAIState (0.4): what an AI unit's commander knows and does, as the game's AI holds it.  Only a unit
  * in the 3D scene (SH3UF_SPAWNED) has a commander; the player's boat has one too (its contacts are those the game's
  * AI keeps for it, not the crew's). */
@@ -1238,6 +1274,15 @@ typedef struct SH3ModApi {
      * only */
     int  (SH3MOD_CALL *GetAIContact)(SH3Unit unit, sh3i32 index, SH3AIContact *out);
     int  (SH3MOD_CALL *GetAIState)(SH3Unit unit, SH3AIState *out);
+
+    /* ---- 0.5 (step 5B) */
+    /* the sea: SeaHeight gives the sea's height in metres above its mean level at the map position (x, z), as the
+     * game's wave mesh has it this frame: SH3SEA_BILINEAR interpolates between the four vertices around (as the
+     * game's floating objects), else the nearest vertex (as the sensors and the torpedoes).  GetSeaPatch copies the
+     * whole mesh (out->size set by the caller).  Both use the sea's own scale, not the periscope's zoom (the game
+     * stretches the drawn sea by the optical zoom while it draws).  In a mission only (else E_STATE) */
+    int  (SH3MOD_CALL *SeaHeight)(double x, double z, sh3u32 flags, float *height);
+    int  (SH3MOD_CALL *GetSeaPatch)(SH3SeaPatch *out);
     /* new functions are appended here */
 } SH3ModApi;
 

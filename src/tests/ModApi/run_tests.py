@@ -359,6 +359,8 @@ def main():
         "[zeta] API error -1 in SetRoundData",
         "[zeta] API error -1 in PutCareerData",            # step 5A A4: a key of the host's
         "[zeta] API error -1 in GetAIState",               # step 5A A5: a short size
+        "[zeta] API error -1 in SeaHeight",                # step 5B B4: a NaN position, no output
+        "[zeta] API error -1 in GetSeaPatch",              # a short size
         # step 5A A6: scoped claims between missions
         "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (1 unit(s))",
         "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (class Destroyer)",

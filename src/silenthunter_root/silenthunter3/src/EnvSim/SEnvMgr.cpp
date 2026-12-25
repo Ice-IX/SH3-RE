@@ -143,6 +143,52 @@ static void ModLightning(Flash *flash, float weather, float stormFactor)
     flash->m_bActive = SH3MOD_FILTER_I32(SH3F_LIGHTNING, &ctx, flash->m_bActive ? 1 : 0) != 0;
 }
 
+// SH3F_WAVE_PARAMS (step 5B, B4): the sea's parameters UpdateWaves has just set (`harm`: the interpolated harmonics,
+// before the 0.1 test that rebuilds the waves).  A changed, valid result is written back, with the same rebuild test.
+static void ModWaveParams(SEnvMgr *m, int lo, int hi, float t, float harm)
+{
+    CSeaWaves &sea = EnvGameRoot(m->m_pRoot)->m_water.m_sea;
+    SH3CtxWaveParams ctx = { sizeof(ctx), m->m_fStartWindSpeed, lo, hi, t };
+    SH3WaveParams p, game;
+    p.scale[0] = sea.m_heightScale;
+    p.scale[1] = sea.m_scaleY;
+    p.scale[2] = sea.m_scaleZ;
+    p.scale[3] = sea.m_scaleNormal;
+    p.bumpAmplitude = sea.m_normalScale;
+    p.fresnel = sea.m_fresnel;
+    p.largeWavesHarmonics = harm;
+    p.largeWavesCoef = sea.m_cutoffScale;
+    p.seaSpeed = sea.m_timeScale;
+    p.reflIntensity = sea.m_reflIntensity;
+    p.reflBias = sea.m_reflBias;
+    p.windCoef = sea.m_bumpScrollSpeed;
+    game = p;
+    SH3MOD_FILTER_VALUE(SH3F_WAVE_PARAMS, &ctx, &p, sizeof(p));
+    if (!memcmp(&p, &game, sizeof(p)))
+        return;
+    const float *f = &p.scale[0];
+    for (size_t i = 0; i < sizeof(p) / sizeof(float); i++)
+        if (!_finite(f[i]))
+            return;
+    if (!(p.scale[0] > 0.0f) || !(p.scale[2] > 0.0f) || p.largeWavesHarmonics < 0.0f || p.largeWavesHarmonics > 32.0f)
+        return;
+    sea.m_heightScale = p.scale[0];
+    sea.m_scaleY = p.scale[1];
+    sea.m_scaleZ = p.scale[2];
+    sea.m_scaleNormal = p.scale[3];
+    sea.m_normalScale = p.bumpAmplitude;
+    sea.m_fresnel = p.fresnel;
+    sea.m_cutoffScale = p.largeWavesCoef;
+    sea.m_timeScale = p.seaSpeed;
+    sea.m_reflIntensity = p.reflIntensity;
+    sea.m_reflBias = p.reflBias;
+    sea.m_bumpScrollSpeed = p.windCoef;
+    if (fabs(p.largeWavesHarmonics - sea.m_cutoff) > 0.1f) {
+        sea.m_cutoff = p.largeWavesHarmonics;
+        sea.Init();
+    }
+}
+
 // ---- step 3 (MOD_API_STEP3_WORKPLAN.md WP2): the weather provider (SH3OV_WEATHER) and SH3EV_ENV_INIT.  Nothing here
 // runs while no mod owns the weather or listens to SH3EV_ENV_INIT.  The game's weather step keeps running (its random
 // numbers are drawn); the provider's state is applied after it, with the game's rules, and its last targets again
@@ -2026,6 +2072,8 @@ void SEnvMgr::UpdateWaves(float dt)
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[1] = 0;
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windDir[2] = (float)cos((m_fStartWindHeading + 180.0f) * 0.017453292f);
     EnvGameRoot(m_pRoot)->m_water.m_sea.m_windSpeed = m_fStartWindSpeed;
+    if (SH3MOD_FILTERING(SH3F_WAVE_PARAMS))     // the mod API (step 5B): the interpolated parameters
+        ModWaveParams(this, lo, hi, t, harm);
     m_fog.m_fScale = EnvGameRoot(m_pRoot)->m_water.m_sea.m_heightScale / m_waves[0].m_vScale[0];
 }
 

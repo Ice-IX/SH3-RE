@@ -52,6 +52,7 @@ const FilterDef kFilters[] = {
     { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true, "float", "SH3CtxAmbientVolume" },   // SH3Sound SdAmbient::SetVolume, Action
     { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_WAVE_PARAMS, "WAVE_PARAMS", SH3FR_CHAIN, false, "SH3WaveParams", "SH3CtxWaveParams" },   // EnvSim SEnvMgr::UpdateWaves (5B)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 

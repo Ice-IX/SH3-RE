@@ -425,6 +425,20 @@ launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
   `SH3PK_OFF` draws none. The drops still fall as the rain's: their motion draws the game's random numbers, which a
   presentation filter must not change. For a different fall, draw your own with the 3D drawing calls.
 
+### The sea
+
+* `SeaHeight(x, z, flags, &h)` gives the sea's height in metres above its mean level at a map position, from the
+  game's wave mesh of this frame. With `SH3SEA_BILINEAR` it interpolates between the four vertices around, as the
+  game's floating objects do; without it, it takes the nearest vertex, as the sensors and the torpedoes do.
+* `GetSeaPatch(&p)` copies the whole mesh: 65 x 65 heights in metres, one period of the waves (`periodX`,
+  `periodZ`), centred at `originX`, `originZ`. The patch repeats everywhere and moves with the game's floating
+  origin, so read the origin with the heights.
+* Both use the sea's own scale. While the game draws the scene it stretches the drawn sea by the periscope's zoom;
+  the queries take that out, so a 3D layer gets the same heights as a frame event.
+* `SH3F_WAVE_PARAMS` (a simulation filter) gets the sea's parameters each time the environment sets them from its
+  four wave sets: while the wind changes, when a provider sets the wind or the wave sets, and at a scene's load. Its
+  context names the two sets and the blend. The sensors and the torpedoes read the waves, so it changes the game.
+
 ## 13. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
