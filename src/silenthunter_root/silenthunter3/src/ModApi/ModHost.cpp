@@ -77,9 +77,14 @@ SH3MOD_LAYOUT(SH3CareerInfo, 516, 516)
 SH3MOD_LAYOUT(SH3AIContact, 72, 72)
 SH3MOD_LAYOUT(SH3AIState, 76, 76)
 SH3MOD_LAYOUT(SH3SeaPatch, 16936, 16936)   // 0.5 (5B)
+SH3MOD_LAYOUT(SH3Optics, 52, 52)
+SH3MOD_LAYOUT(SH3EvViewChanged, 20, 20)
+SH3MOD_LAYOUT(SH3EvMastMoved, 20, 20)
+SH3MOD_LAYOUT(SH3LensEffect, 8, 8)
+SH3MOD_LAYOUT(SH3CtxLensEffect, 12, 12)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 292, 576)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea (5B)
+SH3MOD_LAYOUT(SH3ModApi, 296, 584)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B)
 
 namespace sh3mod
 {
@@ -110,7 +115,7 @@ const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
-    "ROUND_LAUNCHED"
+    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -501,6 +506,7 @@ const SH3ModApi g_api = {
     Api_GetAIState,
     Api_SeaHeight,                          // 0.5, step 5B (ModWeather.cpp)
     Api_GetSeaPatch,
+    Api_GetOptics,                          // (ModActions.cpp, 5B)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

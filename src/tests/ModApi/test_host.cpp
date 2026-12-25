@@ -237,6 +237,22 @@ int FakeSeaHeight(double x, double z, bool bilinear, bool drawing, float *h)
     *h = bilinear ? 2.0f : 1.5f;
     return SH3MOD_OK;
 }
+// step 5B B3: the optics, from these (the test moves them between frames)
+int s_fakeCamera = SH3CAM_PERISCOPE;
+float s_fakeMast = 0.0f, s_fakeHead = -3.0f;
+int FakeCameraType() { return s_fakeCamera; }
+int FakeOptics(SH3Optics *o)
+{
+    o->camera = s_fakeCamera;
+    o->zoom = s_fakeCamera == SH3CAM_PERISCOPE ? 6.0f : 1.0f;
+    o->eyeAboveWater = s_fakeHead + 0.5f;
+    o->mastRaised[0] = s_fakeMast;
+    o->mastHead[0] = s_fakeHead;
+    o->mastRaised[1] = 0.0f;
+    o->mastHead[1] = -5.0f;
+    o->mastRaised[2] = -1.0f;               // no snorkel
+    return SH3MOD_OK;
+}
 int FakeSeaPatch(SH3SeaPatch *o, bool drawing)
 {
     o->originX = -600000.0;
@@ -314,7 +330,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeStartupMessage, FakeTunables, FakeEnvironment, FakeDraw3D,
                                      FakeControlCheck, FakeSetLeader, FakeDetails, FakeMember, FakeUiControl,
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
-                                     FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch };
+                                     FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
+                                     FakeCameraType, FakeOptics };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -505,6 +522,34 @@ static void CheckPlainOne(const HookDll &d, const char *which, const char *when)
 }
 
 // Step 3: zeta's weather provider through the DLL route, as EnvSim asks it (SEnvMgr::Animate)
+// step 5B B3: what the optics events and the lens filter saw
+int s_views = 0, s_viewFrom = 0, s_viewTo = 0, s_viewScene = 0;
+int s_mastEvents[5];
+void SH3MOD_CALL OnViewChanged(void *, const void *p)
+{
+    const SH3EvViewChanged *e = (const SH3EvViewChanged *)p;
+    s_views++;
+    s_viewFrom = e->previousCamera;
+    s_viewTo = e->camera;
+    s_viewScene = e->scene;
+}
+void SH3MOD_CALL OnMastMoved(void *, const void *p)
+{
+    const SH3EvMastMoved *e = (const SH3EvMastMoved *)p;
+    if (e->mast == SH3MAST_ATTACK_PERISCOPE && e->change > 0 && e->change < 5)
+        s_mastEvents[e->change]++;
+}
+int SH3MOD_CALL LensFilter(void *, const SH3FilterArgs *a)
+{
+    const SH3CtxLensEffect *c = (const SH3CtxLensEffect *)a->context;
+    SH3LensEffect *v = (SH3LensEffect *)a->value;
+    if (c->camera != SH3CAM_PERISCOPE)
+        return SH3MOD_DEFAULT;
+    v->effect = SH3LE_BLUR;                 // the periscope: blur at half, whatever the game had
+    v->amount = 0.5f;
+    return SH3MOD_OK;
+}
+
 static void CheckWeatherHooks()
 {
     CHECK(s_hook.owned(SH3OV_WEATHER) && s_hook.owned(SH3OV_UNIT_AI) && !s_hook.owned(SH3OV_SENSOR),
@@ -1054,6 +1099,49 @@ int main(int argc, char **argv)
             CHECK(sh3mod::g_api.SeaHeight(nan, 0.0, 0, &h) == SH3MOD_E_INVALID
                       && sh3mod::g_api.SeaHeight(0.0, 0.0, 0, 0) == SH3MOD_E_INVALID
                       && sh3mod::g_api.GetSeaPatch(&patch) == SH3MOD_E_INVALID, "the sea's refusals");
+        }
+        {   // step 5B B3: the optics: the query, the events polled per frame, the lens effect for one frame
+            SH3Optics op;
+            memset(&op, 0, sizeof(op));
+            op.size = sizeof(op);
+            CHECK(sh3mod::g_api.GetOptics(&op) == SH3MOD_OK && op.camera == SH3CAM_PERISCOPE && op.zoom == 6.0f
+                      && op.mastRaised[2] == -1.0f && op.mastHead[0] == -3.0f && op.scene == 1, "GetOptics: camera %d",
+                  op.camera);
+            op.size = 8;
+            CHECK(sh3mod::g_api.GetOptics(&op) == SH3MOD_E_INVALID, "GetOptics with a short size");
+            CHECK(sh3mod::g_api.OnEvent(SH3EV_VIEW_CHANGED, OnViewChanged, 0) == SH3MOD_OK
+                      && sh3mod::g_api.OnEvent(SH3EV_MAST_MOVED, OnMastMoved, 0) == SH3MOD_OK
+                      && sh3mod::g_api.OnFilter(SH3F_GAME_LENS_EFFECT, LensFilter, 0) == SH3MOD_OK, "the optics' handlers");
+            int mode = SH3LE_DROPLETS;
+            float amount = 0.25f;
+            SH3MOD_SCENE_LENS(&mode, &amount, false, true)
+            CHECK(mode == SH3LE_BLUR && amount == 0.5f, "the lens filter: %d %g", mode, amount);
+            SH3MOD_SCENE_LENS_END(&mode, &amount, true)
+            CHECK(mode == 0 && amount == 0.25f, "the game's lens effect after the frame: %d %g", mode, amount);
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)  // the first poll: the starting point
+            s_fakeMast = 0.1f;                  // the periscope goes up
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+            s_fakeMast = 0.6f;
+            s_fakeHead = 0.5f;                  // its head out of the water
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)  // it stopped (and no scene drawn since: a page)
+            CHECK(s_mastEvents[SH3MC_START] == 1 && s_mastEvents[SH3MC_HEAD_UP] == 1 && s_mastEvents[SH3MC_STOP] == 1
+                      && s_mastEvents[SH3MC_HEAD_DOWN] == 0, "SH3EV_MAST_MOVED: %d %d %d", s_mastEvents[SH3MC_START],
+                  s_mastEvents[SH3MC_HEAD_UP], s_mastEvents[SH3MC_STOP]);
+            CHECK(s_views == 1 && s_viewFrom == SH3CAM_PERISCOPE && s_viewTo == SH3CAM_PERISCOPE && s_viewScene == 0,
+                  "SH3EV_VIEW_CHANGED (the scene): %d", s_views);
+            s_fakeCamera = SH3CAM_NAVIGATOR;
+            mode = SH3LE_NONE;
+            amount = 0.0f;
+            SH3MOD_SCENE_LENS(&mode, &amount, false, true)  // not the periscope: the game's value
+            SH3MOD_SCENE_LENS_END(&mode, &amount, true)
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+            CHECK(mode == SH3LE_NONE && s_views == 2 && s_viewTo == SH3CAM_NAVIGATOR && s_viewScene == 1,
+                  "SH3EV_VIEW_CHANGED (the camera): %d to %d", s_views, s_viewTo);
+            op.size = sizeof(op);
+            CHECK(sh3mod::g_api.GetOptics(&op) == SH3MOD_OK && op.camera == SH3CAM_NAVIGATOR && op.lensEffect == SH3LE_NONE,
+                  "GetOptics after: %d %d", op.camera, op.lensEffect);
+            s_fakeCamera = SH3CAM_PERISCOPE;
         }
         static const sh3u32 cb[2] = { sizeof(cb), 0 };         // step 5A A6: no simulation claim during a mission
         SH3Scope sc;

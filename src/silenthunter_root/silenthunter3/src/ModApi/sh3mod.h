@@ -116,6 +116,8 @@ enum {
     SH3EV_UI = 21,                  /* a mod's UI control was used (0.3; to its mod only)        SH3EvUi */
     SH3EV_UNIT_CONTROL_ENDED = 22,  /* the game ended a mod's control of a unit (0.3; to the owner) SH3EvUnitControlEnded */
     SH3EV_ROUND_LAUNCHED = 23,      /* a torpedo, depth charge, bomb or hedgehog bomb set off (0.4) SH3EvRoundLaunched */
+    SH3EV_VIEW_CHANGED = 24,        /* the camera type or the 3D scene's showing changed (0.5)  SH3EvViewChanged */
+    SH3EV_MAST_MOVED = 25,          /* a periscope or the snorkel started, stopped, broke the surface (0.5) SH3EvMastMoved */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -514,6 +516,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_TEXTURE_LOAD = 18,         /* chain, pres.: the format a texture is loaded with */
     SH3F_FILE_OPEN = 19,            /* chain, pres.: the path a game file is opened from */
     SH3F_WAVE_PARAMS = 20,          /* chain (0.5): the sea's wave parameters, interpolated from the wave sets */
+    SH3F_GAME_LENS_EFFECT = 21,     /* chain, pres. (0.5): the game's lens effect of this frame (drops, blur, glare) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -666,6 +669,23 @@ typedef struct SH3CtxWaveParams {   /* SH3F_WAVE_PARAMS (simulation, 0.5): whene
     sh3i32 lower, upper;            /* the two wave sets (0..3) interpolated */
     float t;                        /* 0 the lower set .. 1 the upper */
 } SH3CtxWaveParams;
+enum SH3LensEffectKind {            /* the game's post effect over the scene (CGameSim's; Env/effects.cfg) */
+    SH3LE_NONE = 0, SH3LE_DROPLETS = 1 /* water on the lens after it broke the surface */, SH3LE_BLUR = 2 /* the blur of
+    diving under */, SH3LE_GLARE = 3 /* the glare (Shift+PgUp / PgDn) */
+};
+typedef struct SH3LensEffect {      /* SH3F_GAME_LENS_EFFECT's value (0.5) */
+    sh3i32 effect;                  /* SH3LensEffectKind; SH3LE_NONE: none this frame */
+    float amount;                   /* 0..1 (the drops and the blur fade from 1 to 0) */
+} SH3LensEffect;
+typedef struct SH3CtxLensEffect {   /* SH3F_GAME_LENS_EFFECT (presentation, 0.5): once per drawn frame, before the scene is
+                                     * drawn.  The result is drawn in this frame only: the camera's own effect timers go
+                                     * on as the game's (the host puts the game's values back after the drawing).  A
+                                     * result with an effect outside 0..3 or an amount that is not finite is ignored; the
+                                     * amount is clamped to 0..1 */
+    sh3u32 size;
+    sh3i32 camera;                  /* SH3CameraType */
+    sh3i32 underwater;              /* 1 when the eye is under water */
+} SH3CtxLensEffect;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */
@@ -981,6 +1001,50 @@ typedef struct SH3CareerInfo {
     sh3i32 patrol;                  /* the patrol's number, 1 for the career's first */
     char folder[260];               /* the career's folder (where Careers.cfg is), ending in a backslash */
 } SH3CareerInfo;
+/* GetOptics, SH3EV_VIEW_CHANGED, SH3EV_MAST_MOVED (0.5): what the player looks through.  The camera types are the
+ * game's (camera/GameCameras.h; data/Library cameras.dat ties a behaviour to each); mods like GWX may change what
+ * a type shows, not its number. */
+enum SH3CameraType {
+    SH3CAM_NONE = -1, SH3CAM_COMMAND_ROOM_FREE = 0, SH3CAM_FREE = 1, SH3CAM_PERISCOPE = 2, SH3CAM_INTERIOR_FORE = 3,
+    SH3CAM_INTERIOR_AFT = 4, SH3CAM_CONNING_DECK = 5, SH3CAM_BINOCULAR = 6, SH3CAM_DECK_GUN = 7,
+    SH3CAM_RADIO_SONAR_ROOM = 8, SH3CAM_FLAK_GUN = 9, SH3CAM_A01_GUN = 10, SH3CAM_A02_GUN = 11, SH3CAM_NAVIGATOR = 12,
+    SH3CAM_WEAPONS_OFFICER = 13, SH3CAM_OBJECT = 14, SH3CAM_CONNING_TOWER = 15, SH3CAM_CONNING_PERISCOPE = 16,
+    SH3CAM_DECK_GUN_ZOOM = 17, SH3CAM_UZO = 18, SH3CAM_RADIO_ROOM_FREE = 19, SH3CAM_CONNING_TOWER_FREE = 20,
+    SH3CAM_HELMSMAN = 21, SH3CAM_HYDROPHONE = 22, SH3CAM_RADIO = 23, SH3CAM_CAPTAINS_BED = 24, SH3CAM_WATCH = 25,
+    SH3CAM_MUSEUM = 26, SH3CAM_OBSERVATION_PERISCOPE = 27
+};
+enum SH3Mast { SH3MAST_ATTACK_PERISCOPE = 0, SH3MAST_OBSERVATION_PERISCOPE = 1, SH3MAST_SNORKEL = 2 };
+typedef struct SH3Optics {
+    sh3u32 size;                    /* in: sizeof(SH3Optics) */
+    sh3i32 camera;                  /* SH3CameraType of the active camera */
+    sh3i32 scene;                   /* 1 when the game drew the 3D scene in the last frame; 0 a full-screen page (the
+                                     * maps, the crew, the logs) */
+    float zoom;                     /* the active camera's optical zoom (1: none; the periscopes' and binoculars' power) */
+    float eyeAboveWater;            /* metres from the sea's surface at the eye up to the eye (negative under water) */
+    float mastRaised[3];            /* SH3Mast: how far raised, 0..1 (the game's own fraction); -1 when the boat has none */
+    float mastHead[3];              /* metres from the sea's surface at the mast up to its head (negative under water);
+                                     * 0 when the boat has none */
+    sh3i32 lensEffect;              /* SH3LensEffectKind drawn in the last frame (after SH3F_GAME_LENS_EFFECT) */
+    float lensAmount;               /* its amount, 0..1 */
+} SH3Optics;
+typedef struct SH3EvViewChanged {   /* polled once per frame: a frame late at most */
+    sh3u32 size;
+    sh3i32 previousCamera, camera;  /* SH3CameraType */
+    sh3i32 previousScene, scene;    /* as SH3Optics.scene */
+} SH3EvViewChanged;
+enum SH3MastChange {
+    SH3MC_START = 1,                /* it began to move (raised or lowered) */
+    SH3MC_STOP = 2,                 /* it stopped (fully raised, fully lowered, or halted on the way) */
+    SH3MC_HEAD_UP = 3,              /* its head came out of the water */
+    SH3MC_HEAD_DOWN = 4             /* its head went under */
+};
+typedef struct SH3EvMastMoved {     /* polled once per frame, for the player's boat */
+    sh3u32 size;
+    sh3i32 mast;                    /* SH3Mast */
+    sh3i32 change;                  /* SH3MastChange */
+    float raised;                   /* 0..1 now */
+    float head;                     /* metres above the water now, as SH3Optics.mastHead */
+} SH3EvMastMoved;
 /* SeaHeight, GetSeaPatch (0.5) */
 #define SH3SEA_BILINEAR     0x1u    /* SeaHeight: between the four vertices around, else the nearest vertex */
 #define SH3_SEA_GRID        65      /* the wave mesh's vertices per side; the last row and column repeat the first */
@@ -1283,6 +1347,9 @@ typedef struct SH3ModApi {
      * stretches the drawn sea by the optical zoom while it draws).  In a mission only (else E_STATE) */
     int  (SH3MOD_CALL *SeaHeight)(double x, double z, sh3u32 flags, float *height);
     int  (SH3MOD_CALL *GetSeaPatch)(SH3SeaPatch *out);
+    /* the optics: GetOptics fills *out (out->size set by the caller).  The first call turns the host's watch on (the
+     * scene and lens fields are from the frames after it).  In a mission only (else E_STATE) */
+    int  (SH3MOD_CALL *GetOptics)(SH3Optics *out);
     /* new functions are appended here */
 } SH3ModApi;
 

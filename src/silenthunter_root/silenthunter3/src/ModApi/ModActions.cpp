@@ -599,6 +599,128 @@ void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, f
 
 bool InRender3D() { return s_camera3D != 0; }
 
+// ------------------------------------------------------------------------------------------- the optics (5B, B3)
+bool g_opticsAsked = false;
+bool g_lensChanged = false;
+namespace
+{
+bool s_sceneDrawn = false;                  // DrawMuseum ran since the last poll
+bool s_viewKnown = false;                   // s_last holds this mission's last poll
+SH3Optics s_last;
+int s_lastScene = 0;
+int s_lensMode = 0, s_lensGameMode = 0;     // drawn in the last frame; the game's before the filter
+float s_lensAmount = 0.0f, s_lensGameAmount = 0.0f;
+float s_mastDelta[3];                       // each mast's last change of its fraction (moving: not 0)
+}
+
+void SceneLens(int *mode, float *amount, bool underwater, bool hasTexture)
+{
+    s_sceneDrawn = true;
+    g_lensChanged = false;
+    if (g_filterCount[SH3F_GAME_LENS_EFFECT]) {
+        SH3LensEffect v = { *mode, *amount }, game = v;
+        SH3CtxLensEffect ctx = { sizeof(ctx), Game().CameraType(), underwater ? 1 : 0 };
+        FilterValue(SH3F_GAME_LENS_EFFECT, &ctx, &v, sizeof(v));
+        if (memcmp(&v, &game, sizeof(v)) && v.effect >= SH3LE_NONE && v.effect <= SH3LE_GLARE && _finite(v.amount)) {
+            s_lensGameMode = *mode;
+            s_lensGameAmount = *amount;
+            *mode = v.effect;
+            *amount = v.amount < 0.0f ? 0.0f : v.amount > 1.0f ? 1.0f : v.amount;
+            g_lensChanged = true;
+        }
+    }
+    bool drawn = *mode != 0 && *amount > 0.0f && hasTexture;   // (DrawMuseum's own test)
+    s_lensMode = drawn ? *mode : SH3LE_NONE;
+    s_lensAmount = drawn ? *amount : 0.0f;
+}
+
+void SceneLensEnd(int *mode, float *amount, bool hasTexture)
+{
+    g_lensChanged = false;
+    // what the game's own frame would have left: DrawMuseum clears the mode of a post effect it drew
+    *mode = s_lensGameAmount > 0.0f && s_lensGameMode && hasTexture ? 0 : s_lensGameMode;
+    *amount = s_lensGameAmount;
+}
+
+void OpticsMissionEnd()
+{
+    s_viewKnown = false;
+    s_sceneDrawn = false;
+    s_lensMode = 0;
+    s_lensAmount = 0.0f;
+    s_mastDelta[0] = s_mastDelta[1] = s_mastDelta[2] = 0.0f;
+}
+
+static bool MastPresent(const SH3Optics &o, int i) { return o.mastRaised[i] >= 0.0f; }   // (the boat has it)
+
+void OpticsFrame()
+{
+    int scene = s_sceneDrawn ? 1 : 0;
+    s_sceneDrawn = false;
+    if (!g_inMission)
+        return;
+    SH3Optics o;
+    memset(&o, 0, sizeof(o));
+    o.size = sizeof(o);
+    if (Game().Optics(&o) != SH3MOD_OK)
+        return;
+    if (!s_viewKnown) {                     // the first poll of a mission: the starting point, no event
+        s_last = o;
+        s_lastScene = scene;
+        s_viewKnown = true;
+        return;
+    }
+    if (o.camera != s_last.camera || scene != s_lastScene) {
+        SH3EvViewChanged ev = { sizeof(ev), s_last.camera, o.camera, s_lastScene, scene };
+        Raise(SH3EV_VIEW_CHANGED, &ev);
+    }
+    if (g_eventHandlers[SH3EV_MAST_MOVED]) {
+        for (int i = 0; i < 3; i++) {
+            if (!MastPresent(o, i) || !MastPresent(s_last, i))
+                continue;
+            // moving: the fraction changed since the last poll; a start or a stop compares with the poll before
+            float d = o.mastRaised[i] - s_last.mastRaised[i];
+            int changes[2], n = 0;
+            if (d != 0.0f && s_mastDelta[i] == 0.0f)
+                changes[n++] = SH3MC_START;
+            else if (d == 0.0f && s_mastDelta[i] != 0.0f)
+                changes[n++] = SH3MC_STOP;
+            s_mastDelta[i] = d;
+            if ((o.mastHead[i] > 0.0f) != (s_last.mastHead[i] > 0.0f))
+                changes[n++] = o.mastHead[i] > 0.0f ? SH3MC_HEAD_UP : SH3MC_HEAD_DOWN;
+            for (int k = 0; k < n; k++) {
+                SH3EvMastMoved ev = { sizeof(ev), i, changes[k], o.mastRaised[i], o.mastHead[i] };
+                Raise(SH3EV_MAST_MOVED, &ev);
+            }
+        }
+    }
+    s_last = o;
+    s_lastScene = scene;
+}
+
+int SH3MOD_CALL Api_GetOptics(SH3Optics *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(SH3Optics))
+        return ApiError(mod, "GetOptics", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    g_opticsAsked = true;
+    sh3u32 size = out->size;
+    memset(out, 0, sizeof(SH3Optics));
+    out->size = size;
+    int r = Game().Optics(out);
+    if (r != SH3MOD_OK)
+        return r;
+    out->scene = s_viewKnown ? s_lastScene : 1;
+    out->lensEffect = s_lensMode;
+    out->lensAmount = s_lensAmount;
+    return SH3MOD_OK;
+}
+
 void EndRenderLayer()
 {
     s_layer = 0;

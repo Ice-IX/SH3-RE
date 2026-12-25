@@ -39,6 +39,9 @@
 #include "../Sim/KGun.h"
 #include "../Sim/Hedgehog.h"
 #include "../game/MathInline.h"         // FtoU (the sea's nearest vertex, as CWaterObject::GetHeight)
+#include "../Mission/MisSelection.h"        // CMisSelection::m_pView: the player's unit_Submarine (the masts, 5B B3)
+#include "../Sim/Submarine.h"
+#include "../Sim/Extensible.h"
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -1285,13 +1288,70 @@ int SeaPatch(SH3SeaPatch *out, bool drawing)
     return SH3MOD_OK;
 }
 
+// ---- step 5B (B3): the optics.  The camera manager answers the active camera's type (0xCE48E00A, as HideObj asks
+// it) and its optical zoom (0xCE48E01E: float bits, 0 without a zoom).
+int CameraType()
+{
+    if (!g_pGame || !g_pGame->m_cameraManager)
+        return SH3CAM_NONE;
+    return (int)g_pGame->m_cameraManager->Query(0xCE48E00A, 0, 0);
+}
+
+int Optics(SH3Optics *out)
+{
+    if (!g_pSim || !sCamera::activeCamera)
+        return SH3MOD_E_STATE;
+    float o[3] = { 0.0f, 0.0f, 0.0f };
+    if (g_pSim->m_loader && g_pSim->m_loader->World()) {
+        const float *w = g_pSim->m_loader->World()->local.t;
+        o[0] = w[0];
+        o[1] = w[1];
+        o[2] = w[2];
+    }
+    out->camera = CameraType();
+    out->zoom = 1.0f;
+    if (g_pGame && g_pGame->m_cameraManager) {
+        int bits = (int)g_pGame->m_cameraManager->Query(0xCE48E01E, 0, 0);
+        float z;
+        memcpy(&z, &bits, sizeof(z));
+        if (z > 0.0f && z < 1000.0f)
+            out->zoom = z;
+    }
+    // heights above the sea at a scene position (metres): the map's y less the sea's nearest vertex there
+    const float *e = sCamera::activeCamera->world.t;
+    float sea = 0.0f;
+    SeaHeight(((double)o[0] + e[0]) * 10.0, ((double)o[2] + e[2]) * 10.0, false, false, &sea);
+    out->eyeAboveWater = (o[1] + e[1]) * 10.0f - sea;
+    static const int kPart[3] = { 0, 1, 5 };    // unit_Submarine::m_pParts: attack, observation periscope, snorkel
+    unit_Submarine *boat = g_pSubWeapon && g_pSubWeapon->m_pSelection ? g_pSubWeapon->m_pSelection->m_pView : 0;
+    for (int i = 0; i < 3; i++) {
+        obj_Extensible *mast = boat ? boat->m_pParts[kPart[i]] : 0;
+        sObject *obj = mast ? (sObject *)mast->target : 0;
+        if (!obj) {
+            out->mastRaised[i] = -1.0f;
+            out->mastHead[i] = 0.0f;
+            continue;
+        }
+        out->mastRaised[i] = mast->m_fCurrent;
+        // the head: the top of its geometry's box on its own up axis (the snorkel swings up)
+        float h = obj->geometry ? obj->geometry->bboxMax[1] : 0.0f;
+        const float *t = obj->world.t;
+        float y = t[1] + h * obj->world.m[1][1];
+        float x = t[0] + h * obj->world.m[1][0], z = t[2] + h * obj->world.m[1][2];
+        sea = 0.0f;
+        SeaHeight(((double)o[0] + x) * 10.0, ((double)o[2] + z) * 10.0, false, false, &sea);
+        out->mastHead[i] = (o[1] + y) * 10.0f - sea;
+    }
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics
 };
 } // namespace
 

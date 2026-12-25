@@ -20,6 +20,14 @@ extern unsigned char g_filterCount[SH3F_COUNT_];   // handlers per filter (ModFi
 extern bool g_inMission;                    // between SH3EV_MISSION_START and SH3EV_MISSION_END (set by the hooks)
 extern bool g_multiplayer;                  // that mission is a multiplayer game (set by the hooks)
 extern int g_keyBindings;                   // active key bindings: the frame hook runs for them as well (WP4)
+extern bool g_opticsAsked;                  // a mod called GetOptics: the frame and scene hooks watch the view (5B)
+#define SH3MOD_OPTICS_WATCHED() (sh3mod::g_opticsAsked || sh3mod::g_eventHandlers[SH3EV_VIEW_CHANGED] \
+                                 || sh3mod::g_eventHandlers[SH3EV_MAST_MOVED])
+// The lens effect (5B): CGameSim::DrawMuseum, before the scene (SH3F_GAME_LENS_EFFECT; notes that the scene was
+// drawn), and after the post effect (puts the game's values back as its own drawing would have left them).
+void SceneLens(int *mode, float *amount, bool underwater, bool hasTexture);
+void SceneLensEnd(int *mode, float *amount, bool hasTexture);
+extern bool g_lensChanged;
 extern bool g_timeCapActive;                // a mod's time compression cap stands (WP4)
 void ApplyTimeCaps();                       // CGame::Action, next to the game's own causes
 

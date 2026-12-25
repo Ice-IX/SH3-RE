@@ -152,6 +152,12 @@ Done: B4 (the sea).
 - `SH3F_WAVE_PARAMS` (20, chain, simulation): at the end of `SEnvMgr::UpdateWaves`, before the fog scale that follows the height scale. The value is what UpdateWaves wrote (the harmonics before its 0.1 rebuild test); a changed, valid result is written back with the same rebuild test. The bump scroll's u / v targets are left out (they move at a fixed rate).
 - Tests: the fake sea's answers, the refusals (a NaN position, no output, a short patch, outside a mission); `run_passthrough --effects` gives the filter its scales.
 
+Done: B3 (the optics).
+- `GetOptics` (`SH3Optics`, 52 bytes): the camera type and zoom from the camera manager (`Query(0xCE48E00A)`, as HideObj; `Query(0xCE48E01E)`); the eye and the mast heads above the sea's nearest vertex under them (B4's `SeaHeight`); the masts are `unit_Submarine::m_pParts` [0], [1], [5] of the player's boat (`CMisSelection::m_pView`), raised = `m_fCurrent`, the head = the top of the mast object's box along its own up axis. The scene flag and the lens fields are the host's, from the DrawMuseum hook below.
+- `SH3EV_VIEW_CHANGED` (24) and `SH3EV_MAST_MOVED` (25): polled in `EvFrame` while a mod listens or has called `GetOptics` (the frame hook's condition gains that test). A mast's start and stop compare its fraction's change with the poll before; its head with the sign of its height.
+- `SH3F_GAME_LENS_EFFECT` (21, chain, presentation): `CGameSim::DrawMuseum`, after the community patches' `CP_SCENE_POST_EFFECT`, on `m_postEffectMode` / `m_postEffect`. A changed result is drawn this frame; after the post effect the host puts back what the game's own frame would have left (DrawMuseum clears the mode of an effect it drew), so `CCameraEffects` and the glare go on from their own values.
+- Tests: the query, both events over five frames of the fake optics, the filter and its restore; `run_passthrough --effects` gives the filter a blur.
+
 ### 5C The graphics extension (API 0.6)
 
 | WP | Content |

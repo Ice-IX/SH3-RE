@@ -156,6 +156,7 @@ EFFECTS = [
     (17, 'AMBIENT_VOLUME', 'f32', 42.0, 'seen'),
     # (step 5B) the first four of the twelve: the waves' scales
     (20, 'WAVE_PARAMS', 'val', struct.pack('<4f', 3.25, 0.625, 3.5, 1.125), 'seen'),
+    (21, 'GAME_LENS_EFFECT', 'val', struct.pack('<if', 2, 0.4375), 'seen'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
 ALT_VALUES = {7: 0.0, 9: 1.0}       # 'controls': the other extreme (no range; the closest spacing)

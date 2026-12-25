@@ -55,7 +55,7 @@
 #define SH3MOD_SHUTDOWN()               sh3mod::Shutdown();
 #define SH3MOD_LISTENING(id)            (sh3mod::g_eventHandlers[id] != 0)
 #define SH3MOD_RAISE(id, payloadPtr)    if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
-#define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME] || sh3mod::g_keyBindings) sh3mod::EvFrame(dt, tc, paused, active);
+#define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME] || sh3mod::g_keyBindings || SH3MOD_OPTICS_WATCHED()) sh3mod::EvFrame(dt, tc, paused, active);
 #define SH3MOD_EV_SIM_STEP(gameDt)                  if (sh3mod::g_eventHandlers[SH3EV_SIM_STEP]) sh3mod::EvSimStep(gameDt);
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
@@ -73,6 +73,8 @@
 #define SH3MOD_UNITS_FRAME()                        if (sh3mod::g_unitControls) sh3mod::UnitsFrame();
 #define SH3MOD_UI_CLICK(id)                         if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CLICK, 0);
 #define SH3MOD_UI_CHECK(id, value)                  if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CHECK, value);
+#define SH3MOD_SCENE_LENS(mode, amount, uw, tex)    if (sh3mod::g_filterCount[SH3F_GAME_LENS_EFFECT] || SH3MOD_OPTICS_WATCHED()) sh3mod::SceneLens(mode, amount, uw, tex);
+#define SH3MOD_SCENE_LENS_END(mode, amount, tex)    if (sh3mod::g_lensChanged) sh3mod::SceneLensEnd(mode, amount, tex);
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -96,6 +98,8 @@
 #define SH3MOD_UNITS_FRAME()
 #define SH3MOD_UI_CLICK(id)
 #define SH3MOD_UI_CHECK(id, value)
+#define SH3MOD_SCENE_LENS(mode, amount, uw, tex)
+#define SH3MOD_SCENE_LENS_END(mode, amount, tex)
 #endif
 
 #endif // MODHOOKS_H

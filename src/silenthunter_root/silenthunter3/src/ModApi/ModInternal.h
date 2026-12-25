@@ -146,6 +146,10 @@ struct GameAdapter {
     // by the optical zoom then).  SH3MOD_OK, or E_STATE without a sea
     int (*SeaHeight)(double x, double z, bool bilinear, bool drawing, float *height);
     int (*SeaPatch)(SH3SeaPatch *out, bool drawing);
+    // the optics (B3): the active camera's type (SH3CAM_NONE without one), and SH3Optics' camera, zoom, eye and mast
+    // fields for the player's boat (the host fills the rest).  SH3MOD_OK, or E_STATE outside a mission's scene
+    int (*CameraType)();
+    int (*Optics)(SH3Optics *out);
 };
 const GameAdapter &Game();
 
@@ -175,6 +179,9 @@ int SH3MOD_CALL Api_Draw3DSprites(double ox, double oy, double oz, const SH3Spri
                                   sh3u32 flags);
 void EndRenderLayer();
 bool InRender3D();                          // inside a 3D layer (the game is drawing the scene: 5B's sea queries)
+void OpticsFrame();                         // EvFrame (5B): polls the view and the masts, raises their events
+void OpticsMissionEnd();                    // EvMission: forget the last view
+int SH3MOD_CALL Api_GetOptics(SH3Optics *out);
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
 void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything

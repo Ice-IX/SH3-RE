@@ -10,6 +10,8 @@ void EvFrame(float dt, float timeCompression, bool paused, bool windowActive)
 {
     if (g_keyBindings)
         PollKeys();
+    if (SH3MOD_OPTICS_WATCHED())
+        OpticsFrame();
     if (!g_eventHandlers[SH3EV_FRAME])
         return;
     SH3EvFrame ev = { sizeof(SH3EvFrame), dt, timeCompression, paused ? 1 : 0, windowActive ? 1 : 0 };
@@ -61,6 +63,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     if (eventId == SH3EV_MISSION_END && g_eventHandlers[eventId])
         Raise(eventId, &ev);
     g_inMission = eventId == SH3EV_MISSION_START;
+    OpticsMissionEnd();                     // (a new mission starts from no view as well)
     g_replaying = false;                    // (a load's replay ends with its mission start; an end also clears it)
     g_multiplayer = g_inMission && multiplayer;
     UpdateRoleOwned();                      // a simulation role is not owned in a multiplayer mission (step 3)

@@ -439,6 +439,20 @@ launched, and by Ctrl+Shift+5 what the nearest AI ship's AI holds.
   four wave sets: while the wind changes, when a provider sets the wind or the wave sets, and at a scene's load. Its
   context names the two sets and the blend. The sensors and the torpedoes read the waves, so it changes the game.
 
+### The optics
+
+* `GetOptics(&o)` (in a mission) says what the player looks through: the camera type (`SH3CAM_*`, the game's 28),
+  whether the game drew the 3D scene in the last frame (not on the maps and the other full-screen pages), the
+  camera's zoom, the eye's height above the wave under it, and for the attack and observation periscopes and the
+  snorkel how far each is raised (-1 when the boat has none) and how high its head stands above the water. It also
+  gives the lens effect drawn in the last frame and its amount.
+* `SH3EV_VIEW_CHANGED` comes when the camera type or the scene's showing changes; `SH3EV_MAST_MOVED` when a mast
+  starts or stops moving and when its head comes out of the water or goes under. The host polls both once per
+  frame, so they come at most a frame late; the first poll of a mission sets the starting point and raises nothing.
+* `SH3F_GAME_LENS_EFFECT` (presentation) gets the game's lens effect of each drawn frame (the drops after the lens
+  breaks the surface, the blur of diving under, the glare) with the camera type, and may change or remove it. The
+  result is drawn in that frame only: the game's own effect timers go on as they would.
+
 ## 13. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

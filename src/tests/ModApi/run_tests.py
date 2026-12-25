@@ -248,7 +248,7 @@ def main():
         "[good] command 99 '(null)' 0 0 0",
         "[good] mission end mode 0 mp 1; player 0 data 0",     # R1: the mission is still there in the event
         "[zeta] mission end mode 0 mp 1",
-        "[good] frame 9 dt 1.000",           # (after the five frames of the WP4 key test and filterhook.dll's one)
+        "[good] frame 14 dt 1.000",          # (after the five frames of the WP4 key test, filterhook.dll's one and 5B B3's five)
         # WP3: the queries (against test_host's fake game)
         "[good] q time 0 1939-09-03 12:30:05 ms 4500 tc 8",
         "[good] q unit 0 00010001 SSTypeVIIB unit0 type 200 side 2 flags 15 lon -5.00 leader 00000000",
@@ -361,6 +361,9 @@ def main():
         "[zeta] API error -1 in GetAIState",               # step 5A A5: a short size
         "[zeta] API error -1 in SeaHeight",                # step 5B B4: a NaN position, no output
         "[zeta] API error -1 in GetSeaPatch",              # a short size
+        "[zeta] API error -1 in GetOptics",                # step 5B B3: a short size
+        "[zeta] listens to SH3EV_VIEW_CHANGED",
+        "[zeta] listens to SH3EV_MAST_MOVED",
         # step 5A A6: scoped claims between missions
         "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (1 unit(s))",
         "[host] override UNIT_AI: 'zeta' has it (side 1); 'zeta' refused (class Destroyer)",

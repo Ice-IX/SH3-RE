@@ -53,6 +53,7 @@ const FilterDef kFilters[] = {
     { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_WAVE_PARAMS, "WAVE_PARAMS", SH3FR_CHAIN, false, "SH3WaveParams", "SH3CtxWaveParams" },   // EnvSim SEnvMgr::UpdateWaves (5B)
+    { SH3F_GAME_LENS_EFFECT, "GAME_LENS_EFFECT", SH3FR_CHAIN, true, "SH3LensEffect", "SH3CtxLensEffect" },   // sh3.exe CGameSim::DrawMuseum (5B)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 
