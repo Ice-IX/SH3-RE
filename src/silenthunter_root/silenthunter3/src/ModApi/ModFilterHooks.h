@@ -115,6 +115,9 @@ enum { SH3MOD_WEATHER_INIT = 1, SH3MOD_WEATHER_UPDATE = 2,
        SH3MOD_WEATHER_PENDING = 3 };                    // SetWeather's state, once (context 0)
 // SH3OV_SENSOR (5D D1; context SH3SensorCheck, out SH3SensorResult with the game's answer): one sensor check
 enum { SH3MOD_SENSOR_CHECK = 1 };
+// SH3OV_WEAPON_GUIDANCE (5D D2; context SH3GuidanceState / SH3GuidanceFuse, out SH3GuidanceOrder / sh3i32 with the
+// game's answer)
+enum { SH3MOD_GUIDANCE_LAUNCH = 1, SH3MOD_GUIDANCE_STEER = 2, SH3MOD_GUIDANCE_FUSE = 3 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

@@ -390,6 +390,23 @@ Done: D2 part 1 (API 0.7; filters 29, 30, event 27).
   `inline`: out of line, LTCG gives them register arguments the emulation does not follow.
 - Still in D2: the guidance role (`SH3OV_WEAPON_GUIDANCE`: Launch, Steer, Fuse).
 
+Done: D2 part 2 (API 0.7; the role existed without a hook).
+- `SH3GuidanceOrder` (20), `SH3GuidanceState` (72), `SH3GuidanceFuse` (56), `SH3GuidanceProvider` (28 / 56),
+  `SH3GO_*`, `SH3FC_*`; scope weapon, side, units. Host: ModGuidance.cpp (`GuidanceCall`: the callback's answer as
+  given; the game's side checks each field in its own units).
+- The game's yaw is radians with the compass the other way round: Transform3D::SetRotation (mode 2) gives the forward
+  axis (-sin yaw, sin pitch, cos yaw), x east and z north, so compass = -yaw (as SubCmd::AimTorpedo's
+  `m_fGyroAngle = -gyro`). A course is written as the shorter turn from the heading now (SimApproach does not wrap).
+- Sites (VS2022 only, behind `SH3MOD_OWNED`): `amun_Torpedo::Init`'s end (Launch), `Update` after `Steer(dt)` (Steer),
+  the contact roll (the same draw, then Fuse), an unarmed contact, the magnetic test; `amun_DepthCharge::Init`'s end
+  (after its depth draw) and its fall test (the same calls, then Fuse); `amun_Shell::Init`'s end. Changed from the
+  plan: no `Pistol` call at the end of the run (the game's end of range is not a fuse; Steer's speed 0 or the
+  distance run cover a mod's own), and depth charges are one weapon kind (the round does not know its launcher).
+- Tests: test_host (Launch, Steer with a NaN field, Fuse, DEFAULT, other weapons and sides, a sensor scope, a short
+  provider refused, the release); run_passthrough `--provider` owns the role too (the stub answers OK with the game's
+  answer).
+- D2 done in code.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

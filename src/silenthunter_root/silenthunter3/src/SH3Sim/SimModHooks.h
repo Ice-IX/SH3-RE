@@ -144,6 +144,27 @@ inline void SimModReloadTime(float *seconds, int stage, int weapon, CSimControll
 }
 #define SIMMOD_RELOAD(dst, stage, weapon, owner, index, crew) \
     if (SH3MOD_FILTERING(SH3F_RELOAD_TIME)) SimModReloadTime((float *)&(dst), stage, weapon, owner, index, crew);
+
+// SH3OV_WEAPON_GUIDANCE (5D D2): the scope's match for a round of weapon kind `weapon` fired by `owner` (its unit's
+// side and handle; the class is not part of this role's scope).
+inline SH3ModOverrideMatch SimModWeaponMatch(CSimController *owner, int weapon)
+{
+    SSimFound *f = owner ? (SSimFound *)owner->Message(SIMMSG_QUERYKIND, SIMMOD_IID_TARGET, 0) : 0;
+    CUnit *u = f ? f->m_p : 0;
+    SH3ModOverrideMatch m = { SH3SCOPE_WEAPON | SH3SCOPE_SIDE | SH3SCOPE_UNITS, u ? (sh3i32)u->m_nSide : 0,
+                              u ? u->m_pszClass : 0, SH3MOD_UNIT_HANDLE(u), weapon, 0 };
+    return m;
+}
+// A scene point (scene units under the world root) as map metres.
+inline void SimModMapPos(CSimController *c, const float *at, double *x, double *z, float *y)
+{
+    float v[3] = { at[0], at[1], at[2] };
+    CEarthCoords p;
+    c->FromSceneScaled(&p, v);
+    *x = p.m_dX;
+    *z = p.m_dZ;
+    *y = p.m_fY;
+}
 #else
 #define SIMMOD_RELOAD(dst, stage, weapon, owner, index, crew)
 #endif

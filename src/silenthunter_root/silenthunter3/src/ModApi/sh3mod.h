@@ -1197,6 +1197,79 @@ typedef struct SH3SensorProvider {  /* ClaimOverride(SH3OV_SENSOR, scope, ...)'s
     void (SH3MOD_CALL *Release)(void *user);
 } SH3SensorProvider;
 
+/* SH3OV_WEAPON_GUIDANCE (0.7): how a torpedo runs and when a torpedo, depth charge or bomb goes off.  The scope takes
+ * the weapon (SH3SCOPE_WEAPON: SH3WK_TORPEDO; SH3WK_DEPTH_CHARGE_RACK for every depth charge, a rack's, a K-gun's or
+ * a hedgehog's; SH3WK_BOMB; SH3WK_GUN for shells), the firing unit's side (SH3SCOPE_SIDE) and its units
+ * (SH3SCOPE_UNITS).  A simulation role: claim it in SH3Mod_Init or between missions; not in a multiplayer mission.
+ * Each call gets the game's answer first (its random numbers are drawn) and returns SH3MOD_OK to put its own in its
+ * place, SH3MOD_DEFAULT to keep the game's; only the fields of the order that changed apply.
+ *   Launch  once as the round starts: a torpedo when it leaves the tube (course, depth, speed, turn rate), a depth
+ *           charge or bomb as it starts to sink (its detonation depth, the game's random error added), a shell as it
+ *           leaves the gun (its time fuse distance).
+ *   Steer   a torpedo, each 0.05 s step, after the game's own steering (the pattern runs, the acoustic homing): the
+ *           order holds what it steers to now; a change stands until the game's steering changes it again (a pattern
+ *           torpedo's next leg), so a mod that steers keeps answering.
+ *   Fuse    a torpedo: each step it touches a hull (after the game's dud roll; before its arming distance too) and
+ *           each step its magnetic pistol is armed (the game's answer: whether the signal under it peaked); a depth
+ *           charge or bomb: each step it falls (the game's: at its depth or on a hull).  *detonate is the game's. */
+enum SH3GuidanceFields {            /* SH3GuidanceState.fields: the order's fields a weapon uses */
+    SH3GO_COURSE = 0x1, SH3GO_DEPTH = 0x2, SH3GO_SPEED = 0x4, SH3GO_TURN_RATE = 0x8, SH3GO_FUSE_RANGE = 0x10
+};
+typedef struct SH3GuidanceOrder {
+    float course;                   /* a torpedo: the compass course it steers to, degrees */
+    float depth;                    /* a torpedo: its running depth, metres (0.5..100; the game's settings 1..25); a
+                                     * depth charge or bomb: the depth it goes off at, metres (at least 2) */
+    float speed;                    /* a torpedo: knots (0 stops the engine: it sinks; at most 60) */
+    float turnRate;                 /* a torpedo: degrees per second (0..90) */
+    float fuseRange;                /* a shell: metres before its time fuse goes off (above 0) */
+} SH3GuidanceOrder;
+typedef struct SH3GuidanceState {   /* Launch's and Steer's context */
+    sh3u32 size;
+    sh3i32 weapon;                  /* SH3WeaponKind of the round (as the scope) */
+    SH3Round round;
+    SH3Unit owner;                  /* the unit that fired it, or SH3_NO_UNIT */
+    sh3i32 torpedoType;             /* a torpedo: as SH3CtxTorpedoFailure.torpedoType; else -1 */
+    sh3u32 fields;                  /* SH3GuidanceFields the weapon uses */
+    double x, z;                    /* the round's position, map metres */
+    float y;                        /* its height, metres (negative under the water) */
+    float heading;                  /* a torpedo: its compass heading now, degrees */
+    float pitch;                    /* a torpedo: degrees, nose up positive */
+    float speed;                    /* a torpedo: knots through the water now */
+    float distanceRun;              /* a torpedo: metres run */
+    float range;                    /* a torpedo: the length of its run at this speed setting, metres */
+    float dt;                       /* Steer: the step, seconds; Launch: 0 */
+    float reserved;                 /* 0 */
+} SH3GuidanceState;
+enum SH3FuseCause {
+    SH3FC_CONTACT = 1,              /* a torpedo touches a hull, armed */
+    SH3FC_UNARMED = 2,              /* a torpedo touches a hull before its arming distance */
+    SH3FC_MAGNETIC = 3,             /* a torpedo's armed magnetic pistol, a step */
+    SH3FC_FALLING = 4               /* a depth charge or bomb, a step (the game's: at its depth or on a hull) */
+};
+typedef struct SH3GuidanceFuse {
+    sh3u32 size;
+    sh3i32 weapon;
+    SH3Round round;
+    SH3Unit owner;
+    sh3i32 cause;                   /* SH3FuseCause */
+    SH3Unit target;                 /* the hull touched (MAGNETIC: under it), or SH3_NO_UNIT */
+    double x, z;                    /* where, map metres */
+    float y;
+    float impactCos;                /* CONTACT, UNARMED: the cosine of the course against the hull's normal (1 straight
+                                     * on); else 0 */
+    float signal;                   /* MAGNETIC: the signal of the hull under it now, 0..1 (0 none) */
+    float depthLeft;                /* FALLING: metres above its detonation depth (0 or less: there) */
+} SH3GuidanceFuse;
+typedef struct SH3GuidanceProvider {    /* ClaimOverride(SH3OV_WEAPON_GUIDANCE, scope, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Launch)(void *user, const SH3GuidanceState *state, SH3GuidanceOrder *order);
+    int  (SH3MOD_CALL *Steer)(void *user, const SH3GuidanceState *state, SH3GuidanceOrder *order);
+    int  (SH3MOD_CALL *Fuse)(void *user, const SH3GuidanceFuse *fuse, sh3i32 *detonate);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3GuidanceProvider;
+
 /* ------------------------------------------------------------------------------------------------ AI units (0.3)
  * A simulation mod can take parts of an AI ship's driving over (design 8.4): hold its throttle and rudder
  * (UnitHold), keep its guns silent (UnitWeaponsHold), send it to a point (UnitOrder), make it its group's leader

@@ -90,7 +90,7 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
-                                             'ModPresent', 'ModSensor'))   # sh3.exe's host
+                                             'ModPresent', 'ModSensor', 'ModGuidance'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -307,6 +307,9 @@ def host_blob(base, present, teeth=False):
         # game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
         a.emit(b'\x83\x7c\x24\x04\x05', b'\x75\x09',                  # cmp dword [esp+4], 5; jne +9
                b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
+        # SH3OV_WEAPON_GUIDANCE (4, 5D D2): likewise SH3MOD_OK with the game's order / fuse answer
+        a.emit(b'\x83\x7c\x24\x04\x04', b'\x75\x09',                  # cmp dword [esp+4], 4; jne +9
+               b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
         a.emit(b'\x83\x7c\x24\x04\x01', b'\x75\x18',                  # cmp dword [esp+4], 1; jne +24
                b'\x83\x7c\x24\x08\x02', b'\x75\x11',                  # cmp dword [esp+8], 2; jne +17
                b'\x8b\x44\x24\x10',                                      # mov eax, [esp+16]
@@ -353,7 +356,7 @@ def host_blob(base, present, teeth=False):
     a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
-    a.emit(b'\0\x01\0\0\0\x01' + b'\0' * 250 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, sensor)
+    a.emit(b'\0\x01\0\0\x01\x01' + b'\0' * 250 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, guidance, sensor)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')
@@ -596,7 +599,7 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, EVENT_COUNTS))
         if PROVIDER[0] and EXE_ROLES in side.by_name:
             lo, _ = symbol_range(side, EXE_ROLES)
-            patches.append((lo, b'\0\x01\0\0\0\x01'))
+            patches.append((lo, b'\0\x01\0\0\x01\x01'))
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).

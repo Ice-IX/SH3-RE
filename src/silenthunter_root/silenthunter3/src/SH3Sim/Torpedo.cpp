@@ -456,6 +456,78 @@ static __declspec(noinline) void ModTorpedoFailure(amun_Torpedo *t)
     if (p.magnetic != g.magnetic)
         s->m_bMagnetic = p.magnetic != 0;
 }
+
+// SH3OV_WEAPON_GUIDANCE (5D D2).  The game's yaw is radians with the compass the other way round (a forward axis of
+// (-sin yaw, 0, cos yaw) in x east, z north): compass = -yaw.
+static float ModCompass(float yaw)
+{
+    double c = -yaw * 57.295779513;
+    c -= 360.0 * floor(c / 360.0);
+    return c >= 360.0 ? 0.0f : (float)c;
+}
+// The context and the game's order for Launch / Steer, the order's changed fields applied.
+static __declspec(noinline) void ModGuide(amun_Torpedo *t, int call, float dt)
+{
+    CSimController *owner = (CSimController *)t->m_Link.m_pTarget;
+    SH3ModOverrideMatch m = SimModWeaponMatch(owner, SH3WK_TORPEDO);
+    SH3GuidanceState s;
+    memset(&s, 0, sizeof(s));
+    s.size = sizeof(s);
+    s.weapon = SH3WK_TORPEDO;
+    s.round = SH3MOD_ROUND(t, SH3WK_TORPEDO, m.unit);
+    s.owner = m.unit;
+    s.torpedoType = t->m_nType;
+    s.fields = SH3GO_COURSE | SH3GO_DEPTH | SH3GO_SPEED | SH3GO_TURN_RATE;
+    SimModMapPos(t, ((sObject *)t->target)->world.t, &s.x, &s.z, &s.y);
+    s.heading = ModCompass(t->m_fYaw);
+    s.pitch = t->m_fPitch * 57.29578f;
+    s.speed = t->m_vLocalVel[2] / 0.051499933f;
+    s.distanceRun = t->m_vRun[2] * 10.0f;
+    s.range = t->m_vRun[1] * 10.0f;
+    s.dt = dt;
+    SH3GuidanceOrder g = { ModCompass(t->m_fGyroAngle), t->m_fDepth * 10.0f, t->m_vRun[0] / 0.051499933f,
+                           t->m_fTurnRate * 57.29578f, 0.0f };
+    SH3GuidanceOrder o = g;
+    if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, call, &s, &o) != SH3MOD_OK)
+        return;
+    if (o.course != g.course && o.course - o.course == 0.0f) {     // (the shorter way round from the heading now)
+        double d = -o.course / 57.295779513 - t->m_fYaw;
+        d -= 6.283185307 * floor((d + 3.141592654) / 6.283185307);
+        t->m_fGyroAngle = t->m_fYaw + (float)d;
+    }
+    if (o.depth != g.depth && o.depth - o.depth == 0.0f)
+        t->m_fDepth = (o.depth < 0.5f ? 0.5f : o.depth > 100.0f ? 100.0f : o.depth) * 0.1f;
+    if (o.speed != g.speed && o.speed - o.speed == 0.0f)
+        t->m_vRun[0] = (o.speed < 0.0f ? 0.0f : o.speed > 60.0f ? 60.0f : o.speed) * 0.051499933f;
+    if (o.turnRate != g.turnRate && o.turnRate - o.turnRate == 0.0f)
+        t->m_fTurnRate = (o.turnRate < 0.0f ? 0.0f : o.turnRate > 90.0f ? 90.0f : o.turnRate) / 57.29578f;
+}
+// Fuse: the game's answer `game`; n the hull's normal (a contact) or 0; hit the manager's record or 0.
+static __declspec(noinline) bool ModTorpedoFuse(amun_Torpedo *t, int cause, bool game, const float *n, float signal,
+                                                SRayHit *hit)
+{
+    CSimController *owner = (CSimController *)t->m_Link.m_pTarget;
+    SH3ModOverrideMatch m = SimModWeaponMatch(owner, SH3WK_TORPEDO);
+    sObject *obj = (sObject *)t->target;
+    SH3GuidanceFuse f;
+    memset(&f, 0, sizeof(f));
+    f.size = sizeof(f);
+    f.weapon = SH3WK_TORPEDO;
+    f.round = SH3MOD_ROUND(t, SH3WK_TORPEDO, m.unit);
+    f.owner = m.unit;
+    f.cause = cause;
+    f.target = hit ? SimModUnit((CSimController *)hit->m_pBody) : SH3_NO_UNIT;
+    SimModMapPos(t, hit ? hit->m_vPoint : obj->local.t, &f.x, &f.z, &f.y);
+    if (n) {
+        float c = -(obj->local.m[0][2] * n[0] + obj->local.m[1][2] * n[1] + obj->local.m[2][2] * n[2]);
+        f.impactCos = c < 1.0f ? c : 1.0f;
+    }
+    f.signal = signal;
+    sh3i32 d = game ? 1 : 0;
+    if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_FUSE, &f, &d) != SH3MOD_OK)
+        return game;
+    return d != 0;
+}
 #endif
 // The launch: converts the settings to simulation units (depth and distances / 10, degrees to
 // radians, tonnes to kg), clamps the speed setting index and the gyro angle (+-max_turn_angle),
@@ -505,6 +577,10 @@ int amun_Torpedo::Init()
     m_List.m_nMember = (intptr_t)this;
     m_fTurnRate = m_vRun[0] / m_fTurnRadius;
     m_List.Link((sAutoList **)&CSimController::s_p44984);
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE))    // the mod API (5D D2): SH3OV_WEAPON_GUIDANCE's Launch
+        ModGuide(this, SH3MOD_GUIDANCE_LAUNCH, 0.0f);
+#endif
     return 0;
 }
 
@@ -550,6 +626,10 @@ void amun_Torpedo::Update(float dt)
         Transform3D old = obj->local;
         if (m_bMaster)
             Steer(dt);
+#if defined(SH3MOD_DLL)
+        if (m_bMaster && SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE))      // (5D D2: Steer, after the game's)
+            ModGuide(this, SH3MOD_GUIDANCE_STEER, dt);
+#endif
         if (obj->local.t[1] > -0.1f
             && X87_STORED(obj->local.t[1] - m_pGame->m_water.GetHeight(obj->local.t[0], obj->local.t[2])) >= 0) {
             float g = dt * -0.98100007f;
@@ -636,6 +716,25 @@ void amun_Torpedo::Update(float dt)
                         float c = -SimDot(z, n);
                         if (!(c < 1.0f))    // (the original's NaN form: a NaN cosine becomes 1)
                             c = 1.0f;
+#if defined(SH3MOD_DLL)
+                        if (SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE)) {    // (5D D2: the game's roll, then Fuse)
+                            bool game = false;
+                            float *tb = &s->m_fDudCos1;
+                            for (unsigned int i = 0; i < 4; i++)
+                                if (c <= tb[i * 2]) {
+                                    game = Random32() * (1.0 / 4294967296.0) >= tb[i * 2 + 1];
+                                    break;
+                                }
+                            if (ModTorpedoFuse(this, SH3FC_CONTACT, game, n, 0.0f, hit)) {
+                                if (SH3MOD_DLL_LISTENING(SH3EV_TORPEDO_HIT)) {
+                                    s_modContact = 1;
+                                    s_modContactCos = c;
+                                }
+                                goto boom;
+                            }
+                        } else
+#endif
+                        {
                         float *tab = &s->m_fDudCos1;
                         for (unsigned int i = 0; i < 4; i++) {
                             if (c <= tab[i * 2]) {
@@ -651,7 +750,13 @@ void amun_Torpedo::Update(float dt)
                                 break;
                             }
                         }
+                        }
                     }
+#if defined(SH3MOD_DLL)
+                    if (!s && m_pSteer && SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE)
+                        && ModTorpedoFuse(this, SH3FC_UNARMED, false, n, 0.0f, hit))
+                        goto boom;
+#endif
                     if (!hit->m_pBody)
                         goto die;
 #if defined(SH3MOD_DLL)
@@ -712,7 +817,13 @@ void amun_Torpedo::Update(float dt)
                 }
             }
             if (s && s->m_bMagnetic) {
+#if defined(SH3MOD_DLL)
+                if (SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE)
+                        ? ModTorpedoFuse(this, SH3FC_MAGNETIC, chance + 0.05f < *(float *)&s->m_nMaxSignal, 0, chance, hit)
+                        : chance + 0.05f < *(float *)&s->m_nMaxSignal) {
+#else
                 if (chance + 0.05f < *(float *)&s->m_nMaxSignal) {
+#endif
 boom:
                     Detonate(hit);
                     goto die;

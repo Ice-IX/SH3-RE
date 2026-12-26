@@ -80,6 +80,28 @@ sRuntimeClass *amun_Shell::GetRuntimeClass()
     return &s_ShellClass;
 }
 
+#if defined(SH3MOD_DLL)
+#include "SimModHooks.h"   // SH3OV_WEAPON_GUIDANCE (the mod API, 5D D2; the VC7.1 build keeps its one include below)
+// SH3OV_WEAPON_GUIDANCE's Launch for a shell (5D D2): its time fuse distance.
+static __declspec(noinline) void ModShellLaunch(amun_Shell *sh)
+{
+    SH3ModOverrideMatch m = SimModWeaponMatch((CSimController *)sh->m_Link.m_pTarget, SH3WK_GUN);
+    SH3GuidanceState s;
+    memset(&s, 0, sizeof(s));
+    s.size = sizeof(s);
+    s.weapon = SH3WK_GUN;
+    s.round = SH3MOD_ROUND(sh, SH3WK_GUN, m.unit);
+    s.owner = m.unit;
+    s.torpedoType = -1;
+    s.fields = SH3GO_FUSE_RANGE;
+    SimModMapPos(sh, ((sObject *)sh->target)->world.t, &s.x, &s.z, &s.y);
+    SH3GuidanceOrder g = { 0.0f, 0.0f, 0.0f, 0.0f, sh->m_fRange * 10.0f };
+    SH3GuidanceOrder o = g;
+    if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_OK
+        && o.fuseRange != g.fuseRange && o.fuseRange - o.fuseRange == 0.0f && o.fuseRange > 0.0f)
+        sh->m_fRange = o.fuseRange * 0.1f;
+}
+#endif
 // FUNCTION: SH3SIM 0x10020670
 int amun_Shell::Init()
 {
@@ -99,6 +121,10 @@ int amun_Shell::Init()
         t->local.flag = true;
         t->UpdateMatrix(1);
     }
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE))    // the mod API (5D D2): SH3OV_WEAPON_GUIDANCE's Launch
+        ModShellLaunch(this);
+#endif
     return 0;
 }
 

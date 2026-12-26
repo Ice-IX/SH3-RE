@@ -559,6 +559,27 @@ simulation role: claim it in `SH3Mod_Init` or between missions.
   torpedo is moved in from the outside store on your boat, and once as a gun, K-gun or hedgehog of any unit starts a
   reload. The crew factor (in the context) still divides it.
 
+### Weapon guidance (API 0.7)
+
+`ClaimOverride(SH3OV_WEAPON_GUIDANCE, scope, provider, sizeof(SH3GuidanceProvider))` hands a weapon's running and
+fusing to a mod. The scope takes the weapon (`SH3WK_TORPEDO`; `SH3WK_DEPTH_CHARGE_RACK` for every depth charge, a
+rack's, a K-gun's or a hedgehog's; `SH3WK_BOMB`; `SH3WK_GUN` for shells), the firing unit's side and its units. It is
+a simulation role: claim it in `SH3Mod_Init` or between missions.
+
+* `Launch(user, state, order)` runs once as a round starts. For a torpedo the order holds the course (compass
+  degrees), the running depth, the speed and the turn rate; for a depth charge or bomb its detonation depth (with
+  the game's random error already in it); for a shell its time fuse distance.
+* `Steer(user, state, order)` runs for a torpedo every 0.05 s, after the game's own steering (the FaT and LuT
+  patterns, the acoustic homing). The state gives its position, heading, pitch, speed, the distance run and its
+  range. A changed course stands until the game's steering changes it again, so a mod that steers a pattern torpedo
+  keeps answering. A speed of 0 stops the engine (the torpedo sinks).
+* `Fuse(user, fuse, detonate)` decides whether a round goes off: a torpedo when it touches a hull (`SH3FC_CONTACT`
+  after the game's dud roll, `SH3FC_UNARMED` before its arming distance) and on each step its magnetic pistol is
+  armed (`SH3FC_MAGNETIC`, with the signal under it); a depth charge or bomb on each step it falls
+  (`SH3FC_FALLING`, with the metres left to its depth). `*detonate` starts as the game's answer.
+* Each callback returns `SH3MOD_OK` to apply what it changed or `SH3MOD_DEFAULT` to keep the game's; the game's random
+  numbers are drawn either way. Any callback may be 0.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

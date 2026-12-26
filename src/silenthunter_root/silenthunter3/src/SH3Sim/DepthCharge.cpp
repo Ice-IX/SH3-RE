@@ -112,6 +112,56 @@ sRuntimeClass *amun_DepthCharge::GetRuntimeClass()
 // least the geometry radius, the sink rate becomes a drag-adjusted scene-units/s value, the
 // detonation depth gets +-depth_precision of random error (and at least 2 m), and the impulse is
 // turned from tonnes to kg.
+#if defined(SH3MOD_DLL)
+#include "SimModHooks.h"   // SH3OV_WEAPON_GUIDANCE (the mod API, 5D D2; the VC7.1 build keeps its one include below)
+// SH3OV_WEAPON_GUIDANCE's context for a depth charge or a bomb (5D D2).
+static void ModFallingMatch(amun_DepthCharge *d, SH3ModOverrideMatch *m, int *weapon)
+{
+    *weapon = d->IsKindOf(BOMB_CLASSID) ? SH3WK_BOMB : SH3WK_DEPTH_CHARGE_RACK;
+    *m = SimModWeaponMatch((CSimController *)d->m_Link.m_pTarget, *weapon);
+}
+// Launch: the detonation depth after the game's random error.
+static __declspec(noinline) void ModFallingLaunch(amun_DepthCharge *d)
+{
+    SH3ModOverrideMatch m;
+    SH3GuidanceState s;
+    memset(&s, 0, sizeof(s));
+    s.size = sizeof(s);
+    ModFallingMatch(d, &m, &s.weapon);
+    s.round = SH3MOD_ROUND(d, s.weapon, m.unit);
+    s.owner = m.unit;
+    s.torpedoType = -1;
+    s.fields = SH3GO_DEPTH;
+    SimModMapPos(d, ((sObject *)d->target)->world.t, &s.x, &s.z, &s.y);
+    SH3GuidanceOrder g = { 0.0f, d->m_fDetonateDepth * 10.0f, 0.0f, 0.0f, 0.0f };
+    SH3GuidanceOrder o = g;
+    if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_OK && o.depth != g.depth
+        && o.depth - o.depth == 0.0f)
+        d->m_fDetonateDepth = (o.depth < 2.0f ? 2.0f : o.depth) * 0.1f;
+}
+// Fuse: the game's test (the same calls), then the owner's answer (1 goes off, 0 not).
+static __declspec(noinline) int ModFallingFuse(amun_DepthCharge *d, sObject *obj, float *pos, SRayHit **hit)
+{
+    SH3ColManager *mgr;
+    bool game = -obj->local.t[1] > d->m_fDetonateDepth
+                || ((mgr = SimHitMgr(d->m_pGame)) != 0 && (*hit = mgr->RayCollide(obj->world.t, pos, d->m_fHitRadius, d)) != 0);
+    SH3ModOverrideMatch m;
+    SH3GuidanceFuse f;
+    memset(&f, 0, sizeof(f));
+    f.size = sizeof(f);
+    ModFallingMatch(d, &m, &f.weapon);
+    f.round = SH3MOD_ROUND(d, f.weapon, m.unit);
+    f.owner = m.unit;
+    f.cause = SH3FC_FALLING;
+    f.target = *hit ? SimModUnit((CSimController *)(*hit)->m_pBody) : SH3_NO_UNIT;
+    SimModMapPos(d, pos, &f.x, &f.z, &f.y);
+    f.depthLeft = (d->m_fDetonateDepth + obj->local.t[1]) * 10.0f;
+    sh3i32 r = game ? 1 : 0;
+    if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_FUSE, &f, &r) != SH3MOD_OK)
+        return game ? 1 : 0;
+    return r ? 1 : 0;
+}
+#endif
 // FUNCTION: SH3SIM 0x1001f7f0
 int amun_DepthCharge::Init()
 {
@@ -125,6 +175,10 @@ int amun_DepthCharge::Init()
     float range = m_fRange * 0.1f;
     m_fRange = range > m_fHitRadius ? range : m_fHitRadius;
     m_fImpulse *= 1016.047f;
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE))    // the mod API (5D D2): SH3OV_WEAPON_GUIDANCE's Launch
+        ModFallingLaunch(this);
+#endif
     return 0;
 }
 
@@ -221,8 +275,16 @@ void amun_DepthCharge::Update(float dt)
         }
         SRayHit *hit = 0;
         SH3ColManager *mgr;
+#if defined(SH3MOD_DLL)
+        int modFuse = SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE) ? ModFallingFuse(this, obj, pos, &hit) : -1;   // (5D D2: Fuse)
+        if (modFuse >= 0 ? modFuse != 0
+                         : (-obj->local.t[1] > m_fDetonateDepth
+                            || ((mgr = SimHitMgr(m_pGame)) != 0
+                                && (hit = mgr->RayCollide(obj->world.t, pos, m_fHitRadius, this)) != 0))) {
+#else
         if (-obj->local.t[1] > m_fDetonateDepth
             || ((mgr = SimHitMgr(m_pGame)) != 0 && (hit = mgr->RayCollide(obj->world.t, pos, m_fHitRadius, this)) != 0)) {
+#endif
             if (obj->local.t[1] > 0) {
                 if (m_pAboveExpl) {
                     SimSpawn(m_pAboveExpl, obj->parent, pos);

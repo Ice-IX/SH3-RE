@@ -856,6 +856,32 @@ static int SH3MOD_CALL TestSensorCheck(void *user, const SH3SensorCheck *c, SH3S
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestSensorRelease(void *user) { (void)user; s_sensorReleased++; }
+// 5D D2 part 2: a guidance provider: Launch sets 7 m, Steer turns 10 degrees right (the speed not a number), Fuse
+// turns the game's answer round; DEFAULT for a round without an owner
+static int s_guideCalls, s_guideReleased;
+static int SH3MOD_CALL TestLaunch(void *, const SH3GuidanceState *s, SH3GuidanceOrder *o)
+{
+    s_guideCalls++;
+    if (s->owner == SH3_NO_UNIT)
+        return SH3MOD_DEFAULT;
+    o->depth = 7.0f;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestSteer(void *, const SH3GuidanceState *s, SH3GuidanceOrder *o)
+{
+    s_guideCalls++;
+    volatile float zero = 0.0f;
+    o->course = s->heading + 10.0f;
+    o->speed = zero / zero;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestFuse(void *, const SH3GuidanceFuse *f, sh3i32 *detonate)
+{
+    s_guideCalls++;
+    *detonate = f->cause == SH3FC_MAGNETIC ? 5 : !*detonate;      // (5: any non-zero is 1)
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestGuideRelease(void *) { s_guideReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -1639,6 +1665,62 @@ int main(int argc, char **argv)
                   && !SH3MOD_OWNED(SH3OV_SENSOR)
                   && SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &m, SH3MOD_SENSOR_CHECK, &c, &r) == SH3MOD_DEFAULT,
               "the sensor claim's end: %d checks, %d releases", s_sensorChecks, s_sensorReleased);
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D2: the guidance role (torpedoes of side 1)
+        sh3mod::CurrentScope scope(z);
+        static SH3GuidanceProvider gp = { sizeof(SH3GuidanceProvider), 0, 0, TestLaunch, TestSteer, TestFuse,
+                                          TestGuideRelease };
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_WEAPON | SH3SCOPE_SIDE;
+        sc.weapon = SH3WK_TORPEDO;
+        sc.side = 1;
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_WEAPON_GUIDANCE, &sc, &gp, sizeof(gp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE), "the guidance claim %d", claim);
+        SH3ModOverrideMatch m = { SH3SCOPE_WEAPON | SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, "U-boat", kUnits[0],
+                                  SH3WK_TORPEDO, 0 };
+        SH3GuidanceState s;
+        memset(&s, 0, sizeof(s));
+        s.size = sizeof(s);
+        s.weapon = SH3WK_TORPEDO;
+        s.owner = kUnits[0];
+        s.heading = 350.0f;
+        SH3GuidanceOrder o = { 90.0f, 5.0f, 30.0f, 4.0f, 0.0f };
+        int l = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_LAUNCH, &s, &o);
+        CHECK(l == SH3MOD_OK && o.depth == 7.0f && o.course == 90.0f, "Launch %d: %g %g", l, o.depth, o.course);
+        int st = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_STEER, &s, &o);
+        CHECK(st == SH3MOD_OK && o.course == 360.0f && o.speed != o.speed, "Steer %d: %g", st, o.course);
+        SH3GuidanceFuse f;
+        memset(&f, 0, sizeof(f));
+        f.size = sizeof(f);
+        f.cause = SH3FC_CONTACT;
+        sh3i32 d = 0, dm = 0;
+        int fu = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_FUSE, &f, &d);
+        f.cause = SH3FC_MAGNETIC;
+        SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_FUSE, &f, &dm);
+        CHECK(fu == SH3MOD_OK && d == 1 && dm == 1, "Fuse %d: %d %d", fu, d, dm);
+        s.owner = SH3_NO_UNIT;
+        o.depth = 5.0f;
+        CHECK(SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_DEFAULT
+                  && o.depth == 5.0f, "Launch's SH3MOD_DEFAULT changed the order");
+        SH3ModOverrideMatch gun = m, side2 = m;
+        gun.weapon = SH3WK_GUN;
+        side2.side = 2;
+        CHECK(SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &gun, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_DEFAULT
+                  && SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &side2, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_DEFAULT,
+              "another weapon or side reached the provider");
+        sc.mask = SH3SCOPE_SENSOR;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_WEAPON_GUIDANCE, &sc, &gp, sizeof(gp)) == SH3MOD_E_INVALID,
+              "a sensor scope on the guidance role");
+        static SH3GuidanceProvider old = { offsetof(SH3GuidanceProvider, Steer), 0, 0, TestLaunch, TestSteer, TestFuse,
+                                           TestGuideRelease };     // (a provider that ends before Steer)
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_guideReleased == 1 && s_guideCalls == 6
+                  && !SH3MOD_OWNED(SH3OV_WEAPON_GUIDANCE), "the guidance claim's end: %d calls, %d releases",
+              s_guideCalls, s_guideReleased);
+        sc.mask = SH3SCOPE_WEAPON;
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_WEAPON_GUIDANCE, &sc, &old, sizeof(old)) == SH3MOD_E_INVALID,
+              "a guidance provider that ends before Release");
     }
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message

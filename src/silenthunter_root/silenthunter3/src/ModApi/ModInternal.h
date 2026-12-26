@@ -288,6 +288,9 @@ void ClaimEnded(const OverrideClaim &claim);    // ModConflicts.cpp: a released 
 // ---- ModSensor.cpp: the sensor model (5D D1)
 int SensorCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_SENSOR_CHECK
 void SensorClaimEnded(const OverrideClaim &claim);
+// ---- ModGuidance.cpp: the weapons' guidance (5D D2)
+int GuidanceCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_GUIDANCE_*
+void GuidanceClaimEnded(const OverrideClaim &claim);
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 
