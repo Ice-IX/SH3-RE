@@ -62,7 +62,7 @@ SH3MOD_LAYOUT(SH3CtxCrashDive, 12, 12)
 SH3MOD_LAYOUT(SH3CtxGroup, 20, 20)
 SH3MOD_LAYOUT(SH3GroupSlot, 16, 16)
 SH3MOD_LAYOUT(SH3CtxGroupSlot, 40, 40)
-SH3MOD_LAYOUT(SH3UnitControl, 112, 112)     // 0.3 (step 7)
+SH3MOD_LAYOUT(SH3UnitControl, 120, 120)     // 0.3 (step 7); 0.8 gunTarget, orderAltitude (a 0.3 caller: 112)
 SH3MOD_LAYOUT(SH3EvUnitControlEnded, 16, 16)
 SH3MOD_LAYOUT(SH3EvShellImpact, 56, 56)
 SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
@@ -70,7 +70,9 @@ SH3MOD_LAYOUT(SH3EvUi, 16, 16)
 // the DLLs' link (append-only): src/tests/ModApi/run_passthrough.py builds an x86 copy of this size (a smaller one
 // is refused by the DLLs, and the pass-through check would test nothing); change both together
 SH3MOD_LAYOUT(SH3ModHostLink, 92, 176)
-SH3MOD_LAYOUT(SH3ModUnitCommand, 40, 40)
+SH3MOD_LAYOUT(SH3ModUnitCommand, 48, 48)
+SH3MOD_LAYOUT(SH3ModUnitControl, 48, 48)
+SH3MOD_LAYOUT(SH3AIOrderEntry, 32, 32)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -122,7 +124,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 360, 712)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions (5E)
+SH3MOD_LAYOUT(SH3ModApi, 376, 744)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders (5E)
 
 namespace sh3mod
 {
@@ -561,6 +563,10 @@ const SH3ModApi g_api = {
     Api_UnitStarShell,
     Api_UnitLeaveFormation,
     Api_UnitReleaseBombs,
+    Api_UnitOrders,
+    Api_GroupTask,
+    Api_UnitFireGuns,
+    Api_UnitFlyTo,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

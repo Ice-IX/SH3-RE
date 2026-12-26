@@ -502,10 +502,11 @@ static SH3Unit ModPointUnit(intptr_t point)
     cmdr_AIUnit *u = point ? (cmdr_AIUnit *)((CAIPoint *)point)->m_Link.m_pTarget : 0;
     return u ? SH3MOD_UNIT_HANDLE(u->m_pRecord) : SH3_NO_UNIT;
 }
+static int s_modTask;                       // GroupTask (5E E2): the task ReportContact forms now, 0 for the game's
 static int ModContacts(cmdr_AIShip *me)
 {
-    int n = 0;
-    for (CAIPoint *p = me->m_pContacts; p; p = (CAIPoint *)p->next)
+    int n = 0;          // (a count for the mod, at most 1000: no walk the game itself needs)
+    for (CAIPoint *p = me->m_pContacts; p && n < 1000; p = (CAIPoint *)p->next)
         n++;
     return n;
 }
@@ -1169,7 +1170,9 @@ found:
         }
     }
 #if defined(SH3MOD_DLL)
-    if (SH3MOD_OWNED(SH3OV_UNIT_AI)) {      // the mod API (5E E1): SH3AD_ESCORT_TASK (a task with escorts for it)
+    if (s_modTask)                          // the mod API (5E E2): GroupTask's task, when escorts can take it
+        role = roles[s_modTask] ? s_modTask : 0;
+    else if (SH3MOD_OWNED(SH3OV_UNIT_AI)) { // the mod API (5E E1): SH3AD_ESCORT_TASK (a task with escorts for it)
         int t = SimModAIDecide(this, SH3AD_ESCORT_TASK, role, ModPointUnit(pp), 0.0f, 0.0f);
         if (t == 0 || (t > 0 && t <= 4 && roles[t]))
             role = t;
@@ -1666,6 +1669,62 @@ static void ModSteer(cmdr_AIShip *me, const SH3ModUnitControl &mc, float *rudder
 
 // The AI actions (5E E2: UnitSetTarget .. UnitReleaseBombs), one-shot, as the ship's own AI uses the weapons.
 void SimModReleaseBombs(cmdr_AIShip *me, int count);   // AIAirplane.cpp
+
+// UnitOrders (5E E2): an order of the ship's own kinds (Navigate's cases), or 0 for one it can't take now (an attack
+// run or a follow order outside a group: SimAIShipAttack and SimAIShipFollow read the group).
+static CAIShipOrder *ModNewOrder(cmdr_AIShip *me, const SH3ModUnitCommand &c)
+{
+    sObject *o0 = me->m_pGame->m_loader->World();
+    float x = (float)(c.x - o0->local.t[0] * 10.0f);
+    float z = (float)(c.z - o0->local.t[2] * 10.0f);
+    switch (c.count & ~SH3MOD_ORDER_REPLACE) {
+    case SH3AO_GO: {
+        CAIShipGo *o = new CAIShipGo(0);
+        o->m_fX = x;
+        o->m_fZ = z;
+        o->m_fRadius = c.range;
+        o->m_fSpeed = c.depth * 0.51499933f;
+        o->m_fSide = c.side;
+        return o;
+    }
+    case SH3AO_STAR_SHELL: {
+        CAIShipPos *o = new CAIShipPos;
+        o->m_fX = x;
+        o->m_fZ = z;
+        return o;
+    }
+    case SH3AO_ATTACK_RUN: {
+        if (!me->m_pFollowGroup)
+            return 0;
+        CAIShipTurn *o = new CAIShipTurn;
+        o->m_fTurn = c.range;
+        return o;
+    }
+    case SH3AO_STATION: {
+        CAIShipWait *o = new CAIShipWait;
+        o->m_fTime = c.range;
+        return o;
+    }
+    case SH3AO_ZIGZAG: {
+        CAIShipZig *o = new CAIShipZig;
+        o->m_fSide = c.side;
+        o->m_fSpeed = c.depth * 0.51499933f;
+        o->m_fTime = c.range;
+        return o;
+    }
+    case SH3AO_FOLLOW: {
+        if (!me->m_pFollowGroup)
+            return 0;
+        CAIShipPos *o = new CAIShipPos;     // (its position: the station offset SimAIShipKeep keeps)
+        o->m_nType = 6;
+        o->m_fX = me->m_fStationSide;
+        o->m_fY = me->m_fStationUp;
+        o->m_fZ = me->m_fStationAlong;
+        return o;
+    }
+    }
+    return 0;
+}
 static void ModCommand(cmdr_AIShip *me, const SH3ModUnitCommand &c)
 {
     const unsigned kAirplaneCmdr = 0x393F8A7E;     // cmdr_AIAirplane (AIAirplane.cpp's AIAIRPLANE_CLASSID)
@@ -1724,6 +1783,23 @@ static void ModCommand(cmdr_AIShip *me, const SH3ModUnitCommand &c)
         break;
     case SH3MOD_CMD_RELEASE_BOMBS:
         SimModReleaseBombs(me, c.count);
+        break;
+    case SH3MOD_CMD_ORDER: {
+        if (c.count & SH3MOD_ORDER_REPLACE)
+            while (me->m_pOrders)
+                delete me->m_pOrders;
+        if (CAIShipOrder *o = ModNewOrder(me, c))
+            SimAIShipAppend(me, o);
+        break;
+    }
+    case SH3MOD_CMD_GROUP_TASK:             // (as a contact report of that submarine contact, with the mod's task)
+        for (CAIPoint *q = me->m_pContacts; q; q = (CAIPoint *)q->next)
+            if (q->m_nKind == 1 && ModPointUnit((intptr_t)q) == c.target) {
+                s_modTask = c.count;
+                me->ReportContact((intptr_t)q);
+                s_modTask = 0;
+                break;
+            }
         break;
     }
 }

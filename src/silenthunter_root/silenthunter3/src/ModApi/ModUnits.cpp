@@ -23,7 +23,9 @@ int g_unitCommands = 0;
 
 namespace
 {
-const sh3u32 kAllControls = SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_ORDER | SH3UC_LEADER;
+const sh3u32 kControls03 = SH3UC_HOLD | SH3UC_WEAPONS_HOLD | SH3UC_ORDER | SH3UC_LEADER;   // the "@controls" block's
+const sh3u32 kControls08 = SH3UC_GUNS | SH3UC_FLY;                                      // the "@controls8" block's
+const sh3u32 kAllControls = kControls03 | kControls08;
 const size_t kMaxControls = 4096;
 const sh3u32 kMaxUnitValue = 4096;
 const size_t kMaxUnitDataPerMod = 256u << 10;
@@ -215,7 +217,7 @@ void ParseControls(ModRecord *mod, const std::vector<unsigned char> &b)
         memset(&c, 0, sizeof(c));
         c.mod = mod;
         c.unit = r.U32();
-        c.c.flags = r.U32() & kAllControls;
+        c.c.flags = r.U32() & kControls03;
         c.c.throttle = r.F32();
         c.c.rudder = r.F32();
         c.c.orderSpeed = r.F32();
@@ -252,6 +254,70 @@ void ParseControls(ModRecord *mod, const std::vector<unsigned char> &b)
     Count();
     if (restored || !r.ok)
         HostLog("save: %d unit control(s) of '%s' restored%s", restored, mod->id, r.ok ? "" : " (the block is damaged)");
+}
+
+// An aircraft for UnitFlyTo: in the mission, not destroyed, an aircraft's type (SH3UnitInfo.type 300..399).
+int AircraftCheck(SH3Unit unit)
+{
+    SH3UnitInfo info;
+    memset(&info, 0, sizeof(info));
+    info.size = sizeof(info);
+    if (Game().GetUnit(unit, &info) != SH3MOD_OK || (info.flags & SH3UF_SUNK))
+        return SH3MOD_E_NOTFOUND;
+    return info.type >= 300 && info.type < 400 ? SH3MOD_OK : SH3MOD_E_UNSUPPORTED;
+}
+
+// The 0.8 controls (5E E2: SH3UC_GUNS, SH3UC_FLY), a block of their own so the "@controls" block stays as 0.3 wrote
+// it.  Taken after "@controls": a gun target joins the unit's entry from there.
+void ParseControls08(ModRecord *mod, const std::vector<unsigned char> &b)
+{
+    ByteReader r = { b.empty() ? 0 : &b[0], b.empty() ? 0 : &b[0] + b.size(), true };
+    unsigned n = r.U32();
+    int restored = 0;
+    for (unsigned i = 0; i < n && r.ok; i++) {
+        SH3Unit unit = r.U32();
+        sh3u32 flags = r.U32() & kControls08;
+        SH3Unit gunTarget = r.U32();
+        double x = r.F64(), z = r.F64();
+        float speed = r.F32(), radius = r.F32(), altitude = r.F32();
+        if (!r.ok || unit == SH3_NO_UNIT || !flags || flags == kControls08)
+            continue;
+        int k = FindControl(unit);
+        if (flags == SH3UC_GUNS) {
+            if (gunTarget == SH3_NO_UNIT || gunTarget == unit || Game().ControlCheck(unit) != SH3MOD_OK ||
+                (k >= 0 && s_controls[k].mod != mod) || (k < 0 && s_controls.size() >= kMaxControls))
+                continue;
+        } else {
+            if (!Finite(x) || !Finite(z) || !Finite(speed) || !Finite(radius) || !Finite(altitude) || speed <= 0.0f ||
+                speed > 1000.0f || radius < 50.0f || radius > 1.0e6f || altitude < 1.0f || altitude > 15000.0f ||
+                k >= 0 || s_controls.size() >= kMaxControls || AircraftCheck(unit) != SH3MOD_OK)
+                continue;
+        }
+        if (k < 0) {
+            Control c;
+            memset(&c, 0, sizeof(c));
+            c.unit = unit;
+            c.mod = mod;
+            s_controls.push_back(c);
+            k = (int)s_controls.size() - 1;
+        }
+        Control &c = s_controls[k];
+        c.c.flags |= flags;
+        if (flags == SH3UC_GUNS) {
+            c.c.gunTarget = gunTarget;
+        } else {
+            c.c.orderX = x;
+            c.c.orderZ = z;
+            c.c.orderSpeed = speed;
+            c.c.orderRadius = radius;
+            c.c.orderAltitude = altitude;
+        }
+        restored++;
+    }
+    Count();
+    if (restored || !r.ok)
+        HostLog("save: %d gun target / flight control(s) of '%s' restored%s", restored, mod->id,
+                r.ok ? "" : " (the block is damaged)");
 }
 
 void ParseUnitData(ModRecord *mod, const std::vector<unsigned char> &b)
@@ -435,6 +501,138 @@ int SH3MOD_CALL Api_UnitReleaseBombs(SH3Unit unit, sh3i32 count)
     return Queue(mod, unit, c);
 }
 
+namespace
+{
+bool ValidOrder(const SH3AIOrderEntry &o)
+{
+    bool speed = Finite(o.speed) && o.speed > 0.0f && o.speed <= 100.0f;
+    bool side = Finite(o.side) && o.side >= -1.0f && o.side <= 1.0f;
+    bool at = Finite(o.x) && Finite(o.z);
+    switch (o.kind) {
+    case SH3AO_GO:
+        return speed && side && at && Finite(o.value) && o.value >= 50.0f && o.value <= 1.0e6f;
+    case SH3AO_STAR_SHELL:
+        return at;
+    case SH3AO_ATTACK_RUN:
+        return Finite(o.value) && o.value >= -1.0f && o.value <= 1.0f;
+    case SH3AO_STATION:
+        return Finite(o.value) && o.value > 0.0f && o.value <= 1.0e6f;
+    case SH3AO_ZIGZAG:
+        return speed && side && o.side != 0.0f && Finite(o.value) && o.value > 0.0f && o.value <= 1.0e6f;
+    case SH3AO_FOLLOW:
+        return true;
+    }
+    return false;
+}
+}
+
+int SH3MOD_CALL Api_UnitOrders(SH3Unit unit, const SH3AIOrderEntry *orders, sh3i32 count, sh3u32 flags)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitOrders", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    const sh3i32 kMaxOrders = 16;
+    if (count < 0 || count > kMaxOrders || (count && !orders) || (flags & ~(sh3u32)SH3AO_APPEND))
+        return ApiError(mod, "UnitOrders", SH3MOD_E_INVALID);
+    for (sh3i32 i = 0; i < count; i++)
+        if (!ValidOrder(orders[i]))
+            return ApiError(mod, "UnitOrders", SH3MOD_E_INVALID);
+    bool replace = !(flags & SH3AO_APPEND);
+    size_t need = count ? (size_t)count : 1;
+    if (!count && !replace)
+        return SH3MOD_OK;                   // (nothing to add)
+    if (s_commands.size() + need > kMaxCommands) {
+        HostLog("UnitOrders of '%s': %u commands wait already", mod->id, (unsigned)s_commands.size());
+        return ApiError(mod, "UnitOrders", SH3MOD_E_INVALID);
+    }
+    if (!count) {
+        SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_ORDER);
+        c.count = SH3MOD_ORDER_REPLACE;     // (no order: the list is cleared)
+        return Queue(mod, unit, c);
+    }
+    for (sh3i32 i = 0; i < count; i++) {
+        SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_ORDER);
+        c.count = orders[i].kind | (i == 0 && replace ? SH3MOD_ORDER_REPLACE : 0);
+        c.depth = orders[i].speed;
+        c.range = orders[i].value;
+        c.side = orders[i].side;
+        c.x = orders[i].x;
+        c.z = orders[i].z;
+        Queue(mod, unit, c);
+    }
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GroupTask(SH3Unit unit, SH3Unit contact, sh3i32 task)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("GroupTask", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (contact == SH3_NO_UNIT || contact == unit || task < SH3AT_HUNT || task > SH3AT_NIGHT_SEARCH)
+        return ApiError(mod, "GroupTask", SH3MOD_E_INVALID);
+    if (!UnitExists(contact))
+        return SH3MOD_E_NOTFOUND;
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_GROUP_TASK);
+    c.target = contact;
+    c.count = task;
+    return Queue(mod, unit, c);
+}
+
+int SH3MOD_CALL Api_UnitFireGuns(SH3Unit unit, SH3Unit target)
+{
+    ModRecord *mod;
+    int r = ActionPrologue("UnitFireGuns", unit, &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (target == SH3_NO_UNIT || target == unit)
+        return ApiError(mod, "UnitFireGuns", SH3MOD_E_INVALID);
+    if (!UnitExists(target))
+        return SH3MOD_E_NOTFOUND;
+    Control &c = Entry(unit, mod);
+    c.c.flags |= SH3UC_GUNS;
+    c.c.gunTarget = target;
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_UnitFlyTo(SH3Unit unit, double x, double z, float altitude, float speed, float radius)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "UnitFlyTo", SH3MOD_E_PRESENTATION);
+    if (unit == SH3_NO_UNIT)
+        return ApiError(mod, "UnitFlyTo", SH3MOD_E_INVALID);
+    int r = AircraftCheck(unit);
+    if (r != SH3MOD_OK)
+        return r;
+    int i = FindControl(unit);
+    if (i >= 0 && s_controls[i].mod != mod) {
+        HostLog("unit %08x: '%s' controls it; UnitFlyTo of '%s' refused", unit, s_controls[i].mod->id, mod->id);
+        return ApiError(mod, "UnitFlyTo", SH3MOD_E_REFUSED);
+    }
+    if (i < 0 && s_controls.size() >= kMaxControls)
+        return ApiError(mod, "UnitFlyTo", SH3MOD_E_INVALID);
+    if (!Finite(x) || !Finite(z) || !Finite(altitude) || !Finite(speed) || !Finite(radius) || altitude < 1.0f ||
+        altitude > 15000.0f || speed <= 0.0f || speed > 1000.0f || radius < 50.0f || radius > 1.0e6f)
+        return ApiError(mod, "UnitFlyTo", SH3MOD_E_INVALID);
+    Control &c = Entry(unit, mod);
+    c.c.flags |= SH3UC_FLY;
+    c.c.orderX = x;
+    c.c.orderZ = z;
+    c.c.orderAltitude = altitude;
+    c.c.orderSpeed = speed;
+    c.c.orderRadius = radius;
+    return SH3MOD_OK;
+}
+
 int SH3MOD_CALL Api_UnitHold(SH3Unit unit, float throttle, float rudder)
 {
     ModRecord *mod;
@@ -556,10 +754,12 @@ int SH3MOD_CALL Api_GetUnitControl(SH3Unit unit, SH3UnitControl *out)
         return err;
     if (!g_inMission)
         return SH3MOD_E_STATE;
-    if (!out || out->size < sizeof(SH3UnitControl) || unit == SH3_NO_UNIT)
+    const sh3u32 kSize03 = 112;             // a 0.3 mod's struct (it ends with padding where gunTarget is)
+    if (!out || out->size < kSize03 || unit == SH3_NO_UNIT)
         return ApiError(mod, "GetUnitControl", SH3MOD_E_INVALID);
     sh3u32 size = out->size;
-    memset(out, 0, sizeof(SH3UnitControl));
+    bool altitude = size >= offsetof(SH3UnitControl, orderAltitude) + sizeof(float);
+    memset(out, 0, altitude ? sizeof(SH3UnitControl) : kSize03);
     out->size = size;
     int i = FindControl(unit);
     if (i < 0)
@@ -574,6 +774,9 @@ int SH3MOD_CALL Api_GetUnitControl(SH3Unit unit, SH3UnitControl *out)
     out->orderRadius = c.c.orderRadius;
     out->previousLeader = c.previousLeader;
     CopyString(out->owner, sizeof(out->owner), c.mod->id);
+    out->gunTarget = (c.c.flags & SH3UC_GUNS) ? c.c.gunTarget : SH3_NO_UNIT;
+    if (altitude)
+        out->orderAltitude = c.c.orderAltitude;
     return SH3MOD_OK;
 }
 
@@ -816,13 +1019,13 @@ void UnitDone(sh3u32 unit, sh3u32 what)
         return;
     }
     int i = FindControl(unit);
-    if (what != SH3UC_ORDER || i < 0 || !(s_controls[i].c.flags & SH3UC_ORDER))
+    if ((what != SH3UC_ORDER && what != SH3UC_FLY) || i < 0 || !(s_controls[i].c.flags & what))
         return;
     ModRecord *mod = s_controls[i].mod;
-    s_controls[i].c.flags &= ~(sh3u32)SH3UC_ORDER;
-    HostLog("unit %08x: the order of '%s' arrived", unit, mod->id);
+    s_controls[i].c.flags &= ~what;
+    HostLog("unit %08x: the %s of '%s' arrived", unit, what == SH3UC_FLY ? "flight" : "order", mod->id);
     EraseIfEmpty(unit);
-    RaiseEnded(mod, unit, SH3UC_ORDER, SH3CE_ARRIVED);
+    RaiseEnded(mod, unit, what, SH3CE_ARRIVED);
 }
 
 void UnitsFrame()
@@ -849,8 +1052,21 @@ void UnitsFrame()
             reason = SH3CE_REMOVED;
         else if (info.flags & SH3UF_SUNK)
             reason = SH3CE_SUNK;
-        if (!reason)
+        if (!reason) {                      // (5E E2: a gun target that sank or left ends the guns' control)
+            if (!(c.c.flags & SH3UC_GUNS))
+                continue;
+            memset(&info, 0, sizeof(info));
+            info.size = sizeof(info);
+            if (Game().GetUnit(c.c.gunTarget, &info) == SH3MOD_OK && !(info.flags & SH3UF_SUNK))
+                continue;
+            Ended g = { c.unit, c.mod, SH3UC_GUNS, SH3CE_TARGET_GONE };
+            ended.push_back(g);
+            HostLog("unit %08x: the guns' target %08x of '%s' is gone", c.unit, c.c.gunTarget, c.mod->id);
+            s_controls[i - 1].c.flags &= ~(sh3u32)SH3UC_GUNS;
+            if (!s_controls[i - 1].c.flags)
+                s_controls.erase(s_controls.begin() + (i - 1));
             continue;
+        }
         Ended e = { c.unit, c.mod, c.c.flags, reason };
         ended.push_back(e);
         HostLog("unit %08x: %s; the controls of '%s' end", c.unit, reason == SH3CE_SUNK ? "sunk" : "left the mission",
@@ -881,6 +1097,8 @@ void UnitsMission(bool start, bool loaded)
             else
                 HostLog("save: the unit controls of '%s' are dropped (it is a presentation mod now)", m->id);
         }
+        if (TakeHostBlock(m, "@controls8", &b) && (m->info.flags & SH3MOD_AFFECTS_SIM))
+            ParseControls08(m, b);
         if (TakeHostBlock(m, "@unitdata", &b))
             ParseUnitData(m, b);
     }
@@ -893,18 +1111,20 @@ void UnitsSaveBegin()
         if (!m->active)
             continue;
         std::vector<unsigned char> b;
-        unsigned n = 0;
+        unsigned n = 0, n8 = 0;
         for (size_t c = 0; c < s_controls.size(); c++)
-            if (s_controls[c].mod == m)
-                n++;
+            if (s_controls[c].mod == m) {
+                n += (s_controls[c].c.flags & kControls03) != 0;
+                n8 += (s_controls[c].c.flags & kControls08) != 0;
+            }
         if (n) {
             PutU32(b, n);
             for (size_t c = 0; c < s_controls.size(); c++) {
                 const Control &k = s_controls[c];
-                if (k.mod != m)
+                if (k.mod != m || !(k.c.flags & kControls03))
                     continue;
                 PutU32(b, k.unit);
-                PutU32(b, k.c.flags);
+                PutU32(b, k.c.flags & kControls03);
                 PutF32(b, k.c.throttle);
                 PutF32(b, k.c.rudder);
                 PutF32(b, k.c.orderSpeed);
@@ -915,6 +1135,24 @@ void UnitsSaveBegin()
             }
         }
         PutHostBlock(m, "@controls", b);
+        b.clear();
+        if (n8) {                           // (5E E2: SH3UC_GUNS, SH3UC_FLY; a unit has one of them)
+            PutU32(b, n8);
+            for (size_t c = 0; c < s_controls.size(); c++) {
+                const Control &k = s_controls[c];
+                if (k.mod != m || !(k.c.flags & kControls08))
+                    continue;
+                PutU32(b, k.unit);
+                PutU32(b, k.c.flags & kControls08);
+                PutU32(b, k.c.gunTarget);
+                PutF64Le(b, k.c.orderX);
+                PutF64Le(b, k.c.orderZ);
+                PutF32(b, k.c.orderSpeed);
+                PutF32(b, k.c.orderRadius);
+                PutF32(b, k.c.orderAltitude);
+            }
+        }
+        PutHostBlock(m, "@controls8", b);
         b.clear();
         std::vector<UnitValue> &list = s_unitData[m->index];
         for (size_t v = list.size(); v > 0; v--)          // the values of units that left the mission go

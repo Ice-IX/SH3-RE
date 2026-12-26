@@ -39,7 +39,8 @@
 //   SH3MOD_ROUNDS_KNOWN                                  the host holds a round handle now (test it first)
 //   SH3MOD_ROUND_GONE(ammoPtr)                           the round is being destroyed: its handle and data go
 //   SH3MOD_UNIT_DONE(handle, what)                       the simulation did what a control asked: SH3UC_ORDER the
-//                                                        order reached its point (the host ends it), SH3UC_LEADER
+//                                                        order reached its point (the host ends it; SH3UC_FLY the
+//                                                        same for an aircraft's flight), SH3UC_LEADER
 //                                                        the unit leads its group now (SH3MOD_UC_LEADER_NOW served)
 //   SH3MOD_UNIT_COMMANDS                                 a mod queued an AI command (5E E2; test it first)
 //   SH3MOD_UNIT_COMMAND(handle, outPtr)                  takes the unit's next command (SH3ModUnitCommand):
@@ -112,18 +113,25 @@ struct SH3ModOverrideMatch {
 struct SH3ModUnitControl {
     sh3u32 flags;                                       // SH3UC_*
     float throttle, rudder;                             // HOLD: -1..1
-    float orderSpeed, orderRadius;                      // ORDER: knots, metres
-    double orderX, orderZ;                              // ORDER: map metres
+    float orderSpeed, orderRadius;                      // ORDER, FLY: knots, metres
+    double orderX, orderZ;                              // ORDER, FLY: map metres
+    sh3u32 gunTarget;                                   // GUNS (5E E2): SH3MOD_UNIT_HANDLE
+    float orderAltitude;                                // FLY (5E E2): metres above the sea
 };
-// One AI command (5E E2: UnitSetTarget .. UnitReleaseBombs), taken by the unit's commander at its next step.
+// One AI command (5E E2: UnitSetTarget .. UnitReleaseBombs, UnitOrders, GroupTask), taken by the unit's commander at
+// its next step.  UnitOrders is one ORDER command per order (all taken in the same step): count holds the order's
+// kind (SH3AO_*, 0 for none) with SH3MOD_ORDER_REPLACE on the first of a call that replaces the ship's orders.
 enum { SH3MOD_CMD_TARGET = 1, SH3MOD_CMD_DROP_CHARGES = 2, SH3MOD_CMD_THROW_CHARGES = 3, SH3MOD_CMD_HEDGEHOG = 4,
-       SH3MOD_CMD_STAR_SHELL = 5, SH3MOD_CMD_LEAVE_FORMATION = 6, SH3MOD_CMD_RELEASE_BOMBS = 7 };
+       SH3MOD_CMD_STAR_SHELL = 5, SH3MOD_CMD_LEAVE_FORMATION = 6, SH3MOD_CMD_RELEASE_BOMBS = 7, SH3MOD_CMD_ORDER = 8,
+       SH3MOD_CMD_GROUP_TASK = 9 };
+#define SH3MOD_ORDER_REPLACE 0x100
 struct SH3ModUnitCommand {
     sh3i32 kind;                                        // SH3MOD_CMD_*
-    sh3u32 target;                                      // TARGET: SH3MOD_UNIT_HANDLE
-    sh3i32 count;                                       // RELEASE_BOMBS: bombs, 0 all
-    float depth, range;                                 // DROP_CHARGES, THROW_CHARGES: metres
-    double x, z;                                        // STAR_SHELL: map metres
+    sh3u32 target;                                      // TARGET, GROUP_TASK (the contact): SH3MOD_UNIT_HANDLE
+    sh3i32 count;                                       // RELEASE_BOMBS: bombs, 0 all; ORDER: above; GROUP_TASK: SH3AT_*
+    float depth, range;                                 // DROP_CHARGES, THROW_CHARGES: metres; ORDER: speed, value
+    double x, z;                                        // STAR_SHELL, ORDER: map metres
+    float side;                                         // ORDER: SH3AIOrderEntry.side
 };
 #define SH3MOD_HOST_LINK_VERSION 1
 

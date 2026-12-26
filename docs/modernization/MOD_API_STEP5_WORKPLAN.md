@@ -468,6 +468,29 @@ Done: E2 part 1 (API 0.8).
 - Still in E2: `UnitOrders` (go, hold station, attack run, zigzag, follow; and the guns' target), `GroupTask`,
   `UnitFlyTo`; `SH3EV_AI_STATE`, `SH3F_AI_ORDER`, `SH3F_UNIT_MAX_SPEED`; the tunables.
 
+Done: E2 part 2 (API 0.8).
+- `UnitOrders` (`SH3AIOrderEntry` 32, `SH3AO_*`, `SH3AO_APPEND`): the orders go into the ship's own order list, as the
+  game's own kinds (CAIShipGo, CAIShipPos, CAIShipTurn, CAIShipWait, CAIShipZig, and kind 6 with the ship's station
+  offset). Each order is one queued command (`SH3MOD_CMD_ORDER`; the first carries `SH3MOD_ORDER_REPLACE`), so the
+  link stays 92/176; `SH3ModUnitCommand` gains `side` (48/48). An attack run or a follow order is made only for a
+  ship that follows a group: SimAIShipAttack reads the group without a test when the stability fixes are off, and
+  SimAIShipFollow always does.
+- `GroupTask`: `SH3MOD_CMD_GROUP_TASK`; the ship's submarine contact of that unit goes through ReportContact with
+  the task forced at the ESCORT_TASK site (no group when the task has no escorts; the game's draws are made as at a
+  report).
+- `UnitFireGuns` (`SH3UC_GUNS`, AIFight.cpp FireControl: the contact list is limited to the target) and
+  `UnitFlyTo` (`SH3UC_FLY`, AIAirplane.cpp Navigate: the waypoint call to the mod's point) are controls.
+  `SH3UnitControl` gains `gunTarget` (in the 0.3 struct's padding) and `orderAltitude` (120/120; a 0.3 caller's 112
+  still works); `SH3ModUnitControl` 48/48; `SH3CE_TARGET_GONE`. They are saved in a block of their own,
+  "@controls8", so "@controls" keeps the 0.3 format.
+- Changed from the plan: `UnitFireGuns` is a held control, not a one-shot (part 1's note); there is no star shell
+  order kind of its own besides the game's (`SH3AO_STAR_SHELL` is the game's kind 2).
+- Tests: test_host (the order commands, the errors, GroupTask, the guns' target with a 0.3 struct and its end,
+  UnitFlyTo refused for a ship). run_passthrough now compares cmdr_AIAirplane::Navigate too (70 hooked
+  functions); its --provider run found E1's contact count walking a looped list in the emulator's memory, so that
+  count (for the mod only) stops at 1000.
+- Still in E2: `SH3EV_AI_STATE`, `SH3F_AI_ORDER`, `SH3F_UNIT_MAX_SPEED`; the tunables.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

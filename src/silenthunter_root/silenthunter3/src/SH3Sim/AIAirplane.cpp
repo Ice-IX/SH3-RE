@@ -121,6 +121,29 @@ void SimModReleaseBombs(cmdr_AIShip *me, int count)
     for (int n = 0; AP(u)->m_pBombs && (count <= 0 || n < count); n++, delay += 0.25f)
         ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(delay);
 }
+// UnitFlyTo (5E E2, SH3UC_FLY): fly to the mod's point as to a waypoint (Navigate's own call), over the waypoints and
+// the attack; within its radius the flight has arrived (the host ends it and tells the mod).
+static bool ModFly(cmdr_AIAirplane *me)
+{
+    SH3ModUnitControl mc;
+    if (!me->m_pRecord || SH3MOD_UNIT_CONTROL(SH3MOD_UNIT_HANDLE(me->m_pRecord), &mc) != SH3MOD_OK ||
+        !(mc.flags & SH3UC_FLY))
+        return false;
+    CSimUnit *u = (CSimUnit *)me->m_nShip;
+    float *o = (me->m_pGame->m_loader->World())->local.t;
+    float p[3];
+    p[0] = (float)(mc.orderX - o[0] * 10.0f);
+    p[1] = mc.orderAltitude - o[1] * 10.0f;
+    p[2] = (float)(mc.orderZ - o[2] * 10.0f);
+    AP(u)->m_fMinHeight = me->m_fMinHeight;
+    float sp = mc.orderSpeed * 0.51499933f;
+    u->Message(2, (uintptr_t)p, *(unsigned int *)&sp);
+    float dx = p[0] - u->m_Frame.t[0];
+    float dz = p[2] - u->m_Frame.t[2];
+    if (dx * dx + dz * dz < mc.orderRadius * mc.orderRadius)
+        SH3MOD_UNIT_DONE(SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3UC_FLY);
+    return true;
+}
 #else
 #define MOD_DROP(c) (c)
 #endif
@@ -132,6 +155,10 @@ void SimModReleaseBombs(cmdr_AIShip *me, int count)
 // FUNCTION: SH3SIM 0x10015a00
 void cmdr_AIAirplane::Navigate(float dt)
 {
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_UNITS_CONTROLLED && ModFly(this))
+        return;
+#endif
     CAIPoint *t = (CAIPoint *)m_nTargetPoint;
     CSimUnit *u = (CSimUnit *)m_nShip;
 #if defined(SH3MOD_DLL)

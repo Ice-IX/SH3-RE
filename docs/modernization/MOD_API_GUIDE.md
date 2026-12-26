@@ -661,6 +661,40 @@ not take its commands; they are dropped after a few frames (the log says so).
 
 The ship functions refuse an aircraft and `UnitReleaseBombs` refuses a ship (`SH3MOD_E_UNSUPPORTED`).
 
+### The AI's orders (API 0.8)
+
+An AI ship steers by its own order list, one order after another, and falls back to its waypoints or its formation
+station when the list is empty. The game writes these orders itself when it sends escorts after a contact.
+`UnitOrders(unit, orders, count, flags)` writes up to 16 `SH3AIOrderEntry`s into that list, queued like the actions
+above. They replace the list, or follow it with `SH3AO_APPEND`. Replacing with no orders clears the list.
+
+| `SH3AIOrderEntry.kind` | The ship |
+|---|---|
+| `SH3AO_GO` | steers to `x, z` at `speed` knots until within `value` metres (at least 50); `side` 0 turns by the bearing, otherwise the rudder is held hard over to `side`'s sign |
+| `SH3AO_STAR_SHELL` | fires a star shell over `x, z`, then takes the next order |
+| `SH3AO_ATTACK_RUN` | runs at its target with racks, K-guns and the Hedgehog; `value` -1..1 (0 straight in, otherwise it weaves). Only in a group (`GroupTask`) |
+| `SH3AO_STATION` | holds station on its target and listens for `value` seconds |
+| `SH3AO_ZIGZAG` | a leg at `speed` knots, the rudder starting at `side` and easing to amidships over `value` seconds |
+| `SH3AO_FOLLOW` | keeps its formation station on the guide of the group it follows |
+
+An order that needs what the ship does not have when it comes up (a target, a group) is dropped then, as the game
+drops its own. A mod's `UnitOrder` or `UnitHold` steers over the list.
+
+`GroupTask(unit, contact, task)` forms a group of escorts for a task (`SH3AT_HUNT` to `SH3AT_NIGHT_SEARCH`) on a
+submarine the ship has as a contact. The game does this itself at a contact report. It picks the escorts the task
+can take and gives them their orders. Nothing happens when no escort can take the task, the contact is not one of
+the ship's, or a group already has that contact.
+
+Two more controls, ended with `UnitRelease` like the others:
+
+* `UnitFireGuns(unit, target)` (`SH3UC_GUNS`): the ship's guns engage only `target`, when a lookout sees it and a
+  gun bears. The control ends when the target sinks or leaves (`SH3CE_TARGET_GONE`). A weapons hold wins over it.
+* `UnitFlyTo(unit, x, z, altitude, speed, radius)` (`SH3UC_FLY`, aircraft only): the aircraft flies to the point
+  instead of following its waypoints or attacking. The control ends within `radius` metres (`SH3CE_ARRIVED`).
+
+`GetUnitControl` gives the guns' target in `gunTarget` (a 0.3 mod's struct has room for it) and the altitude in
+`orderAltitude`.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

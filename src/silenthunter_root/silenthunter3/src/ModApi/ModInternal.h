@@ -306,6 +306,10 @@ int SH3MOD_CALL Api_UnitFireHedgehog(SH3Unit unit);
 int SH3MOD_CALL Api_UnitStarShell(SH3Unit unit, double x, double z);
 int SH3MOD_CALL Api_UnitLeaveFormation(SH3Unit unit);
 int SH3MOD_CALL Api_UnitReleaseBombs(SH3Unit unit, sh3i32 count);
+int SH3MOD_CALL Api_UnitOrders(SH3Unit unit, const SH3AIOrderEntry *orders, sh3i32 count, sh3u32 flags);
+int SH3MOD_CALL Api_GroupTask(SH3Unit unit, SH3Unit contact, sh3i32 task);
+int SH3MOD_CALL Api_UnitFireGuns(SH3Unit unit, SH3Unit target);
+int SH3MOD_CALL Api_UnitFlyTo(SH3Unit unit, double x, double z, float altitude, float speed, float radius);
 void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
 // ---- ModUnitAI.cpp: the AI ships' decisions (5E E1)
 int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AI_*

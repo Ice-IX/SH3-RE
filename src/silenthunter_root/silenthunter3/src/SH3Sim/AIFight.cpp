@@ -744,6 +744,18 @@ void cmdr_AIFight::Assign(wpn_Cannon *g, float yaw, float pitch, float range, fl
 // at least 200 m, +-30% * (1 - skill).  Aim error: +-"Max error angle" * (1 - skill) in yaw and
 // pitch; fire delay: ((1 - skill) + 0.2) * U(0, "Max fire wait") plus the reload delay; bursts of
 // at most 10 rounds.
+#if defined(SH3MOD_DLL)
+// UnitFireGuns (MOD_API_STEP5_WORKPLAN.md E2, SH3UC_GUNS): the one contact the guns may take, SH3_NO_UNIT for any.
+SH3Unit SimModAIPointUnit(intptr_t point);  // AIShip.cpp
+static SH3Unit ModGunTarget(cmdr_AIFight *f)
+{
+    SH3ModUnitControl mc;
+    if (!SH3MOD_UNITS_CONTROLLED || !f->m_pRecord ||
+        SH3MOD_UNIT_CONTROL(SH3MOD_UNIT_HANDLE(f->m_pRecord), &mc) != SH3MOD_OK || !(mc.flags & SH3UC_GUNS))
+        return SH3_NO_UNIT;
+    return mc.gunTarget;
+}
+#endif
 // FUNCTION: SH3SIM 0x10018170
 void cmdr_AIFight::FireControl()
 {
@@ -761,6 +773,9 @@ void cmdr_AIFight::FireControl()
     if (!m_bContactsScanned)
         return;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
+#if defined(SH3MOD_DLL)
+    SH3Unit gunTarget = ModGunTarget(this);
+#endif
     for (it = m_pArmament->m_pWeapons; it; it = (SSimAutoList *)it->next) {
         wpn_Cannon *g = (wpn_Cannon *)it->m_nMember;
         if (g->m_nMode & 2)
@@ -776,6 +791,10 @@ void cmdr_AIFight::FireControl()
             for (; p; p = (CAIPoint *)p->next) {
                 if (!(p->m_nFlags & 1) || prio[p->m_nKind] < 0)
                     continue;
+#if defined(SH3MOD_DLL)
+                if (gunTarget != SH3_NO_UNIT && SimModAIPointUnit((intptr_t)p) != gunTarget)
+                    continue;
+#endif
                 if (bestTurn == 0 && bestPrio > prio[p->m_nKind])
                     continue;
                 float a;

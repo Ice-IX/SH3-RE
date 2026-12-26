@@ -1463,7 +1463,9 @@ enum SH3UnitControlFlags {
     SH3UC_HOLD = 0x1,               /* throttle and rudder held (UnitHold); the collision avoidance is held too */
     SH3UC_WEAPONS_HOLD = 0x2,       /* the unit's guns don't fire and it chooses no target */
     SH3UC_ORDER = 0x4,              /* the unit steers to a mod's point (UnitOrder); it still avoids collisions */
-    SH3UC_LEADER = 0x8              /* the unit was made its group's leader (GroupSetLeader) */
+    SH3UC_LEADER = 0x8,             /* the unit was made its group's leader (GroupSetLeader) */
+    SH3UC_GUNS = 0x10,              /* 0.8: the unit's guns fire at one target only (UnitFireGuns) */
+    SH3UC_FLY = 0x20                /* 0.8: an aircraft flies to a mod's point (UnitFlyTo) */
 };
 typedef struct SH3UnitControl {     /* GetUnitControl */
     sh3u32 size;
@@ -1475,11 +1477,16 @@ typedef struct SH3UnitControl {     /* GetUnitControl */
     float orderRadius;              /* ORDER: metres; the order ends within it (SH3CE_ARRIVED) */
     SH3Unit previousLeader;         /* LEADER: the group's leader before (UnitRelease of SH3UC_LEADER gives it back) */
     char owner[64];                 /* the id of the mod that controls the unit, "" for none */
+    SH3Unit gunTarget;              /* 0.8, GUNS: the guns' target (written when size reaches it; a 0.3 struct
+                                     * has room for it) */
+    float orderAltitude;            /* 0.8, FLY: metres above the sea (orderX, orderZ, orderSpeed, orderRadius the rest;
+                                     * written when size reaches it) */
 } SH3UnitControl;
 enum SH3ControlEndReason {
     SH3CE_ARRIVED = 1,              /* an order reached its point */
     SH3CE_SUNK = 2,                 /* the unit sank: every control ended */
-    SH3CE_REMOVED = 3               /* the unit left the mission: every control ended */
+    SH3CE_REMOVED = 3,              /* the unit left the mission: every control ended */
+    SH3CE_TARGET_GONE = 4           /* 0.8: the guns' target (SH3UC_GUNS) sank or left the mission */
 };
 /* SH3EV_UNIT_CONTROL_ENDED (0.3): delivered to the owner only, when the game ended controls of one of its units. */
 typedef struct SH3EvUnitControlEnded {
@@ -1488,6 +1495,35 @@ typedef struct SH3EvUnitControlEnded {
     sh3u32 flags;                   /* the controls that ended (SH3UC_*) */
     sh3i32 reason;                  /* SH3ControlEndReason */
 } SH3EvUnitControlEnded;
+/* UnitOrders (0.8): the orders of an AI ship's own order list, which its AI steers by one after another (the game
+ * writes the same orders when it tasks its escorts).  An order that needs what the ship does not have when it
+ * comes up (ATTACK_RUN and STATION a target, ATTACK_RUN and FOLLOW a group it follows) is dropped then, as the game
+ * drops its own. */
+enum SH3AIOrderKind {
+    SH3AO_GO = 1,                   /* steer to (x, z) at speed knots; done within value metres (at least 50);
+                                     * side 0 turns by the bearing, else the rudder is held hard to side's sign until
+                                     * the bearing is less than |side| (-1..1) the other way */
+    SH3AO_STAR_SHELL = 2,           /* a star shell over (x, z) when the order comes up (then the next order) */
+    SH3AO_ATTACK_RUN = 3,           /* an attack run on the ship's target (racks, K-guns, the Hedgehog as its AI uses
+                                     * them); value -1..1: 0 straight in, else it weaves between 0.5 and 3 km as GO's
+                                     * side.  Only for a ship in one of its formation's groups (GroupTask), as the
+                                     * game's runs are */
+    SH3AO_STATION = 4,              /* hold station on the target and listen for value seconds (> 0) */
+    SH3AO_ZIGZAG = 5,               /* a leg at speed knots with the rudder at side (-1..1, not 0), easing to amidships
+                                     * over value seconds (> 0) */
+    SH3AO_FOLLOW = 6                /* keep station on the guide of the group the ship follows, at its formation
+                                     * station's offset (the game ends it with the group) */
+};
+enum SH3AIOrderFlags {
+    SH3AO_APPEND = 0x1              /* add after the ship's orders (default: the orders replace them) */
+};
+typedef struct SH3AIOrderEntry {
+    sh3i32 kind;                    /* SH3AIOrderKind */
+    float speed;                    /* GO, ZIGZAG: knots (> 0, at most 100) */
+    float value;                    /* GO: metres; ATTACK_RUN: the turn; STATION, ZIGZAG: seconds */
+    float side;                     /* GO, ZIGZAG: -1..1 */
+    double x, z;                    /* GO, STAR_SHELL: map metres */
+} SH3AIOrderEntry;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2014,6 +2050,24 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *UnitStarShell)(SH3Unit unit, double x, double z);
     int  (SH3MOD_CALL *UnitLeaveFormation)(SH3Unit unit);
     int  (SH3MOD_CALL *UnitReleaseBombs)(SH3Unit unit, sh3i32 count);
+    /* The AI's orders.  UnitOrders, GroupTask: queued as the AI actions above (ships; the same rules).  UnitOrders:
+     * count orders (0..16; E_INVALID for a bad one, and nothing is queued) replace the ship's order list, or follow it
+     * with SH3AO_APPEND; replacing with count 0 clears it (the ship takes its waypoints or its formation station
+     * again).  A mod's UnitOrder or UnitHold steers over the list.  GroupTask: the ship's formation forms a group of
+     * escorts for task (SH3AT_HUNT .. SH3AT_NIGHT_SEARCH; E_INVALID otherwise) on contact, a submarine the ship has as
+     * a contact, as the formation's leader does at a contact report: the game picks the escorts the task can take and
+     * gives them their orders; nothing happens when no escort can take it, the contact is not one of the ship's or a
+     * group already has it.
+     * UnitFireGuns, UnitFlyTo: controls (see SH3UnitControl; UnitRelease ends them).  UnitFireGuns: the ship's guns
+     * engage target only, when a lookout sees it and a gun bears (ships; E_INVALID for itself or none, E_NOTFOUND for a
+     * target not in the mission); the control ends when the target sinks or leaves (SH3CE_TARGET_GONE).  A weapons hold
+     * wins over it.  UnitFlyTo: an aircraft flies to (x, z) at altitude metres (1..15000) and speed knots (> 0, at most
+     * 1000), over its waypoints and its attack, until it is within radius metres (at least 50; SH3CE_ARRIVED); aircraft
+     * only (E_UNSUPPORTED for the other units), any aircraft */
+    int  (SH3MOD_CALL *UnitOrders)(SH3Unit unit, const SH3AIOrderEntry *orders, sh3i32 count, sh3u32 flags);
+    int  (SH3MOD_CALL *GroupTask)(SH3Unit unit, SH3Unit contact, sh3i32 task);
+    int  (SH3MOD_CALL *UnitFireGuns)(SH3Unit unit, SH3Unit target);
+    int  (SH3MOD_CALL *UnitFlyTo)(SH3Unit unit, double x, double z, float altitude, float speed, float radius);
     /* new functions are appended here */
 } SH3ModApi;
 

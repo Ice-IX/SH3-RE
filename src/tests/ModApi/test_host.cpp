@@ -1581,6 +1581,76 @@ int main(int argc, char **argv)
             for (int f = 0; f < 9; f++)
                 sh3mod::UnitsFrame();
             CHECK(sh3mod::g_unitCommands == 0, "a command nobody took is dropped (%d)", sh3mod::g_unitCommands);
+            // 5E E2 part 2: UnitOrders (one command per order, the first replacing), GroupTask.  (The errors below
+            // are not counted against the caller's 50 logged ones: later checks look for its log lines.)
+            int errCode;
+            sh3mod::ModRecord *errMod = sh3mod::Caller(&errCode);
+            int errBefore = errMod ? errMod->errors : 0;
+            SH3AIOrderEntry ord[3];
+            memset(ord, 0, sizeof(ord));
+            ord[0].kind = SH3AO_GO;
+            ord[0].speed = 12.0f;
+            ord[0].value = 300.0f;
+            ord[0].x = -600000.0;
+            ord[0].z = 6000000.0;
+            ord[1].kind = SH3AO_ZIGZAG;
+            ord[1].speed = 10.0f;
+            ord[1].value = 600.0f;
+            ord[1].side = 1.0f;
+            ord[2].kind = SH3AO_FOLLOW;
+            SH3AIOrderEntry bad = ord[1];
+            bad.side = 0.0f;
+            int o0 = sh3mod::g_api.UnitOrders(kUnits[1], ord, 3, 0);
+            int o1 = sh3mod::g_api.UnitOrders(kUnits[1], &bad, 1, SH3AO_APPEND);
+            int o2 = sh3mod::g_api.UnitOrders(kUnits[1], ord, 17, 0);
+            int o3 = sh3mod::g_api.UnitOrders(kUnits[1], 0, 0, 0);
+            int o4 = sh3mod::g_api.UnitOrders(kUnits[1], 0, 0, SH3AO_APPEND);
+            int o5 = sh3mod::g_api.UnitOrders(kUnits[0], ord, 1, 0);
+            CHECK(o0 == SH3MOD_OK && o1 == SH3MOD_E_INVALID && o2 == SH3MOD_E_INVALID && o3 == SH3MOD_OK
+                      && o4 == SH3MOD_OK && o5 == SH3MOD_E_UNSUPPORTED && sh3mod::g_unitCommands == 4,
+                  "UnitOrders: %d %d %d %d %d %d (%d queued)", o0, o1, o2, o3, o4, o5, sh3mod::g_unitCommands);
+            SH3ModUnitCommand ocs[4];
+            memset(ocs, 0, sizeof(ocs));
+            for (int k = 0; k < 4; k++)
+                sh3mod::UnitCommandOf(kUnits[1], &ocs[k]);
+            CHECK(ocs[0].kind == SH3MOD_CMD_ORDER && ocs[0].count == (SH3AO_GO | SH3MOD_ORDER_REPLACE)
+                      && ocs[0].depth == 12.0f && ocs[0].range == 300.0f && ocs[0].x == -600000.0
+                      && ocs[1].count == SH3AO_ZIGZAG && ocs[1].side == 1.0f && ocs[2].count == SH3AO_FOLLOW
+                      && ocs[3].kind == SH3MOD_CMD_ORDER && ocs[3].count == SH3MOD_ORDER_REPLACE,
+                  "the order commands: %d %d %d %d", ocs[0].count, ocs[1].count, ocs[2].count, ocs[3].count);
+            int g0 = sh3mod::g_api.GroupTask(kUnits[1], kUnits[2], SH3AT_HUNT);
+            int g1 = sh3mod::g_api.GroupTask(kUnits[1], kUnits[2], 5);
+            int g2 = sh3mod::g_api.GroupTask(kUnits[1], 0x77, SH3AT_SEARCH);
+            SH3ModUnitCommand gc;
+            int gt = sh3mod::UnitCommandOf(kUnits[1], &gc);
+            CHECK(g0 == SH3MOD_OK && g1 == SH3MOD_E_INVALID && g2 == SH3MOD_E_NOTFOUND && gt == SH3MOD_OK
+                      && gc.kind == SH3MOD_CMD_GROUP_TASK && gc.target == kUnits[2] && gc.count == SH3AT_HUNT,
+                  "GroupTask: %d %d %d, %d", g0, g1, g2, gt);
+            // the guns' target (a control; a 0.3 struct gets it too), its end when the target sinks; UnitFlyTo is
+            // an aircraft's
+            int f0 = sh3mod::g_api.UnitFireGuns(kUnits[1], kUnits[0]);
+            int f1 = sh3mod::g_api.UnitFireGuns(kUnits[1], kUnits[1]);
+            int f2 = sh3mod::g_api.UnitFireGuns(kUnits[1], 0x77);
+            int y0 = sh3mod::g_api.UnitFlyTo(kUnits[1], -600000.0, 6000000.0, 500.0f, 150.0f, 300.0f);
+            SH3UnitControl ucx;
+            memset(&ucx, 0, sizeof(ucx));
+            ucx.size = 112;
+            int q0 = sh3mod::g_api.GetUnitControl(kUnits[1], &ucx);
+            SH3ModUnitControl mcx;
+            int q1 = sh3mod::UnitControlOf(kUnits[1], &mcx);
+            CHECK(f0 == SH3MOD_OK && f1 == SH3MOD_E_INVALID && f2 == SH3MOD_E_NOTFOUND && y0 == SH3MOD_E_UNSUPPORTED
+                      && q0 == SH3MOD_OK && (ucx.flags & SH3UC_GUNS) && ucx.gunTarget == kUnits[0] && q1 == SH3MOD_OK
+                      && (mcx.flags & SH3UC_GUNS) && mcx.gunTarget == kUnits[0],
+                  "UnitFireGuns: %d %d %d, UnitFlyTo %d, %d %x", f0, f1, f2, y0, q0, ucx.flags);
+            s_sunk = kUnits[0];             // (the player's boat: no unit control of its own to end)
+            sh3mod::UnitsFrame();
+            s_sunk = SH3_NO_UNIT;
+            memset(&mcx, 0, sizeof(mcx));
+            int q2 = sh3mod::UnitControlOf(kUnits[1], &mcx);
+            CHECK(q2 == SH3MOD_E_NOTFOUND || !(mcx.flags & SH3UC_GUNS), "the guns' target sank: %d %x", q2,
+                  mcx.flags);
+            if (errMod)
+                errMod->errors = errBefore;
         }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;
