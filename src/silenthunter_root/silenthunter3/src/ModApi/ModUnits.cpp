@@ -458,6 +458,30 @@ int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out)
     return SH3MOD_OK;
 }
 
+// SH3F_CONTACT_REPORT (5D D1): the game's fields in v, the mods' answer written back field by field.
+void ContactReport(int site, const void *contact, float *v, unsigned fields)
+{
+    const GameAdapter &g = Game();
+    SH3CtxContactReport ctx = { sizeof(ctx), site, fields, contact ? g.ContactUnitOf(contact) : SH3_NO_UNIT,
+                                contact ? g.ContactFlags(contact) : 0u };
+    SH3ContactReport r = { v[0], v[1], v[2], v[3] };
+    FilterValue(SH3F_CONTACT_REPORT, &ctx, &r, sizeof(r));
+    float out[4] = { r.bearing, r.range, r.angleOnBow, r.speed };
+    for (int i = 0; i < 4; i++) {
+        float x = out[i];
+        if (!(fields & (1u << i)) || !(x - x == 0.0f) || x == v[i])
+            continue;
+        if (i == 0 && (x < 0.0f || x >= 360.0f)) {
+            x = (float)(x - 360.0 * floor(x / 360.0));
+            if (x >= 360.0f)
+                x = 0.0f;
+        }
+        if (i == 1 && x < 0.0f)
+            x = 0.0f;
+        v[i] = x;
+    }
+}
+
 int SH3MOD_CALL Api_GetSensor(SH3Unit unit, sh3i32 index, SH3SensorInfo *out)
 {
     int err;

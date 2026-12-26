@@ -541,6 +541,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_SUN_VISIBILITY = 24,       /* chain, pres. (0.5): the sun's disc and its halo glare this frame */
     SH3F_LIGHTNING_STRIKE = 25,     /* chain, pres. (0.5): one lightning strike: whether, where, which effect */
     SH3F_SENSOR_AVAILABLE = 26,     /* chain (0.7): whether a sensor can be used now (sh3i32: 1 yes, 0 no) */
+    SH3F_SONAR_PING = 27,           /* chain, pres. (0.7): one escort's sonar ping heard aboard the player's boat */
+    SH3F_CONTACT_REPORT = 28,       /* chain (0.7): the bearing and range the crew gives for a contact, the TDC's */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -783,6 +785,55 @@ typedef struct SH3CtxLightningStrike {  /* SH3F_LIGHTNING_STRIKE (presentation, 
     sh3i32 inView;                  /* 1 when the game's position is in the camera's view */
     sh3i32 debugKey;                /* 1 for the Flash controller's debug key strike (straight north) */
 } SH3CtxLightningStrike;
+typedef struct SH3SonarPing {       /* SH3F_SONAR_PING's value */
+    float volume;                   /* 0..100: the game's is 100 - 21 * distance / range (times 0.88..0.94 at random
+                                     * when the escort is not "active"), +3 on the hydrophone */
+    float interval;                 /* seconds to this escort's next ping: the game's is distance * 2 / 1482 + 1 (+2
+                                     * when not active) */
+    sh3i32 play;                    /* 1 the ping is heard, 0 not.  The game plays it only inside the boat and on the
+                                     * hydrophone; a mod can silence a ping, not add one the game would not play */
+} SH3SonarPing;
+typedef struct SH3CtxSonarPing {    /* SH3F_SONAR_PING (presentation, 0.7): each time the one escort the player hears
+                                     * pings (the game lets one pinging ship be heard: active pingers first, then the
+                                     * nearest), after the game's random number for the volume.  A volume that is not
+                                     * finite keeps the game's (others are clamped to 0..100); an interval that is not
+                                     * finite or below 0.1 s keeps the game's.  The first ping after the escort finds
+                                     * the boat comes at the game's interval */
+    sh3u32 size;
+    SH3Unit observer;               /* the pinging ship (its target is the player's boat) */
+    float distance;                 /* metres */
+    float range;                    /* the sonar's range, metres */
+    sh3i32 active;                  /* the escort's contact flag the game's interval and volume use (1: no random dip,
+                                     * 2 s sooner) */
+    sh3i32 place;                   /* where the player listens: 3 inside the boat (or at the periscope), 4 on the
+                                     * hydrophone; 1 / 2 outside (above / below the water: the game plays nothing) */
+} SH3CtxSonarPing;
+typedef struct SH3ContactReport {   /* SH3F_CONTACT_REPORT's value: the game's are the true values (the game adds no
+                                     * error of its own) */
+    float bearing;                  /* degrees from the boat's bow, 0..360 */
+    float range;                    /* metres */
+    float angleOnBow;               /* the TDC only: degrees, as the game's TDC holds it */
+    float speed;                    /* the TDC only: the contact's speed, as the TDC holds it */
+} SH3ContactReport;
+enum SH3ContactReportSite {
+    SH3CR_NEW_CONTACT = 1,          /* the crew's report of a new contact (or a new sensor on one): the message log */
+    SH3CR_WATCH_REPORT = 2,         /* the watch officer's report of the nearest contact, on the player's order */
+    SH3CR_TDC = 3                   /* the TDC's observation of the target (the bearing; with the manual targeting off
+                                     * or on the player's "send" order, the range, the angle on the bow and the speed) */
+};
+enum SH3ContactReportFields { SH3CRF_BEARING = 1, SH3CRF_RANGE = 2, SH3CRF_AOB = 4, SH3CRF_SPEED = 8 };
+typedef struct SH3CtxContactReport {    /* SH3F_CONTACT_REPORT (simulation, 0.7): asked where the game gives the crew's
+                                     * bearing and range for a contact (the TDC's values aim the torpedoes).  Only the
+                                     * fields in `fields` are used; a field that is not finite keeps the game's, the
+                                     * bearing is brought into 0..360, a range below 0 becomes 0.  At SH3CR_NEW_CONTACT
+                                     * it is asked for each contact update the game looks at, before it decides whether
+                                     * a report goes out */
+    sh3u32 size;
+    sh3i32 site;                    /* SH3ContactReportSite */
+    sh3u32 fields;                  /* SH3CRF_* the game sets here */
+    SH3Unit target;                 /* the contact's unit (SH3_NO_UNIT for a group or a random group) */
+    sh3u32 sensorFlags;             /* the contact's sensor flags (SH3Contact.sensorFlags) */
+} SH3CtxContactReport;
 typedef struct SH3EvLightning {     /* SH3EV_LIGHTNING (0.5): once a strike is placed (a thunder sound may follow its
                                      * distance: sound covers about 343 m a second) */
     sh3u32 size;

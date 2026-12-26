@@ -534,6 +534,18 @@ simulation role: claim it in `SH3Mod_Init` or between missions.
   turn on a sensor the game has off. The context names the kind, the side (`player`), the unit and the slot (as
   `GetSensor`'s), and for the player the sensor's height and whether it is above the waves.
 
+### Sonar pings and contact reports (API 0.7)
+
+* `SH3F_SONAR_PING` (presentation, `SH3SonarPing`) is asked each time the escort the player hears pings: its volume
+  (0..100), the seconds to its next ping, and whether it is heard. The context gives the escort, its distance and its
+  sonar's range, and where the player listens (3 inside the boat, 4 on the hydrophone). The game plays pings only
+  inside the boat and on the hydrophone; you can silence one, not add one.
+* `SH3F_CONTACT_REPORT` (simulation, `SH3ContactReport`) is asked where the crew gives a contact's bearing (from the
+  bow) and range: the report of a new contact in the message log (`SH3CR_NEW_CONTACT`), the watch officer's report on
+  your order (`SH3CR_WATCH_REPORT`), and the TDC's observation of the target (`SH3CR_TDC`, which also has the angle
+  on the bow and the speed when the game sets them; these aim the torpedoes). The game's values are the true ones;
+  give them an error to make the crew's estimates human. Only the fields named in the context's `fields` count.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

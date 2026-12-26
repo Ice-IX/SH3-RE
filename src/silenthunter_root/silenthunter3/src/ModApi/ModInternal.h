@@ -190,6 +190,8 @@ struct GameAdapter {
     // the sensors (5D D1): the unit's sensor `index` (0 first) into *out (zeroed, its size and unit set): SH3MOD_OK,
     // E_NOTFOUND (no such unit or index), E_UNSUPPORTED (an AI unit without a commander)
     int (*Sensor)(SH3Unit unit, int index, SH3SensorInfo *out);
+    SH3Unit (*ContactUnitOf)(const void *contact);      // an sUnitContact's unit (SH3_NO_UNIT: a group)
+    sh3u32 (*ContactFlags)(const void *contact);        // its sensor flags
 };
 const GameAdapter &Game();
 

@@ -1315,6 +1315,14 @@ static float AcosDeg(float c)
     return (float)(acos(c) * 57.29577951308232);
 }
 
+// 5D D1 (SH3F_CONTACT_REPORT's context): a contact's unit and its sensor flags
+SH3Unit ContactUnitOf(const void *contact)
+{
+    CUnit *u = ContactUnit((sUnitContact *)contact);
+    return u ? HandleOf(u) : SH3_NO_UNIT;
+}
+sh3u32 ContactFlags(const void *contact) { return ((const sUnitContact *)contact)->m_flags; }
+
 int Sensor(SH3Unit h, int index, SH3SensorInfo *out)
 {
     CUnit *u = UnitOf(h);
@@ -1957,7 +1965,7 @@ const GameAdapter s_adapter = {
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
-    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor
+    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags
 };
 } // namespace
 

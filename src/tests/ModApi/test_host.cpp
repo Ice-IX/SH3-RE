@@ -344,6 +344,10 @@ int FakeSensor(SH3Unit u, int i, SH3SensorInfo *o)
     }
     return SH3MOD_E_NOTFOUND;
 }
+// 5D D1: SH3F_CONTACT_REPORT's contacts: s_fakeContact is unit 1's, flags 3
+static int s_fakeContact;
+SH3Unit FakeContactUnitOf(const void *c) { return c == &s_fakeContact ? kUnits[1] : SH3_NO_UNIT; }
+sh3u32 FakeContactFlags(const void *c) { return c == &s_fakeContact ? 3u : 0u; }
 int FakeAIContact(SH3Unit u, int i, SH3AIContact *o)
 {
     if (u == kUnits[2])
@@ -478,7 +482,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
-                                     FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor };
+                                     FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor,
+                                     FakeContactUnitOf, FakeContactFlags };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1367,6 +1372,18 @@ int main(int argc, char **argv)
             a.kind = SH3SK_VISUAL;
             int lookout = sh3mod::FilterI32(SH3F_SENSOR_AVAILABLE, &a, 0);
             CHECK(deaf == 0 && ai == 1 && lookout == 0, "SH3F_SENSOR_AVAILABLE: %d %d %d", deaf, ai, lookout);
+            // SH3F_CONTACT_REPORT (zeta's: the bearing +365, the TDC's range -1, the angle not a number, the speed +1;
+            // elsewhere the range doubled): the bearing wraps, a negative range is 0, only the site's fields count
+            float tdc[4] = { 350.0f, 1000.0f, 30.0f, 8.0f };
+            sh3mod::ContactReport(SH3CR_TDC, &s_fakeContact, tdc, SH3CRF_BEARING | SH3CRF_RANGE | SH3CRF_AOB | SH3CRF_SPEED);
+            float rep[4] = { 10.0f, 2500.0f, 0.0f, 0.0f };
+            sh3mod::ContactReport(SH3CR_NEW_CONTACT, &s_fakeContact, rep, SH3CRF_BEARING | SH3CRF_RANGE);
+            float brg[4] = { 90.0f, 400.0f, 5.0f, 6.0f };
+            sh3mod::ContactReport(SH3CR_TDC, 0, brg, SH3CRF_BEARING);
+            CHECK(tdc[0] == 355.0f && tdc[1] == 0.0f && tdc[2] == 30.0f && tdc[3] == 9.0f && rep[0] == 15.0f
+                      && rep[1] == 5000.0f && rep[3] == 0.0f && brg[0] == 95.0f && brg[1] == 400.0f && brg[3] == 6.0f,
+                  "SH3F_CONTACT_REPORT: %g %g %g %g / %g %g %g / %g %g %g", tdc[0], tdc[1], tdc[2], tdc[3], rep[0], rep[1],
+                  rep[3], brg[0], brg[1], brg[3]);
         }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;

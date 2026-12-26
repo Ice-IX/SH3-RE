@@ -3,6 +3,11 @@
 #include "SdDetect.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSonarPingRanking, 1)
+#include "../ModApi/ModFilterHooks.h"   // SH3F_SONAR_PING (the mod API, 5D D1; nothing without it)
+#if defined(SH3MOD_DLL)
+class SdDetect;
+static void ModPing(SdDetect *d);
+#endif
 
 sAutoList *g_pDetectList;           // every SdDetect (to let only one pinging ship be heard)
 
@@ -123,9 +128,16 @@ void SdDetect::Action(float dt)
                                     Recalc();
                                 m_fTimer -= dt;
                                 if (m_fTimer <= 0.0f) {
+#if defined(SH3MOD_DLL)
+                                    if (SH3MOD_FILTERING(SH3F_SONAR_PING))
+                                        ModPing(this);
+                                    else
+#endif
+                                    {
                                     if (g_nAmbientEnv == 3 || g_nAmbientEnv == 4)
                                         Ping();
                                     Recalc();
+                                    }
                                 }
                                 sRefTarget::Action(dt);
                                 return;
@@ -138,6 +150,50 @@ void SdDetect::Action(float dt)
         }
     }
 }
+
+#if defined(SH3MOD_DLL)
+// SH3F_SONAR_PING (MOD_API_STEP5_WORKPLAN.md D1): the game's ping and its next interval, as Ping and Recalc work
+// them out (the same random number, drawn only when the game plays the ping), then the mods' answer.
+static void ModPing(SdDetect *d)
+{
+    SH3SonarPing p;
+    p.play = g_nAmbientEnv == 3 || g_nAmbientEnv == 4;
+    p.volume = 0.0f;
+    if (p.play) {
+        float ratio = d->m_fDist / d->m_fRange;
+        float v = d->m_bActive ? 1.0f : RandomRangeInl(0.88f, 0.94f);
+        v = (100.0f - ratio * 21.0f) * v;
+        if (g_nAmbientEnv == 4 && (v += 3.0f) > 100.0f)
+            v = 100.0f;
+        p.volume = v;
+    }
+    float t = d->m_fDist * 0.00134952762f;
+    if (!d->m_bActive)
+        t += 2.0f;
+    p.interval = t + 1.0f;
+    float gameVolume = p.volume, gameInterval = p.interval;
+    sh3i32 gamePlay = p.play;
+    SH3CtxSonarPing ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(d->m_pPlatform->m_pRecord), d->m_fDist, d->m_fRange,
+                            d->m_bActive ? 1 : 0, g_nAmbientEnv };
+    SH3MOD_FILTER_VALUE(SH3F_SONAR_PING, &ctx, &p, sizeof(p));
+    if (!(p.volume - p.volume == 0.0f))
+        p.volume = gameVolume;
+    else if (p.volume < 0.0f)
+        p.volume = 0.0f;
+    else if (p.volume > 100.0f)
+        p.volume = 100.0f;
+    if (!(p.interval - p.interval == 0.0f) || p.interval < 0.1f)
+        p.interval = gameInterval;
+    if (gamePlay && p.play) {
+        d->m_pPing->SetVolume(p.volume);
+        d->m_pPing->Play(0, 0);
+        d->m_pPing->Action(0.001f);
+        d->m_pPing->Play(1, 0);
+        d->m_pPing->Action(0.001f);
+    }
+    d->m_fTimer = p.interval;
+}
+#endif
 
 // One ping: volume (100 - 21 * dist / range) % (times 0.88..0.94 at random when not m_bActive),
 // +3 on the hydrophone (max 100)

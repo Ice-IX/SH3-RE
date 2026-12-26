@@ -350,6 +350,23 @@ Done: D1 part 2 (API 0.7, after 5C: one function appended, 328 / 648 bytes; filt
   only); run_passthrough `--effects` flips the value (both sites change their outcome).
 - Still in D1: `SH3F_SONAR_PING`, `SH3F_CONTACT_REPORT`.
 
+Done: D1 part 3 (API 0.7; filters 27, 28; two adapter entries appended).
+- `SH3F_SONAR_PING` (chain, presentation; value `SH3SonarPing` volume / interval / play, context `SH3CtxSonarPing`):
+  SH3Sound `SdDetect::Action` where the ping's timer runs out. While a mod filters it, `ModPing` works out the game's
+  volume (the same `RandomRangeInl` draw, only when the game plays it) and the next interval as `Ping` / `Recalc` do,
+  asks the filter, and plays / sets the timer. A mod can only silence a ping (no extra random draw). VC7.1: the
+  original block (the `#if` is outside it).
+- `SH3F_CONTACT_REPORT` (chain, simulation; value `SH3ContactReport` bearing / range / angle on the bow / speed, context
+  `SH3CtxContactReport` site / fields / target / sensor flags): `CRadioReports::AddContact` (after the bearing and
+  distance, before the range class), `MisCmd::ReportContact` (the watch officer's report) and `CTDC::Observe` (both
+  exits; what it set). The host's `sh3mod::ContactReport` (ModUnits.cpp) validates per field; the contact's unit and
+  flags through the adapter (`ContactUnitOf`, `ContactFlags`). The include is under `SH3MOD_ENABLED` in MisCmd.cpp and
+  MisTDC.cpp.
+- Tests: test_host (zeta's filter: the bearing wraps, a negative range is 0, a NaN keeps the game's, only the site's
+  fields change); run_passthrough `--effects` entries 27 and 28 (its random inputs do not reach these four sites, as
+  with the weapons' fire sites: the pass-through runs still compare them; the effect is for the in-game check).
+- D1 done in code.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

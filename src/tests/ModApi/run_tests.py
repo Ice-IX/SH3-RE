@@ -252,7 +252,10 @@ def main():
         "[zeta] render layer 5 1280x720 size 28 reflection 1 radius 9000",
         "[good] render layer 5 1280x720 size 28 reflection 1 radius 9000; star 0",
         "[host] sky layer to an 0.6 mod",
-        "[zeta] f sensor available 0 0",                    # 5D D1: zeta's filter (test_host checks its answers)
+        "[zeta] f sensor available report 0 0",             # 5D D1: zeta's filters (test_host checks their answers)
+        "[zeta] contact report site 3 fields 15 target 00010002 flags 3",
+        "[zeta] contact report site 1 fields 3 target 00010002 flags 3",
+        "[zeta] contact report site 3 fields 1 target 00000000 flags 0",
         # 5C C4: the sky's visibility (zeta, three frames above the water): the arguments checked, E_STATE outside
         # SH3EV_RENDER; no answer, then the card busy (not measured again), then 100 of 400 pixels and a disc off the
         # screen; measured after the mods, again once answered

@@ -44,6 +44,9 @@ inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
 #endif
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"   // UI-12: the localised formats below are checked
+#if defined(SH3MOD_ENABLED)                 // the mod API (5D D1): SH3F_CONTACT_REPORT at the watch officer's report
+#include "../../ModApi/ModFilterHooks.h"
+#endif
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
 {
@@ -122,6 +125,14 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
         sUnitContact *own = g_pOwnContact;
         float bearing = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &c->m_samples[0].m_pos);
         float dist = (float)ContactDistance(own->m_samples[0].m_pos, c->m_samples[0].m_pos);
+#if defined(SH3MOD_ENABLED)
+        if (SH3MOD_FILTERING(SH3F_CONTACT_REPORT)) {
+            float mv[4] = { bearing, dist, 0.0f, 0.0f };
+            sh3mod::ContactReport(SH3CR_WATCH_REPORT, c, mv, SH3CRF_BEARING | SH3CRF_RANGE);
+            bearing = mv[0];
+            dist = mv[1];
+        }
+#endif
         if (!shortForm) {
             int type = c->m_type;
             bool submarine = type >= 100 && type <= 104;

@@ -657,6 +657,28 @@ float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   
 #else                                       // community patches off: the vanilla behaviour
 #define CP_TDC_OBS_RANGE(range)                 range
 #endif
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+// The mod API (5D D1): SH3F_CONTACT_REPORT for what Observe set (all: the range, angle on the bow and speed too).
+static void ModObserve(CTDC *t, sUnitContact *target, bool bearing, bool all)
+{
+    unsigned fields = (bearing ? SH3CRF_BEARING : 0u) | (all ? SH3CRF_RANGE | SH3CRF_AOB | SH3CRF_SPEED : 0u);
+    if (!fields || !SH3MOD_FILTERING(SH3F_CONTACT_REPORT))
+        return;
+    float v[4] = { t->m_fObsBearing, t->m_fObsRange, t->m_fObsAoB, t->m_fObsSpeed };
+    sh3mod::ContactReport(SH3CR_TDC, target, v, fields);
+    if (bearing)
+        t->m_fObsBearing = v[0];
+    if (all) {
+        t->m_fObsRange = v[1];
+        t->m_fObsAoB = v[2];
+        t->m_fObsSpeed = v[3];
+    }
+}
+#define MOD_OBSERVE(x) x
+#else
+#define MOD_OBSERVE(x)
+#endif
 // Feeds the observed bearing (and, unless realistic targeting is on, range/AoB/speed).
 // FUNCTION: SH3 0x004b7600
 void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool full)
@@ -671,14 +693,17 @@ void CTDC::Observe(sUnitContact* own, sUnitContact* target, bool bearing, bool f
         pos = target->m_samples[0].m_pos;
     if (bearing)
         m_fObsBearing = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &pos);
-    if (g_bRealismRecognition && !full)
+    if (g_bRealismRecognition && !full) {
+        MOD_OBSERVE(ModObserve(this, target, bearing, false);)
         return;
+    }
     CEarthCoords* op = &own->m_samples[0].m_pos; double dx = op->m_dX - pos.m_dX;
     double dz = op->m_dZ - pos.m_dZ;
     float dy = op->m_fY - pos.m_fY;
     m_fObsRange = CP_TDC_OBS_RANGE((float)sqrt(dy * dy + dz * dz + dx * dx));
     m_fObsAoB = RelativeBearing(&pos, target->m_samples[0].m_fHeading, op);
     m_fObsSpeed = target->m_samples[0].m_fSpeed;
+    MOD_OBSERVE(ModObserve(this, target, bearing, true);)
 }
 
 // Sets the run speed setting of the selected tubes' torpedoes.

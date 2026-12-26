@@ -69,6 +69,18 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
             return SH3MOD_DEFAULT;
         *(sh3i32 *)a->value = 0;
         return SH3MOD_OK; }
+    case 12: {                                                      /* 5D D1: contact reports (zeta; test_host checks) */
+        const SH3CtxContactReport *c = (const SH3CtxContactReport *)a->context;
+        SH3ContactReport *r = (SH3ContactReport *)a->value;
+        volatile float zero = 0.0f;
+        char line[96];
+        r->bearing += 365.0f;
+        r->range = c->site == SH3CR_TDC ? -1.0f : r->range * 2.0f;
+        r->angleOnBow = zero / zero;
+        r->speed += 1.0f;
+        sprintf(line, "contact report site %d fields %u target %08x flags %u", c->site, c->fields, c->target, c->sensorFlags);
+        g_api->Log(line);
+        return SH3MOD_OK; }
     }
     return SH3MOD_DEFAULT;
 }
@@ -164,7 +176,8 @@ static void Wp6Init(const SH3ModApi *api)
         /* step 2 WP1: pass-throughs, a factor of 1 and a handler that answers SH3MOD_DEFAULT (user 9) */
         Log2("f fog pass", api->OnFilter(SH3F_CREW_FOG_DISTANCE_SEA, Filter, (void *)8),
              api->OnFilter(SH3F_CREW_FOG_DISTANCE_OBJECT, Filter, (void *)9));
-        Log2("f sensor available", api->OnFilter(SH3F_SENSOR_AVAILABLE, Filter, (void *)11), 0);   /* 5D D1 */
+        Log2("f sensor available report", api->OnFilter(SH3F_SENSOR_AVAILABLE, Filter, (void *)11),
+             api->OnFilter(SH3F_CONTACT_REPORT, Filter, (void *)12));   /* 5D D1 */
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),

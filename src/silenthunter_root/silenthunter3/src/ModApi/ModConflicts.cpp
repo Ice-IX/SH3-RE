@@ -58,7 +58,9 @@ const FilterDef kFilters[] = {
     { SH3F_CLOUD_LIGHT, "CLOUD_LIGHT", SH3FR_CHAIN, true, "SH3CloudLight", "SH3CtxCloudLight" },    // EnvSim Clouds::BeforeRender (5B)
     { SH3F_SUN_VISIBILITY, "SUN_VISIBILITY", SH3FR_CHAIN, true, "SH3SunVisibility", "SH3CtxSunVisibility" },   // sh3.exe CGameSim::DrawMuseum (5B)
     { SH3F_LIGHTNING_STRIKE, "LIGHTNING_STRIKE", SH3FR_CHAIN, true, "SH3LightningStrike", "SH3CtxLightningStrike" },   // EnvSim Flash::Action (5B)
-    { SH3F_SENSOR_AVAILABLE, "SENSOR_AVAILABLE", SH3FR_CHAIN, false, "sh3i32", "SH3CtxSensorAvailable" },   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
+    { SH3F_SENSOR_AVAILABLE, "SENSOR_AVAILABLE", SH3FR_CHAIN, false, "sh3i32", "SH3CtxSensorAvailable" },
+    { SH3F_SONAR_PING, "SONAR_PING", SH3FR_CHAIN, true, "SH3SonarPing", "SH3CtxSonarPing" },   // SH3Sound SdDetect::Action (5D D1)
+    { SH3F_CONTACT_REPORT, "CONTACT_REPORT", SH3FR_CHAIN, false, "SH3ContactReport", "SH3CtxContactReport" },   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 

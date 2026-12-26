@@ -650,6 +650,14 @@ void CRadioReports::AddContact(sUnitContact* c)
     double dz = own->m_dZ - pos->m_dZ;
     float dy = own->m_fY - pos->m_fY;
     float dist = (float)sqrt(dy * dy + dz * dz + dx * dx);
+#if defined(SH3MOD_ENABLED)
+    if (SH3MOD_FILTERING(SH3F_CONTACT_REPORT)) {    // the mod API (5D D1): SH3F_CONTACT_REPORT
+        float mv[4] = { (float)bearing, dist, 0.0f, 0.0f };
+        sh3mod::ContactReport(SH3CR_NEW_CONTACT, c, mv, SH3CRF_BEARING | SH3CRF_RANGE);
+        bearing = (int)mv[0];
+        dist = mv[1];
+    }
+#endif
     int range = 0x323;
     if (dist < 1000.0f)
         range = 0x321;
