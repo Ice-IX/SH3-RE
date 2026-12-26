@@ -435,6 +435,18 @@ Done: D4 (no game or host code).
   sample.
 - 5D done in code. Results of the in-game check go here.
 
+Done: E1 part 1 (API 0.8).
+- `SH3UnitAIProvider` (Think, Decide, flags = the decisions asked), `SH3AIThink`, `SH3AIDecide`, `SH3AIChoice`,
+  `SH3AD_TARGET`, `SH3AD_LEAVE_FORMATION`, `SH3AD_RETIRE`. Host: ModUnitAI.cpp (a decision not asked for answers
+  SH3MOD_DEFAULT).
+- SH3Sim AIShip.cpp (VS2022 only, behind `SH3MOD_OWNED`): Think in `cmdr_AIShip::Update` before `ChooseTarget`
+  when the scan ran; TARGET at the end of `ChooseTarget` (after the follow group's override, before the net
+  message: the other machines learn the owner's target); LEAVE_FORMATION and RETIRE in `CheckDamage`.
+- The role existed without game code; the tests that used it as such (scoped claims, the owner cache) now claim it
+  with an empty `SH3UnitAIProvider`.
+- Still in E1: the escort tasking, giving up a hunt, the depth-charge release, gun fire, star shells, the
+  aircraft's approach and release.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

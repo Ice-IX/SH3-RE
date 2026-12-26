@@ -923,6 +923,20 @@ static int SH3MOD_CALL TestAirPair(void *, const SH3AirPair *p, SH3AirDecision *
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestAirRelease(void *) { s_airReleased++; }
+// 5E E1: a unit AI provider: Think counted; Decide (TARGET and RETIRE asked): no target, retire at once (7: any
+// non-zero is 1)
+static int s_thinks, s_decides, s_aiReleased;
+static void SH3MOD_CALL TestThink(void *, const SH3AIThink *t) { s_thinks += t->contacts; }
+static int SH3MOD_CALL TestDecide(void *, const SH3AIDecide *d, SH3AIChoice *c)
+{
+    s_decides++;
+    if (d->decision == SH3AD_TARGET)
+        c->target = SH3_NO_UNIT;
+    else
+        c->choice = 7;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestAIRelease(void *) { s_aiReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -1630,13 +1644,13 @@ int main(int argc, char **argv)
             SH3MOD_SCENE_SUN_END()
             s_fakeCamera = SH3CAM_PERISCOPE;
         }
-        static const sh3u32 cb[2] = { sizeof(cb), 0 };         // step 5A A6: no simulation claim during a mission
+        static const SH3UnitAIProvider cb = { sizeof(cb), 0, 0, 0, 0, 0 };   // step 5A A6: no simulation claim during a mission
         SH3Scope sc;
         memset(&sc, 0, sizeof(sc));
         sc.size = sizeof(sc);
         sc.mask = SH3SCOPE_SIDE;
         sc.side = 3;
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_STATE,
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_STATE,
               "a simulation claim during a mission");
     }
     // WP5: saves.  The mods put their data at SAVE_BEGIN; the file goes in place only when the game's save succeeded
@@ -1667,7 +1681,7 @@ int main(int argc, char **argv)
         CHECK(sh3mod::g_api.SeaHeight(0.0, 0.0, 0, &h) == SH3MOD_E_STATE, "SeaHeight outside a mission");
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5A A6: scoped claims between missions: overlap, refusal, cache
-        static const sh3u32 cb[2] = { sizeof(cb), 0 };
+        static const SH3UnitAIProvider cb = { sizeof(cb), 0, 0, 0, 0, 0 };   // (5E E1: the role's provider, no callbacks)
         sh3mod::CurrentScope scope(z);
         sh3mod::OverrideMatch u1 = { SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, 0, kUnits[1], 0, 0 }, u2 = u1, u0 = u1;
         u2.side = 2;
@@ -1684,25 +1698,25 @@ int main(int argc, char **argv)
         sc.mask = SH3SCOPE_UNITS;                   // unit 1 on any side: inside zeta's side 1
         sc.units = &kUnits[1];
         sc.unitCount = 1;
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_REFUSED,
               "a unit claim overlapping a side claim");
         sc.mask = SH3SCOPE_CLASS;                   // a class on any side: overlaps side 1 too
         sc.unitClass = "Destroyer";
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_REFUSED,
               "a class claim overlapping a side claim");
         sc.mask = SH3SCOPE_SIDE | SH3SCOPE_UNITS;   // side 2, unit 2: apart from side 1
         sc.side = 2;
         sc.units = &kUnits[2];
-        sh3i32 c2 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb));
+        sh3i32 c2 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb));
         o = sh3mod::OwnerFor(SH3OV_UNIT_AI, u2);
         CHECK(c2 > 0 && o && o->id == c2 && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u0), "unit 2's cached owner after a claim (%d)",
               c2);
         sc.mask = SH3SCOPE_SIDE | SH3SCOPE_CLASS;   // side 2's destroyers: the same side as unit 2's claim
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_REFUSED,
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_REFUSED,
               "a class claim on a claimed side");
         sc.mask = SH3SCOPE_SIDE | SH3SCOPE_UNITS;   // side 2, unit 0: no unit in common with unit 2's claim
         sc.units = &kUnits[0];
-        sh3i32 c0 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb));
+        sh3i32 c0 = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb));
         const sh3mod::OverrideClaim *w0 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u0), *w2 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u2),
                                     *w1 = sh3mod::OwnerFor(SH3OV_UNIT_AI, u1);
         CHECK(c0 > 0 && w0 && w0->id == c0 && w2 && w2->id == c2 && w1 && w1->id == side1,
@@ -1713,11 +1727,11 @@ int main(int argc, char **argv)
         CHECK(!sh3mod::OwnerFor(SH3OV_UNIT_AI, u2) && !sh3mod::OwnerFor(SH3OV_UNIT_AI, u0) && w1 && w1->id == side1,
               "the cached owners after the releases");
         sc.mask = SH3SCOPE_WEAPON;                  // UNIT_AI has no weapon scope
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_INVALID,
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_INVALID,
               "a scope the role does not have");
         sc.mask = SH3SCOPE_UNITS;
         sc.unitCount = 0;
-        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, cb, sizeof(cb)) == SH3MOD_E_INVALID, "an empty unit list");
+        CHECK(sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &cb, sizeof(cb)) == SH3MOD_E_INVALID, "an empty unit list");
         if (sh3mod::ModRecord *g = ModById("good")) {
             sh3mod::CurrentScope other(g);
             CHECK(sh3mod::g_api.ReleaseOverride(side1) == SH3MOD_E_NOTFOUND, "good released zeta's claim");
@@ -1834,6 +1848,40 @@ int main(int argc, char **argv)
         sc.mask = SH3SCOPE_WEAPON;
         CHECK(sh3mod::g_api.ClaimOverride(SH3OV_WEAPON_GUIDANCE, &sc, &old, sizeof(old)) == SH3MOD_E_INVALID,
               "a guidance provider that ends before Release");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5E E1: the unit AI role (the destroyers of side 2)
+        sh3mod::CurrentScope scope(z);
+        static SH3UnitAIProvider up = { sizeof(SH3UnitAIProvider), 0, SH3AD_BIT(SH3AD_TARGET) | SH3AD_BIT(SH3AD_RETIRE),
+                                        TestThink, TestDecide, TestAIRelease };
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_SIDE;
+        sc.side = 2;
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_UNIT_AI, &sc, &up, sizeof(up));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_UNIT_AI), "the unit AI claim %d", claim);
+        SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, 2, "Destroyer", kUnits[2], 0, 0 };
+        SH3AIThink t = { sizeof(t), kUnits[2], SH3AIK_ESCORT, 3, kUnits[0] };
+        int th = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_THINK, &t, 0);
+        SH3AIDecide d = { sizeof(d), SH3AD_TARGET, kUnits[2], SH3AIK_ESCORT, 0, kUnits[0], 3, 0.0f, 0.0f };
+        SH3AIChoice c = { 0, kUnits[0] };
+        int tg = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &c);
+        d.decision = SH3AD_RETIRE;
+        SH3AIChoice r = { 0, SH3_NO_UNIT };
+        int rt = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &r);
+        d.decision = SH3AD_LEAVE_FORMATION;
+        SH3AIChoice lf = { 1, SH3_NO_UNIT };
+        int lv = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &lf);
+        SH3ModOverrideMatch side1 = m;
+        side1.side = 1;
+        int other = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &side1, SH3MOD_AI_DECIDE, &d, &lf);
+        CHECK(th == SH3MOD_DEFAULT && s_thinks == 3 && tg == SH3MOD_OK && c.target == SH3_NO_UNIT && rt == SH3MOD_OK
+                  && r.choice == 1 && lv == SH3MOD_DEFAULT && lf.choice == 1 && other == SH3MOD_DEFAULT && s_decides == 2,
+              "unit AI: think %d (%d), target %d %08x, retire %d %d, leave %d, other side %d, %d decides", th, s_thinks,
+              tg, c.target, rt, r.choice, lv, other, s_decides);
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_aiReleased == 1
+                  && SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &lf) == SH3MOD_DEFAULT,
+              "the unit AI claim's end");   // (zeta's side-1 claim of its init stays)
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

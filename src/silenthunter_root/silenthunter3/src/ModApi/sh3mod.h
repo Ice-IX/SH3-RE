@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 7
+#define SH3MOD_API_VERSION_MINOR 8
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -1364,6 +1364,57 @@ typedef struct SH3AirStrikeProvider {
     int  (SH3MOD_CALL *Pair)(void *user, const SH3AirPair *pair, SH3AirDecision *decision);
     void (SH3MOD_CALL *Release)(void *user);
 } SH3AirStrikeProvider;
+
+/* SH3OV_UNIT_AI (0.8): the AI ships' decisions.  Scope: the unit's side, class, units (SH3SCOPE_SIDE, SH3SCOPE_CLASS,
+ * SH3SCOPE_UNITS).  A simulation role: claim it in SH3Mod_Init or between missions; not owned in a multiplayer
+ * mission.  For the ships in its scope (an AI ship commander in the 3D scene):
+ *   Think   once per contact scan of the ship (about once a second), before the ship chooses its target: what it
+ *           sees now (GetAIState and GetAIContact give the rest).
+ *   Decide  at the decision points the provider asks for in `flags` (SH3AD_BIT(kind)), with the game's choice in the
+ *           context and in *choice; SH3MOD_OK puts the owner's in its place, SH3MOD_DEFAULT keeps the game's.  The
+ *           game's random numbers are drawn either way. */
+enum SH3AIDecisionKind {
+    SH3AD_TARGET = 1,               /* the target the ship attacks, chosen after a scan from its contacts (choice.target:
+                                     * a unit among the ship's contacts, or SH3_NO_UNIT for none; another unit keeps the
+                                     * game's) */
+    SH3AD_LEAVE_FORMATION = 2,      /* its first damage: it leaves its formation and drops its orders and the groups it
+                                     * leads or follows (choice.choice 1 leave, 0 stay; asked only when the game leaves) */
+    SH3AD_RETIRE = 3                /* each damage check (about once a second) once damaged: it stops and leaves the
+                                     * fight (the game: flooding weight 0.8 or more, or rolled past 60 degrees);
+                                     * choice.choice 1 retire, 0 not */
+};
+#define SH3AD_BIT(kind) (1u << (kind))
+typedef struct SH3AIThink {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3AIKind */
+    sh3i32 contacts;                /* its contacts now */
+    SH3Unit target;                 /* its target before this scan's choice, or SH3_NO_UNIT */
+} SH3AIThink;
+typedef struct SH3AIDecide {
+    sh3u32 size;
+    sh3i32 decision;                /* SH3AIDecisionKind */
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3AIKind */
+    sh3i32 game;                    /* the game's choice (as choice.choice) */
+    SH3Unit gameTarget;             /* TARGET: the game's target, or SH3_NO_UNIT (none, or a contact of a group) */
+    sh3i32 contacts;                /* its contacts now */
+    float damage;                   /* LEAVE_FORMATION, RETIRE: the AI's damage measure (the rudders', the propellers',
+                                     * the flooded compartments' shares added: 0 undamaged) */
+    float flooding;                 /* the flooded compartments' weight, 0..1 */
+} SH3AIDecide;
+typedef struct SH3AIChoice {        /* Decide's answer, the game's in it */
+    sh3i32 choice;
+    SH3Unit target;
+} SH3AIChoice;
+typedef struct SH3UnitAIProvider {  /* ClaimOverride(SH3OV_UNIT_AI, scope, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* SH3AD_BIT of each decision Decide is asked for */
+    void (SH3MOD_CALL *Think)(void *user, const SH3AIThink *think);
+    int  (SH3MOD_CALL *Decide)(void *user, const SH3AIDecide *decide, SH3AIChoice *choice);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3UnitAIProvider;
 
 /* ------------------------------------------------------------------------------------------------ AI units (0.3)
  * A simulation mod can take parts of an AI ship's driving over (design 8.4): hold its throttle and rudder

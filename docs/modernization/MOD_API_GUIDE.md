@@ -610,6 +610,20 @@ turned the pattern on (**Ctrl+Shift+F**, kept in the save). Its air cover decide
 game's own roll (`SH3AirPair.roll`) against the chance scaled by the date. All three are claimed in `SH3Mod_Init`
 and decide only from the game's state, the round data and the saved state.
 
+### The AI ships' decisions (API 0.8)
+
+`ClaimOverride(SH3OV_UNIT_AI, scope, provider, sizeof(SH3UnitAIProvider))` hands an AI ship's decisions to a mod;
+the scope takes the ship's side, class and units. It is a simulation role: claim it in `SH3Mod_Init` or between
+missions.
+
+* `Think(user, think)` runs once per contact scan of each ship in the scope (about once a second), before the ship
+  chooses its target. It gives the ship, its kind, its contact count and its target; `GetAIState` and
+  `GetAIContact` give the rest.
+* `Decide(user, decide, choice)` runs at the decision points the provider names in `flags` (`SH3AD_BIT(kind)`),
+  with the game's choice in the context and in `*choice`: the target after a scan (`SH3AD_TARGET`: one of the
+  ship's contacts, or none), leaving the formation at the first damage (`SH3AD_LEAVE_FORMATION`), and stopping to
+  leave the fight once damaged (`SH3AD_RETIRE`, each damage check). `SH3MOD_OK` applies the owner's choice.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

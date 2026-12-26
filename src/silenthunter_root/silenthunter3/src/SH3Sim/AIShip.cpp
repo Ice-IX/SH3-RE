@@ -488,6 +488,75 @@ static bool ModUnitControl(cmdr_AIShip *me, SH3ModUnitControl *c)
 {
     return me->m_pRecord && SH3MOD_UNIT_CONTROL(SH3MOD_UNIT_HANDLE(me->m_pRecord), c) == SH3MOD_OK;
 }
+
+// SH3OV_UNIT_AI (MOD_API_STEP5_WORKPLAN.md E1): asked only while a mod owns the role.
+static SH3ModOverrideMatch ModAIMatch(cmdr_AIShip *me)
+{
+    CUnit *u = me->m_pRecord;
+    SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, u ? (sh3i32)u->m_nSide : 0,
+                              u ? u->m_pszClass : 0, SH3MOD_UNIT_HANDLE(u), 0, 0 };
+    return m;
+}
+static SH3Unit ModPointUnit(intptr_t point)
+{
+    cmdr_AIUnit *u = point ? (cmdr_AIUnit *)((CAIPoint *)point)->m_Link.m_pTarget : 0;
+    return u ? SH3MOD_UNIT_HANDLE(u->m_pRecord) : SH3_NO_UNIT;
+}
+static int ModContacts(cmdr_AIShip *me)
+{
+    int n = 0;
+    for (CAIPoint *p = me->m_pContacts; p; p = (CAIPoint *)p->next)
+        n++;
+    return n;
+}
+static __declspec(noinline) void ModAIThink(cmdr_AIShip *me)
+{
+    if (!me->m_pRecord)
+        return;
+    SH3ModOverrideMatch m = ModAIMatch(me);
+    SH3AIThink t = { sizeof(t), m.unit, me->m_nKind, ModContacts(me), ModPointUnit(me->m_nTargetPoint) };
+    SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_THINK, &t, 0);
+}
+// A yes / no decision: the game's `game`, the owner's answer.
+static __declspec(noinline) bool ModAIDecide(cmdr_AIShip *me, int decision, bool game, float damage, float flooding)
+{
+    if (!me->m_pRecord)
+        return game;
+    SH3ModOverrideMatch m = ModAIMatch(me);
+    SH3AIDecide d = { sizeof(d), decision, m.unit, me->m_nKind, game ? 1 : 0, SH3_NO_UNIT, ModContacts(me), damage,
+                      flooding };
+    SH3AIChoice c = { game ? 1 : 0, SH3_NO_UNIT };
+    if (SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &c) != SH3MOD_OK)
+        return game;
+    return c.choice != 0;
+}
+// The target after ChooseTarget's choice: the owner's, when it names one of the contacts' units (or none).
+static __declspec(noinline) void ModAITarget(cmdr_AIShip *me)
+{
+    if (!me->m_pRecord)
+        return;
+    SH3ModOverrideMatch m = ModAIMatch(me);
+    SH3Unit game = ModPointUnit(me->m_nTargetPoint);
+    SH3AIDecide d = { sizeof(d), SH3AD_TARGET, m.unit, me->m_nKind, 0, game, ModContacts(me), 0.0f, 0.0f };
+    SH3AIChoice c = { 0, game };
+    if (SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &c) != SH3MOD_OK || c.target == game)
+        return;
+    CAIPoint *pick = 0;
+    if (c.target != SH3_NO_UNIT) {
+        for (CAIPoint *p = me->m_pContacts; p; p = (CAIPoint *)p->next)
+            if (ModPointUnit((intptr_t)p) == c.target) {
+                pick = p;
+                break;
+            }
+        if (!pick)
+            return;                         // (not one of its contacts: the game's stands)
+    }
+    me->m_nTargetPoint = (intptr_t)pick;
+    me->m_Target.Clear();
+    cmdr_AIUnit *u;
+    if (pick && (u = (cmdr_AIUnit *)pick->m_Link.m_pTarget) != 0)
+        me->m_Target.Set(u, &u->m_nAttackers);
+}
 #endif
 
 // The fight steps, then the ship's: its heading (+0x178/+0x180), target choice (35), the moves
@@ -529,6 +598,10 @@ void cmdr_AIShip::Update(float dt)
     m_fHeadingZ = s->m_Frame.r.m[2][2];
     m_fHeadingX = s->m_Frame.r.m[0][2];
     m_fHeadingY = 0;
+#if defined(SH3MOD_DLL)
+    if (m_bContactsScanned && SH3MOD_OWNED(SH3OV_UNIT_AI))     // the mod API (5E E1): SH3OV_UNIT_AI's Think
+        ModAIThink(this);
+#endif
     ChooseTarget();
     RunGroups(dt);
     Navigate(dt);
@@ -1168,6 +1241,10 @@ void cmdr_AIShip::ChooseTarget()
         if (m_nTargetPoint && (u = (cmdr_AIUnit *)((CAIPoint *)m_nTargetPoint)->m_Link.m_pTarget) != 0)
             m_Target.Set(u, &u->m_nAttackers);
     }
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_OWNED(SH3OV_UNIT_AI))        // the mod API (5E E1): SH3AD_TARGET
+        ModAITarget(this);
+#endif
     if (m_bMaster && m_pNet)
         m_pNet->Message(0x981, m_nTargetPoint, old);
 }
@@ -1863,7 +1940,14 @@ void cmdr_AIShip::CheckDamage()
     }
     float d = (*dmg += w);
     if (d != 0) {
+#if defined(SH3MOD_DLL)
+        bool modLeave = m_pRecord->m_pGroup && old == 0;
+        if (modLeave && SH3MOD_OWNED(SH3OV_UNIT_AI))    // the mod API (5E E1): SH3AD_LEAVE_FORMATION
+            modLeave = ModAIDecide(this, SH3AD_LEAVE_FORMATION, true, d, *flood);
+        if (modLeave) {
+#else
         if (m_pRecord->m_pGroup && old == 0) {
+#endif
             LeaveFormation();
             while (m_pOrders)
                 delete m_pOrders;
@@ -1872,8 +1956,16 @@ void cmdr_AIShip::CheckDamage()
             while (m_pLedGroups)
                 delete m_pLedGroups;
         }
+#if defined(SH3MOD_DLL)
+        bool modRetire = w >= 0.8f || ((CSimUnit *)m_nShip)->m_Frame.r.m[1][1] < 0.5f;
+        if (SH3MOD_OWNED(SH3OV_UNIT_AI))    // (SH3AD_RETIRE)
+            modRetire = ModAIDecide(this, SH3AD_RETIRE, modRetire, d, *flood);
+        if (modRetire)
+            Leave(0);
+#else
         if (w >= 0.8f || ((CSimUnit *)m_nShip)->m_Frame.r.m[1][1] < 0.5f)   // the flooding weight (not d), as 1.4b
             Leave(0);
+#endif
     }
 }
 

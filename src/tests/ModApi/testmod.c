@@ -89,6 +89,7 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
     return SH3MOD_DEFAULT;
 }
 static const int g_weatherCallbacks[4] = { 1, 2, 3, 4 };   /* a role's callbacks struct (the test checks the size) */
+static const SH3UnitAIProvider g_aiProvider = { sizeof(SH3UnitAIProvider), 0, 0, 0, 0, 0 };   /* (5E E1: no callbacks) */
 static sh3i32 g_aiClaim;
 
 /* step 3: zeta's weather provider (user 7).  Init sets the start weather; the first Update sets the target wind and
@@ -173,7 +174,7 @@ static void Wp6Init(const SH3ModApi *api)
         Log2("f moon report", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));
         Log2("o weather", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
              api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, 4));     /* (too small for SH3WeatherProvider) */
-        g_aiClaim = api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4);
+        g_aiClaim = api->ClaimOverride(SH3OV_UNIT_AI, &side1, &g_aiProvider, sizeof(g_aiProvider));
         Log2("o ai side 1", g_aiClaim, api->ClaimOverride(SH3OV_WEATHER, &side1, g_weatherCallbacks, 4));   /* WEATHER has no scopes */
         Log2("t radius player", api->SetTunable("Test.Radius", 30000.0), api->SetTunable("Test.Player", 50.0));
         Log2("t volume", api->SetTunable("Test.Volume", 0.8), 0);
@@ -189,8 +190,8 @@ static void Wp6Init(const SH3ModApi *api)
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
-             api->ClaimOverride(SH3OV_UNIT_AI, &side2, g_weatherCallbacks, 4) > 0);
-        Log2("o ai side 1", api->ClaimOverride(SH3OV_UNIT_AI, &side1, g_weatherCallbacks, 4), 0);
+             api->ClaimOverride(SH3OV_UNIT_AI, &side2, &g_aiProvider, sizeof(g_aiProvider)) > 0);
+        Log2("o ai side 1", api->ClaimOverride(SH3OV_UNIT_AI, &side1, &g_aiProvider, sizeof(g_aiProvider)), 0);
         Log2("t count", api->SetTunable("Test.Count", 7.0), 0);
     } else if (IsGoodId()) {
         Log2("f light report", api->OnFilter(SH3F_AMBIENT_LIGHT, Filter, (void *)1), api->OnFilter(SH3F_REPORT_TEXT, Filter, (void *)6));

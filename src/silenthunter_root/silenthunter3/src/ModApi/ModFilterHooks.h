@@ -120,6 +120,8 @@ enum { SH3MOD_SENSOR_CHECK = 1 };
 enum { SH3MOD_GUIDANCE_LAUNCH = 1, SH3MOD_GUIDANCE_STEER = 2, SH3MOD_GUIDANCE_FUSE = 3 };
 // SH3OV_AIRSTRIKE (5D D3; context SH3AirSession / SH3AirPair, out sh3i32 / SH3AirDecision with the game's answer)
 enum { SH3MOD_AIR_SESSION = 1, SH3MOD_AIR_PAIR = 2 };
+// SH3OV_UNIT_AI (5E E1; context SH3AIThink (out unused) / SH3AIDecide, out SH3AIChoice with the game's answer)
+enum { SH3MOD_AI_THINK = 1, SH3MOD_AI_DECIDE = 2 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

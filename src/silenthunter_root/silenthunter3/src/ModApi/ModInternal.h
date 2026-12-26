@@ -299,6 +299,9 @@ int AirStrikeCall(const OverrideClaim &owner, int call, const void *context, voi
 void AirStrikeClaimEnded(const OverrideClaim &claim);
 int SH3MOD_CALL Api_SpawnAirStrike(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
 void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
+// ---- ModUnitAI.cpp: the AI ships' decisions (5E E1)
+int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AI_*
+void UnitAIClaimEnded(const OverrideClaim &claim);
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 
