@@ -166,6 +166,16 @@ static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, flo
     SH3CtxSensor ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist };
     return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
 }
+// The mods' answer whether one of the player's sensors works where it is (SH3F_SENSOR_AVAILABLE,
+// MOD_API_STEP5_WORKPLAN.md D1): `on` is the game's (in or out of the water, the mounting height window).
+static bool ModSensorAvailable(int type, CUnit *own, int slot, float height, bool aboveWater, bool on)
+{
+    int kind = type == SENSOR_VISUAL ? SH3SK_VISUAL : type == SENSOR_RADAR ? SH3SK_RADAR : type == SENSOR_SONAR
+        ? SH3SK_SONAR : type == SENSOR_HYDROPHONE ? SH3SK_HYDROPHONE : type == SENSOR_RADAR_WARNING ? SH3SK_RADAR_WARNING
+        : type == SENSOR_RADIO_DF ? SH3SK_RADIO_DF : 0;
+    SH3CtxSensorAvailable ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), slot, height, aboveWater ? 1 : 0 };
+    return SH3MOD_FILTER_I32(SH3F_SENSOR_AVAILABLE, &ctx, on ? 1 : 0) != 0;
+}
 #if defined(SH3MOD_ENABLED)
 #define SENSORS_MOD
 // The sensor model (SH3OV_SENSOR, MOD_API_STEP5_WORKPLAN.md D1): the owner's answer for one of the player's sensor
@@ -220,6 +230,9 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             m_bSensorActive[i] = false;
         if (s->m_fHeight < s->m_fMinSensorHeight || s->m_fHeight > s->m_fMaxSensorHeight)
             m_bSensorActive[i] = false;
+        if (SH3MOD_FILTERING(SH3F_SENSOR_AVAILABLE))    // the mod API (5D D1): SH3F_SENSOR_AVAILABLE
+            m_bSensorActive[i] = ModSensorAvailable(s->m_nSensorType, m_pUnit, i, s->m_fHeight, s->m_fAboveWater != 0.0f,
+                                                    m_bSensorActive[i]);
 
         float* eff = &m_fEfficiency[i];
         switch (STAB_SEL(m_pRootUnit->m_pCrew ? s->m_nSensorType : -1, s->m_nSensorType)) {   // MP-24: no crew data: the efficiency stays

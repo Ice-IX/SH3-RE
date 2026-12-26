@@ -172,6 +172,8 @@ EFFECTS = [
     (22, 'STARS', 'f32', 2.75, 'changed'),
     # (the constants reach LoadVParameters only when the shader compiled: generated memory mostly has its error text)
     (25, 'LIGHTNING_STRIKE', 'val', struct.pack('<3f2i', 2500.0, 45.0, 300.0, 0, 1), 'changed'),
+    # (5D D1) a sensor's availability flipped (UpdateSensorStates and the AI's Detect both show it)
+    (26, 'SENSOR_AVAILABLE', 'flip', None, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

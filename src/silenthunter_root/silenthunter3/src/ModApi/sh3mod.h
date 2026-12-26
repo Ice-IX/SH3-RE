@@ -540,6 +540,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_CLOUD_LIGHT = 23,          /* chain, pres. (0.5): the light on the clouds (direction, colours) */
     SH3F_SUN_VISIBILITY = 24,       /* chain, pres. (0.5): the sun's disc and its halo glare this frame */
     SH3F_LIGHTNING_STRIKE = 25,     /* chain, pres. (0.5): one lightning strike: whether, where, which effect */
+    SH3F_SENSOR_AVAILABLE = 26,     /* chain (0.7): whether a sensor can be used now (sh3i32: 1 yes, 0 no) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -580,7 +581,8 @@ typedef struct SH3CtxFog {          /* SH3F_CREW_FOG_DISTANCE_OBJECT / _SEA (val
     float start;                    /* where the fog begins, same units; kept at most the distance a mod returns */
     float metresPerUnit;            /* 0 when not known (SEA without a camera) */
 } SH3CtxFog;
-enum SH3SensorKind { SH3SK_VISUAL = 1, SH3SK_RADAR = 2, SH3SK_HYDROPHONE = 3, SH3SK_SONAR = 4, SH3SK_RADAR_WARNING = 5 };
+enum SH3SensorKind { SH3SK_VISUAL = 1, SH3SK_RADAR = 2, SH3SK_HYDROPHONE = 3, SH3SK_SONAR = 4, SH3SK_RADAR_WARNING = 5,
+                     SH3SK_RADIO_DF = 6 /* (0.7: GetSensor only; the player's radio direction finder detects nothing) */ };
 typedef struct SH3CtxSensor {       /* SH3F_SENSOR_RANGE (value: float, the sensor's maximum range in metres): once
                                      * per sensor and target in each detection check; the range test and the range
                                      * terms of the detection chance use the result */
@@ -591,6 +593,25 @@ typedef struct SH3CtxSensor {       /* SH3F_SENSOR_RANGE (value: float, the sens
     SH3Unit target;
     float distance;                 /* metres */
 } SH3CtxSensor;
+typedef struct SH3CtxSensorAvailable {  /* SH3F_SENSOR_AVAILABLE (simulation, 0.7; value: sh3i32, 1 the sensor can be
+                                     * used now, 0 not).  The player's boat: once per frame for each sensor, the game's
+                                     * value whether it works where it is now (an air sensor out of the water, the
+                                     * hydrophone and the sonar in it, the sensor inside its mounting height window);
+                                     * the crew, the damage and the station's switch still apply after it.  The result
+                                     * decides the crew's detections with it and, for the hydrophone, whether the
+                                     * player hears through it.  An AI unit: in each detection check (for each target),
+                                     * the game's value whether the sensor is switched on; its arcs and the hull's
+                                     * depth still apply after it.  A mod makes a sensor deaf (the hydrophone at speed)
+                                     * or, for the AI, uses one the game has switched off */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3SensorKind */
+    sh3i32 player;                  /* 1: a sensor of the player's boat, 0: an AI unit's */
+    SH3Unit observer;               /* the unit with the sensor */
+    sh3i32 slot;                    /* the sensor's slot, as SH3SensorInfo.slot */
+    float height;                   /* the player: the sensor's height above the sea's mean level, metres (negative
+                                     * under it); the AI: 0 */
+    sh3i32 aboveWater;              /* the player: 1 while the sensor is above the waves at its place; the AI: 0 */
+} SH3CtxSensorAvailable;
 typedef struct SH3CtxCrashDive {    /* SH3F_CRASH_DIVE_DEPTH (value: float, the keel depth in metres the crash dive goes
                                      * to; the game's is the boat's CrashDepth setting): asked when the player's boat
                                      * is ordered to crash dive (by the player or the crew); the boat ignores the order
@@ -1028,6 +1049,29 @@ typedef struct SH3SensorCheck {
     sh3i32 held;                    /* 1 when this sensor held the target at the observer's last check */
     float dt;                       /* seconds the check covers (the AI's scan interval, the player's frame time) */
 } SH3SensorCheck;
+/* GetSensor (0.7): one of a unit's sensors.  The player's boat: the crew's sensors (up to 10 slots); an AI unit:
+ * its lookout, radar, hydrophone and sonar (slots 0..3, by kind).  Fields a side does not have are 0. */
+typedef struct SH3SensorInfo {
+    sh3u32 size;                    /* in: sizeof(SH3SensorInfo) */
+    sh3i32 kind;                    /* SH3SensorKind */
+    sh3i32 player;                  /* 1: the player's boat */
+    sh3i32 slot;                    /* the game's slot of the sensor (SH3CtxSensorAvailable.slot) */
+    sh3i32 on;                      /* switched on: the AI's switch; the player: the station manned and switched on */
+    sh3i32 available;               /* the player: usable where it is this frame (after SH3F_SENSOR_AVAILABLE); the
+                                     * AI: as `on` (its filter is asked in each check) */
+    float minRange, maxRange;       /* metres (unfiltered: SH3F_SENSOR_RANGE acts per check) */
+    float preciseRange;             /* the player: within it the contact's position is exact, metres */
+    float minHeight, maxHeight;     /* the height window of a target's part it can see, metres */
+    float height;                   /* the player: its height above the sea's surface now, metres */
+    float minMountHeight, maxMountHeight;   /* the player: the heights it works between (a mast's, a periscope's) */
+    float minBearing, maxBearing;   /* the AI: its arc as degrees off the bow, either side (0 ahead, 180 astern) */
+    float minElevation, maxElevation;   /* the AI: degrees from straight up (90 the horizon), as its file and the
+                                     * game's test have them */
+    float sensitivity;              /* the AI: its sensitivity (0: the game's default for the kind) */
+    float efficiency;               /* the player: its crew's efficiency, 0..1 */
+    float damage;                   /* the player: its damage, 0..1 (0.6 or more: it does not work) */
+    float sweepPeriod, sweepArc;    /* the player: a revolving sensor's period (s) and arc (degrees) */
+} SH3SensorInfo;
 typedef struct SH3SensorResult {    /* filled with the game's answer before Check */
     sh3i32 detected;                /* 1: detected in this check */
     float rate;                     /* the AI: the detection rate kept with the contact, per second (at least 0) */
@@ -1574,6 +1618,10 @@ typedef struct SH3ModApi {
      * queries.  The camera under water measures nothing (no pass above the water) */
     int  (SH3MOD_CALL *QuerySkyVisibility)(sh3u32 slot, float bearing, float elevation, float radius,
                                            float *visible);
+    /* the sensors (5D D1): GetSensor fills *out (out->size set by the caller) with the unit's sensor `index` (0 first);
+     * E_NOTFOUND past the last one or for a unit not in the mission; E_UNSUPPORTED for a unit without sensors the
+     * game knows (no AI commander: a wreck, a unit outside the 3D scene).  In a mission only (else E_STATE) */
+    int  (SH3MOD_CALL *GetSensor)(SH3Unit unit, sh3i32 index, SH3SensorInfo *out);
     /* new functions are appended here */
 } SH3ModApi;
 

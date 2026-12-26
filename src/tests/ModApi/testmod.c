@@ -63,6 +63,12 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
         r->headColor = 0x0000ffffu;
         r->lengthFactor *= 2.0f;
         return SH3MOD_OK; }
+    case 11: {                                                      /* 5D D1: the player's hydrophone deaf (zeta) */
+        const SH3CtxSensorAvailable *c = (const SH3CtxSensorAvailable *)a->context;
+        if (!c->player || c->kind != SH3SK_HYDROPHONE)
+            return SH3MOD_DEFAULT;
+        *(sh3i32 *)a->value = 0;
+        return SH3MOD_OK; }
     }
     return SH3MOD_DEFAULT;
 }
@@ -158,6 +164,7 @@ static void Wp6Init(const SH3ModApi *api)
         /* step 2 WP1: pass-throughs, a factor of 1 and a handler that answers SH3MOD_DEFAULT (user 9) */
         Log2("f fog pass", api->OnFilter(SH3F_CREW_FOG_DISTANCE_SEA, Filter, (void *)8),
              api->OnFilter(SH3F_CREW_FOG_DISTANCE_OBJECT, Filter, (void *)9));
+        Log2("f sensor available", api->OnFilter(SH3F_SENSOR_AVAILABLE, Filter, (void *)11), 0);   /* 5D D1 */
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),

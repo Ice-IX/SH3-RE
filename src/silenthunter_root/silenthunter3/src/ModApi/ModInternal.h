@@ -187,6 +187,9 @@ struct GameAdapter {
     void (*QueryDestroy)(void *query);
     int (*QueryResult)(void *query);
     void (*SkyQuery)(void *camera, void *total, void *visible, float bearing, float elevation, float radius);
+    // the sensors (5D D1): the unit's sensor `index` (0 first) into *out (zeroed, its size and unit set): SH3MOD_OK,
+    // E_NOTFOUND (no such unit or index), E_UNSUPPORTED (an AI unit without a commander)
+    int (*Sensor)(SH3Unit unit, int index, SH3SensorInfo *out);
 };
 const GameAdapter &Game();
 
@@ -342,6 +345,7 @@ void ShutdownRounds();
 // ---- ModCareer.cpp: GetCareer and the career data (step 5A, A4; the game's side is in ModHost.h)
 int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out);    // (ModUnits.cpp, A5)
 int SH3MOD_CALL Api_GetAIState(SH3Unit unit, SH3AIState *out);
+int SH3MOD_CALL Api_GetSensor(SH3Unit unit, sh3i32 index, SH3SensorInfo *out);
 int SH3MOD_CALL Api_SeaHeight(double x, double z, sh3u32 flags, float *height);    // (ModWeather.cpp, 5B)
 int SH3MOD_CALL Api_GetSeaPatch(SH3SeaPatch *out);
 int SH3MOD_CALL Api_GetCareer(SH3CareerInfo *info);

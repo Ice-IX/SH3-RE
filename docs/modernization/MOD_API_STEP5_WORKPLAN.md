@@ -332,6 +332,24 @@ Done: D1 part 1 (the sensor role, API 0.6).
 - Tests: test_host (a passed check, a NaN rate, a rejected one with and without the flag, other kinds and sides, overlap, a weapon scope, the release); `run_passthrough --provider` owns SH3OV_SENSOR too (the stub answers OK with the game's answer; in sh3.exe `g_roleOwned` set and the host's own `OverrideCallAt`). `CSensorsCtl::Detect`'s 12 inputs all fault or time out in both runs (as before D1), so the player site is covered by test_host and the in-game check only.
 - Still in D1: sensor data queries, `SH3F_SENSOR_AVAILABLE`, `SH3F_SONAR_PING`, `SH3F_CONTACT_REPORT`.
 
+Done: D1 part 2 (API 0.7, after 5C: one function appended, 328 / 648 bytes; filter 26).
+- `GetSensor(unit, index, SH3SensorInfo *)` (92 bytes). The player's boat: its `CSensorsCtl` (the scene makes one for
+  the player only, scene.cpp:268; reached through `g_pSubWeapon->m_pSonarStation->m_pSensors`), the slots with a
+  `CSensorData`: kind (the type mask mapped; `SH3SK_RADIO_DF` 6 added for the direction finder), on (manned and flag
+  bit 1), available (`m_bSensorActive`), ranges, windows, height, efficiency, damage, sweep. An AI unit: its fight
+  commander's `m_pArmament->m_apSensors[0..3]`: on, ranges, height window, the arcs given back as the file's degrees
+  (`acos` of what `obj_Sensor` Init keeps), sensitivity. No AI commander: E_UNSUPPORTED.
+- `SH3F_SENSOR_AVAILABLE` (chain, simulation; `SH3CtxSensorAvailable` 28 bytes). Player: `CSensorsCtl::
+  UpdateSensorStates` after the game's three gates (the water, the mount height window), so the detection pass, the
+  rejected-check pass and `CSonarStation::IsHydrophoneOn` (the player's hydrophone) all follow it; the crew, damage
+  and switch gates stay after it. AI: `cmdr_AIFight::Detect` answers once per sensor before its loops (the switch's
+  gate), both the detection loop and the rejected-check pass use it. The game has no speed or depth gate of its own
+  (own speed is only a term of the chance), so "deaf at speed" is the mod's.
+- VC7.1: the player's site is `if (false)`, the AI's macro is the original `m_bSwitchedOn` test.
+- Tests: test_host (GetSensor for the player, an AI unit, the refusals; zeta's filter deafens the player's hydrophone
+  only); run_passthrough `--effects` flips the value (both sites change their outcome).
+- Still in D1: `SH3F_SONAR_PING`, `SH3F_CONTACT_REPORT`.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

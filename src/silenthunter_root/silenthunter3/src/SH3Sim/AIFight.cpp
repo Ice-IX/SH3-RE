@@ -285,6 +285,15 @@ static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, flo
 }
 #if defined(SH3MOD_DLL)
 #define AIFIGHT_MOD
+// The mods' answer whether an AI sensor can be used in this check (SH3F_SENSOR_AVAILABLE, MOD_API_STEP5_WORKPLAN.md
+// D1; the game's: switched on).
+static bool ModSensorAvailable(cmdr_AIFight *f, const obj_Sensor *s, int slot)
+{
+    static const sh3i32 kKind[4] = { SH3SK_VISUAL, SH3SK_RADAR, SH3SK_HYDROPHONE, SH3SK_SONAR };
+    SH3CtxSensorAvailable ctx = { sizeof(ctx), s->m_nType >= 0 && s->m_nType < 4 ? kKind[s->m_nType] : 0, 0,
+                                  SH3MOD_UNIT_HANDLE(f->m_pRecord), slot, 0.0f, 0 };
+    return SH3MOD_FILTER_I32(SH3F_SENSOR_AVAILABLE, &ctx, s->m_bSwitchedOn ? 1 : 0) != 0;
+}
 // atan2 in degrees for the context (error below 0.001 degrees), without the maths library: the pass-through
 // emulation has no model of the VS2022 library's atan2 (the B5 / B6 note in MOD_API_STEP5_WORKPLAN.md); inline, as
 // the emulation takes a called function's float result from the x87 stack.
@@ -363,10 +372,19 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     bool seen = false;
 #ifdef AIFIGHT_MOD
     unsigned modChecked = 0;                // the sensors whose check reached the roll (the rest: rejected, D1)
+    unsigned modOn = 0;                     // the sensors SH3F_SENSOR_AVAILABLE leaves usable, while a mod filters it
+    bool modAvail = SH3MOD_FILTERING(SH3F_SENSOR_AVAILABLE);
+    if (modAvail)
+        for (int k = 0; k < 4; k++)
+            if (m_pArmament->m_apSensors[k] && ModSensorAvailable(this, m_pArmament->m_apSensors[k], k))
+                modOn |= 1u << k;
+#define AI_SENSOR_ON(s, i)  (modAvail ? (modOn >> (i) & 1) != 0 : (s)->m_bSwitchedOn)
+#else
+#define AI_SENSOR_ON(s, i)  ((s)->m_bSwitchedOn)
 #endif
     for (int i = 0; i < 4; i++) {
         obj_Sensor *s = m_pArmament->m_apSensors[i];
-        if (!s || !s->m_bSwitchedOn)
+        if (!s || !AI_SENSOR_ON(s, i))
             continue;
         p->m_afRate[s->m_nType] = 0;
         float maxRange = s->m_fMaxRange;
@@ -466,7 +484,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
     if (SH3MOD_OWNED(SH3OV_SENSOR)) {       // the checks the game's gates rejected (the owner may ask for them too)
         for (int i = 0; i < 4; i++) {
             obj_Sensor *s = m_pArmament->m_apSensors[i];
-            if (!s || !s->m_bSwitchedOn || (modChecked & (1u << i)))
+            if (!s || !AI_SENSOR_ON(s, i) || (modChecked & (1u << i)))
                 continue;
             if (ModSensorCheck(this, p, u, s->m_nType, dist, a, d, s->m_fMaxRange, t, true))   // (range unfiltered)
                 seen = true;

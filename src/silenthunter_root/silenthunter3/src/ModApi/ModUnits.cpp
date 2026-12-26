@@ -458,6 +458,28 @@ int SH3MOD_CALL Api_GetAIContact(SH3Unit unit, sh3i32 index, SH3AIContact *out)
     return SH3MOD_OK;
 }
 
+int SH3MOD_CALL Api_GetSensor(SH3Unit unit, sh3i32 index, SH3SensorInfo *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    if (!out || out->size < sizeof(SH3SensorInfo) || unit == SH3_NO_UNIT || index < 0)
+        return ApiError(mod, "GetSensor", SH3MOD_E_INVALID);
+    SH3SensorInfo full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    int r = Game().Sensor(unit, index, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
 int SH3MOD_CALL Api_GetAIState(SH3Unit unit, SH3AIState *out)
 {
     int err;

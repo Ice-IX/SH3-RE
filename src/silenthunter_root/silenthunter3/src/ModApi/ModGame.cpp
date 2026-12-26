@@ -42,6 +42,9 @@
 #include "../Mission/MisSelection.h"        // CMisSelection::m_pView: the player's unit_Submarine (the masts, 5B B3)
 #include "../Sim/Submarine.h"
 #include "../Sim/Extensible.h"
+#include "../Sensors/SensorsCtl.h"         // the player's sensors (GetSensor, 5D D1)
+#include "../SH3Controllers/SensorData.h"
+#include "../Sim/Sensor.h"                  // an AI unit's sensors (obj_Sensor)
 #include <math.h>
 
 extern bool g_bActivated;                   // Main.cpp
@@ -1304,6 +1307,76 @@ SH3Unit PointUnit(const CAIPoint *p)
     return c && c->m_pRecord ? HandleOf(c->m_pRecord) : SH3_NO_UNIT;
 }
 
+// ---- the sensors (5D D1): the player's boat's are its CSensorsCtl's (the scene makes one for the player only), an
+// AI unit's its fight commander's armament (one a kind).
+static float AcosDeg(float c)
+{
+    c = c < -1.0f ? -1.0f : c > 1.0f ? 1.0f : c;
+    return (float)(acos(c) * 57.29577951308232);
+}
+
+int Sensor(SH3Unit h, int index, SH3SensorInfo *out)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    CSensorsCtl *ctl = g_pSubWeapon && g_pSubWeapon->m_pSonarStation ? g_pSubWeapon->m_pSonarStation->m_pSensors : 0;
+    if (ctl && ctl->m_pUnit == u) {
+        int n = 0;
+        for (int i = 0; i < 10; i++) {
+            CSensorData *s = (CSensorData *)ctl->m_sensors[i].Get();
+            if (!s || n++ != index)
+                continue;
+            int t = s->m_nSensorType;
+            out->kind = t == 1 ? SH3SK_VISUAL : t == 2 ? SH3SK_RADAR : t == 4 ? SH3SK_SONAR : t == 8 ? SH3SK_HYDROPHONE
+                      : t == 0x10 ? SH3SK_RADAR_WARNING : t == 0x20 ? SH3SK_RADIO_DF : 0;
+            out->player = 1;
+            out->slot = i;
+            out->on = s->m_bManned && (s->m_nFlags & 2) ? 1 : 0;
+            out->available = ctl->m_bSensorActive[i] ? 1 : 0;
+            out->maxRange = s->m_fMaxRange;
+            out->preciseRange = s->m_fPreciseRange;
+            out->minHeight = s->m_fMinHeight;
+            out->maxHeight = s->m_fMaxHeight;
+            out->height = s->m_fHeight;
+            out->minMountHeight = s->m_fMinSensorHeight;
+            out->maxMountHeight = s->m_fMaxSensorHeight;
+            out->efficiency = ctl->m_fEfficiency[i];
+            out->damage = ctl->m_fDamage[i];
+            out->sweepPeriod = s->m_fSweepPeriod;
+            out->sweepArc = s->m_fSweepArc;
+            return SH3MOD_OK;
+        }
+        return SH3MOD_E_NOTFOUND;
+    }
+    cmdr_AIUnit *c = AICommanderOf(u);
+    if (!c)
+        return SH3MOD_E_UNSUPPORTED;
+    if (!c->IsKindOf(kAIFightClass) || !((cmdr_AIFight *)c)->m_pArmament)
+        return SH3MOD_E_NOTFOUND;           // (no sensors)
+    static const int kKind[4] = { SH3SK_VISUAL, SH3SK_RADAR, SH3SK_HYDROPHONE, SH3SK_SONAR };
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        obj_Sensor *s = ((cmdr_AIFight *)c)->m_pArmament->m_apSensors[i];
+        if (!s || n++ != index)
+            continue;
+        out->kind = s->m_nType >= 0 && s->m_nType < 4 ? kKind[s->m_nType] : 0;
+        out->slot = i;
+        out->on = out->available = s->m_bSwitchedOn ? 1 : 0;
+        out->minRange = s->m_fMinRange;
+        out->maxRange = s->m_fMaxRange;
+        out->minHeight = s->m_fMinHeight;
+        out->maxHeight = s->m_fMaxHeight;
+        out->minBearing = AcosDeg(s->m_fMaxBearing);   // (Init keeps cos(MinBearing) in m_fMaxBearing, and so on)
+        out->maxBearing = AcosDeg(s->m_fMinBearing);
+        out->minElevation = AcosDeg(s->m_fMaxElevation);
+        out->maxElevation = AcosDeg(s->m_fMinElevation);
+        out->sensitivity = s->m_fSensitivity;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_E_NOTFOUND;
+}
+
 int AIContact(SH3Unit h, int index, SH3AIContact *out)
 {
     CUnit *u = UnitOf(h);
@@ -1884,7 +1957,7 @@ const GameAdapter s_adapter = {
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
-    QueryCreate, QueryDestroy, QueryResult, SkyQuery
+    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor
 };
 } // namespace
 

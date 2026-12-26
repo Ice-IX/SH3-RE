@@ -518,6 +518,22 @@ simulation role: claim it in `SH3Mod_Init` or between missions.
 * Only what you change is written back: a provider that gives the game's answer back changes nothing.
 * `Release(user)` runs when the claim ends.
 
+### A unit's sensors (API 0.7)
+
+* `GetSensor(unit, index, &info)` lists a unit's sensors, from index 0 until `SH3MOD_E_NOTFOUND`. The player's
+  boat gives the crew's sensors: kind, slot, whether the station is on and the sensor usable where it is now, its
+  ranges, the target height window, its own height and the heights it works between (a periscope's, a mast's), the
+  crew's efficiency, its damage, and a revolving sensor's sweep. An AI unit gives its lookout, radar, hydrophone and
+  sonar: on, ranges, height window, its arcs (degrees off the bow, and from straight up as its file has them) and its
+  sensitivity. A unit with no AI commander (a wreck) answers `SH3MOD_E_UNSUPPORTED`.
+* `SH3F_SENSOR_AVAILABLE` (simulation, `sh3i32` 1 or 0) decides whether a sensor can be used now. For the player's
+  boat it is asked once a frame per sensor with the game's answer (an air sensor out of the water, the hydrophone and
+  sonar in it, inside its height window; the crew, the damage and the switch still apply after it): return 0 to make
+  the hydrophone deaf above some speed, say (`GetUnit` gives the speed). A deaf hydrophone also goes quiet for the
+  player. For an AI unit it is asked in each detection check with whether the sensor is switched on; you may also
+  turn on a sensor the game has off. The context names the kind, the side (`player`), the unit and the slot (as
+  `GetSensor`'s), and for the player the sensor's height and whether it is above the waves.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

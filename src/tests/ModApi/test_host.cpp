@@ -319,6 +319,31 @@ int FakeCareer(SH3CareerInfo *o)
     return SH3MOD_OK;
 }
 // step 5A A5: the AI.  Unit 1 (an escort) holds one contact, the player's boat; unit 2 has no commander
+// 5D D1: the player's boat (unit 0) has a lookout (slot 0) and a hydrophone (slot 3); AI unit 1 a sonar; unit 2 no
+// commander
+int FakeSensor(SH3Unit u, int i, SH3SensorInfo *o)
+{
+    if (u == kUnits[2])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u == kUnits[0] && (i == 0 || i == 1)) {
+        o->kind = i ? SH3SK_HYDROPHONE : SH3SK_VISUAL;
+        o->player = 1;
+        o->slot = i ? 3 : 0;
+        o->on = o->available = 1;
+        o->maxRange = i ? 6000.0f : 8000.0f;
+        o->efficiency = 0.75f;
+        return SH3MOD_OK;
+    }
+    if (u == kUnits[1] && i == 0) {
+        o->kind = SH3SK_SONAR;
+        o->slot = 3;
+        o->on = o->available = 1;
+        o->maxRange = 1500.0f;
+        o->maxBearing = 180.0f;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_E_NOTFOUND;
+}
 int FakeAIContact(SH3Unit u, int i, SH3AIContact *o)
 {
     if (u == kUnits[2])
@@ -453,7 +478,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
-                                     FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery };
+                                     FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1317,6 +1342,32 @@ int main(int argc, char **argv)
         CHECK(sh3mod::g_api.GetAIState(kUnits[2], &s) == SH3MOD_E_UNSUPPORTED, "GetAIState of a unit without a commander");
         s.size = 8;
         CHECK(sh3mod::g_api.GetAIState(kUnits[1], &s) == SH3MOD_E_INVALID, "GetAIState with a short size");
+        {   // 5D D1: GetSensor passes the game's answers on; SH3F_SENSOR_AVAILABLE (zeta's: the player's hydrophone deaf)
+            SH3SensorInfo si;
+            memset(&si, 0x55, sizeof(si));
+            si.size = sizeof(si);
+            int rc = sh3mod::g_api.GetSensor(kUnits[0], 1, &si);
+            CHECK(rc == SH3MOD_OK && si.size == sizeof(si) && si.kind == SH3SK_HYDROPHONE && si.player == 1 && si.slot == 3
+                      && si.available == 1 && si.maxRange == 6000.0f && si.efficiency == 0.75f && si.minBearing == 0.0f
+                      && si.sweepArc == 0.0f, "GetSensor %d: kind %d slot %d range %g", rc, si.kind, si.slot, si.maxRange);
+            rc = sh3mod::g_api.GetSensor(kUnits[1], 0, &si);
+            CHECK(rc == SH3MOD_OK && si.kind == SH3SK_SONAR && si.player == 0 && si.maxBearing == 180.0f
+                      && si.efficiency == 0.0f, "GetSensor (AI) %d: kind %d", rc, si.kind);
+            CHECK(sh3mod::g_api.GetSensor(kUnits[0], 2, &si) == SH3MOD_E_NOTFOUND
+                      && sh3mod::g_api.GetSensor(kUnits[2], 0, &si) == SH3MOD_E_UNSUPPORTED
+                      && sh3mod::g_api.GetSensor(0x7777u, 0, &si) == SH3MOD_E_NOTFOUND
+                      && sh3mod::g_api.GetSensor(kUnits[0], -1, &si) == SH3MOD_E_INVALID, "GetSensor's refusals");
+            si.size = 8;
+            CHECK(sh3mod::g_api.GetSensor(kUnits[0], 0, &si) == SH3MOD_E_INVALID, "GetSensor with a short size");
+            SH3CtxSensorAvailable a = { sizeof(a), SH3SK_HYDROPHONE, 1, kUnits[0], 3, -12.0f, 0 };
+            int deaf = sh3mod::FilterI32(SH3F_SENSOR_AVAILABLE, &a, 1);
+            a.player = 0;
+            int ai = sh3mod::FilterI32(SH3F_SENSOR_AVAILABLE, &a, 1);
+            a.player = 1;
+            a.kind = SH3SK_VISUAL;
+            int lookout = sh3mod::FilterI32(SH3F_SENSOR_AVAILABLE, &a, 0);
+            CHECK(deaf == 0 && ai == 1 && lookout == 0, "SH3F_SENSOR_AVAILABLE: %d %d %d", deaf, ai, lookout);
+        }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;
             static SH3SeaPatch patch;
