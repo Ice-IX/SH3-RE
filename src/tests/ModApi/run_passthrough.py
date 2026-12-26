@@ -79,6 +79,13 @@ EXE_FLAGS = ('?g_uiControls@sh3mod@@3HA', '?g_unitControls@sh3mod@@3HA')   # ste
 # Not run: CGame::Action (its SH3MOD_UNITS_FRAME is a bare call of the host's UnitsFrame, no game value in or out;
 # the function's own step-1 code leaves the emulator's stack astray in both runs alike)
 EXE_NOT_RUN = ('?Action@CGame@@UAEXM@Z',)
+# Not run in the DLLs (5D D2): amun_Torpedo::Detonate.  Since D2 part 1 it is a function of its own (before, it was
+# inlined into amun_Torpedo::Update, which no generated input reaches), and its SH3EV_EXPLOSION hook (a listened event
+# here) is the first one the inputs reach: SimModExplosion's SimModUnit asks the owner's Message(SIMMSG_QUERYKIND,
+# iid, 0), whose stub writes through the null third argument and returns a made-up interface pointer that is then
+# read (the game's Message answers a valid pointer or 0 and writes nothing).  Without the SH3EV_EXPLOSION listener it
+# passes (12 of 12 equal, checked by hand); its SH3EV_TORPEDO_HIT code is covered by test_host and the in-game check.
+DLL_NOT_RUN = ('?Detonate@amun_Torpedo@@QAEXPAUSRayHit@@@Z',)
 EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-through stub that replaces them
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
@@ -178,6 +185,9 @@ EFFECTS = [
     # inputs do not reach these sites (no filter asked)
     (27, 'SONAR_PING', 'val', struct.pack('<2fi', 42.0, 3.5, 0), 'changed'),
     (28, 'CONTACT_REPORT', 'val', struct.pack('<4f', 123.25, 456.5, 78.0, 9.5), 'changed'),
+    # (5D D2) another pistol (arming, dud table, premature rate, contact only); a reload of 12.5 s
+    (29, 'TORPEDO_FAILURE', 'val', struct.pack('<10fi', 77.0, 0.0, 0.5, 0.75, 1.0, 1.0, 0.5, 0.25, 0.125, 0.375, 0), 'changed'),
+    (30, 'RELOAD_TIME', 'f32', 12.5, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
@@ -622,6 +632,10 @@ def run_image(path, ncases, fn_filter, listing):
             return 0, 0
         link = set(va for n, va in side.by_name.items() if n.startswith('?Link@sh3mod_dll@@'))
         fns = [f for f in referrers(side, [(v, v + 1) for v in looked], calls=link) if f[1] not in link]
+        for f in fns:
+            if f[0] in DLL_NOT_RUN:
+                log('---- %s!%s  not run (DLL_NOT_RUN)' % (image, f[0]))
+        fns = [f for f in fns if f[0] not in DLL_NOT_RUN]
         for n, va in side.by_name.items():
             if LINK_STATICS.match(n):
                 own.append((va, va + 4))

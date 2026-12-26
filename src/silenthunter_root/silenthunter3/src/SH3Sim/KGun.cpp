@@ -220,6 +220,8 @@ void wpn_KGun::Update(float dt)
         fx->ChangeParent((sObject *)target, true);
     }
     m_nReloadLeft = *(int *)&m_fReloadTime;
+    SIMMOD_RELOAD(m_nReloadLeft, SH3RS_THROWER, SH3WK_DEPTH_CHARGE_THROWER, (CSimController *)m_Link.m_pTarget, 0,
+                  *m_pCrewFactor)   // (the mod API, 5D D2: the float the field holds)
     (*(int *)&m_fChargesLeft)--;
 }
 

@@ -114,6 +114,38 @@ inline void SimModShellImpact(int weapon, CSimController *ammo, CSimController *
     ev.y = p.m_fY;
     SH3MOD_DLL_RAISE(SH3EV_SHELL_IMPACT, &ev)
 }
+
+// SH3EV_TORPEDO_HIT (5D D2) of torpedo `ammo` (its owner the launching unit) at the scene point at; hit the unit struck
+// (or 0), the hull's damage before and after (SimModHullDamage), the contact's cosine (0 magnetic).
+inline void SimModTorpedoHit(int kind, int cause, CSimController *ammo, CSimController *owner, const float *at,
+                             const SimModHit *hit, float before, float after, float impactCos)
+{
+    SH3Unit o = SimModUnit(owner);
+    SH3EvTorpedoHit ev = { sizeof(ev), kind, cause, SH3MOD_ROUND(ammo, SH3WK_TORPEDO, o), o,
+                           hit ? SimModUnit(hit->body) : SH3_NO_UNIT, 0.0, 0.0, 0.0f, before, after, impactCos };
+    float v[3] = { at[0], at[1], at[2] };
+    CEarthCoords p;
+    ammo->FromSceneScaled(&p, v);
+    ev.x = p.m_dX;
+    ev.z = p.m_dZ;
+    ev.y = p.m_fY;
+    SH3MOD_DLL_RAISE(SH3EV_TORPEDO_HIT, &ev)
+}
+
+// SH3F_RELOAD_TIME (5D D2): the mods' seconds for a reload of `stage` (SH3ReloadStage) on the unit `owner`, in place
+// (through a pointer: a float result of a helper does not reach the pass-through emulation the way the game's code
+// takes it).  *seconds holds the game's.
+inline void SimModReloadTime(float *seconds, int stage, int weapon, CSimController *owner, int index, float crew)
+{
+    SH3CtxReloadTime ctx = { sizeof(ctx), stage, weapon, SimModUnit(owner), index, crew };
+    float v = SH3MOD_FILTER_F32(SH3F_RELOAD_TIME, &ctx, *seconds);
+    if (v - v == 0.0f && v >= 0.0f)
+        *seconds = v;
+}
+#define SIMMOD_RELOAD(dst, stage, weapon, owner, index, crew) \
+    if (SH3MOD_FILTERING(SH3F_RELOAD_TIME)) SimModReloadTime((float *)&(dst), stage, weapon, owner, index, crew);
+#else
+#define SIMMOD_RELOAD(dst, stage, weapon, owner, index, crew)
 #endif
 
 #endif // SH3SIM_SIMMODHOOKS_H

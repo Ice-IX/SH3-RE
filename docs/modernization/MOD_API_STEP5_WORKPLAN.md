@@ -367,6 +367,29 @@ Done: D1 part 3 (API 0.7; filters 27, 28; two adapter entries appended).
   with the weapons' fire sites: the pass-through runs still compare them; the effect is for the in-game check).
 - D1 done in code.
 
+Done: D2 part 1 (API 0.7; filters 29, 30, event 27).
+- `SH3F_TORPEDO_FAILURE` (chain, simulation; `SH3TorpedoPistol` 44 bytes, `SH3CtxTorpedoFailure` 20): at
+  `amun_Torpedo::Init`, before it scales the record (metres, the unscaled premature rate). Changed from the plan: one
+  call at the run's start rather than at the copy constructor, since the copy constructor runs when the tube is
+  loaded (`LoadTube` spawns the torpedo) and the player's pistol switch writes `m_bMagnetic` after that. Only the
+  changed fields are written back; chances outside 0..1, non-finite or negative values keep the game's.
+- `SH3EV_TORPEDO_HIT` (`SH3EvTorpedoHit` 56 bytes): `amun_Torpedo::Detonate` (with a listener it runs the manager's
+  `Explode` between the hull damage before and after, as SH3EV_SHELL_IMPACT), and the failed-contact path of
+  `Update` after the dud roll (before the game's dud effect and stop). Update's contact detonation tells Detonate
+  its cause through two DLL statics (zero-initialised; VS2022 only).
+- `SH3F_RELOAD_TIME` (chain, simulation; float, `SH3CtxReloadTime` 24): `wpn_SubTorpedoSys::Reload` (the tube's
+  load time and the transfer time, each frame they run), `wpn_Cannon` (the three reload starts), `wpn_KGun::Throw`,
+  `wpn_Hedgehog` (the reload after a salvo). The DC rack has no reload timer.
+- The part 3 structs' layout asserts were missing; added (SH3SonarPing 12, SH3CtxSonarPing 24, SH3ContactReport 16,
+  SH3CtxContactReport 20).
+- Tests: test_host (zeta's filters chain; the event to the listeners); run_passthrough `--effects` entries 29, 30.
+- run_passthrough: `amun_Torpedo::Detonate` is not run (DLL_NOT_RUN). It became a function of its own (before, it was
+  inlined into `Update`, which no input reaches), and its existing SH3EV_EXPLOSION hook is the first the inputs reach:
+  `SimModUnit`'s `Message(SIMMSG_QUERYKIND, iid, 0)` stub writes through the null argument and returns a made-up
+  pointer. Without the explosion listener it passes (12 of 12, checked by hand). The SimModHooks.h helpers stay
+  `inline`: out of line, LTCG gives them register arguments the emulation does not follow.
+- Still in D2: the guidance role (`SH3OV_WEAPON_GUIDANCE`: Launch, Steer, Fuse).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

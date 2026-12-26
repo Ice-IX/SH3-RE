@@ -1384,6 +1384,22 @@ int main(int argc, char **argv)
                       && rep[1] == 5000.0f && rep[3] == 0.0f && brg[0] == 95.0f && brg[1] == 400.0f && brg[3] == 6.0f,
                   "SH3F_CONTACT_REPORT: %g %g %g %g / %g %g %g / %g %g %g", tdc[0], tdc[1], tdc[2], tdc[3], rep[0], rep[1],
                   rep[3], brg[0], brg[1], brg[3]);
+            // 5D D2 part 1: zeta's pistol (+50 m arming) and reload (halved) filters; a torpedo's hit to the listeners
+            SH3CtxTorpedoFailure fc = { sizeof(fc), 0x2a, kUnits[0], 7, 1 };
+            SH3TorpedoPistol pistol = { 400.0f, { 0.087f, 1.0f, 0.0f, 0.0f }, { 0.125f, 0.0025f, 0.0f, 0.0f }, 0.0125f, 1 };
+            sh3mod::FilterValue(SH3F_TORPEDO_FAILURE, &fc, &pistol, sizeof(pistol));
+            SH3CtxReloadTime rt = { sizeof(rt), SH3RS_TUBE, SH3WK_TORPEDO, kUnits[0], 0, 0.8f };
+            float reload = sh3mod::FilterF32(SH3F_RELOAD_TIME, &rt, 600.0f);
+            CHECK(pistol.armDistance == 450.0f && pistol.dudChance[1] == 0.0025f && pistol.magnetic == 1 && reload == 300.0f,
+                  "SH3F_TORPEDO_FAILURE / SH3F_RELOAD_TIME: %g %g", pistol.armDistance, reload);
+            SH3EvTorpedoHit th = { sizeof(th), SH3TH_DETONATED, SH3TC_MAGNETIC, 0x2a, kUnits[0], kUnits[1], -597600.0,
+                                   6000000.0, -4.0f, 0.25f, 0.75f, 0.0f };
+            sh3mod::Raise(SH3EV_TORPEDO_HIT, &th);
+            th.kind = SH3TH_DUD;
+            th.cause = SH3TC_CONTACT;
+            th.damageAfter = 0.25f;
+            th.impactCos = 0.5f;
+            sh3mod::Raise(SH3EV_TORPEDO_HIT, &th);
         }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;

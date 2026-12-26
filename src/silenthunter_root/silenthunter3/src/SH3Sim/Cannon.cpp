@@ -24,6 +24,11 @@
 #include "Turret.h"
 #include "SimSer.h"
 #include "Amun.h"
+#if defined(SH3MOD_DLL)
+#include "SimModHooks.h"   // SIMMOD_RELOAD (the mod API, 5D D2; the VC7.1 build keeps its one include below)
+#else
+#define SIMMOD_RELOAD(dst, stage, weapon, owner, index, crew)
+#endif
 #include <math.h>
 
 // Whether the controller is the master of a networked object (called by
@@ -501,8 +506,11 @@ int wpn_Cannon::SetMode(int flags)
         m_nRoundsOrdered = 0;
         m_nFuzeBits = 0;
         m_nShotWait = 0;
-        if (m_fReloadLeft != 0)
+        if (m_fReloadLeft != 0) {
             m_fReloadLeft = m_fReloadTime;
+            SIMMOD_RELOAD(m_fReloadLeft, SH3RS_GUN, SH3WK_GUN, (CSimController *)m_Link.m_pTarget, m_nAmmoType,
+                          *m_pCrewFactor)   // (the mod API, 5D D2)
+        }
     }
     return 0;
 }
@@ -523,6 +531,7 @@ int wpn_Cannon::SelectAmmo(int type)
     if (m_nAmmoType != type) {
         m_nAmmoType = type;
         m_fReloadLeft = m_fReloadTime;
+        SIMMOD_RELOAD(m_fReloadLeft, SH3RS_GUN, SH3WK_GUN, (CSimController *)m_Link.m_pTarget, type, *m_pCrewFactor)
         m_nClipLeft = 0;
         m_nNextMuzzle = 0;
     }
@@ -700,8 +709,11 @@ void wpn_Cannon::Update(float dt)
                 v[2] = v[2] * sp + p[2];
                 Shoot(m_nNextMuzzle, m_nAmmoType, v, CAN_F(m_nFuzeBits), first);
                 m_AmmoStore[type].m_nRounds--;
-                if (!--m_nClipLeft)
+                if (!--m_nClipLeft) {
                     m_fReloadLeft = m_fReloadTime;
+                    SIMMOD_RELOAD(m_fReloadLeft, SH3RS_GUN, SH3WK_GUN, (CSimController *)m_Link.m_pTarget, m_nAmmoType,
+                                  *m_pCrewFactor)
+                }
             }
             m_nNextMuzzle %= m_nAmmo;
             if (--m_nRoundsOrdered)

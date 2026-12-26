@@ -684,6 +684,7 @@ void wpn_SubTorpedoSys::Reload(float dt)
             if (k == 0)
                 continue;
             float lt = (&m_Banks[side])->m_fLoadTime;
+            SIMMOD_RELOAD(lt, SH3RS_TUBE, SH3WK_TORPEDO, (CSimController *)m_Link.m_pTarget, side, k)   // (5D D2)
 #ifdef SH3SIM_CP     // hsie.internal_reload: a paused reload does not store the new value (CPSim.cpp).  The option is
                      // tested here and the arithmetic stays here (F-CORE-02): off, or no interface, the original
                      // statement runs; on, the step stays on the x87 stack as in GWX's cave 0x1004d102, whose
@@ -720,6 +721,7 @@ void wpn_SubTorpedoSys::Reload(float dt)
                 continue;
             float *f = &((float *)m_Pairs[side].m_pProgressBlock)[best];
             float lt = (&m_Banks[side])->m_fTransferTime;
+            SIMMOD_RELOAD(lt, SH3RS_TRANSFER, SH3WK_TORPEDO, (CSimController *)m_Link.m_pTarget, side, k)
 #ifdef SH3SIM_CP     // hsie.external_reload: the exe's abort, the weather hold (CPSim.cpp).  As above (F-CORE-02):
                      // the option is tested here; GWX's cave 0x1004d096 drops the step for an abort or a hold
                      // (mode 1: no completion, 2: completes) and otherwise runs the original's step on st0.

@@ -81,6 +81,8 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
         sprintf(line, "contact report site %d fields %u target %08x flags %u", c->site, c->fields, c->target, c->sensorFlags);
         g_api->Log(line);
         return SH3MOD_OK; }
+    case 13: ((SH3TorpedoPistol *)a->value)->armDistance += 50.0f; return SH3MOD_OK;   /* 5D D2 (zeta) */
+    case 14: *(float *)a->value *= 0.5f; return SH3MOD_OK;
     }
     return SH3MOD_DEFAULT;
 }
@@ -178,6 +180,8 @@ static void Wp6Init(const SH3ModApi *api)
              api->OnFilter(SH3F_CREW_FOG_DISTANCE_OBJECT, Filter, (void *)9));
         Log2("f sensor available report", api->OnFilter(SH3F_SENSOR_AVAILABLE, Filter, (void *)11),
              api->OnFilter(SH3F_CONTACT_REPORT, Filter, (void *)12));   /* 5D D1 */
+        Log2("f torpedo reload", api->OnFilter(SH3F_TORPEDO_FAILURE, Filter, (void *)13),
+             api->OnFilter(SH3F_RELOAD_TIME, Filter, (void *)14));     /* 5D D2 */
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
@@ -670,6 +674,11 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         const SH3EvUnitControlEnded *e = (const SH3EvUnitControlEnded *)payload;
         sprintf(line, "unit control ended %08x flags %x reason %d", e->unit, e->flags, e->reason);
         break; }
+    case SH3EV_TORPEDO_HIT: {
+        const SH3EvTorpedoHit *e = (const SH3EvTorpedoHit *)payload;
+        sprintf(line, "torpedo hit kind %d cause %d round %08x owner %08x target %08x damage %.2f %.2f cos %.2f size %u",
+                e->kind, e->cause, e->round, e->owner, e->target, e->damageBefore, e->damageAfter, e->impactCos, e->size);
+        break; }
     case SH3EV_SHELL_IMPACT: {
         const SH3EvShellImpact *e = (const SH3EvShellImpact *)payload;
         sprintf(line, "impact kind %d weapon %d owner %08x hit %08x damage %.2f %.2f size %u", e->kind, e->weapon,
@@ -777,7 +786,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
                                    SH3EV_MISSION_START,
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
                                    SH3EV_SAVE_LOADED, SH3EV_ENV_INIT, SH3EV_UI, SH3EV_UNIT_CONTROL_ENDED,
-                                   SH3EV_SHELL_IMPACT, SH3EV_ROUND_LAUNCHED };
+                                   SH3EV_SHELL_IMPACT, SH3EV_ROUND_LAUNCHED, SH3EV_TORPEDO_HIT };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)

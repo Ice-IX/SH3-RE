@@ -293,8 +293,11 @@ void wpn_Hedgehog::Update(float dt)
                 m_nLaunches = 0;
             if (--*(int *)&m_fSalvosOrdered < 0)
                 *(int *)&m_fSalvosOrdered = 0;
-            if (m_nLaunches)
+            if (m_nLaunches) {
                 *(float *)&m_nReloadLeft = m_fReloadTime;
+                SIMMOD_RELOAD(m_nReloadLeft, SH3RS_HEDGEHOG, SH3WK_HEDGEHOG, (CSimController *)m_Link.m_pTarget, 0,
+                              *m_pCrewFactor)   // (the mod API, 5D D2)
+            }
             if (*(int *)&m_fSalvosOrdered)
                 m_fSalvoWait = m_fSalvoDelay;
             return;

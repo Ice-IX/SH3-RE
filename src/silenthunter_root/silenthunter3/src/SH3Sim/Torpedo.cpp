@@ -347,6 +347,37 @@ void amun_Torpedo::Explode(float *at)
 // A real detonation: effects, the net message to the clients, and the hit manager's explosion
 // (radius 1.5 scene units = 15 m) which damages the unit hit.
 #include "SimModHooks.h"   // the mod API's weapon events (WP4; nothing without the API)
+#if defined(SH3MOD_DLL)
+// SH3EV_TORPEDO_HIT (5D D2): Update's contact detonation tells Detonate its cause and the contact's cosine (else the
+// magnetic pistol); cleared by Detonate.
+static int s_modContact;
+static float s_modContactCos;
+// The manager's explosion between the hull's damage before and after, then the event (a helper of its own: see
+// SimModHooks.h).
+static __declspec(noinline) void ModTorpedoDetonate(amun_Torpedo *t, float *at, SRayHit *hit)
+{
+    int contact = s_modContact;             // (the statics are used only while a mod listens)
+    s_modContact = 0;
+    float point[3] = { at[0], at[1], at[2] };      // (the hit is the manager's record: Explode fills it again)
+    SimModHit h = { 0, 0, { point[0], point[1], point[2] } };
+    if (hit)
+        h = SimModTakeHit(hit);
+    float before = SimModHullDamage(hit ? &h : 0);
+    SimHitMgr(t->m_pGame)->Explode(at, 1.5f, t, hit);
+    SimModTorpedoHit(SH3TH_DETONATED, contact ? SH3TC_CONTACT : SH3TC_MAGNETIC, t, (CSimController *)t->m_Link.m_pTarget,
+                     point, hit ? &h : 0, before, SimModHullDamage(hit ? &h : 0), contact ? s_modContactCos : 0.0f);
+}
+// A failed contact: the torpedo's course against the hull's normal n
+static __declspec(noinline) void ModTorpedoFailed(amun_Torpedo *t, SRayHit *hit, const float *n, int kind)
+{
+    sObject *obj = (sObject *)t->target;
+    float z[3] = { obj->local.m[0][2], obj->local.m[1][2], obj->local.m[2][2] };
+    float c = -(z[0] * n[0] + z[1] * n[1] + z[2] * n[2]);
+    SimModHit h = SimModTakeHit(hit);
+    float d = SimModHullDamage(&h);
+    SimModTorpedoHit(kind, SH3TC_CONTACT, t, (CSimController *)t->m_Link.m_pTarget, h.at, &h, d, d, c);
+}
+#endif
 // FUNCTION: SH3SIM 0x10021c70
 void amun_Torpedo::Detonate(SRayHit *hit)
 {
@@ -357,6 +388,12 @@ void amun_Torpedo::Detonate(SRayHit *hit)
     if (SH3MOD_DLL_LISTENING(SH3EV_EXPLOSION))
         SimModExplosion(SH3XK_TORPEDO, this, (CSimController *)m_Link.m_pTarget, at, 15.0f,
                         hit ? (CSimController *)hit->m_pBody : 0);
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_DLL_LISTENING(SH3EV_TORPEDO_HIT) && SimHitMgr(m_pGame)) {
+        ModTorpedoDetonate(this, at, hit);
+        return;
+    }
+#endif
     if (SimHitMgr(m_pGame))
         SimHitMgr(m_pGame)->Explode(at, 1.5f, this, hit);
 }
@@ -384,6 +421,42 @@ void amun_Torpedo::SetBC(float v)
     m_fDepth = SimClamp(v, 1.0f, 25.0f);
 }
 
+#if defined(SH3MOD_DLL)
+// SH3F_TORPEDO_FAILURE (5D D2): the pistol record as the copy constructor built it (metres, the unscaled premature
+// rate), before Init scales it; only what a mod changed is written back.
+static __declspec(noinline) void ModTorpedoFailure(amun_Torpedo *t)
+{
+    STorpSteer *s = t->m_pSteer;
+    CSimController *owner = (CSimController *)t->m_Link.m_pTarget;
+    SH3Unit o = SimModUnit(owner);
+    GameplaySettings *gs = GetGameplaySettings();
+    SH3CtxTorpedoFailure ctx = { sizeof(ctx), SH3MOD_ROUND(t, SH3WK_TORPEDO, o), o, t->m_nType,
+                                 gs && gs->m_bSwitch[10] ? 1 : 0 };
+    float *tab = &s->m_fDudCos1;
+    SH3TorpedoPistol p, g;
+    p.armDistance = s->m_fArmDist;
+    for (int i = 0; i < 4; i++) {
+        p.dudCos[i] = tab[i * 2];
+        p.dudChance[i] = tab[i * 2 + 1];
+    }
+    p.prematureRate = s->m_fPrematureRate;
+    p.magnetic = s->m_bMagnetic ? 1 : 0;
+    g = p;
+    SH3MOD_FILTER_VALUE(SH3F_TORPEDO_FAILURE, &ctx, &p, sizeof(p));
+    if (p.armDistance != g.armDistance && p.armDistance - p.armDistance == 0.0f && p.armDistance >= 0.0f)
+        s->m_fArmDist = p.armDistance;
+    for (int i = 0; i < 4; i++) {
+        if (p.dudCos[i] != g.dudCos[i] && p.dudCos[i] - p.dudCos[i] == 0.0f)
+            tab[i * 2] = p.dudCos[i];
+        if (p.dudChance[i] != g.dudChance[i] && p.dudChance[i] >= 0.0f && p.dudChance[i] <= 1.0f)
+            tab[i * 2 + 1] = p.dudChance[i];
+    }
+    if (p.prematureRate != g.prematureRate && p.prematureRate - p.prematureRate == 0.0f && p.prematureRate >= 0.0f)
+        s->m_fPrematureRate = p.prematureRate;
+    if (p.magnetic != g.magnetic)
+        s->m_bMagnetic = p.magnetic != 0;
+}
+#endif
 // The launch: converts the settings to simulation units (depth and distances / 10, degrees to
 // radians, tonnes to kg), clamps the speed setting index and the gyro angle (+-max_turn_angle),
 // turns the gyro angle into an absolute course (relative to the launch heading), and sets up
@@ -405,6 +478,10 @@ int amun_Torpedo::Init()
     }
     m_nSpeedSel = m_nSpeedSel < 0 ? 0 : (m_nSpeedSel > m_nSpeeds ? m_nSpeeds : m_nSpeedSel);
     m_fImpulse *= 1016.047f;
+#if defined(SH3MOD_DLL)
+    if (m_pSteer && SH3MOD_FILTERING(SH3F_TORPEDO_FAILURE))
+        ModTorpedoFailure(this);
+#endif
     if (m_pSteer) {
         m_pSteer->m_fArmDist *= 0.1f;
         m_pSteer->m_fPrematureRate *= m_pSpeeds[m_nSpeedSel].m_fSpeed / m_pSpeeds[m_nSpeedSel].m_fRange;
@@ -562,14 +639,25 @@ void amun_Torpedo::Update(float dt)
                         float *tab = &s->m_fDudCos1;
                         for (unsigned int i = 0; i < 4; i++) {
                             if (c <= tab[i * 2]) {
-                                if (Random32() * (1.0 / 4294967296.0) >= tab[i * 2 + 1])
+                                if (Random32() * (1.0 / 4294967296.0) >= tab[i * 2 + 1]) {
+#if defined(SH3MOD_DLL)
+                                    if (SH3MOD_DLL_LISTENING(SH3EV_TORPEDO_HIT)) {
+                                        s_modContact = 1;   // (SH3EV_TORPEDO_HIT's cause)
+                                        s_modContactCos = c;
+                                    }
+#endif
                                     goto boom;
+                                }
                                 break;
                             }
                         }
                     }
                     if (!hit->m_pBody)
                         goto die;
+#if defined(SH3MOD_DLL)
+                    if (SH3MOD_DLL_LISTENING(SH3EV_TORPEDO_HIT))      // a failed contact (before the game's dud)
+                        ModTorpedoFailed(this, hit, n, s || !m_pSteer ? SH3TH_DUD : SH3TH_UNARMED);
+#endif
                     if (m_pDud) {
                         SimSpawn(m_pDud, obj->parent, hit->m_vPoint);
                         // SIM-113 (B, FixDudEffectRepeat): the original keeps m_pDud, so every 0.05 s sub-step that

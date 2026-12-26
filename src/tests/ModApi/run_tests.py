@@ -256,6 +256,10 @@ def main():
         "[zeta] contact report site 3 fields 15 target 00010002 flags 3",
         "[zeta] contact report site 1 fields 3 target 00010002 flags 3",
         "[zeta] contact report site 3 fields 1 target 00000000 flags 0",
+        "[zeta] f torpedo reload 0 0",                      # 5D D2 part 1
+        "[zeta] torpedo hit kind 1 cause 2 round 0000002a owner 00010001 target 00010002 damage 0.25 0.75 cos 0.00 size 56",
+        "[zeta] torpedo hit kind 2 cause 1 round 0000002a owner 00010001 target 00010002 damage 0.25 0.25 cos 0.50 size 56",
+        "[zeta] listens to SH3EV_TORPEDO_HIT",
         # 5C C4: the sky's visibility (zeta, three frames above the water): the arguments checked, E_STATE outside
         # SH3EV_RENDER; no answer, then the card busy (not measured again), then 100 of 400 pixels and a disc off the
         # screen; measured after the mods, again once answered

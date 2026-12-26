@@ -119,6 +119,7 @@ enum {
     SH3EV_VIEW_CHANGED = 24,        /* the camera type or the 3D scene's showing changed (0.5)  SH3EvViewChanged */
     SH3EV_MAST_MOVED = 25,          /* a periscope or the snorkel started, stopped, broke the surface (0.5) SH3EvMastMoved */
     SH3EV_LIGHTNING = 26,           /* a lightning strike was placed in the scene (0.5)         SH3EvLightning */
+    SH3EV_TORPEDO_HIT = 27,         /* a torpedo detonated, or struck a hull and failed (0.7)  SH3EvTorpedoHit */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -543,6 +544,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_SENSOR_AVAILABLE = 26,     /* chain (0.7): whether a sensor can be used now (sh3i32: 1 yes, 0 no) */
     SH3F_SONAR_PING = 27,           /* chain, pres. (0.7): one escort's sonar ping heard aboard the player's boat */
     SH3F_CONTACT_REPORT = 28,       /* chain (0.7): the bearing and range the crew gives for a contact, the TDC's */
+    SH3F_TORPEDO_FAILURE = 29,      /* chain (0.7): a torpedo's pistol as it is launched: arming, duds, prematures */
+    SH3F_RELOAD_TIME = 30,          /* chain (0.7): the seconds a tube's load, a torpedo transfer, a gun's reload take */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -841,6 +844,62 @@ typedef struct SH3EvLightning {     /* SH3EV_LIGHTNING (0.5): once a strike is p
     sh3i32 effect;
     sh3i32 inView;                  /* 1 when it is in the camera's view */
 } SH3EvLightning;
+/* SH3EV_TORPEDO_HIT (0.7): a torpedo detonated (its contact pistol on a hull, or the magnetic pistol: under a keel or
+ * a premature), or it struck a hull and did not: the pistol failed (a dud) or it had not run its arming distance.
+ * Raised on the machine that runs the torpedo (the host in a multiplayer mission), after the game's damage.  A failed
+ * contact is raised for each 0.05 s step the torpedo touches the hull (a hard hit stops it: one). */
+enum SH3TorpedoHitKind { SH3TH_DETONATED = 1, SH3TH_DUD = 2, SH3TH_UNARMED = 3 };
+enum SH3TorpedoHitCause { SH3TC_CONTACT = 1, SH3TC_MAGNETIC = 2 };
+typedef struct SH3EvTorpedoHit {
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3TorpedoHitKind */
+    sh3i32 cause;                   /* SH3TorpedoHitCause (a failed contact: CONTACT) */
+    SH3Round round;
+    SH3Unit owner;                  /* the unit that fired it, or SH3_NO_UNIT */
+    SH3Unit target;                 /* the unit struck (the magnetic pistol: the one under it), or SH3_NO_UNIT */
+    double x, z;                    /* where, map metres */
+    float y;
+    float damageBefore;             /* DETONATED on a unit: its damage 0..1 before and after; -1 when not known */
+    float damageAfter;
+    float impactCos;                /* a contact: the cosine of the angle between the torpedo's course and the hull's
+                                     * normal (1 straight on, 0 a graze; the game's dud table goes by it); 0 magnetic */
+} SH3EvTorpedoHit;
+typedef struct SH3TorpedoPistol {   /* SH3F_TORPEDO_FAILURE's value: the game's pistol record */
+    float armDistance;              /* metres run before the pistols are armed (the game's 150..400 by type) */
+    float dudCos[4];                /* the dud table: the first row whose dudCos is at or above the impact's cosine */
+    float dudChance[4];             /* (SH3EvTorpedoHit.impactCos) gives the chance of a dud for that contact */
+    float prematureRate;            /* the magnetic pistol's premature rate: per second the chance is about
+                                     * rate * sea state (0..) * speed / range (knots, metres of the speed setting) */
+    sh3i32 magnetic;                /* 1 the magnetic pistol (the player's pistol switch), 0 contact only */
+} SH3TorpedoPistol;
+typedef struct SH3CtxTorpedoFailure {   /* SH3F_TORPEDO_FAILURE (simulation, 0.7): once, as the torpedo starts its run
+                                     * (it left the tube).  The game's record comes from the torpedo's type and the
+                                     * date (the July 1943 pistol); with the realism option "dud torpedoes" off its
+                                     * dud and premature chances are a quarter.  A field that is not finite, or a
+                                     * chance outside 0..1, keeps the game's */
+    sh3u32 size;
+    SH3Round round;
+    SH3Unit owner;                  /* the unit that fired it */
+    sh3i32 torpedoType;             /* the game's type: 0 T I, 1 T I FaT, 2 T I LuT, 3 T II, 4 T III, 5 T III FaT,
+                                     * 6 T III LuT, 7 T IV, 8 T V, 9 T XI, 10 T VII (as its .sim file) */
+    sh3i32 dudTorpedoes;            /* 1 the realism option is on */
+} SH3CtxTorpedoFailure;
+enum SH3ReloadStage { SH3RS_TUBE = 1, SH3RS_TRANSFER = 2, SH3RS_GUN = 3, SH3RS_THROWER = 4, SH3RS_HEDGEHOG = 5 };
+typedef struct SH3CtxReloadTime {   /* SH3F_RELOAD_TIME (simulation, 0.7; value: float, seconds at a full crew factor
+                                     * of 1; the crew factor divides it after).  TUBE and TRANSFER (the player's
+                                     * boat): asked each frame the load of a tube, or the move of a torpedo from the
+                                     * outside store into the boat, runs on (the game's value: the boat's .sim load
+                                     * times, x6 with the realism option "realistic reload"); GUN, THROWER, HEDGEHOG
+                                     * (every unit): once as the reload starts.  A result that is not finite or below
+                                     * 0 keeps the game's */
+    sh3u32 size;
+    sh3i32 stage;                   /* SH3ReloadStage */
+    sh3i32 weapon;                  /* SH3WeaponKind */
+    SH3Unit owner;
+    sh3i32 index;                   /* TUBE, TRANSFER: 0 the bow room, 1 the stern; GUN: the ammunition (0 AP, 1 HE,
+                                     * 2 AA, 3 star shell); else 0 */
+    float crew;                     /* the crew factor now (0 none: the reload stalls) */
+} SH3CtxReloadTime;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */

@@ -546,6 +546,19 @@ simulation role: claim it in `SH3Mod_Init` or between missions.
   on the bow and the speed when the game sets them; these aim the torpedoes). The game's values are the true ones;
   give them an error to make the crew's estimates human. Only the fields named in the context's `fields` count.
 
+### Torpedo failures, hits and reload times (API 0.7)
+
+* `SH3F_TORPEDO_FAILURE` (simulation, `SH3TorpedoPistol`) is asked once as a torpedo starts its run: its arming
+  distance, the dud table (by the cosine of the impact angle), the magnetic pistol's premature rate, and whether
+  the magnetic pistol is on. The game's values come from the type and the date, a quarter of the chances with the
+  realism option "dud torpedoes" off. A per-month failure table is a few lines: `GetTime` gives the date.
+* `SH3EV_TORPEDO_HIT` comes when a torpedo detonates (`SH3TC_CONTACT` on a hull, `SH3TC_MAGNETIC` under a keel or a
+  premature) with the struck unit's damage before and after, and when it strikes a hull and fails (`SH3TH_DUD`, or
+  `SH3TH_UNARMED` before its arming distance) with the impact's cosine.
+* `SH3F_RELOAD_TIME` (simulation, float seconds at a crew factor of 1) is asked each frame a tube is loaded or a
+  torpedo is moved in from the outside store on your boat, and once as a gun, K-gun or hedgehog of any unit starts a
+  reload. The crew factor (in the context) still divides it.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after
