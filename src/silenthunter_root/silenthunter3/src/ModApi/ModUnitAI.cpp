@@ -43,7 +43,10 @@ int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *
     }
     if (r != SH3MOD_OK)
         return SH3MOD_DEFAULT;
-    if (d->decision != SH3AD_TARGET)
+    if (d->decision == SH3AD_ESCORT_TASK) {
+        if (work.choice < SH3AT_NONE || work.choice > SH3AT_NIGHT_SEARCH)
+            return SH3MOD_DEFAULT;          // (not a task: the game's)
+    } else if (d->decision != SH3AD_TARGET)
         work.choice = work.choice ? 1 : 0;
     *(SH3AIChoice *)out = work;
     return SH3MOD_OK;

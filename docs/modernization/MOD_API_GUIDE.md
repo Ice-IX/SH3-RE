@@ -624,6 +624,23 @@ missions.
   ship's contacts, or none), leaving the formation at the first damage (`SH3AD_LEAVE_FORMATION`), and stopping to
   leave the fight once damaged (`SH3AD_RETIRE`, each damage check). `SH3MOD_OK` applies the owner's choice.
 
+The other decision points:
+
+| Decision | When | `choice` |
+|---|---|---|
+| `SH3AD_ESCORT_TASK` | a formation's leader has a new submarine contact and free escorts | the task, `SH3AT_*`: none, hunt (up to 3 ships), hunt with one ship listening, search an unconfirmed contact, the night sweep ahead of the convoy. A task the game found no escorts for keeps the game's |
+| `SH3AD_GIVE_UP` | a hunting group the ship leads is due (its time ran out, or it is checked as done) | 1 drop the group, 0 keep it hunting |
+| `SH3AD_ASW_RELEASE` | every frame of an attack run's release window, over the contact | 1 the depth charges, side throwers and the ahead-thrower may go (each still on the game's roll), 0 hold them |
+| `SH3AD_GUN_FIRE` | a round from an unseen attacker hit near the ship | 1 fire on its estimated position at once (the game: at night), 0 not |
+| `SH3AD_STAR_SHELL` | at night, when a hunting ship would fire a star shell towards its group's contact | 0 holds it |
+| `SH3AD_AIR_ATTACK` | every frame of an aircraft with a target and bombs | 1 attack, 0 fly the waypoints this frame |
+| `SH3AD_BOMB_RELEASE` | an aircraft at its release point, when it would release | 0 holds the bombs |
+
+`gameTarget` names the unit a decision concerns (the contact, the attacker, the aircraft's target), or
+`SH3_NO_UNIT` for a contact the game has no unit for. The game's rolls that lead to a decision are drawn either
+way, so a provider that answers the game's choice changes nothing. The decisions asked every frame (`ASW_RELEASE`,
+`AIR_ATTACK`) only run while a ship or an aircraft is in the middle of an attack; keep `Decide` short.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

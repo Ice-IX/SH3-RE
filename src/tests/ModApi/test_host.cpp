@@ -923,8 +923,8 @@ static int SH3MOD_CALL TestAirPair(void *, const SH3AirPair *p, SH3AirDecision *
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestAirRelease(void *) { s_airReleased++; }
-// 5E E1: a unit AI provider: Think counted; Decide (TARGET and RETIRE asked): no target, retire at once (7: any
-// non-zero is 1)
+// 5E E1: a unit AI provider: Think counted; Decide (TARGET, RETIRE and ESCORT_TASK asked): no target, retire at once
+// (7: any non-zero is 1), the search task for kUnits[0]'s contact, task 9 (not one: the game's) for another
 static int s_thinks, s_decides, s_aiReleased;
 static void SH3MOD_CALL TestThink(void *, const SH3AIThink *t) { s_thinks += t->contacts; }
 static int SH3MOD_CALL TestDecide(void *, const SH3AIDecide *d, SH3AIChoice *c)
@@ -932,6 +932,8 @@ static int SH3MOD_CALL TestDecide(void *, const SH3AIDecide *d, SH3AIChoice *c)
     s_decides++;
     if (d->decision == SH3AD_TARGET)
         c->target = SH3_NO_UNIT;
+    else if (d->decision == SH3AD_ESCORT_TASK)
+        c->choice = d->gameTarget == kUnits[0] ? SH3AT_SEARCH : 9;
     else
         c->choice = 7;
     return SH3MOD_OK;
@@ -1851,7 +1853,8 @@ int main(int argc, char **argv)
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5E E1: the unit AI role (the destroyers of side 2)
         sh3mod::CurrentScope scope(z);
-        static SH3UnitAIProvider up = { sizeof(SH3UnitAIProvider), 0, SH3AD_BIT(SH3AD_TARGET) | SH3AD_BIT(SH3AD_RETIRE),
+        static SH3UnitAIProvider up = { sizeof(SH3UnitAIProvider), 0,
+                                        SH3AD_BIT(SH3AD_TARGET) | SH3AD_BIT(SH3AD_RETIRE) | SH3AD_BIT(SH3AD_ESCORT_TASK),
                                         TestThink, TestDecide, TestAIRelease };
         SH3Scope sc;
         memset(&sc, 0, sizeof(sc));
@@ -1879,6 +1882,15 @@ int main(int argc, char **argv)
                   && r.choice == 1 && lv == SH3MOD_DEFAULT && lf.choice == 1 && other == SH3MOD_DEFAULT && s_decides == 2,
               "unit AI: think %d (%d), target %d %08x, retire %d %d, leave %d, other side %d, %d decides", th, s_thinks,
               tg, c.target, rt, r.choice, lv, other, s_decides);
+        SH3AIDecide et = { sizeof(et), SH3AD_ESCORT_TASK, kUnits[2], SH3AIK_ESCORT, SH3AT_HUNT, kUnits[0], 3, 0.0f, 0.0f };
+        SH3AIChoice e1 = { SH3AT_HUNT, SH3_NO_UNIT };
+        int es = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &et, &e1);
+        et.gameTarget = kUnits[1];
+        SH3AIChoice e2 = { SH3AT_HUNT, SH3_NO_UNIT };
+        int eb = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &et, &e2);
+        CHECK(es == SH3MOD_OK && e1.choice == SH3AT_SEARCH && eb == SH3MOD_DEFAULT && e2.choice == SH3AT_HUNT
+                  && s_decides == 4,
+              "escort task: %d %d, a task out of range %d %d (%d decides)", es, e1.choice, eb, e2.choice, s_decides);
         CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_aiReleased == 1
                   && SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &lf) == SH3MOD_DEFAULT,
               "the unit AI claim's end");   // (zeta's side-1 claim of its init stays)

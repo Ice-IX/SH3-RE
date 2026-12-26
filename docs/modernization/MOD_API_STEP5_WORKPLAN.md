@@ -444,8 +444,17 @@ Done: E1 part 1 (API 0.8).
   message: the other machines learn the owner's target); LEAVE_FORMATION and RETIRE in `CheckDamage`.
 - The role existed without game code; the tests that used it as such (scoped claims, the owner cache) now claim it
   with an empty `SH3UnitAIProvider`.
-- Still in E1: the escort tasking, giving up a hunt, the depth-charge release, gun fire, star shells, the
-  aircraft's approach and release.
+
+Done: E1 part 2 (API 0.8; E1 done in code).
+- The decisions `SH3AD_ESCORT_TASK` (`SH3AT_*`, ReportContact after the role draw; a task needs the candidates
+  the game found for it), `SH3AD_GIVE_UP` (RunGroups, a group whose Update reports it due: the owner can keep a
+  group the game drops or drop one it keeps), `SH3AD_ASW_RELEASE` (SimAIShipAttack's release window: racks,
+  K-guns, the Hedgehog, after each one's roll), `SH3AD_GUN_FIRE` (Message 0x2DD7AA03, after ReportContact: the
+  owner can fire by day), `SH3AD_STAR_SHELL` (RunGroups, after the roll), `SH3AD_AIR_ATTACK` and
+  `SH3AD_BOMB_RELEASE` (AIAirplane.cpp Navigate). The decisions asked only when the game acts (STAR_SHELL,
+  BOMB_RELEASE, LEAVE_FORMATION) let the owner hold the act, not start one.
+- Host: the ESCORT_TASK choice must be a task (0..4), else the game's; the other new decisions are yes / no.
+- Tests: test_host's unit AI block asks ESCORT_TASK (a task, a choice out of range).
 
 ### 5E Unit AI and damage (API 0.8)
 

@@ -517,18 +517,50 @@ static __declspec(noinline) void ModAIThink(cmdr_AIShip *me)
     SH3AIThink t = { sizeof(t), m.unit, me->m_nKind, ModContacts(me), ModPointUnit(me->m_nTargetPoint) };
     SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_THINK, &t, 0);
 }
-// A yes / no decision: the game's `game`, the owner's answer.
-static __declspec(noinline) bool ModAIDecide(cmdr_AIShip *me, int decision, bool game, float damage, float flooding)
+// A decision: the game's choice `game`, the owner's answer (AIAirplane.cpp asks through it too).
+__declspec(noinline) int SimModAIDecide(cmdr_AIShip *me, int decision, int game, SH3Unit about, float damage,
+                                        float flooding)
 {
     if (!me->m_pRecord)
         return game;
     SH3ModOverrideMatch m = ModAIMatch(me);
-    SH3AIDecide d = { sizeof(d), decision, m.unit, me->m_nKind, game ? 1 : 0, SH3_NO_UNIT, ModContacts(me), damage,
-                      flooding };
-    SH3AIChoice c = { game ? 1 : 0, SH3_NO_UNIT };
+    SH3AIDecide d = { sizeof(d), decision, m.unit, me->m_nKind, game, about, ModContacts(me), damage, flooding };
+    SH3AIChoice c = { game, SH3_NO_UNIT };
     if (SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &c) != SH3MOD_OK)
         return game;
-    return c.choice != 0;
+    return c.choice;
+}
+SH3Unit SimModAIPointUnit(intptr_t point)
+{
+    return ModPointUnit(point);
+}
+// A yes / no decision.
+static bool ModAIDecide(cmdr_AIShip *me, int decision, bool game, float damage = 0.0f, float flooding = 0.0f,
+                        SH3Unit about = SH3_NO_UNIT)
+{
+    return SimModAIDecide(me, decision, game ? 1 : 0, about, damage, flooding) != 0;
+}
+// SH3AD_GIVE_UP for a group whose Update reported it due: the game drops it as RunGroups' switch does.  -1: the
+// game's way (the owner agrees, or was not asked); else the owner's 1 drop, 0 keep.
+static int ModAIGiveUp(cmdr_AIShip *me, CAIShipGroup *g, bool night)
+{
+    bool drop;
+    switch (g->m_nType) {
+    case 2:
+        drop = !g->m_pMembers->next;
+        break;
+    case 3:
+        drop = g->m_Point.m_nLevel >= 2;
+        break;
+    case 4:
+        drop = g->m_Point.m_nLevel > 2 || !night;
+        break;
+    default:
+        drop = false;
+        break;
+    }
+    bool owner = ModAIDecide(me, SH3AD_GIVE_UP, drop, 0.0f, 0.0f, ModPointUnit((intptr_t)&g->m_Point));
+    return owner == drop ? -1 : owner ? 1 : 0;
 }
 // The target after ChooseTarget's choice: the owner's, when it names one of the contacts' units (or none).
 static __declspec(noinline) void ModAITarget(cmdr_AIShip *me)
@@ -675,8 +707,18 @@ intptr_t cmdr_AIShip::Message(int msg, uintptr_t p1, uintptr_t p2)
                 SimMad3(&p->m_fPosX, v, dist, ((CSimUnit *)m_nShip)->m_Frame.t);
                 p->m_nSpeedBits = 0;
                 Activate(p);
+#if defined(SH3MOD_DLL)
+                if (!ReportContact((intptr_t)p)) {
+                    bool fire = s_pSimMan->m_fLight < 0.21f;
+                    if (SH3MOD_OWNED(SH3OV_UNIT_AI))    // the mod API (5E E1): SH3AD_GUN_FIRE
+                        fire = ModAIDecide(this, SH3AD_GUN_FIRE, fire, 0.0f, 0.0f, SH3MOD_UNIT_HANDLE(g));
+                    if (fire)
+                        Engage(&p->m_fPosX, 0, 0);
+                }
+#else
                 if (!ReportContact((intptr_t)p) && s_pSimMan->m_fLight < 0.21f)
                     Engage(&p->m_fPosX, 0, 0);
+#endif
             }
         }
         break;
@@ -1114,6 +1156,13 @@ found:
             }
         }
     }
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_OWNED(SH3OV_UNIT_AI)) {      // the mod API (5E E1): SH3AD_ESCORT_TASK (a task with escorts for it)
+        int t = SimModAIDecide(this, SH3AD_ESCORT_TASK, role, ModPointUnit(pp), 0.0f, 0.0f);
+        if (t == 0 || (t > 0 && t <= 4 && roles[t]))
+            role = t;
+    }
+#endif
     if (role > 0) {
         CAIShipGroup *ng = new CAIShipGroup((sAutoList **)groups);
         ng->m_nType = role;
@@ -1260,6 +1309,17 @@ void cmdr_AIShip::RunGroups(float dt)
     for (CAIShipGroup *g = (CAIShipGroup *)m_pLedGroups; g; g = next) {
         next = (CAIShipGroup *)g->next;
         if (g->Update(dt)) {
+#if defined(SH3MOD_DLL)
+            if (SH3MOD_OWNED(SH3OV_UNIT_AI)) {  // the mod API (5E E1): SH3AD_GIVE_UP
+                int r = ModAIGiveUp(this, g, s_pSimMan->m_fLight < 0.21f);
+                if (r == 0)
+                    continue;
+                if (r == 1) {
+                    delete g;
+                    continue;
+                }
+            }
+#endif
             switch (g->m_nType) {
             case 2:
                 if (g->m_pMembers->next)
@@ -1290,6 +1350,11 @@ void cmdr_AIShip::RunGroups(float dt)
     }
     if (m_pFollowGroup && s_pSimMan->m_fLight < 0.21f && (float)(SimRandExpX87() * 600.0f) < dt) {
         CAIShipGroup *g = m_pFollowGroup;
+#if defined(SH3MOD_DLL)
+        if (SH3MOD_OWNED(SH3OV_UNIT_AI) &&      // the mod API (5E E1): SH3AD_STAR_SHELL
+            !ModAIDecide(this, SH3AD_STAR_SHELL, true, 0.0f, 0.0f, ModPointUnit((intptr_t)&g->m_Point)))
+            return;
+#endif
         CSimUnit *u = (CSimUnit *)m_nShip;
         float d[3];
         SimSub3(d, &g->m_Point.m_fPosX, u->m_Frame.t);
@@ -1514,6 +1579,13 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
     }
 #undef g
     if (lat < 200.0f && fabs(lon) < 200.0f && (v = 25.749968f, !(p->m_nFlags & 1) || p->m_fPosY < -7.0f)) {
+#if defined(SH3MOD_DLL)
+        bool release = !SH3MOD_OWNED(SH3OV_UNIT_AI) ||  // the mod API (5E E1): SH3AD_ASW_RELEASE
+                       ModAIDecide(me, SH3AD_ASW_RELEASE, true, 0.0f, 0.0f, ModPointUnit((intptr_t)p));
+#define MOD_RELEASED(c) ((c) && release)      // (after the game's roll)
+#else
+#define MOD_RELEASED(c) (c)
+#endif
         u = (CSimUnit *)me->m_nShip;
         char *s = (char *)u;
         if (fabs(lon - u->m_vBoxMin[2]) < 100.0f && AIHydro(s)->m_vBodyVel.v[2] > 3.089996f && me->m_fTerrainHeight < -15.0f) {   // (box min z; the forward speed)
@@ -1523,7 +1595,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             float rate = SimMax(200.0f / (n * AIHydro(s)->m_vBodyVel.v[2]) - 0.5f, 2.0f);
             for (SSimAutoList *e = AIShipOf(s)->m_pRacks; e; e = (SSimAutoList *)e->next) {
                 wpn_DCRack *w = (wpn_DCRack *)e->m_nMember;
-                if (!*(int *)&w->m_fChargesLeft && (float)(SimRandExpX87() * rate) < dt)
+                if (!*(int *)&w->m_fChargesLeft && MOD_RELEASED((float)(SimRandExpX87() * rate) < dt))
                     w->Drop(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_fPosY, 0, me->m_fMaxDCDepth));
             }
             *rudder = 0;
@@ -1535,7 +1607,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
                 k = 2.0f;
             for (SSimAutoList *e = AIShipOf(me->m_nShip)->m_pKGuns; e; e = (SSimAutoList *)e->next) {
                 wpn_KGun *w = (wpn_KGun *)e->m_nMember;
-                if (!*(int *)&w->m_fChargesLeft && *(float *)&w->m_nReloadLeft == 0 && SimRandExp() < k * dt)
+                if (!*(int *)&w->m_fChargesLeft && *(float *)&w->m_nReloadLeft == 0 && MOD_RELEASED(SimRandExp() < k * dt))
                     w->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_fPosY, 0, me->m_fMaxDCDepth), lat);
             }
             *rudder = 0;
@@ -1544,7 +1616,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
         if (h && lat < 30.0f) {
             wpn_Hedgehog *w = (wpn_Hedgehog *)h->m_nMember;
             if (!*(int *)&w->m_fSalvosOrdered) {
-                if (w->m_nLaunches && w->m_fMaxRange - 30.0f < along && along < w->m_fMaxRange + 30.0f) {
+                if (MOD_RELEASED(w->m_nLaunches) && w->m_fMaxRange - 30.0f < along && along < w->m_fMaxRange + 30.0f) {
                     w->Fire(1, 0, 0);
                     sVirtual *net = (sVirtual *)AIShipOf(me->m_nShip)->m_nEventCamera;
                     if (net)
@@ -1556,6 +1628,7 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             *rudder = 0;
             v = 0.5f - AIHydro((void *)me->m_nShip)->m_vBodyVel.v[2];
         }
+#undef MOD_RELEASED
     }
 done:
     *speed = SimAIShipThrottle((CSimUnit *)me->m_nShip, v);

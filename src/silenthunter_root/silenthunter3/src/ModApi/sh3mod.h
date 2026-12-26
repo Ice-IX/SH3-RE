@@ -1372,16 +1372,46 @@ typedef struct SH3AirStrikeProvider {
  *           sees now (GetAIState and GetAIContact give the rest).
  *   Decide  at the decision points the provider asks for in `flags` (SH3AD_BIT(kind)), with the game's choice in the
  *           context and in *choice; SH3MOD_OK puts the owner's in its place, SH3MOD_DEFAULT keeps the game's.  The
- *           game's random numbers are drawn either way. */
+ *           game's rolls that lead to a decision are drawn either way.
+ * The aircraft are in the role too (an airplane's commander is a ship's): Think, TARGET, and their own AIR_ATTACK and
+ * BOMB_RELEASE. */
 enum SH3AIDecisionKind {
     SH3AD_TARGET = 1,               /* the target the ship attacks, chosen after a scan from its contacts (choice.target:
                                      * a unit among the ship's contacts, or SH3_NO_UNIT for none; another unit keeps the
                                      * game's) */
     SH3AD_LEAVE_FORMATION = 2,      /* its first damage: it leaves its formation and drops its orders and the groups it
                                      * leads or follows (choice.choice 1 leave, 0 stay; asked only when the game leaves) */
-    SH3AD_RETIRE = 3                /* each damage check (about once a second) once damaged: it stops and leaves the
+    SH3AD_RETIRE = 3,               /* each damage check (about once a second) once damaged: it stops and leaves the
                                      * fight (the game: flooding weight 0.8 or more, or rolled past 60 degrees);
                                      * choice.choice 1 retire, 0 not */
+    SH3AD_ESCORT_TASK = 4,          /* a formation's leader has a new submarine contact (gameTarget: its unit, or
+                                     * SH3_NO_UNIT for an unknown one) and free escorts: the task it gives them
+                                     * (choice.choice, SH3AT_*; a task without escorts for it, or out of range, keeps the
+                                     * game's) */
+    SH3AD_GIVE_UP = 5,              /* a hunting group the ship leads is due (its time ran out, or the game checks it
+                                     * as done): choice.choice 1 drop the group, 0 keep it hunting (gameTarget: its
+                                     * contact) */
+    SH3AD_ASW_RELEASE = 6,          /* in an attack run, over the contact: the depth charges, side throwers and the
+                                     * ahead-thrower may go this frame (1, the game's), or hold (0); asked every frame
+                                     * of the release window (gameTarget: the contact) */
+    SH3AD_GUN_FIRE = 7,             /* a round from an unseen attacker hit near the ship (gameTarget: the attacker):
+                                     * the guns fire on its estimated position at once (1) or not (0); the game fires
+                                     * at night only */
+    SH3AD_STAR_SHELL = 8,           /* at night a hunting ship fires a star shell towards its group's contact (asked
+                                     * only when the game fires one; 0 holds it) */
+    SH3AD_AIR_ATTACK = 9,           /* an aircraft with a target and bombs: attack it (1, the game's) or fly its
+                                     * waypoints this frame (0); asked every frame (gameTarget: the target) */
+    SH3AD_BOMB_RELEASE = 10         /* an aircraft at its release point (asked only when the game releases: a level
+                                     * bomber's whole stick, a dive bomber's one bomb); 0 holds them */
+};
+enum SH3AIEscortTask {              /* SH3AD_ESCORT_TASK's choices */
+    SH3AT_NONE = 0,                 /* no task: the escorts stay on station */
+    SH3AT_HUNT = 1,                 /* up to 3 escorts run at a confirmed contact */
+    SH3AT_HUNT_WAIT = 2,            /* one escort holds and listens, the others run in (a confirmed contact, 2 or
+                                     * more escorts) */
+    SH3AT_SEARCH = 3,               /* the nearest escort searches an unconfirmed contact for 20 minutes */
+    SH3AT_NIGHT_SEARCH = 4          /* at night, a contact within 5 km ahead of the convoy: the escorts ahead sweep
+                                     * out to it */
 };
 #define SH3AD_BIT(kind) (1u << (kind))
 typedef struct SH3AIThink {
@@ -1397,7 +1427,8 @@ typedef struct SH3AIDecide {
     SH3Unit unit;
     sh3i32 kind;                    /* SH3AIKind */
     sh3i32 game;                    /* the game's choice (as choice.choice) */
-    SH3Unit gameTarget;             /* TARGET: the game's target, or SH3_NO_UNIT (none, or a contact of a group) */
+    SH3Unit gameTarget;             /* TARGET: the game's target, or SH3_NO_UNIT (none, or a contact of a group); the
+                                     * other decisions: the unit they concern (see SH3AIDecisionKind) */
     sh3i32 contacts;                /* its contacts now */
     float damage;                   /* LEAVE_FORMATION, RETIRE: the AI's damage measure (the rudders', the propellers',
                                      * the flooded compartments' shares added: 0 undamaged) */

@@ -101,6 +101,22 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 #include "../Sim/SimScene.h"   // CGameSim (ours)
 
+#if defined(SH3MOD_DLL)
+// SH3OV_UNIT_AI (MOD_API_STEP5_WORKPLAN.md E1): the aircraft's decisions, asked only while a mod owns the role
+// (AIShip.cpp's helpers); the VC7.1 build has none of it.
+#include "SimModHooks.h"
+int SimModAIDecide(cmdr_AIShip *me, int decision, int game, SH3Unit about, float damage, float flooding);
+SH3Unit SimModAIPointUnit(intptr_t point);
+static bool ModAirDecide(cmdr_AIAirplane *me, int decision)
+{
+    return !SH3MOD_OWNED(SH3OV_UNIT_AI) ||
+           SimModAIDecide(me, decision, 1, SimModAIPointUnit(me->m_nTargetPoint), 0.0f, 0.0f) != 0;
+}
+#define MOD_DROP(c) ((c) && ModAirDecide(this, SH3AD_BOMB_RELEASE))    // (after the game's roll)
+#else
+#define MOD_DROP(c) (c)
+#endif
+
 // The airplane's attack: with a target point, the approach (climb away when behind and close, run
 // in from range, dive on it), then the bomb release (a level bomber drops a stick over the target
 // spaced by its speed, a dive bomber one bomb at the computed release point); without one, fly
@@ -110,7 +126,11 @@ void cmdr_AIAirplane::Navigate(float dt)
 {
     CAIPoint *t = (CAIPoint *)m_nTargetPoint;
     CSimUnit *u = (CSimUnit *)m_nShip;
+#if defined(SH3MOD_DLL)
+    if (t && t->m_pNotify && AP(u)->m_pBombs && ModAirDecide(this, SH3AD_AIR_ATTACK)) {   // (5E E1: SH3AD_AIR_ATTACK)
+#else
     if (t && t->m_pNotify && AP(u)->m_pBombs) {
+#endif
         float range = AP(u)->m_Engine.m_fMaxSpeed * 25.0f;
         CSimUnit *tu = (CSimUnit *)((CSimLinked *)t->m_Link.m_pTarget)->m_Link.m_pTarget;
         float hmax = (float)tan(0.26179937f) * range;
@@ -174,7 +194,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                 if (level) {
                     if (AP(u)->m_nBombs > 1)
                         tol = (AP(u)->m_nBombs - 1) * 40.0f + tol;
-                    if (fabs(fwd - fall) < tol && SimRandExp() < v / tol * 2.0f * dt) {
+                    if (MOD_DROP(fabs(fwd - fall) < tol && SimRandExp() < v / tol * 2.0f * dt)) {
                         dt = 0;
                         float step = SimMax(40.0f / v, 0.25f);
                         while (AP(u)->m_pBombs) {
@@ -186,7 +206,7 @@ void cmdr_AIAirplane::Navigate(float dt)
                     float k = (fwd - fall + tol) * 0.5f;
                     if (k > 0.1f && k < tol) {
                         float e = SimRandExp();
-                        if (e < SimMin(v / k, 4.0f) * dt)
+                        if (MOD_DROP(e < SimMin(v / k, 4.0f) * dt))
                             ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(0);
                     }
                 }
