@@ -9,6 +9,7 @@
 #include <vector>
 
 struct SH3ModUnitControl;                   // ModFilterHooks.h (step 7)
+struct SH3ModUnitCommand;                   // ModFilterHooks.h (5E E2)
 struct SH3ModOverrideMatch;                 // ModFilterHooks.h (step 5A)
 
 namespace sh3mod
@@ -128,6 +129,8 @@ extern int g_unitControls;                  // units a mod controls now (ModFilt
 int UnitControlOf(sh3u32 unit, SH3ModUnitControl *out);   // SH3MOD_OK / SH3MOD_E_NOTFOUND
 void UnitDone(sh3u32 unit, sh3u32 what);    // the simulation: an order arrived (SH3UC_ORDER), a leader took over
 void UnitsFrame();                          // CGame::Action: controls of units that sank or left the mission end
+extern int g_unitCommands;                  // AI commands queued now (5E E2: SH3MOD_UNIT_COMMANDS)
+int UnitCommandOf(sh3u32 unit, SH3ModUnitCommand *out);   // takes the unit's next: SH3MOD_OK / SH3MOD_E_NOTFOUND
 extern int g_uiControls;                    // registered UI controls (ModHooks.h's SH3MOD_UI_*)
 void UiEvent(unsigned control, int action, int value);    // a click or check of a menu item
 

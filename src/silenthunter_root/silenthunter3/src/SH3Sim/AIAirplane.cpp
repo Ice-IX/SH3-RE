@@ -113,6 +113,14 @@ static bool ModAirDecide(cmdr_AIAirplane *me, int decision)
            SimModAIDecide(me, decision, 1, SimModAIPointUnit(me->m_nTargetPoint), 0.0f, 0.0f) != 0;
 }
 #define MOD_DROP(c) ((c) && ModAirDecide(this, SH3AD_BOMB_RELEASE))    // (after the game's roll)
+// UnitReleaseBombs (5E E2): count bombs (0: all), a quarter second apart, the first at once.
+void SimModReleaseBombs(cmdr_AIShip *me, int count)
+{
+    CSimUnit *u = (CSimUnit *)me->m_nShip;
+    float delay = 0;
+    for (int n = 0; AP(u)->m_pBombs && (count <= 0 || n < count); n++, delay += 0.25f)
+        ((amun_Bomb *)AP(u)->m_pBombs->m_nMember)->Release(delay);
+}
 #else
 #define MOD_DROP(c) (c)
 #endif

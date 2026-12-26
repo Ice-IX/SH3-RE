@@ -631,7 +631,7 @@ The other decision points:
 | `SH3AD_ESCORT_TASK` | a formation's leader has a new submarine contact and free escorts | the task, `SH3AT_*`: none, hunt (up to 3 ships), hunt with one ship listening, search an unconfirmed contact, the night sweep ahead of the convoy. A task the game found no escorts for keeps the game's |
 | `SH3AD_GIVE_UP` | a hunting group the ship leads is due (its time ran out, or it is checked as done) | 1 drop the group, 0 keep it hunting |
 | `SH3AD_ASW_RELEASE` | every frame of an attack run's release window, over the contact | 1 the depth charges, side throwers and the ahead-thrower may go (each still on the game's roll), 0 hold them |
-| `SH3AD_GUN_FIRE` | a round from an unseen attacker hit near the ship | 1 fire on its estimated position at once (the game: at night), 0 not |
+| `SH3AD_GUN_FIRE` | a round from an unseen attacker hit near the ship | 1 a star shell over its estimated position at once (the game: at night), 0 not |
 | `SH3AD_STAR_SHELL` | at night, when a hunting ship would fire a star shell towards its group's contact | 0 holds it |
 | `SH3AD_AIR_ATTACK` | every frame of an aircraft with a target and bombs | 1 attack, 0 fly the waypoints this frame |
 | `SH3AD_BOMB_RELEASE` | an aircraft at its release point, when it would release | 0 holds the bombs |
@@ -640,6 +640,26 @@ The other decision points:
 `SH3_NO_UNIT` for a contact the game has no unit for. The game's rolls that lead to a decision are drawn either
 way, so a provider that answers the game's choice changes nothing. The decisions asked every frame (`ASW_RELEASE`,
 `AIR_ATTACK`) only run while a ship or an aircraft is in the middle of an attack; keep `Decide` short.
+
+### The AI actions (API 0.8)
+
+One-shot commands an AI unit carries out at its next simulation step, with its own weapons as its AI would use them
+(their stocks, reloads and damage still count). They follow the rules of the unit controls (a simulation mod, in a
+mission, not multiplayer, not a unit another mod controls). `SH3MOD_OK` means the command is queued; a weapon that
+cannot fire then (a rack still dropping, an empty thrower) does nothing. A unit that is not in the 3D scene does
+not take its commands; they are dropped after a few frames (the log says so).
+
+| Function | What the unit does |
+|---|---|
+| `UnitSetTarget(unit, target)` | its target is now its contact of `target` (unchanged when it has none); its next contact scan, about a second later, chooses again: hold a target with `SH3AD_TARGET` |
+| `UnitDropCharges(unit, depth)` | every depth-charge rack drops one charge set to `depth` metres (at most the ship's deepest setting) |
+| `UnitThrowCharges(unit, depth, range)` | every side thrower throws one, at its range table entry nearest `range` metres |
+| `UnitFireHedgehog(unit)` | the ahead-thrower fires a salvo |
+| `UnitStarShell(unit, x, z)` | a gun that bears and has star shells fires one over the map point |
+| `UnitLeaveFormation(unit)` | it leaves its formation and drops its orders and groups, as at its first damage |
+| `UnitReleaseBombs(unit, count)` | an aircraft releases `count` bombs (0: all), a quarter second apart |
+
+The ship functions refuse an aircraft and `UnitReleaseBombs` refuses a ship (`SH3MOD_E_UNSUPPORTED`).
 
 ## 14. Step 5C (API 0.7): the sky layer
 

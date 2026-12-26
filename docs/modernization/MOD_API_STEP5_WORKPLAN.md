@@ -456,6 +456,18 @@ Done: E1 part 2 (API 0.8; E1 done in code).
 - Host: the ESCORT_TASK choice must be a task (0..4), else the game's; the other new decisions are yes / no.
 - Tests: test_host's unit AI block asks ESCORT_TASK (a task, a choice out of range).
 
+Done: E2 part 1 (API 0.8).
+- The one-shot AI actions `UnitSetTarget`, `UnitDropCharges`, `UnitThrowCharges`, `UnitFireHedgehog`,
+  `UnitStarShell`, `UnitLeaveFormation`, `UnitReleaseBombs`: the host queues them (ModUnits.cpp, at most 256, the
+  unit controls' rules, dropped after 8 frames untaken); the link (92/176 bytes) gives `unitCommands` and
+  `UnitCommand`; cmdr_AIShip::Update takes the unit's commands after ChooseTarget (a target set there stands until
+  the next scan) and uses the weapons as SimAIShipAttack does; the bombs through AIAirplane.cpp.
+- `SH3AD_GUN_FIRE` is a star shell: `cmdr_AIFight::Engage` only fires star shells (the guns choose their own targets
+  per gun in FireControl, by g_aAIFirePrio).  For that reason `UnitFireGuns` is not a one-shot command: it waits
+  for part 2's orders (a gun target held as an order).
+- Still in E2: `UnitOrders` (go, hold station, attack run, zigzag, follow; and the guns' target), `GroupTask`,
+  `UnitFlyTo`; `SH3EV_AI_STATE`, `SH3F_AI_ORDER`, `SH3F_UNIT_MAX_SPEED`; the tunables.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

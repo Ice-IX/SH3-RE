@@ -298,6 +298,14 @@ void GuidanceClaimEnded(const OverrideClaim &claim);
 int AirStrikeCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AIR_*
 void AirStrikeClaimEnded(const OverrideClaim &claim);
 int SH3MOD_CALL Api_SpawnAirStrike(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
+// 5E E2 (ModUnits.cpp): the AI actions
+int SH3MOD_CALL Api_UnitSetTarget(SH3Unit unit, SH3Unit target);
+int SH3MOD_CALL Api_UnitDropCharges(SH3Unit unit, float depth);
+int SH3MOD_CALL Api_UnitThrowCharges(SH3Unit unit, float depth, float range);
+int SH3MOD_CALL Api_UnitFireHedgehog(SH3Unit unit);
+int SH3MOD_CALL Api_UnitStarShell(SH3Unit unit, double x, double z);
+int SH3MOD_CALL Api_UnitLeaveFormation(SH3Unit unit);
+int SH3MOD_CALL Api_UnitReleaseBombs(SH3Unit unit, sh3i32 count);
 void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
 // ---- ModUnitAI.cpp: the AI ships' decisions (5E E1)
 int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AI_*

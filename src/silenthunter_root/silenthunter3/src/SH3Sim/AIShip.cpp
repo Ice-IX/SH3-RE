@@ -562,7 +562,28 @@ static int ModAIGiveUp(cmdr_AIShip *me, CAIShipGroup *g, bool night)
     bool owner = ModAIDecide(me, SH3AD_GIVE_UP, drop, 0.0f, 0.0f, ModPointUnit((intptr_t)&g->m_Point));
     return owner == drop ? -1 : owner ? 1 : 0;
 }
-// The target after ChooseTarget's choice: the owner's, when it names one of the contacts' units (or none).
+// Make the contact of unit t the ship's target (SH3_NO_UNIT: none); false when it has no contact of t.
+static bool ModSetTarget(cmdr_AIShip *me, SH3Unit t)
+{
+    CAIPoint *pick = 0;
+    if (t != SH3_NO_UNIT) {
+        for (CAIPoint *p = me->m_pContacts; p; p = (CAIPoint *)p->next)
+            if (ModPointUnit((intptr_t)p) == t) {
+                pick = p;
+                break;
+            }
+        if (!pick)
+            return false;
+    }
+    me->m_nTargetPoint = (intptr_t)pick;
+    me->m_Target.Clear();
+    cmdr_AIUnit *u;
+    if (pick && (u = (cmdr_AIUnit *)pick->m_Link.m_pTarget) != 0)
+        me->m_Target.Set(u, &u->m_nAttackers);
+    return true;
+}
+// The target after ChooseTarget's choice: the owner's, when it names one of the contacts' units (or none; not one of
+// its contacts: the game's stands).
 static __declspec(noinline) void ModAITarget(cmdr_AIShip *me)
 {
     if (!me->m_pRecord)
@@ -573,22 +594,9 @@ static __declspec(noinline) void ModAITarget(cmdr_AIShip *me)
     SH3AIChoice c = { 0, game };
     if (SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &c) != SH3MOD_OK || c.target == game)
         return;
-    CAIPoint *pick = 0;
-    if (c.target != SH3_NO_UNIT) {
-        for (CAIPoint *p = me->m_pContacts; p; p = (CAIPoint *)p->next)
-            if (ModPointUnit((intptr_t)p) == c.target) {
-                pick = p;
-                break;
-            }
-        if (!pick)
-            return;                         // (not one of its contacts: the game's stands)
-    }
-    me->m_nTargetPoint = (intptr_t)pick;
-    me->m_Target.Clear();
-    cmdr_AIUnit *u;
-    if (pick && (u = (cmdr_AIUnit *)pick->m_Link.m_pTarget) != 0)
-        me->m_Target.Set(u, &u->m_nAttackers);
+    ModSetTarget(me, c.target);
 }
+static void ModCommands(cmdr_AIShip *me);  // (5E E2, below: the weapons' headers come later)
 #endif
 
 // The fight steps, then the ship's: its heading (+0x178/+0x180), target choice (35), the moves
@@ -635,6 +643,10 @@ void cmdr_AIShip::Update(float dt)
         ModAIThink(this);
 #endif
     ChooseTarget();
+#if defined(SH3MOD_DLL)
+    if (SH3MOD_UNIT_COMMANDS && m_pRecord)  // the mod API (5E E2): the AI actions
+        ModCommands(this);
+#endif
     RunGroups(dt);
     Navigate(dt);
     AvoidCollisions();
@@ -1650,6 +1662,77 @@ static void ModSteer(cmdr_AIShip *me, const SH3ModUnitControl &mc, float *rudder
     *rudder = SimClamp((d[2] * u->m_Frame.r.m[0][2] - d[0] * u->m_Frame.r.m[2][2]) * 4.0f, -1.0f, 1.0f);
     if (dist < mc.orderRadius)
         SH3MOD_UNIT_DONE(SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3UC_ORDER);
+}
+
+// The AI actions (5E E2: UnitSetTarget .. UnitReleaseBombs), one-shot, as the ship's own AI uses the weapons.
+void SimModReleaseBombs(cmdr_AIShip *me, int count);   // AIAirplane.cpp
+static void ModCommand(cmdr_AIShip *me, const SH3ModUnitCommand &c)
+{
+    const unsigned kAirplaneCmdr = 0x393F8A7E;     // cmdr_AIAirplane (AIAirplane.cpp's AIAIRPLANE_CLASSID)
+    bool air = me->IsKindOf(kAirplaneCmdr);
+    if (air != (c.kind == SH3MOD_CMD_RELEASE_BOMBS))
+        return;                             // (the host checked the unit's type; its commander is the other kind)
+    unit_Ship *s = AIShipOf(me->m_nShip);
+    switch (c.kind) {
+    case SH3MOD_CMD_TARGET: {
+        intptr_t old = me->m_nTargetPoint;
+        if (ModSetTarget(me, c.target) && me->m_nTargetPoint != old && me->m_bMaster && me->m_pNet)
+            me->m_pNet->Message(0x981, me->m_nTargetPoint, old);
+        break;
+    }
+    case SH3MOD_CMD_DROP_CHARGES:
+        for (SSimAutoList *e = s->m_pRacks; e; e = (SSimAutoList *)e->next) {
+            wpn_DCRack *w = (wpn_DCRack *)e->m_nMember;
+            if (!*(int *)&w->m_fChargesLeft)
+                w->Drop(0, 1, SimClamp(c.depth, 0, me->m_fMaxDCDepth));
+        }
+        break;
+    case SH3MOD_CMD_THROW_CHARGES:
+        for (SSimAutoList *e = s->m_pKGuns; e; e = (SSimAutoList *)e->next) {
+            wpn_KGun *w = (wpn_KGun *)e->m_nMember;
+            if (!*(int *)&w->m_fChargesLeft && *(float *)&w->m_nReloadLeft == 0)
+                w->Fire(0, 1, SimClamp(c.depth, 0, me->m_fMaxDCDepth), c.range);
+        }
+        break;
+    case SH3MOD_CMD_HEDGEHOG:
+        if (SSimAutoList *h = s->m_pHedgehogs) {
+            wpn_Hedgehog *w = (wpn_Hedgehog *)h->m_nMember;
+            if (!*(int *)&w->m_fSalvosOrdered && w->m_nLaunches) {
+                w->Fire(1, 0, 0);
+                sVirtual *net = (sVirtual *)s->m_nEventCamera;
+                if (net)
+                    net->Message(0x11, (uintptr_t)me->target, (uintptr_t)me->target);
+            }
+        }
+        break;
+    case SH3MOD_CMD_STAR_SHELL: {
+        sObject *o0 = me->m_pGame->m_loader->World();
+        float p[3] = { (float)(c.x - o0->local.t[0] * 10.0f), 0.0f, (float)(c.z - o0->local.t[2] * 10.0f) };
+        me->Engage(p, 0, 0);
+        break;
+    }
+    case SH3MOD_CMD_LEAVE_FORMATION:        // (as CheckDamage at the first damage)
+        if (me->m_pRecord->m_pGroup) {
+            me->LeaveFormation();
+            while (me->m_pOrders)
+                delete me->m_pOrders;
+            if (me->m_pFollowGroup)
+                me->Unfollow();
+            while (me->m_pLedGroups)
+                delete me->m_pLedGroups;
+        }
+        break;
+    case SH3MOD_CMD_RELEASE_BOMBS:
+        SimModReleaseBombs(me, c.count);
+        break;
+    }
+}
+static void ModCommands(cmdr_AIShip *me)
+{
+    SH3Unit h = SH3MOD_UNIT_HANDLE(me->m_pRecord);
+    SH3ModUnitCommand c;
+    while (SH3MOD_UNIT_COMMAND(h, &c) == SH3MOD_OK)
+        ModCommand(me, c);
 }
 
 // A mod made this ship its group's leader (GroupSetLeader, SH3MOD_UC_LEADER_NOW): hand the formation over as

@@ -41,6 +41,9 @@
 //   SH3MOD_UNIT_DONE(handle, what)                       the simulation did what a control asked: SH3UC_ORDER the
 //                                                        order reached its point (the host ends it), SH3UC_LEADER
 //                                                        the unit leads its group now (SH3MOD_UC_LEADER_NOW served)
+//   SH3MOD_UNIT_COMMANDS                                 a mod queued an AI command (5E E2; test it first)
+//   SH3MOD_UNIT_COMMAND(handle, outPtr)                  takes the unit's next command (SH3ModUnitCommand):
+//                                                        SH3MOD_OK, or SH3MOD_E_NOTFOUND when it has none
 //
 // Each hooked filter is listed with its value and context type in ModConflicts.cpp's kFilters (the hook table);
 // that entry is what makes the host accept registrations for it.
@@ -53,6 +56,7 @@
 // What SH3Mod_GetHost returns: a fixed block in sh3.exe, valid for the whole run (counts are 0 with no mods).
 // Append only; a DLL refuses a block smaller than its own idea of it.
 struct SH3ModUnitControl;
+struct SH3ModUnitCommand;
 struct SH3ModOverrideMatch;
 struct SH3ModHostLink {
     sh3u32 size;
@@ -82,6 +86,9 @@ struct SH3ModHostLink {
     double (*Tunable)(int index, double def);           // ModTunableTable.h's index: the set value, else def
     // ---- step 5C (appended)
     void (*SkyLayer)(void *camera, void *dome, const void *transform);   // Sky::AfterRender: SH3RL_3D_SKY
+    // ---- step 5E (appended)
+    const int *unitCommands;                            // AI commands queued now (0: the AI hooks ask nothing)
+    int (*UnitCommand)(sh3u32 unit, SH3ModUnitCommand *out);   // takes the unit's next: SH3MOD_OK / E_NOTFOUND
 };
 
 // What a scoped role's site knows about its case (SH3MOD_OVERRIDE_AT): the SH3SCOPE_* bits in `have` say which fields
@@ -107,6 +114,16 @@ struct SH3ModUnitControl {
     float throttle, rudder;                             // HOLD: -1..1
     float orderSpeed, orderRadius;                      // ORDER: knots, metres
     double orderX, orderZ;                              // ORDER: map metres
+};
+// One AI command (5E E2: UnitSetTarget .. UnitReleaseBombs), taken by the unit's commander at its next step.
+enum { SH3MOD_CMD_TARGET = 1, SH3MOD_CMD_DROP_CHARGES = 2, SH3MOD_CMD_THROW_CHARGES = 3, SH3MOD_CMD_HEDGEHOG = 4,
+       SH3MOD_CMD_STAR_SHELL = 5, SH3MOD_CMD_LEAVE_FORMATION = 6, SH3MOD_CMD_RELEASE_BOMBS = 7 };
+struct SH3ModUnitCommand {
+    sh3i32 kind;                                        // SH3MOD_CMD_*
+    sh3u32 target;                                      // TARGET: SH3MOD_UNIT_HANDLE
+    sh3i32 count;                                       // RELEASE_BOMBS: bombs, 0 all
+    float depth, range;                                 // DROP_CHARGES, THROW_CHARGES: metres
+    double x, z;                                        // STAR_SHELL: map metres
 };
 #define SH3MOD_HOST_LINK_VERSION 1
 
@@ -166,6 +183,8 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_ROUND_GONE(p)                    sh3mod::RoundGone(p)
 #define SH3MOD_TUNED(index, def)                (sh3mod::g_tunablesSet ? sh3mod::TunableValue(index, def) : (def))
 #define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)  if ((drawn) && sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::SkyLayer(cam, dome, tr);
+#define SH3MOD_UNIT_COMMANDS                    (sh3mod::g_unitCommands != 0)
+#define SH3MOD_UNIT_COMMAND(h, out)             sh3mod::UnitCommandOf(h, out)
 
 #elif defined(SH3MOD_DLL)
 // Without <windows.h>: several of the game's sources keep it out (its macros, GetObject, min, max, clash with the
@@ -217,6 +236,8 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_TUNED(index, def)                (sh3mod_dll::Link() && *sh3mod_dll::Link()->tunablesSet ? \
                                                  sh3mod_dll::Link()->Tunable(index, def) : (def))
 #define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)  if ((drawn) && SH3MOD_DLL_LISTENING(SH3EV_RENDER)) sh3mod_dll::Link()->SkyLayer(cam, dome, tr);
+#define SH3MOD_UNIT_COMMANDS                    (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitCommands != 0)
+#define SH3MOD_UNIT_COMMAND(h, out)             sh3mod_dll::Link()->UnitCommand(h, out)
 
 #else
 #define SH3MOD_FILTERING(id)                    false
@@ -238,6 +259,8 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUND_GONE(p)
 #define SH3MOD_TUNED(index, def)                (def)
 #define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)
+#define SH3MOD_UNIT_COMMANDS                    false
+#define SH3MOD_UNIT_COMMAND(h, out)             SH3MOD_E_NOTFOUND
 #endif
 
 #endif // MODFILTERHOOKS_H

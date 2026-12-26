@@ -70,7 +70,7 @@
 #define SH3MOD_CAREER_DELETED(careersCfg)           sh3mod::CareerDeleted(careersCfg);
 #define SH3MOD_TUNABLE(index, def)                  sh3mod::TunableValue(index, def)
 #define SH3MOD_HYDROPHONE_START(v)                  if (sh3mod::g_hydrophoneSet) (v) = sh3mod::HydrophoneStartVolume();
-#define SH3MOD_UNITS_FRAME()                        if (sh3mod::g_unitControls) sh3mod::UnitsFrame();
+#define SH3MOD_UNITS_FRAME()                        if (sh3mod::g_unitControls || sh3mod::g_unitCommands) sh3mod::UnitsFrame();
 #define SH3MOD_UI_CLICK(id)                         if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CLICK, 0);
 #define SH3MOD_UI_CHECK(id, value)                  if (sh3mod::g_uiControls) sh3mod::UiEvent(id, SH3UIA_CHECK, value);
 #define SH3MOD_SCENE_LENS(mode, amount, uw, tex)    if (sh3mod::g_filterCount[SH3F_GAME_LENS_EFFECT] || SH3MOD_OPTICS_WATCHED()) sh3mod::SceneLens(mode, amount, uw, tex);

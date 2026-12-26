@@ -19,6 +19,7 @@
 namespace sh3mod
 {
 int g_unitControls = 0;
+int g_unitCommands = 0;
 
 namespace
 {
@@ -48,6 +49,19 @@ size_t s_unitDataTotal[kMaxMods];
 std::vector<SH3Unit> s_leaderRequests;      // units the simulation is to make their group's leader (any owner)
 
 void Count() { g_unitControls = (int)(s_controls.size() + s_leaderRequests.size()); }
+
+// 5E E2: the AI commands, one-shot; a unit's commander takes them at its next step (SH3MOD_UNIT_COMMAND), in order.
+// One that waits kCommandFrames frames (the unit is not in the 3D scene) is dropped.
+struct Command {
+    SH3Unit unit;
+    ModRecord *mod;
+    SH3ModUnitCommand c;
+    int age;
+};
+std::vector<Command> s_commands;
+const size_t kMaxCommands = 256;
+const int kCommandFrames = 8;
+void CountCommands() { g_unitCommands = (int)s_commands.size(); }
 
 int FindRequest(SH3Unit unit)
 {
@@ -180,6 +194,8 @@ void DropUnitData(int m, size_t i)
 
 void ClearAll()
 {
+    s_commands.clear();
+    CountCommands();
     s_controls.clear();
     s_leaderRequests.clear();
     Count();
@@ -266,6 +282,159 @@ void ParseUnitData(ModRecord *mod, const std::vector<unsigned char> &b)
 } // namespace
 
 // ------------------------------------------------------------------------------------------- the API: unit actions
+// ------------------------------------------------------------------------------------------- 5E E2: the AI actions
+namespace
+{
+// The checks of an AI command (as ActionPrologue's, without taking the unit): SH3MOD_OK with *out the caller and *info
+// the unit's.  aircraft: the command is an aircraft's (else a ship's).
+int CommandPrologue(const char *fn, SH3Unit unit, bool aircraft, ModRecord **out, SH3UnitInfo *info)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    *out = mod;
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, fn, SH3MOD_E_PRESENTATION);
+    if (unit == SH3_NO_UNIT)
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    memset(info, 0, sizeof(*info));
+    info->size = sizeof(*info);
+    if (Game().GetUnit(unit, info) != SH3MOD_OK || (info->flags & SH3UF_SUNK))
+        return SH3MOD_E_NOTFOUND;
+    if (aircraft) {
+        if (info->type < 300 || info->type >= 400)
+            return SH3MOD_E_UNSUPPORTED;
+    } else {
+        int r = Game().ControlCheck(unit);
+        if (r != SH3MOD_OK)
+            return r;
+    }
+    int i = FindControl(unit);
+    if (i >= 0 && s_controls[i].mod != mod) {
+        HostLog("unit %08x: '%s' controls it; %s of '%s' refused", unit, s_controls[i].mod->id, fn, mod->id);
+        return ApiError(mod, fn, SH3MOD_E_REFUSED);
+    }
+    if (s_commands.size() >= kMaxCommands) {
+        HostLog("%s of '%s': %u commands wait already", fn, mod->id, (unsigned)s_commands.size());
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    }
+    return SH3MOD_OK;
+}
+
+int Queue(ModRecord *mod, SH3Unit unit, const SH3ModUnitCommand &c)
+{
+    Command q = { unit, mod, c, 0 };
+    s_commands.push_back(q);
+    CountCommands();
+    return SH3MOD_OK;
+}
+
+SH3ModUnitCommand NewCommand(int kind)
+{
+    SH3ModUnitCommand c;
+    memset(&c, 0, sizeof(c));
+    c.kind = kind;
+    return c;
+}
+}
+
+int SH3MOD_CALL Api_UnitSetTarget(SH3Unit unit, SH3Unit target)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitSetTarget", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (target == SH3_NO_UNIT || target == unit)
+        return ApiError(mod, "UnitSetTarget", SH3MOD_E_INVALID);
+    if (!UnitExists(target))
+        return SH3MOD_E_NOTFOUND;
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_TARGET);
+    c.target = target;
+    return Queue(mod, unit, c);
+}
+
+int SH3MOD_CALL Api_UnitDropCharges(SH3Unit unit, float depth)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitDropCharges", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(depth) || depth <= 0.0f)
+        return ApiError(mod, "UnitDropCharges", SH3MOD_E_INVALID);
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_DROP_CHARGES);
+    c.depth = depth;
+    return Queue(mod, unit, c);
+}
+
+int SH3MOD_CALL Api_UnitThrowCharges(SH3Unit unit, float depth, float range)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitThrowCharges", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(depth) || depth <= 0.0f || !Finite(range) || range <= 0.0f)
+        return ApiError(mod, "UnitThrowCharges", SH3MOD_E_INVALID);
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_THROW_CHARGES);
+    c.depth = depth;
+    c.range = range;
+    return Queue(mod, unit, c);
+}
+
+int SH3MOD_CALL Api_UnitFireHedgehog(SH3Unit unit)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitFireHedgehog", unit, false, &mod, &info);
+    return r != SH3MOD_OK ? r : Queue(mod, unit, NewCommand(SH3MOD_CMD_HEDGEHOG));
+}
+
+int SH3MOD_CALL Api_UnitStarShell(SH3Unit unit, double x, double z)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitStarShell", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(x) || !Finite(z))
+        return ApiError(mod, "UnitStarShell", SH3MOD_E_INVALID);
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_STAR_SHELL);
+    c.x = x;
+    c.z = z;
+    return Queue(mod, unit, c);
+}
+
+int SH3MOD_CALL Api_UnitLeaveFormation(SH3Unit unit)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitLeaveFormation", unit, false, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (info.groupLeader == SH3_NO_UNIT)
+        return ApiError(mod, "UnitLeaveFormation", SH3MOD_E_INVALID);
+    return Queue(mod, unit, NewCommand(SH3MOD_CMD_LEAVE_FORMATION));
+}
+
+int SH3MOD_CALL Api_UnitReleaseBombs(SH3Unit unit, sh3i32 count)
+{
+    ModRecord *mod;
+    SH3UnitInfo info;
+    int r = CommandPrologue("UnitReleaseBombs", unit, true, &mod, &info);
+    if (r != SH3MOD_OK)
+        return r;
+    if (count < 0)
+        return ApiError(mod, "UnitReleaseBombs", SH3MOD_E_INVALID);
+    SH3ModUnitCommand c = NewCommand(SH3MOD_CMD_RELEASE_BOMBS);
+    c.count = count;
+    return Queue(mod, unit, c);
+}
+
 int SH3MOD_CALL Api_UnitHold(SH3Unit unit, float throttle, float rudder)
 {
     ModRecord *mod;
@@ -623,6 +792,18 @@ int UnitControlOf(sh3u32 unit, SH3ModUnitControl *out)
     return SH3MOD_OK;
 }
 
+int UnitCommandOf(sh3u32 unit, SH3ModUnitCommand *out)
+{
+    for (size_t i = 0; i < s_commands.size(); i++)
+        if (s_commands[i].unit == unit) {
+            *out = s_commands[i].c;
+            s_commands.erase(s_commands.begin() + i);
+            CountCommands();
+            return SH3MOD_OK;
+        }
+    return SH3MOD_E_NOTFOUND;
+}
+
 void UnitDone(sh3u32 unit, sh3u32 what)
 {
     if (what == SH3UC_LEADER) {
@@ -648,6 +829,13 @@ void UnitsFrame()
 {
     if (!g_inMission || g_replaying)        // (a save's history: the units come and go as they did)
         return;
+    for (size_t i = s_commands.size(); i > 0; i--)    // (5E E2: commands nobody took)
+        if (++s_commands[i - 1].age > kCommandFrames) {
+            HostLog("unit %08x: command %d of '%s' not carried out (the unit is not in the 3D scene)",
+                    s_commands[i - 1].unit, s_commands[i - 1].c.kind, s_commands[i - 1].mod->id);
+            s_commands.erase(s_commands.begin() + (i - 1));
+        }
+    CountCommands();
     // the controls of units that sank or left the mission end (collected first: an owner's handler may act)
     struct Ended { SH3Unit unit; ModRecord *mod; sh3u32 flags; int reason; };
     std::vector<Ended> ended;
@@ -748,6 +936,10 @@ void UnitsSaveBegin()
 
 void ReleaseUnitsOf(ModRecord *mod)
 {
+    for (size_t i = s_commands.size(); i > 0; i--)
+        if (s_commands[i - 1].mod == mod)
+            s_commands.erase(s_commands.begin() + (i - 1));
+    CountCommands();
     for (size_t i = s_controls.size(); i > 0; i--)
         if (s_controls[i - 1].mod == mod) {
             if (s_controls[i - 1].c.flags & SH3UC_LEADER)

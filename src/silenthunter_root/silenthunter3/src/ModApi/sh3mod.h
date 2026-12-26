@@ -1395,8 +1395,8 @@ enum SH3AIDecisionKind {
                                      * ahead-thrower may go this frame (1, the game's), or hold (0); asked every frame
                                      * of the release window (gameTarget: the contact) */
     SH3AD_GUN_FIRE = 7,             /* a round from an unseen attacker hit near the ship (gameTarget: the attacker):
-                                     * the guns fire on its estimated position at once (1) or not (0); the game fires
-                                     * at night only */
+                                     * a gun fires a star shell over its estimated position at once (1) or not (0);
+                                     * the game fires at night only */
     SH3AD_STAR_SHELL = 8,           /* at night a hunting ship fires a star shell towards its group's contact (asked
                                      * only when the game fires one; 0 holds it) */
     SH3AD_AIR_ATTACK = 9,           /* an aircraft with a target and bombs: attack it (1, the game's) or fly its
@@ -1991,6 +1991,29 @@ typedef struct SH3ModApi {
      * the mission; E_UNSUPPORTED: the base has no air group now (not an air base or carrier, or none at this date);
      * E_INVALID: the squadron (none, or no aircraft class), planes, the base as the target */
     int  (SH3MOD_CALL *SpawnAirStrike)(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
+
+    /* ---- 0.8 (5E) */
+    /* AI actions: one-shot commands an AI unit carries out at its next simulation step, as its own AI would (the same
+     * weapons, their stocks, reloads and damage).  The rules of the unit actions (see SH3UnitControl: in a mission,
+     * SH3MOD_AFFECTS_SIM, not multiplayer, not a unit another mod controls), and the unit must be in the 3D scene
+     * then: a command the unit could not take within a few frames (not spawned) is dropped (logged).  SH3MOD_OK says
+     * the command is queued, not that the weapon could fire (a rack still dropping, an empty thrower, a damaged
+     * mount: nothing happens).  Ships, except UnitReleaseBombs (aircraft); E_UNSUPPORTED for the other kind.
+     * UnitSetTarget: the ship's target now, one of its contacts (E_INVALID for itself); a contact it does not have
+     * leaves its target as it is.  Its next contact scan chooses again (about a second): hold a target with
+     * SH3OV_UNIT_AI's SH3AD_TARGET.  UnitDropCharges: every depth-charge rack drops one charge set to depth metres
+     * (limited to the ship's deepest setting).  UnitThrowCharges: every side thrower throws one, its range table entry
+     * nearest range metres.  UnitFireHedgehog: the ahead-thrower fires a salvo.  UnitStarShell: a gun that bears and
+     * has star shells fires one over the map point (x, z), at the game's height.  UnitLeaveFormation: the ship leaves
+     * its formation and drops its orders and groups, as at its first damage (E_INVALID: in no group).
+     * UnitReleaseBombs: the aircraft releases count bombs (0: all), a quarter second apart */
+    int  (SH3MOD_CALL *UnitSetTarget)(SH3Unit unit, SH3Unit target);
+    int  (SH3MOD_CALL *UnitDropCharges)(SH3Unit unit, float depth);
+    int  (SH3MOD_CALL *UnitThrowCharges)(SH3Unit unit, float depth, float range);
+    int  (SH3MOD_CALL *UnitFireHedgehog)(SH3Unit unit);
+    int  (SH3MOD_CALL *UnitStarShell)(SH3Unit unit, double x, double z);
+    int  (SH3MOD_CALL *UnitLeaveFormation)(SH3Unit unit);
+    int  (SH3MOD_CALL *UnitReleaseBombs)(SH3Unit unit, sh3i32 count);
     /* new functions are appended here */
 } SH3ModApi;
 

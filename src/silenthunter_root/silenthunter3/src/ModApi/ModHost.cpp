@@ -69,7 +69,8 @@ SH3MOD_LAYOUT(SH3UnitDetails, 48, 48)
 SH3MOD_LAYOUT(SH3EvUi, 16, 16)
 // the DLLs' link (append-only): src/tests/ModApi/run_passthrough.py builds an x86 copy of this size (a smaller one
 // is refused by the DLLs, and the pass-through check would test nothing); change both together
-SH3MOD_LAYOUT(SH3ModHostLink, 84, 160)
+SH3MOD_LAYOUT(SH3ModHostLink, 92, 176)
+SH3MOD_LAYOUT(SH3ModUnitCommand, 40, 40)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -121,7 +122,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 332, 656)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D)
+SH3MOD_LAYOUT(SH3ModApi, 360, 712)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions (5E)
 
 namespace sh3mod
 {
@@ -553,6 +554,13 @@ const SH3ModApi g_api = {
     Api_QuerySkyVisibility,                 // (5C C4, ModActions.cpp)
     Api_GetSensor,                          // (5D D1, ModUnits.cpp)
     Api_SpawnAirStrike,                     // (5D D3, ModAirStrike.cpp)
+    Api_UnitSetTarget,                      // (5E E2, ModUnits.cpp)
+    Api_UnitDropCharges,
+    Api_UnitThrowCharges,
+    Api_UnitFireHedgehog,
+    Api_UnitStarShell,
+    Api_UnitLeaveFormation,
+    Api_UnitReleaseBombs,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -707,6 +715,7 @@ sh3u32 LinkRound(const void *ammo, int kind, sh3u32 owner) { return sh3mod::Roun
 void LinkRoundGone(const void *ammo) { sh3mod::RoundGone(ammo); }
 double LinkTunable(int index, double def) { return sh3mod::TunableValue(index, def); }
 void LinkSkyLayer(void *camera, void *dome, const void *transform) { sh3mod::SkyLayer(camera, dome, transform); }
+int LinkUnitCommand(sh3u32 unit, SH3ModUnitCommand *out) { return sh3mod::UnitCommandOf(unit, out); }
 int LinkOverrideAt(int role, const SH3ModOverrideMatch *m, int call, const void *c, void *out)
 {
     return sh3mod::OverrideCallAt(role, m, call, c, out);
@@ -716,7 +725,7 @@ const SH3ModHostLink s_hostLink = { sizeof(SH3ModHostLink), SH3MOD_HOST_LINK_VER
                                     sh3mod::g_roleOwned, LinkOverride,
                                     &sh3mod::g_unitControls, LinkUnitControl, LinkUnitDone, LinkOverrideAt,
                                     &sh3mod::g_rounds, LinkRound, LinkRoundGone, &sh3mod::g_tunablesSet, LinkTunable,
-                                    LinkSkyLayer };
+                                    LinkSkyLayer, &sh3mod::g_unitCommands, LinkUnitCommand };
 }
 
 extern "C" __declspec(dllexport) const SH3ModHostLink *__cdecl SH3Mod_GetHost()

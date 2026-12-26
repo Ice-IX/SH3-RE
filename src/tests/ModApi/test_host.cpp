@@ -1555,6 +1555,32 @@ int main(int argc, char **argv)
             sh3mod::AirStrikesMission();
             sh3mod::AirSpawnRun();
             CHECK(s_airMade == 1, "a strike queued across a mission's end was made");
+            // 5E E2: the AI actions: queued for the unit's commander, taken in order, dropped after a few frames
+            int t0 = sh3mod::g_api.UnitSetTarget(kUnits[1], kUnits[2]);
+            int t1 = sh3mod::g_api.UnitSetTarget(kUnits[1], kUnits[1]);
+            int t2 = sh3mod::g_api.UnitSetTarget(kUnits[1], 0x77);
+            int d0 = sh3mod::g_api.UnitDropCharges(kUnits[1], 50.0f);
+            int d1 = sh3mod::g_api.UnitDropCharges(kUnits[1], -5.0f);
+            int k0 = sh3mod::g_api.UnitThrowCharges(kUnits[1], 30.0f, 0.0f);
+            int h0 = sh3mod::g_api.UnitFireHedgehog(kUnits[0]);
+            int b0 = sh3mod::g_api.UnitReleaseBombs(kUnits[1], 0);
+            int s0 = sh3mod::g_api.UnitStarShell(kUnits[2], -600500.0, 6001000.0);
+            CHECK(t0 == SH3MOD_OK && t1 == SH3MOD_E_INVALID && t2 == SH3MOD_E_NOTFOUND && d0 == SH3MOD_OK
+                      && d1 == SH3MOD_E_INVALID && k0 == SH3MOD_E_INVALID && h0 == SH3MOD_E_UNSUPPORTED
+                      && b0 == SH3MOD_E_UNSUPPORTED && s0 == SH3MOD_OK && sh3mod::g_unitCommands == 3,
+                  "the AI actions: %d %d %d, %d %d, %d, %d, %d, %d (%d queued)", t0, t1, t2, d0, d1, k0, h0, b0, s0,
+                  sh3mod::g_unitCommands);
+            SH3ModUnitCommand uc1, uc2, uc3;
+            int c1 = sh3mod::UnitCommandOf(kUnits[1], &uc1);
+            int c2 = sh3mod::UnitCommandOf(kUnits[1], &uc2);
+            int c3 = sh3mod::UnitCommandOf(kUnits[1], &uc3);
+            CHECK(c1 == SH3MOD_OK && uc1.kind == SH3MOD_CMD_TARGET && uc1.target == kUnits[2] && c2 == SH3MOD_OK
+                      && uc2.kind == SH3MOD_CMD_DROP_CHARGES && uc2.depth == 50.0f && c3 == SH3MOD_E_NOTFOUND
+                      && sh3mod::g_unitCommands == 1,
+                  "the commands taken: %d %d %d, %d %d", c1, uc1.kind, c2, uc2.kind, c3);
+            for (int f = 0; f < 9; f++)
+                sh3mod::UnitsFrame();
+            CHECK(sh3mod::g_unitCommands == 0, "a command nobody took is dropped (%d)", sh3mod::g_unitCommands);
         }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;
