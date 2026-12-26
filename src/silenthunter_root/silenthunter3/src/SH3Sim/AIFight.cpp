@@ -58,6 +58,14 @@ int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 inline sObject *SimPlayer(CGameSim *g) { return g->m_player; }
 
 #include "../ModApi/ModFilterHooks.h"    // SH3F_SENSOR_RANGE (the mod API; the plain value without it)
+#if defined(SH3MOD_DLL)
+#include "../ModApi/ModTunableTable.h"   // the mod API (5E E2): the AI's tunables
+#endif
+// The AI's tunables (5E E2): a tunable's value as a float (the plain constant without the mod API)
+#define AI_TUNED(index, def)    ((float)SH3MOD_TUNED(index, def))
+#define AI_NIGHT                AI_TUNED(SH3TUN_AI_NIGHT_LIGHT, 0.21f)
+#define AI_GUN_PRIORITY(t)     ((int)SH3MOD_TUNED(SH3TUN_AI_GUN_PRIORITY + (m_nKind * 3 + cls) * 7 + (t), prio[t]))
+#define AI_LIGHT_PRIORITY(t)   ((int)SH3MOD_TUNED(SH3TUN_AI_LIGHT_PRIORITY + (t), g_aAILightPrio[t]))
 #include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 
@@ -789,13 +797,13 @@ void cmdr_AIFight::FireControl()
             float bestTurn = 3.402823466e+38f;
             float bestDist = 3.402823466e+38f;
             for (; p; p = (CAIPoint *)p->next) {
-                if (!(p->m_nFlags & 1) || prio[p->m_nKind] < 0)
+                if (!(p->m_nFlags & 1) || AI_GUN_PRIORITY(p->m_nKind) < 0)
                     continue;
 #if defined(SH3MOD_DLL)
                 if (gunTarget != SH3_NO_UNIT && SimModAIPointUnit((intptr_t)p) != gunTarget)
                     continue;
 #endif
-                if (bestTurn == 0 && bestPrio > prio[p->m_nKind])
+                if (bestTurn == 0 && bestPrio > AI_GUN_PRIORITY(p->m_nKind))
                     continue;
                 float a;
                 if (g->CanBear(p->m_fAngle, g->m_Pitch.m_fStart))
@@ -809,11 +817,11 @@ void cmdr_AIFight::FireControl()
                 }
                 if (bestTurn < a)
                     continue;
-                if (bestTurn == 0 && bestPrio == prio[p->m_nKind] && bestDist < p->m_fDist)
+                if (bestTurn == 0 && bestPrio == AI_GUN_PRIORITY(p->m_nKind) && bestDist < p->m_fDist)
                     continue;
                 bestTurn = a;
                 best = p;
-                bestPrio = prio[p->m_nKind];
+                bestPrio = AI_GUN_PRIORITY(p->m_nKind);
                 bestDist = p->m_fDist;
             }
         }
@@ -877,7 +885,7 @@ void cmdr_AIFight::FireControl()
     }
     if (!m_pArmament->m_pLights)
         return;
-    if (!(s_pSimMan->m_fLight < 0.21f)) {
+    if (!(s_pSimMan->m_fLight < AI_NIGHT)) {
         for (it = m_pArmament->m_pLights; it; it = (SSimAutoList *)it->next)
             ((wpn_Searchlight *)it->m_nMember)->SetOn(false);
         return;
@@ -892,7 +900,7 @@ void cmdr_AIFight::FireControl()
             for (CAIPoint *p = best; p; p = (CAIPoint *)p->next) {
                 if (!(p->m_fDist < 2000.0f))
                     continue;
-                if (bestTurn == 0 && bestPrio > g_aAILightPrio[p->m_nKind])
+                if (bestTurn == 0 && bestPrio > AI_LIGHT_PRIORITY(p->m_nKind))
                     continue;
                 float a;
                 if (l->CanBear(p->m_fAngle, l->m_Pitch.m_fStart))
@@ -906,11 +914,11 @@ void cmdr_AIFight::FireControl()
                 }
                 if (bestTurn < a)
                     continue;
-                if (bestTurn == 0 && bestPrio == g_aAILightPrio[p->m_nKind] && bestDist < p->m_fDist)
+                if (bestTurn == 0 && bestPrio == AI_LIGHT_PRIORITY(p->m_nKind) && bestDist < p->m_fDist)
                     continue;
                 bestTurn = a;
                 best = p;
-                bestPrio = g_aAILightPrio[p->m_nKind];
+                bestPrio = AI_LIGHT_PRIORITY(p->m_nKind);
                 bestDist = p->m_fDist;
             }
         }

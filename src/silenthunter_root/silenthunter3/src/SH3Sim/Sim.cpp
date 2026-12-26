@@ -12,6 +12,9 @@
 #include "../Particles/ParticleGenerator.h"   // ParticleGeneratorBase (SimDetach)
 #include "../SH3Collisions/ScalableParticleEffect.h"   // SCALABLEPARTICLEEFFECT_CLASSID (SimDetach)
 #include "../ModApi/ModFilterHooks.h"    // SH3F_AMBIENT_LIGHT (the mod API; the plain value without it)
+#if defined(SH3MOD_DLL)
+#include "../ModApi/ModTunableTable.h"   // the mod API (5E E2): AI.NightLight
+#endif
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -404,7 +407,7 @@ int _SimMan::Init()
 }
 
 // Night light (the AI's 0.21 threshold).   // our name
-inline bool SimDark(float light) { return light < 0.21f; }
+inline bool SimDark(float light) { return light < (float)SH3MOD_TUNED(SH3TUN_AI_NIGHT_LIGHT, 0.21f); }
 
 // Per frame: the lights (re-collected when the scene's light state changed; m_fLight the mean
 // luminance x intensity of the ambient and parallel lights, m_bNightChanged set when it crossed 0.21),

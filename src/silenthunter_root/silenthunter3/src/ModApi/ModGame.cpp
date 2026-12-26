@@ -1176,6 +1176,7 @@ void StartupMessage(const char *text)
 #define SH3MOD_TUNABLE_ROW(name, type, def, minimum, maximum, presentation, meaning) \
     { name, type, def, minimum, maximum, presentation, meaning },
 const TunableDef kGameTunables[] = { SH3MOD_GAME_TUNABLES(SH3MOD_TUNABLE_ROW) { 0, 0, 0.0, 0.0, 0.0, false, 0 } };
+typedef char TunableTableMatchesIndices[sizeof(kGameTunables) / sizeof(kGameTunables[0]) - 1 == SH3TUN_COUNT_ ? 1 : -1];
 const TunableDef *Tunables(int *count)
 {
     *count = (int)(sizeof(kGameTunables) / sizeof(kGameTunables[0])) - 1;

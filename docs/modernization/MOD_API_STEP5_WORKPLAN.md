@@ -507,6 +507,20 @@ Done: E2 part 3 (API 0.8; filters 33, 34, event 29).
   speed above the cap (each filter alone, 120 inputs: the order changed the outcome in 37, the cap in 11).
 - Still in E2: the tunables (part 4).
 
+Done: E2 part 4 (API 0.8; E2 done in code).
+- 10 tunables and the three priority tables (49 + 147 + 7 rows, `AI.ShipPriority.o.t`, `AI.GunPriority.o.g.t`,
+  `AI.LightPriority.t`): 212 rows appended to ModTunableTable.h (ModGame.cpp now checks the rows against
+  `SH3TUN_COUNT_`). The sites in AIShip.cpp, AIFight.cpp and Sim.cpp (SimDark) read them through `SH3MOD_TUNED`;
+  in the VC7.1 build the macro is the constant (or the table's element). The group time is written at a group's
+  forming only when it differs from the constructor's 3600 s.
+- Not tuned: the night threshold of sh3.exe's own sensors (outside the AI). A mod's charges (UnitDropCharges,
+  UnitThrowCharges) keep the depth the mod gives, limited by the deepest setting.
+- Tests: run_passthrough's fake link has a tunable set, so every new site asks (and gets the game's value back);
+  --teeth doubles it. It now compares 72 functions (cmdr_AIShip::ChooseTarget, and SimDark, which the VS2022 build
+  no longer inlines). A case where both runs fault with control outside the image (a generated pointer called,
+  then the stack's bytes run) now counts as both faulted: FireControl's frame changed with the gun table's site,
+  and the dead stack slots the stray code read differed (one of 12 inputs).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

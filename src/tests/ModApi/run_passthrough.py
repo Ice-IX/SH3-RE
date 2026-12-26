@@ -741,6 +741,14 @@ def run_image(path, ncases, fn_filter, listing):
                     nm = sorted(cl['callee'])[0]
                     st['extra'].add('indirect' if nm.startswith('indirect:') else nm)
             diffs, _ = emucheck.compare(t, ra, rb, ret_kind, 0.0)
+            # Both runs faulted with control outside the image (a generated pointer called, its return taken from
+            # the wrong slot: the bytes run then are the stack's or the generated memory's, and the hook's frame
+            # leaves other values in the dead slots): the fault kind compares nothing the game does
+            left = (diffs and str(ra['outcome']).startswith('fault') and str(rb['outcome']).startswith('fault') and
+                    not side.in_image(ra.get('eip', 0)) and not side.in_image(rb.get('eip', 0)))
+            if left:
+                diffs = []
+                st['left'] = st.get('left', 0) + 1
             if EFFECTS_ON[0]:
                 for fid in asked:
                     e = EFFECT_BY_ID.get(fid)
@@ -789,8 +797,9 @@ def run_image(path, ncases, fn_filter, listing):
             continue
         ok = st['different'] == 0
         failed += not ok
-        log('%s %s!%s  %d inputs: %d equal, %d both faulted, %d both timed out, %d different; a handler called in %d%s'
-            '  (%.1f s)' % (('SAME' if ok else 'DIFF') if TEETH[0] else 'PASS' if ok else 'FAIL', image, name, ncases, st['equal'], st['fault'], st['timeout'],
+        log('%s %s!%s  %d inputs: %d equal, %d both faulted%s, %d both timed out, %d different; a handler called in %d%s'
+            '  (%.1f s)' % (('SAME' if ok else 'DIFF') if TEETH[0] else 'PASS' if ok else 'FAIL', image, name, ncases, st['equal'], st['fault'],
+                            ' (%d outside the code)' % st['left'] if st.get('left') else '', st['timeout'],
                             st['different'], st['reached'], '' if st['reached'] else ' (not reached)',
                             time.time() - t0))
         if st['extra']:

@@ -722,6 +722,28 @@ engines' top speed. The context gives the unit's kind and the game's damage and 
 top speed caps the propeller order at that fraction of full ahead (and astern). An answer at or above it changes
 nothing, so a mod can slow a ship but not make it faster.
 
+### The AI's tunables (API 0.8)
+
+`SetTunable` (simulation tunables: before a mission starts) sets these constants of the AI ships (the hook table,
+MOD_API_HOOKS.md, lists every row with its default and range):
+
+| Tunable | Default | The AI |
+|---|---|---|
+| `AI.NightLight` | 0.21 | below this light it is night: searchlights, star shells, night searches |
+| `AI.GroupTime` | 3600 s | a hunting or night search group's time together |
+| `AI.SearchTime` | 1200 s | a search group's time (its zigzag leg is twice it) |
+| `AI.ChargeMinSpeed` | 3.09 m/s | the racks drop only above this speed (6 kt) |
+| `AI.ChargeMinWater` | 15 m | the racks drop only in more water than this |
+| `AI.ChargeSpacing` | 200 m | a rack drops every max(this / (n * speed) - 0.5, 2) s on average (n 4, 2 for a contact older than 60 s) |
+| `AI.ChargeSpread` | 25 m | a charge's depth is the contact's +- this (racks and K-guns) |
+| `AI.ChargeDepthEarly`, `AI.ChargeDepthLate`, `AI.ChargeDepthYear` | 100 m, 500 m, 1942 | the deepest setting before and from that year |
+| `AI.ShipPriority.o.t` | the game's table | a ship's target priority, own kind o, target kind t (0..6); higher first |
+| `AI.GunPriority.o.g.t` | the game's table | a gun's target priority: own kind o, gun class g (0 AA guns, 1 cannon with AA rounds, 2 cannon without), target kind t; negative never |
+| `AI.LightPriority.t` | the game's table | a searchlight's priority for target kind t |
+
+The kinds come from the unit types: 1 types 200-203, 2 types 0-4, 3 types 100-104, 4 types 5-13, 5 the aircraft
+(types 300-306), 6 types 400-408, 0 any other.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

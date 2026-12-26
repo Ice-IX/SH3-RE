@@ -36,6 +36,17 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixAswWaitAndListen, 0)
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
+// The AI's tunables (5E E2): a tunable's value as a float or an int (the plain constant without the mod API)
+#if defined(SH3MOD_DLL)
+#include "../ModApi/ModTunableTable.h"
+#define AI_TUNED(index, def)        ((float)SH3MOD_TUNED(index, def))
+#define AI_TUNED_INT(index, def)    ((int)SH3MOD_TUNED(index, def))
+#else
+#define AI_TUNED(index, def)        (def)
+#define AI_TUNED_INT(index, def)    (def)
+#endif
+#define AI_NIGHT                    AI_TUNED(SH3TUN_AI_NIGHT_LIGHT, 0.21f)
+#define AI_SHIP_PRIORITY(o, t)      AI_TUNED_INT(SH3TUN_AI_SHIP_PRIORITY + (o) * 7 + (t), g_aAIShipPrio[o][t])
 extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 
 // The ships as obj_Hydro / unit_Ship (Sim/Hydro.h).  The length and beam are floats held in ints.
@@ -226,7 +237,8 @@ cmdr_AIShip::cmdr_AIShip(cmdr_AIShip &other) : cmdr_AIFight(other)
     m_pOrders = 0;
     m_List2.m_nMember = (intptr_t)this;
     m_pLedGroups = (sVirtual *)(m_pFollowGroup = 0);
-    m_fMaxDCDepth = m_pGame->m_time.wYear < 1942 ? 100.0f : 500.0f;
+    m_fMaxDCDepth = m_pGame->m_time.wYear < AI_TUNED_INT(SH3TUN_AI_CHARGE_DEPTH_YEAR, 1942) ?
+                    AI_TUNED(SH3TUN_AI_CHARGE_DEPTH_EARLY, 100.0f) : AI_TUNED(SH3TUN_AI_CHARGE_DEPTH_LATE, 500.0f);
     m_fStationSide = m_fStationUp = m_fStationAlong = 0;
     m_fHeadingX = m_fHeadingY = m_fHeadingZ = 0;
     m_nStationDistBits = 0;
@@ -746,14 +758,14 @@ intptr_t cmdr_AIShip::Message(int msg, uintptr_t p1, uintptr_t p2)
                 Activate(p);
 #if defined(SH3MOD_DLL)
                 if (!ReportContact((intptr_t)p)) {
-                    bool fire = s_pSimMan->m_fLight < 0.21f;
+                    bool fire = s_pSimMan->m_fLight < AI_NIGHT;
                     if (SH3MOD_OWNED(SH3OV_UNIT_AI))    // the mod API (5E E1): SH3AD_GUN_FIRE
                         fire = ModAIDecide(this, SH3AD_GUN_FIRE, fire, 0.0f, 0.0f, SH3MOD_UNIT_HANDLE(g));
                     if (fire)
                         Engage(&p->m_fPosX, 0, 0);
                 }
 #else
-                if (!ReportContact((intptr_t)p) && s_pSimMan->m_fLight < 0.21f)
+                if (!ReportContact((intptr_t)p) && s_pSimMan->m_fLight < AI_NIGHT)
                     Engage(&p->m_fPosX, 0, 0);
 #endif
             }
@@ -1170,7 +1182,7 @@ found:
             }
             break;
         case 3:
-            if (p->m_nLevel <= 2 && s_pSimMan->m_fLight < 0.21f && p->m_fDist < 5000.0f &&
+            if (p->m_nLevel <= 2 && s_pSimMan->m_fLight < AI_NIGHT && p->m_fDist < 5000.0f &&
                 off[2] * m_fHeadingZ + m_fHeadingY * 0.0f + off[0] * m_fHeadingX > 2000.0f) {
                 w[k] = 1.5f;
                 for (sAutoList *e = list; e; e = e->next) {
@@ -1205,6 +1217,11 @@ found:
     if (role > 0) {
         CAIShipGroup *ng = new CAIShipGroup((sAutoList **)groups);
         ng->m_nType = role;
+#if defined(SH3MOD_DLL)
+        float gt = AI_TUNED(SH3TUN_AI_GROUP_TIME, 3600.0f);    // (the constructor's 3600 s: written only when set)
+        if (gt != ng->m_fTime)
+            ng->m_fTime = gt;
+#endif
         sAutoList **rl = &roles[role];
         for (sAutoList *e = *rl; e; e = e->next) {
             cmdr_AIShip *c = (cmdr_AIShip *)((SSimAutoList *)e)->m_nMember;
@@ -1239,8 +1256,8 @@ found:
             cmdr_AIShip *c = (cmdr_AIShip *)((SSimAutoList *)*rl)->m_nMember;
             if (!c)
                 break;
-            ng->m_fTime = 1200.0f;
-            if (s_pSimMan->m_fLight < 0.21f) {
+            ng->m_fTime = AI_TUNED(SH3TUN_AI_SEARCH_TIME, 1200.0f);
+            if (s_pSimMan->m_fLight < AI_NIGHT) {
                 CAIShipPos *o = new CAIShipPos;
                 o->m_fX = pos[0];
                 o->m_fY = pos[1];
@@ -1308,7 +1325,7 @@ void cmdr_AIShip::ChooseTarget()
         int bestN = 0x7FFFFFFF;
         float bestDist = 3.402823466e+38f;
         do {
-            int pr = g_aAIShipPrio[m_nKind][p->m_nKind];
+            int pr = AI_SHIP_PRIORITY(m_nKind, p->m_nKind);
             int n = p->m_Link.m_pTarget ? ((cmdr_AIUnit *)p->m_Link.m_pTarget)->m_nAttackers + 1 : 0x7FFFFFFF;
             if (pr >= bestPrio && (pr != bestPrio || (n <= bestN && (bestN != n || !(p->m_fDist + 100.0f > bestDist))))) {   // NaN: taken, as 1.4b
                 m_nTargetPoint = (intptr_t)p;
@@ -1350,7 +1367,7 @@ void cmdr_AIShip::RunGroups(float dt)
         if (g->Update(dt)) {
 #if defined(SH3MOD_DLL)
             if (SH3MOD_OWNED(SH3OV_UNIT_AI)) {  // the mod API (5E E1): SH3AD_GIVE_UP
-                int r = ModAIGiveUp(this, g, s_pSimMan->m_fLight < 0.21f);
+                int r = ModAIGiveUp(this, g, s_pSimMan->m_fLight < AI_NIGHT);
                 if (r == 0)
                     continue;
                 if (r == 1) {
@@ -1369,7 +1386,7 @@ void cmdr_AIShip::RunGroups(float dt)
                     continue;
                 break;
             case 4:
-                if (g->m_Point.m_nLevel > 2 || !(s_pSimMan->m_fLight < 0.21f))
+                if (g->m_Point.m_nLevel > 2 || !(s_pSimMan->m_fLight < AI_NIGHT))
                     break;
                 for (SSimAutoList *m = g->m_pMembers; m; m = (SSimAutoList *)m->next) {
                     cmdr_AIShip *c = (cmdr_AIShip *)m->m_nMember;
@@ -1387,7 +1404,7 @@ void cmdr_AIShip::RunGroups(float dt)
         }
         delete g;
     }
-    if (m_pFollowGroup && s_pSimMan->m_fLight < 0.21f && (float)(SimRandExpX87() * 600.0f) < dt) {
+    if (m_pFollowGroup && s_pSimMan->m_fLight < AI_NIGHT && (float)(SimRandExpX87() * 600.0f) < dt) {
         CAIShipGroup *g = m_pFollowGroup;
 #if defined(SH3MOD_DLL)
         if (SH3MOD_OWNED(SH3OV_UNIT_AI) &&      // the mod API (5E E1): SH3AD_STAR_SHELL
@@ -1627,15 +1644,17 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
 #endif
         u = (CSimUnit *)me->m_nShip;
         char *s = (char *)u;
-        if (fabs(lon - u->m_vBoxMin[2]) < 100.0f && AIHydro(s)->m_vBodyVel.v[2] > 3.089996f && me->m_fTerrainHeight < -15.0f) {   // (box min z; the forward speed)
+        if (fabs(lon - u->m_vBoxMin[2]) < 100.0f && AIHydro(s)->m_vBodyVel.v[2] > AI_TUNED(SH3TUN_AI_CHARGE_MIN_SPEED, 3.089996f) &&
+            me->m_fTerrainHeight < -AI_TUNED(SH3TUN_AI_CHARGE_MIN_WATER, 15.0f)) {   // (box min z; the forward speed)
             int n = 4;
             if (!(p->m_fUnseenTime < 60.0f))
                 n = 2;
-            float rate = SimMax(200.0f / (n * AIHydro(s)->m_vBodyVel.v[2]) - 0.5f, 2.0f);
+            float rate = SimMax(AI_TUNED(SH3TUN_AI_CHARGE_SPACING, 200.0f) / (n * AIHydro(s)->m_vBodyVel.v[2]) - 0.5f, 2.0f);
             for (SSimAutoList *e = AIShipOf(s)->m_pRacks; e; e = (SSimAutoList *)e->next) {
                 wpn_DCRack *w = (wpn_DCRack *)e->m_nMember;
                 if (!*(int *)&w->m_fChargesLeft && MOD_RELEASED((float)(SimRandExpX87() * rate) < dt))
-                    w->Drop(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_fPosY, 0, me->m_fMaxDCDepth));
+                    w->Drop(0, 1, SimClamp(SimRandom(-AI_TUNED(SH3TUN_AI_CHARGE_SPREAD, 25.0f), AI_TUNED(SH3TUN_AI_CHARGE_SPREAD, 25.0f)) - p->m_fPosY, 0,
+                                     me->m_fMaxDCDepth));
             }
             *rudder = 0;
         }
@@ -1647,7 +1666,8 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
             for (SSimAutoList *e = AIShipOf(me->m_nShip)->m_pKGuns; e; e = (SSimAutoList *)e->next) {
                 wpn_KGun *w = (wpn_KGun *)e->m_nMember;
                 if (!*(int *)&w->m_fChargesLeft && *(float *)&w->m_nReloadLeft == 0 && MOD_RELEASED(SimRandExp() < k * dt))
-                    w->Fire(0, 1, SimClamp(SimRandom(-25.0f, 25.0f) - p->m_fPosY, 0, me->m_fMaxDCDepth), lat);
+                    w->Fire(0, 1, SimClamp(SimRandom(-AI_TUNED(SH3TUN_AI_CHARGE_SPREAD, 25.0f), AI_TUNED(SH3TUN_AI_CHARGE_SPREAD, 25.0f)) - p->m_fPosY, 0,
+                                     me->m_fMaxDCDepth), lat);
             }
             *rudder = 0;
         }
