@@ -107,11 +107,17 @@ SH3MOD_LAYOUT(SH3GuidanceOrder, 20, 20)  // 0.7 (5D D2 part 2)
 SH3MOD_LAYOUT(SH3GuidanceState, 72, 72)
 SH3MOD_LAYOUT(SH3GuidanceFuse, 56, 56)
 SH3MOD_LAYOUT(SH3GuidanceProvider, 28, 56)
+SH3MOD_LAYOUT(SH3CtxAirStrikeOdds, 28, 28)  // 0.7 (5D D3)
+SH3MOD_LAYOUT(SH3AirPair, 56, 56)
+SH3MOD_LAYOUT(SH3AirDecision, 12, 12)
+SH3MOD_LAYOUT(SH3AirSession, 32, 32)
+SH3MOD_LAYOUT(SH3EvAirStrike, 32, 32)
+SH3MOD_LAYOUT(SH3AirStrikeProvider, 24, 48)
 SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 328, 648)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor (5D)
+SH3MOD_LAYOUT(SH3ModApi, 332, 656)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D)
 
 namespace sh3mod
 {
@@ -142,7 +148,7 @@ const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
-    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT"
+    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT", "AIRSTRIKE"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -542,6 +548,7 @@ const SH3ModApi g_api = {
     Api_DrawShaded,
     Api_QuerySkyVisibility,                 // (5C C4, ModActions.cpp)
     Api_GetSensor,                          // (5D D1, ModUnits.cpp)
+    Api_SpawnAirStrike,                     // (5D D3, ModAirStrike.cpp)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

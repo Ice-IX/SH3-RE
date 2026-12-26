@@ -62,6 +62,11 @@ sh3u32 SH3MOD_CALL Api_GetRandom(sh3u32 stream)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return 0;
+    return RandomOf(mod, stream);
+}
+
+sh3u32 RandomOf(ModRecord *mod, sh3u32 stream)
+{
     std::map<sh3u32, u64> &list = s_streams[mod->index];
     std::map<sh3u32, u64>::iterator it = list.find(stream);
     if (it == list.end())

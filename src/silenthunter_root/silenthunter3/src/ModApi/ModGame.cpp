@@ -46,6 +46,8 @@
 #include "../SH3Controllers/SensorData.h"
 #include "../Sim/Sensor.h"                  // an AI unit's sensors (obj_Sensor)
 #include <math.h>
+// MisFight.cpp (5D D3): checks (create false) or creates an air strike as UpdateAirStrikes does
+int ModAirStrikeMake(CUnit *base, int squadron, int planes, CUnit *target, unsigned seed, bool create, float *distance);
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -1958,6 +1960,15 @@ int Optics(SH3Optics *out)
     return SH3MOD_OK;
 }
 
+// An air strike (5D D3; MisFight.cpp makes it as UpdateAirStrikes does).
+int AirStrike(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 seed, bool create, float *distance)
+{
+    CUnit *b = UnitOf(base), *t = UnitOf(target);
+    if (!b || !t)
+        return SH3MOD_E_NOTFOUND;
+    return ModAirStrikeMake(b, squadron, planes, t, seed, create, distance);
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
@@ -1965,7 +1976,7 @@ const GameAdapter s_adapter = {
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
-    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags
+    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike
 };
 } // namespace
 

@@ -131,7 +131,8 @@ def main():
                 os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
                 os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
                 os.path.join(MODAPI, 'ModRounds.cpp'), os.path.join(MODAPI, 'ModCareer.cpp'),
-                os.path.join(MODAPI, 'ModSensor.cpp'), os.path.join(MODAPI, 'ModGuidance.cpp')):
+                os.path.join(MODAPI, 'ModSensor.cpp'), os.path.join(MODAPI, 'ModGuidance.cpp'),
+                os.path.join(MODAPI, 'ModAirStrike.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)
@@ -260,6 +261,9 @@ def main():
         "[zeta] torpedo hit kind 1 cause 2 round 0000002a owner 00010001 target 00010002 damage 0.25 0.75 cos 0.00 size 56",
         "[zeta] torpedo hit kind 2 cause 1 round 0000002a owner 00010001 target 00010002 damage 0.25 0.25 cos 0.50 size 56",
         "[zeta] listens to SH3EV_TORPEDO_HIT",
+        "[zeta] f air strike 0 0",                          # 5D D3
+        "[zeta] air strike source 3 base 00010002 target 00010001 squadron 1 planes 6 seeded 1 distance 5000 size 32",
+        "[zeta] listens to SH3EV_AIRSTRIKE",
         # 5C C4: the sky's visibility (zeta, three frames above the water): the arguments checked, E_STATE outside
         # SH3EV_RENDER; no answer, then the card busy (not measured again), then 100 of 400 pixels and a disc off the
         # screen; measured after the mods, again once answered
@@ -556,7 +560,8 @@ def main():
     # WP5: the file of save s1, read with this script's own reader; the failed save s2 left its old file alone; one
     # warning per load with other simulation mods; SAVE_LOADED only for the five loads that started a saved mission.
     # Step 7: zeta's record has the host's blocks of its unit controls (two units, 44 bytes each) and unit data.
-    # Step 5A: the GetRandom streams test_host drew (zeta: streams 0 and 5, good: 0), with the fake game's seed
+    # Step 5A: the GetRandom streams test_host drew (zeta: streams 0 and 5, good: 0), with the fake game's seed; 5D D3:
+    # zeta's SpawnAirStrike seeds (the host's stream 0xFFFFFF01)
     s1 = parse_mods_file(open(os.path.join(saves, 's1.sh3mods'), 'rb').read())
     if isinstance(s1, str) or [(r[0], r[1], r[2], [b[0] for b in r[3]]) for r in s1[0]] != [
             ('zeta', 7, 1, ['z', '@controls', '@unitdata', '@random']), ('good', 7, 0, ['state', 'count', '@random'])] \
@@ -564,8 +569,9 @@ def main():
             or s1[1] != [('Test.Radius', 30000.0), ('Test.Player', 20.0)] \
             or s1[0][0][3][1][1][:4] != b'\x02\0\0\0' or len(s1[0][0][3][1][1]) != 4 + 2 * 44 \
             or s1[0][0][3][2][1] != b'\x01\0\0\0\x03\0\x01\0\x05\0prize\x04\0\0\0held' \
-            or s1[0][0][3][3][1][:8] != b'\xe0\xac\x68\x24\x02\0\0\0' or len(s1[0][0][3][3][1]) != 8 + 2 * 12 \
+            or s1[0][0][3][3][1][:8] != b'\xe0\xac\x68\x24\x03\0\0\0' or len(s1[0][0][3][3][1]) != 8 + 3 * 12 \
             or s1[0][0][3][3][1][8:12] != b'\0\0\0\0' or s1[0][0][3][3][1][20:24] != b'\x05\0\0\0' \
+            or s1[0][0][3][3][1][32:36] != b'\x01\xff\xff\xff' \
             or s1[0][1][3][2][1][:8] != b'\xe0\xac\x68\x24\x01\0\0\0' or len(s1[0][1][3][2][1]) != 8 + 12:
         fail('s1.sh3mods: %r' % (s1,))
     # 5C C1: the sky layer twice to good (scene, reflection), never when it is an 0.6 mod; the fog back after each

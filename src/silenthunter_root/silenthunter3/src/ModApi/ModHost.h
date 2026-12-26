@@ -116,6 +116,9 @@ void SkyLayer(void *camera, void *dome, const void *transform);
 // 5D D1, ModUnits.cpp: SH3F_CONTACT_REPORT at a site (SH3CR_*): v the bearing, range, angle on the bow, speed; only the
 // fields (SH3CRF_*) are asked and written back
 void ContactReport(int site, const void *contact, float *v, unsigned fields);
+// 5D D3, ModAirStrike.cpp: SpawnAirStrike's queue, taken by UpdateAirStrikes on the server at each logic step
+extern int g_airQueued;
+void AirSpawnRun();
 extern int g_tunablesSet;                   // tunables the player or a mod set (0: the sites ask nothing)
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

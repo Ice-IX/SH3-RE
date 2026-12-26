@@ -580,6 +580,26 @@ a simulation role: claim it in `SH3Mod_Init` or between missions.
 * Each callback returns `SH3MOD_OK` to apply what it changed or `SH3MOD_DEFAULT` to keep the game's; the game's random
   numbers are drawn either way. Any callback may be 0.
 
+### Air strikes (API 0.7)
+
+The server runs the game's air strikes in the mission logic step. `sh3mod.h` explains the model above
+`SH3AirOddsSite`: two odds levels, the air sessions, one roll per air base and enemy target.
+
+* `SH3F_AIRSTRIKE_ODDS` (float) changes the odds where the game sets them: a level after a session's decay
+  (`SH3AO_DECAY`), when the player's boat is detected (`SH3AO_DETECTED`), sends a radio message (`SH3AO_RADIO`) or a
+  contact report (`SH3AO_REPORT`), and each base and target's chance in a session (`SH3AO_PAIR`).
+* `SH3F_AIRSTRIKE_SIZE` (sh3i32) changes the number of aircraft of a strike the game rolled (1..64).
+* `SH3EV_AIRSTRIKE` reports every strike as its aircraft are created, whether the game rolled it, the role's owner
+  made or changed it, or a mod spawned it.
+* `ClaimOverride(SH3OV_AIRSTRIKE, 0, provider, sizeof(SH3AirStrikeProvider))` hands the decisions to a mod: `Session`
+  each logic step (whether a session runs) and `Pair` for each base and target in a session (whether a strike, which
+  squadron, how many aircraft), each with the game's answer first.
+* `SpawnAirStrike(base, squadron, planes, target)` sends a strike of the base's squadron (an index into its air group
+  now) at any unit. It is queued and made at the next logic step, built exactly like the game's (posted to the
+  clients); its seed comes from the mod's own random stream `SH3_STREAM_AIRSTRIKE`.
+* Tunables: `AirStrike.FogLimit` (1), `AirStrike.TargetRadius` (10 km), `AirStrike.SubGroupRadius` (50 km),
+  `AirStrike.StartDistance` (41 km).
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

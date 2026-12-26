@@ -62,7 +62,9 @@ const FilterDef kFilters[] = {
     { SH3F_SONAR_PING, "SONAR_PING", SH3FR_CHAIN, true, "SH3SonarPing", "SH3CtxSonarPing" },   // SH3Sound SdDetect::Action (5D D1)
     { SH3F_CONTACT_REPORT, "CONTACT_REPORT", SH3FR_CHAIN, false, "SH3ContactReport", "SH3CtxContactReport" },
     { SH3F_TORPEDO_FAILURE, "TORPEDO_FAILURE", SH3FR_CHAIN, false, "SH3TorpedoPistol", "SH3CtxTorpedoFailure" },   // SH3Sim amun_Torpedo::Init (5D D2)
-    { SH3F_RELOAD_TIME, "RELOAD_TIME", SH3FR_CHAIN, false, "float", "SH3CtxReloadTime" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
+    { SH3F_RELOAD_TIME, "RELOAD_TIME", SH3FR_CHAIN, false, "float", "SH3CtxReloadTime" },
+    { SH3F_AIRSTRIKE_ODDS, "AIRSTRIKE_ODDS", SH3FR_CHAIN, false, "float", "SH3CtxAirStrikeOdds" },   // sh3.exe MisFight.cpp (5D D3)
+    { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
 
@@ -85,7 +87,7 @@ const RoleDef kRoles[] = {
     { SH3OV_CREW, "CREW", 0, false, 0, 0 },
     { SH3OV_CAREER, "CAREER", 0, false, 0, 0 },
     { SH3OV_RADIO, "RADIO", 0, false, 0, 0 },
-    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, 0, 0 },
+    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
     { SH3OV_TC_POLICY, "TC_POLICY", 0, false, 0, 0 },
     { SH3OV_MUSIC, "MUSIC", 0, true, 0, 0 },
     { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true, 0, 0 },
@@ -442,6 +444,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_WEATHER: return WeatherCall(owner, call, context, out);
     case SH3OV_SENSOR: return SensorCall(owner, call, context, out);
     case SH3OV_WEAPON_GUIDANCE: return GuidanceCall(owner, call, context, out);
+    case SH3OV_AIRSTRIKE: return AirStrikeCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -505,6 +508,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_WEATHER: WeatherClaimEnded(claim); break;
     case SH3OV_SENSOR: SensorClaimEnded(claim); break;
     case SH3OV_WEAPON_GUIDANCE: GuidanceClaimEnded(claim); break;
+    case SH3OV_AIRSTRIKE: AirStrikeClaimEnded(claim); break;
     default: break;
     }
 }

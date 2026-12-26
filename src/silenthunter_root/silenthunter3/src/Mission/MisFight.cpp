@@ -44,6 +44,189 @@
 static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1 && b == 2; }   // sides 1 / 2 are at war (static: PageNetResults has an IsEnemySide of its own)
 #include "MisFight_inlines.h"   // Zero3, ClampET
 
+// The mod API (5D D3): SH3OV_AIRSTRIKE, SH3F_AIRSTRIKE_ODDS / SIZE, SH3EV_AIRSTRIKE, SpawnAirStrike, the AirStrike.*
+// tunables.  Nothing outside the VS2022 sh3.exe.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+#include "../ModApi/ModTunableTable.h"
+#define AIR_TUNED(index, def) SH3MOD_TUNED(index, def)
+// A level's change at a site (SH3F_AIRSTRIKE_ODDS): a result that is not finite or below 0 keeps the game's.
+static void ModAirLevel(float *level, int site, int which, float before, float floor)
+{
+    SH3CtxAirStrikeOdds c = { sizeof(c), site, which, SH3_NO_UNIT, SH3_NO_UNIT, before, floor };
+    float v = SH3MOD_FILTER_F32(SH3F_AIRSTRIKE_ODDS, &c, *level);
+    if (v - v == 0.0f && v >= 0.0f)
+        *level = v;
+}
+#define MOD_AIR_LEVEL(level, site, which, before, floor) \
+    if (SH3MOD_FILTERING(SH3F_AIRSTRIKE_ODDS)) ModAirLevel(&(level), site, which, before, floor);
+#define MOD_AIR_BEFORE(name, value) float name = (value);
+
+// Whether this logic step runs an air session (the server): the game's test with AirStrike.FogLimit, then
+// SH3OV_AIRSTRIKE's Session.  The game counts no step in fog.
+static bool ModAirSessionDue(CMisUnitsConfig *s)
+{
+    if (!s->m_bServer)
+        return false;
+    int limit = (int)SH3MOD_TUNED(SH3TUN_AIR_FOG_LIMIT, 1.0);
+    int fog = g_pSim->m_mission->m_nFog;
+    sh3i32 run = 0;
+    if (!(fog > limit))
+        run = --s->m_nAirTimer <= 0;
+    if (SH3MOD_OWNED(SH3OV_AIRSTRIKE)) {
+        SH3AirSession c = { sizeof(c), fog, limit, s->m_nAirTimer, g_AirStrike.m_nStepsBetweenSessions, s->m_fEnemyOdds,
+                            s->m_fFriendlyOdds, g_AirStrike.m_fDefaultProbability };
+        SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_SESSION, &c, &run);
+    }
+    return run != 0;
+}
+
+// One base and target's roll as UpdateAirStrikes makes it (the same random numbers in the same order), with
+// SH3F_AIRSTRIKE_ODDS before it, SH3F_AIRSTRIKE_SIZE and SH3OV_AIRSTRIKE's Pair after it, SH3EV_AIRSTRIKE for a strike.
+static void ModAirPair(CMisUnitsConfig *s, CUnit *base, CUnit *target, CAirGroup *ag, TVector<CAirSquadron*> &cands,
+                       float crew, double dist, float odds, char dark, double nearSub, int playerSide)
+{
+    double subRadius = AIR_TUNED(SH3TUN_AIR_SUB_GROUP_RADIUS, 50000.0);
+    SH3AirPair p;
+    memset(&p, 0, sizeof(p));
+    p.size = sizeof(p);
+    p.base = SH3MOD_UNIT_HANDLE(base);
+    p.target = SH3MOD_UNIT_HANDLE(target);
+    p.distance = (float)dist;
+    p.squadrons = ag->m_nSquadrons;
+    p.inRange = cands.size();
+    p.dark = dark ? 1 : 0;
+    p.subGroupNear = nearSub < subRadius ? 1 : 0;
+    if (SH3MOD_FILTERING(SH3F_AIRSTRIKE_ODDS)) {
+        float level = g_AirStrike.m_fDefaultProbability;
+        int which = 0;
+        if (IsEnemySide(target->m_nSide, playerSide)) {
+            level = s->m_fFriendlyOdds;
+            which = SH3AL_FRIENDLY;
+        } else if (target->m_nSide == playerSide) {
+            level = s->m_fEnemyOdds;
+            which = SH3AL_ENEMY;
+        }
+        SH3CtxAirStrikeOdds c = { sizeof(c), SH3AO_PAIR, which, p.base, p.target, level,
+                                  g_AirStrike.m_fDefaultProbability };
+        float v = SH3MOD_FILTER_F32(SH3F_AIRSTRIKE_ODDS, &c, odds);
+        if (v - v == 0.0f && v >= 0.0f)
+            odds = v;
+    }
+    p.chance = odds;
+    float roll = (float)RandomDouble();
+    p.roll = roll;
+    int pick = -1, planes = 0;
+    if (roll < odds) {
+        pick = (int)(RandomDouble() * cands.size());
+        for (int k = 0; k < ag->m_nSquadrons; k++) {
+            if (cands[pick] == ag->m_squadrons[k]) {
+                pick = k;
+                break;
+            }
+        }
+        if (nearSub < subRadius) {
+            planes = 8 - (int)(RandomDouble() * -5.0);
+        } else {
+            int size = 1; if (target->m_pGroup) size = target->m_pGroup->m_units.size();
+            size /= 2; int half = size < 4 ? 4 : size < 12 ? size : 12;
+            CAirSquadron* sq = ag->m_squadrons[pick];
+            CP_CAM_SQUADRON(sq->m_pPlatform->m_fMaxRadius) float r = sq->m_pPlatform->m_fMaxRadius * 1000.0f;
+            if (0.001f > r)
+                r = 0.001f;
+            float f = (float)ceil((float)(r - dist) / r * 3.0f + 1.0f); half = (int)((float)half * f * crew);
+            if (dark)
+                half = (int)(half * g_AirStrike.m_fNight);
+            planes = (int)(RandomDouble() * half);
+            if (planes < 1)
+                planes = 1;
+            CP_CAM_CLAMP(&sq->m_nPlanes) if (planes >= sq->m_nPlanes)
+                planes = sq->m_nPlanes;
+        }
+        p.gameStrike = 1;
+        p.squadronPlanes = ag->m_squadrons[pick]->m_nPlanes;
+    }
+    p.squadron = pick;
+    p.planes = planes;
+    if (pick >= 0 && SH3MOD_FILTERING(SH3F_AIRSTRIKE_SIZE)) {
+        int n = SH3MOD_FILTER_I32(SH3F_AIRSTRIKE_SIZE, &p, planes);
+        if (n >= 1 && n <= SH3_AIRSTRIKE_PLANES_MAX)
+            planes = n;
+    }
+    bool strike = pick >= 0;
+    int source = SH3AS_GAME;
+    if (SH3MOD_OWNED(SH3OV_AIRSTRIKE)) {
+        p.planes = planes;
+        SH3AirDecision d = { strike ? 1 : 0, pick, planes };
+        if (SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_PAIR, &p, &d) == SH3MOD_OK
+            && (d.strike != (strike ? 1 : 0) || (d.strike && (d.squadron != pick || d.planes != planes)))) {
+            source = SH3AS_OWNER;
+            strike = false;
+            int sq = d.squadron;
+            if (sq < 0 && cands.size())
+                for (int k = 0; k < ag->m_nSquadrons; k++)
+                    if (cands[0] == ag->m_squadrons[k]) {
+                        sq = k;
+                        break;
+                    }
+            if (d.strike && sq >= 0 && sq < ag->m_nSquadrons && ag->m_squadrons[sq]->m_pPlatform && d.planes >= 1
+                && d.planes <= SH3_AIRSTRIKE_PLANES_MAX) {
+                strike = true;
+                pick = sq;
+                planes = d.planes;
+            }
+        }
+    }
+    if (!strike)
+        return;
+    int seed = Random32();
+    CCreateAirStrikeMsg* msg = new(__FILE__, __LINE__) CCreateAirStrikeMsg(false);
+    msg->Init(s->m_id, base, pick, planes, target, seed, *base, *target);
+    MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+    s->CreateAirStrike((CTypeID*)base, pick, planes, (CTypeID*)target, seed, *base, *target);
+    if (SH3MOD_DLL_LISTENING(SH3EV_AIRSTRIKE)) {
+        SH3EvAirStrike ev = { sizeof(ev), source, p.base, p.target, pick, planes, (sh3u32)seed, (float)dist };
+        SH3MOD_DLL_RAISE(SH3EV_AIRSTRIKE, &ev)
+    }
+}
+
+// SpawnAirStrike (the adapter, ModGame.cpp): checks (create false) or makes a strike as UpdateAirStrikes does.
+int ModAirStrikeMake(CUnit *base, int squadron, int planes, CUnit *target, unsigned seed, bool create, float *distance)
+{
+    CMisUnitsConfig *s = g_pSim ? g_pSim->m_units : 0;
+    if (!s || !s->m_bServer)
+        return SH3MOD_E_STATE;
+    if (!IsAirBaseType(base->m_eType))
+        return SH3MOD_E_UNSUPPORTED;
+    CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(base);
+    if (!plat)
+        return SH3MOD_E_UNSUPPORTED;
+    CAirGroup* ag;
+    if (base->m_eType >= 400 && base->m_eType <= 408)
+        ag = ((CLand*)plat)->GetAirGroup(s->m_nDate);
+    else
+        ag = ((CSea*)plat)->GetAirGroup(s->m_nDate);
+    if (!ag)
+        return SH3MOD_E_UNSUPPORTED;
+    if (squadron < 0 || squadron >= ag->m_nSquadrons || !ag->m_squadrons[squadron]->m_pPlatform)
+        return SH3MOD_E_INVALID;
+    double dx = base->m_dX - target->m_dX, dz = base->m_dZ - target->m_dZ;
+    float dy = base->m_fY - target->m_fY;
+    *distance = (float)sqrt(dy * dy + dz * dz + dx * dx);
+    if (!create)
+        return SH3MOD_OK;
+    CCreateAirStrikeMsg* msg = new(__FILE__, __LINE__) CCreateAirStrikeMsg(false);
+    msg->Init(s->m_id, base, squadron, planes, target, (int)seed, *base, *target);
+    MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+    s->CreateAirStrike((CTypeID*)base, squadron, planes, (CTypeID*)target, (int)seed, *base, *target);
+    return SH3MOD_OK;
+}
+#else
+#define AIR_TUNED(index, def) (def)
+#define MOD_AIR_LEVEL(level, site, which, before, floor)
+#define MOD_AIR_BEFORE(name, value)
+#endif
+
 // Once every g_AirStrike.m_nStepsBetweenSessions logic steps: collects the air bases
 // (airfields and carriers) in range of the player and the possible targets, then for every
 // base/target pair rolls an air strike, posts it to the clients and creates it.
@@ -51,15 +234,27 @@ static inline bool IsEnemySide(int a, int b) { return a == 2 && b == 1 || a == 1
 void CMisUnitsConfig::UpdateAirStrikes()
 {
     CMisUnitsConfig* s = this;
+#if defined(SH3MOD_ENABLED)
+    if (s->m_bServer && sh3mod::g_airQueued)
+        sh3mod::AirSpawnRun();              // the mod API (5D D3): SpawnAirStrike's strikes
+    if (SH3MOD_OWNED(SH3OV_AIRSTRIKE) || sh3mod::g_tunablesSet) {
+        if (!ModAirSessionDue(s))           // (SH3OV_AIRSTRIKE's Session, AirStrike.FogLimit)
+            return;
+    } else
+#endif
     if (!s->m_bServer || g_pSim->m_mission->m_nFog > 1 || --s->m_nAirTimer > 0)
         return;
     s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions;
     char dark = (char)IsAirWatchDark(this);
     int playerSide = GetAirBaseSide(this);
+    MOD_AIR_BEFORE(modEnemy, s->m_fEnemyOdds)
+    MOD_AIR_BEFORE(modFriendly, s->m_fFriendlyOdds)
     float v = s->m_fEnemyOdds - g_AirStrike.m_fAttenuation;
     s->m_fEnemyOdds = v > g_AirStrike.m_fDefaultProbability ? v : g_AirStrike.m_fDefaultProbability;
     v = s->m_fFriendlyOdds - g_AirStrike.m_fAttenuation;
     s->m_fFriendlyOdds = v > g_AirStrike.m_fDefaultProbability ? v : g_AirStrike.m_fDefaultProbability;
+    MOD_AIR_LEVEL(s->m_fEnemyOdds, SH3AO_DECAY, SH3AL_ENEMY, modEnemy, g_AirStrike.m_fDefaultProbability)
+    MOD_AIR_LEVEL(s->m_fFriendlyOdds, SH3AO_DECAY, SH3AL_FRIENDLY, modFriendly, g_AirStrike.m_fDefaultProbability)
     TVector<CUnit*> bases(256);
     TVector<CEarthCoords*> targets(256);
     double nearestSub[3];
@@ -74,7 +269,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                 bases.push_back(u);
             if (!IsNoTargetType(u->m_eType)) {
                 if (u->m_eType == 407) nearestSub[u->m_nSide] = nearestSub[u->m_nSide] < DistanceToPlayer(u) ? nearestSub[u->m_nSide] : DistanceToPlayer(u);
-                else if (u->m_bPersistent && DistanceToPlayer(u) < 10000.0)
+                else if (u->m_bPersistent && DistanceToPlayer(u) < AIR_TUNED(SH3TUN_AIR_TARGET_RADIUS, 10000.0))
                     targets.push_back(u);
             }
         }
@@ -96,7 +291,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                 continue;
             if (u->m_eType == 407)
                 nearestSub[u->m_nSide] = nearestSub[u->m_nSide] < DistanceToPlayer(u) ? nearestSub[u->m_nSide] : DistanceToPlayer(u);
-            else if (u->m_bPersistent && DistanceToPlayer(u) < 10000.0)
+            else if (u->m_bPersistent && DistanceToPlayer(u) < AIR_TUNED(SH3TUN_AIR_TARGET_RADIUS, 10000.0))
                 targets.push_back(u);
         }
     }
@@ -149,7 +344,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                         CAir* def = sq->m_pPlatform; STAB_DO(if (!def) continue)   // MIS-04/MIS-15: squadron of an unknown aircraft class
                         if (dark && def->m_nFirstDate > s->m_nDate)
                             continue;
-                        if (nearestSub[target->m_nSide] < 50000.0 && def->m_eType != 301)
+                        if (nearestSub[target->m_nSide] < AIR_TUNED(SH3TUN_AIR_SUB_GROUP_RADIUS, 50000.0) && def->m_eType != 301)
                             continue;
                         float r = def->m_fMaxRadius * 1000.0f;
                         if (0.001f > r)
@@ -164,6 +359,14 @@ void CMisUnitsConfig::UpdateAirStrikes()
                     odds = (power * odds * v) * sideShare[base->m_nSide];
                     if (dark)
                         odds *= g_AirStrike.m_fNight;
+#if defined(SH3MOD_ENABLED)
+                    if (SH3MOD_OWNED(SH3OV_AIRSTRIKE) || SH3MOD_FILTERING(SH3F_AIRSTRIKE_ODDS)
+                        || SH3MOD_FILTERING(SH3F_AIRSTRIKE_SIZE) || SH3MOD_DLL_LISTENING(SH3EV_AIRSTRIKE)) {
+                        ModAirPair(s, base, target, ag, cands, crew, dist, odds, dark, nearestSub[target->m_nSide],
+                                   playerSide);    // (the same roll, then the mod API's filters, owner and event)
+                        continue;
+                    }
+#endif
                     if ((float)RandomDouble() < odds) {
                         int pick = (int)(RandomDouble() * cands.size());
                         for (int k = 0; k < ag->m_nSquadrons; k++) {
@@ -173,7 +376,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                             }
                         }
                         int planes;
-                        if (nearestSub[target->m_nSide] < 50000.0) {
+                        if (nearestSub[target->m_nSide] < AIR_TUNED(SH3TUN_AIR_SUB_GROUP_RADIUS, 50000.0)) {
                             planes = 8 - (int)(RandomDouble() * -5.0);
                         } else {
                             int size = 1; if (target->m_pGroup) size = target->m_pGroup->m_units.size();
@@ -243,10 +446,10 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     double offZ = from.m_dZ - to.m_dZ;
     double dx = from.m_dX - to.m_dX, dz = from.m_dZ - to.m_dZ; float dy = from.m_fY - to.m_fY;
     double dist = sqrt(dy * dy + dz * dz + dx * dx);
-    double stepX = offX / dist * 41000.0;
-    double stepZ = offZ / dist * 41000.0;
+    double stepX = offX / dist * AIR_TUNED(SH3TUN_AIR_START_DISTANCE, 41000.0);
+    double stepZ = offZ / dist * AIR_TUNED(SH3TUN_AIR_START_DISTANCE, 41000.0);
     if (onePoint) {
-        stepX = 41000.0;
+        stepX = AIR_TUNED(SH3TUN_AIR_START_DISTANCE, 41000.0);
         stepZ = 0.0;
     }
     TVector<CUnit*> group2;
@@ -391,14 +594,18 @@ int GetAirBaseSide(CMisUnitsConfig* l)
 void CMisUnitsConfig::OnRadioMessageSent()
 {
     float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyRadioIncrease;
+    MOD_AIR_BEFORE(modBefore, m_fEnemyOdds)
     m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
+    MOD_AIR_LEVEL(m_fEnemyOdds, SH3AO_RADIO, SH3AL_ENEMY, modBefore, p)   // (the mod API, 5D D3)
 }
 
 // FUNCTION: SH3 0x004bede0
 void CMisUnitsConfig::OnContactReported()
 {
     float p = g_AirStrike.m_fFriendlyReportIncrease + g_AirStrike.m_fDefaultProbability;
+    MOD_AIR_BEFORE(modBefore, m_fFriendlyOdds)
     m_fFriendlyOdds = p > m_fFriendlyOdds ? p : m_fFriendlyOdds;
+    MOD_AIR_LEVEL(m_fFriendlyOdds, SH3AO_REPORT, SH3AL_FRIENDLY, modBefore, p)
 }
 
 
@@ -411,7 +618,9 @@ void CMisUnitsConfig::UpdateAirStrikeOdds()
         cmdr_AIHumanSub* d = (cmdr_AIHumanSub*)g_pSim->m_player->FindSubObjectByID(0, 0x3924fc6b, 0);
         if (d && (d->m_Point.m_nLevel & 0xf)) {
             float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyDetectionIncrease;
+            MOD_AIR_BEFORE(modBefore, m_fEnemyOdds)
             m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
+            MOD_AIR_LEVEL(m_fEnemyOdds, SH3AO_DETECTED, SH3AL_ENEMY, modBefore, p)
         }
     }
 }

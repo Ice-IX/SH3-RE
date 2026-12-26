@@ -120,6 +120,7 @@ enum {
     SH3EV_MAST_MOVED = 25,          /* a periscope or the snorkel started, stopped, broke the surface (0.5) SH3EvMastMoved */
     SH3EV_LIGHTNING = 26,           /* a lightning strike was placed in the scene (0.5)         SH3EvLightning */
     SH3EV_TORPEDO_HIT = 27,         /* a torpedo detonated, or struck a hull and failed (0.7)  SH3EvTorpedoHit */
+    SH3EV_AIRSTRIKE = 28,           /* aircraft set out to attack a target (0.7; the server)    SH3EvAirStrike */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -546,6 +547,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_CONTACT_REPORT = 28,       /* chain (0.7): the bearing and range the crew gives for a contact, the TDC's */
     SH3F_TORPEDO_FAILURE = 29,      /* chain (0.7): a torpedo's pistol as it is launched: arming, duds, prematures */
     SH3F_RELOAD_TIME = 30,          /* chain (0.7): the seconds a tube's load, a torpedo transfer, a gun's reload take */
+    SH3F_AIRSTRIKE_ODDS = 31,       /* chain (0.7): the air strike odds: a side's level, a base and target's chance */
+    SH3F_AIRSTRIKE_SIZE = 32,       /* chain (0.7): the aircraft of an air strike (sh3i32) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -900,6 +903,82 @@ typedef struct SH3CtxReloadTime {   /* SH3F_RELOAD_TIME (simulation, 0.7; value:
                                      * 2 AA, 3 star shell); else 0 */
     float crew;                     /* the crew factor now (0 none: the reload stalls) */
 } SH3CtxReloadTime;
+
+/* Air strikes (0.7).  The server runs them in the mission logic step (SH3EV_LOGIC_STEP's): every "Logic Steps Between
+ * Air Sessions" steps (Data/Cfg/AirStrike.cfg) an air session, not in fog above AirStrike.FogLimit.  Two odds levels,
+ * against the player's side ("enemy") and for it ("friendly"), fall by the attenuation each session (not below the
+ * default probability) and rise to at least default + an increase while the player's boat is detected, when it sends
+ * a radio message (enemy) or a contact report (friendly).  In a session each air base or carrier in range rolls once
+ * for each enemy target within AirStrike.TargetRadius of a player: the chance is the level by the target's side times
+ * the reach of the base's squadrons in range (planes, crew, distance), the base side's share of the bases, the night
+ * modifier.  Within AirStrike.SubGroupRadius of a submarine group only type-301 squadrons fly, 8 to 12 planes; else
+ * a random count up to half the target's group scaled by the distance and the crew.  The aircraft start
+ * AirStrike.StartDistance out from the target towards the base. */
+enum SH3AirOddsSite {               /* SH3CtxAirStrikeOdds.site */
+    SH3AO_PAIR = 1,                 /* a base and a target's chance this session (value 0..: compared with a uniform
+                                     * random number 0..1) */
+    SH3AO_DECAY = 2,                /* a level after the session's attenuation (each session, both levels) */
+    SH3AO_DETECTED = 3,             /* the enemy level, each logic step the player's boat is detected */
+    SH3AO_RADIO = 4,                /* the enemy level, a radio message sent */
+    SH3AO_REPORT = 5                /* the friendly level, a contact report sent */
+};
+enum SH3AirOddsLevel { SH3AL_ENEMY = 1, SH3AL_FRIENDLY = 2 };
+typedef struct SH3CtxAirStrikeOdds {    /* SH3F_AIRSTRIKE_ODDS (simulation; value: float, 0 or above: a result below 0
+                                         * or not finite keeps the game's) */
+    sh3u32 size;
+    sh3i32 site;                    /* SH3AirOddsSite */
+    sh3i32 level;                   /* the level's SH3AirOddsLevel (PAIR: the target's: 0 for a target of neither
+                                     * side, which takes the default probability) */
+    SH3Unit base;                   /* PAIR: the air base or carrier; else SH3_NO_UNIT */
+    SH3Unit target;                 /* PAIR: the target; else SH3_NO_UNIT */
+    float before;                   /* the level before the change (PAIR: the level the chance used) */
+    float floor;                    /* the default probability; DETECTED, RADIO, REPORT: default + the increase */
+} SH3CtxAirStrikeOdds;
+typedef struct SH3AirPair {         /* SH3OV_AIRSTRIKE's Pair and SH3F_AIRSTRIKE_SIZE's context */
+    sh3u32 size;
+    SH3Unit base;                   /* the air base or carrier */
+    SH3Unit target;
+    float distance;                 /* metres */
+    float chance;                   /* this session's chance (after SH3F_AIRSTRIKE_ODDS) */
+    float roll;                     /* the game's uniform random number 0..1 (a strike when below the chance) */
+    sh3i32 squadrons;               /* the base's air group's squadrons now */
+    sh3i32 inRange;                 /* those that reach the target and may fly */
+    sh3i32 dark;                    /* 1 at night (the night modifier applied) */
+    sh3i32 subGroupNear;            /* 1 a submarine group within AirStrike.SubGroupRadius of the target */
+    sh3i32 gameStrike;              /* 1 the game's roll made a strike */
+    sh3i32 squadron;                /* the game's squadron (an index into the air group), or -1 */
+    sh3i32 planes;                  /* the game's aircraft count (Pair: after SH3F_AIRSTRIKE_SIZE), or 0 */
+    sh3i32 squadronPlanes;          /* the game's squadron's aircraft, or 0 */
+} SH3AirPair;
+typedef struct SH3AirDecision {     /* Pair's answer, the game's in it */
+    sh3i32 strike;                  /* 1 an air strike */
+    sh3i32 squadron;                /* an index into the base's air group (-1: the first squadron in range; none, or
+                                     * one without an aircraft class: no strike) */
+    sh3i32 planes;                  /* 1..SH3_AIRSTRIKE_PLANES_MAX (outside: no strike) */
+} SH3AirDecision;
+#define SH3_AIRSTRIKE_PLANES_MAX 64
+typedef struct SH3AirSession {      /* SH3OV_AIRSTRIKE's Session context */
+    sh3u32 size;
+    sh3i32 fog;                     /* the mission's fog (0..3 as the game rolls it) */
+    sh3i32 fogLimit;                /* AirStrike.FogLimit: no session in more fog */
+    sh3i32 stepsLeft;               /* logic steps to the game's next session, this one counted (0 or less: due; the
+                                     * game counts no step in fog) */
+    sh3i32 stepsBetween;            /* the configured steps between sessions */
+    float enemyOdds, friendlyOdds;  /* the levels before this session's attenuation */
+    float defaultOdds;              /* the default probability */
+} SH3AirSession;
+enum SH3AirStrikeSource { SH3AS_GAME = 1, SH3AS_OWNER = 2, SH3AS_SPAWN = 3 };
+typedef struct SH3EvAirStrike {     /* SH3EV_AIRSTRIKE (0.7): on the server, as the aircraft are created */
+    sh3u32 size;
+    sh3i32 source;                  /* SH3AirStrikeSource: the game's roll, SH3OV_AIRSTRIKE's owner (it changed or made
+                                     * the strike), SpawnAirStrike */
+    SH3Unit base;
+    SH3Unit target;
+    sh3i32 squadron;
+    sh3i32 planes;                  /* asked (fewer fly when the roster runs out of names) */
+    sh3u32 seed;                    /* the strike's random seed (the clients build the same strike from it) */
+    float distance;                 /* base to target, metres */
+} SH3EvAirStrike;
 enum SH3PrecipKind {                /* SH3PrecipRender.kind (0.5).  Only the drawing changes: the drops fall as the rain's
                                      * (their motion draws the game's random numbers, which a presentation filter must not
                                      * change) */
@@ -1269,6 +1348,22 @@ typedef struct SH3GuidanceProvider {    /* ClaimOverride(SH3OV_WEAPON_GUIDANCE, 
     int  (SH3MOD_CALL *Fuse)(void *user, const SH3GuidanceFuse *fuse, sh3i32 *detonate);
     void (SH3MOD_CALL *Release)(void *user);
 } SH3GuidanceProvider;
+
+/* SH3OV_AIRSTRIKE (0.7): the air sessions and the strikes (see SH3AirSession).  No scope; a simulation role: claim it
+ * in SH3Mod_Init or between missions; not owned in a multiplayer mission.  Each call gets the game's answer first (its
+ * random numbers are drawn) and returns SH3MOD_OK to put its own in its place, SH3MOD_DEFAULT to keep the game's.
+ *   Session  each logic step on the server: *run is the game's (1 when a session is due and the fog allows it).  A
+ *            refused session that was due is asked again at the next step; a session run resets the count.
+ *   Pair     in a session, for each base and enemy target in range of the base's air group, after the game's roll
+ *            (SH3F_AIRSTRIKE_ODDS and SH3F_AIRSTRIKE_SIZE applied). */
+typedef struct SH3AirStrikeProvider {
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Session)(void *user, const SH3AirSession *session, sh3i32 *run);
+    int  (SH3MOD_CALL *Pair)(void *user, const SH3AirPair *pair, SH3AirDecision *decision);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3AirStrikeProvider;
 
 /* ------------------------------------------------------------------------------------------------ AI units (0.3)
  * A simulation mod can take parts of an AI ship's driving over (design 8.4): hold its throttle and rudder
@@ -1734,6 +1829,8 @@ typedef struct SH3ModApi {
      * only from here stays deterministic (the same on x86 and x64).  In the mod's callbacks on the game's thread (0
      * elsewhere); outside a mission the streams start from a seed of 0 */
     sh3u32 (SH3MOD_CALL *GetRandom)(sh3u32 stream);
+#define SH3_STREAM_AIRSTRIKE 0xFFFFFF01u    /* (0.7) the host draws SpawnAirStrike's seeds from this stream of the mod's;
+                                             * streams 0xFFFFFF00 and up are the host's */
     /* rounds: GetRound fills *info (info->size set by the caller) while the round exists; SH3MOD_E_NOTFOUND once it
      * exploded, sank or went with the mission.  SetRoundData / GetRoundData as SetUnitData / GetUnitData (keys, at
      * most 4096 bytes a value, 64 KiB a mod), dropped when the round ends.  Not saved: a loaded save starts with no
@@ -1805,6 +1902,13 @@ typedef struct SH3ModApi {
      * E_NOTFOUND past the last one or for a unit not in the mission; E_UNSUPPORTED for a unit without sensors the
      * game knows (no AI commander: a wreck, a unit outside the 3D scene).  In a mission only (else E_STATE) */
     int  (SH3MOD_CALL *GetSensor)(SH3Unit unit, sh3i32 index, SH3SensorInfo *out);
+    /* an air strike (5D D3): `planes` (1..SH3_AIRSTRIKE_PLANES_MAX) aircraft of squadron `squadron` (an index into the
+     * base's air group now) of the air base or carrier `base` attack `target`, as the game's own strikes (their seed
+     * from the mod's GetRandom stream SH3_STREAM_AIRSTRIKE).  Queued: the aircraft are created at the next logic step
+     * (SH3EV_AIRSTRIKE then).  E_STATE outside a mission or on a multiplayer client; E_NOTFOUND: either unit not in
+     * the mission; E_UNSUPPORTED: the base has no air group now (not an air base or carrier, or none at this date);
+     * E_INVALID: the squadron (none, or no aircraft class), planes, the base as the target */
+    int  (SH3MOD_CALL *SpawnAirStrike)(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
     /* new functions are appended here */
 } SH3ModApi;
 

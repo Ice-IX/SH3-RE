@@ -90,7 +90,7 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
-                                             'ModPresent', 'ModSensor', 'ModGuidance'))   # sh3.exe's host
+                                             'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -188,6 +188,9 @@ EFFECTS = [
     # (5D D2) another pistol (arming, dud table, premature rate, contact only); a reload of 12.5 s
     (29, 'TORPEDO_FAILURE', 'val', struct.pack('<10fi', 77.0, 0.0, 0.5, 0.75, 1.0, 1.0, 0.5, 0.25, 0.125, 0.375, 0), 'changed'),
     (30, 'RELOAD_TIME', 'f32', 12.5, 'changed'),
+    # (5D D3) a chance of 0.4375 (a level at the decay and raises); 37 aircraft (only where the roll made a strike)
+    (31, 'AIRSTRIKE_ODDS', 'f32', 0.4375, 'changed'),
+    (32, 'AIRSTRIKE_SIZE', 'i32', 37, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

@@ -348,6 +348,28 @@ int FakeSensor(SH3Unit u, int i, SH3SensorInfo *o)
 static int s_fakeContact;
 SH3Unit FakeContactUnitOf(const void *c) { return c == &s_fakeContact ? kUnits[1] : SH3_NO_UNIT; }
 sh3u32 FakeContactFlags(const void *c) { return c == &s_fakeContact ? 3u : 0u; }
+// 5D D3: unit 1 is an air base with two squadrons, unit 2 a ship without aircraft; the strikes made are counted
+static int s_airMade;
+static sh3u32 s_airSeed;
+int FakeAirStrike(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 seed, bool create, float *distance)
+{
+    (void)planes;
+    bool known = false;
+    for (int i = 0; i < 3; i++)
+        known = known || base == kUnits[i];
+    if (!known || (target != kUnits[0] && target != kUnits[2]))
+        return SH3MOD_E_NOTFOUND;
+    if (base != kUnits[1])
+        return SH3MOD_E_UNSUPPORTED;
+    if (squadron > 1)
+        return SH3MOD_E_INVALID;
+    *distance = 5000.0f;
+    if (create) {
+        s_airMade++;
+        s_airSeed = seed;
+    }
+    return SH3MOD_OK;
+}
 int FakeAIContact(SH3Unit u, int i, SH3AIContact *o)
 {
     if (u == kUnits[2])
@@ -483,7 +505,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
                                      FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor,
-                                     FakeContactUnitOf, FakeContactFlags };
+                                     FakeContactUnitOf, FakeContactFlags, FakeAirStrike };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -882,6 +904,25 @@ static int SH3MOD_CALL TestFuse(void *, const SH3GuidanceFuse *f, sh3i32 *detona
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestGuideRelease(void *) { s_guideReleased++; }
+// 5D D3: an air strike provider: Session runs every step, Pair makes a strike of 3 from the first squadron in range
+static int s_airCalls, s_airReleased;
+static int SH3MOD_CALL TestAirSession(void *, const SH3AirSession *s, sh3i32 *run)
+{
+    s_airCalls++;
+    *run = s->fog <= 3;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestAirPair(void *, const SH3AirPair *p, SH3AirDecision *d)
+{
+    s_airCalls++;
+    if (p->gameStrike)
+        return SH3MOD_DEFAULT;
+    d->strike = 7;                                  // (any non-zero is 1)
+    d->squadron = -1;
+    d->planes = 3;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestAirRelease(void *) { s_airReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -1426,6 +1467,30 @@ int main(int argc, char **argv)
             th.damageAfter = 0.25f;
             th.impactCos = 0.5f;
             sh3mod::Raise(SH3EV_TORPEDO_HIT, &th);
+            // 5D D3: zeta's air strike filters (the chance doubled, two more aircraft)
+            SH3CtxAirStrikeOdds oc = { sizeof(oc), SH3AO_RADIO, SH3AL_ENEMY, SH3_NO_UNIT, SH3_NO_UNIT, 0.05f, 0.25f };
+            float odds = sh3mod::FilterF32(SH3F_AIRSTRIKE_ODDS, &oc, 0.25f);
+            SH3AirPair sp;
+            memset(&sp, 0, sizeof(sp));
+            sp.size = sizeof(sp);
+            int planes = sh3mod::FilterI32(SH3F_AIRSTRIKE_SIZE, &sp, 4);
+            CHECK(odds == 0.5f && planes == 6, "SH3F_AIRSTRIKE_ODDS / SIZE: %g %d", odds, planes);
+            // SpawnAirStrike: queued (the seed from the mod's stream), made at the next logic step with SH3EV_AIRSTRIKE
+            int ok = sh3mod::g_api.SpawnAirStrike(kUnits[1], 1, 6, kUnits[0]);
+            int e1 = sh3mod::g_api.SpawnAirStrike(kUnits[1], 0, 0, kUnits[0]);
+            int e2 = sh3mod::g_api.SpawnAirStrike(kUnits[1], 0, 4, kUnits[1]);
+            int e3 = sh3mod::g_api.SpawnAirStrike(kUnits[2], 0, 4, kUnits[0]);
+            int e4 = sh3mod::g_api.SpawnAirStrike(0x77, 0, 4, kUnits[0]);
+            int e5 = sh3mod::g_api.SpawnAirStrike(kUnits[1], 2, 4, kUnits[0]);
+            CHECK(ok == SH3MOD_OK && e1 == SH3MOD_E_INVALID && e2 == SH3MOD_E_INVALID && e3 == SH3MOD_E_UNSUPPORTED
+                      && e4 == SH3MOD_E_NOTFOUND && e5 == SH3MOD_E_INVALID && sh3mod::g_airQueued == 1 && s_airMade == 0,
+                  "SpawnAirStrike: %d %d %d %d %d %d", ok, e1, e2, e3, e4, e5);
+            sh3mod::AirSpawnRun();
+            CHECK(s_airMade == 1 && s_airSeed != 0 && sh3mod::g_airQueued == 0, "the queued strike: %d", s_airMade);
+            sh3mod::g_api.SpawnAirStrike(kUnits[1], 0, 2, kUnits[2]);
+            sh3mod::AirStrikesMission();
+            sh3mod::AirSpawnRun();
+            CHECK(s_airMade == 1, "a strike queued across a mission's end was made");
         }
         {   // step 5B B4: the sea
             float h = 0.0f, hb = 0.0f;
@@ -1721,6 +1786,30 @@ int main(int argc, char **argv)
         sc.mask = SH3SCOPE_WEAPON;
         CHECK(sh3mod::g_api.ClaimOverride(SH3OV_WEAPON_GUIDANCE, &sc, &old, sizeof(old)) == SH3MOD_E_INVALID,
               "a guidance provider that ends before Release");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
+        sh3mod::CurrentScope scope(z);
+        static SH3AirStrikeProvider ap = { sizeof(SH3AirStrikeProvider), 0, 0, TestAirSession, TestAirPair,
+                                           TestAirRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_AIRSTRIKE, 0, &ap, sizeof(ap));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_AIRSTRIKE), "the air strike claim %d", claim);
+        SH3AirSession ss = { sizeof(ss), 2, 1, 5, 10, 0.1f, 0.1f, 0.05f };
+        sh3i32 run = 0;
+        int sr = SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_SESSION, &ss, &run);
+        SH3AirPair pp;
+        memset(&pp, 0, sizeof(pp));
+        pp.size = sizeof(pp);
+        pp.squadron = -1;
+        SH3AirDecision d = { 0, -1, 0 };
+        int pr = SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_PAIR, &pp, &d);
+        pp.gameStrike = 1;
+        SH3AirDecision g = { 1, 0, 4 };
+        int pg = SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_PAIR, &pp, &g);
+        CHECK(sr == SH3MOD_OK && run == 1 && pr == SH3MOD_OK && d.strike == 1 && d.squadron == -1 && d.planes == 3
+                  && pg == SH3MOD_DEFAULT && g.strike == 1 && g.planes == 4,
+              "Session / Pair: %d %d, %d %d %d %d, %d", sr, run, pr, d.strike, d.squadron, d.planes, pg);
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_airReleased == 1 && s_airCalls == 3
+                  && !SH3MOD_OWNED(SH3OV_AIRSTRIKE), "the air strike claim's end");
     }
     // loads: the data comes back at the mission start of a save mode, then SAVE_LOADED
     SH3MOD_SAVE_LOADING(saves, "s1")                            // the same mods: no message

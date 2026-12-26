@@ -192,6 +192,9 @@ struct GameAdapter {
     int (*Sensor)(SH3Unit unit, int index, SH3SensorInfo *out);
     SH3Unit (*ContactUnitOf)(const void *contact);      // an sUnitContact's unit (SH3_NO_UNIT: a group)
     sh3u32 (*ContactFlags)(const void *contact);        // its sensor flags
+    // an air strike (5D D3): `create` false checks only (SH3MOD_OK, E_STATE: not the server, E_NOTFOUND, E_UNSUPPORTED:
+    // the base has no air group now, E_INVALID: the squadron); true creates it as the game's (posted to the clients)
+    int (*AirStrike)(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 seed, bool create, float *distance);
 };
 const GameAdapter &Game();
 
@@ -291,6 +294,11 @@ void SensorClaimEnded(const OverrideClaim &claim);
 // ---- ModGuidance.cpp: the weapons' guidance (5D D2)
 int GuidanceCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_GUIDANCE_*
 void GuidanceClaimEnded(const OverrideClaim &claim);
+// ---- ModAirStrike.cpp: the air strikes (5D D3)
+int AirStrikeCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AIR_*
+void AirStrikeClaimEnded(const OverrideClaim &claim);
+int SH3MOD_CALL Api_SpawnAirStrike(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
+void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 
@@ -334,6 +342,7 @@ void ShutdownUnits();
 
 // ---- ModRandom.cpp: GetRandom's streams (step 5A)
 sh3u32 SH3MOD_CALL Api_GetRandom(sh3u32 stream);
+sh3u32 RandomOf(ModRecord *mod, sh3u32 stream);     // GetRandom for that mod (the host's own streams)
 void RandomMission(bool start, bool loaded);    // EvMission, after MissionSaveData: seeded, or a load's streams back
 void RandomSaveBegin();                     // SaveBegin: the streams as each mod's "@random" block
 void ReleaseRandomOf(ModRecord *mod);

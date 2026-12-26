@@ -407,6 +407,26 @@ Done: D2 part 2 (API 0.7; the role existed without a hook).
   answer).
 - D2 done in code.
 
+Done: D3 (API 0.7; the role existed without a hook).
+- `SH3F_AIRSTRIKE_ODDS` (31; `SH3CtxAirStrikeOdds`, sites PAIR / DECAY / DETECTED / RADIO / REPORT),
+  `SH3F_AIRSTRIKE_SIZE` (32; context `SH3AirPair`), `SH3EV_AIRSTRIKE` (28; `SH3EvAirStrike`, source GAME / OWNER /
+  SPAWN), `SH3AirStrikeProvider` (Session, Pair; `SH3AirSession`, `SH3AirPair`, `SH3AirDecision`), `SpawnAirStrike`
+  (the API's last function; `SH3_STREAM_AIRSTRIKE`), tunables `AirStrike.FogLimit`, `.TargetRadius`,
+  `.SubGroupRadius`, `.StartDistance`. Host: ModAirStrike.cpp (the role's calls, the spawn queue); the adapter's
+  `AirStrike` checks and makes a strike through MisFight.cpp's `ModAirStrikeMake`.
+- MisFight.cpp (VS2022 only): `UpdateAirStrikes` takes the queued strikes first (the server), then the session test
+  through `ModAirSessionDue` when the role is owned or a tunable is set (the game counts no step in fog: a refused
+  session that was due is asked again); each base and target goes through `ModAirPair` when the role is owned, a
+  filter is registered or a mod listens: the game's roll with the same random numbers in the same order, then the
+  filters, Pair, the strike and the event. The air logic runs between two `RandomSeed(seed)` calls of
+  CMisUnitsConfig's logic step (MisUnits.cpp), so a mod's changed strikes draw no number the rest of the game sees.
+  The three odds raises and the decay go through `MOD_AIR_LEVEL`.
+- Changed from the plan: no separate odds events (the odds filter's DETECTED / RADIO / REPORT sites cover them, with
+  the level before in the context); SpawnAirStrike is queued to the next logic step (it adds units: never in the
+  middle of the mission's unit walk), and its check runs at the call (E_UNSUPPORTED for a base without aircraft).
+- Tests: test_host (the role's two calls, SpawnAirStrike's errors, queue and drop at a mission's end, the event),
+  zeta's two filters; the saved random streams include the host's air strike stream.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |
