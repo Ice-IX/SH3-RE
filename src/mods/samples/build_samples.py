@@ -19,6 +19,8 @@ laid out as they go next to sh3.exe:
   OUT\graphics_sample.sh3mod.dll the step 5C calls: stars in the sky layer, drops on the lens (a shader over the
                                  scene's picture), the moon's glow by the sky's visibility
   OUT\graphics_sample\drops.tga  its drop map, drawn by this script
+  OUT\combat_sample.sh3mod.dll  the step 5D roles: a sonar with a ping cycle, a pattern-running torpedo, air
+                                 cover by date
 
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
@@ -40,7 +42,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
 SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample', 'sky_sample',
-           'graphics_sample')
+           'graphics_sample', 'combat_sample')
 
 
 def compass_tga():

@@ -600,6 +600,16 @@ The server runs the game's air strikes in the mission logic step. `sh3mod.h` exp
 * Tunables: `AirStrike.FogLimit` (1), `AirStrike.TargetRadius` (10 km), `AirStrike.SubGroupRadius` (50 km),
   `AirStrike.StartDistance` (41 km).
 
+### The combat sample
+
+`src/mods/samples/combat_sample` (a simulation mod) has one small model for each role of this part. Its sonar
+(`SH3OV_SENSOR` for `SH3SK_SONAR`) lets an escort find a new target only as an echo of its own ping comes back (a
+ping every 10 s, the round trip at 1500 m/s); a target it holds stays as the game decides. Its torpedo guidance
+stores the launch course in the round's data (`SetRoundData`) and steers a pattern in `Steer`, when the player has
+turned the pattern on (**Ctrl+Shift+F**, kept in the save). Its air cover decides each base and target with the
+game's own roll (`SH3AirPair.roll`) against the chance scaled by the date. All three are claimed in `SH3Mod_Init`
+and decide only from the game's state, the round data and the saved state.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

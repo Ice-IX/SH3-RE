@@ -427,6 +427,14 @@ Done: D3 (API 0.7; the role existed without a hook).
 - Tests: test_host (the role's two calls, SpawnAirStrike's errors, queue and drop at a mission's end, the event),
   zeta's two filters; the saved random streams include the host's air strike stream.
 
+Done: D4 (no game or host code).
+- `src/mods/samples/combat_sample` (simulation): the three roles, one model each (a sonar with a ping cycle, a
+  pattern-running torpedo, air cover by date); in test_host's samples session; build_samples.py builds it.
+- MOD_API_STEP5D_INGAME_CHECK.md: parts A to E (the state dumps repeat, the sonar, the pattern torpedo and its
+  compass, the air cover, a save). The 5D filters and events are covered by zeta's cases in the tests, not by a
+  sample.
+- 5D done in code. Results of the in-game check go here.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

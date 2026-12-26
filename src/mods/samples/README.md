@@ -1,6 +1,6 @@
 # Mod API samples
 
-Nine sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3; API 0.3, step 7; API 0.4, step 5A; API 0.5, step 5B; API 0.7, step 5C). They are the starting point of the mod
+Ten sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3; API 0.3, step 7; API 0.4, step 5A; API 0.5, step 5B; API 0.7, steps 5C and 5D). They are the starting point of the mod
 author's guide ([docs/modernization/MOD_API_GUIDE.md](../../../docs/modernization/MOD_API_GUIDE.md)) and the mods
 of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../docs/modernization/MOD_API_INGAME_CHECK.md)).
 
@@ -14,6 +14,7 @@ of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../doc
 | `probe_sample/` | presentation | the step 5A calls (API 0.4), read and logged, changing nothing: the career (`GetCareer`) and a count kept in the career data (`GetCareerData`, `PutCareerData`), the first numbers of its random stream at each mission start and after a load (`GetRandom`), every round launched (`SH3EV_ROUND_LAUNCHED`, `GetRound`, round data), and by Ctrl+Shift+5 what the nearest AI ship's AI holds (`GetAIState`, `GetAIContact`). The mod of step 5A's in-game check ([MOD_API_STEP5A_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5A_INGAME_CHECK.md)) |
 | `sky_sample/` | presentation | the step 5B calls (API 0.5): by Ctrl+Shift+6 what the player looks through (`GetOptics`), the sea under the camera (`SeaHeight`, `GetSeaPatch`) and the sun's and moon's bearings; by Ctrl+Shift+7 a sky demo (larger stars, moonlit clouds, no sun or glare in the optics under rain clouds, no drops on the lens: `SH3F_STARS`, `SH3F_CLOUD_LIGHT`, `SH3F_SUN_VISIBILITY`, `SH3F_GAME_LENS_EFFECT`); the view changes, the masts and the lightning strikes logged (`SH3EV_VIEW_CHANGED`, `SH3EV_MAST_MOVED`, `SH3EV_LIGHTNING`). The mod of step 5B's in-game check ([MOD_API_STEP5B_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5B_INGAME_CHECK.md)) |
 | `graphics_sample/` | presentation | the step 5C calls (API 0.7), by Ctrl+Shift+8 (off at the start): 600 stars of its own in the sky layer at night (`SH3RL_3D_SKY`, at the layer's `skyRadius`, in the sky and in the water's reflection), water drops on the lens (the scene's picture, `RequestSceneTexture` / `GetSceneTexture`, drawn through a drop map by a shader of its own in Direct3D 9 assembly: `CreateShader`, `SetShaderConstants`, `DrawShaded`), a glow around the moon that fades when something hides it (`QuerySkyVisibility`); Ctrl+Shift+9 logs its state; the device's loss and reset logged. The mod of step 5C's in-game check ([MOD_API_STEP5C_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5C_INGAME_CHECK.md)) |
+| `combat_sample/` | simulation | the step 5D roles (API 0.7), claimed in its init: an escort's active sonar finds a new target only as the echo of its ping comes back (`SH3OV_SENSOR`), the player's torpedoes run a pattern of 800 m legs when Ctrl+Shift+F has turned it on (`SH3OV_WEAPON_GUIDANCE`, the course in the round's data), air strikes more or less likely by the date (`SH3OV_AIRSTRIKE`); Ctrl+Shift+4 logs its counts. The mod of step 5D's in-game check ([MOD_API_STEP5D_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5D_INGAME_CHECK.md)) |
 | `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (the boat lit red, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
 
 ## Building
@@ -27,7 +28,7 @@ python -I src\mods\samples\build_samples.py <out> --x64      for the x64 game
 
 `<out>` then holds what goes next to `sh3.exe`: `hud_sample.sh3mod.dll`, `sim_sample.sh3mod.dll`,
 `filter_demo.sh3mod.dll`, `weather_sample.sh3mod.dll`, `world_sample.sh3mod.dll`, `prize_sample.sh3mod.dll`,
-`probe_sample.sh3mod.dll`, `sky_sample.sh3mod.dll`, `graphics_sample.sh3mod.dll`, the
+`probe_sample.sh3mod.dll`, `sky_sample.sh3mod.dll`, `graphics_sample.sh3mod.dll`, `combat_sample.sh3mod.dll`, the
 folder `hud_sample\` (its `settings.ini`, a compass image and a ping sound, both made by the script) and the folders
 `filter_demo\`, `weather_sample\`, `world_sample\` and `prize_sample\` (each with its `settings.ini`) and
 `graphics_sample\` (its drop map `drops.tga`, made by the script). By hand:

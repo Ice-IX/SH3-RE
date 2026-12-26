@@ -936,7 +936,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 9, "samples loaded: %d, expected 9", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C)
+    CHECK(sh3mod::ModCount() == 10, "samples loaded: %d, expected 10", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1023,6 +1023,54 @@ static int SampleRun(const char *game)
         sh3mod::Raise(SH3EV_DEVICE_LOST, &dev);
         SH3MOD_EV_DEVICE_RESET()
         Press(0x11, 0x10, '8');
+    }
+    {   // step 5D: combat_sample: an escort's sonar check with the echo in the scan (the game's) and one between
+        // echoes (none); the pattern on, a torpedo of the player's launched and steered back on its second leg; an
+        // air strike the date's factor (x0.5 in 1939) drops and one it keeps; the counts logged
+        SH3ModOverrideMatch sm = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS | SH3SCOPE_SENSOR, 1, "Destroyer",
+                                   kUnits[2], 0, SH3SK_SONAR };
+        SH3SensorCheck sc = { sizeof(sc), SH3SK_SONAR, 0, kUnits[2], kUnits[0], 1500.0f, 10.0f, -5.0f, 3000.0f,
+                              SH3SG_PASSED, 0.5f, 1, 0, 10.0f };
+        SH3SensorResult sr = { 1, 0.5f };
+        int heard = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &sm, SH3MOD_SENSOR_CHECK, &sc, &sr);
+        sc.dt = 1.0f;
+        SH3SensorResult sr2 = { 1, 0.5f };
+        int missed = SH3MOD_OVERRIDE_AT(SH3OV_SENSOR, &sm, SH3MOD_SENSOR_CHECK, &sc, &sr2);
+        CHECK(heard == SH3MOD_DEFAULT && sr.detected == 1 && missed == SH3MOD_OK && sr2.detected == 0
+                  && sr2.rate == 0.5f, "combat_sample: sonar %d %d, %d %d", heard, sr.detected, missed, sr2.detected);
+        Press(0x11, 0x10, 'F');
+        SH3ModOverrideMatch tm = { SH3SCOPE_WEAPON | SH3SCOPE_SIDE | SH3SCOPE_UNITS, 1, "U-boat", kUnits[0],
+                                   SH3WK_TORPEDO, 0 };
+        SH3GuidanceState gs;
+        memset(&gs, 0, sizeof(gs));
+        gs.size = sizeof(gs);
+        gs.weapon = SH3WK_TORPEDO;
+        gs.round = sh3mod::RoundOf(&s_ammo[1], SH3WK_TORPEDO, kUnits[0]);
+        gs.owner = kUnits[0];
+        SH3GuidanceOrder go = { 90.0f, 5.0f, 44.0f, 4.0f, 0.0f };
+        int l = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &tm, SH3MOD_GUIDANCE_LAUNCH, &gs, &go);
+        gs.distanceRun = 600.0f;
+        int s0 = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &tm, SH3MOD_GUIDANCE_STEER, &gs, &go);
+        gs.distanceRun = 1500.0f;
+        int s1 = SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &tm, SH3MOD_GUIDANCE_STEER, &gs, &go);
+        CHECK(l == SH3MOD_DEFAULT && s0 == SH3MOD_DEFAULT && s1 == SH3MOD_OK && go.course == 270.0f,
+              "combat_sample: torpedo %d %d %d course %g", l, s0, s1, go.course);
+        SH3AirPair ap;
+        memset(&ap, 0, sizeof(ap));
+        ap.size = sizeof(ap);
+        ap.chance = 0.4f;
+        ap.roll = 0.3f;
+        ap.gameStrike = 1;
+        ap.squadron = 0;
+        ap.planes = 5;
+        SH3AirDecision ad = { 1, 0, 5 };
+        int drop = SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_PAIR, &ap, &ad);
+        ap.roll = 0.1f;
+        SH3AirDecision keep = { 1, 0, 5 };
+        int kept = SH3MOD_OVERRIDE(SH3OV_AIRSTRIKE, SH3MOD_AIR_PAIR, &ap, &keep);
+        CHECK(drop == SH3MOD_OK && ad.strike == 0 && kept == SH3MOD_DEFAULT && keep.strike == 1,
+              "combat_sample: air %d %d, %d %d", drop, ad.strike, kept, keep.strike);
+        Press(0x11, 0x10, '4');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);

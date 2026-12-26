@@ -727,6 +727,15 @@ def main():
             "[graphics_sample] device reset: the engine made the shader, the images and the queries again",
             "[graphics_sample] no longer asks for the scene's picture",
             "[graphics_sample] graphics demo off",
+            # step 5D: combat_sample: its three claims in its init; a sonar check heard and one missed, a pattern
+            # torpedo's second leg, an air strike dropped (1939: x0.5); the pattern kept by the save
+            "[host] loaded 'combat_sample' (Combat sample by SH3 mod API samples), version 1, API 0.7, affects the simulation",
+            "[combat_sample] claims: sonar ok, torpedoes ok, air strikes ok",
+            "[combat_sample] pattern on: the player's next torpedoes run it",
+            "[combat_sample] state: pattern on; sonar 1 echo(es) heard, 1 check(s) between echoes; 1 course order(s); "
+            "air strikes 0 added, 1 dropped (date x0.50)",
+            "[combat_sample] mission end: pattern on; sonar 1 echo(es) heard, 1 check(s) between echoes; 1 course "
+            "order(s); air strikes 0 added, 1 dropped (date x0.50)",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):
