@@ -589,6 +589,15 @@ hides: for a moon's or a star's glare, or a lens flare that should fade behind a
 * The disc is hidden by whatever was drawn with depth: units, the boat, the sea, the land, and your own
   `SH3D3_DEPTH_WRITE` drawing. The clouds may not hide it; use the cloud cover from `GetEnvironment`.
 
+### The graphics sample
+
+`src/mods/samples/graphics_sample` uses all of this section: stars in the sky layer, water drops on the lens (a
+vertex and a pixel shader in assembly over the scene's picture, with a drop map from `build_samples.py`), and a glow
+around the moon faded by `QuerySkyVisibility`. Its drops shader shows a full-view draw: the vertex shader ignores
+the position and puts each corner on the screen from a texture coordinate set that has no image (it arrives as
+given), while stage 0 holds the picture and stage 1 the drop map. Shaders, images and queries belong to the engine
+and come back by themselves after a lost device; the sample only logs `SH3EV_DEVICE_LOST` and `SH3EV_DEVICE_RESET`.
+
 ## 15. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

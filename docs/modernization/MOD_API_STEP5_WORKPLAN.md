@@ -301,6 +301,22 @@ Done: C4 (API 0.7, one function appended: 324 / 640 bytes).
   the queries freed at the shutdown. good draws its 3D test only in its first world frame (its API errors stay under
   the 50 logged).
 
+Done: C5 (5C done in code).
+- `graphics_sample` (presentation; Ctrl+Shift+8 the demo, Ctrl+Shift+9 its state): 600 stars of its own in the
+  sky layer at night (fading with the sun's altitude and the cloud weather), water drops on the lens (its own vs_1_1
+  and ps_2_0 in assembly over the scene's picture, a 256x256 drop map drawn by `build_samples.py`), the moon's glow
+  faded by `QuerySkyVisibility`; the shader made in its init (assembled at its first draw); the device's loss and
+  reset logged (the engine keeps its shaders, images and queries through a reset). The drops' quad: the vertex
+  shader takes its screen corners from stage 2's coordinates (no image there: as given); the points the host sees
+  are a square in front of the camera, so nothing in the engine culls the triangles.
+- Changed from the plan: the shader is assembly text committed in the sample (C3), not bytecode built by a step of
+  its own.
+- Tests: test_host's samples session (four frames of the sky, world and overlay layers with the demo on; the log
+  key; a lost and reset device), at /W4 /WX on x86 and x64. The fake image loader knows the drop map; the shaded draw's
+  log tells the scene's picture at stage 0 (2) from good's image (1).
+- MOD_API_STEP5C_INGAME_CHECK.md (parts A to F: the state dump, the stars, the drops and the picture's orientation,
+  the moon's glow, a lost device, the cost). Results: (the user's run, here).
+
 ### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 
 | WP | Content |

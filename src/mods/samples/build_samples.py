@@ -15,6 +15,10 @@ laid out as they go next to sh3.exe:
   OUT\prize_sample.sh3mod.dll    AI unit control by keys (stop, escort, lead, release), impacts, a prop, unit data
   OUT\prize_sample\settings.ini  its prop model and UI control
   OUT\probe_sample.sh3mod.dll    the step 5A calls logged: the career and its data, random numbers, rounds, the AI
+  OUT\sky_sample.sh3mod.dll      the step 5B calls: the optics, the sea, the sky's filters
+  OUT\graphics_sample.sh3mod.dll the step 5C calls: stars in the sky layer, drops on the lens (a shader over the
+                                 scene's picture), the moon's glow by the sky's visibility
+  OUT\graphics_sample\drops.tga  its drop map, drawn by this script
 
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
@@ -35,7 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
-SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample', 'sky_sample')
+SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample', 'sky_sample',
+           'graphics_sample')
 
 
 def compass_tga():
@@ -54,6 +59,37 @@ def compass_tga():
             if r < 27.0 and r > 12.0 and (ang < 6.0 or ang > 354.0):
                 a, rgb = 255, (230, 40, 30)
             px.append(bytes((rgb[2], rgb[1], rgb[0], a)))
+    header = struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, size, size, 32, 0x08)
+    return header + b''.join(px)
+
+
+def drops_tga():
+    """256x256, 32-bit, uncompressed: water drops for graphics_sample's shader.  Red and green: how far the drop
+    bends the view across and down (128: not at all; a drop works as a small lens, so the view inside it is turned
+    over); alpha: the drop (its edge soft).  The same drops every time (a fixed generator)."""
+    size = 256
+    bend = [[(128, 128, 0)] * size for _ in range(size)]
+    seed = 7
+    def rnd():
+        nonlocal seed
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff
+        return seed / 0x80000000
+    for _ in range(70):
+        cx, cy, r = rnd() * size, rnd() * size, 3.0 + 11.0 * rnd() ** 2
+        for y in range(max(0, int(cy - r) - 1), min(size, int(cy + r) + 2)):
+            for x in range(max(0, int(cx - r) - 1), min(size, int(cx + r) + 2)):
+                dx, dy = (x + 0.5 - cx) / r, (y + 0.5 - cy) / r
+                d = math.hypot(dx, dy)
+                if d >= 1.0:
+                    continue
+                a = int(255 * min(1.0, (1.0 - d) * 4.0))
+                if a > bend[y][x][2]:
+                    bend[y][x] = (int(128 - 120 * dx), int(128 - 120 * dy), a)
+    px = []
+    for y in range(size - 1, -1, -1):       # (rows bottom-up)
+        for x in range(size):
+            r, g, a = bend[y][x]
+            px.append(bytes((128, g, r, a)))
     header = struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, size, size, 32, 0x08)
     return header + b''.join(px)
 
@@ -120,6 +156,9 @@ def build(out, werror=False, arch='x86', toolset=None):
         folder = os.path.join(out, name)
         os.makedirs(folder, exist_ok=True)
         shutil.copyfile(os.path.join(HERE, name, 'settings.ini'), os.path.join(folder, 'settings.ini'))
+    folder = os.path.join(out, 'graphics_sample')
+    os.makedirs(folder, exist_ok=True)
+    open(os.path.join(folder, 'drops.tga'), 'wb').write(drops_tga())
     shutil.rmtree(obj, ignore_errors=True)
     return 0
 

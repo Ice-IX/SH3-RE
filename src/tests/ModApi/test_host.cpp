@@ -102,9 +102,14 @@ void FakeLine(float x0, float y0, float x1, float y1, sh3u32 c)
     sh3mod::HostLog("fake line %.0f %.0f %.0f %.0f %08x", x0, y0, x1, y1, c);
 }
 int s_imageLoads = 0;
+static int s_dropsImg;                      // 5C C5: graphics_sample's drop map
 void *FakeLoadImage(const char *path, int *w, int *h)
 {
     s_imageLoads++;
+    if (!strcmp(path, "graphics_sample/drops.tga")) {
+        *w = *h = 256;
+        return &s_dropsImg;
+    }
     if (strcmp(path, "good/pic.tga"))
         return 0;
     *w = 64;
@@ -209,7 +214,7 @@ void FakeDraw3D(const sh3mod::Draw3DCall &c)
         sh3mod::HostLog("fake shaded layer %d count %d origin %.0f %.0f %.0f last %.0f %.0f %.0f images %d %d %d %d "
                         "flags %u vs %d ps %d first %.1f underwater %d", c.layer, c.count, c.origin[0], c.origin[1],
                         c.origin[2], v[c.count - 1].x, v[c.count - 1].y, v[c.count - 1].z,
-                        c.image == (void *)&s_imageLoads, c.images[0] != 0, c.images[1] != 0, c.images[2] != 0,
+                        c.image == (void *)&s_imageLoads ? 1 : c.image == (void *)&s_sceneImg ? 2 : 0, c.images[0] != 0, c.images[1] != 0, c.images[2] != 0,
                         c.flags, c.vsCount, c.psCount, c.vsCount ? c.vsConst[0] : -1.0f, c.underwater);
         return;
     }
@@ -834,7 +839,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 8, "samples loaded: %d, expected 8", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B)
+    CHECK(sh3mod::ModCount() == 9, "samples loaded: %d, expected 9", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -900,6 +905,27 @@ static int SampleRun(const char *game)
         SH3EvLightning bolt = { sizeof(bolt), 1715.0f, 45.0f, 200.0f, 0, 1 };
         sh3mod::Raise(SH3EV_LIGHTNING, &bolt);
         Press(0x11, 0x10, '7');             // the demo off
+    }
+    {   // step 5C: graphics_sample: its demo on; three frames of the sky layer (the stars), the world above the water
+        // and the overlay (the drops over the scene's picture; the moon asked in the first overlay, measured in the
+        // second frame, answered in the fourth: its glow); its log, a
+        // lost and reset device, the demo off
+        struct { int viewportLeft, viewportTop, viewportRight, viewportBottom; } cam = { 0, 0, 1024, 768 };
+        int dome = 0;
+        float tr[12] = { 0 };
+        Press(0x11, 0x10, '8');
+        for (int f = 0; f < 4; f++) {
+            SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
+            SH3MOD_SKY_LAYER(true, &cam, &dome, tr)
+            SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, false, 0x00808080u, 2.0f, 300.0f)
+            SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, &cam, false, 0u, 0.0f, 0.0f)
+            SH3MOD_EV_RENDER(SH3RL_TOP, 1024, 768)
+        }
+        Press(0x11, 0x10, '9');
+        SH3EvHeader dev = { sizeof(dev) };
+        sh3mod::Raise(SH3EV_DEVICE_LOST, &dev);
+        SH3MOD_EV_DEVICE_RESET()
+        Press(0x11, 0x10, '8');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);

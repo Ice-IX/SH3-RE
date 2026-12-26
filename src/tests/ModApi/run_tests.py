@@ -696,6 +696,24 @@ def main():
             "[sky_sample] view: bridge -> UZO",
             "[sky_sample] mast: the attack periscope breaks the surface (0.60 raised, head 0.2 m)",
             "[sky_sample] lightning: 1715 m away at bearing 45 (in view); thunder in 5.0 s",
+            # step 5C: graphics_sample: its shader made in its init; the demo: the stars in the sky layer, the drops
+            # (the scene's picture at stage 0, the drop map at 1; the vertex constants c16, c17), the moon measured
+            # and its glow once answered; the device's loss and reset logged
+            "[host] fake shader create vs 1 ps 1 (1)",
+            "[host] loaded 'graphics_sample' (Graphics sample by SH3 mod API samples), version 1, API 0.7, presentation only",
+            "[graphics_sample] asks for the scene's picture",
+            "[graphics_sample] graphics demo on",
+            "[graphics_sample] image graphics_sample/drops.tga: 256x256",
+            "[host] fake draw3d kind 3 layer 5 count 600 origin 0 15 0 last ",
+            "[host] fake shaded layer 2 count 6 origin 0 15 0 last 0 0 0 images 2 1 0 0 flags 2 vs 2 ps 1 first 2.0 underwater 0",
+            "[host] fake sky query camera 1 bearing 90 elevation 30 radius 0.4",
+            "[host] fake draw3d kind 3 layer 2 count 1 origin 0 15 0 last 866 500 0 image 0 flags 8",
+            "[graphics_sample] demo on; shader 1 (create 0), drop map 2; picture 0, drops 0; moon seen 0.25 (0); stars 600 at 9000 m",
+            "[graphics_sample] device lost",
+            "[graphics_sample] device reset: the engine made the shader, the images and the queries again",
+            "[graphics_sample] no longer asks for the scene's picture",
+            "[graphics_sample] graphics demo off",
+            "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):
         if text not in slog:
