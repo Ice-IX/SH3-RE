@@ -573,6 +573,22 @@ A lens effect, for example: in `SH3RL_3D_OVERLAY`, get the scene's picture, then
 with a vertex shader that writes their screen position directly and a pixel shader that samples the picture through
 the drops.
 
+### The sky's visibility
+
+`QuerySkyVisibility(slot, bearing, elevation, radius, &visible)` tells how much of a small disc of the sky the scene
+hides: for a moon's or a star's glare, or a lens flare that should fade behind a mast.
+
+* The disc's centre is a compass bearing and an elevation in degrees, seen from the camera; `radius` is its angular
+  radius in degrees (up to 10).
+* Each call asks its slot (0 to 15, your own) to measure this frame and returns the slot's last answer: the fraction
+  of the disc's on-screen part that nothing hides (0 to 1), or -1 when none of it was on the screen. Before the
+  first answer it returns `SH3MOD_E_NOTFOUND`.
+* The graphics card answers a frame or more later, so call it every frame you need it and use what comes back.
+* Call it inside `SH3EV_RENDER` (any layer). It measures in the pass above the water; with the camera under water
+  nothing is measured.
+* The disc is hidden by whatever was drawn with depth: units, the boat, the sea, the land, and your own
+  `SH3D3_DEPTH_WRITE` drawing. The clouds may not hide it; use the cloud cover from `GetEnvironment`.
+
 ## 15. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

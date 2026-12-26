@@ -156,6 +156,38 @@ void FakeShaderDestroy(void *shader)
     s_shaderObjects--;
     sh3mod::HostLog("fake shader destroy (%d)", s_shaderObjects);
 }
+// 5C C4: occlusion queries: the first poll after a measurement is unanswered; a disc above the horizon has 400
+// pixels on the screen and 100 not hidden, one below it none on the screen
+struct FakeQuery { int pixels, polls; };
+static int s_queryObjects;
+void *FakeQueryCreate()
+{
+    FakeQuery *q = new FakeQuery;
+    q->pixels = 0;
+    q->polls = 1;
+    s_queryObjects++;
+    return q;
+}
+void FakeQueryDestroy(void *q)
+{
+    delete (FakeQuery *)q;
+    s_queryObjects--;
+    sh3mod::HostLog("fake query destroy (%d)", s_queryObjects);
+}
+int FakeQueryResult(void *query)
+{
+    FakeQuery *q = (FakeQuery *)query;
+    return q->polls++ == 0 ? -1 : q->pixels;
+}
+void FakeSkyQuery(void *camera, void *total, void *visible, float bearing, float elevation, float radius)
+{
+    FakeQuery *t = (FakeQuery *)total, *v = (FakeQuery *)visible;
+    t->pixels = elevation >= 0.0f ? 400 : 0;
+    v->pixels = elevation >= 0.0f ? 100 : 0;
+    t->polls = v->polls = 0;
+    sh3mod::HostLog("fake sky query camera %d bearing %.0f elevation %.0f radius %.1f", camera != 0, bearing,
+                    elevation, radius);
+}
 // 5C C2: the scene's copy: the viewport's size, a power-of-two texture (2048 x 1024)
 bool FakeCopyScene(void *camera, void **image, int *width, int *height, float uv[4])
 {
@@ -415,7 +447,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
-                                     FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy };
+                                     FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
+                                     FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1058,6 +1091,11 @@ int main(int argc, char **argv)
             SH3MOD_SKY_LAYER(true, &cam, &dome, tr)
             g->info.apiVersion = v;
         }
+        // 5C C4: the sky's visibility (zeta asks in the pass above the water): no answer yet, the card still busy,
+        // the answers
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, false, 0x00808080u, 2.0f, 300.0f)
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, false, 0x00808080u, 2.0f, 300.0f)
+        SH3MOD_EV_RENDER3D(SH3RL_3D_WORLD, &cam, false, 0x00808080u, 2.0f, 300.0f)
     }
     SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)        // 5C C2: the copy in the frame's last layer, then gone
     SH3MOD_EV_RENDER(SH3RL_TOP, 1920, 1080)

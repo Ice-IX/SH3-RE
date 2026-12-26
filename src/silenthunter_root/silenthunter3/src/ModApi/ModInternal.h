@@ -180,6 +180,13 @@ struct GameAdapter {
     void *(*ShaderCreate)(const char *vertexAsm, const char *pixelAsm);
     int (*ShaderCheck)(void *shader, char *err, int errSize);
     void (*ShaderDestroy)(void *shader);
+    // the sky's visibility (5C C4): QueryCreate makes an occlusion query (0: the card has none); QueryResult gives
+    // its pixels, -1 while the card has not answered; SkyQuery draws the disc (bearing, elevation, angular radius in
+    // degrees) unseen with the scene's camera, under `total` with no depth test and under `visible` with it
+    void *(*QueryCreate)();
+    void (*QueryDestroy)(void *query);
+    int (*QueryResult)(void *query);
+    void (*SkyQuery)(void *camera, void *total, void *visible, float bearing, float elevation, float radius);
 };
 const GameAdapter &Game();
 
@@ -220,9 +227,13 @@ int SH3MOD_CALL Api_DestroyShader(SH3Shader shader);
 int SH3MOD_CALL Api_SetShaderConstants(SH3Shader shader, sh3i32 stage, sh3i32 first, sh3i32 count,
                                        const float *values);
 int SH3MOD_CALL Api_DrawShaded(const SH3ShadedDraw *draw);
+int SH3MOD_CALL Api_QuerySkyVisibility(sh3u32 slot, float bearing, float elevation, float radius, float *visible);
 void SceneCopy(void *camera);               // EvRender3D before SH3RL_3D_OVERLAY: the copy, while a mod asks
 void SceneFrame();                          // EvRender after SH3RL_TOP (the frame's last layer): the copy is old now
 extern int g_sceneAsked;                    // mods asking for the scene's picture
+void SkyQueryPoll();                        // EvRender3D, SH3RL_3D_WORLD above the water: the card's answers, before
+void SkyQueryIssue(void *camera);           // the mods; after them the slots asked are measured (5C C4)
+extern int g_skyQueries;                    // slots made (by every mod)
 void PollKeys();                            // EvFrame: raises SH3EV_KEY for the bindings pressed this frame
 void ReleaseActionsOf(ModRecord *mod);      // a refused mod: its caps, bindings and log file go
 void ShutdownActions();                     // Shutdown: closes the mods' log files, drops everything

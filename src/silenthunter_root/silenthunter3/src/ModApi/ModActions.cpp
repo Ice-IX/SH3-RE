@@ -1052,6 +1052,108 @@ int SH3MOD_CALL Api_GetOptics(SH3Optics *out)
     return SH3MOD_OK;
 }
 
+// ------------------------------------------------------------------------------------------- the sky's visibility (5C C4)
+int g_skyQueries = 0;
+namespace
+{
+struct SkyQuery {
+    ModRecord *mod;                         // 0: free
+    sh3u32 slot;
+    void *q[2];                             // the card's queries: the disc's pixels on the screen, those not hidden
+    float bearing, elevation, radius;       // as last asked
+    bool asked;                             // asked since the last measurement started
+    bool issued;                            // waiting for the card
+    bool answered;
+    float value;                            // the last answer: 0..1, -1 off the screen
+};
+std::vector<SkyQuery> s_skyQueries;
+
+void FreeSkyQuery(SkyQuery &s)
+{
+    for (int k = 0; k < 2; k++)
+        if (s.q[k])
+            Game().QueryDestroy(s.q[k]);
+    memset(&s, 0, sizeof(s));
+    g_skyQueries--;
+}
+}
+
+void SkyQueryPoll()
+{
+    for (size_t i = 0; i < s_skyQueries.size(); i++) {
+        SkyQuery &s = s_skyQueries[i];
+        if (!s.mod || !s.issued)
+            continue;
+        int total = Game().QueryResult(s.q[0]), visible = Game().QueryResult(s.q[1]);
+        if (total < 0 || visible < 0)
+            continue;
+        s.issued = false;
+        s.answered = true;
+        s.value = total > 0 ? (visible >= total ? 1.0f : (float)visible / (float)total) : -1.0f;
+    }
+}
+
+void SkyQueryIssue(void *camera)
+{
+    if (!camera)
+        return;
+    for (size_t i = 0; i < s_skyQueries.size(); i++) {
+        SkyQuery &s = s_skyQueries[i];
+        if (!s.mod || !s.asked || s.issued)
+            continue;
+        Game().SkyQuery(camera, s.q[0], s.q[1], s.bearing, s.elevation, s.radius);
+        s.asked = false;
+        s.issued = true;
+    }
+}
+
+int SH3MOD_CALL Api_QuerySkyVisibility(sh3u32 slot, float bearing, float elevation, float radius, float *visible)
+{
+    ACTION_PROLOGUE()
+    if (visible)
+        *visible = -1.0f;
+    if (!visible || slot >= SH3_SKY_QUERIES_MAX || !Finite(bearing) || !Finite(elevation) || elevation < -90.0f
+        || elevation > 90.0f || !(radius > 0.0f) || radius > 10.0f)
+        return ApiError(mod, "QuerySkyVisibility", SH3MOD_E_INVALID);
+    if (!s_layer)
+        return ApiError(mod, "QuerySkyVisibility", SH3MOD_E_STATE);
+    SkyQuery *s = 0;
+    size_t freeSlot = s_skyQueries.size();
+    for (size_t i = 0; i < s_skyQueries.size() && !s; i++) {
+        if (s_skyQueries[i].mod == mod && s_skyQueries[i].slot == slot)
+            s = &s_skyQueries[i];
+        else if (!s_skyQueries[i].mod && freeSlot == s_skyQueries.size())
+            freeSlot = i;
+    }
+    if (!s) {
+        SkyQuery n;
+        memset(&n, 0, sizeof(n));
+        n.q[0] = Game().QueryCreate();
+        n.q[1] = n.q[0] ? Game().QueryCreate() : 0;
+        if (!n.q[1]) {
+            if (n.q[0])
+                Game().QueryDestroy(n.q[0]);
+            return ApiError(mod, "QuerySkyVisibility", SH3MOD_E_UNSUPPORTED);
+        }
+        n.mod = mod;
+        n.slot = slot;
+        if (freeSlot == s_skyQueries.size())
+            s_skyQueries.push_back(n);
+        else
+            s_skyQueries[freeSlot] = n;
+        s = &s_skyQueries[freeSlot];
+        g_skyQueries++;
+    }
+    s->bearing = bearing;
+    s->elevation = elevation;
+    s->radius = radius;
+    s->asked = true;
+    if (!s->answered)
+        return SH3MOD_E_NOTFOUND;
+    *visible = s->value;
+    return SH3MOD_OK;
+}
+
 void EndRenderLayer()
 {
     s_layer = 0;
@@ -1091,6 +1193,21 @@ void ReleaseActionsOf(ModRecord *mod)
         if (s_optionSetter[o] == mod)
             s_optionSetter[o] = 0;
     g_hydrophoneSet = s_optionSetter[SH3OPT_VOLUME_HYDROPHONE] != 0;   // (the gain stays as it is now)
+    if (s_sceneAsk[mod->index]) {
+        s_sceneAsk[mod->index] = false;
+        g_sceneAsked--;
+    }
+    for (size_t i = 0; i < s_shaders.size(); i++)
+        if (s_shaders[i].mod == mod) {
+            Game().ShaderDestroy(s_shaders[i].game);
+            s_shaders[i].mod = 0;
+            s_shaders[i].game = 0;
+            std::vector<float>().swap(s_shaders[i].vs);
+            std::vector<float>().swap(s_shaders[i].ps);
+        }
+    for (size_t i = 0; i < s_skyQueries.size(); i++)
+        if (s_skyQueries[i].mod == mod)
+            FreeSkyQuery(s_skyQueries[i]);
     if (s_logFile[mod->index]) {
         fclose(s_logFile[mod->index]);
         s_logFile[mod->index] = 0;
@@ -1119,6 +1236,11 @@ void ShutdownActions()
         if (s_shaders[i].game)
             Game().ShaderDestroy(s_shaders[i].game);
     s_shaders.clear();
+    for (size_t i = 0; i < s_skyQueries.size(); i++)
+        if (s_skyQueries[i].mod)
+            FreeSkyQuery(s_skyQueries[i]);
+    s_skyQueries.clear();
+    g_skyQueries = 0;
     g_sceneAsked = 0;
     for (int i = 0; i < kMaxMods; i++)
         s_sceneAsk[i] = false;

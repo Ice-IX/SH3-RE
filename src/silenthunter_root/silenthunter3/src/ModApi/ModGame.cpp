@@ -725,6 +725,7 @@ struct SkyFog { int type; unsigned color; float zmin, zmax, density; };
 SkyFog s_skyFog;
 sGeometry *s_skyGeometry = 0;               // the dome geometry s_skyNearest was measured on
 float s_skyNearest = 0.0f;                  // its nearest vertex to its origin, scene units (unscaled)
+float s_skyMain = 0.0f;                     // the layer's radius for the scene's camera (scene units; 5C C4)
 
 bool SkyBegin(void *camera, void *dome, const void *transform, SkyLayerInfo *out)
 {
@@ -767,6 +768,8 @@ bool SkyBegin(void *camera, void *dome, const void *transform, SkyLayerInfo *out
     out->height = cam->viewportBottom - cam->viewportTop;
     out->reflection = cam != sCamera::camlist;
     out->radius = r * 10.0f;
+    if (!out->reflection)
+        s_skyMain = r;
     SkyFog f = { sCamera::fogtype, (unsigned)sCamera::fogcolor, sCamera::fogZmin, sCamera::fogZmax, sCamera::fogDensity };
     s_skyFog = f;
     if (f.type)
@@ -982,6 +985,91 @@ void DrawShaded(const Draw3DCall &c, const CamFrame &f, const double base[3])
     sCamera::EnableDepthTest(world || sky);
     if (fog.type)
         sCamera::SetFog(fog.type, fog.color, fog.zmin, fog.zmax, fog.density);
+}
+
+// ---- the sky's visibility (5C C4): the engine's occlusion queries (as the sun halo's), around a disc drawn with
+// colour writes off and no depth writes, just in front of the dome (the sky layer's radius; without one, near the
+// far plane): once without the depth test (its pixels on the screen), once with it (those nothing hides).
+void *QueryCreate()
+{
+    if (!sOcclusionQuery::bAvailable)
+        return 0;
+    return new(__FILE__, __LINE__) sOcclusionQuery;
+}
+
+void QueryDestroy(void *q)
+{
+    delete (sOcclusionQuery *)q;
+}
+
+int QueryResult(void *q)
+{
+    sOcclusionQuery *o = (sOcclusionQuery *)q;
+    if (!o->query)
+        o->result = 0;                      // (a reset released it; the engine makes it again: no answer)
+    else if (o->result == 0xffffffffu)
+        o->Poll();
+    if (o->result == 0xffffffffu)
+        return -1;
+    return o->result > 0x7fffffffu ? 0x7fffffff : (int)o->result;
+}
+
+void SkyQuery(void *camera, void *total, void *visible, float bearing, float elevation, float radius)
+{
+    static sMaterial *plain = 0;
+    static sPoint pts[3];
+    static sPoint *list[4] = { &pts[0], &pts[1], &pts[2], 0 };
+    const int kSides = 24;
+    sCamera *cam = (sCamera *)camera;
+    const double rad = 3.14159265358979323846 / 180.0;
+    double b = bearing * rad, e = elevation * rad;
+    double m[3] = { sin(b) * cos(e), sin(e), cos(b) * cos(e) };   // the map's axes: x east, y up, z north
+    float d[3];
+    for (int j = 0; j < 3; j++)             // to the camera's axes (as ToCamera)
+        d[j] = (float)(m[0] * cam->world.m[0][j] + m[1] * cam->world.m[1][j] + m[2] * cam->world.m[2][j]);
+    float a[3] = { -d[2], 0.0f, d[0] };     // across the ray: d x up, else the camera's x
+    float n = sqrtf(a[0] * a[0] + a[2] * a[2]);
+    if (n < 1e-3f) {
+        a[0] = 1.0f;
+        a[2] = 0.0f;
+    } else {
+        a[0] /= n;
+        a[2] /= n;
+    }
+    float c[3] = { d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0] };
+    float dist = s_skyMain > cam->zNear && s_skyMain < cam->zFar ? s_skyMain : cam->zFar * 0.98f;
+    float r = dist * (float)tan(radius * rad);
+    if (!plain) {
+        plain = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+        plain->twoSided = true;
+    }
+    unsigned char mask = sCamera::ColorMask;
+    sCamera::LoadModelViewMatrix(0);
+    sCamera::EnableDepthWrite(false);
+    sCamera::SetColorMask(0);
+    for (int pass = 0; pass < 2; pass++) {
+        sOcclusionQuery *q = (sOcclusionQuery *)(pass ? visible : total);
+        sCamera::EnableDepthTest(pass == 1);
+        q->StartCounter();
+        cam->BeginDrawPrimitive(plain, 3, false);
+        for (int k = 0; k < kSides; k++) {
+            double t0 = k * 2.0 * 3.14159265358979323846 / kSides, t1 = (k + 1) * 2.0 * 3.14159265358979323846 / kSides;
+            float c0 = (float)cos(t0), s0 = (float)sin(t0), c1 = (float)cos(t1), s1 = (float)sin(t1);
+            for (int j = 0; j < 3; j++) {
+                (&pts[0].x)[j] = d[j] * dist;
+                (&pts[1].x)[j] = d[j] * dist + (a[j] * c0 + c[j] * s0) * r;
+                (&pts[2].x)[j] = d[j] * dist + (a[j] * c1 + c[j] * s1) * r;
+            }
+            for (int p = 0; p < 3; p++)
+                PointColor(pts[p], 0xffffffffu);
+            cam->DrawPrimitive(list, false);
+        }
+        cam->EndDrawPrimitive();
+        q->StopCounter();
+    }
+    sCamera::SetColorMask(mask);
+    sCamera::EnableDepthWrite(true);
+    sCamera::EnableDepthTest(true);         // (the world layer's state, as Draw3D leaves it)
 }
 
 int KeyState(int vk)
@@ -1795,7 +1883,8 @@ const GameAdapter s_adapter = {
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
+    QueryCreate, QueryDestroy, QueryResult, SkyQuery
 };
 } // namespace
 

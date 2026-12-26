@@ -29,6 +29,7 @@
 #endif
 
 static const SH3ModApi *g_api;
+static int g_skyState = 1;      /* 5C C4: QuerySkyVisibility outside SH3EV_RENDER (zeta) */
 static int g_frames;
 static int IsGoodId(void) { return strcmp(TM_ID, "good") == 0; }
 
@@ -547,6 +548,10 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
     case SH3EV_LOGIC_STEP: {
         const SH3EvLogicStep *e = (const SH3EvLogicStep *)payload;
         sprintf(line, "logic step %.0f %d %04d%s", e->gameDt, e->date, e->time, e->replaying ? " replaying" : "");
+        if (g_skyState == 1 && strcmp(TM_ID, "zeta") == 0) {
+            float v;
+            g_skyState = g_api->QuerySkyVisibility(0, 0.0f, 0.0f, 1.0f, &v);
+        }
         break; }
     case SH3EV_RENDER: {
         const SH3EvRender *e = (const SH3EvRender *)payload;
@@ -570,12 +575,37 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
             Draw();
             sprintf(line + strlen(line), "; 3d in 2d %d", g_api->Draw3DLines(0.0, 0.0, 0.0, 0, 0, 0));
         }
-        if (e->layer <= SH3RL_3D_OVERLAY && IsGood())
-            Draw3D(e->layer);
+        if (e->layer <= SH3RL_3D_OVERLAY && IsGood()) {   /* (the first world frame only: 5C C4's frames add errors) */
+            static int worlds = 0;
+            if (e->layer != SH3RL_3D_WORLD || worlds++ == 0)
+                Draw3D(e->layer);
+        }
         if (e->layer == SH3RL_3D_WORLD && strcmp(TM_ID, "zeta") == 0) {   /* 5C C3: once (zeta: few API errors) */
             static int shadersDone = 0;
             if (!shadersDone++)
                 Shaders();
+        }
+        if (e->layer == SH3RL_3D_WORLD && !e->underwater && strcmp(TM_ID, "zeta") == 0) {   /* 5C C4 */
+            static int skyFrame = 0;
+            float a = 9.0f, b = 9.0f;
+            int ra, rb;
+            skyFrame++;
+            if (skyFrame == 1) {
+                volatile float zero = 0.0f;
+                float nan, bad = 9.0f;
+                int r[5];
+                nan = zero / zero;
+                r[0] = g_api->QuerySkyVisibility(SH3_SKY_QUERIES_MAX, 90.0f, 30.0f, 1.0f, &bad);
+                r[1] = g_api->QuerySkyVisibility(0, 90.0f, 30.0f, 0.0f, &bad);
+                r[2] = g_api->QuerySkyVisibility(0, 90.0f, 30.0f, 10.5f, &bad);
+                r[3] = g_api->QuerySkyVisibility(0, nan, 30.0f, 1.0f, &bad);
+                r[4] = g_api->QuerySkyVisibility(0, 90.0f, 91.0f, 1.0f, 0);
+                sprintf(line + strlen(line), "; sky slot %d radius %d %d bearing %d elevation %d (%.0f) state %d",
+                        r[0], r[1], r[2], r[3], r[4], bad, g_skyState);
+            }
+            ra = g_api->QuerySkyVisibility(0, 90.0f, 30.0f, 1.0f, &a);
+            rb = g_api->QuerySkyVisibility(3, 180.0f, -10.0f, 2.5f, &b);
+            sprintf(line + strlen(line), "; sky %d %d %.2f %d %.2f", skyFrame, ra, a, rb, b);
         }
         if (e->layer == SH3RL_3D_SKY) {         /* 5C: the sky layer; good draws a star just inside the dome */
             SH3Sprite3D star = { 0.0f, 0.0f, 0.0f, 50.0f, 0xffffffffu };

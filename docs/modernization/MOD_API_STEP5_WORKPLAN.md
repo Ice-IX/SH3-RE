@@ -275,6 +275,32 @@ Done: C3 (API 0.7, four functions appended: 320 / 632 bytes; `SH3ShadedDraw` 64 
   constants' range and NaN checks, the draw's checks, the images at stages 0 and 3, destroy, the 64-shader limit, the
   shutdown destroying what a mod left.
 
+Done: C4 (API 0.7, one function appended: 324 / 640 bytes).
+- `QuerySkyVisibility(slot, bearing, elevation, radius, &visible)`: 16 slots a mod; each call asks its slot to measure
+  this frame and gives the slot's last answer (0..1 of the disc's part on the screen, -1 when none of it was on the
+  screen; E_NOTFOUND before the first answer). Inside `SH3EV_RENDER` only, so the measuring point (which needs a
+  render listener) always runs for a mod that asks.
+- How it measures: two of the engine's `sOcclusionQuery` objects a slot (exported; reset handled by the engine's query
+  list), around a 24-sided disc drawn with colour writes off and no depth writes, just in front of the dome (C1's sky
+  radius for the scene's camera; without one 0.98 of the far plane): once without the depth test (its pixels on the
+  screen), once with it. The ratio is the answer, so the screen's edge and the camera's direction need no geometry
+  in the host. The point: the end of `SH3RL_3D_WORLD` in the pass above the water (the scene drawn, its depth still
+  there; the overlay comes after the post effect's render target is released). The card's answers are polled before
+  the mods' handlers in the next such pass; a slot still waiting is not measured again. A camera under water with no
+  pass above it measures nothing.
+- What hides the disc: whatever wrote depth. The engine writes a transparent material's depth only when its object
+  asks (`renderFlags` bit 1, `sCamera::LowRender`), so the clouds may not hide it: documented, with
+  `GetEnvironment`'s cloud cover as the mod's source for that.
+- Not done: the optional layer before the transparent faces (a Kernel hook in `sCamera::Render`). Nothing in 5C needs
+  it; kept for later if a mod does.
+- Fixed with it (C2, C3): a refused mod's record is cleared and reused by the next mod (ModLoader), but its scene
+  request and its shaders stayed (the next mod would have owned the shaders and the request); `ReleaseActionsOf` now
+  drops them, and the sky queries.
+- Tests: test_host (zeta): the argument checks, E_STATE outside `SH3EV_RENDER`, three frames above the water (no
+  answer, the card busy and no second measurement, then 100 of 400 pixels and a disc off the screen, measured again),
+  the queries freed at the shutdown. good draws its 3D test only in its first world frame (its API errors stay under
+  the 50 logged).
+
 ### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 
 | WP | Content |

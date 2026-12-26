@@ -1211,6 +1211,15 @@ typedef struct SH3ShadedDraw {
     sh3u32 flags;                   /* SH3D3_NO_DEPTH_TEST, SH3D3_DEPTH_WRITE, SH3D3_ADDITIVE as Draw3DQuads'; else
                                      * the shader's alpha blends.  SH3D3_FOG: E_INVALID (the shader fogs) */
 } SH3ShadedDraw;
+
+/* The sky's visibility (API 0.7, 5C): how much of a small disc of the sky the scene hides, counted by the card (an
+ * occlusion query, as the game's sun halo).  The host draws the disc, unseen, in the direction asked from the
+ * scene's camera just in front of the sky's dome, at the end of the 3D scene (after SH3RL_3D_WORLD, in the pass
+ * above the water), and counts its pixels with nothing nearer drawn over them with depth: the units, the boat, the
+ * sea, the land, what mods drew with SH3D3_DEPTH_WRITE.  Transparent faces hide it only where the game writes their
+ * depth (an object's own setting: the clouds may not; their cover is in GetEnvironment).  The card answers a frame
+ * or more later. */
+#define SH3_SKY_QUERIES_MAX 16
 typedef struct SH3EvViewChanged {   /* polled once per frame: a frame late at most */
     sh3u32 size;
     sh3i32 previousCamera, camera;  /* SH3CameraType */
@@ -1556,6 +1565,15 @@ typedef struct SH3ModApi {
     /* triangles with the shader, inside SH3EV_RENDER's 3D layers (else E_STATE).  E_INVALID as Draw3DQuads', and an
      * unknown shader (E_NOTFOUND: destroyed, or another mod's) */
     int  (SH3MOD_CALL *DrawShaded)(const SH3ShadedDraw *draw);
+    /* the sky's visibility: slot 0 .. SH3_SKY_QUERIES_MAX - 1 (the mod's own); the disc's centre as a compass bearing
+     * and an elevation above the horizontal (-90..90), degrees, seen from the camera; radius its angular radius in
+     * degrees (above 0, at most 10).  Asks the slot to measure this frame (a slot still waiting for the card measures
+     * again after its answer) and gives the slot's last answer in *visible: the fraction of the disc's part on the
+     * screen that nothing hides, 0..1, or -1 when none of it was on the screen.  E_NOTFOUND (and -1) before the
+     * slot's first answer.  Inside SH3EV_RENDER only (else E_STATE); E_UNSUPPORTED on a card without occlusion
+     * queries.  The camera under water measures nothing (no pass above the water) */
+    int  (SH3MOD_CALL *QuerySkyVisibility)(sh3u32 slot, float bearing, float elevation, float radius,
+                                           float *visible);
     /* new functions are appended here */
 } SH3ModApi;
 

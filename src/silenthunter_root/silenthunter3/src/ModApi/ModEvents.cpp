@@ -46,9 +46,14 @@ void EvRender3D(int layer, void *camera, int width, int height, bool underwater,
     SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height, underwater ? 1 : 0 };
     if (layer == SH3RL_3D_OVERLAY && g_sceneAsked)
         SceneCopy(camera);                  // (5C C2: before the overlay, the scene and its effects drawn)
+    bool above = layer == SH3RL_3D_WORLD && !underwater;   // (5C C4: the sky's visibility, in the pass above water)
+    if (above && g_skyQueries)
+        SkyQueryPoll();
     BeginRender3D(layer, camera, fogColor, fogStart, fogEnd, underwater);
     Raise(SH3EV_RENDER, &ev);
     EndRenderLayer();
+    if (above && g_skyQueries)
+        SkyQueryIssue(camera);
 }
 
 // SH3RL_3D_SKY (5C C1): from Sky::AfterRender, after the dome; the fog is off while the mods draw.  Only mods built

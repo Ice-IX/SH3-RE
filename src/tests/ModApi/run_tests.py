@@ -252,6 +252,15 @@ def main():
         "[zeta] render layer 5 1280x720 size 28 reflection 1 radius 9000",
         "[good] render layer 5 1280x720 size 28 reflection 1 radius 9000; star 0",
         "[host] sky layer to an 0.6 mod",
+        # 5C C4: the sky's visibility (zeta, three frames above the water): the arguments checked, E_STATE outside
+        # SH3EV_RENDER; no answer, then the card busy (not measured again), then 100 of 400 pixels and a disc off the
+        # screen; measured after the mods, again once answered
+        "[zeta] render layer 1 1600x900 size 28 underwater 0; sky slot -1 radius -1 -1 bearing -1 elevation -1 (-1) "
+        "state -3; sky 1 -5 -1.00 -5 -1.00",
+        "[host] fake sky query camera 1 bearing 90 elevation 30 radius 1.0",
+        "[host] fake sky query camera 1 bearing 180 elevation -10 radius 2.5",
+        "[zeta] render layer 1 1600x900 size 28 underwater 0; sky 2 -5 -1.00 -5 -1.00",
+        "[zeta] render layer 1 1600x900 size 28 underwater 0; sky 3 0 0.25 0 -1.00",
         # 5C C2: copied before the overlay; drawn in the frame's last layer (its part of the texture), then gone
         "[host] fake scene copy 1600x900",
         # 5C C3: shaders (zeta): the texts checked, the fake assembler's error, the card's refusal, a late one; the
@@ -559,6 +568,15 @@ def main():
     # 5C C3: the shader zeta left is destroyed at the shutdown, after its mod's; every one made is destroyed
     if index_of('[host] fake shader destroy (0)') < index_of('[zeta] SH3Mod_Shutdown'):
         fail('a shader left alive or destroyed too early')
+    # 5C C4: measured in frames 1 and 3 only (each after zeta's line); the queries freed at the shutdown
+    i1 = index_of('sky 1 -5 -1.00 -5 -1.00')
+    i2 = index_of('sky 2 -5 -1.00 -5 -1.00')
+    i3 = index_of('sky 3 0 0.25 0 -1.00')
+    q = [i for i, line in enumerate(lines) if '[host] fake sky query' in line]
+    if len(q) != 4 or not (i1 < q[0] < q[1] < i2 < i3 < q[2] < q[3]):
+        fail('the sky queries: %r (zeta at %d %d %d)' % (q, i1, i2, i3))
+    if index_of('[host] fake query destroy (0)') < index_of('[zeta] SH3Mod_Shutdown'):
+        fail('a sky query left alive or destroyed too early')
     # 5C C2: the copy only in the frame it was made in (the second TOP after it: E_NOTFOUND)
     i = log.index('[good] render layer 4 1920x1080; scene 0 1600x900')
     if '[good] render layer 4 1920x1080; scene -5' not in log[i:]:
