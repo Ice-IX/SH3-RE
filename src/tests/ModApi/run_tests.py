@@ -254,6 +254,18 @@ def main():
         "[host] sky layer to an 0.6 mod",
         # 5C C2: copied before the overlay; drawn in the frame's last layer (its part of the texture), then gone
         "[host] fake scene copy 1600x900",
+        # 5C C3: shaders (zeta): the texts checked, the fake assembler's error, the card's refusal, a late one; the
+        # constants kept (vs from c16: 2 registers, first 1.5; ps 1), the images at stages 0 and 3
+        "[zeta] CreateShader: not a vs / ps text",
+        "[zeta] CreateShader: vs_3_0 and ps_3_0 go together",
+        "[zeta] CreateShader: the assembler: (3): error X5: bad",
+        "[zeta] CreateShader: the card refused it",
+        "[host] fake shaded layer 1 count 3 origin 1000 2 -500 last 0 10 0 images 1 0 0 1 flags 8 vs 2 ps 1 first 1.5",
+        "[host] fake shaded layer 1 count 3 origin 1000 2 -500 last 0 10 0 images 1 0 0 1 flags 8 vs 0 ps 0 first -1.0",
+        "[zeta] shaders none -1 kind -1 pair -1 ok 0 bad -1 card -6 late 0; constants c15 -1 c16 0 ps 0 stage -1 "
+        "nan -1; draw small -1 odd -1 fog -1 image -1 ok 0 late 0; destroy 0 gone -5 again -5",
+        "[zeta] CreateShader: refused, the mod has 64 shaders",
+        "[zeta] shaders made 63 refused 1",
         "[good] render layer 2 1600x900 size 28 underwater 0; scene 0 1600x900 uv 0.000 0.121 0.781 1.000 draw 0",
         "[host] fake image 2 10 1060 1600 900 ffffffff uv 0.000 0.121 0.781 1.000",
         "[good] render layer 4 1920x1080; scene 0 1600x900 uv 0.000 0.121 0.781 1.000 draw 0",
@@ -544,6 +556,9 @@ def main():
     if log.count('[good] render layer 5') != 2 or log.count('fake sky end') != 3 \
             or sky[1:3] != ['[zeta] render layer 5 1280x720 size 28 reflection 0 radius 9000', '[host] fake sky end']:
         fail('the sky layer: %r' % (sky,))
+    # 5C C3: the shader zeta left is destroyed at the shutdown, after its mod's; every one made is destroyed
+    if index_of('[host] fake shader destroy (0)') < index_of('[zeta] SH3Mod_Shutdown'):
+        fail('a shader left alive or destroyed too early')
     # 5C C2: the copy only in the frame it was made in (the second TOP after it: E_NOTFOUND)
     i = log.index('[good] render layer 4 1920x1080; scene 0 1600x900')
     if '[good] render layer 4 1920x1080; scene -5' not in log[i:]:

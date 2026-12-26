@@ -613,6 +613,8 @@ bool FacesCamera(const float a[3], const float b[3], const float c[3])
     return n[0] * a[0] + n[1] * a[1] + n[2] * a[2] <= 0.0f;
 }
 
+void DrawShaded(const Draw3DCall &c, const CamFrame &f, const double base[3]);
+
 void Draw3D(const Draw3DCall &c)
 {
     static sMaterial *plain = 0;            // untextured: the vertex colours (as DrawRect's)
@@ -635,6 +637,10 @@ void Draw3D(const Draw3DCall &c)
             f.m[i][j] = cam->world.m[i][j];
     }
     double base[3] = { c.origin[0] * 0.1, c.origin[1] * 0.1, c.origin[2] * 0.1 };
+    if (c.kind == Draw3DCall::kTriangles) {
+        DrawShaded(c, f, base);
+        return;
+    }
     bool world = c.layer == SH3RL_3D_WORLD;
     bool sky = c.layer == SH3RL_3D_SKY;     // (5C: the fog is already off, SkyBegin to SkyEnd)
     bool noFog = world && !(c.flags & SH3D3_FOG);
@@ -774,6 +780,208 @@ void SkyEnd()
     sCamera::EnableDepthWrite(true);
     if (s_skyFog.type)
         sCamera::SetFog(s_skyFog.type, s_skyFog.color, s_skyFog.zmin, s_skyFog.zmax, s_skyFog.density);
+}
+
+// ---- mod shaders (5C C3): the engine's own shader objects (sVertexProgram, sPixelShader: assembly text, as the
+// game's terrain and sun halo), drawn through its immediate primitives (FVF 0x452: position, normal, colour, four
+// texture coordinates); the pixel shader as the global one (mode 1, as the sun halo's diffraction), the vertex
+// program as the active one, both put back after the draw.
+struct GameShader {
+    sVertexProgram *vs;
+    sPixelShader *ps;
+    char *vsText, *psText;                  // (the objects keep pointers to them: freed after the objects)
+};
+char s_shaderName[] = "ModShader";
+
+static char *CopyText(const char *t)
+{
+    if (!t)
+        return 0;
+    size_t n = strlen(t);
+    char *c = new char[n + 1];
+    memcpy(c, t, n + 1);
+    return c;
+}
+
+void *ShaderCreate(const char *vertexAsm, const char *pixelAsm)
+{
+    GameShader *g = new GameShader;
+    g->vsText = CopyText(vertexAsm);
+    g->psText = CopyText(pixelAsm);
+    g->vs = g->vsText ? new(__FILE__, __LINE__) sVertexProgram(s_shaderName, (unsigned char *)g->vsText,
+                                                              (unsigned)strlen(g->vsText), false) : 0;
+    g->ps = g->psText ? new(__FILE__, __LINE__) sPixelShader(s_shaderName, (unsigned char *)g->psText,
+                                                            (unsigned)strlen(g->psText), false) : 0;
+    return g;
+}
+
+static void ErrorText(const char *t, char *err, int n)
+{
+    _snprintf(err, n - 1, "%s", t ? t : "");
+    err[n - 1] = 0;
+    for (char *p = err; *p; p++)            // (one line in the log)
+        if (*p == '\r' || *p == '\n')
+            *p = ' ';
+}
+
+int ShaderCheck(void *shader, char *err, int n)
+{
+    GameShader *g = (GameShader *)shader;
+    if (!sVertexProgram::bAvailable)        // (Init3DEngine sets it, with the device)
+        return 1;
+    if (g->ps && !sPixelShader::bAvailable)
+        return SH3MOD_E_UNSUPPORTED;
+    if (g->vs) {
+        sVertexProgram *active = sVertexProgram::activeprogram;
+        g->vs->Enable();                    // (Load is private: Enable loads it)
+        sVertexProgram::activeprogram = active;
+        if (g->vs->errorText) {
+            if (strcmp(g->vs->errorText, "CreateVertexShader Error") == 0)
+                return SH3MOD_E_UNSUPPORTED;
+            ErrorText(g->vs->errorText, err, n);
+            return SH3MOD_E_INVALID;
+        }
+        if (!g->vs->shader)
+            return SH3MOD_E_UNSUPPORTED;
+    }
+    if (g->ps) {
+        g->ps->Load();
+        if (g->ps->errorText) {
+            ErrorText(g->ps->errorText, err, n);
+            return SH3MOD_E_INVALID;
+        }
+        if (!g->ps->shader)
+            return SH3MOD_E_UNSUPPORTED;    // (CreatePixelShader refused the version)
+    }
+    return SH3MOD_OK;
+}
+
+void ShaderDestroy(void *shader)
+{
+    GameShader *g = (GameShader *)shader;
+    if (g->vs)
+        g->vs->DeleteMe();                  // (~ unloads it: no longer active)
+    if (g->ps)
+        g->ps->DeleteMe();                  // (and no longer the global pixel shader)
+    delete[] g->vsText;
+    delete[] g->psText;
+    delete g;
+}
+
+static double s_shaderClock0 = -1.0;
+
+static float ShaderSeconds()
+{
+    LARGE_INTEGER t, fq;
+    if (!QueryPerformanceCounter(&t) || !QueryPerformanceFrequency(&fq) || !fq.QuadPart)
+        return 0.0f;
+    double s = (double)t.QuadPart / (double)fq.QuadPart;
+    if (s_shaderClock0 < 0.0)
+        s_shaderClock0 = s;
+    return (float)fmod(s - s_shaderClock0, 1024.0);
+}
+
+void DrawShaded(const Draw3DCall &c, const CamFrame &f, const double base[3])
+{
+    static sMaterial *mat = 0;
+    static sPoint pts[3];
+    static sPoint *list[4] = { &pts[0], &pts[1], &pts[2], 0 };
+    sCamera *cam = (sCamera *)c.camera;
+    GameShader *g = (GameShader *)c.shader;
+    if (!mat)
+        mat = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 3, 0, 0);
+    mat->transparent = true;                // (alpha blended, the shader's alpha)
+    mat->twoSided = true;
+    void *img[4] = { c.image, c.images[0], c.images[1], c.images[2] };
+    const float *uv[4] = { c.uv, c.uvs[0], c.uvs[1], c.uvs[2] };
+    int stages = sTextureManager::NumTMU < 4 ? sTextureManager::NumTMU : 4;
+    for (int i = 0; i < 4; i++) {
+        sTexture *t = i < stages && img[i] ? ((sMaterial *)img[i])->textures[0] : 0;
+        if (!t && g->ps && i < stages)
+            t = Tex.voidTex;                // (with a pixel shader every stage gets its coordinates)
+        mat->textures[i] = t;
+    }
+    // the host's constants
+    float k[16][4];
+    memset(k, 0, sizeof(k));
+    k[0][0] = cam->projX;
+    k[0][2] = cam->centerX;
+    k[1][1] = cam->projY;
+    k[1][2] = cam->centerY;
+    k[2][2] = cam->projZ;
+    k[2][3] = cam->projZOffset;
+    k[3][2] = 1.0f;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            k[4 + i][j] = f.m[i][j];
+    float w = (float)(cam->viewportRight - cam->viewportLeft), h = (float)(cam->viewportBottom - cam->viewportTop);
+    k[7][0] = w;
+    k[7][1] = h;
+    k[7][2] = w > 0.0f ? 1.0f / w : 0.0f;
+    k[7][3] = h > 0.0f ? 1.0f / h : 0.0f;
+    k[8][0] = ShaderSeconds();
+    SkyFog fog = { sCamera::fogtype, (unsigned)sCamera::fogcolor, sCamera::fogZmin, sCamera::fogZmax,
+                   sCamera::fogDensity };
+    ColorFloats(fog.color, &k[9][0], &k[9][1], &k[9][2], &k[9][3]);
+    k[9][3] = 1.0f;
+    k[10][0] = fog.zmin;
+    k[10][1] = fog.zmax;
+    k[10][2] = fog.zmax > fog.zmin ? 1.0f / (fog.zmax - fog.zmin) : 0.0f;
+    k[10][3] = fog.type ? 1.0f : 0.0f;
+    k[11][0] = c.underwater ? 1.0f : 0.0f;
+    k[11][1] = cam->zNear;
+    k[11][2] = cam->zFar;
+    k[11][3] = 0.1f;
+    // the state
+    bool world = c.layer == SH3RL_3D_WORLD, sky = c.layer == SH3RL_3D_SKY;
+    if (fog.type)
+        sCamera::SetFog(0, 0, 0.0f, 0.0f, 1.0f);
+    sCamera::EnableDepthTest(sky || (world && !(c.flags & SH3D3_NO_DEPTH_TEST)));
+    sCamera::EnableDepthWrite(world && (c.flags & SH3D3_DEPTH_WRITE));
+    if (c.flags & SH3D3_ADDITIVE)
+        sCamera::SetBlendFunction((BlendFunc)5, (BlendFunc)1);
+    sCamera::LoadModelViewMatrix(0);
+    ActivateMaterial(mat, true);            // (draws the game's pending primitives, with its shaders)
+    PixelShaderMode psMode = sMaterial::PSMode;
+    sPixelShader *psGlobal = sMaterial::pGlobalPixelShader;
+    sVertexProgram *vsActive = sVertexProgram::activeprogram;
+    sMaterial::SetGlobalPixelShader((PixelShaderMode)(g->ps ? 1 : 0), g->ps);
+    if (g->vs) {
+        g->vs->Enable();
+        sVertexProgram::LoadVParameters((VParamClass)0, (VParamType)0, 0, 16, k);
+        if (c.vsCount)
+            sVertexProgram::LoadVParameters((VParamClass)0, (VParamType)0, SH3_SHADER_MOD_CONSTANT, c.vsCount,
+                                            (void *)c.vsConst);
+    } else
+        sVertexProgram::Disable();
+    if (g->ps && c.psCount)
+        sPixelShader::LoadVParameters((VParamClass)0, (VParamType)0, 0, c.psCount, (void *)c.psConst);
+    ActivateMaterial(mat, true);            // (now with the mod's pixel shader)
+    cam->BeginDrawPrimitive(mat, 3, false);
+    const SH3Vertex3D *v = (const SH3Vertex3D *)c.items;
+    for (int i = 0; i + 2 < c.count; i += 3) {
+        for (int p = 0; p < 3; p++) {
+            const SH3Vertex3D &s = v[i + p];
+            ToCamera(f, base, &s.x, &pts[p].x);
+            PointColor(pts[p], s.color);
+            for (int t = 0; t < 4; t++) {
+                pts[p].tex[t][0] = uv[t] ? uv[t][0] + s.u * (uv[t][2] - uv[t][0]) : s.u;
+                pts[p].tex[t][1] = uv[t] ? uv[t][1] + s.v * (uv[t][3] - uv[t][1]) : s.v;
+            }
+        }
+        cam->DrawPrimitive(list, false);
+    }
+    cam->EndDrawPrimitive();                // (drawn with the mod's shaders)
+    sVertexProgram::activeprogram = vsActive;
+    sMaterial::SetGlobalPixelShader(psMode, psGlobal);
+    for (int i = 0; i < 4; i++)
+        mat->textures[i] = 0;               // (not counted: the images keep their textures)
+    if (c.flags & SH3D3_ADDITIVE)
+        sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
+    sCamera::EnableDepthWrite(true);
+    sCamera::EnableDepthTest(world || sky);
+    if (fog.type)
+        sCamera::SetFog(fog.type, fog.color, fog.zmin, fog.zmax, fog.density);
 }
 
 int KeyState(int vk)
@@ -1587,7 +1795,7 @@ const GameAdapter s_adapter = {
     LoadImage, DrawImage, KeyState, KeyboardFree, PlaySound, GetVolume, SetVolume, LockedTarget, ShowMessage,
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
-    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene
+    RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy
 };
 } // namespace
 

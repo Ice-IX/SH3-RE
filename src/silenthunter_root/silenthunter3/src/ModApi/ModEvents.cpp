@@ -46,7 +46,7 @@ void EvRender3D(int layer, void *camera, int width, int height, bool underwater,
     SH3EvRender ev = { sizeof(SH3EvRender), layer, width, height, underwater ? 1 : 0 };
     if (layer == SH3RL_3D_OVERLAY && g_sceneAsked)
         SceneCopy(camera);                  // (5C C2: before the overlay, the scene and its effects drawn)
-    BeginRender3D(layer, camera, fogColor, fogStart, fogEnd);
+    BeginRender3D(layer, camera, fogColor, fogStart, fogEnd, underwater);
     Raise(SH3EV_RENDER, &ev);
     EndRenderLayer();
 }

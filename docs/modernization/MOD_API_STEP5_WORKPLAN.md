@@ -252,6 +252,29 @@ Done: C2 (API 0.7, two functions appended: 304 / 600 bytes).
 - Tests: test_host (asked in the HUD layer; E_STATE there, E_NOTFOUND before the copy, the copy in the overlay, drawn
   in TOP with its rectangle, gone in the next TOP).
 
+Done: C3 (API 0.7, four functions appended: 320 / 632 bytes; `SH3ShadedDraw` 64 bytes).
+- `CreateShader(vsText, psText)`, `DestroyShader`, `SetShaderConstants(shader, stage, first, count, values)`,
+  `DrawShaded(SH3ShadedDraw *)`. No game code.
+- Changed from the plan: shaders are **assembly text**, not bytecode. The shipped Kernel exports the shader objects
+  the game itself uses from sh3.exe (`sVertexProgram`, `sPixelShader`: Terrain, SunHalo, ShipWakeRender), and they
+  assemble text with `D3DXAssembleShader`; bytecode would need the device in sh3.exe, which the Kernel does not
+  export. `fxc /Fc` writes such text from HLSL. The host checks the kind and version token, pairs vs_3_0 with ps_3_0
+  and limits the size; the engine's assembler checks the rest (its message is logged), the device the caps
+  (`CreateVertexShader Error`, or no pixel shader: E_UNSUPPORTED). A shader made before `Init3DEngine` (a mod's init:
+  `sVertexProgram::bAvailable` still false) is assembled at its first draw.
+- The draw goes through the engine's own paths, so its state caches stay right: `ActivateMaterial` (exported) first
+  draws the game's pending primitives, then the mod's pixel shader is set as the global one (mode 1, as the sun halo's
+  diffraction), its vertex program as the active one, the constants with `LoadVParameters`; the triangles go through
+  `sCamera::BeginDrawPrimitive(mat, 3)` / `DrawPrimitive` / `EndDrawPrimitive` (FVF 0x452: position, normal, colour,
+  four texture coordinates); then the active program and global pixel shader are put back. With a pixel shader every
+  stage without an image gets `Tex.voidTex`, so all four coordinate sets reach the shader.
+- The host's constants (c0-c15) differ from the plan's list: projection, camera axes, view size, real time, fog, under
+  water and the planes; the sun, moon and zoom are left to the mod (`GetEnvironment`, `GetOptics`, then
+  `SetShaderConstants`), and c12-c15 are kept at 0 for later.
+- Tests: test_host (zeta): the text checks, a fake assembler error, a card's refusal, a shader assembled late, the
+  constants' range and NaN checks, the draw's checks, the images at stages 0 and 3, destroy, the 64-shader limit, the
+  shutdown destroying what a mod left.
+
 ### 5D Sensors, guidance, air strikes (API 0.6: 5D went before 5C)
 
 | WP | Content |

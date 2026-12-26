@@ -548,6 +548,31 @@ a little each frame, so ask only while you use it.
 * The copy is the 3D view's rectangle: without the letterbox bars, the whole of a wide view. A multisampled scene is
   resolved. There is no depth picture.
 
+### Shaders
+
+A mod's shaders are Direct3D 9 shader assembly, the same form as the game's own (its terrain, its sun halo). Write
+them by hand or compile HLSL with `fxc /Fc` and use the listing. The game's engine assembles them, so an error in the
+text goes to the mods log with the assembler's message.
+
+* `CreateShader(vertexText, pixelText, &shader)`: either text may be 0, not both. Without a vertex shader the game's
+  own transform is used; without a pixel shader, image 0 is blended with the colour. `vs_3_0` needs `ps_3_0` and the
+  other way round. A mod can have up to 64 shaders, each text up to 64 KiB.
+* If you create shaders in your init, before the game's 3D engine has started, they are assembled at their first
+  `DrawShaded`, which then returns any error.
+* `SetShaderConstants(shader, SH3SH_VERTEX or SH3SH_PIXEL, first, count, values)` keeps the values with the shader
+  and sends them before each of its draws. The vertex shader's own constants start at c16; the pixel shader's at c0.
+* `DrawShaded(&draw)` draws triangles (three vertices each, both sides) in the 3D layers, with up to four images on
+  stages 0 to 3. Each vertex reaches the vertex shader as its position in the camera's space (scene units of 10 m),
+  its colour, and its u, v in every stage (mapped into each image's part of its texture, as for the scene's picture).
+* The host fills vertex constants c0 to c15: the projection (c0 to c3, for `dp4 oPos.x, v0, c0` and so on), the
+  camera's axes in map directions (c4 to c6), the view size (c7), the time (c8), the fog (c9, c10), under water and the
+  near and far planes (c11). The full list is in `sh3mod.h` above `SH3ShadedDraw`.
+* The fixed-function fog is off while a shaded draw runs; fog in the shader with c9 and c10.
+
+A lens effect, for example: in `SH3RL_3D_OVERLAY`, get the scene's picture, then draw two triangles covering the view
+with a vertex shader that writes their screen position directly and a pixel shader that samples the picture through
+the drops.
+
 ## 15. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

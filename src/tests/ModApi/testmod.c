@@ -365,6 +365,78 @@ static void Draw3D(int layer)
     g_api->Log(line);
 }
 
+/* 5C C3: mod shaders (the fake game: "bad" an assembly error, "card" refused by the card, "late" assembled later) */
+static void Shaders(void)
+{
+    static const char *vs = "vs_2_0\ndcl_position v0\ndp4 oPos.x, v0, c0\n", *ps = "// lens\nps_2_0\nmov oC0, c0\n";
+    char line[300];
+    SH3Vertex3D v[3] = { { 0.0f, 0.0f, 0.0f, 0xffffffffu, 0.0f, 0.0f }, { 10.0f, 0.0f, 0.0f, 0xffffffffu, 1.0f, 0.0f },
+                         { 0.0f, 10.0f, 0.0f, 0xffffffffu, 0.0f, 1.0f } };
+    float c[8] = { 1.5f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
+    volatile float zero = 0.0f;
+    SH3ShadedDraw d;
+    SH3Shader h = 0, late = 0, x = 0, many[70];
+    int none, kind, pair, okc, bad, card, lt, c15, c16, cps, cstage, cnan, shortSize, odd, fog, img, draw, drawLate,
+        d1, d2, gone, made = 0, refused = 0, i;
+    none = g_api->CreateShader(0, 0, &x);
+    kind = g_api->CreateShader(ps, 0, &x);                                         /* a ps text as the vs */
+    pair = g_api->CreateShader("vs_3_0\n", ps, &x);
+    okc = g_api->CreateShader(vs, ps, &h);
+    bad = g_api->CreateShader(vs, "ps_2_0\nbad\n", &x);
+    card = g_api->CreateShader("vs.1.1\n; card\n", 0, &x);
+    lt = g_api->CreateShader(0, "ps_1_4\n; late\n", &late);
+    c15 = g_api->SetShaderConstants(h, SH3SH_VERTEX, 15, 1, c);                  /* the host's */
+    c16 = g_api->SetShaderConstants(h, SH3SH_VERTEX, 16, 2, c);
+    cps = g_api->SetShaderConstants(h, SH3SH_PIXEL, 0, 1, c + 4);
+    cstage = g_api->SetShaderConstants(h, 2, 0, 1, c);
+    c[1] = zero / zero;
+    cnan = g_api->SetShaderConstants(h, SH3SH_PIXEL, 0, 1, c);
+    memset(&d, 0, sizeof(d));
+    d.size = sizeof(d) - 4;
+    shortSize = g_api->DrawShaded(&d);
+    d.size = sizeof(d);
+    d.shader = h;
+    d.originX = 1000.0;
+    d.originY = 2.0;
+    d.originZ = -500.0;
+    d.vertices = v;
+    d.count = 2;
+    odd = g_api->DrawShaded(&d);
+    d.count = 3;
+    d.flags = SH3D3_FOG;
+    fog = g_api->DrawShaded(&d);
+    d.flags = SH3D3_ADDITIVE;
+    d.images[2] = 77;
+    img = g_api->DrawShaded(&d);
+    d.images[0] = g_api->LoadImageFile("good/pic.tga");
+    d.images[2] = 0;
+    d.images[3] = d.images[0];
+    draw = g_api->DrawShaded(&d);
+    d.shader = late;
+    drawLate = g_api->DrawShaded(&d);
+    d1 = g_api->DestroyShader(h);
+    d.shader = h;
+    gone = g_api->DrawShaded(&d);
+    d2 = g_api->DestroyShader(h);
+    sprintf(line, "shaders none %d kind %d pair %d ok %d bad %d card %d late %d; constants c15 %d c16 %d ps %d stage %d "
+            "nan %d; draw small %d odd %d fog %d image %d ok %d late %d; destroy %d gone %d again %d", none, kind, pair,
+            okc, bad, card, lt, c15, c16, cps, cstage, cnan, shortSize, odd, fog, img, draw, drawLate, d1, gone, d2);
+    g_api->Log(line);
+    for (i = 0; i < 70; i++) {                                                   /* the limit, "late" counted */
+        int r = g_api->CreateShader(vs, 0, &many[i]);
+        if (r == SH3MOD_OK)
+            made++;
+        else if (r == SH3MOD_E_REFUSED) {
+            refused++;
+            break;
+        }
+    }
+    for (i = 0; i < made; i++)
+        g_api->DestroyShader(many[i]);
+    sprintf(line, "shaders made %d refused %d", made, refused);                 /* "late" left for the shutdown */
+    g_api->Log(line);
+}
+
 static void SH3MOD_CALL OnKey(void *user, const void *payload)
 {
     const SH3EvKey *e = (const SH3EvKey *)payload;
@@ -500,6 +572,11 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         }
         if (e->layer <= SH3RL_3D_OVERLAY && IsGood())
             Draw3D(e->layer);
+        if (e->layer == SH3RL_3D_WORLD && strcmp(TM_ID, "zeta") == 0) {   /* 5C C3: once (zeta: few API errors) */
+            static int shadersDone = 0;
+            if (!shadersDone++)
+                Shaders();
+        }
         if (e->layer == SH3RL_3D_SKY) {         /* 5C: the sky layer; good draws a star just inside the dome */
             SH3Sprite3D star = { 0.0f, 0.0f, 0.0f, 50.0f, 0xffffffffu };
             star.y = e->skyRadius * 0.95f;

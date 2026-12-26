@@ -3,6 +3,7 @@
 // options, key bindings) and the 2D coordinates turned into the game's; the game itself is reached only through
 // sh3mod::Game() (ModGame.cpp in sh3.exe, a fake in the host test), so this file needs no game header.
 #include "ModInternal.h"
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +51,7 @@ void UpdateCapFlag()
 int s_layer = 0;                            // the SH3EV_RENDER layer being raised, 0 outside
 float s_layerH = 0.0f;                      // its height: the y flip (mods: y down from the top; the game: y up)
 void *s_camera3D = 0;                       // the 3D layers: the scene's camera and fog
+bool s_underwater = false;
 unsigned s_fogColor = 0;
 float s_fogStart = 0.0f, s_fogEnd = 0.0f;
 
@@ -593,11 +595,12 @@ void BeginRenderLayer(int layer, int width, int height)
     s_layerH = (float)height;
 }
 
-void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd)
+void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd, bool underwater)
 {
     s_layer = layer;
     s_layerH = 0.0f;
     s_camera3D = camera;
+    s_underwater = underwater;
     s_fogColor = fogColor;
     s_fogStart = fogStart;
     s_fogEnd = fogEnd;
@@ -828,6 +831,204 @@ int SH3MOD_CALL Api_GetSceneTexture(SH3SceneTexture *out)
     return SH3MOD_OK;
 }
 
+// ------------------------------------------------------------------------------------------- mod shaders (5C C3)
+namespace
+{
+struct Shader {
+    ModRecord *mod;                         // 0: destroyed (the handle no longer resolves)
+    void *game;                             // ShaderCreate's
+    int state;                              // ShaderCheck's last answer (1: not assembled yet)
+    std::vector<float> vs, ps;              // the mod's constants: vs from register 16, ps from 0 (4 floats each)
+};
+std::vector<Shader> s_shaders;              // SH3Shader = index + 1
+
+// "vs_2_0", "vs.1.1", "ps_3_0" after blanks and ; or // comments: the kind's letter ('v' / 'p') and major version
+// (-1: not a shader text of that kind)
+int ShaderVersion(const char *t, char kind)
+{
+    for (;;) {
+        while (*t == ' ' || *t == '\t' || *t == '\r' || *t == '\n')
+            t++;
+        if (*t == ';' || (t[0] == '/' && t[1] == '/')) {
+            while (*t && *t != '\n')
+                t++;
+            continue;
+        }
+        break;
+    }
+    if (t[0] != kind || t[1] != 's' || (t[2] != '_' && t[2] != '.') || t[3] < '1' || t[3] > '3')
+        return -1;
+    return t[3] - '0';
+}
+
+void ShaderLog(ModRecord *mod, const char *fmt, ...)
+{
+    char text[640];
+    va_list a;
+    va_start(a, fmt);
+    _vsnprintf(text, sizeof(text) - 1, fmt, a);
+    va_end(a);
+    text[sizeof(text) - 1] = 0;
+    ModLog(mod, text);
+}
+
+Shader *FindShader(ModRecord *mod, SH3Shader h)
+{
+    if (!h || h > s_shaders.size() || s_shaders[h - 1].mod != mod)
+        return 0;
+    return &s_shaders[h - 1];
+}
+}
+
+int SH3MOD_CALL Api_CreateShader(const char *vertexAsm, const char *pixelAsm, SH3Shader *out)
+{
+    ACTION_PROLOGUE()
+    if (!out || (!vertexAsm && !pixelAsm))
+        return ApiError(mod, "CreateShader", SH3MOD_E_INVALID);
+    *out = 0;
+    int v = vertexAsm ? ShaderVersion(vertexAsm, 'v') : 0, p = pixelAsm ? ShaderVersion(pixelAsm, 'p') : 0;
+    if (v < 0 || p < 0 || (vertexAsm && strlen(vertexAsm) > SH3_SHADER_TEXT_MAX)
+        || (pixelAsm && strlen(pixelAsm) > SH3_SHADER_TEXT_MAX) || ((v == 3 || p == 3) && v != p)) {
+        ShaderLog(mod, "CreateShader: %s", v < 0 || p < 0 ? "not a vs / ps text" : v == 3 || p == 3
+               ? "vs_3_0 and ps_3_0 go together" : "a text above SH3_SHADER_TEXT_MAX");
+        return ApiError(mod, "CreateShader", SH3MOD_E_INVALID);
+    }
+    int mine = 0;
+    for (size_t i = 0; i < s_shaders.size(); i++)
+        if (s_shaders[i].mod == mod)
+            mine++;
+    if (mine >= SH3_SHADERS_MAX) {
+        ShaderLog(mod, "CreateShader: refused, the mod has %d shaders", mine);
+        return SH3MOD_E_REFUSED;
+    }
+    Shader s;
+    s.mod = mod;
+    s.game = Game().ShaderCreate(vertexAsm, pixelAsm);
+    if (!s.game)
+        return ApiError(mod, "CreateShader", SH3MOD_E_UNSUPPORTED);
+    char text[512];
+    text[0] = 0;
+    s.state = Game().ShaderCheck(s.game, text, sizeof(text));
+    if (s.state < 0) {
+        ShaderLog(mod, "CreateShader: %s%s", s.state == SH3MOD_E_INVALID ? "the assembler: " : "the card refused it",
+               s.state == SH3MOD_E_INVALID ? text : "");
+        int r = s.state;
+        Game().ShaderDestroy(s.game);
+        return ApiError(mod, "CreateShader", r);
+    }
+    size_t slot = 0;
+    while (slot < s_shaders.size() && (s_shaders[slot].mod || s_shaders[slot].game))
+        slot++;
+    if (slot == s_shaders.size())
+        s_shaders.push_back(s);
+    else
+        s_shaders[slot] = s;
+    *out = (SH3Shader)(slot + 1);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_DestroyShader(SH3Shader shader)
+{
+    ACTION_PROLOGUE()
+    Shader *s = FindShader(mod, shader);
+    if (!s)
+        return ApiError(mod, "DestroyShader", SH3MOD_E_NOTFOUND);
+    Game().ShaderDestroy(s->game);
+    s->mod = 0;
+    s->game = 0;
+    std::vector<float>().swap(s->vs);
+    std::vector<float>().swap(s->ps);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_SetShaderConstants(SH3Shader shader, sh3i32 stage, sh3i32 first, sh3i32 count,
+                                       const float *values)
+{
+    ACTION_PROLOGUE()
+    Shader *s = FindShader(mod, shader);
+    if (!s)
+        return ApiError(mod, "SetShaderConstants", SH3MOD_E_NOTFOUND);
+    int base = stage == SH3SH_VERTEX ? SH3_SHADER_MOD_CONSTANT : 0, end = stage == SH3SH_VERTEX ? 256 : 224;
+    if ((stage != SH3SH_VERTEX && stage != SH3SH_PIXEL) || first < base || count < 0 || count > end - first
+        || (count && !values))
+        return ApiError(mod, "SetShaderConstants", SH3MOD_E_INVALID);
+    for (int i = 0; i < count * 4; i++)
+        if (!Finite(values[i]))
+            return ApiError(mod, "SetShaderConstants", SH3MOD_E_INVALID);
+    std::vector<float> &c = stage == SH3SH_VERTEX ? s->vs : s->ps;
+    size_t need = (size_t)(first - base + count) * 4;
+    if (c.size() < need)
+        c.resize(need, 0.0f);
+    for (int i = 0; i < count * 4; i++)
+        c[(first - base) * 4 + i] = values[i];
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_DrawShaded(const SH3ShadedDraw *d)
+{
+    ACTION_PROLOGUE()
+    if (!d || d->size < sizeof(SH3ShadedDraw))
+        return ApiError(mod, "DrawShaded", SH3MOD_E_INVALID);
+    if (!Drawing3D())
+        return ApiError(mod, "DrawShaded", SH3MOD_E_STATE);
+    Shader *s = FindShader(mod, d->shader);
+    if (!s)
+        return ApiError(mod, "DrawShaded", SH3MOD_E_NOTFOUND);
+    const sh3u32 flags = SH3D3_NO_DEPTH_TEST | SH3D3_DEPTH_WRITE | SH3D3_ADDITIVE;
+    if (d->count < 0 || d->count > SH3_DRAW3D_MAX || d->count % 3 || (d->count && !d->vertices) || (d->flags & ~flags)
+        || !Finite((float)d->originX) || !Finite((float)d->originY) || !Finite((float)d->originZ))
+        return ApiError(mod, "DrawShaded", SH3MOD_E_INVALID);
+    for (int i = 0; i < 4; i++)
+        if (d->images[i] && (d->images[i] > s_images.size() || !s_images[d->images[i] - 1].game))
+            return ApiError(mod, "DrawShaded", SH3MOD_E_INVALID);
+    for (int i = 0; i < d->count; i++) {
+        const SH3Vertex3D &v = d->vertices[i];
+        if (!Finite(v.x) || !Finite(v.y) || !Finite(v.z) || !Finite(v.u) || !Finite(v.v))
+            return ApiError(mod, "DrawShaded", SH3MOD_E_INVALID);
+    }
+    if (s->state == 1) {                    // (created before the 3D engine started)
+        char text[512];
+        text[0] = 0;
+        s->state = Game().ShaderCheck(s->game, text, sizeof(text));
+        if (s->state < 0)
+            ShaderLog(mod, "DrawShaded: shader %u: %s%s", d->shader, s->state == SH3MOD_E_INVALID ? "the assembler: "
+                   : "the card refused it", s->state == SH3MOD_E_INVALID ? text : "");
+    }
+    if (s->state != SH3MOD_OK)
+        return s->state == 1 ? SH3MOD_E_STATE : s->state;
+    if (!d->count)
+        return SH3MOD_OK;
+    Draw3DCall c;
+    c.kind = Draw3DCall::kTriangles;
+    c.layer = s_layer;
+    c.origin[0] = d->originX;
+    c.origin[1] = d->originY;
+    c.origin[2] = d->originZ;
+    c.items = d->vertices;
+    c.count = d->count;
+    const Image *im = d->images[0] ? &s_images[d->images[0] - 1] : 0;
+    c.image = im ? im->game : 0;
+    c.uv = im && im->part ? im->uv : 0;
+    for (int i = 0; i < 3; i++) {
+        im = d->images[i + 1] ? &s_images[d->images[i + 1] - 1] : 0;
+        c.images[i] = im ? im->game : 0;
+        c.uvs[i] = im && im->part ? im->uv : 0;
+    }
+    c.flags = d->flags;
+    c.camera = s_camera3D;
+    c.fogColor = s_fogColor;
+    c.fogStart = s_fogStart;
+    c.fogEnd = s_fogEnd;
+    c.shader = s->game;
+    c.vsConst = s->vs.empty() ? 0 : &s->vs[0];
+    c.vsCount = (int)(s->vs.size() / 4);
+    c.psConst = s->ps.empty() ? 0 : &s->ps[0];
+    c.psCount = (int)(s->ps.size() / 4);
+    c.underwater = s_underwater;
+    Game().Draw3D(c);
+    return SH3MOD_OK;
+}
+
 int SH3MOD_CALL Api_GetOptics(SH3Optics *out)
 {
     int err;
@@ -914,6 +1115,10 @@ void ShutdownActions()
     s_images.clear();                       // (the game's materials stay with the engine until it closes)
     s_sceneImage = 0;
     s_sceneCopied = false;
+    for (size_t i = 0; i < s_shaders.size(); i++)
+        if (s_shaders[i].game)
+            Game().ShaderDestroy(s_shaders[i].game);
+    s_shaders.clear();
     g_sceneAsked = 0;
     for (int i = 0; i < kMaxMods; i++)
         s_sceneAsk[i] = false;

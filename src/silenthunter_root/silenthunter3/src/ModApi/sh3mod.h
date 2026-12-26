@@ -1178,6 +1178,39 @@ typedef struct SH3SceneTexture {
                                      * sizes: a part of it; else 0, 0, 1, 1); the host applies it for the drawing
                                      * calls, a shader (later) needs it */
 } SH3SceneTexture;
+
+/* Mod shaders (API 0.7, 5C): Direct3D 9 shader assembly, as the game's own (its terrain, its sun halo): the text
+ * fxc writes with /Fc from HLSL, or written by hand.  The host assembles it with the game's engine, so the error a
+ * shader has goes to the mods log.  A vertex shader gets each vertex of DrawShaded as
+ *   v (dcl_position): the point in the camera's space, in the scene's units (10 m; x right, y up, z ahead),
+ *   dcl_color0: its colour, dcl_texcoord0..3: its u, v (mapped into each image's part of its texture),
+ * and these constants, filled by the host (c16 on are the mod's, SetShaderConstants):
+ *   c0..c3   the projection: dp4 oPos.x, v0, c0 ... dp4 oPos.w, v0, c3
+ *   c4..c6   the camera's axes x, y, z in map directions (x east, y up, z north)
+ *   c7       the view: width, height in pixels, 1 / width, 1 / height
+ *   c8       x: seconds of real time (wrapping every 1024 s); y, z, w 0
+ *   c9       the scene's fog colour (r, g, b, 1); c10 its start and end (scene units), 1 / (end - start), 1 if on
+ *   c11      x: 1 under water; y, z: the camera's near and far planes (scene units); w: 0.1 (scene units a metre)
+ *   c12..c15 0 (kept for later)
+ * The fixed function's fog is off while it draws: a shader fogs with c9, c10.  A pixel shader's constants are all
+ * the mod's; its samplers s0..s3 hold DrawShaded's images (a sampler without an image: undefined).  Either shader
+ * may be left out (0): the game's own transform, or the plain blend of image 0 and the colour; vs_3_0 needs ps_3_0
+ * and the other way round.  At most SH3_SHADER_TEXT_MAX bytes a text, SH3_SHADERS_MAX shaders a mod. */
+typedef sh3u32 SH3Shader;           /* 0 = none */
+enum SH3ShaderStage { SH3SH_VERTEX = 0, SH3SH_PIXEL = 1 };
+#define SH3_SHADER_TEXT_MAX 65536
+#define SH3_SHADERS_MAX 64
+#define SH3_SHADER_MOD_CONSTANT 16  /* the vertex shader's first constant for the mod */
+typedef struct SH3ShadedDraw {
+    sh3u32 size;                    /* set by the caller: sizeof(SH3ShadedDraw) */
+    SH3Shader shader;
+    double originX, originY, originZ;   /* map metres, as Draw3DQuads' */
+    const SH3Vertex3D *vertices;    /* metres from the origin; colour (its alpha 0 still draws), u, v */
+    sh3i32 count;                   /* vertices, three a triangle (both sides drawn), at most SH3_DRAW3D_MAX */
+    SH3Image images[4];             /* stages 0..3 (0: none) */
+    sh3u32 flags;                   /* SH3D3_NO_DEPTH_TEST, SH3D3_DEPTH_WRITE, SH3D3_ADDITIVE as Draw3DQuads'; else
+                                     * the shader's alpha blends.  SH3D3_FOG: E_INVALID (the shader fogs) */
+} SH3ShadedDraw;
 typedef struct SH3EvViewChanged {   /* polled once per frame: a frame late at most */
     sh3u32 size;
     sh3i32 previousCamera, camera;  /* SH3CameraType */
@@ -1509,6 +1542,20 @@ typedef struct SH3ModApi {
     /* the copy of this frame: inside SH3EV_RENDER's SH3RL_3D_OVERLAY and SH3RL_TOP layers only (else E_STATE);
      * E_NOTFOUND when no copy was made this frame (nobody asked, no 3D scene, the device could not make it) */
     int  (SH3MOD_CALL *GetSceneTexture)(SH3SceneTexture *out);
+    /* mod shaders (see SH3ShadedDraw).  CreateShader: either text may be 0, not both.  E_INVALID: a text too long or
+     * not a vs / ps of its kind, vs_3_0 without ps_3_0, an error in the assembly (logged); E_UNSUPPORTED: the card has
+     * no pixel shaders or not that version; E_REFUSED: the mod has SH3_SHADERS_MAX.  Before the game's 3D engine
+     * starts (a mod's init) the texts are kept and assembled at the first DrawShaded, which then answers these.
+     * Valid at any time */
+    int  (SH3MOD_CALL *CreateShader)(const char *vertexAsm, const char *pixelAsm, SH3Shader *out);
+    int  (SH3MOD_CALL *DestroyShader)(SH3Shader shader);
+    /* count registers of 4 floats from first: SH3SH_VERTEX from SH3_SHADER_MOD_CONSTANT to 255, SH3SH_PIXEL 0 to 223.
+     * Kept with the shader, sent before each of its draws */
+    int  (SH3MOD_CALL *SetShaderConstants)(SH3Shader shader, sh3i32 stage, sh3i32 first, sh3i32 count,
+                                           const float *values);
+    /* triangles with the shader, inside SH3EV_RENDER's 3D layers (else E_STATE).  E_INVALID as Draw3DQuads', and an
+     * unknown shader (E_NOTFOUND: destroyed, or another mod's) */
+    int  (SH3MOD_CALL *DrawShaded)(const SH3ShadedDraw *draw);
     /* new functions are appended here */
 } SH3ModApi;
 

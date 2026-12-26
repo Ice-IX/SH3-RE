@@ -79,6 +79,7 @@ SH3MOD_LAYOUT(SH3AIState, 76, 76)
 SH3MOD_LAYOUT(SH3SeaPatch, 16936, 16936)   // 0.5 (5B)
 SH3MOD_LAYOUT(SH3Optics, 52, 52)
 SH3MOD_LAYOUT(SH3SceneTexture, 32, 32)  // 0.7 (5C C2)
+SH3MOD_LAYOUT(SH3ShadedDraw, 64, 64)    // (5C C3)
 SH3MOD_LAYOUT(SH3EvViewChanged, 20, 20)
 SH3MOD_LAYOUT(SH3EvMastMoved, 20, 20)
 SH3MOD_LAYOUT(SH3LensEffect, 8, 8)
@@ -96,7 +97,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 304, 600)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture (5C)
+SH3MOD_LAYOUT(SH3ModApi, 320, 632)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders (5C)
 
 namespace sh3mod
 {
@@ -521,6 +522,10 @@ const SH3ModApi g_api = {
     Api_GetOptics,                          // (ModActions.cpp, 5B)
     Api_RequestSceneTexture,                // 0.7, 5C (ModActions.cpp)
     Api_GetSceneTexture,
+    Api_CreateShader,                       // (5C C3, ModActions.cpp)
+    Api_DestroyShader,
+    Api_SetShaderConstants,
+    Api_DrawShaded,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

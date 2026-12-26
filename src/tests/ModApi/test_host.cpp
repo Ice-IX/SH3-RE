@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <limits>
+#include <string>
 #include "ModHooks.h"     // (compiled with SH3MOD_ENABLED, as in the VS2022 sh3.exe)
 
 #include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
@@ -120,6 +121,41 @@ void FakeImage(void *img, float x, float y, float w, float h, sh3u32 c, const fl
     else
         sh3mod::HostLog("fake image %d %.0f %.0f %.0f %.0f %08x", img == (void *)&s_imageLoads, x, y, w, h, c);
 }
+// 5C C3: shaders: "bad" in a text is an assembly error, "card" one the card refuses, "late" is assembled at the
+// second check (the engine started after the mod's init)
+struct FakeShader { std::string vs, ps; int checks; };
+static int s_shaderObjects;
+void *FakeShaderCreate(const char *vs, const char *ps)
+{
+    FakeShader *s = new FakeShader;
+    s->vs = vs ? vs : "";
+    s->ps = ps ? ps : "";
+    s->checks = 0;
+    s_shaderObjects++;
+    sh3mod::HostLog("fake shader create vs %d ps %d (%d)", vs != 0, ps != 0, s_shaderObjects);
+    return s;
+}
+int FakeShaderCheck(void *shader, char *err, int n)
+{
+    FakeShader *s = (FakeShader *)shader;
+    std::string all = s->vs + s->ps;
+    if (all.find("bad") != std::string::npos) {
+        _snprintf(err, n - 1, "(3): error X5: bad");
+        err[n - 1] = 0;
+        return SH3MOD_E_INVALID;
+    }
+    if (all.find("card") != std::string::npos)
+        return SH3MOD_E_UNSUPPORTED;
+    if (all.find("late") != std::string::npos && s->checks++ == 0)
+        return 1;
+    return SH3MOD_OK;
+}
+void FakeShaderDestroy(void *shader)
+{
+    delete (FakeShader *)shader;
+    s_shaderObjects--;
+    sh3mod::HostLog("fake shader destroy (%d)", s_shaderObjects);
+}
 // 5C C2: the scene's copy: the viewport's size, a power-of-two texture (2048 x 1024)
 bool FakeCopyScene(void *camera, void **image, int *width, int *height, float uv[4])
 {
@@ -136,6 +172,15 @@ bool FakeCopyScene(void *camera, void **image, int *width, int *height, float uv
 }
 void FakeDraw3D(const sh3mod::Draw3DCall &c)
 {
+    if (c.kind == sh3mod::Draw3DCall::kTriangles) {     // 5C C3: DrawShaded
+        const SH3Vertex3D *v = (const SH3Vertex3D *)c.items;
+        sh3mod::HostLog("fake shaded layer %d count %d origin %.0f %.0f %.0f last %.0f %.0f %.0f images %d %d %d %d "
+                        "flags %u vs %d ps %d first %.1f underwater %d", c.layer, c.count, c.origin[0], c.origin[1],
+                        c.origin[2], v[c.count - 1].x, v[c.count - 1].y, v[c.count - 1].z,
+                        c.image == (void *)&s_imageLoads, c.images[0] != 0, c.images[1] != 0, c.images[2] != 0,
+                        c.flags, c.vsCount, c.psCount, c.vsCount ? c.vsConst[0] : -1.0f, c.underwater);
+        return;
+    }
     const float *p = c.kind == sh3mod::Draw3DCall::kSprites ? &((const SH3Sprite3D *)c.items)[c.count - 1].x
                                                              : &((const SH3Vertex3D *)c.items)[c.count - 1].x;
     sh3mod::HostLog("fake draw3d kind %d layer %d count %d origin %.0f %.0f %.0f last %.0f %.0f %.0f image %d flags %u "
@@ -370,7 +415,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeSpawnProp, FakeMoveProp, FakeRemoveProp, FakeRandomState, FakeCareer,
                                      FakeAIContact, FakeAIState, FakeSeaHeight, FakeSeaPatch,
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
-                                     FakeCopyScene };
+                                     FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 

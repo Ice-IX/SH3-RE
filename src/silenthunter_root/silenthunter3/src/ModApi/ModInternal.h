@@ -67,7 +67,7 @@ struct TunableDef {
 // main thread from an API call of a mod; the mission queries only while g_inMission.
 // One 3D drawing call, checked (ModActions.cpp), for the game to draw (step 3).
 struct Draw3DCall {
-    enum Kind { kLines = 1, kQuads = 2, kSprites = 3 };
+    enum Kind { kLines = 1, kQuads = 2, kSprites = 3, kTriangles = 4 };   // kTriangles: DrawShaded (5C C3)
     int kind;
     int layer;                              // SH3RL_3D_WORLD / SH3RL_3D_OVERLAY / SH3RL_3D_SKY
     double origin[3];                       // map metres
@@ -79,6 +79,15 @@ struct Draw3DCall {
     void *camera;                           // the scene's sCamera (SH3RL_3D_SKY: the camera drawing the dome)
     unsigned fogColor;                      // the scene's fog (3D_WORLD), scene units
     float fogStart, fogEnd;
+    // kTriangles: the shader (ShaderCreate's), images[1..3] after image (stage 0) with their uv, the mod's constants
+    void *shader;
+    void *images[3];
+    const float *uvs[3];
+    const float *vsConst;                   // registers SH3_SHADER_MOD_CONSTANT.. (4 floats each), vsCount of them
+    int vsCount;
+    const float *psConst;                   // registers 0.., psCount
+    int psCount;
+    bool underwater;
 };
 
 // The sky layer's frame (5C C1): what SkyBegin found; SkyBegin also turns the fog off until SkyEnd.
@@ -165,6 +174,12 @@ struct GameAdapter {
     // the scene's picture (5C C2): copies the camera's viewport into the host's texture; false when it can't (no
     // viewport, the device refused); *image the material (the same each time), uv where the copy lies in it
     bool (*CopyScene)(void *camera, void **image, int *width, int *height, float uv[4]);
+    // mod shaders (5C C3): ShaderCreate keeps copies of the texts (either 0) and makes the engine's shader objects;
+    // ShaderCheck assembles them once the 3D engine runs: SH3MOD_OK, 1 (the engine has not started), E_INVALID (the
+    // assembler's message in err), E_UNSUPPORTED (the card refused it)
+    void *(*ShaderCreate)(const char *vertexAsm, const char *pixelAsm);
+    int (*ShaderCheck)(void *shader, char *err, int errSize);
+    void (*ShaderDestroy)(void *shader);
 };
 const GameAdapter &Game();
 
@@ -186,7 +201,8 @@ int SH3MOD_CALL Api_GetGameOption(sh3i32 option, sh3i32 *value);
 int SH3MOD_CALL Api_LogFile(const char *text);
 int SH3MOD_CALL Api_GetLockedTarget(SH3Contact *out);
 void BeginRenderLayer(int layer, int width, int height);  // EvRender: drawing is allowed until EndRenderLayer
-void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd);   // EvRender3D
+void BeginRender3D(int layer, void *camera, unsigned fogColor, float fogStart, float fogEnd,
+                   bool underwater = false);   // EvRender3D
 int SH3MOD_CALL Api_Draw3DLines(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, sh3u32 flags);
 int SH3MOD_CALL Api_Draw3DQuads(double ox, double oy, double oz, const SH3Vertex3D *v, sh3i32 count, SH3Image image,
                                 sh3u32 flags);
@@ -199,6 +215,11 @@ void OpticsMissionEnd();                    // EvMission: forget the last view
 int SH3MOD_CALL Api_GetOptics(SH3Optics *out);
 int SH3MOD_CALL Api_RequestSceneTexture(sh3i32 on);    // 5C C2: the scene's picture
 int SH3MOD_CALL Api_GetSceneTexture(SH3SceneTexture *out);
+int SH3MOD_CALL Api_CreateShader(const char *vertexAsm, const char *pixelAsm, SH3Shader *out);   // 5C C3
+int SH3MOD_CALL Api_DestroyShader(SH3Shader shader);
+int SH3MOD_CALL Api_SetShaderConstants(SH3Shader shader, sh3i32 stage, sh3i32 first, sh3i32 count,
+                                       const float *values);
+int SH3MOD_CALL Api_DrawShaded(const SH3ShadedDraw *draw);
 void SceneCopy(void *camera);               // EvRender3D before SH3RL_3D_OVERLAY: the copy, while a mod asks
 void SceneFrame();                          // EvRender after SH3RL_TOP (the frame's last layer): the copy is old now
 extern int g_sceneAsked;                    // mods asking for the scene's picture
