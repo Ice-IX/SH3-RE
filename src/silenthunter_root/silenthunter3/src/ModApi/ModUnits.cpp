@@ -194,8 +194,11 @@ void DropUnitData(int m, size_t i)
     s_unitData[m].erase(s_unitData[m].begin() + i);
 }
 
+std::vector<std::pair<SH3Unit, int> > s_aiStates;   // SH3EV_AI_STATE: the state last raised per unit (sorted)
+
 void ClearAll()
 {
+    s_aiStates.clear();
     s_commands.clear();
     CountCommands();
     s_controls.clear();
@@ -1102,6 +1105,35 @@ void UnitsMission(bool start, bool loaded)
         if (TakeHostBlock(m, "@unitdata", &b))
             ParseUnitData(m, b);
     }
+}
+
+// SH3EV_AI_STATE (5E E2): the sim reports each AI unit's state each frame while a mod listens; the mods hear of a
+// change (and of a unit the host has not seen yet in this mission, previous 0).
+void AIStateReport(const SH3EvAIState *in)
+{
+    if (!in || in->unit == SH3_NO_UNIT || g_replaying)
+        return;
+    std::vector<std::pair<SH3Unit, int> >::iterator it = s_aiStates.begin();
+    size_t lo = 0, hi = s_aiStates.size();
+    while (lo < hi) {
+        size_t mid = (lo + hi) / 2;
+        if (s_aiStates[mid].first < in->unit)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    it += lo;
+    int previous = 0;
+    if (it != s_aiStates.end() && it->first == in->unit) {
+        if (it->second == in->state)
+            return;
+        previous = it->second;
+        it->second = in->state;
+    } else
+        s_aiStates.insert(it, std::make_pair(in->unit, (int)in->state));
+    SH3EvAIState ev = *in;
+    ev.previous = previous;
+    Raise(SH3EV_AI_STATE, &ev);
 }
 
 void UnitsSaveBegin()

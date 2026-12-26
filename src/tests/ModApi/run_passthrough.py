@@ -99,8 +99,9 @@ COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3E
 STEP2_EVENTS = range(15, 19)
 EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS else 0) for i in range(COUNTS))
 # The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
-# counting 'ret' (no DLL draws anything of its own for a render listener)
-DLL_EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i == 4 else 0) for i in range(COUNTS))
+# counting 'ret' (no DLL draws anything of its own for a render listener); and a SH3EV_AI_STATE (29) listener (5E E2:
+# cmdr_AIShip::Update reports each frame, reading the ship's state only)
+DLL_EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in (4, 29) else 0) for i in range(COUNTS))
 
 
 def log(msg):
@@ -191,12 +192,19 @@ EFFECTS = [
     # (5D D3) a chance of 0.4375 (a level at the decay and raises); 37 aircraft (only where the roll made a strike)
     (31, 'AIRSTRIKE_ODDS', 'f32', 0.4375, 'changed'),
     (32, 'AIRSTRIKE_SIZE', 'i32', 37, 'changed'),
+    # (5E E2) the current order at 3.25 kn, 75 m, side 0.5, to (1000, 2000) (what applies to its kind); a 2.5 kn top
+    (33, 'AI_ORDER', 'val', struct.pack('<i3f2d', 1, 3.25, 75.0, 0.5, 1000.0, 2000.0), 'changed'),
+    (34, 'UNIT_MAX_SPEED', 'f32', 2.5, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
 ALT_VALUES = {7: 0.0, 9: 1.0,       # 'controls': the other extreme (no range; the closest spacing)
               23: struct.pack('<10f', 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 1.0, 0.0, 0.0)}   # another light
 EFFECTS_ON = [False]
+# --effects: functions whose filters need state the generated inputs seldom hold get more inputs (cmdr_AIShip::
+# Navigate: AI_ORDER changes only an order of a real kind, 1..6, and UNIT_MAX_SPEED only caps a ship whose top speed
+# is above the cap and whose flooding leaves it some throttle; the cap also hides some of the order's changes)
+EFFECT_CASES = {'?Navigate@cmdr_AIShip@@UAEXM@Z': 36}
 PROVIDER = [False]                  # --provider: SH3OV_WEATHER owned, the game's targets given back
 PROVIDER_MASK = 0x60f               # SH3WS_CLOUDS | PRECIPITATION | FOG | WIND | FOG_IN_RAIN | PRECIP_INTENSITY
 EXE_ROLES = '?g_roleOwned@sh3mod@@3PAEA'   # --provider: SH3OV_WEATHER and SH3OV_SENSOR owned in sh3.exe too
@@ -673,7 +681,7 @@ def run_image(path, ncases, fn_filter, listing):
         st = {'equal': 0, 'fault': 0, 'timeout': 0, 'different': 0, 'reached': 0, 'examples': [], 'extra': set(),
               'effects': {}}
         t0 = time.time()
-        for c in range(ncases):
+        for c in range(max(ncases, EFFECT_CASES.get(name, 0)) if EFFECTS_ON[0] else ncases):
             regs, args = emucheck.make_inputs(1, c, ',' .join(['i:0:7'] * emucheck.NARGS) if c % 2 else '', '')
             res = []
             loaders = EFFECTS_ON[0] and exe and EXIST_FILE in emucheck.INTRINSICS

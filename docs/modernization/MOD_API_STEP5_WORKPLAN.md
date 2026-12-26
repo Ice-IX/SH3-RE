@@ -491,6 +491,22 @@ Done: E2 part 2 (API 0.8).
   count (for the mod only) stops at 1000.
 - Still in E2: `SH3EV_AI_STATE`, `SH3F_AI_ORDER`, `SH3F_UNIT_MAX_SPEED`; the tunables.
 
+Done: E2 part 3 (API 0.8; filters 33, 34, event 29).
+- `SH3EV_AI_STATE` (`SH3EvAIState` 28, `SH3AIST_*`): cmdr_AIShip::Update works the state out from the torpedo
+  warning, the target, the group's kind and the contacts, only while a DLL listens; the host keeps each unit's last
+  state (ModUnits.cpp, not saved: the first report after a load raises the event with `previous` 0) and raises the
+  event on a change, so nothing is written into the game's objects. The event goes through LinkRaise to the host.
+- `SH3F_AI_ORDER` (chain, `SH3CtxAIOrder` 12): at the top of cmdr_AIShip::Navigate, the head order as a
+  `SH3AIOrderEntry`; a changed value within `UnitOrders`' limits is written back, kind 0 deletes the order (as
+  Navigate deletes a finished one) and the next is asked.
+- `SH3F_UNIT_MAX_SPEED` (min, `SH3CtxUnitMaxSpeed` 20): after Navigate's hold, the engines' top speed in knots; a
+  lower answer caps the propeller order.
+- Tests: test_host (an order's speed changed, a station order dropped, the speed capped, the state raised only on
+  a change), zeta (the filters and the event), run_passthrough (the event listened to; effects for both filters).
+  --effects gives Navigate 36 inputs instead of 12: generated memory seldom holds an order of a real kind or a top
+  speed above the cap (each filter alone, 120 inputs: the order changed the outcome in 37, the cap in 11).
+- Still in E2: the tunables (part 4).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

@@ -14,6 +14,7 @@
 
 #include "ModInternal.h"    // sh3mod::GameAdapter: the fake game below
 #include "ModFilterHooks.h" // SH3MOD_WEATHER_* (step 3)
+extern "C" const SH3ModHostLink *__cdecl SH3Mod_GetHost();   // (ModHost.cpp: the DLLs' route, 5E E2's AI state)
 #include "ModTunableTable.h"    // the game's tunables, for the hook table
 
 // ---- a fake game for the queries (WP3): three units (the player, a group leader and its follower), one contact
@@ -1539,6 +1540,28 @@ int main(int argc, char **argv)
             sp.size = sizeof(sp);
             int planes = sh3mod::FilterI32(SH3F_AIRSTRIKE_SIZE, &sp, 4);
             CHECK(odds == 0.5f && planes == 6, "SH3F_AIRSTRIKE_ODDS / SIZE: %g %d", odds, planes);
+            // 5E E2 part 3: zeta's order filter (a knot more; a station order dropped), its top speed (10 kn: MIN of
+            // the proposals), and SH3EV_AI_STATE through the DLLs' link: raised on a change only (zeta counts them)
+            SH3CtxAIOrder ao = { sizeof(ao), kUnits[1], 2 };
+            SH3AIOrderEntry oe = { SH3AO_GO, 6.0f, 300.0f, 0.0f, 1000.0, 2000.0 };
+            sh3mod::FilterValue(SH3F_AI_ORDER, &ao, &oe, sizeof(oe));
+            SH3AIOrderEntry ow = { SH3AO_STATION, 0.0f, 600.0f, 0.0f, 0.0, 0.0 };
+            sh3mod::FilterValue(SH3F_AI_ORDER, &ao, &ow, sizeof(ow));
+            SH3CtxUnitMaxSpeed ms = { sizeof(ms), kUnits[1], SH3AIK_ESCORT, 0.0f, 0.0f };
+            float top = sh3mod::FilterF32(SH3F_UNIT_MAX_SPEED, &ms, 30.0f);
+            CHECK(oe.kind == SH3AO_GO && oe.speed == 7.0f && oe.value == 300.0f && oe.x == 1000.0 && ow.kind == 0
+                      && top == 10.0f, "SH3F_AI_ORDER / SH3F_UNIT_MAX_SPEED: %d %g %d %g", oe.kind, oe.speed, ow.kind, top);
+            const SH3ModHostLink *hl = SH3Mod_GetHost();
+            SH3EvAIState as = { sizeof(as), kUnits[1], SH3AIST_PATROL, 0, SH3_NO_UNIT, 0, SH3AIO_NONE };
+            hl->Raise(SH3EV_AI_STATE, &as);
+            hl->Raise(SH3EV_AI_STATE, &as);
+            as.state = SH3AIST_ATTACK;
+            as.target = kUnits[0];
+            as.groupKind = 1;
+            as.order = SH3AIO_TURN_AWAY;
+            as.previous = 7;                // (the host's own, whatever the sim sends)
+            hl->Raise(SH3EV_AI_STATE, &as);
+            hl->Raise(SH3EV_AI_STATE, &as);
             // SpawnAirStrike: queued (the seed from the mod's stream), made at the next logic step with SH3EV_AIRSTRIKE
             int ok = sh3mod::g_api.SpawnAirStrike(kUnits[1], 1, 6, kUnits[0]);
             int e1 = sh3mod::g_api.SpawnAirStrike(kUnits[1], 0, 0, kUnits[0]);

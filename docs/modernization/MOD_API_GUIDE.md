@@ -695,6 +695,33 @@ Two more controls, ended with `UnitRelease` like the others:
 `GetUnitControl` gives the guns' target in `gunTarget` (a 0.3 mod's struct has room for it) and the altitude in
 `orderAltitude`.
 
+### The AI's state, its orders and its speed (API 0.8)
+
+`SH3EV_AI_STATE` (`SH3EvAIState`) tells a mod when an AI ship's state changes. The state is one of:
+
+| `state` | The ship |
+|---|---|
+| `SH3AIST_PATROL` | has no contact, no target and no group |
+| `SH3AIST_ALERT` | has contacts but no target and no group |
+| `SH3AIST_SEARCH` | is in a search group (`groupKind` 3 or 4) |
+| `SH3AIST_ATTACK` | has a target or is in a hunting group (`groupKind` 1 or 2) |
+| `SH3AIST_EVADE` | has seen a torpedo |
+
+The event also gives the state before (`previous`, 0 the first time), the target, the group's kind and the head
+order's kind (`SH3AO_*`, 0 for none). The ship works its state out each frame only while a mod listens, and the
+host raises the event only on a change.
+
+`SH3F_AI_ORDER` (chain, `SH3AIOrderEntry`, `SH3CtxAIOrder`) is asked each frame an AI ship steers by an order, with
+the order at the head of its list as `UnitOrders` would write it, and `orders` the list's length. A handler may
+change the order's values. Only a value that changed and that `UnitOrders` would take goes back into the order,
+so a handler that changes nothing leaves the game's order exactly as it was. Setting `kind` to 0 drops the order,
+and the filter is then asked about the next one. The filter is stateless: it sees the same order again next frame.
+
+`SH3F_UNIT_MAX_SPEED` (min, float knots, `SH3CtxUnitMaxSpeed`) is asked each frame an AI ship steers, with the
+engines' top speed. The context gives the unit's kind and the game's damage and flooding sums. An answer below the
+top speed caps the propeller order at that fraction of full ahead (and astern). An answer at or above it changes
+nothing, so a mod can slow a ship but not make it faster.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

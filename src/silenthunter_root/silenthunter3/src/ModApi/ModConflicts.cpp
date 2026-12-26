@@ -64,6 +64,8 @@ const FilterDef kFilters[] = {
     { SH3F_TORPEDO_FAILURE, "TORPEDO_FAILURE", SH3FR_CHAIN, false, "SH3TorpedoPistol", "SH3CtxTorpedoFailure" },   // SH3Sim amun_Torpedo::Init (5D D2)
     { SH3F_RELOAD_TIME, "RELOAD_TIME", SH3FR_CHAIN, false, "float", "SH3CtxReloadTime" },
     { SH3F_AIRSTRIKE_ODDS, "AIRSTRIKE_ODDS", SH3FR_CHAIN, false, "float", "SH3CtxAirStrikeOdds" },   // sh3.exe MisFight.cpp (5D D3)
+    { SH3F_AI_ORDER, "AI_ORDER", SH3FR_CHAIN, false, "SH3AIOrderEntry", "SH3CtxAIOrder" },   // SH3Sim cmdr_AIShip::Navigate (5E E2)
+    { SH3F_UNIT_MAX_SPEED, "UNIT_MAX_SPEED", SH3FR_MIN, false, "float", "SH3CtxUnitMaxSpeed" },   // SH3Sim cmdr_AIShip::Navigate (5E E2)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

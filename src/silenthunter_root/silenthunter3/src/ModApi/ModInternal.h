@@ -352,6 +352,7 @@ int SH3MOD_CALL Api_GetUnitData(SH3Unit unit, const char *key, void *buffer, sh3
 void UnitsMission(bool start, bool loaded); // EvMission, after MissionSaveData: a load's controls and data come back;
                                             // an end drops them
 void UnitsSaveBegin();                      // SaveBegin, before the file is built: the controls and data as blocks
+void AIStateReport(const SH3EvAIState *ev); // the sim's SH3EV_AI_STATE (each frame): raised when the state changed
 void ReleaseUnitsOf(ModRecord *mod);        // a refused mod
 void ShutdownUnits();
 

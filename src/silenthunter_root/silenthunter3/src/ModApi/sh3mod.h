@@ -121,6 +121,7 @@ enum {
     SH3EV_LIGHTNING = 26,           /* a lightning strike was placed in the scene (0.5)         SH3EvLightning */
     SH3EV_TORPEDO_HIT = 27,         /* a torpedo detonated, or struck a hull and failed (0.7)  SH3EvTorpedoHit */
     SH3EV_AIRSTRIKE = 28,           /* aircraft set out to attack a target (0.7; the server)    SH3EvAirStrike */
+    SH3EV_AI_STATE = 29,            /* an AI ship's or aircraft's state changed (0.8)          SH3EvAIState */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -549,6 +550,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_RELOAD_TIME = 30,          /* chain (0.7): the seconds a tube's load, a torpedo transfer, a gun's reload take */
     SH3F_AIRSTRIKE_ODDS = 31,       /* chain (0.7): the air strike odds: a side's level, a base and target's chance */
     SH3F_AIRSTRIKE_SIZE = 32,       /* chain (0.7): the aircraft of an air strike (sh3i32) */
+    SH3F_AI_ORDER = 33,             /* chain (0.8): an AI ship's current order as it steers by it (SH3AIOrderEntry) */
+    SH3F_UNIT_MAX_SPEED = 34,       /* min (0.8): an AI ship's top speed, knots (f32; only a lower one counts) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -1524,6 +1527,43 @@ typedef struct SH3AIOrderEntry {
     float side;                     /* GO, ZIGZAG: -1..1 */
     double x, z;                    /* GO, STAR_SHELL: map metres */
 } SH3AIOrderEntry;
+/* SH3F_AI_ORDER (0.8): asked each frame an AI ship steers by its current order (the head of its order list, the
+ * game's or a mod's), before it steers.  The value is the order as SH3AIOrderEntry gives it (FOLLOW has no values);
+ * a handler may change its values (a value outside what UnitOrders takes is ignored; the kind stays) or set kind to
+ * 0 to drop the order: the ship takes its next one in the same frame.  A change stays in the order. */
+typedef struct SH3CtxAIOrder {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 orders;                  /* the orders queued, this one included (counted up to 1000) */
+} SH3CtxAIOrder;
+/* SH3F_UNIT_MAX_SPEED (0.8): asked each frame an AI ship steers, with its engines' top speed in knots.  A lower value
+ * caps the propeller order (a mod's hold too; ahead and astern), a higher one changes nothing; the flooding slows
+ * the ship from the capped order as before.  Aircraft are not asked. */
+typedef struct SH3CtxUnitMaxSpeed {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3AIKind */
+    float damage;                   /* as SH3AIState: the rudder and propeller damage its commander reacts to */
+    float flooding;                 /* its weighted flooding */
+} SH3CtxUnitMaxSpeed;
+/* SH3EV_AI_STATE (0.8): an AI ship's or aircraft's state, raised when it changes, and the first time the host sees
+ * the unit in a mission (previous 0; again after a save loads).  The states, highest first: */
+enum SH3AIStateKind {
+    SH3AIST_PATROL = 1,             /* no contact: its waypoints, its formation station */
+    SH3AIST_ALERT = 2,              /* holds contacts, no target and no group */
+    SH3AIST_SEARCH = 3,             /* in a search group (the game's group kinds 3 and up) */
+    SH3AIST_ATTACK = 4,             /* has chosen a target, or is in a hunt group (kinds 1, 2) */
+    SH3AIST_EVADE = 5               /* evades a torpedo it saw */
+};
+typedef struct SH3EvAIState {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 state;                   /* SH3AIStateKind */
+    sh3i32 previous;                /* the state before, 0 the first time */
+    SH3Unit target;                 /* the contact it chose to attack, SH3_NO_UNIT for none */
+    sh3i32 groupKind;               /* the hunt group it leads or follows: the game's kind 1..5, 0 for none */
+    sh3i32 order;                   /* SH3AIOrder: the order it carries out */
+} SH3EvAIState;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

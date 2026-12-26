@@ -73,6 +73,9 @@ SH3MOD_LAYOUT(SH3ModHostLink, 92, 176)
 SH3MOD_LAYOUT(SH3ModUnitCommand, 48, 48)
 SH3MOD_LAYOUT(SH3ModUnitControl, 48, 48)
 SH3MOD_LAYOUT(SH3AIOrderEntry, 32, 32)
+SH3MOD_LAYOUT(SH3CtxAIOrder, 12, 12)
+SH3MOD_LAYOUT(SH3CtxUnitMaxSpeed, 20, 20)
+SH3MOD_LAYOUT(SH3EvAIState, 28, 28)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -155,7 +158,8 @@ const char *const kEventNames[] = {
     "", "FRAME", "SIM_STEP", "LOGIC_STEP", "RENDER", "DEVICE_LOST", "DEVICE_RESET", "MISSION_START",
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
-    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT", "AIRSTRIKE"
+    "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT", "AIRSTRIKE",
+    "AI_STATE"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -713,7 +717,13 @@ float LinkF32(int f, const void *c, float v) { return sh3mod::FilterF32(f, c, v)
 double LinkF64(int f, const void *c, double v) { return sh3mod::FilterF64(f, c, v); }
 sh3i32 LinkI32(int f, const void *c, sh3i32 v) { return sh3mod::FilterI32(f, c, v); }
 void LinkValue(int f, const void *c, void *v, size_t n) { sh3mod::FilterValue(f, c, v, n); }
-void LinkRaise(int id, const void *payload) { sh3mod::Raise(id, payload); }
+void LinkRaise(int id, const void *payload)
+{
+    if (id == SH3EV_AI_STATE)               // (5E E2: the sim reports the state each frame; raised on a change)
+        sh3mod::AIStateReport((const SH3EvAIState *)payload);
+    else
+        sh3mod::Raise(id, payload);
+}
 int LinkOverride(int role, int call, const void *c, void *out) { return sh3mod::OverrideCall(role, call, c, out); }
 int LinkUnitControl(sh3u32 unit, SH3ModUnitControl *out) { return sh3mod::UnitControlOf(unit, out); }
 void LinkUnitDone(sh3u32 unit, sh3u32 what) { sh3mod::UnitDone(unit, what); }

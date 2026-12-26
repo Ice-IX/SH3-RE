@@ -264,6 +264,10 @@ def main():
         "[zeta] f air strike 0 0",                          # 5D D3
         "[zeta] air strike source 3 base 00010002 target 00010001 squadron 1 planes 6 seeded 1 distance 5000 size 32",
         "[zeta] listens to SH3EV_AIRSTRIKE",
+        "[zeta] f ai order speed 0 0",                      # 5E E2 part 3: one event per change, previous the host's
+        "[zeta] ai state 1 unit 00010002 state 1 previous 0 target 00000000 group 0 order 0 size 28",
+        "[zeta] ai state 2 unit 00010002 state 4 previous 1 target 00010001 group 1 order 3 size 28",
+        "[zeta] listens to SH3EV_AI_STATE",
         # 5C C4: the sky's visibility (zeta, three frames above the water): the arguments checked, E_STATE outside
         # SH3EV_RENDER; no answer, then the card busy (not measured again), then 100 of 400 pixels and a disc off the
         # screen; measured after the mods, again once answered

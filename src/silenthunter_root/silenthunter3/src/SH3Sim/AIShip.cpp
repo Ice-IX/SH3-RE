@@ -518,6 +518,26 @@ static __declspec(noinline) void ModAIThink(cmdr_AIShip *me)
     SH3AIThink t = { sizeof(t), m.unit, me->m_nKind, ModContacts(me), ModPointUnit(me->m_nTargetPoint) };
     SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_THINK, &t, 0);
 }
+// SH3EV_AI_STATE (5E E2): the ship's state, reported each frame while a mod listens; the host raises it on a change.
+static __declspec(noinline) void ModAIState(cmdr_AIShip *me)
+{
+    const CAIShipGroup *g = (const CAIShipGroup *)me->m_pLedGroups;
+    if (!g)
+        g = me->m_pFollowGroup;
+    int kind = g ? g->m_nType : 0;
+    const CAIShipOrder *o = (const CAIShipOrder *)me->m_pOrders;
+    SH3EvAIState ev = { sizeof(ev), SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3AIST_PATROL, 0,
+                        ModPointUnit(me->m_nTargetPoint), kind, o ? o->m_nType : SH3AIO_NONE };
+    if (me->m_nTorpedoSeen)
+        ev.state = SH3AIST_EVADE;
+    else if (me->m_nTargetPoint || kind == 1 || kind == 2)
+        ev.state = SH3AIST_ATTACK;
+    else if (kind)
+        ev.state = SH3AIST_SEARCH;
+    else if (me->m_pContacts)
+        ev.state = SH3AIST_ALERT;
+    SH3MOD_DLL_RAISE(SH3EV_AI_STATE, &ev);
+}
 // A decision: the game's choice `game`, the owner's answer (AIAirplane.cpp asks through it too).
 __declspec(noinline) int SimModAIDecide(cmdr_AIShip *me, int decision, int game, SH3Unit about, float damage,
                                         float flooding)
@@ -655,6 +675,10 @@ void cmdr_AIShip::Update(float dt)
         m_fNextDamageCheck = SimRandomI(0.9f, 1.1f);
         CheckDamage();
     }
+#if defined(SH3MOD_DLL)
+    if (m_pRecord && SH3MOD_DLL_LISTENING(SH3EV_AI_STATE))     // the mod API (5E E2): SH3EV_AI_STATE
+        ModAIState(this);
+#endif
 }
 
 // The world origin moved (0x4A342CBD: the shift in p2, scene units): the groups' contacts and the
@@ -1831,6 +1855,105 @@ static void ModTakeLead(cmdr_AIShip *me)
     }
     SH3MOD_UNIT_DONE(SH3MOD_UNIT_HANDLE(me->m_pRecord), SH3UC_LEADER);
 }
+// SH3F_AI_ORDER (5E E2): the head order as SH3AIOrderEntry gives it, to the filter; a changed value goes back into
+// the order when it is one UnitOrders would take (only what changed: the game's values stay bit for bit), kind 0
+// drops it and the next order is asked.  Returns the order the ship steers by now.
+static bool ModChanged(const void *a, const void *b, size_t n) { return memcmp(a, b, n) != 0; }
+static __declspec(noinline) CAIShipOrder *ModOrderFilter(cmdr_AIShip *me, CAIShipOrder *o)
+{
+    while (o) {
+        SH3CtxAIOrder c = { sizeof(c), SH3MOD_UNIT_HANDLE(me->m_pRecord), 0 };
+        for (const CAIShipOrder *p = o; p && c.orders < 1000; p = (const CAIShipOrder *)p->next)
+            c.orders++;
+        SH3AIOrderEntry e;
+        memset(&e, 0, sizeof(e));
+        e.kind = o->m_nType;
+        float ox = 0, oz = 0;
+        if (o->m_nType == SH3AO_GO || o->m_nType == SH3AO_STAR_SHELL) {
+            sObject *w = me->m_pGame->m_loader->World();
+            ox = w->local.t[0] * 10.0f;
+            oz = w->local.t[2] * 10.0f;
+            e.x = (double)((CAIShipPosBase *)o)->m_fX + ox;
+            e.z = (double)((CAIShipPosBase *)o)->m_fZ + oz;
+        }
+        switch (o->m_nType) {
+        case SH3AO_GO:
+            e.speed = ((CAIShipGo *)o)->m_fSpeed / 0.51499933f;
+            e.value = ((CAIShipGo *)o)->m_fRadius;
+            e.side = ((CAIShipGo *)o)->m_fSide;
+            break;
+        case SH3AO_ATTACK_RUN:
+            e.value = ((CAIShipTurn *)o)->m_fTurn;
+            break;
+        case SH3AO_STATION:
+            e.value = ((CAIShipWait *)o)->m_fTime;
+            break;
+        case SH3AO_ZIGZAG:
+            e.speed = ((CAIShipZig *)o)->m_fSpeed / 0.51499933f;
+            e.value = ((CAIShipZig *)o)->m_fTime;
+            e.side = ((CAIShipZig *)o)->m_fSide;
+            break;
+        }
+        SH3AIOrderEntry was = e;
+        SH3MOD_FILTER_VALUE(SH3F_AI_ORDER, &c, &e, sizeof(e));
+        if (e.kind == 0) {
+            delete o;
+            o = (CAIShipOrder *)me->m_pOrders;
+            continue;
+        }
+        bool speed = ModChanged(&e.speed, &was.speed, 4) && e.speed > 0 && e.speed <= 100.0f;
+        bool side = ModChanged(&e.side, &was.side, 4) && e.side >= -1.0f && e.side <= 1.0f;
+        bool value = ModChanged(&e.value, &was.value, 4) && e.value == e.value;
+        bool pos = (ModChanged(&e.x, &was.x, 8) || ModChanged(&e.z, &was.z, 8)) && e.x == e.x && e.z == e.z &&
+                   fabs(e.x) < 1e8 && fabs(e.z) < 1e8;
+        switch (o->m_nType) {
+        case SH3AO_GO:
+            if (speed)
+                ((CAIShipGo *)o)->m_fSpeed = e.speed * 0.51499933f;
+            if (value && e.value >= 50.0f && e.value <= 1e6f)
+                ((CAIShipGo *)o)->m_fRadius = e.value;
+            if (side)
+                ((CAIShipGo *)o)->m_fSide = e.side;
+            // (fall through: the position)
+        case SH3AO_STAR_SHELL:
+            if (pos) {
+                ((CAIShipPosBase *)o)->m_fX = (float)(e.x - ox);
+                ((CAIShipPosBase *)o)->m_fZ = (float)(e.z - oz);
+            }
+            break;
+        case SH3AO_ATTACK_RUN:
+            if (value && e.value >= -1.0f && e.value <= 1.0f)
+                ((CAIShipTurn *)o)->m_fTurn = e.value;
+            break;
+        case SH3AO_STATION:
+            if (value && e.value > 0)
+                ((CAIShipWait *)o)->m_fTime = e.value;
+            break;
+        case SH3AO_ZIGZAG:
+            if (speed)
+                ((CAIShipZig *)o)->m_fSpeed = e.speed * 0.51499933f;
+            if (value && e.value > 0)
+                ((CAIShipZig *)o)->m_fTime = e.value;
+            if (side && e.side != 0)
+                ((CAIShipZig *)o)->m_fSide = e.side;
+            break;
+        }
+        break;
+    }
+    return o;
+}
+// SH3F_UNIT_MAX_SPEED (5E E2): the engines' top speed in knots, to the filter; a lower answer caps the order.
+static __declspec(noinline) float ModMaxSpeed(cmdr_AIShip *me, float speed)
+{
+    float top = AIShipOf(me->m_nShip)->m_Engine.m_fMaxSpeed / 0.51499933f;
+    SH3CtxUnitMaxSpeed c = { sizeof(c), SH3MOD_UNIT_HANDLE(me->m_pRecord), me->m_nKind,
+                             *(const float *)&me->m_nDamageBits, *(const float *)&me->m_nFloodBits };
+    float v = SH3MOD_FILTER_F32(SH3F_UNIT_MAX_SPEED, &c, top);
+    if (!(top > 0) || !(v < top))           // (a NaN: the game's)
+        return speed;
+    float k = v > 0 ? v / top : 0.0f;
+    return speed > k ? k : speed < -k ? -k : speed;
+}
 #endif
 
 // The steering: without orders the next waypoint (or the formation station: escorts may break off
@@ -1840,6 +1963,10 @@ static void ModTakeLead(cmdr_AIShip *me)
 void cmdr_AIShip::Navigate(float dt)
 {
     CAIShipOrder *o = (CAIShipOrder *)m_pOrders;
+#if defined(SH3MOD_DLL)
+    if (o && SH3MOD_FILTERING(SH3F_AI_ORDER))      // the mod API (5E E2): SH3F_AI_ORDER
+        o = ModOrderFilter(this, o);
+#endif
     float rudder = 0;
     float speed = 0;
     if (!o) {
@@ -1965,6 +2092,8 @@ void cmdr_AIShip::Navigate(float dt)
         rudder = mc.rudder;
         speed = mc.throttle;
     }
+    if (SH3MOD_FILTERING(SH3F_UNIT_MAX_SPEED))     // (5E E2: SH3F_UNIT_MAX_SPEED)
+        speed = ModMaxSpeed(this, speed);
 #endif
     float r = rudder * 0.6981317f;
     ((CSimUnit *)m_nShip)->Message(0, *(unsigned int *)&r, 0);
