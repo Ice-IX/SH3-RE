@@ -2,7 +2,9 @@
 // Host side: the owner's Tick, Efficiency, Casualties, Repair or Heal for one call.  The game's side asks through
 // SH3MOD_OVERRIDE(SH3OV_CREW, call, &context, &out) with its own answer in *out: sh3.exe CPageBarracks (UpdateWatch,
 // GetSkill, RecoverCrew, TrainOfficer, TrainItem, TrainSkill, TickCategory).  An answer out of range keeps the game's
-// (logged once per mod and call).  Compiled only with SH3MOD_ENABLED.
+// (logged once per mod and call).  The crew's queries and changes (GetCrewMember, GetCrewCompartment, GetCrewItem,
+// SetCrewState, SetCrewHealth, SetOxygen, MoveCrew; the game's side: GameAdapter::Crew* in PageBarracks.cpp).
+// Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
 #include "ModFilterHooks.h"                 // SH3MOD_CREW_*
 #include <string.h>
@@ -126,5 +128,110 @@ void CrewClaimEnded(const OverrideClaim &claim)
         CurrentScope scope(claim.mod);
         p->Release(p->user);
     }
+}
+
+// ---- the crew's queries and changes (G1 part 2)
+namespace
+{
+// A query: any mod, in a mission; *out at least `size` (its own size kept).
+template <class T> int CrewQuery(const char *fn, int index, int count, T *out,
+                                 int (*get)(int, T *))
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(T) || index < 0 || index >= count)
+        return ApiError(mod, fn, SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    T full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    int r = get(index, &full);
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+
+// A change: a simulation mod, in a mission, not while a save loads, not in multiplayer.
+int CrewChange(const char *fn, ModRecord **mod)
+{
+    int err;
+    *mod = Caller(&err);
+    if (!*mod)
+        return err;
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!((*mod)->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(*mod, fn, SH3MOD_E_PRESENTATION);
+    return SH3MOD_OK;
+}
+bool Finite(float v) { return v == v && v - v == v - v; }
+}
+
+int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out)
+{
+    return CrewQuery("GetCrewMember", member, SH3_CREW_RECORDS, out, Game().CrewMember);
+}
+
+int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out)
+{
+    return CrewQuery("GetCrewCompartment", category, SH3CC_COUNT, out, Game().CrewCompartment);
+}
+
+int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out)
+{
+    return CrewQuery("GetCrewItem", item, SH3_CREW_ITEMS, out, Game().CrewItem);
+}
+
+int SH3MOD_CALL Api_SetCrewState(SH3CrewMember member, float fatigue, float morale)
+{
+    ModRecord *mod;
+    int r = CrewChange("SetCrewState", &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (member < 0 || member >= SH3_CREW_RECORDS || !Finite(fatigue) || !Finite(morale))
+        return ApiError(mod, "SetCrewState", SH3MOD_E_INVALID);
+    return Game().CrewState(member, fatigue, morale);
+}
+
+int SH3MOD_CALL Api_SetCrewHealth(SH3CrewMember member, float hitPoints)
+{
+    ModRecord *mod;
+    int r = CrewChange("SetCrewHealth", &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (member < 0 || member >= SH3_CREW_RECORDS || !Finite(hitPoints) || hitPoints <= -1.0f)
+        return ApiError(mod, "SetCrewHealth", SH3MOD_E_INVALID);
+    return Game().CrewHealth(member, hitPoints);
+}
+
+int SH3MOD_CALL Api_SetOxygen(float used)
+{
+    ModRecord *mod;
+    int r = CrewChange("SetOxygen", &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!Finite(used) || used < 0.0f || used > 1.0f)
+        return ApiError(mod, "SetOxygen", SH3MOD_E_INVALID);
+    return Game().CrewOxygen(used);
+}
+
+int SH3MOD_CALL Api_MoveCrew(SH3CrewMember member, sh3i32 category)
+{
+    ModRecord *mod;
+    int r = CrewChange("MoveCrew", &mod);
+    if (r != SH3MOD_OK)
+        return r;
+    if (member < SH3_CREW_OFFICERS || member >= SH3_CREW_RECORDS || category < 0 || category >= SH3CC_COUNT)
+        return ApiError(mod, "MoveCrew", SH3MOD_E_INVALID);
+    r = Game().CrewMove(member, category);
+    if (r == SH3MOD_OK)
+        HostLog("crew: record %d moved to compartment %d by '%s' (MoveCrew)", member, category, mod->id);
+    return r;
 }
 }

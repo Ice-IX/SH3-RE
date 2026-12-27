@@ -1955,6 +1955,53 @@ typedef struct SH3EvRepaired {      /* SH3EV_REPAIRED (0.10): a damaged compartm
     sh3i32 category;
     sh3i32 item;                    /* SH3RK_ITEM: as SH3CrewRepair's */
 } SH3EvRepaired;
+/* The crew's records and compartments (0.10): GetCrewMember, GetCrewCompartment, GetCrewItem.  The boat's crew table
+ * has SH3_CREW_RECORDS records: 0..12 the officers' posts (SH3_CREW_OFFICERS), the rest the crew by compartment. */
+#define SH3_CREW_RECORDS 121
+#define SH3_CREW_OFFICERS 13
+#define SH3_CREW_ITEMS 44
+typedef struct SH3CrewMemberInfo {  /* GetCrewMember: an occupied record */
+    sh3u32 size;
+    SH3CrewMember member;           /* 0..SH3_CREW_RECORDS-1 */
+    sh3i32 category;                /* SH3CrewCategory: where he works (an officer: his post's) */
+    sh3i32 grade;                   /* 0..8: 0..2 seamen, 3..5 petty officers, 6..8 officers */
+    sh3i32 rank;
+    sh3i32 health;                  /* 0 fit, 1 wounded, 2 lost (the record stays, kept by the game) */
+    float hitPoints;
+    float fullHitPoints;            /* a fit man's (his grade's, with his medals') */
+    float fatigue;
+    float fatigueMax;               /* his grade's, with his medals' */
+    float morale;
+    float moraleMin, moraleMax;     /* his grade's range, with his medals' */
+    float experience;
+    float renown;
+    sh3i32 patrols;
+    sh3u32 qualifications;          /* bit n: qualification n (0..8) */
+    sh3u32 medals;                  /* bit n: medal n (0..8) */
+    sh3i32 special;                 /* his special ability (the career files' SpecialAbility) */
+    sh3i32 needsRest;               /* 1: marked for rest */
+    char name[52];
+} SH3CrewMemberInfo;
+typedef struct SH3CrewCompartmentInfo { /* GetCrewCompartment: a category's compartment */
+    sh3u32 size;
+    sh3i32 category;                /* SH3CrewCategory */
+    float level;                    /* the crew's level: 0, 0.33, 0.66 or 1 (what the game's systems test) */
+    float strength;                 /* 0..1: the work rate of repairs, the crew's share of the sensors */
+    float damage;                   /* 0..1 (0.99: destroyed) */
+    float flooding;                 /* 0..1 (0.99: flooded) */
+    sh3i32 members;                 /* the records working there */
+    sh3i32 capacity;                /* the boat's places there */
+    SH3CrewMember officer;          /* the post of its officer (-1: none) */
+    sh3i32 items;                   /* the items in it (GetCrewItem's category) */
+} SH3CrewCompartmentInfo;
+typedef struct SH3CrewItemInfo {    /* GetCrewItem: an item of the boat (the damage view's) */
+    sh3u32 size;
+    sh3i32 item;                    /* 0..SH3_CREW_ITEMS-1: as SH3CrewRepair.item */
+    sh3i32 category;                /* the compartment it is in (-1: none) */
+    float damage;                   /* 0..1 */
+    sh3i32 fitted;                  /* 1: the boat has it */
+    char name[32];                  /* the career files' key ("AttackPeriscope", ...) */
+} SH3CrewItemInfo;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2523,6 +2570,25 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *RemoveGroup)(SH3Unit unit, sh3u32 *ticket);
     int  (SH3MOD_CALL *SetRoute)(SH3Unit unit, const SH3RoutePoint *points, sh3i32 count, sh3u32 flags, sh3u32 *ticket);
     int  (SH3MOD_CALL *GetRandomGroup)(sh3i32 index, SH3RandomGroupInfo *out);
+    /* The crew (0.10; see SH3CrewMemberInfo).  GetCrewMember, GetCrewCompartment, GetCrewItem: any mod, in a mission;
+     * E_NOTFOUND for an empty record.  The changes: a simulation mod, in a mission, not while a save loads, not in
+     * multiplayer (E_STATE); carried out at once.  SetCrewState: a record's fatigue and morale (a negative value
+     * keeps it), held to his range (SH3CrewMemberInfo's); E_REFUSED for a lost man, here and below.  SetCrewHealth: a record's hit points (above -1; at most
+     * his full ones): a fit man at 0 or below is wounded (SH3EV_CREW_CASUALTY), a wounded man at his full hit points
+     * is fit again, as the game does.  SetOxygen: the air used while submerged, 0..1 (SH3CrewTick.oxygen; the
+     * game's watch tick adds to it under water with its realism setting on; at 1 the game logs the air's end and the
+     * whole crew is lost; it is cleared with the air intake open).
+     * MoveCrew: a crew record (not an officer's post) to another compartment, as the page's own transfer does it
+     * (the places, the fatigue of leaving the quarters, the levels and the page's bars); E_REFUSED when the
+     * compartment is destroyed, flooded or full, or takes no wounded man (damage control); E_INVALID for an
+     * officer's post */
+    int  (SH3MOD_CALL *GetCrewMember)(SH3CrewMember member, SH3CrewMemberInfo *out);
+    int  (SH3MOD_CALL *GetCrewCompartment)(sh3i32 category, SH3CrewCompartmentInfo *out);
+    int  (SH3MOD_CALL *GetCrewItem)(sh3i32 item, SH3CrewItemInfo *out);
+    int  (SH3MOD_CALL *SetCrewState)(SH3CrewMember member, float fatigue, float morale);
+    int  (SH3MOD_CALL *SetCrewHealth)(SH3CrewMember member, float hitPoints);
+    int  (SH3MOD_CALL *SetOxygen)(float used);
+    int  (SH3MOD_CALL *MoveCrew)(SH3CrewMember member, sh3i32 category);
     /* new functions are appended here */
 } SH3ModApi;
 

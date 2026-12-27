@@ -461,6 +461,68 @@ int FakeRandomGroup(int index, SH3RandomGroupInfo *o)
     o->spawnChance = 30;
     return SH3MOD_OK;
 }
+// 5G G1 part 2: the crew (record 20 a diesel man; officers' posts 0..12)
+static float s_crewSet[3] = { -9.0f, -9.0f, -9.0f }, s_oxygen = -9.0f;
+static int s_crewMoved = -1;
+int FakeCrewMember(int i, SH3CrewMemberInfo *o)
+{
+    if (i != 20)
+        return SH3MOD_E_NOTFOUND;
+    o->member = i;
+    o->category = SH3CC_DIESEL;
+    o->grade = 1;
+    o->hitPoints = 6.0f;
+    o->fullHitPoints = 8.0f;
+    o->morale = 0.5f;
+    o->qualifications = 1u << 3;
+    strcpy(o->name, "Hans Lange");
+    return SH3MOD_OK;
+}
+int FakeCrewCompartment(int c, SH3CrewCompartmentInfo *o)
+{
+    o->category = c;
+    o->level = 0.66f;
+    o->members = 4;
+    o->capacity = 6;
+    o->officer = c == SH3CC_DIESEL ? 5 : -1;
+    return SH3MOD_OK;
+}
+int FakeCrewItem(int k, SH3CrewItemInfo *o)
+{
+    o->item = k;
+    o->category = SH3CC_DIESEL;
+    o->damage = 0.25f;
+    o->fitted = 1;
+    strcpy(o->name, "MainPump");
+    return SH3MOD_OK;
+}
+int FakeCrewState(int i, float fatigue, float morale)
+{
+    if (i != 20)
+        return SH3MOD_E_NOTFOUND;
+    s_crewSet[0] = fatigue;
+    s_crewSet[1] = morale;
+    return SH3MOD_OK;
+}
+int FakeCrewHealth(int i, float hp)
+{
+    if (i != 20)
+        return SH3MOD_E_NOTFOUND;
+    s_crewSet[2] = hp;
+    return SH3MOD_OK;
+}
+int FakeCrewOxygen(float used)
+{
+    s_oxygen = used;
+    return SH3MOD_OK;
+}
+int FakeCrewMove(int i, int c)
+{
+    if (c == SH3CC_DAMAGE_CONTROL)
+        return SH3MOD_E_REFUSED;
+    s_crewMoved = i * 100 + c;
+    return SH3MOD_OK;
+}
 static void SH3MOD_CALL OnCampaignAction(void *, const void *p)
 {
     const SH3EvCampaignAction *e = (const SH3EvCampaignAction *)p;
@@ -631,7 +693,9 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
                                      FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor,
                                      FakeContactUnitOf, FakeContactFlags, FakeAirStrike, FakeZone, FakeSetZone,
-                                     FakeSink, FakeSpawnGroup, FakeRemoveGroup, FakeSetRoute, FakeRandomGroup };
+                                     FakeSink, FakeSpawnGroup, FakeRemoveGroup, FakeSetRoute, FakeRandomGroup,
+                                     FakeCrewMember, FakeCrewCompartment, FakeCrewItem, FakeCrewState,
+                                     FakeCrewHealth, FakeCrewOxygen, FakeCrewMove };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -2080,6 +2144,45 @@ int main(int argc, char **argv)
                       && w3 == SH3MOD_E_UNSUPPORTED && sk0 == SH3MOD_OK && sk1 == SH3MOD_DEFAULT
                       && sk2 == SH3MOD_E_UNSUPPORTED && sk3 == SH3MOD_E_NOTFOUND,
                   "SetZoneState: %d %d %d %d, SinkUnit: %d %d %d %d", w0, w1, w2, w3, sk0, sk1, sk2, sk3);
+            // 5G G1 part 2: the crew's queries and changes
+            SH3CrewMemberInfo cmi, cmx;
+            memset(&cmi, 0x55, sizeof(cmi));
+            cmi.size = sizeof(cmi);
+            cmx = cmi;
+            int cq0 = sh3mod::g_api.GetCrewMember(20, &cmi);
+            int cq1 = sh3mod::g_api.GetCrewMember(21, &cmx);
+            int cq2 = sh3mod::g_api.GetCrewMember(SH3_CREW_RECORDS, &cmx);
+            SH3CrewCompartmentInfo cci;
+            cci.size = sizeof(cci);
+            int cq3 = sh3mod::g_api.GetCrewCompartment(SH3CC_DIESEL, &cci);
+            int cq4 = sh3mod::g_api.GetCrewCompartment(SH3CC_COUNT, &cci);
+            SH3CrewItemInfo cii;
+            cii.size = sizeof(cii);
+            int cq5 = sh3mod::g_api.GetCrewItem(7, &cii);
+            int cq6 = sh3mod::g_api.GetCrewItem(SH3_CREW_ITEMS, &cii);
+            CHECK(cq0 == SH3MOD_OK && cmi.size == sizeof(cmi) && cmi.member == 20 && cmi.category == SH3CC_DIESEL
+                      && cmi.fullHitPoints == 8.0f && cmi.qualifications == 8u && cmi.medals == 0u
+                      && !strcmp(cmi.name, "Hans Lange") && cq1 == SH3MOD_E_NOTFOUND && cq2 == SH3MOD_E_INVALID
+                      && cq3 == SH3MOD_OK && cci.officer == 5 && cci.level == 0.66f && cq4 == SH3MOD_E_INVALID
+                      && cq5 == SH3MOD_OK && cii.item == 7 && !strcmp(cii.name, "MainPump") && cq6 == SH3MOD_E_INVALID,
+                  "crew queries: %d %d '%s', %d %d, %d %d %d, %d %d", cq0, cmi.member, cmi.name, cq1, cq2, cq3,
+                  cci.officer, cq4, cq5, cq6);
+            int cs0 = sh3mod::g_api.SetCrewState(20, 0.25f, -1.0f);
+            int cs1 = sh3mod::g_api.SetCrewState(20, zz / zz, 0.5f);
+            int cs2 = sh3mod::g_api.SetCrewState(21, 0.0f, 0.0f);
+            int ch0 = sh3mod::g_api.SetCrewHealth(20, -0.5f);
+            int ch1 = sh3mod::g_api.SetCrewHealth(20, -1.0f);
+            int co0 = sh3mod::g_api.SetOxygen(0.5f);
+            int co1 = sh3mod::g_api.SetOxygen(1.5f);
+            int cm0 = sh3mod::g_api.MoveCrew(20, SH3CC_ELECTRIC);
+            int cm1 = sh3mod::g_api.MoveCrew(5, SH3CC_ELECTRIC);
+            int cm2 = sh3mod::g_api.MoveCrew(20, SH3CC_DAMAGE_CONTROL);
+            CHECK(cs0 == SH3MOD_OK && s_crewSet[0] == 0.25f && s_crewSet[1] == -1.0f && cs1 == SH3MOD_E_INVALID
+                      && cs2 == SH3MOD_E_NOTFOUND && ch0 == SH3MOD_OK && s_crewSet[2] == -0.5f
+                      && ch1 == SH3MOD_E_INVALID && co0 == SH3MOD_OK && s_oxygen == 0.5f && co1 == SH3MOD_E_INVALID
+                      && cm0 == SH3MOD_OK && s_crewMoved == 2004 && cm1 == SH3MOD_E_INVALID
+                      && cm2 == SH3MOD_E_REFUSED,
+                  "crew changes: %d %d %d, %d %d, %d %d, %d %d %d", cs0, cs1, cs2, ch0, ch1, co0, co1, cm0, cm1, cm2);
             if (errMod)
                 errMod->errors = errBefore;
         }

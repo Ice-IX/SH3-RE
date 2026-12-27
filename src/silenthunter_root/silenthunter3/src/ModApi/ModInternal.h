@@ -208,6 +208,16 @@ struct GameAdapter {
     int (*RemoveGroup)(SH3Unit unit, bool apply, int *units);
     int (*SetRoute)(SH3Unit unit, const SH3RoutePoint *points, int count, sh3u32 flags, bool apply, int *units);
     int (*RandomGroup)(int index, SH3RandomGroupInfo *out);
+    // the crew (5G G1; sh3.exe's side in PageBarracks.cpp).  CrewMember, CrewCompartment, CrewItem fill *out (zeroed,
+    // size set; E_NOTFOUND: an empty record, E_UNSUPPORTED: no crew page); the changes are carried out at once
+    // (CrewState: a negative value keeps; CrewHealth: above -1; CrewMove: E_REFUSED, E_INVALID as MoveCrew's)
+    int (*CrewMember)(int member, SH3CrewMemberInfo *out);
+    int (*CrewCompartment)(int category, SH3CrewCompartmentInfo *out);
+    int (*CrewItem)(int item, SH3CrewItemInfo *out);
+    int (*CrewState)(int member, float fatigue, float morale);
+    int (*CrewHealth)(int member, float hitPoints);
+    int (*CrewOxygen)(float used);
+    int (*CrewMove)(int member, int category);
 };
 const GameAdapter &Game();
 
@@ -341,6 +351,13 @@ int CampaignCall(const OverrideClaim &owner, int call, const void *context, void
 void CampaignClaimEnded(const OverrideClaim &claim);
 int CrewCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CREW_* (ModCrew.cpp)
 void CrewClaimEnded(const OverrideClaim &claim);
+int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out);     // (ModCrew.cpp)
+int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out);
+int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out);
+int SH3MOD_CALL Api_SetCrewState(SH3CrewMember member, float fatigue, float morale);
+int SH3MOD_CALL Api_SetCrewHealth(SH3CrewMember member, float hitPoints);
+int SH3MOD_CALL Api_SetOxygen(float used);
+int SH3MOD_CALL Api_MoveCrew(SH3CrewMember member, sh3i32 category);
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 

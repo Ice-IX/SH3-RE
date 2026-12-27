@@ -54,6 +54,14 @@ int ModAirStrikeMake(CUnit *base, int squadron, int planes, CUnit *target, unsig
 int ModGroupSpawn(const SH3SpawnGroup *g, bool create, CUnit **leader, int *units);
 int ModGroupRemove(CUnit *u, bool apply, int *units);
 int ModGroupRoute(CUnit *u, const SH3RoutePoint *p, int n, unsigned flags, bool apply, int *units);
+// SH3/Pages/PageBarracks.cpp (5G G1): the crew's side of the adapter
+int ModCrewGetMember(int member, SH3CrewMemberInfo *out);
+int ModCrewGetCompartment(int category, SH3CrewCompartmentInfo *out);
+int ModCrewGetItem(int item, SH3CrewItemInfo *out);
+int ModCrewSetState(int member, float fatigue, float morale);
+int ModCrewSetHealth(int member, float hitPoints);
+int ModCrewSetOxygen(float used);
+int ModCrewMoveTo(int member, int category);
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -2134,7 +2142,9 @@ const GameAdapter s_adapter = {
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
     QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike,
-    Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup
+    Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup,
+    ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
+    ModCrewMoveTo
 };
 } // namespace
 

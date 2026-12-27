@@ -12056,4 +12056,207 @@ static __declspec(noinline) void ModCrewRepaired(int kind, int cat, int item)
     SH3EvRepaired e = { sizeof(e), kind, cat, item };
     SH3MOD_RAISE(SH3EV_REPAIRED, &e)
 }
+
+// ---- 5G G1 part 2: the crew's queries and changes for the mod API (GameAdapter::Crew*, ModGame.cpp; the host checked
+// the indexes and values: ModCrew.cpp)
+static __declspec(noinline) CPageBarracks* ModCrewPage()
+{
+    return g_pGame ? g_pGame->m_barracks : 0;
+}
+
+static __declspec(noinline) CGameInfo* ModCrewInfo()
+{
+    return g_pGame && g_pGame->m_sim ? g_pGame->m_sim->m_gameInfo : 0;
+}
+
+// A record's fatigue and morale ranges, as ClampFatigue and Train hold them.
+static __declspec(noinline) void ModCrewRanges(const SCrewRec& r, float* fatigueMax, float* moraleMin, float* moraleMax)
+{
+    float hi = g_crewFatigueMax[r.m_grade];
+    if (r.m_medalIdx[8] == 8)
+        hi = (1.0f - CareerB()->m_decreaseFatigueMax) * hi;
+    float lo = g_crewMoraleMin[r.m_grade];
+    if (r.m_medalIdx[7] == 7)
+        lo = (CareerB()->m_increaseMoraleMin + 1.0f) * lo;
+    float top = g_crewMoraleMax[r.m_grade];
+    if (r.m_medalIdx[2] == 2 || r.m_medalIdx[3] == 3) {
+        hi = 0.0f;
+        lo = top = 1.0f;
+    }
+    *fatigueMax = hi;
+    *moraleMin = lo;
+    *moraleMax = top;
+}
+
+// An occupied record (a grade the tables have), else 0.
+static __declspec(noinline) SCrewRec* ModCrewRecord(int i)
+{
+    if (i < 0 || i >= 121 || g_crew[i].id == -1 || (unsigned)g_crew[i].m_grade > 8)
+        return 0;
+    return &g_crew[i];
+}
+
+int ModCrewGetMember(int i, SH3CrewMemberInfo* o)
+{
+    const SCrewRec* r = ModCrewRecord(i);
+    if (!r)
+        return SH3MOD_E_NOTFOUND;
+    o->member = i;
+    o->category = r->id;
+    o->grade = r->m_grade;
+    o->rank = r->m_rank;
+    o->health = r->m_healthStatus;
+    o->hitPoints = r->m_hitPoints;
+    o->fullHitPoints = PB_FULL_HP(*r);
+    o->fatigue = r->m_fatigue;
+    o->morale = r->m_morale;
+    ModCrewRanges(*r, &o->fatigueMax, &o->moraleMin, &o->moraleMax);
+    o->experience = r->m_exp;
+    o->renown = r->m_renown;
+    o->patrols = r->m_patrols;
+    for (int k = 0; k < 9; k++) {
+        if (r->m_qualFlag[k])
+            o->qualifications |= 1u << k;
+        if (r->m_medal[k])
+            o->medals |= 1u << k;
+    }
+    o->special = r->m_special;
+    o->needsRest = r->m_needsRest ? 1 : 0;
+    memcpy(o->name, r->name, 0x31);         // (the career files' 0x31 characters)
+    o->name[0x31] = 0;
+    return SH3MOD_OK;
+}
+
+int ModCrewGetCompartment(int cat, SH3CrewCompartmentInfo* o)
+{
+    CPageBarracks* page = ModCrewPage();
+    CGameInfo* gi = ModCrewInfo();
+    if (!page || !gi)
+        return SH3MOD_E_UNSUPPORTED;
+    o->category = cat;
+    o->level = gi->m_compState[cat];
+    o->strength = gi->m_compSkill[cat];
+    o->damage = page->m_fCompDamage[cat];
+    o->flooding = page->m_fCompFlooding[cat];
+    o->members = page->CountUsed(cat);
+    o->capacity = g_crewSlotPos[g_CampaignMode][cat].y;
+    o->officer = OfficerSlot(cat);
+    o->items = page->m_nCatItems[cat][15];
+    return SH3MOD_OK;
+}
+
+// The items' names: the career files' keys (game/gameinfo.cpp CAREER_EQUIPMENT_KEYS, g_gaugeRecord2's order).
+static const char* const s_modCrewItemNames[44] = {
+    "AttackPeriscope", "ObservationPeriscope", "RadioAntenna", "RadarAntenna", "Hydrophone",
+    "LRRadio", "Radar", "MainPump", "FuelTank", "StarboardDieselEngine", "PortDieselEngine",
+    "StarboardElectricEngine", "PortElectricEngine", "Compressor", "BowTorpedoTubes",
+    "BowDivePlanes", "ForwardBatteries", "AftBatteries", "SternTorpedoTubes", "SternDivePlanes",
+    "RudderFort", "RudderStarboard", "PropellerFort", "PropellerStarboard", "DeckGun", "Snorkel",
+    "FlakGun1", "FlakGun2", "FlakGun3", "ActiveSonar", "StarboardCreepElectricEngine",
+    "PortCreepElectricEngine", "SternTorpedoTubes2", "SternTorpedoTubes3", "SternTorpedoTubes4",
+    "BowTorpedoTubes2", "BowTorpedoTubes3", "BowTorpedoTubes4", "BowTorpedoTubes5",
+    "BowTorpedoTubes6", "RadarWarningReceiver", "Sonar", "Decoy_Launcher", "Hydrophones_Receivers"
+};
+
+int ModCrewGetItem(int k, SH3CrewItemInfo* o)
+{
+    CPageBarracks* page = ModCrewPage();
+    CGameInfo* gi = ModCrewInfo();
+    if (!page || !gi)
+        return SH3MOD_E_UNSUPPORTED;
+    o->item = k;
+    o->category = page->m_cItemCat[k];
+    o->damage = g_gaugeRecord2[k];
+    o->fitted = gi->m_onBoard[k] != -1 ? 1 : 0;
+    strncpy(o->name, s_modCrewItemNames[k], sizeof(o->name) - 1);
+    return SH3MOD_OK;
+}
+
+int ModCrewSetState(int i, float fatigue, float morale)
+{
+    SCrewRec* r = ModCrewRecord(i);
+    if (!r)
+        return SH3MOD_E_NOTFOUND;
+    if (r->m_healthStatus == 2)
+        return SH3MOD_E_REFUSED;            // (lost)
+    float fmax, mlo, mhi;
+    ModCrewRanges(*r, &fmax, &mlo, &mhi);
+    if (fatigue >= 0.0f)
+        r->m_fatigue = fatigue > fmax ? fmax : fatigue;
+    if (morale >= 0.0f)
+        r->m_morale = morale < mlo ? mlo : morale > mhi ? mhi : morale;
+    return SH3MOD_OK;
+}
+
+// The game's own transitions: a fit man at 0 or below is wounded through TickRecovery's (one hit from hp + 1: its
+// counters, his fatigue, SH3EV_CREW_CASUALTY), a wounded man at his full hit points is fit again as TickCategory's.
+int ModCrewSetHealth(int i, float hp)
+{
+    SCrewRec* r = ModCrewRecord(i);
+    CPageBarracks* page = ModCrewPage();
+    if (!r)
+        return SH3MOD_E_NOTFOUND;
+    if (!page)
+        return SH3MOD_E_UNSUPPORTED;
+    if (r->m_healthStatus == 2)
+        return SH3MOD_E_REFUSED;            // (lost)
+    float full = PB_FULL_HP(*r);
+    if (hp > full)
+        hp = full;
+    if (r->m_healthStatus == 0 && hp <= 0.0f) {
+        r->m_hitPoints = hp + 1.0f;
+        page->TickRecovery(i);
+    }
+    r->m_hitPoints = hp;
+    if (r->m_healthStatus == 1 && hp >= full) {
+        r->m_healthStatus = 0;
+        g_crewWoundedCount = --page->m_nWounded;
+    }
+    return SH3MOD_OK;
+}
+
+int ModCrewSetOxygen(float used)
+{
+    CGameInfo* gi = ModCrewInfo();
+    if (!gi)
+        return SH3MOD_E_UNSUPPORTED;
+    gi->m_oxygenUsed = used;
+    return SH3MOD_OK;
+}
+
+// As the page's automatic transfer (Rebalance2): MoveCrew into the compartment's first free place, then the levels,
+// the skill bars and the category views of both compartments.
+int ModCrewMoveTo(int i, int cat)
+{
+    SCrewRec* r = ModCrewRecord(i);
+    CPageBarracks* page = ModCrewPage();
+    CGameInfo* gi = ModCrewInfo();
+    if (!r)
+        return SH3MOD_E_NOTFOUND;
+    if (!page || !gi)
+        return SH3MOD_E_UNSUPPORTED;
+    int src = r->id;
+    if (r->m_healthStatus == 2)
+        return SH3MOD_E_REFUSED;            // (lost)
+    if (src == cat)
+        return SH3MOD_OK;
+    if (page->m_fCompDamage[cat] >= 0.99f || page->m_fCompFlooding[cat] >= 0.99f)
+        return SH3MOD_E_REFUSED;
+    int counts[12];
+    for (int c = 0; c < 12; c++)
+        counts[c] = page->CountUsed(c);
+    if (!page->MoveCrew(cat, i, counts))
+        return SH3MOD_E_REFUSED;
+    int both[2] = { src, cat };
+    for (int k = 0; k < 2; k++) {
+        int c = both[k];
+        if (c < 0 || c >= 12)
+            continue;
+        gi->m_compState[c] = page->GetSkill(c, &gi->m_compSkill[c]);
+        if (page->m_pSkillBars[c])
+            page->m_pSkillBars[c]->m_value = gi->m_compSkill[c];
+        page->RefreshCategory(c);
+    }
+    return SH3MOD_OK;
+}
 #endif

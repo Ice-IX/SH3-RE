@@ -998,6 +998,34 @@ Any mod can listen to `SH3EV_CREW_TICK` (`SH3CrewTick`), `SH3EV_CREW_CASUALTY` (
 wounded or lost, his category and hit points) and `SH3EV_REPAIRED` (`SH3EvRepaired`: a compartment or an item whole
 again).
 
+### The crew's records and the changes
+
+Any mod can read the crew in a mission: `GetCrewMember(member, &info)` gives an occupied record
+(`SH3CrewMemberInfo`: his compartment, grade, health, hit points, fatigue and morale with his ranges, experience,
+qualifications and medals as bits, name; a lost man keeps his record with health 2; an empty record is
+`SH3MOD_E_NOTFOUND`). `GetCrewCompartment(category, &info)` gives a compartment's level and strength, its damage
+and flooding, its members, places and officer's post. `GetCrewItem(item, &info)` gives one of the boat's 44 items
+(the damage view's: its compartment, damage, whether the boat has it, and the career files' key as its name);
+`SH3CrewRepair.item` uses the same numbers.
+
+A simulation mod can change the crew in a mission (not while a save loads, not in multiplayer); each change is
+made at once:
+
+* `SetCrewState(member, fatigue, morale)`: a negative value keeps the game's; the values are held to the man's
+  ranges.
+* `SetCrewHealth(member, hitPoints)`: above -1 and at most his full hit points. A fit man at 0 or below is wounded
+  as the game wounds him (the counters, his fatigue, `SH3EV_CREW_CASUALTY`); a wounded man at his full hit points
+  is fit again. Nobody is lost this way.
+* `SetOxygen(used)`: the air used while submerged, 0..1 (`SH3CrewTick.oxygen`). The game's watch tick adds to it
+  under water when its realism setting is on; when it reaches 1 the game logs the air's end and the whole crew is
+  lost. It is cleared when the air intake is open (surfaced, or the snorkel).
+* `MoveCrew(member, category)`: a crew record (not an officer's post) goes to another compartment as the page's
+  own automatic transfer moves men: into the first free place, leaving the quarters costs fatigue, and both
+  compartments' levels and the page's bars follow. `SH3MOD_E_REFUSED` when the compartment is destroyed, flooded
+  or full, or is damage control and the man is wounded.
+
+A lost man refuses every change (`SH3MOD_E_REFUSED`).
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

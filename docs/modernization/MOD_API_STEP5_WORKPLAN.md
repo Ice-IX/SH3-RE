@@ -640,6 +640,18 @@ Done: G1 part 1 (API 0.10).
   include those that read the crew events' counts or SH3OV_CREW's g_roleOwned byte (the 9 CPageBarracks sites).
 - Tests: test_host claims the role for zeta (each call, the out-of-range answers, multiplayer).
 
+Done: G1 part 2.
+- Queries `GetCrewMember`, `GetCrewCompartment`, `GetCrewItem` (`SH3CrewMemberInfo`, `SH3CrewCompartmentInfo`,
+  `SH3CrewItemInfo`; any mod, in a mission) and changes `SetCrewState`, `SetCrewHealth`, `SetOxygen`, `MoveCrew` (a
+  simulation mod; not while a save loads, not in multiplayer; made at once). ModCrew.cpp (the checks) and
+  `GameAdapter::Crew*` in PageBarracks.cpp (`ModCrew*`, SH3MOD_ENABLED only).
+- `SetCrewHealth` wounds through `TickRecovery` (from hp + 1) and heals as `TickCategory`; nobody is lost this way.
+  `MoveCrew` goes through `CPageBarracks::MoveCrew` as the automatic transfer (`Rebalance2`) does, then both
+  compartments' `GetSkill`, skill bars and `RefreshCategory`. The drag and drop's `DropCrew` is not used: it reads
+  the mouse and answers with message boxes.
+- Tests: test_host's fakes for the seven adapter entries; the queries and changes (the ranges, an officer's post,
+  a refused move).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |
