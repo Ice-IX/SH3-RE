@@ -930,7 +930,7 @@ gives a ticket; the game carries the change out at the next logic step of the mi
 it brings the units near the player into the 3D world), and `SH3EV_CAMPAIGN_ACTION` reports it with the ticket and
 the result. None works in multiplayer or while a save loads. At most 64 changes wait at a time.
 
-* `SpawnGroup(&group, &ticket)` (`SH3SpawnGroup`): a new group of ships or submarines of one country and side, as a
+* `SpawnGroup(&group, &ticket)` (`SH3SpawnGroup`): a new group of ships (warships and merchants, not submarines) of one country and side, as a
   mission file's group: its units (`SH3SpawnUnit`: a roster class, or any class of a unit type in service; the crew
   rating), the leader's position, heading and speed, the formation (`SH3FM_CONVOY`, `SH3FM_COLUMNS` with columns and
   spacing, or `SH3FM_NONE` with each unit's own offset) and up to 64 waypoints (`SH3RoutePoint`: position, speed in
@@ -953,6 +953,18 @@ RndGroups): name, category, chance, interval, entry and exit, the instances on t
 The ranges and the layer window are tunables: `Campaign.SpawnRange` (34000 m), `Campaign.ReleaseRange` (36000 m, kept
 at least 1000 m above the spawn range), `Campaign.RandomGroupRange` (45000 m), `Campaign.DaysBefore` (180) and
 `Campaign.DaysAfter` (120). Set them in `SH3Mod_Init`: like every simulation tunable, they cannot change in a mission.
+
+### The campaign sample
+
+`src/mods/samples/campaign_sample` (a simulation mod) sends a convoy on a schedule that it keeps in the career data
+(`GetCareerData` / `PutCareerData`, key `schedule`: the game minute the next one is due and how many the career has
+had). In a career patrol, 6 game hours after the first logic step it sees and then every 72 game hours, at a live
+logic step, it queues a convoy (`SpawnGroup`, `SH3FM_CONVOY`, any classes of the unit types of its `settings.ini`)
+38 km from the boat on a route that passes 3 km from it; `SH3EV_CAMPAIGN_ACTION` with its ticket moves the schedule
+on, or a refusal tries again an hour later. **Ctrl+Shift+V** logs the schedule and the random groups
+(`GetRandomGroup`), **Ctrl+Shift+B** turns the last convoy towards the boat (`SetRoute`), **Ctrl+Shift+N** removes it
+(`RemoveGroup`). It decides from the game's date only and skips the replayed logic steps of a save's load (the calls
+are refused then); the career data is not taken back by a load, so a convoy once sent stays counted.
 
 ## 16. Testing a mod
 

@@ -611,6 +611,21 @@ Done: F2 (API 0.9).
 - Tests: test_host (the three calls' checks, the queue, the event, the drop at a mission's end, GetRandomGroup);
   run_passthrough --effects has SPAWN.
 
+Done: F3 (no game or host code).
+- `src/mods/samples/campaign_sample` (simulation): a convoy on a schedule kept in the career data (6 game hours after
+  the first logic step, then every 72 hours; `SpawnGroup` with `SH3FM_CONVOY`, 38 km out, a route 3 km past the
+  boat; `SH3EV_CAMPAIGN_ACTION` moves the schedule on); the random groups by `GetRandomGroup` on Ctrl+Shift+V, the
+  convoy turned (`SetRoute`, Ctrl+Shift+B) and removed (`RemoveGroup`, Ctrl+Shift+N); its country and unit types in
+  `settings.ini`. In test_host's samples session (the schedule, the convoy queued and spawned, the keys, the career
+  data after the save's load); build_samples.py builds it.
+- test_host's fake roster takes the merchant types 100..104 and a spawned group's leader (0x10055).
+- sh3mod.h and the guide: `SH3SpawnUnit` takes ship classes only (warships 0..13, merchants 100..104), as the game's
+  check does; the comments had said submarines too.
+- The pass-through cases are F1's and F2's (the role's calls with `--provider`, `SH3F_SPAWN` with `--effects`).
+- MOD_API_STEP5F_INGAME_CHECK.md: parts A to F (the state dumps, the scheduled convoy, turning and removing it, a save
+  and the next patrol, the random groups and the spawn range, the role and the filter with a mod of one's own).
+- 5F done in code. Results of the in-game check go here.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

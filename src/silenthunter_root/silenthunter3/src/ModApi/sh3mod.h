@@ -1771,10 +1771,11 @@ enum SH3Formation {                 /* SH3SpawnGroup.formation */
 };
 typedef struct SH3SpawnUnit {       /* one unit of SpawnGroup's group (the first is the leader) */
     sh3u32 size;
-    const char *className;          /* a ship or submarine class of the group's country's roster (Data\Roster), in
-                                     * service on the date; 0: one of `type`'s classes in service */
-    sh3i32 type;                    /* with className 0: the unit type (the roster's UnitType: ships 0..99, submarines
-                                     * 100..104); with a class: -1 (or the class's type) */
+    const char *className;          /* a ship class of the group's country's roster (Data\Roster), in service on the
+                                     * date; 0: one of `type`'s classes in service */
+    sh3i32 type;                    /* with className 0: the unit type (the roster's UnitType: warships 0..13,
+                                     * merchants 100..104; submarines and aircraft are not spawned); with a class: -1
+                                     * (or the class's type) */
     sh3i32 crew;                    /* the crew rating 0..4 (as a .mis file's); -1: 2 */
     float dx, dz;                   /* SH3FM_NONE: metres right of and ahead of the leader as it heads north (the
                                      * group is turned to its heading); otherwise 0 */
@@ -2413,7 +2414,7 @@ typedef struct SH3ModApi {
     /* The campaign's units (0.9; see SH3SpawnGroup).  SpawnGroup, RemoveGroup, SetRoute: a simulation mod, in a mission,
      * not while a save loads, not in multiplayer (E_STATE); queued (at most 64 waiting: E_REFUSED) and carried out at
      * the next logic step, reported by SH3EV_CAMPAIGN_ACTION with *ticket.  SpawnGroup: E_INVALID for a bad definition
-     * (a field out of range, a name in use, an unknown country, a class not of the country's ships or submarines, no
+     * (a field out of range, a name in use, an unknown country, a class not of the country's ships, no
      * class of `type` in service; the mods log says which).  RemoveGroup: the unit's group (or the unit on its own)
      * leaves the mission, from the 3D world as when it goes out of range; E_INVALID for a player's boat, E_NOTFOUND.
      * SetRoute: the route of the unit's group (its leader's waypoints) or of the unit on its own is replaced by count

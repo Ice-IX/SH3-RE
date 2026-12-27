@@ -753,6 +753,25 @@ def main():
             "[fleet_sample] zones: target 00010002: none (-6)",
             "[fleet_sample] mission end: 1 hunting pair(s), 1 hunt(s) extended, 1 escort(s) fought on; flooding 1 "
             "faster, 1 pumped (zone frames)",
+            # step 5F: campaign_sample: no schedule at the first start; the convoy queued when due (18:30), spawned by
+            # the logic step, the schedule 72 hours on; the random groups; the convoy turned and removed; after the
+            # save's load the career data still counts it
+            "[host] loaded 'campaign_sample' (Campaign sample by SH3 mod API samples), version 1, API 0.9, affects the "
+            "simulation",
+            "[campaign_sample] career: no schedule yet (the first convoy comes 6 hours after the first logic step)",
+            "[campaign_sample] convoy: 'Sample convoy 1' queued (ticket 1): 6 merchant(s) type 102, 2 escort(s) type 4, "
+            "from 045 degrees",
+            "[host] group 'Sample convoy 1' (8 units, leader 00010055): spawned by 'campaign_sample' (SpawnGroup)",
+            "[campaign_sample] convoy 1: spawned, 8 unit(s), leader 00010055; the next in 72 hours",
+            "[campaign_sample] schedule: on; 1 convoy(s) in this career, the next due in 4290 minute(s); this mission 1 "
+            "spawned, 0 refused",
+            "[campaign_sample] random group 1/2 'Patrol': category 0, 30% every 0 min, 0 on the move, 0 unit(s), 0 "
+            "waypoint(s)",
+            "[campaign_sample] turn: 0 (ticket 2), 22361 m to the boat",
+            "[campaign_sample] remove: 0 (ticket 3)",
+            "[host] unit 00010055 (3 units): removed by 'campaign_sample' (RemoveGroup)",
+            "[campaign_sample] mission end: 1 convoy(s) spawned, 0 refused; 1 in this career",
+            "[campaign_sample] career: 1 convoy(s) so far, the next due in 4680 minute(s)",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):

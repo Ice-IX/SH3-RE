@@ -16,6 +16,7 @@ of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../doc
 | `graphics_sample/` | presentation | the step 5C calls (API 0.7), by Ctrl+Shift+8 (off at the start): 600 stars of its own in the sky layer at night (`SH3RL_3D_SKY`, at the layer's `skyRadius`, in the sky and in the water's reflection), water drops on the lens (the scene's picture, `RequestSceneTexture` / `GetSceneTexture`, drawn through a drop map by a shader of its own in Direct3D 9 assembly: `CreateShader`, `SetShaderConstants`, `DrawShaded`), a glow around the moon that fades when something hides it (`QuerySkyVisibility`); Ctrl+Shift+9 logs its state; the device's loss and reset logged. The mod of step 5C's in-game check ([MOD_API_STEP5C_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5C_INGAME_CHECK.md)) |
 | `combat_sample/` | simulation | the step 5D roles (API 0.7), claimed in its init: an escort's active sonar finds a new target only as the echo of its ping comes back (`SH3OV_SENSOR`), the player's torpedoes run a pattern of 800 m legs when Ctrl+Shift+F has turned it on (`SH3OV_WEAPON_GUIDANCE`, the course in the round's data), air strikes more or less likely by the date (`SH3OV_AIRSTRIKE`); Ctrl+Shift+4 logs its counts. The mod of step 5D's in-game check ([MOD_API_STEP5D_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5D_INGAME_CHECK.md)) |
 | `fleet_sample/` | simulation | the step 5E roles (API 0.8), claimed in its init: an escort doctrine (`SH3OV_UNIT_AI`: a confirmed contact gets a hunting pair that takes turns, a due hunt goes on once more, an escort fights on until its flooding weight is 0.9), progressive flooding (`SH3OV_DAMAGE` with `SH3DMG_FLOOD`: destroyed zones flood faster, damaged ones are pumped out); Ctrl+Shift+Z logs its counts and the locked target's zones (`GetZone`). The mod of step 5E's in-game check ([MOD_API_STEP5E_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5E_INGAME_CHECK.md)) |
+| `campaign_sample/` | simulation | the step 5F calls (API 0.9): in a career patrol, a convoy on a schedule kept in the career data (`GetCareerData` / `PutCareerData`): 6 game hours after its first logic step and then every 72 hours, a convoy of `campaign_sample\settings.ini`'s country and unit types (`SpawnGroup`, `SH3FM_CONVOY`) from 38 km away on a route that passes 3 km from the boat, reported by `SH3EV_CAMPAIGN_ACTION`; Ctrl+Shift+V logs the schedule and the random groups (`GetRandomGroup`), Ctrl+Shift+B turns the convoy towards the boat (`SetRoute`), Ctrl+Shift+N removes it (`RemoveGroup`). The mod of step 5F's in-game check ([MOD_API_STEP5F_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5F_INGAME_CHECK.md)) |
 | `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (the boat lit red, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
 
 ## Building
@@ -29,9 +30,10 @@ python -I src\mods\samples\build_samples.py <out> --x64      for the x64 game
 
 `<out>` then holds what goes next to `sh3.exe`: `hud_sample.sh3mod.dll`, `sim_sample.sh3mod.dll`,
 `filter_demo.sh3mod.dll`, `weather_sample.sh3mod.dll`, `world_sample.sh3mod.dll`, `prize_sample.sh3mod.dll`,
-`probe_sample.sh3mod.dll`, `sky_sample.sh3mod.dll`, `graphics_sample.sh3mod.dll`, `combat_sample.sh3mod.dll`, `fleet_sample.sh3mod.dll`, the
-folder `hud_sample\` (its `settings.ini`, a compass image and a ping sound, both made by the script) and the folders
-`filter_demo\`, `weather_sample\`, `world_sample\` and `prize_sample\` (each with its `settings.ini`) and
+`probe_sample.sh3mod.dll`, `sky_sample.sh3mod.dll`, `graphics_sample.sh3mod.dll`, `combat_sample.sh3mod.dll`,
+`fleet_sample.sh3mod.dll`, `campaign_sample.sh3mod.dll`, the folder `hud_sample\` (its `settings.ini`, a compass
+image and a ping sound, both made by the script) and the folders `filter_demo\`, `weather_sample\`, `world_sample\`,
+`prize_sample\` and `campaign_sample\` (each with its `settings.ini`) and
 `graphics_sample\` (its drop map `drops.tga`, made by the script). By hand:
 
 ```
