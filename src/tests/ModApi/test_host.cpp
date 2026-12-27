@@ -1018,7 +1018,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 10, "samples loaded: %d, expected 10", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D)
+    CHECK(sh3mod::ModCount() == 11, "samples loaded: %d, expected 11", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1153,6 +1153,45 @@ static int SampleRun(const char *game)
         CHECK(drop == SH3MOD_OK && ad.strike == 0 && kept == SH3MOD_DEFAULT && keep.strike == 1,
               "combat_sample: air %d %d, %d %d", drop, ad.strike, kept, keep.strike);
         Press(0x11, 0x10, '4');
+    }
+    {   // step 5E: fleet_sample: a hunting pair for a confirmed contact (none for an unknown one), a due hunt kept once,
+        // an escort fighting on below 0.9 flooding; a destroyed zone flooding faster, a damaged one pumped out; the
+        // counts and the locked target's zones logged (unit 1: no zones)
+        SH3ModOverrideMatch am = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, 2, "Destroyer", kUnits[2], 0, 0 };
+        SH3AIDecide d = { sizeof(d), SH3AD_ESCORT_TASK, kUnits[2], SH3AIK_ESCORT, SH3AT_HUNT, kUnits[0], 2, 0.0f, 0.0f };
+        SH3AIChoice c1 = { SH3AT_HUNT, SH3_NO_UNIT };
+        int t1 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &c1);
+        d.gameTarget = SH3_NO_UNIT;
+        SH3AIChoice c2 = { SH3AT_HUNT, SH3_NO_UNIT };
+        int t2 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &c2);
+        d.decision = SH3AD_GIVE_UP;
+        d.game = 1;
+        d.gameTarget = kUnits[0];
+        SH3AIChoice g1 = { 1, SH3_NO_UNIT }, g2 = { 1, SH3_NO_UNIT };
+        int u1 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &g1);
+        int u2 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &g2);
+        d.decision = SH3AD_RETIRE;
+        d.flooding = 0.85f;
+        SH3AIChoice r1 = { 1, SH3_NO_UNIT }, r2 = { 1, SH3_NO_UNIT };
+        int x1 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &r1);
+        d.flooding = 0.95f;
+        int x2 = SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &am, SH3MOD_AI_DECIDE, &d, &r2);
+        CHECK(t1 == SH3MOD_OK && c1.choice == SH3AT_HUNT_WAIT && t2 == SH3MOD_DEFAULT && c2.choice == SH3AT_HUNT
+                  && u1 == SH3MOD_OK && g1.choice == 0 && u2 == SH3MOD_DEFAULT && g2.choice == 1 && x1 == SH3MOD_OK
+                  && r1.choice == 0 && x2 == SH3MOD_DEFAULT && r2.choice == 1,
+              "fleet_sample: task %d %d, %d %d; give up %d %d, %d %d; retire %d %d, %d %d", t1, c1.choice, t2,
+              c2.choice, u1, g1.choice, u2, g2.choice, x1, r1.choice, x2, r2.choice);
+        SH3ZoneFlood zf = { sizeof(zf), kUnits[2], 1, 5, 1, 1.0f, 1.0f, 0.5f, 60.0f, 0 };
+        float f1 = 0.5f;
+        int fl1 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &am, SH3MOD_DAMAGE_FLOOD, &zf, &f1);
+        zf.zone = 2;
+        zf.level = 0.5f;
+        zf.flood = 0.005f;
+        float f2 = 0.005f;
+        int fl2 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &am, SH3MOD_DAMAGE_FLOOD, &zf, &f2);
+        CHECK(fl1 == SH3MOD_OK && f1 > 0.5099f && f1 < 0.5101f && fl2 == SH3MOD_OK && f2 == 0.0f,
+              "fleet_sample: flood %d %g, pumped %d %g", fl1, f1, fl2, f2);
+        Press(0x11, 0x10, 'Z');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);

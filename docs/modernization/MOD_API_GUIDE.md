@@ -802,6 +802,17 @@ gives `SH3MOD_E_UNSUPPORTED` for a ship the game keeps from sinking (invulnerabl
 `SH3MOD_DEFAULT` for one that is sinking already. Both are for simulation mods, in a mission, not while a save
 loads and not in multiplayer.
 
+### The fleet sample
+
+`src/mods/samples/fleet_sample` (a simulation mod) has a small model for each role of step 5E. Its escort doctrine
+(`SH3OV_UNIT_AI`, `Decide` for `SH3AD_ESCORT_TASK`, `SH3AD_GIVE_UP` and `SH3AD_RETIRE`) sends a pair of escorts
+that take turns (`SH3AT_HUNT_WAIT`) where the game would send them in together (`SH3AT_HUNT`), lets a due hunt go on
+once more per group and contact, and keeps a damaged escort fighting until its flooding weight is 0.9. Its
+progressive flooding (`SH3OV_DAMAGE` with `SH3DMG_FLOOD`, `Flood` only) adds to a destroyed zone's flooding and
+pumps a damaged zone out, each at 1% a minute, on top of the game's own step. **Ctrl+Shift+Z** logs its counts and
+walks the locked target's zones with `GetZone`. Both roles are claimed in `SH3Mod_Init`, and both decide only from
+the game's state.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

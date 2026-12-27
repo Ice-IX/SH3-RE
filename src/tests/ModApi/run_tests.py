@@ -744,6 +744,15 @@ def main():
             "air strikes 0 added, 1 dropped (date x0.50)",
             "[combat_sample] mission end: pattern on; sonar 1 echo(es) heard, 1 check(s) between echoes; 1 course "
             "order(s); air strikes 0 added, 1 dropped (date x0.50)",
+            # step 5E: fleet_sample: its two claims; a hunting pair, a hunt extended, an escort fighting on, a zone
+            # flooding faster and one pumped out; the locked target (unit 1) has no zones
+            "[host] loaded 'fleet_sample' (Fleet sample by SH3 mod API samples), version 1, API 0.8, affects the simulation",
+            "[fleet_sample] claims: unit AI ok, damage ok",
+            "[fleet_sample] state: 1 hunting pair(s), 1 hunt(s) extended, 1 escort(s) fought on; flooding 1 faster, 1 "
+            "pumped (zone frames)",
+            "[fleet_sample] zones: target 00010002: none (-6)",
+            "[fleet_sample] mission end: 1 hunting pair(s), 1 hunt(s) extended, 1 escort(s) fought on; flooding 1 "
+            "faster, 1 pumped (zone frames)",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):

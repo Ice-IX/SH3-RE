@@ -570,6 +570,16 @@ Done: E3 part 3 (API 0.8; E3 done in code).
 - Tests: test_host's fake has 4 zones on unit 2 (the queries, the bad index and size, a NaN state, the sinking
   and its repeat). No pass-through change (no hook in the game's code).
 
+Done: E4 (no game or host code).
+- `src/mods/samples/fleet_sample` (simulation): an escort doctrine (`SH3OV_UNIT_AI`: hunting pairs, a due hunt
+  extended once, escorts that fight on to 0.9 flooding) and progressive flooding (`SH3OV_DAMAGE` Flood); the locked
+  target's zones by `GetZone` on Ctrl+Shift+Z. In test_host's samples session (the three decisions, both flood
+  cases, the key); build_samples.py builds it.
+- MOD_API_STEP5E_INGAME_CHECK.md: parts A to E (the state dumps repeat, the escort doctrine, the flooding and the
+  zones, the damage filters with a mod of one's own, a save). The E2 actions, the E3 filters and the event are
+  covered by zeta's cases and test_host, not by a sample.
+- 5E done in code. Results of the in-game check go here.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |
