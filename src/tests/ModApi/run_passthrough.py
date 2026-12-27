@@ -54,7 +54,8 @@ SH3WS_PRECIP_INTENSITY set (the state the host filled in: the game's fog, level 
 pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  SH3OV_SENSOR is owned too (5D D1), by a provider
 that answers every check with the game's answer (SH3MOD_OK, the result as the site filled it in; in sh3.exe the
 host's OverrideCallAt, which answers so, and g_roleOwned set).  SH3OV_CAMPAIGN, SH3OV_UNIT_AI,
-SH3OV_WEAPON_GUIDANCE and SH3OV_DAMAGE are owned in the DLLs by the same kind of provider.  The game must not change.  Not compared: the
+SH3OV_WEAPON_GUIDANCE and SH3OV_DAMAGE are owned in the DLLs by the same kind of provider, and SH3OV_CREW (5G) in
+sh3.exe.  The game must not change.  Not compared: the
 weather path's own statics (SEnvMgr.cpp's s_mod..., the provider's kept state).  Exit status 0 = no function differs.
 """
 import argparse
@@ -92,14 +93,18 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
-                                             'ModDamage', 'ModCampaign'))   # sh3.exe's host
+                                             'ModDamage', 'ModCampaign', 'ModCrew'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
 # events (frame, render, commands, ...) do work of their own with a listener (the widescreen code's state around a
 # HUD layer, ...): step 1's in-game check covers them, and their raisers are no test targets.
 STEP2_EVENTS = range(15, 19)
-EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS else 0) for i in range(COUNTS))
+# 5G's crew events (SH3EV_CREW_TICK .. SH3EV_REPAIRED), raised in sh3.exe's CPageBarracks: a listener each, and the
+# functions that read their counts or SH3OV_CREW's g_roleOwned byte are hooked functions too.
+CREW_EVENTS = range(32, 35)
+SH3OV_CREW = 7
+EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in CREW_EVENTS else 0) for i in range(COUNTS))
 # The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
 # counting 'ret' (no DLL draws anything of its own for a render listener); and a SH3EV_AI_STATE (29) listener (5E E2:
 # cmdr_AIShip::Update reports each frame, reading the ship's state only); and a SH3EV_DAMAGE (30) listener (5E E3:
@@ -322,11 +327,12 @@ def host_blob(base, present, teeth=False):
     a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
     if PROVIDER[0]:
         # --provider: SH3OV_CAMPAIGN (2, 5F F1), SH3OV_UNIT_AI (3, 5E E1), SH3OV_WEAPON_GUIDANCE (4, 5D D2),
-        # SH3OV_SENSOR (5, 5D D1), SH3OV_DAMAGE (6, 5E E3): SH3MOD_OK, the answer unchanged (the game's, as the
+        # SH3OV_SENSOR (5, 5D D1), SH3OV_DAMAGE (6, 5E E3), SH3OV_CREW (7, 5G G1): SH3MOD_OK, the answer unchanged (the
+        # game's, as the
         # site filled it in), counted; SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK
         # (the host filled in the game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
         a.emit(b'\x83\x7c\x24\x04\x02', b'\x72\x10',                  # cmp dword [esp+4], 2; jb +16
-               b'\x83\x7c\x24\x04\x06', b'\x77\x09',                  # cmp dword [esp+4], 6; ja +9
+               b'\x83\x7c\x24\x04\x07', b'\x77\x09',                  # cmp dword [esp+4], 7; ja +9
                b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
         a.emit(b'\x83\x7c\x24\x04\x01', b'\x75\x18',                  # cmp dword [esp+4], 1; jne +24
                b'\x83\x7c\x24\x08\x02', b'\x75\x11',                  # cmp dword [esp+8], 2; jne +17
@@ -618,7 +624,10 @@ def run_image(path, ncases, fn_filter, listing):
         host = lambda n: objs.get(n, '').split(':')[-1].lower() in HOST_OBJS or '@sh3mod@@' in n
         ev = side.by_name[EXE_COUNTS[1]]
         ranges = [(side.by_name[EXE_COUNTS[0]], side.by_name[EXE_COUNTS[0]] + COUNTS),
-                  (ev + 4 * STEP2_EVENTS[0], ev + 4 * (STEP2_EVENTS[-1] + 1))]
+                  (ev + 4 * STEP2_EVENTS[0], ev + 4 * (STEP2_EVENTS[-1] + 1)),
+                  (ev + 4 * CREW_EVENTS[0], ev + 4 * (CREW_EVENTS[-1] + 1))]
+        if EXE_ROLES in side.by_name:
+            ranges.append((side.by_name[EXE_ROLES] + SH3OV_CREW, side.by_name[EXE_ROLES] + SH3OV_CREW + 1))
         for flag in EXE_FLAGS:
             if flag in side.by_name:
                 ranges.append((side.by_name[flag], side.by_name[flag] + 4))
@@ -631,7 +640,7 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, EVENT_COUNTS))
         if PROVIDER[0] and EXE_ROLES in side.by_name:
             lo, _ = symbol_range(side, EXE_ROLES)
-            patches.append((lo, b'\0\x01\x01\x01\x01\x01'))   # (+ SH3OV_CAMPAIGN, 5F)
+            patches.append((lo, b'\0\x01\x01\x01\x01\x01\0\x01'))   # (+ SH3OV_CAMPAIGN, 5F; SH3OV_CREW, 5G)
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).

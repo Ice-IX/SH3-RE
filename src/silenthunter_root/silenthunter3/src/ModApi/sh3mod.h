@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 9
+#define SH3MOD_API_VERSION_MINOR 10
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -124,6 +124,9 @@ enum {
     SH3EV_AI_STATE = 29,            /* an AI ship's or aircraft's state changed (0.8)          SH3EvAIState */
     SH3EV_DAMAGE = 30,              /* a ship took a hit's or a collision's damage (0.8)        SH3EvDamage */
     SH3EV_CAMPAIGN_ACTION = 31,     /* a SpawnGroup, RemoveGroup or SetRoute was carried out (0.9) SH3EvCampaignAction */
+    SH3EV_CREW_TICK = 32,           /* the crew's watch tick (every 600 game seconds) (0.10)     SH3CrewTick */
+    SH3EV_CREW_CASUALTY = 33,       /* a crew member was wounded or lost (0.10)                 SH3EvCrewCasualty */
+    SH3EV_REPAIRED = 34,            /* a compartment or an item was repaired (0.10)             SH3EvRepaired */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -1857,6 +1860,101 @@ typedef struct SH3CtxSpawn {        /* SH3F_SPAWN (simulation, 0.9; value: sh3i3
     float distance;                 /* to the nearest player, metres */
     const char *group;              /* the group's name, or 0 for a unit on its own */
 } SH3CtxSpawn;
+/* SH3OV_CREW (0.10): the player's crew, as the barracks page runs it in a career or single mission (not in
+ * multiplayer).  No scope.  A simulation role: claim it in SH3Mod_Init or between missions.
+ * A crew member is SH3CrewMember: the index of his record, 0..12 the officers' posts, 13.. the crew's slots.  A crew
+ * category (SH3CrewCategory) is a compartment of the page: its crew works there and its skill drives the work.
+ *   Tick         every 600 game seconds (the watch tick: fatigue, oxygen, skills, healing, after the game's work).
+ *   Efficiency   a category's skill (CPageBarracks::GetSkill, whenever the game computes it): the game's level
+ *                (0, 0.33, 0.66 or 1: what the game's systems test) and strength (0..1: the work rate of repairs and
+ *                the crew's share of the boat's sensors) in *skill; the owner may set both (0..1).  A compartment
+ *                destroyed or flooded (0.99) and the quarters are not asked (0, 0).
+ *   Casualties   a compartment's damage rose: the game gives its hits to the crew working there (and the damage
+ *                control team in it), one hit takes 1 of a member's hit points; a fit member at 0 or less is wounded,
+ *                at -1 he is lost.  Asked before the game shares the hits out: hits[i] comes as -1 (the game's
+ *                share); the owner may give every member's count instead (0..8 each, all of them: a -1 left among
+ *                them is out of range).  The game's random draws are made either way.  A compartment destroyed or
+ *                flooded outright loses everybody in it (not asked).
+ *   Repair       each minute of work on a damaged compartment, item or a flooded compartment's water: *strength is
+ *                the crew's (the category's strength, plus the damage control team's when it works there); the
+ *                damage falls by strength * 0.2 (0.4 on the easier repair setting) per hour.  0..4.  Silent running
+ *                stops the work whatever the strength.
+ *   Heal         each watch tick, for each wounded member in quarters with a medic: *gain (the game's 1) hit points
+ *                (0..10; the game raises a wounded member to at least 1); he is fit again at full hit points. */
+typedef sh3i32 SH3CrewMember;
+enum SH3CrewCategory {
+    SH3CC_BRIDGE = 0, SH3CC_RADIO_SONAR = 1, SH3CC_COMMAND = 2, SH3CC_DIESEL = 3, SH3CC_ELECTRIC = 4,
+    SH3CC_BOW_TORPEDO = 5, SH3CC_QUARTERS_FORE = 6, SH3CC_QUARTERS_AFT = 7, SH3CC_AFT_TORPEDO = 8, SH3CC_DECK_GUN = 9,
+    SH3CC_FLAK = 10, SH3CC_DAMAGE_CONTROL = 11, SH3CC_COUNT = 12
+};
+typedef struct SH3CrewTick {        /* Tick, SH3EV_CREW_TICK */
+    sh3u32 size;
+    sh3i32 date, time;              /* yyyymmdd, hhmm */
+    sh3i32 surfaced;                /* 1 on the surface (the boat's last watch change) */
+    float oxygen;                   /* the air used submerged, 0..1 (1: the crew is lost; with the oxygen setting) */
+    sh3i32 wounded, lost;           /* the crew's counts */
+    float level[SH3CC_COUNT];       /* each category's skill level and strength as the tick left them */
+    float strength[SH3CC_COUNT];
+} SH3CrewTick;
+typedef struct SH3CrewEfficiency {  /* Efficiency */
+    sh3u32 size;
+    sh3i32 category;                /* SH3CrewCategory (not 6, 7) */
+    float sum;                      /* the summed skill of the fit crew and officers there (fatigue, morale, grade,
+                                     * qualifications, the officers' bonuses) */
+    float quota[3];                 /* the sums for the levels 0.33, 0.66 and 1 (the boat's crew numbers) */
+} SH3CrewEfficiency;
+typedef struct SH3CrewSkill {       /* Efficiency's answer: in, the game's */
+    float level;
+    float strength;
+} SH3CrewSkill;
+#define SH3_CREW_CASUALTIES_MAX 25
+typedef struct SH3CrewCasualties {  /* Casualties */
+    sh3u32 size;
+    sh3i32 category;                /* SH3CrewCategory */
+    float hits;                     /* the damage's hits (the rise of the compartment's damage times its hit points) */
+    sh3i32 count;                   /* members hit, 1..SH3_CREW_CASUALTIES_MAX */
+    SH3CrewMember member[SH3_CREW_CASUALTIES_MAX];
+    float hitPoints[SH3_CREW_CASUALTIES_MAX];   /* before the hits */
+} SH3CrewCasualties;
+enum SH3RepairKind { SH3RK_COMPARTMENT = 0, SH3RK_ITEM = 1, SH3RK_FLOODING = 2 };
+typedef struct SH3CrewRepair {      /* Repair */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3RepairKind */
+    sh3i32 category;                /* SH3CrewCategory: where the work is */
+    sh3i32 item;                    /* SH3RK_ITEM: the item's index in the boat's equipment list, or -1 */
+    float damage;                   /* 0..1 before this minute's work (FLOODING: the water) */
+} SH3CrewRepair;
+typedef struct SH3CrewHeal {        /* Heal */
+    sh3u32 size;
+    SH3CrewMember member;
+    sh3i32 category;                /* SH3CC_QUARTERS_FORE or _AFT */
+    float hitPoints;                /* before the tick */
+    float full;                     /* the member's full hit points */
+} SH3CrewHeal;
+typedef struct SH3CrewProvider {    /* ClaimOverride(SH3OV_CREW, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    void (SH3MOD_CALL *Tick)(void *user, const SH3CrewTick *tick);
+    int  (SH3MOD_CALL *Efficiency)(void *user, const SH3CrewEfficiency *e, SH3CrewSkill *skill);
+    int  (SH3MOD_CALL *Casualties)(void *user, const SH3CrewCasualties *c, sh3i32 *hits);
+    int  (SH3MOD_CALL *Repair)(void *user, const SH3CrewRepair *r, float *strength);
+    int  (SH3MOD_CALL *Heal)(void *user, const SH3CrewHeal *h, float *gain);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3CrewProvider;
+typedef struct SH3EvCrewCasualty {  /* SH3EV_CREW_CASUALTY (0.10) */
+    sh3u32 size;
+    SH3CrewMember member;
+    sh3i32 category;                /* where he was (SH3CrewCategory) */
+    sh3i32 state;                   /* 1 wounded, 2 lost */
+    float hitPoints;                /* after the hit */
+} SH3EvCrewCasualty;
+typedef struct SH3EvRepaired {      /* SH3EV_REPAIRED (0.10): a damaged compartment or item is whole again */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3RK_COMPARTMENT or SH3RK_ITEM */
+    sh3i32 category;
+    sh3i32 item;                    /* SH3RK_ITEM: as SH3CrewRepair's */
+} SH3EvRepaired;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

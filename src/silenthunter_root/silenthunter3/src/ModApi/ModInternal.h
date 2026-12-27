@@ -339,6 +339,8 @@ int DamageCall(const OverrideClaim &owner, int call, const void *context, void *
 void DamageClaimEnded(const OverrideClaim &claim);
 int CampaignCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CAMPAIGN_* (ModCampaign.cpp)
 void CampaignClaimEnded(const OverrideClaim &claim);
+int CrewCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CREW_* (ModCrew.cpp)
+void CrewClaimEnded(const OverrideClaim &claim);
 // the provider's report values (SH3WS_REPORT), for the environment query; false: none
 bool WeatherReport(float *air, float *water, float *pressure);
 

@@ -1119,6 +1119,56 @@ static int SH3MOD_CALL TestCampMaterialize(void *, const SH3CampaignMaterialize 
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestCampRelease(void *) { s_campReleased++; }
+// step 5G G1: the crew role: diesel crews at full level and 0.9, an electric level out of range (refused); one more hit
+// on the first member, none on the last, 9 hits in the flak (refused); items repaired at twice the strength, a pump
+// strength out of range (refused); healing at 0.5
+static int s_crewTicks, s_crewReleased;
+static void SH3MOD_CALL TestCrewTick(void *, const SH3CrewTick *t) { s_crewTicks += t->size == sizeof(*t) ? 1 : 100; }
+static int SH3MOD_CALL TestCrewEfficiency(void *, const SH3CrewEfficiency *e, SH3CrewSkill *s)
+{
+    if (e->category == SH3CC_DIESEL) {
+        s->level = 1.0f;
+        s->strength = 0.9f;
+        return SH3MOD_OK;
+    }
+    if (e->category == SH3CC_ELECTRIC) {
+        s->level = 2.0f;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestCrewCasualties(void *, const SH3CrewCasualties *c, sh3i32 *hits)
+{
+    if (c->category == SH3CC_FLAK) {
+        hits[0] = 9;
+        return SH3MOD_OK;
+    }
+    if (c->category == SH3CC_BRIDGE)        // (one member's count, the rest left at -1: out of range)
+        hits[0] = 1;
+    if (c->category != SH3CC_DIESEL)        // (the electric motors: all left at -1, the game's share)
+        return SH3MOD_OK;
+    for (int i = 0; i < c->count; i++)
+        hits[i] = hits[i] == -1 ? i : 7;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestCrewRepair(void *, const SH3CrewRepair *r, float *s)
+{
+    if (r->kind == SH3RK_ITEM) {
+        *s *= 2.0f;
+        return SH3MOD_OK;
+    }
+    if (r->kind == SH3RK_FLOODING) {
+        *s = 5.0f;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestCrewHeal(void *, const SH3CrewHeal *, float *gain)
+{
+    *gain = 0.5f;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestCrewRelease(void *) { s_crewReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -2472,6 +2522,65 @@ int main(int argc, char **argv)
         CHECK(!mpOwned && SH3MOD_OWNED(SH3OV_CAMPAIGN), "campaign: owned while a multiplayer mission loads");
         CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_campReleased == 1 && !SH3MOD_OWNED(SH3OV_CAMPAIGN),
               "the campaign claim's end");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5G G1: the crew role
+        sh3mod::CurrentScope scope(z);
+        static SH3CrewProvider crp = { sizeof(SH3CrewProvider), 0, 0, TestCrewTick, TestCrewEfficiency,
+                                       TestCrewCasualties, TestCrewRepair, TestCrewHeal, TestCrewRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_CREW, 0, &crp, sizeof(crp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_CREW), "the crew claim %d", claim);
+        SH3CrewTick tk;
+        memset(&tk, 0, sizeof(tk));
+        tk.size = sizeof(tk);
+        SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_TICK, &tk, 0);
+        SH3CrewEfficiency ef = { sizeof(ef), SH3CC_DIESEL, 3.0f, { 1.0f, 2.0f, 4.0f } };
+        SH3CrewSkill k1 = { 0.66f, 0.75f }, k2 = { 0.66f, 0.75f }, k3 = { 0.33f, 0.4f };
+        int er1 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &ef, &k1);
+        ef.category = SH3CC_ELECTRIC;
+        int er2 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &ef, &k2);
+        ef.category = SH3CC_BRIDGE;
+        int er3 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &ef, &k3);
+        CHECK(s_crewTicks == 1 && er1 == SH3MOD_OK && k1.level == 1.0f && k1.strength == 0.9f && er2 == SH3MOD_DEFAULT
+                  && k2.level == 0.66f && er3 == SH3MOD_DEFAULT && k3.strength == 0.4f,
+              "crew: ticks %d, efficiency %d %g %g / %d %g / %d %g", s_crewTicks, er1, k1.level, k1.strength, er2,
+              k2.level, er3, k3.strength);
+        SH3CrewCasualties cc;
+        memset(&cc, 0, sizeof(cc));
+        cc.size = sizeof(cc);
+        cc.category = SH3CC_DIESEL;
+        cc.hits = 2.5f;
+        cc.count = 3;
+        sh3i32 h1[SH3_CREW_CASUALTIES_MAX] = { 5, 5, 5 }, h2[SH3_CREW_CASUALTIES_MAX] = { -1, -1, -1 };
+        int cr1 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &cc, h1);
+        cc.category = SH3CC_FLAK;
+        int cr2 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &cc, h2);
+        cc.category = SH3CC_ELECTRIC;
+        int cr4 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &cc, h2);
+        cc.category = SH3CC_BRIDGE;
+        int cr5 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &cc, h2);
+        cc.count = 0;
+        int cr3 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &cc, h2);
+        CHECK(cr1 == SH3MOD_OK && h1[0] == 0 && h1[1] == 1 && h1[2] == 2 && cr2 == SH3MOD_DEFAULT && h2[0] == -1
+                  && cr4 == SH3MOD_DEFAULT && cr5 == SH3MOD_DEFAULT && h2[1] == -1 && cr3 == SH3MOD_DEFAULT,
+              "crew: casualties %d %d %d %d, %d %d, %d %d, %d", cr1, h1[0], h1[1], h1[2], cr2, h2[0], cr4, cr5, cr3);
+        SH3CrewRepair rp = { sizeof(rp), SH3RK_ITEM, SH3CC_DIESEL, 7, 0.5f };
+        float rs1 = 0.8f, rs2 = 0.8f, rs3 = 0.8f;
+        int rr1 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &rp, &rs1);
+        rp.kind = SH3RK_FLOODING;
+        int rr2 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &rp, &rs2);
+        rp.kind = SH3RK_COMPARTMENT;
+        int rr3 = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &rp, &rs3);
+        SH3CrewHeal hl = { sizeof(hl), 20, SH3CC_QUARTERS_FORE, 0.0f, 5.0f };
+        float gain = 1.0f;
+        int hr = SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_HEAL, &hl, &gain);
+        CHECK(rr1 == SH3MOD_OK && rs1 == 1.6f && rr2 == SH3MOD_DEFAULT && rs2 == 0.8f && rr3 == SH3MOD_DEFAULT
+                  && rs3 == 0.8f && hr == SH3MOD_OK && gain == 0.5f,
+              "crew: repair %d %g, %d %g, %d %g; heal %d %g", rr1, rs1, rr2, rs2, rr3, rs3, hr, gain);
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_CREW);
+        sh3mod::MissionLoading(false);
+        CHECK(!mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_crewReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_CREW), "the crew claim in multiplayer, its end");
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

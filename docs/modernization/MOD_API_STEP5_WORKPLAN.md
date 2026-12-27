@@ -626,6 +626,20 @@ Done: F3 (no game or host code).
   and the next patrol, the random groups and the spawn range, the role and the filter with a mod of one's own).
 - 5F done in code. Results of the in-game check go here.
 
+Done: G1 part 1 (API 0.10).
+- `SH3OV_CREW` (`SH3CrewProvider`: Tick, Efficiency, Casualties, Repair, Heal, Release; ModCrew.cpp; calls
+  `SH3MOD_CREW_*`), `SH3EV_CREW_TICK`, `SH3EV_CREW_CASUALTY`, `SH3EV_REPAIRED`. API 0.10.
+- sh3.exe `CPageBarracks` (SH3MOD_ENABLED only; the VC7.1 macros are the game's values): Tick at the end of
+  `UpdateWatch`'s 600 s block; Efficiency at `GetSkill`'s four level returns (the one site of its 40 callers);
+  Casualties in `RecoverCrew`, before the game shares the hits out (hits -1: the game's share, its loop untouched);
+  an owner's share: the game's two passes run on copies of the hit points (the same draws, the same tests), and the
+  owner's hits go through `TickRecovery`; Repair at the
+  strength of `TrainOfficer`, `TrainItem` (both forms) and `TrainSkill` (the pump-out); Heal at `TickCategory`'s
+  medic step. The events at `TickRecovery` (wounded), `RefreshCrew` (lost) and the "repaired" log entries.
+- run_passthrough --provider answers roles 2..7 and owns SH3OV_CREW in sh3.exe; its sh3.exe hooked functions now
+  include those that read the crew events' counts or SH3OV_CREW's g_roleOwned byte (the 9 CPageBarracks sites).
+- Tests: test_host claims the role for zeta (each call, the out-of-range answers, multiplayer).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

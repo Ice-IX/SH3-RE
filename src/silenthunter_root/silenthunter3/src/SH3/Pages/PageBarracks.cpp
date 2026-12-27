@@ -38,6 +38,38 @@ bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByW
 #define MOD_LH(v)                           v
 #endif
 #include "../../Stability/Stability.h"
+#if defined(SH3MOD_ENABLED)                 // the mod API's crew role and events (docs/modernization/MOD_API_STEP5_WORKPLAN.md G1)
+#include "../../ModApi/ModHooks.h"
+#include "../../ModApi/ModFilterHooks.h"
+static __declspec(noinline) float ModCrewLevel(int cat, float level, float* value, float sum, int j);
+static __declspec(noinline) bool ModCrewCasualties(CPageBarracks* page, float n, int cat, const int* list, int count);
+static __declspec(noinline) float ModCrewRepair(int kind, int cat, int item, float damage, float strength);
+static __declspec(noinline) float ModCrewHeal(int i, int cat, float full, float gain);
+static __declspec(noinline) void ModCrewTick(CPageBarracks* page);
+static __declspec(noinline) void ModCrewCasualty(int i, int state);
+static __declspec(noinline) void ModCrewRepaired(int kind, int cat, int item);
+// GetSkill's level (lvl) and *value: the owner's Efficiency
+#define CREWMOD_LEVEL(lvl)                          (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewLevel(cat, lvl, value, sum, j) : (lvl))
+// RecoverCrew: the owner's Casualties before the game's share-out (false: the game's loop runs untouched)
+#define CREWMOD_CASUALTIES(n, cat, list, count)     if (SH3MOD_OWNED(SH3OV_CREW) && ModCrewCasualties(this, n, cat, list, count)) return;
+// a repair's strength (expr: the game's): the owner's Repair
+#define CREWMOD_REPAIR(kind, cat, item, dmg, expr)  (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewRepair(kind, cat, item, dmg, (expr)) : (expr))
+// a wounded member's healing (the game's 1): the owner's Heal
+#define CREWMOD_REPAIR_S(kind, cat, item, dmg, s)   if (SH3MOD_OWNED(SH3OV_CREW)) s = ModCrewRepair(kind, cat, item, dmg, s);
+#define CREWMOD_HEAL(i, cat, gain)                  (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewHeal(i, cat, PB_FULL_HP(crew[i]), gain) : (gain))
+#define CREWMOD_TICK()                              if (SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_LISTENING(SH3EV_CREW_TICK)) ModCrewTick(this);
+#define CREWMOD_CASUALTY(i, state)                  if (SH3MOD_LISTENING(SH3EV_CREW_CASUALTY)) ModCrewCasualty(i, state);
+#define CREWMOD_REPAIRED(kind, cat, item)           if (SH3MOD_LISTENING(SH3EV_REPAIRED)) ModCrewRepaired(kind, cat, item);
+#else                                       // VC7.1: the game's values
+#define CREWMOD_LEVEL(lvl)                          (lvl)
+#define CREWMOD_CASUALTIES(n, cat, list, count)
+#define CREWMOD_REPAIR(kind, cat, item, dmg, expr)  (expr)
+#define CREWMOD_REPAIR_S(kind, cat, item, dmg, s)
+#define CREWMOD_HEAL(i, cat, gain)                  (gain)
+#define CREWMOD_TICK()
+#define CREWMOD_CASUALTY(i, state)
+#define CREWMOD_REPAIRED(kind, cat, item)
+#endif
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
 #include "../../Mission/MisUnitsConfig.h"  // CMisUnitsConfig (CGameSim::m_units)
@@ -3187,7 +3219,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                 }
             }
             *value = sum / g_compInterval3[j];
-            return 0.0f;
+            return CREWMOD_LEVEL(0.0f);
         }
         if (cat == 3)
             m_bDieselCrewMsgDue = true;
@@ -3197,11 +3229,11 @@ float CPageBarracks::GetSkill(int cat, float* value)
         if (*value >= 1.0f)
             *value = 1.0f;
         if (sum < g_compInterval2[j])
-            return 0.33f;
+            return CREWMOD_LEVEL(0.33f);
         if (sum < g_compInterval3[j])
-            return 0.66f;
+            return CREWMOD_LEVEL(0.66f);
         if (sum >= g_compInterval3[j])
-            return 1.0f;
+            return CREWMOD_LEVEL(1.0f);
         *value = 0.0f; return 0.0f;
     }
     *value = 0.0f;
@@ -3547,6 +3579,7 @@ void CPageBarracks::RefreshCrew(int i)
         for (k = 0; k < 12; k++)
             if (i == g_TypesUZO12[k])
                 g_pGame->DetachSlotUZO(k);
+    CREWMOD_CASUALTY(i, 2)
 }
 
 // Loses crew member i outright (RefreshCrew) unless he is already lost (health m_hitPoints < 0); a
@@ -5561,6 +5594,7 @@ void CPageBarracks::TickRecovery(int i)
         if (crew[i].m_medalIdx[8] == 8)
             f = (1.0f - CareerB()->m_decreaseFatigueMax) * f;
         crew[i].m_fatigue = f;
+        CREWMOD_CASUALTY(i, 1)
         return;
     }
     if (v <= -1.0f) {
@@ -5616,6 +5650,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     }
     if (count == 0)
         return;
+    CREWMOD_CASUALTIES(n, cat, list, count)
     while (count <= n) {
         bool stabTicked = false;    // A2-EXE-11
         for (i = 0; i < count; i++) {
@@ -6355,6 +6390,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
         *acc = 0;
         if (g_dcCategory == cat)
             s += g_pGame->m_sim->m_gameInfo->m_compSkill[11];
+        CREWMOD_REPAIR_S(SH3RK_COMPARTMENT, cat, -1, m_fCompDamage[cat], s)
         DecayMorale(s, cat);
         Decay(s, out);
         if ((*p = m_fCompDamage[cat]) == 0.0f) {
@@ -6364,6 +6400,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
             STAB_DO(StabFmtCut(m_szLogBuf, sizeof(m_szLogBuf), fmt, "s", StabSLen(MenuStr(cat + 0x27c)), MenuStr(cat + 0x27c))) STAB_ORIG(sprintf(m_szLogBuf, fmt, MenuStr(cat + 0x27c))) long t = time; long d = date;  // UI-12
             if (CareerInfo()->IsCrewSlotFilled(0))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_szLogBuf, 0, 0, d, t, 0));
+            CREWMOD_REPAIRED(SH3RK_COMPARTMENT, cat, -1)
         }
     }
 }
@@ -6429,9 +6466,9 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
         if (*acc >= 1.0f) {
             *acc = 0;
             if (g_dcCategory == cat)
-                CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], p);
+                CP_BARRACKS_REPAIR_DECAY(Decay, CREWMOD_REPAIR(SH3RK_ITEM, cat, item, *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11]), p);
             else
-                CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
+                CP_BARRACKS_REPAIR_DECAY(Decay, CREWMOD_REPAIR(SH3RK_ITEM, cat, item, *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat]), p);
             SetGauge(cat, *p);
             g_gaugeRecord2[item] = *p;
             if (*p == 0.0f) {
@@ -6447,6 +6484,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
                 STAB_DO(StabFmtCut(m_szLogBuf, sizeof(m_szLogBuf), MenuStr(text), "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_szLogBuf, MenuStr(text), MenuStr(id)))   // UI-12
                 if (slot != -1 && CareerInfo()->IsCrewSlotFilled(slot))
                     PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_szLogBuf, 0, slot, date, time, 0));
+                CREWMOD_REPAIRED(SH3RK_ITEM, cat, item)
             }
         }
         return;
@@ -6454,9 +6492,9 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
     if (*acc >= 1.0f) {
         *acc = 0;
         if (g_dcCategory == cat)
-            CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], p);
+            CP_BARRACKS_REPAIR_DECAY(Decay, CREWMOD_REPAIR(SH3RK_ITEM, cat, g_itemEquipIdx[k], *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11]), p);
         else
-            CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_gameInfo->m_compSkill[cat], p);
+            CP_BARRACKS_REPAIR_DECAY(Decay, CREWMOD_REPAIR(SH3RK_ITEM, cat, g_itemEquipIdx[k], *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat]), p);
         SetGauge(cat, *p);
         if (g_itemEquipIdx[k] != -1)
             g_gaugeRecord2[g_itemEquipIdx[k]] = *p;
@@ -6469,6 +6507,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             STAB_DO(StabFmtCut(m_szLogBuf, sizeof(m_szLogBuf), fmt, "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_szLogBuf, fmt, MenuStr(id))) int s = slot; long t = time; long d = date;  // UI-12
             if (s != -1 && CareerInfo()->IsCrewSlotFilled(s))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_szLogBuf, 0, s, d, t, 0));
+            CREWMOD_REPAIRED(SH3RK_ITEM, cat, g_itemEquipIdx[k])
         }
     }
 }
@@ -6933,7 +6972,7 @@ void CPageBarracks::TickCategory(int cat)
     if (m_bQuartersMedic[cat - 6]) {
         for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
             if (crew[i].id != -1 && crew[i].m_healthStatus == 1) {
-                if ((crew[i].m_hitPoints += 1.0f) < 1.0f)
+                if ((crew[i].m_hitPoints += CREWMOD_HEAL(i, cat, 1.0f)) < 1.0f)
                     crew[i].m_hitPoints = 1.0f;
                 if (PB_HEALED(crew[i])) {   // SH3A-54
                     crew[i].m_healthStatus = 0;
@@ -6942,7 +6981,7 @@ void CPageBarracks::TickCategory(int cat)
             }
         }
         if (crew[cat + 2].id != -1 && crew[cat + 2].m_healthStatus == 1) {
-            if ((crew[cat + 2].m_hitPoints += 1.0f) < 1.0f)
+            if ((crew[cat + 2].m_hitPoints += CREWMOD_HEAL(cat + 2, cat, 1.0f)) < 1.0f)
                 crew[cat + 2].m_hitPoints = 1.0f;
             if (PB_HEALED(crew[cat + 2])) {   // SH3A-54
                 crew[cat + 2].m_healthStatus = 0;
@@ -9867,9 +9906,9 @@ void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
                 *acc = 0;
                 if (IsCategoryFull(cat)) {
                     if (g_dcCategory == cat)
-                        DecaySkill(g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11], cat, p);
+                        DecaySkill(CREWMOD_REPAIR(SH3RK_FLOODING, cat, -1, *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat] + g_pGame->m_sim->m_gameInfo->m_compSkill[11]), cat, p);
                     else
-                        DecaySkill(g_pGame->m_sim->m_gameInfo->m_compSkill[cat], cat, p);
+                        DecaySkill(CREWMOD_REPAIR(SH3RK_FLOODING, cat, -1, *p, g_pGame->m_sim->m_gameInfo->m_compSkill[cat]), cat, p);
                 }
             }
             return;
@@ -10263,6 +10302,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         m_bRedrawAll = true;
         for (i = 0; i < 13; i++)
             UpdateOfficer(i);
+        CREWMOD_TICK()
     }
     if (GetTimeCompr((E_TimeCompr)0x12) > GetTimeCompr((E_TimeCompr)4)) {
         int m = g_CampaignMode;
@@ -11876,3 +11916,144 @@ char g_CrewFirstNames[85][20] = {                        // 0x53c408
 float g_officerTrainTime[11] = {0};                 // 0x54708c
 float g_skillTrainTime[12] = {0};                   // 0x5470b8
 float g_itemTrainTime[52] = {0};                    // 0x5470e8
+
+#if defined(SH3MOD_ENABLED)
+// ---- the mod API's crew role (SH3OV_CREW) and events (5G G1): the helpers of the CREWMOD_ macros above
+static __declspec(noinline) float ModCrewLevel(int cat, float level, float* value, float sum, int j)
+{
+    SH3CrewEfficiency e = { sizeof(e), cat, sum, { g_compInterval1[j], g_compInterval2[j], g_compInterval3[j] } };
+    SH3CrewSkill s = { level, *value };
+    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &e, &s) != SH3MOD_OK)
+        return level;
+    *value = s.strength;
+    return s.level;
+}
+
+// The owner's Casualties, asked before RecoverCrew shares the hits out: false (the game's share) leaves its loop to
+// run untouched.  An owner's share: RecoverCrew's own two passes on copies of the hit points make the game's draws
+// (the same tests, the same draws; where the original would loop for ever, no member left to tick, they stop as the
+// stability fix does), then the owner's hits go through TickRecovery, each while the member has hit points left.
+static __declspec(noinline) bool ModCrewCasualties(CPageBarracks* page, float n, int cat, const int* list, int count)
+{
+    if (count > SH3_CREW_CASUALTIES_MAX)
+        return false;
+    SH3CrewCasualties c;
+    memset(&c, 0, sizeof(c));
+    c.size = sizeof(c);
+    c.category = cat;
+    c.hits = n;
+    c.count = count;
+    sh3i32 hits[SH3_CREW_CASUALTIES_MAX];
+    int i, j;
+    for (i = 0; i < count; i++) {
+        c.member[i] = list[i];
+        c.hitPoints[i] = g_crew[list[i]].m_hitPoints;
+        hits[i] = -1;                       // (-1: the game's share)
+    }
+    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_CASUALTIES, &c, hits) != SH3MOD_OK)
+        return false;                       // the game shares the hits out (its own loop, untouched)
+    for (i = 0; i < count; i++)
+        if (hits[i] < 0)
+            return false;
+    // The owner's share: the game's draws are still made, its two passes on copies of the hit points (the same
+    // draws, the same tests; where the original would loop for ever the copies stop).
+    float hp[121];
+    int l[SH3_CREW_CASUALTIES_MAX];
+    int cnt = count;
+    for (i = 0; i < 121; i++)
+        hp[i] = g_crew[i].m_hitPoints;
+    for (i = 0; i < count; i++)
+        l[i] = list[i];
+    while (cnt <= n) {
+        bool ticked = false;
+        for (i = 0; i < cnt; i++) {
+            if (hp[l[i]] >= 0.0f) {
+                ticked = true;
+                hp[l[i]] -= 1.0f;
+                if (hp[l[i]] <= -1.0f) {
+                    cnt--;
+                    for (j = i; j < cnt; j++)
+                        l[j] = l[j + 1];
+                }
+                n -= 1.0f;
+            }
+        }
+        if (cnt == 0 || !ticked)
+            goto done;
+    }
+    while (n > 0.0f) {
+        if (cnt == 0)
+            goto done;
+        for (j = 0; j < cnt && hp[l[j]] < 0.0f; j++) {}
+        if (j == cnt)
+            goto done;
+        int k = (int)(cnt * (Random32() * 2.3283064365386963e-10));
+        if (hp[l[k]] >= 0.0f) {
+            hp[l[k]] -= 1.0f;
+            cnt--;
+            for (j = k; j < cnt; j++)
+                l[j] = l[j + 1];
+            n -= 1.0f;
+        }
+    }
+done:
+    for (i = 0; i < count; i++)
+        for (j = 0; j < hits[i]; j++)
+            if (g_crew[list[i]].m_hitPoints >= 0.0f)
+                page->TickRecovery(list[i]);
+    return true;
+}
+
+static __declspec(noinline) float ModCrewRepair(int kind, int cat, int item, float damage, float strength)
+{
+    SH3CrewRepair r = { sizeof(r), kind, cat, item, damage };
+    float s = strength;
+    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &r, &s) != SH3MOD_OK)
+        return strength;
+    return s;
+}
+
+static __declspec(noinline) float ModCrewHeal(int i, int cat, float full, float gain)
+{
+    SH3CrewHeal h = { sizeof(h), i, cat, g_crew[i].m_hitPoints, full };
+    float g = gain;
+    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_HEAL, &h, &g) != SH3MOD_OK)
+        return gain;
+    return g;
+}
+
+static __declspec(noinline) void ModCrewTick(CPageBarracks* page)
+{
+    SH3CrewTick t;
+    memset(&t, 0, sizeof(t));
+    t.size = sizeof(t);
+    long date, time;
+    GetDateTimeFromSystemTime(GameSimTime(), &date, &time);
+    t.date = date;
+    t.time = time;
+    CGameInfo* gi = g_pGame->m_sim->m_gameInfo;
+    t.surfaced = gi->m_bSurfaced ? 1 : 0;
+    t.oxygen = gi->m_oxygenUsed;
+    t.wounded = page->m_nWounded;
+    t.lost = page->m_nLost;
+    for (int i = 0; i < SH3CC_COUNT; i++) {
+        t.level[i] = gi->m_compState[i];
+        t.strength[i] = gi->m_compSkill[i];
+    }
+    if (SH3MOD_OWNED(SH3OV_CREW))
+        SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_TICK, &t, 0);
+    SH3MOD_RAISE(SH3EV_CREW_TICK, &t)
+}
+
+static __declspec(noinline) void ModCrewCasualty(int i, int state)
+{
+    SH3EvCrewCasualty e = { sizeof(e), i, g_crew[i].id, state, g_crew[i].m_hitPoints };
+    SH3MOD_RAISE(SH3EV_CREW_CASUALTY, &e)
+}
+
+static __declspec(noinline) void ModCrewRepaired(int kind, int cat, int item)
+{
+    SH3EvRepaired e = { sizeof(e), kind, cat, item };
+    SH3MOD_RAISE(SH3EV_REPAIRED, &e)
+}
+#endif

@@ -966,7 +966,39 @@ on, or a refusal tries again an hour later. **Ctrl+Shift+V** logs the schedule a
 (`RemoveGroup`). It decides from the game's date only and skips the replayed logic steps of a save's load (the calls
 are refused then); the career data is not taken back by a load, so a convoy once sent stays counted.
 
-## 16. Testing a mod
+## 16. Step 5G (API 0.10): the crew
+
+`ClaimOverride(SH3OV_CREW, 0, provider, sizeof(SH3CrewProvider))` hands the player's crew, as the barracks page runs
+it, to one mod. It is a simulation role with no scope (claim it in `SH3Mod_Init` or between missions), not owned in
+multiplayer. Each callback may be 0, and each may return `SH3MOD_DEFAULT` to keep the game's answer; an answer out
+of range keeps the game's and is logged once.
+
+A crew member is an `SH3CrewMember`, the index of his record (0..12 the officers' posts, 13 and up the crew's
+slots). A category (`SH3CrewCategory`) is a compartment of the page: its crew's summed skill gives the category a
+level (0, 0.33, 0.66 or 1, which the game's systems test) and a strength (0..1, the work rate of its repairs).
+
+* `Tick` (`SH3CrewTick`): every 600 game seconds, after the game's watch tick (fatigue, oxygen, the skills,
+  healing), with the counts, the oxygen and each category's level and strength.
+* `Efficiency` (`SH3CrewEfficiency`, `SH3CrewSkill`): each time the game computes a category's skill: the summed
+  skill and the three quotas in the context, the game's level and strength in the answer; the owner may set both
+  (0..1). A destroyed or flooded compartment and the quarters are not asked.
+* `Casualties` (`SH3CrewCasualties`): a compartment's damage rose and its crew (and the damage control team working
+  there) takes hits: one hit takes one hit point; a fit member at 0 or below is wounded, at -1 lost. The provider is
+  asked before the game shares the hits out, with each member's hit points: `hits[i]` comes as -1, the game's share
+  (left so, or with `SH3MOD_DEFAULT`, the game shares them out as ever); the owner may give every member's count
+  instead (0..8 each; a -1 left among them is out of range). The game's random draws are made either way. A
+  compartment destroyed or flooded outright loses everybody in it, and is not asked.
+* `Repair` (`SH3CrewRepair`): each minute of work on a damaged compartment, an item, or a flooded compartment's
+  water: the crew's strength (0..4) in the answer; the damage falls by strength * 0.2 an hour (0.4 on the easier
+  repair setting). Silent running stops the work whatever the strength.
+* `Heal` (`SH3CrewHeal`): each watch tick, for each wounded member in quarters with a medic: the hit points he gains
+  (the game's 1; 0..10). He is fit again at full hit points.
+
+Any mod can listen to `SH3EV_CREW_TICK` (`SH3CrewTick`), `SH3EV_CREW_CASUALTY` (`SH3EvCrewCasualty`: a member
+wounded or lost, his category and hit points) and `SH3EV_REPAIRED` (`SH3EvRepaired`: a compartment or an item whole
+again).
+
+## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.
