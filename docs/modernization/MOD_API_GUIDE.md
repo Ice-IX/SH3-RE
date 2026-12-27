@@ -770,6 +770,26 @@ factor scales the force; the damage follows it, though not in proportion, since 
 with the hull's damage before and after (0..1) and the hull hit points taken. It is raised on every machine
 that deals the damage.
 
+`SH3OV_DAMAGE` (scope: side, class; `SH3DamageProvider`) hands three of the game's damage decisions to one mod,
+for the ships in its scope (objects of no unit stay the game's). It is a simulation role: claim it in
+`SH3Mod_Init` or between missions; it is not owned in a multiplayer mission. Each callback may be 0, and each may
+return `SH3MOD_DEFAULT` to keep the game's answer.
+
+* `Hit` (`SH3DamageHit`, `SH3DamageOutcome`): each hit and collision, after `SH3F_DAMAGE`. The owner gives the
+  hull hit points the hit takes and a factor for its zones' damage (the game's: the hull's hit points after the
+  filter, and 1). With `direct` 1 the hit struck one zone, which takes the game's hull damage times the factor;
+  a blast damages the zones around it, each scaled by the factor. Negative or non-finite answers keep the game's.
+* `Sink` (`SH3DamageSink`): the hull has no hit points left. `*sinks` 1 (the game's) breaks the ship up and sinks
+  it; 0 keeps it afloat, and `Sink` is asked again each frame while the hull has no hit points. A ship whose
+  compartments flood still sinks through its buoyancy.
+* `Flood` (`SH3ZoneFlood`): only with `SH3DMG_FLOOD` in the provider's flags, once per frame for every damage zone
+  of every ship in scope: the zone's flooding 0..1 (the game's in `*flood`; answers are clamped to 0..1). The game
+  still adds its own step each frame (the zone type's flood rate times how open the zone is to the sea), so an
+  owner that floods by its own rule keeps each zone's last value and takes the game's step back out. The ship's
+  buoyancy follows the zones' flooding. The context gives the zone's index (stable for a model), its Zones.cfg
+  type and compartment, its damage and how open it is to the sea. That is one call per zone and frame: a mod that
+  floods only damaged ships should return quickly for the others.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

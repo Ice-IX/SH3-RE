@@ -277,6 +277,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModUnitAI.cpp">
       <Filter>ModApi</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\ModApi\ModDamage.cpp">
+      <Filter>ModApi</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Modernization\ModCalc.cpp">
       <Filter>Modernization</Filter>
     </ClCompile>

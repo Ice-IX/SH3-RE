@@ -543,6 +543,9 @@ intptr_t ColisionableObject::Message(int msg, uintptr_t p1, uintptr_t p2)
 //     around its ZoneDamage call and only for a factor other than 1 (the direct hit's zone follows the hull's damage).
 //     CrashDamage asks once per frame, at the first pressure damage, and scales the zones' and the hull's.
 //   SH3EV_DAMAGE: at the end of HitDamage, while a mod listens.
+//   SH3OV_DAMAGE (part 2): Hit after the filter (the hull's hit points; the zones' factor joins the filter's, and the
+//     direct hit's zone takes the game's hull damage times it: modDirect), Sink at Action's hull failure, Flood in
+//     Action after CrashDamage (each zone; written only when the answer differs).
 #if defined(SH3MOD_DLL)
 static float s_modDamage = 1.0f;    // ZoneDamage's factor while HitDamage runs it (1: none)
 static float ModHull(float left, float full)   // the hull's damage 0..1
@@ -550,22 +553,73 @@ static float ModHull(float left, float full)   // the hull's damage 0..1
     float d = full > 0.0f ? 1.0f - left / full : 0.0f;
     return d > 0.0f ? (d < 1.0f ? d : 1.0f) : 0.0f;
 }
-static float ModDamageFactor(CSimUnit *body, int type, float left, float full, float amount)
+static __declspec(noinline) float ModDamageFactor(CSimUnit *body, int type, float left, float full, float amount)
 {
     SH3CtxDamage c = { sizeof(c), ColModUnit(body), type, ModHull(left, full), amount };
     return SH3MOD_FILTER_F32(SH3F_DAMAGE, &c, 1.0f);
 }
-static void ModDamageEvent(CSimUnit *body, int type, float before, float left, float full)
+static __declspec(noinline) void ModDamageEvent(CSimUnit *body, int type, float before, float left, float full)
 {
     SH3EvDamage ev = { sizeof(ev), ColModUnit(body), type, ModHull(before, full), ModHull(left, full), before - left };
     SH3MOD_DLL_RAISE(SH3EV_DAMAGE, &ev);
 }
+static __declspec(noinline) void ModDamageHit(CSimUnit *body, int type, float left, float full, int direct,
+                                              float *hull, float *zoneK, float *directDamage)
+{
+    SH3ModOverrideMatch m = ColModMatch(body);
+    if (!m.unit)
+        return;
+    SH3DamageHit c = { sizeof(c), m.unit, type, ModHull(left, full), *hull, left, full, direct };
+    SH3DamageOutcome o = { *hull, 1.0f };
+    if (SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_HIT, &c, &o) != SH3MOD_OK)
+        return;
+    if (o.zoneFactor != 1.0f || o.hullHitPoints != *hull)
+        *directDamage = *hull * o.zoneFactor;
+    if (o.hullHitPoints != *hull)
+        *hull = o.hullHitPoints;
+    if (o.zoneFactor != 1.0f)
+        *zoneK *= o.zoneFactor;
+}
+static __declspec(noinline) void ModZonesFlood(CSimUnit *body, CZonesCtrl *zones, float dt)
+{
+    if (!zones || !zones->m_pStates)
+        return;
+    SH3ModOverrideMatch m = ColModMatch(body);
+    if (!m.unit)
+        return;
+    int n = zones->CZonesCtrl::GetZoneCount();          // (as CZoneState::GetType below: no virtual calls)
+    if (n > 1024)
+        n = 1024;                   // (a model has far fewer zones; DamageEffects sends the first 128)
+    for (int i = 0; i < n; i++) {
+        CZoneState *z = &zones->m_pStates[i];
+        CZoneType *t = g_pZonesProps ? STAB_ZONETYPE(g_pZonesProps->m_pTypes, z->m_pZone->m_nType) : 0;
+        SH3ZoneFlood c = { sizeof(c), m.unit, i, z->m_pZone->m_nType, t ? t->m_nCategory : -1, z->m_fLevel, z->m_fWater,
+                           z->m_fFlood, dt, 0 };
+        float f = z->m_fFlood;
+        if (SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_FLOOD, &c, &f) == SH3MOD_OK && f != z->m_fFlood)
+            z->m_fFlood = f;
+    }
+}
+static __declspec(noinline) bool ModDamageSinks(CSimUnit *body, int type)   // the hull failed: the owner's Sink (true: it sinks)
+{
+    SH3ModOverrideMatch m = ColModMatch(body);
+    if (!m.unit)
+        return true;
+    SH3DamageSink c = { sizeof(c), m.unit, type };
+    sh3i32 sinks = 1;
+    return SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_SINK, &c, &sinks) != SH3MOD_OK || sinks != 0;
+}
 #define COLMOD_ZONE(zd)         if (s_modDamage != 1.0f) zd *= s_modDamage;
-#define COLMOD_HIT_BEGIN        float modK = 1.0f; const bool modListen = SH3MOD_DLL_LISTENING(SH3EV_DAMAGE); \
+#define COLMOD_HIT_BEGIN        float modK = 1.0f, modDirect = -1.0f; const bool modListen = SH3MOD_DLL_LISTENING(SH3EV_DAMAGE); \
                                 const float modBefore = modListen ? m_fHitPointsLeft : 0.0f;
 #define COLMOD_HIT_FACTOR(type) if (SH3MOD_FILTERING(SH3F_DAMAGE)) { \
                                     modK = ModDamageFactor(m_pBody, type, m_fHitPointsLeft, m_fHitPoints, hit->m_fDamage); \
-                                    if (modK != 1.0f) hit->m_fDamage *= modK; }
+                                    if (modK != 1.0f) hit->m_fDamage *= modK; } \
+                                if (SH3MOD_OWNED(SH3OV_DAMAGE)) ModDamageHit(m_pBody, type, m_fHitPointsLeft, m_fHitPoints, \
+                                    !(ammo->m_fMaxRadius > 0.0f) && hit->m_pZone, &hit->m_fDamage, &modK, &modDirect);
+#define COLMOD_DIRECT(x)        (modDirect >= 0.0f ? modDirect : (x))
+#define COLMOD_SINKS            && (!SH3MOD_OWNED(SH3OV_DAMAGE) || ModDamageSinks(m_pBody, m_nDamageType))
+#define COLMOD_FLOOD(dt)        if (SH3MOD_OWNED(SH3OV_DAMAGE)) ModZonesFlood(m_pBody, (CZonesCtrl *)m_pZones, dt);
 #define COLMOD_ZONES_BEGIN      if (modK != 1.0f) s_modDamage = modK;
 #define COLMOD_ZONES_END        if (modK != 1.0f) s_modDamage = 1.0f;
 #define COLMOD_HIT_END(type)    if (modListen) ModDamageEvent(m_pBody, type, modBefore, m_fHitPointsLeft, m_fHitPoints);
@@ -577,6 +631,9 @@ static void ModDamageEvent(CSimUnit *body, int type, float before, float left, f
 #define COLMOD_ZONE(zd)
 #define COLMOD_HIT_BEGIN
 #define COLMOD_HIT_FACTOR(type)
+#define COLMOD_DIRECT(x)        (x)
+#define COLMOD_SINKS
+#define COLMOD_FLOOD(dt)
 #define COLMOD_ZONES_BEGIN
 #define COLMOD_ZONES_END
 #define COLMOD_HIT_END(type)
@@ -775,9 +832,9 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
     if (ammo->m_fMaxRadius > 0.0f) { COLMOD_ZONES_BEGIN total += ZoneDamage(ammo, hit, hit->m_pObject, type); COLMOD_ZONES_END } else {
         CZoneState *z = hit->m_pZone;
         if (z) {
-            if (hit->m_fDamage < FLT_MIN)
+            if (COLMOD_DIRECT(hit->m_fDamage) < FLT_MIN)
                 return 0.0f;
-            float r = (float)z->SetDamage(hit->m_fDamage * hit->m_pZoneType->m_fDamageFactor, false, type, 0);
+            float r = (float)z->SetDamage(COLMOD_DIRECT(hit->m_fDamage) * hit->m_pZoneType->m_fDamageFactor, false, type, 0);
             total = (float)z->GetType()->m_nHitPoints * r + total;
             sObject *o = hit->m_pHit;
             if (!o)
@@ -839,7 +896,7 @@ void ColisionableObject::Action(float dt)
     }
     m_Saved = m_pBody ? m_pBody->m_Frame.T() : obj->local;
     m_Local = obj->world;
-    CrashDamage(obj, dt);
+    CrashDamage(obj, dt); COLMOD_FLOOD(dt)
     if (m_nState != 2) {
         if (!m_nSinkFrames)
             m_fSinkTime = 0;
@@ -865,7 +922,7 @@ void ColisionableObject::Action(float dt)
             }
         }
     }
-    if (m_nState == 0 && m_fHitPointsLeft <= 0.0f && m_bBreakable) {
+    if (m_nState == 0 && m_fHitPointsLeft <= 0.0f && m_bBreakable COLMOD_SINKS) {
         if (!m_ID.IsNil()) {
             CShipDiedMessage *msg = new CShipDiedMessage(false);
             if (msg) {

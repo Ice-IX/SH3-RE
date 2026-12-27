@@ -87,7 +87,7 @@ const RoleDef kRoles[] = {
     { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false, "SH3UnitAIProvider", (sh3u32)offsetof(SH3UnitAIProvider, Release) },   // SH3Sim cmdr_AIShip (5E E1)
     { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON | SH3SCOPE_SIDE | SH3SCOPE_UNITS, false, "SH3GuidanceProvider", (sh3u32)offsetof(SH3GuidanceProvider, Release) },   // SH3Sim amun_Torpedo, amun_DepthCharge, amun_Shell (5D D2)
     { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3SensorProvider", (sh3u32)offsetof(SH3SensorProvider, Release) },   // SH3Sim cmdr_AIFight::Detect, sh3.exe CSensorsCtl::Detect (5D D1)
-    { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, 0, 0 },
+    { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3DamageProvider", (sh3u32)offsetof(SH3DamageProvider, Release) },   // SH3Collisions HitDamage, Action, DamageEffects::Flood (5E E3)
     { SH3OV_CREW, "CREW", 0, false, 0, 0 },
     { SH3OV_CAREER, "CAREER", 0, false, 0, 0 },
     { SH3OV_RADIO, "RADIO", 0, false, 0, 0 },
@@ -450,6 +450,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_WEAPON_GUIDANCE: return GuidanceCall(owner, call, context, out);
     case SH3OV_AIRSTRIKE: return AirStrikeCall(owner, call, context, out);
     case SH3OV_UNIT_AI: return UnitAICall(owner, call, context, out);
+    case SH3OV_DAMAGE: return DamageCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -515,6 +516,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_WEAPON_GUIDANCE: GuidanceClaimEnded(claim); break;
     case SH3OV_AIRSTRIKE: AirStrikeClaimEnded(claim); break;
     case SH3OV_UNIT_AI: UnitAIClaimEnded(claim); break;
+    case SH3OV_DAMAGE: DamageClaimEnded(claim); break;
     default: break;
     }
 }

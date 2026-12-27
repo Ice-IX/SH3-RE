@@ -132,7 +132,8 @@ def main():
                 os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
                 os.path.join(MODAPI, 'ModRounds.cpp'), os.path.join(MODAPI, 'ModCareer.cpp'),
                 os.path.join(MODAPI, 'ModSensor.cpp'), os.path.join(MODAPI, 'ModGuidance.cpp'),
-                os.path.join(MODAPI, 'ModAirStrike.cpp'), os.path.join(MODAPI, 'ModUnitAI.cpp')):
+                os.path.join(MODAPI, 'ModAirStrike.cpp'), os.path.join(MODAPI, 'ModUnitAI.cpp'),
+                os.path.join(MODAPI, 'ModDamage.cpp')):
         o = os.path.join(obj, os.path.splitext(os.path.basename(src))[0] + '.obj')
         run([vs2022.cl()] + flags + ['/Fo' + o, src], out)
         objs.append(o)

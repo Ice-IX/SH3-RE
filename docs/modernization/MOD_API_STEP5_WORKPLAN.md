@@ -538,6 +538,26 @@ Done: E3 part 1 (API 0.8).
   factor changed the outcome) and none the collision sites (OnCollision needs Zones.cfg's properties); E4's in-game
   check covers them.
 
+Done: E3 part 2 (API 0.8).
+- `SH3OV_DAMAGE` (`SH3DamageProvider`: flags, Hit, Sink, Flood, Release; ModDamage.cpp; calls `SH3MOD_DAMAGE_*`).
+  The match comes from the body's record (`ColModMatch`: side, class, unit); an object of no unit is never
+  asked.
+- Hit (`SH3DamageHit` 32, `SH3DamageOutcome` 8) in `HitDamage` after `SH3F_DAMAGE`: the hull's hit points, and
+  the zones' factor joins the filter's (blast zones through the static, the direct zone from the game's hull
+  damage times the factor: `COLMOD_DIRECT`). Sink (`SH3DamageSink` 12) in `Action`'s hull-failure test (a 0 keeps
+  the ship afloat; asked each frame). Flood (`SH3ZoneFlood` 40, opt-in `SH3DMG_FLOOD`) in `Action` after
+  `CrashDamage`, per zone, writing the zone's flooding only when the answer differs. (In `DamageEffects::Flood`,
+  next to the game's step, the ship had to be found by walking the controllers, and the hook kept state across the
+  game's loop, which the pass-through's generated stack writes reached; `Action` has the body and the zones.)
+  The helpers are `__declspec(noinline)` (the pass-through follows a helper's calls on generated objects), the
+  flood loop makes no virtual calls (the zone count and type read as `GetZoneCount` and `GetType` do) and stops
+  at 1024 zones (a model has far fewer).
+- Not in the role: the part breaking off when a critical zone is destroyed (DamageEffects.cpp:603: a part of the
+  model, not the ship) and the AI's leave after damage, which `SH3OV_UNIT_AI` already decides
+  (`SH3AD_LEAVE_FORMATION`, `SH3AD_RETIRE`).
+- Tests: test_host claims the role for zeta (answers, refusals, the flood flag, the release); run_passthrough
+  --provider owns it in the DLLs too.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

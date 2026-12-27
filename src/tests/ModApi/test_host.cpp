@@ -940,6 +940,29 @@ static int SH3MOD_CALL TestDecide(void *, const SH3AIDecide *d, SH3AIChoice *c)
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestAIRelease(void *) { s_aiReleased++; }
+// 5E E3: a damage provider: a hit takes half the hull's hit points and doubles the zones' (a collision: -1, refused);
+// no ship sinks on its hull (7: any non-zero is 1 only for kind 1); a zone floods by 0.25 more (2.0: capped at 1)
+static int s_dmgCalls, s_dmgReleased;
+static int SH3MOD_CALL TestDmgHit(void *, const SH3DamageHit *h, SH3DamageOutcome *o)
+{
+    s_dmgCalls++;
+    o->hullHitPoints = h->kind == SH3DK_HIT ? h->amount * 0.5f : -1.0f;
+    o->zoneFactor = 2.0f;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestDmgSink(void *, const SH3DamageSink *s, sh3i32 *sinks)
+{
+    s_dmgCalls++;
+    *sinks = s->kind == SH3DK_HIT ? 7 : 0;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestDmgFlood(void *, const SH3ZoneFlood *z, float *flood)
+{
+    s_dmgCalls++;
+    *flood = z->zone == 3 ? 2.0f : *flood + 0.25f;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestDmgRelease(void *) { s_dmgReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -2028,6 +2051,56 @@ int main(int argc, char **argv)
         CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_aiReleased == 1
                   && SH3MOD_OVERRIDE_AT(SH3OV_UNIT_AI, &m, SH3MOD_AI_DECIDE, &d, &lf) == SH3MOD_DEFAULT,
               "the unit AI claim's end");   // (zeta's side-1 claim of its init stays)
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5E E3 part 2: the damage role (side 2)
+        sh3mod::CurrentScope scope(z);
+        static SH3DamageProvider dp = { sizeof(SH3DamageProvider), 0, 0, TestDmgHit, TestDmgSink, TestDmgFlood,
+                                        TestDmgRelease };
+        SH3Scope sc;
+        memset(&sc, 0, sizeof(sc));
+        sc.size = sizeof(sc);
+        sc.mask = SH3SCOPE_SIDE;
+        sc.side = 2;
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_DAMAGE, &sc, &dp, sizeof(dp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_DAMAGE), "the damage claim %d", claim);
+        SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, 2, "Destroyer", kUnits[2], 0, 0 };
+        SH3DamageHit h = { sizeof(h), kUnits[2], SH3DK_HIT, 0.25f, 40.0f, 300.0f, 400.0f, 0 };
+        SH3DamageOutcome o1 = { 40.0f, 1.0f };
+        int hr = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_HIT, &h, &o1);
+        h.kind = SH3DK_COLLISION;
+        SH3DamageOutcome o2 = { 40.0f, 1.0f };
+        int hc = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_HIT, &h, &o2);
+        SH3DamageSink sk = { sizeof(sk), kUnits[2], SH3DK_HIT };
+        sh3i32 s1 = 1, s2 = 1;
+        int sr1 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_SINK, &sk, &s1);
+        sk.kind = SH3DK_COLLISION;
+        int sr2 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_SINK, &sk, &s2);
+        SH3ZoneFlood zf = { sizeof(zf), kUnits[2], 2, 5, 1, 1.0f, 1.0f, 0.5f, 0.1f, 0 };
+        float f1 = 0.5f;
+        int fr1 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_FLOOD, &zf, &f1);   // (no SH3DMG_FLOOD: not asked)
+        SH3ModOverrideMatch side1 = m;
+        side1.side = 1;
+        side1.unit = kUnits[1];          // (the host keeps a unit's owner: another unit)
+        h.kind = SH3DK_HIT;
+        SH3DamageOutcome o3 = { 40.0f, 1.0f };
+        int other = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &side1, SH3MOD_DAMAGE_HIT, &h, &o3);
+        CHECK(hr == SH3MOD_OK && o1.hullHitPoints == 20.0f && o1.zoneFactor == 2.0f && hc == SH3MOD_DEFAULT
+                  && o2.hullHitPoints == 40.0f && o2.zoneFactor == 1.0f && sr1 == SH3MOD_OK && s1 == 1
+                  && sr2 == SH3MOD_OK && s2 == 0 && fr1 == SH3MOD_DEFAULT && f1 == 0.5f && other == SH3MOD_DEFAULT
+                  && s_dmgCalls == 4,
+              "damage: hit %d %g %g, collision %d %g, sink %d %d / %d %d, flood %d %g, other side %d, %d calls", hr,
+              o1.hullHitPoints, o1.zoneFactor, hc, o2.hullHitPoints, sr1, s1, sr2, s2, fr1, f1, other, s_dmgCalls);
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_dmgReleased == 1 && !SH3MOD_OWNED(SH3OV_DAMAGE),
+              "the damage claim's end");
+        dp.flags = SH3DMG_FLOOD;
+        claim = sh3mod::g_api.ClaimOverride(SH3OV_DAMAGE, &sc, &dp, sizeof(dp));
+        float f2 = 0.5f, f3 = 0.5f;
+        int fr2 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_FLOOD, &zf, &f2);
+        zf.zone = 3;
+        int fr3 = SH3MOD_OVERRIDE_AT(SH3OV_DAMAGE, &m, SH3MOD_DAMAGE_FLOOD, &zf, &f3);
+        CHECK(claim > 0 && fr2 == SH3MOD_OK && f2 == 0.75f && fr3 == SH3MOD_OK && f3 == 1.0f
+                  && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_dmgReleased == 2,
+              "damage flood: %d %d %g %d %g", claim, fr2, f2, fr3, f3);
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

@@ -25,6 +25,17 @@ inline SH3Unit ColModUnit(CSimUnit *body)
     return f ? SH3MOD_UNIT_HANDLE(f->m_p) : SH3_NO_UNIT;
 }
 
+// SH3OV_DAMAGE's match of the ship of `body` (5E E3): side, class and unit from its record; unit 0 for an object of
+// no unit (no claim covers it).
+inline SH3ModOverrideMatch ColModMatch(CSimUnit *body)
+{
+    SSimFound *f = body ? (SSimFound *)body->Message(SIMMSG_QUERYKIND, COLMOD_IID_TARGET, 0) : 0;
+    CUnit *u = f ? f->m_p : 0;
+    SH3ModOverrideMatch m = { SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, u ? (sh3i32)u->m_nSide : 0,
+                              u ? u->m_pszClass : 0, SH3MOD_UNIT_HANDLE(u), 0, 0 };
+    return m;
+}
+
 // SH3F_COLLISION_DAMAGE (5E E3): the force `ef` a collision gives the ship of `body`, through the filter.
 inline float ColModCollision(CSimUnit *body, CSimUnit *other, int kind, float energy, float ef)
 {

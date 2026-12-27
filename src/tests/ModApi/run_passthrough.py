@@ -90,7 +90,8 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
     'FilterF32': 'f32', 'FilterF64': 'f64', 'FilterI32': 'i32', 'FilterValue': 'val', 'Raise': 'ret'}
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
-                                             'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI'))   # sh3.exe's host
+                                             'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
+                                             'ModDamage'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -377,7 +378,7 @@ def host_blob(base, present, teeth=False):
     a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
-    a.emit(b'\0\x01\0\x01\x01\x01' + b'\0' * 250 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, unit AI, guidance, sensor)
+    a.emit(b'\0\x01\0\x01\x01\x01\x01' + b'\0' * 249 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, unit AI, guidance, sensor, damage)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')

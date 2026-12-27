@@ -1607,6 +1607,59 @@ typedef struct SH3EvDamage {
     float hullAfter;
     float hitPoints;                /* the hull hit points it took (after SH3F_DAMAGE; 0: the zones only) */
 } SH3EvDamage;
+/* SH3OV_DAMAGE (0.8): what a hit does to a ship, whether its hull's failure sinks it, how its compartments flood.
+ * Scope: the unit's side and class (SH3SCOPE_SIDE, SH3SCOPE_CLASS); objects of no unit stay the game's.  A simulation
+ * role: claim it in SH3Mod_Init or between missions; not owned in a multiplayer mission.  For the ships in its scope:
+ *   Hit    each hit and collision, after SH3F_DAMAGE (the pressure is not asked): the hull hit points it takes and
+ *          the factor of its zones' damage, the game's in *out (the hull's hit points, 1).  The zones' factor scales
+ *          every zone the hit damages (the directly hit zone from the game's hull damage, not the owner's).
+ *   Sink   the hull has no hit points left: it breaks up and sinks (*sink 1, the game's) or stays afloat (0; asked
+ *          again each frame while it has none).  A ship also sinks when its flooding takes its buoyancy (Flood).
+ *   Flood  only with SH3DMG_FLOOD in flags: each frame, for each damage zone of each ship: the zone's flooding 0..1,
+ *          the game's in *flood (the game adds its own step, the zone type's flood rate times how open the zone is,
+ *          each frame).  The ship's buoyancy follows the flooding; a zone's index is the same in each mission (the
+ *          model's zones in their order). */
+enum SH3DamageFlags { SH3DMG_FLOOD = 0x1 };
+typedef struct SH3DamageHit {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3DamageKind: HIT or COLLISION */
+    float hull;                     /* the hull's damage before, 0..1 */
+    float amount;                   /* the hull hit points the game takes (after SH3F_DAMAGE) */
+    float hitPointsLeft;            /* the hull's hit points before the hit, and its full hit points */
+    float hitPoints;
+    sh3i32 direct;                  /* 1: the hit struck one zone (its damage follows the hull's), 0: a blast */
+} SH3DamageHit;
+typedef struct SH3DamageOutcome {   /* Hit's answer, the game's in it */
+    float hullHitPoints;            /* >= 0 */
+    float zoneFactor;               /* >= 0 */
+} SH3DamageOutcome;
+typedef struct SH3DamageSink {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 kind;                    /* SH3DamageKind of the last damage to the hull */
+} SH3DamageSink;
+typedef struct SH3ZoneFlood {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 zone;                    /* the zone's index in the ship's model */
+    sh3i32 type;                    /* its Zones.cfg type index */
+    sh3i32 category;                /* its type's compartment (Zones.cfg "Category"), -1 none */
+    float level;                    /* its damage 0..1 (1 destroyed) */
+    float water;                    /* how open it is to the sea 0..1 (the game: 1 once destroyed) */
+    float flood;                    /* its flooding 0..1 */
+    float dt;                       /* the frame's step, seconds */
+    sh3i32 reserved;                /* 0 */
+} SH3ZoneFlood;
+typedef struct SH3DamageProvider {  /* ClaimOverride(SH3OV_DAMAGE, scope, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* SH3DamageFlags */
+    int  (SH3MOD_CALL *Hit)(void *user, const SH3DamageHit *hit, SH3DamageOutcome *out);
+    int  (SH3MOD_CALL *Sink)(void *user, const SH3DamageSink *sink, sh3i32 *sinks);
+    int  (SH3MOD_CALL *Flood)(void *user, const SH3ZoneFlood *zone, float *flood);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3DamageProvider;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
