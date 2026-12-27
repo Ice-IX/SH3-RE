@@ -84,6 +84,7 @@ SH3MOD_LAYOUT(SH3DamageOutcome, 8, 8)
 SH3MOD_LAYOUT(SH3DamageSink, 12, 12)
 SH3MOD_LAYOUT(SH3ZoneFlood, 40, 40)
 SH3MOD_LAYOUT(SH3DamageProvider, 28, 56)
+SH3MOD_LAYOUT(SH3ZoneInfo, 120, 120)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -135,7 +136,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 376, 744)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders (5E)
+SH3MOD_LAYOUT(SH3ModApi, 388, 768)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E)
 
 namespace sh3mod
 {
@@ -579,6 +580,9 @@ const SH3ModApi g_api = {
     Api_GroupTask,
     Api_UnitFireGuns,
     Api_UnitFlyTo,
+    Api_GetZone,                            // (5E E3, ModDamage.cpp)
+    Api_SetZoneState,
+    Api_SinkUnit,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

@@ -790,6 +790,18 @@ return `SH3MOD_DEFAULT` to keep the game's answer.
   type and compartment, its damage and how open it is to the sea. That is one call per zone and frame: a mod that
   floods only damaged ships should return quickly for the others.
 
+The damage zones can be read and set directly. `GetZone(unit, index, &info)` (any mod, in a mission) gives a
+zone's state (damage, how open it is to the sea, flooding) and its Zones.cfg type (name, compartment, hit points,
+flood rate, flotability, critic flotation, the critical and destructible flags); index 0 also gives the count, and
+an index past the last gives `SH3MOD_E_NOTFOUND`. A unit without zones (not in the 3D scene, or a model without
+them) gives `SH3MOD_E_UNSUPPORTED`. `SetZoneState(unit, index, level, water, flood)` sets a zone's state (each
+0..1, a negative value keeps the zone's): only the state, as a save holds it, with no explosion, fire or crew
+report; the flooding and the buoyancy follow from the next frame. `SinkUnit(unit)` takes the hull's hit points: the
+ship breaks up and sinks from the next frame, as after a hit (the `SH3OV_DAMAGE` owner's `Sink` is still asked). It
+gives `SH3MOD_E_UNSUPPORTED` for a ship the game keeps from sinking (invulnerable or unbreakable) and
+`SH3MOD_DEFAULT` for one that is sinking already. Both are for simulation mods, in a mission, not while a save
+loads and not in multiplayer.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

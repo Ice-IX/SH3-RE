@@ -558,6 +558,18 @@ Done: E3 part 2 (API 0.8).
 - Tests: test_host claims the role for zeta (answers, refusals, the flood flag, the release); run_passthrough
   --provider owns it in the DLLs too.
 
+Done: E3 part 3 (API 0.8; E3 done in code).
+- `GetZone` (`SH3ZoneInfo` 120, `SH3ZF_*`), `SetZoneState`, `SinkUnit`, appended after `UnitFlyTo` (SH3ModApi
+  388/768). The host side is in ModDamage.cpp; the game's side (ModGame.cpp `Zone`, `SetZone`, `Sink`) finds the
+  unit's collisionable object as `GetUnitDetails` does and reads its SH3ZonesCtrl (`m_pStates`, the count as
+  `CZonesCtrl::GetZoneCount`) and the world's SH3ZonesProps (types, names, `GetCompartmentName`). Nothing is
+  queued: the state is written at the call and the game's next frame acts on it (`SinkUnit` sets the hull's hit
+  points to 0; `ColisionableObject::Action` breaks the ship up, asking `SH3OV_DAMAGE`'s `Sink`).
+- `SetZoneState` writes the zone's damage, openness and flooding only (no `CZoneState::SetDamage`: no effects,
+  links or delays). `SinkUnit` refuses an invulnerable or unbreakable ship (`E_UNSUPPORTED`).
+- Tests: test_host's fake has 4 zones on unit 2 (the queries, the bad index and size, a NaN state, the sinking
+  and its repeat). No pass-through change (no hook in the game's code).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

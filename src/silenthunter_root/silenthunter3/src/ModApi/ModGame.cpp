@@ -33,6 +33,8 @@
 #include "../Mission/SubTargeting.h"        // g_pSubWeapon (the player's hydrophone, SH3OPT_VOLUME_HYDROPHONE)
 #include "../Mission/SonarStation.h"        // CSonarStation::m_fHydrophoneVolume
 #include "../SH3Collisions/ColisionableObject.h"   // the hull's hit points (GetUnitDetails)
+#include "../SH3Collisions/SH3ZonesCtrl.h"  // the damage zones (GetZone, SetZoneState, 5E E3)
+#include "../SH3Collisions/SH3ZonesProps.h"
 #include "../Sim/AIShipParts.h"             // CAIPoint, cmdr_AIShip's groups and orders (the AI queries, step 5A A5)
 #include "../Sim/DCRack.h"                  // the ship's weapons left (GetAIState)
 #include "../SH3Sim/SimInline.h"         // (KGun.h's inline copy uses its SimDupBlock, as in KGun.cpp)
@@ -1970,6 +1972,99 @@ int AirStrike(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 see
     return ModAirStrikeMake(b, squadron, planes, t, seed, create, distance);
 }
 
+// ---- 5E E3: the damage zones.  A unit's collisionable object (as UnitDetails finds it) has the zones (SH3ZonesCtrl:
+// one CZoneState per zone in m_pStates, as many as the mesh has zones, CZonesCtrl::GetZoneCount read as the DLL's
+// hooks read it) and the world's zone properties (SH3ZonesProps: the Zones.cfg types, the compartments' names).
+ColisionableObject *HullOf(CUnit *u)
+{
+    return u->m_pObject ? (ColisionableObject *)utl::FindCtl(u->m_pObject, COLOBJECT_CLASSID, false) : 0;
+}
+
+// The unit's zone `index`: SH3MOD_OK (*zones, *count set), E_NOTFOUND (no such unit or index), E_UNSUPPORTED.
+int ZoneOf(SH3Unit h, int index, ColisionableObject **hull, CZonesCtrl **zones, int *count)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    ColisionableObject *c = HullOf(u);
+    CZonesCtrl *z = c ? (CZonesCtrl *)c->m_pZones : 0;
+    int n = z && z->m_pStates ? z->CZonesCtrl::GetZoneCount() : 0;
+    if (n <= 0)
+        return SH3MOD_E_UNSUPPORTED;
+    if (index < 0 || index >= n)
+        return SH3MOD_E_NOTFOUND;
+    *hull = c;
+    *zones = z;
+    *count = n;
+    return SH3MOD_OK;
+}
+
+int Zone(SH3Unit h, int index, SH3ZoneInfo *out)
+{
+    ColisionableObject *c;
+    CZonesCtrl *zc;
+    int n;
+    int r = ZoneOf(h, index, &c, &zc, &n);
+    if (r != SH3MOD_OK)
+        return r;
+    const CZoneState &z = zc->m_pStates[index];
+    out->count = n;
+    out->type = z.m_pZone ? z.m_pZone->m_nType : -1;
+    out->category = -1;
+    out->level = z.m_fLevel;
+    out->water = z.m_fWater;
+    out->flood = z.m_fFlood;
+    CZonesProps *p = c->m_pZonesProps ? ((CZonesPropsData *)c->m_pZonesProps)->m_pProps : 0;
+    if (p && out->type >= 0 && out->type < p->m_nTypes && p->m_pTypes) {
+        const CZoneType &t = p->m_pTypes[out->type];
+        out->category = t.m_nCategory;
+        out->hitPoints = t.m_nHitPoints;
+        out->floodRate = t.m_fFloodRate;
+        out->flotability = t.m_fFlotability;
+        out->criticFlotation = t.m_fCriticFlotation;
+        out->flags = (t.m_bCritical ? SH3ZF_CRITICAL : 0) | (t.m_bDestructible ? SH3ZF_DESTRUCTIBLE : 0);
+        if (p->m_pTypeNames)
+            CopyText(out->typeName, sizeof(out->typeName), p->m_pTypeNames[out->type]);
+        const char *cat = out->category >= 0 ? p->GetCompartmentName(out->category) : 0;
+        if (cat)
+            CopyText(out->compartment, sizeof(out->compartment), cat);
+    }
+    return SH3MOD_OK;
+}
+
+int SetZone(SH3Unit h, int index, float level, float water, float flood)
+{
+    ColisionableObject *c;
+    CZonesCtrl *zc;
+    int n;
+    int r = ZoneOf(h, index, &c, &zc, &n);
+    if (r != SH3MOD_OK)
+        return r;
+    CZoneState &z = zc->m_pStates[index];
+    if (level >= 0.0f)
+        z.m_fLevel = level;
+    if (water >= 0.0f)
+        z.m_fWater = water;
+    if (flood >= 0.0f)
+        z.m_fFlood = flood;
+    return SH3MOD_OK;
+}
+
+// The hull's hit points to 0: ColisionableObject::Action breaks it up at its next frame (m_nState 0, breakable).
+int Sink(SH3Unit h)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    ColisionableObject *c = HullOf(u);
+    if (!c || !(c->m_fHitPoints > 0.0f) || c->m_bInvulnerable || !c->m_bBreakable)
+        return SH3MOD_E_UNSUPPORTED;
+    if (c->m_nState >= 2 || c->m_fHitPointsLeft <= 0.0f)
+        return SH3MOD_DEFAULT;
+    c->m_fHitPointsLeft = 0.0f;
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
@@ -1977,7 +2072,8 @@ const GameAdapter s_adapter = {
     StartupMessage, Tunables, GetEnvironment, Draw3D,
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
-    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike
+    QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike,
+    Zone, SetZone, Sink
 };
 } // namespace
 

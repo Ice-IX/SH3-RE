@@ -195,6 +195,12 @@ struct GameAdapter {
     // an air strike (5D D3): `create` false checks only (SH3MOD_OK, E_STATE: not the server, E_NOTFOUND, E_UNSUPPORTED:
     // the base has no air group now, E_INVALID: the squadron); true creates it as the game's (posted to the clients)
     int (*AirStrike)(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 seed, bool create, float *distance);
+    // the damage zones (5E E3): Zone fills *out (zeroed, size, unit and index set; E_NOTFOUND: no such unit or index,
+    // E_UNSUPPORTED: no zones); SetZone writes a zone's state (a negative value keeps it); Sink takes the hull's hit
+    // points (SH3MOD_DEFAULT: sinking already, E_UNSUPPORTED: invulnerable or unbreakable, or no hull)
+    int (*Zone)(SH3Unit unit, int index, SH3ZoneInfo *out);
+    int (*SetZone)(SH3Unit unit, int index, float level, float water, float flood);
+    int (*Sink)(SH3Unit unit);
 };
 const GameAdapter &Game();
 
@@ -310,6 +316,9 @@ int SH3MOD_CALL Api_UnitOrders(SH3Unit unit, const SH3AIOrderEntry *orders, sh3i
 int SH3MOD_CALL Api_GroupTask(SH3Unit unit, SH3Unit contact, sh3i32 task);
 int SH3MOD_CALL Api_UnitFireGuns(SH3Unit unit, SH3Unit target);
 int SH3MOD_CALL Api_UnitFlyTo(SH3Unit unit, double x, double z, float altitude, float speed, float radius);
+int SH3MOD_CALL Api_GetZone(SH3Unit unit, sh3i32 index, SH3ZoneInfo *out);
+int SH3MOD_CALL Api_SetZoneState(SH3Unit unit, sh3i32 index, float level, float water, float flood);
+int SH3MOD_CALL Api_SinkUnit(SH3Unit unit);
 void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
 // ---- ModUnitAI.cpp: the AI ships' decisions (5E E1)
 int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AI_*

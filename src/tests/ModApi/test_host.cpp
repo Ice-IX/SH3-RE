@@ -352,6 +352,47 @@ sh3u32 FakeContactFlags(const void *c) { return c == &s_fakeContact ? 3u : 0u; }
 // 5D D3: unit 1 is an air base with two squadrons, unit 2 a ship without aircraft; the strikes made are counted
 static int s_airMade;
 static sh3u32 s_airSeed;
+// 5E E3 part 3: unit 2 has 4 damage zones, unit 1 none; SetZone and Sink are recorded
+static float s_zoneSet[4];
+static int s_sinks;
+int FakeZone(SH3Unit u, int index, SH3ZoneInfo *o)
+{
+    if (u == kUnits[1])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u != kUnits[2] || index >= 4)
+        return SH3MOD_E_NOTFOUND;
+    o->count = 4;
+    o->type = 5;
+    o->category = 1;
+    o->level = 0.5f;
+    o->water = 0.25f;
+    o->flood = 0.125f * index;
+    o->hitPoints = 100;
+    o->flags = SH3ZF_DESTRUCTIBLE;
+    strcpy(o->typeName, "Bulkhead");
+    strcpy(o->compartment, "Propulsion");
+    return SH3MOD_OK;
+}
+int FakeSetZone(SH3Unit u, int index, float level, float water, float flood)
+{
+    if (u == kUnits[1])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u != kUnits[2] || index >= 4)
+        return SH3MOD_E_NOTFOUND;
+    s_zoneSet[0] = (float)index;
+    s_zoneSet[1] = level;
+    s_zoneSet[2] = water;
+    s_zoneSet[3] = flood;
+    return SH3MOD_OK;
+}
+int FakeSink(SH3Unit u)
+{
+    if (u == kUnits[1])
+        return SH3MOD_E_UNSUPPORTED;
+    if (u != kUnits[2])
+        return SH3MOD_E_NOTFOUND;
+    return s_sinks++ ? SH3MOD_DEFAULT : SH3MOD_OK;
+}
 int FakeAirStrike(SH3Unit base, int squadron, int planes, SH3Unit target, sh3u32 seed, bool create, float *distance)
 {
     (void)planes;
@@ -506,7 +547,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCameraType, FakeOptics, FakeSkyBegin, FakeSkyEnd,
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
                                      FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor,
-                                     FakeContactUnitOf, FakeContactFlags, FakeAirStrike };
+                                     FakeContactUnitOf, FakeContactFlags, FakeAirStrike, FakeZone, FakeSetZone,
+                                     FakeSink };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1710,6 +1752,38 @@ int main(int argc, char **argv)
             int q2 = sh3mod::UnitControlOf(kUnits[1], &mcx);
             CHECK(q2 == SH3MOD_E_NOTFOUND || !(mcx.flags & SH3UC_GUNS), "the guns' target sank: %d %x", q2,
                   mcx.flags);
+            // 5E E3 part 3: the damage zones
+            SH3ZoneInfo zi, zx;
+            memset(&zi, 0x55, sizeof(zi));
+            zi.size = sizeof(zi);
+            zx = zi;
+            int z0 = sh3mod::g_api.GetZone(kUnits[2], 2, &zi);
+            int z1 = sh3mod::g_api.GetZone(kUnits[2], 4, &zx);
+            int z2 = sh3mod::g_api.GetZone(kUnits[1], 0, &zx);
+            int z3 = sh3mod::g_api.GetZone(kUnits[2], -1, &zx);
+            zx.size = 8;
+            int z4 = sh3mod::g_api.GetZone(kUnits[2], 0, &zx);
+            CHECK(z0 == SH3MOD_OK && zi.size == sizeof(zi) && zi.unit == kUnits[2] && zi.index == 2 && zi.count == 4
+                      && zi.type == 5 && zi.category == 1 && zi.flood == 0.25f && zi.hitPoints == 100
+                      && zi.floodRate == 0.0f && zi.flags == SH3ZF_DESTRUCTIBLE && !strcmp(zi.typeName, "Bulkhead")
+                      && !strcmp(zi.compartment, "Propulsion") && z1 == SH3MOD_E_NOTFOUND
+                      && z2 == SH3MOD_E_UNSUPPORTED && z3 == SH3MOD_E_INVALID && z4 == SH3MOD_E_INVALID,
+                  "GetZone: %d %d %d %g '%s', %d %d %d %d", z0, zi.count, zi.type, zi.flood, zi.typeName, z1, z2, z3,
+                  z4);
+            volatile float zz = 0.0f;   // (a NaN)
+            int w0 = sh3mod::g_api.SetZoneState(kUnits[2], 3, -1.0f, 1.0f, 0.5f);
+            int w1 = sh3mod::g_api.SetZoneState(kUnits[2], 3, 1.5f, 1.0f, 0.5f);
+            int w2 = sh3mod::g_api.SetZoneState(kUnits[2], 3, 0.0f, zz / zz, 0.5f);
+            int w3 = sh3mod::g_api.SetZoneState(kUnits[1], 0, 0.0f, 0.0f, 0.0f);
+            int sk0 = sh3mod::g_api.SinkUnit(kUnits[2]);
+            int sk1 = sh3mod::g_api.SinkUnit(kUnits[2]);
+            int sk2 = sh3mod::g_api.SinkUnit(kUnits[1]);
+            int sk3 = sh3mod::g_api.SinkUnit(0x77);
+            CHECK(w0 == SH3MOD_OK && s_zoneSet[0] == 3.0f && s_zoneSet[1] == -1.0f && s_zoneSet[2] == 1.0f
+                      && s_zoneSet[3] == 0.5f && w1 == SH3MOD_E_INVALID && w2 == SH3MOD_E_INVALID
+                      && w3 == SH3MOD_E_UNSUPPORTED && sk0 == SH3MOD_OK && sk1 == SH3MOD_DEFAULT
+                      && sk2 == SH3MOD_E_UNSUPPORTED && sk3 == SH3MOD_E_NOTFOUND,
+                  "SetZoneState: %d %d %d %d, SinkUnit: %d %d %d %d", w0, w1, w2, w3, sk0, sk1, sk2, sk3);
             if (errMod)
                 errMod->errors = errBefore;
         }

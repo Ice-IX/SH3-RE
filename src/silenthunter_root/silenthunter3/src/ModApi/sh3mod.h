@@ -1660,6 +1660,30 @@ typedef struct SH3DamageProvider {  /* ClaimOverride(SH3OV_DAMAGE, scope, ...)'s
     int  (SH3MOD_CALL *Flood)(void *user, const SH3ZoneFlood *zone, float *flood);
     void (SH3MOD_CALL *Release)(void *user);
 } SH3DamageProvider;
+/* GetZone (0.8): a damage zone of a ship (the model's zones in their order, as SH3ZoneFlood.zone counts them) and its
+ * Zones.cfg type.  E_UNSUPPORTED: the unit has no damage zones (not in the 3D scene, or a model without them). */
+enum SH3ZoneFlags {
+    SH3ZF_CRITICAL = 0x1,           /* Zones.cfg "Critical" */
+    SH3ZF_DESTRUCTIBLE = 0x2        /* "Destructible" */
+};
+typedef struct SH3ZoneInfo {
+    sh3u32 size;
+    SH3Unit unit;
+    sh3i32 index;
+    sh3i32 count;                   /* the ship's zones */
+    sh3i32 type;                    /* the Zones.cfg type index, -1 none */
+    sh3i32 category;                /* the type's compartment ("Category"), -1 none */
+    float level;                    /* the zone's damage 0..1 (1 destroyed) */
+    float water;                    /* how open it is to the sea 0..1 */
+    float flood;                    /* its flooding 0..1 */
+    sh3i32 hitPoints;               /* the type's "HitPoints" (0 without a type) */
+    float floodRate;                /* the type's flooding a second (1 / "FloodingTime") */
+    float flotability;              /* the type's "Flotability" */
+    float criticFlotation;          /* the type's "Critic Flotation" */
+    sh3u32 flags;                   /* SH3ZoneFlags */
+    char typeName[32];              /* the type's name, "" without one (cut to 31 characters) */
+    char compartment[32];           /* the compartment's name ("Engines Room", ...), "" for none */
+} SH3ZoneInfo;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2204,6 +2228,16 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GroupTask)(SH3Unit unit, SH3Unit contact, sh3i32 task);
     int  (SH3MOD_CALL *UnitFireGuns)(SH3Unit unit, SH3Unit target);
     int  (SH3MOD_CALL *UnitFlyTo)(SH3Unit unit, double x, double z, float altitude, float speed, float radius);
+    /* The damage zones (0.8).  GetZone: any mod, in a mission (see SH3ZoneInfo); E_NOTFOUND for an index past the
+     * last (index 0 gives the count).  SetZoneState: a simulation mod's change of a zone's damage, openness and
+     * flooding (each 0..1; a negative value keeps the zone's): the state only, as a save holds it (no explosion, fire
+     * or crew report; the flooding and the buoyancy follow from the next frame).  SinkUnit: the ship's hull has no hit
+     * points left: it breaks up and sinks from the next frame, as when a hit takes them (SH3OV_DAMAGE's Sink is
+     * asked); E_UNSUPPORTED for a ship the game keeps from sinking (an invulnerable or unbreakable one), SH3MOD_DEFAULT
+     * when it is sinking already.  Both: in a mission, not while a save loads, not in multiplayer (E_STATE). */
+    int  (SH3MOD_CALL *GetZone)(SH3Unit unit, sh3i32 index, SH3ZoneInfo *out);
+    int  (SH3MOD_CALL *SetZoneState)(SH3Unit unit, sh3i32 index, float level, float water, float flood);
+    int  (SH3MOD_CALL *SinkUnit)(SH3Unit unit);
     /* new functions are appended here */
 } SH3ModApi;
 
