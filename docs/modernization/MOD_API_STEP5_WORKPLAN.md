@@ -521,6 +521,23 @@ Done: E2 part 4 (API 0.8; E2 done in code).
   then the stack's bytes run) now counts as both faulted: FireControl's frame changed with the gun table's site,
   and the dead stack slots the stray code read differed (one of 12 inputs).
 
+Done: E3 part 1 (API 0.8).
+- `SH3F_DAMAGE` (35, multiply, `SH3CtxDamage` 20, `SH3DK_*` the game's damage types 1, 3, 4) in SH3Collisions'
+  ColisionableObject.cpp: `HitDamage` asks after the hull's damage (after `CPCOL_HULL_END`) and scales
+  `hit->m_fDamage` (so the direct hit's zone follows); `ZoneDamage` scales each zone by a file static that
+  `HitDamage` sets around its call only for a factor other than 1. `CrashDamage` asks at the frame's first pressure
+  damage and scales the zones' and the hull's.
+- `SH3F_COLLISION_DAMAGE` (36, multiply, `SH3CtxCollision` 20) in SH3CollisionEffects.cpp: `OnCollision` per ship
+  on `info.m_fEF` inside the game's 0.1 gates (the energy recomputed as `e`), `OnImpact` inside its gate.
+- `SH3EV_DAMAGE` (30, `SH3EvDamage` 24) at the end of `HitDamage` while a DLL listens.
+- ColModHooks.h: `ColModUnit` (the body's SSimFound record, as SH3Sim's `SimModUnit`) and `ColModCollision`; all
+  new code is under `SH3MOD_DLL` (the VC7.1 build compiles the original).
+- Tests: zeta's two filters and the event (test_host); run_passthrough has a SH3EV_DAMAGE listener and both
+  filters in --effects, and takes `ColMod...` functions as hook helpers (not compared). The generated inputs seldom
+  get past HitDamage's and the collision effects' early tests: with 200 inputs one reached the SH3F_DAMAGE site (the
+  factor changed the outcome) and none the collision sites (OnCollision needs Zones.cfg's properties); E4's in-game
+  check covers them.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

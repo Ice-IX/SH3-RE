@@ -91,7 +91,7 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI'))   # sh3.exe's host
-HELPER = re.compile(r'\?(Sim)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ...)
+HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
 # events (frame, render, commands, ...) do work of their own with a listener (the widescreen code's state around a
@@ -100,8 +100,9 @@ STEP2_EVENTS = range(15, 19)
 EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS else 0) for i in range(COUNTS))
 # The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
 # counting 'ret' (no DLL draws anything of its own for a render listener); and a SH3EV_AI_STATE (29) listener (5E E2:
-# cmdr_AIShip::Update reports each frame, reading the ship's state only)
-DLL_EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in (4, 29) else 0) for i in range(COUNTS))
+# cmdr_AIShip::Update reports each frame, reading the ship's state only); and a SH3EV_DAMAGE (30) listener (5E E3:
+# ColisionableObject::HitDamage, which reads the hull's hit points before and after)
+DLL_EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in (4, 29, 30) else 0) for i in range(COUNTS))
 
 
 def log(msg):
@@ -195,6 +196,9 @@ EFFECTS = [
     # (5E E2) the current order at 3.25 kn, 75 m, side 0.5, to (1000, 2000) (what applies to its kind); a 2.5 kn top
     (33, 'AI_ORDER', 'val', struct.pack('<i3f2d', 1, 3.25, 75.0, 0.5, 1000.0, 2000.0), 'changed'),
     (34, 'UNIT_MAX_SPEED', 'f32', 2.5, 'changed'),
+    # (5E E3) a hit's damage at 0.375 (the hull's and the zones'); a collision's force of 37.5
+    (35, 'DAMAGE', 'f32', 0.375, 'changed'),
+    (36, 'COLLISION_DAMAGE', 'f32', 37.5, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

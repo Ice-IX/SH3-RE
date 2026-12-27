@@ -744,6 +744,32 @@ MOD_API_HOOKS.md, lists every row with its default and range):
 The kinds come from the unit types: 1 types 200-203, 2 types 0-4, 3 types 100-104, 4 types 5-13, 5 the aircraft
 (types 300-306), 6 types 400-408, 0 any other.
 
+### Damage (API 0.8)
+
+`SH3F_DAMAGE` (simulation, multiply, `float`, `SH3CtxDamage`) scales the damage a ship takes (any object with hit
+points and damage zones: ships, boats, the player's U-boat, buildings). The value starts at 1; the factor a mod
+gives scales the hull's hit points and every zone's damage of that one hit. It is asked
+
+* once per hit of a shell, torpedo, depth charge, bomb or hedgehog bomb (`SH3DK_HIT`), after the game worked out
+  the hull's damage from the armour (the community patch's collision factor included);
+* once per collision (`SH3DK_COLLISION`), after `SH3F_COLLISION_DAMAGE`;
+* once per frame while the ship is below one of its crash depths (`SH3DK_PRESSURE`), at the frame's first pressure
+  damage; the factor scales the frame's zone and hull damage.
+
+The context gives the unit (`SH3_NO_UNIT` for an object of no unit), the hull's damage before (0..1) and the hull
+hit points the hit takes before the factor. The flooding, fires and sinking follow from the damaged zones and the
+hull as in the game. A factor of 0 leaves the ship untouched by that hit.
+
+`SH3F_COLLISION_DAMAGE` (simulation, multiply, `float`, `SH3CtxCollision`) is asked for each collision the game
+counts, per ship that takes damage, with the force the collision gives that ship: the impact energy (both ships'
+for a ship-to-ship collision, times the Zones.cfg collision factor; ten times its own for a grounding on the
+terrain, the sea bed or a static object) times its rigid body's mass value. The game counts a force above 0.1. The
+factor scales the force; the damage follows it, though not in proportion, since the armour takes its share.
+
+`SH3EV_DAMAGE` (`SH3EvDamage`) is raised after a hit's or a collision's damage was dealt (not for the pressure),
+with the hull's damage before and after (0..1) and the hull hit points taken. It is raised on every machine
+that deals the damage.
+
 ## 14. Step 5C (API 0.7): the sky layer
 
 `SH3EV_RENDER` comes with the layer `SH3RL_3D_SKY` (5) to mods built for API 0.7 or later. It comes right after

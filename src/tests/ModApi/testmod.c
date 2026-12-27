@@ -93,6 +93,16 @@ static int SH3MOD_CALL Filter(void *user, const SH3FilterArgs *a)
             o->speed += 1.0f;
         return SH3MOD_OK; }
     case 18: *(float *)a->value = 10.0f; return SH3MOD_OK;
+    case 19:                                                        /* 5E E3 (zeta): hits do half */
+        if (((const SH3CtxDamage *)a->context)->kind != SH3DK_HIT)
+            return SH3MOD_DEFAULT;
+        *(float *)a->value = 0.5f;
+        return SH3MOD_OK;
+    case 20:                                                        /* groundings three times the force */
+        if (((const SH3CtxCollision *)a->context)->kind != SH3CK_GROUND)
+            return SH3MOD_DEFAULT;
+        *(float *)a->value = 3.0f;
+        return SH3MOD_OK;
     }
     return SH3MOD_DEFAULT;
 }
@@ -197,6 +207,8 @@ static void Wp6Init(const SH3ModApi *api)
              api->OnFilter(SH3F_AIRSTRIKE_SIZE, Filter, (void *)16));  /* 5D D3 */
         Log2("f ai order speed", api->OnFilter(SH3F_AI_ORDER, Filter, (void *)17),
              api->OnFilter(SH3F_UNIT_MAX_SPEED, Filter, (void *)18));  /* 5E E2 */
+        Log2("f damage", api->OnFilter(SH3F_DAMAGE, Filter, (void *)19),
+             api->OnFilter(SH3F_COLLISION_DAMAGE, Filter, (void *)20));  /* 5E E3 */
     } else if (!strcmp(TM_ID, "clash")) {
         Log2("f moon dive", api->OnFilter(SH3F_MOON_PHASE, Filter, (void *)5), api->OnFilter(SH3F_CRASH_DIVE_DEPTH, Filter, (void *)7));
         Log2("o weather ai side 2", api->ClaimOverride(SH3OV_WEATHER, 0, &g_provider, sizeof(g_provider)),
@@ -700,6 +712,11 @@ static void SH3MOD_CALL OnAny(void *user, const void *payload)
         sprintf(line, "ai state %d unit %08x state %d previous %d target %08x group %d order %d size %u", ++count,
                 e->unit, e->state, e->previous, e->target, e->groupKind, e->order, e->size);
         break; }
+    case SH3EV_DAMAGE: {
+        const SH3EvDamage *e = (const SH3EvDamage *)payload;
+        sprintf(line, "damage unit %08x kind %d hull %.2f %.2f hit points %.0f size %u", e->unit, e->kind,
+                e->hullBefore, e->hullAfter, e->hitPoints, e->size);
+        break; }
     case SH3EV_AIRSTRIKE: {
         const SH3EvAirStrike *e = (const SH3EvAirStrike *)payload;
         sprintf(line, "air strike source %d base %08x target %08x squadron %d planes %d seeded %d distance %.0f size %u",
@@ -813,7 +830,7 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
                                    SH3EV_MISSION_END, SH3EV_COMMAND, SH3EV_SAVE_BEGIN, SH3EV_SAVE_WRITTEN,
                                    SH3EV_SAVE_LOADED, SH3EV_ENV_INIT, SH3EV_UI, SH3EV_UNIT_CONTROL_ENDED,
                                    SH3EV_SHELL_IMPACT, SH3EV_ROUND_LAUNCHED, SH3EV_TORPEDO_HIT, SH3EV_AIRSTRIKE,
-                                   SH3EV_AI_STATE };
+                                   SH3EV_AI_STATE, SH3EV_DAMAGE };
         int i;
         for (i = 0; i < (int)(sizeof(ids) / sizeof(ids[0])); i++)
             if (api->OnEvent(ids[i], OnAny, (void *)(sh3iptr)ids[i]) != SH3MOD_OK)

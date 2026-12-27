@@ -1562,6 +1562,21 @@ int main(int argc, char **argv)
             as.previous = 7;                // (the host's own, whatever the sim sends)
             hl->Raise(SH3EV_AI_STATE, &as);
             hl->Raise(SH3EV_AI_STATE, &as);
+            // 5E E3 part 1: zeta's damage filters (hits halved, groundings three times the force; MULTIPLY: the
+            // others keep the value's bits), and SH3EV_DAMAGE through the DLLs' link
+            SH3CtxDamage dc = { sizeof(dc), kUnits[1], SH3DK_HIT, 0.25f, 40.0f };
+            float dk = sh3mod::FilterF32(SH3F_DAMAGE, &dc, 1.0f);
+            dc.kind = SH3DK_PRESSURE;
+            float dp = sh3mod::FilterF32(SH3F_DAMAGE, &dc, 1.0f);
+            SH3CtxCollision cc = { sizeof(cc), kUnits[1], SH3_NO_UNIT, SH3CK_GROUND, 5000.0f };
+            float cg = sh3mod::FilterF32(SH3F_COLLISION_DAMAGE, &cc, 2.5f);
+            cc.kind = SH3CK_SHIP;
+            cc.other = kUnits[0];
+            float cs = sh3mod::FilterF32(SH3F_COLLISION_DAMAGE, &cc, 2.5f);
+            CHECK(dk == 0.5f && dp == 1.0f && cg == 7.5f && cs == 2.5f, "SH3F_DAMAGE / SH3F_COLLISION_DAMAGE: %g %g %g %g",
+                  dk, dp, cg, cs);
+            SH3EvDamage de = { sizeof(de), kUnits[1], SH3DK_HIT, 0.25f, 0.5f, 20.0f };
+            hl->Raise(SH3EV_DAMAGE, &de);
             // SpawnAirStrike: queued (the seed from the mod's stream), made at the next logic step with SH3EV_AIRSTRIKE
             int ok = sh3mod::g_api.SpawnAirStrike(kUnits[1], 1, 6, kUnits[0]);
             int e1 = sh3mod::g_api.SpawnAirStrike(kUnits[1], 0, 0, kUnits[0]);

@@ -122,6 +122,7 @@ enum {
     SH3EV_TORPEDO_HIT = 27,         /* a torpedo detonated, or struck a hull and failed (0.7)  SH3EvTorpedoHit */
     SH3EV_AIRSTRIKE = 28,           /* aircraft set out to attack a target (0.7; the server)    SH3EvAirStrike */
     SH3EV_AI_STATE = 29,            /* an AI ship's or aircraft's state changed (0.8)          SH3EvAIState */
+    SH3EV_DAMAGE = 30,              /* a ship took a hit's or a collision's damage (0.8)        SH3EvDamage */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -552,6 +553,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_AIRSTRIKE_SIZE = 32,       /* chain (0.7): the aircraft of an air strike (sh3i32) */
     SH3F_AI_ORDER = 33,             /* chain (0.8): an AI ship's current order as it steers by it (SH3AIOrderEntry) */
     SH3F_UNIT_MAX_SPEED = 34,       /* min (0.8): an AI ship's top speed, knots (f32; only a lower one counts) */
+    SH3F_DAMAGE = 35,               /* multiply (0.8): the damage a ship takes from a hit, a collision, the pressure */
+    SH3F_COLLISION_DAMAGE = 36,     /* multiply (0.8): the force a collision or a grounding gives a ship */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -1564,6 +1567,46 @@ typedef struct SH3EvAIState {
     sh3i32 groupKind;               /* the hunt group it leads or follows: the game's kind 1..5, 0 for none */
     sh3i32 order;                   /* SH3AIOrder: the order it carries out */
 } SH3EvAIState;
+/* SH3F_DAMAGE (0.8): the damage a ship (or any object with hit points and zones) takes, as a factor (the value
+ * starts at 1): asked once per hit (a shell, a torpedo, a depth charge, a bomb, after the game's armour) and per
+ * collision, and once per frame while the ship is below a crash depth (the first pressure damage of the frame).
+ * The factor scales the hull's hit points and every zone's damage of that hit or frame; the game's flooding, fires
+ * and sinking follow from them as before.  The Zones.cfg values a mod may want to scale for good stay the game's. */
+enum SH3DamageKind {
+    SH3DK_HIT = 1,                  /* a shell, a torpedo, a depth charge, a bomb, a hedgehog bomb */
+    SH3DK_COLLISION = 3,            /* a ship struck another, or the ground (SH3F_COLLISION_DAMAGE comes first) */
+    SH3DK_PRESSURE = 4              /* below a crash depth */
+};
+typedef struct SH3CtxDamage {
+    sh3u32 size;
+    SH3Unit unit;                   /* SH3_NO_UNIT for an object of no unit */
+    sh3i32 kind;                    /* SH3DamageKind */
+    float hull;                     /* the hull's damage before, 0..1 (1 - its hit points left / its hit points) */
+    float amount;                   /* HIT, COLLISION: the hull hit points it takes before the factor (0: zones only);
+                                     * PRESSURE: the frame's first damage, a zone's or the hull's hit points */
+} SH3CtxDamage;
+/* SH3F_COLLISION_DAMAGE (0.8): asked for each collision the game counts, per ship that takes damage, with the
+ * force the collision gives it: the impact energy (both ships', times the Zones.cfg collision factor; a grounding's
+ * ten times its own) times the ship's rigid body mass value.  The factor scales that force, and with it the damage
+ * (the armour takes its share, so not in proportion); SH3F_DAMAGE then sees the hit as a COLLISION. */
+enum SH3CollisionKind { SH3CK_SHIP = 1, SH3CK_GROUND = 2 };
+typedef struct SH3CtxCollision {
+    sh3u32 size;
+    SH3Unit unit;                   /* the ship that takes the damage */
+    SH3Unit other;                  /* SHIP: the other ship, SH3_NO_UNIT if it is no unit; GROUND: SH3_NO_UNIT */
+    sh3i32 kind;                    /* SH3CollisionKind: GROUND for the terrain, the sea bed, a static object */
+    float energy;                   /* the impact energy before the ship's mass (see above) */
+} SH3CtxCollision;
+/* SH3EV_DAMAGE (0.8): a ship (or an object with hit points) took a hit's or a collision's damage, after the game
+ * dealt it to the hull and the zones (raised on every machine that deals it; the pressure raises none). */
+typedef struct SH3EvDamage {
+    sh3u32 size;
+    SH3Unit unit;                   /* SH3_NO_UNIT for an object of no unit */
+    sh3i32 kind;                    /* SH3DamageKind: HIT or COLLISION */
+    float hullBefore;               /* the hull's damage 0..1 before the hit and after it (1: no hit points left) */
+    float hullAfter;
+    float hitPoints;                /* the hull hit points it took (after SH3F_DAMAGE; 0: the zones only) */
+} SH3EvDamage;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

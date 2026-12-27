@@ -19,7 +19,7 @@
 #include <set>      // COL-12
 #include "DamageEffects.h"   // DamageEffects (CreateDamage sets its m_vDir)
 #include "SH3ColManager.h"   // COLMANAGER_CLASSID
-#include "ColModHooks.h"     // the mod API's hook macros (step 5A A5; no hook yet)
+#include "ColModHooks.h"     // the mod API's hook macros (5E E3: the damage hooks below)
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
 #define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
 #define HALFBODY_CLASSID        0x2DD74AF8      // the rigid body of a broken half (another DLL)
@@ -537,6 +537,53 @@ intptr_t ColisionableObject::Message(int msg, uintptr_t p1, uintptr_t p2)
 }
 
 // The damage of an explosion to the zones of a hierarchy (recursive over the children).
+// The mod API's damage hooks (5E E3), in the VS2022 DLL only (plain code in VC7.1):
+//   SH3F_DAMAGE: HitDamage asks for the factor of a hit after the hull's damage (the community patch's included) and
+//     scales the hull's hit points with it; ZoneDamage scales its zones by s_modDamage, which HitDamage sets only
+//     around its ZoneDamage call and only for a factor other than 1 (the direct hit's zone follows the hull's damage).
+//     CrashDamage asks once per frame, at the first pressure damage, and scales the zones' and the hull's.
+//   SH3EV_DAMAGE: at the end of HitDamage, while a mod listens.
+#if defined(SH3MOD_DLL)
+static float s_modDamage = 1.0f;    // ZoneDamage's factor while HitDamage runs it (1: none)
+static float ModHull(float left, float full)   // the hull's damage 0..1
+{
+    float d = full > 0.0f ? 1.0f - left / full : 0.0f;
+    return d > 0.0f ? (d < 1.0f ? d : 1.0f) : 0.0f;
+}
+static float ModDamageFactor(CSimUnit *body, int type, float left, float full, float amount)
+{
+    SH3CtxDamage c = { sizeof(c), ColModUnit(body), type, ModHull(left, full), amount };
+    return SH3MOD_FILTER_F32(SH3F_DAMAGE, &c, 1.0f);
+}
+static void ModDamageEvent(CSimUnit *body, int type, float before, float left, float full)
+{
+    SH3EvDamage ev = { sizeof(ev), ColModUnit(body), type, ModHull(before, full), ModHull(left, full), before - left };
+    SH3MOD_DLL_RAISE(SH3EV_DAMAGE, &ev);
+}
+#define COLMOD_ZONE(zd)         if (s_modDamage != 1.0f) zd *= s_modDamage;
+#define COLMOD_HIT_BEGIN        float modK = 1.0f; const bool modListen = SH3MOD_DLL_LISTENING(SH3EV_DAMAGE); \
+                                const float modBefore = modListen ? m_fHitPointsLeft : 0.0f;
+#define COLMOD_HIT_FACTOR(type) if (SH3MOD_FILTERING(SH3F_DAMAGE)) { \
+                                    modK = ModDamageFactor(m_pBody, type, m_fHitPointsLeft, m_fHitPoints, hit->m_fDamage); \
+                                    if (modK != 1.0f) hit->m_fDamage *= modK; }
+#define COLMOD_ZONES_BEGIN      if (modK != 1.0f) s_modDamage = modK;
+#define COLMOD_ZONES_END        if (modK != 1.0f) s_modDamage = 1.0f;
+#define COLMOD_HIT_END(type)    if (modListen) ModDamageEvent(m_pBody, type, modBefore, m_fHitPointsLeft, m_fHitPoints);
+#define COLMOD_PRESSURE_BEGIN   float modK = -1.0f;     // (asked at the first damage)
+#define COLMOD_PRESSURE(d)      if (SH3MOD_FILTERING(SH3F_DAMAGE)) { if (modK < 0.0f) \
+                                    modK = ModDamageFactor(m_pBody, 4, m_fHitPointsLeft, m_fHitPoints, d); \
+                                    if (modK != 1.0f) d *= modK; }
+#else
+#define COLMOD_ZONE(zd)
+#define COLMOD_HIT_BEGIN
+#define COLMOD_HIT_FACTOR(type)
+#define COLMOD_ZONES_BEGIN
+#define COLMOD_ZONES_END
+#define COLMOD_HIT_END(type)
+#define COLMOD_PRESSURE_BEGIN
+#define COLMOD_PRESSURE(d)
+#endif
+
 // Every zone in splash range takes AmmoDamageInfo::GetDamage(distance, zone armor) scaled by its
 // type's damage factor (1 / HitPoints, so 1.0 = destroyed); `below` tells whether the nearest
 // point of the zone is under water (flooding).  The return value is the summed "value" of the
@@ -569,7 +616,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
             float dist = d2 > FLT_MIN ? FastSqrt(d2) : 0.0f;
             float armor = GetArmor(z->m_pZone, t);
             float dmg = ammo->GetDamage(dist, armor, pen);
-            if (dmg > 0.0f) { float zd = dmg * t->m_fDamageFactor;
+            if (dmg > 0.0f) { float zd = dmg * t->m_fDamageFactor; COLMOD_ZONE(zd)
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
                 if (t->m_nCargo && extra < t->m_fExplodingTime)
                     extra = t->m_fExplodingTime;    // (the delay; the excess damage SetDamage returns is summed)
@@ -602,7 +649,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
 {
     CZonesCtrl *zones;
     if (!m_bInvulnerable && (zones = (CZonesCtrl *)m_pZones) != 0 && zones->m_pStates && m_fHitPointsLeft > 0.0f && m_fHitPointsLeft <= m_fHitPoints) {
-        float ratio = m_fHitPointsLeft / m_fHitPoints;
+        float ratio = m_fHitPointsLeft / m_fHitPoints; COLMOD_PRESSURE_BEGIN
         float ux = obj->world.m[1][0];
         float uy = obj->world.m[1][1];
         float uz = obj->world.m[1][2];
@@ -616,7 +663,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
                 float *c = z->m_pZone->GetCenter();
                 float depth = -(c[0] * ux + c[1] * uy + c[2] * uz + ty);
                 if (lim8 < depth) {
-                    float dmg = (depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt; z->SetDamage(dmg * z->GetType()->m_fDamageFactor, true, 4, 0);
+                    float dmg = (depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt; COLMOD_PRESSURE(dmg) z->SetDamage(dmg * z->GetType()->m_fDamageFactor, true, 4, 0);
                     CreateDamage(obj, z, 0);
                 }
             }
@@ -637,7 +684,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
         }
         float depth = -(ux * x + yz + ty);
         if (k7 < depth) {
-            float dmg = (depth - k7) / (k - k7) * m_fCrashSpeed * dt;
+            float dmg = (depth - k7) / (k - k7) * m_fCrashSpeed * dt; COLMOD_PRESSURE(dmg)
             if (dmg > 0.0f) {
                 m_nDamageType = 4;
                 m_fHitPointsLeft -= dmg;
@@ -708,6 +755,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     if (m_bInvulnerable)
         return 0.0f;
+    COLMOD_HIT_BEGIN
     if (type == 1 || type == 3) {
         hit->m_fDamage = 0; CPCOL_HULL_BEGIN(zones, type, ammo)    // (community patch: AmmoDamageInfo.h)
         if (hit->m_pHit == (sObject *)target || !(ammo->m_fMaxRadius > FLT_MIN))     // (NaN: direct)
@@ -717,14 +765,14 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             float depth = 0.0f;
             if (SphereObjectHit((sObject *)target, hit->m_vFrom, ammo->m_fMaxRadius, point, normal, &depth, 0))
                 hit->m_fDamage = ammo->GetDamage(ammo->m_fMaxRadius - depth, m_fArmor, 1);
-        } CPCOL_HULL_END(zones, type)
+        } CPCOL_HULL_END(zones, type) COLMOD_HIT_FACTOR(type)
         if (!(hit->m_fDamage < FLT_MIN)) {     // (NaN counts, as the original)
             m_nDamageType = type;
             m_fHitPointsLeft -= hit->m_fDamage;
         }
     }
     float total = 0.0f > -m_fHitPointsLeft ? 0.0f : -m_fHitPointsLeft;   // (a max(0, x) macro: one store)
-    if (ammo->m_fMaxRadius > 0.0f) total += ZoneDamage(ammo, hit, hit->m_pObject, type); else {
+    if (ammo->m_fMaxRadius > 0.0f) { COLMOD_ZONES_BEGIN total += ZoneDamage(ammo, hit, hit->m_pObject, type); COLMOD_ZONES_END } else {
         CZoneState *z = hit->m_pZone;
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
@@ -755,6 +803,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         v[2] = v[0];
         AddBreak(v);
     }
+    COLMOD_HIT_END(type)
     return total;
 }
 

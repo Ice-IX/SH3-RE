@@ -34,6 +34,15 @@ class CZonesProps;
 void TransformPoint(float *r, float *tr, float *v); // ColisionableObject.cpp
 
 #include "SH3CollisionEffects.h"   // SH3CollisionEffects (its own header, cleanup C5)
+#include "ColModHooks.h"           // the mod API
+// SH3F_COLLISION_DAMAGE (5E E3): the force (info.m_fEF) the collision gives ship c, asked while a mod has the filter
+#if defined(SH3MOD_DLL)
+#define COLMOD_COLLISION(c, other, kind, energy) \
+    if (SH3MOD_FILTERING(SH3F_COLLISION_DAMAGE)) info.m_fEF = ColModCollision(COL_BODY(c), other, kind, energy, info.m_fEF);
+#else
+#define COLMOD_COLLISION(c, other, kind, energy)
+#endif
+#define COLMOD_PAIR_ENERGY ((pair->m_fEnergyB + pair->m_fEnergyA) * g_pZonesProps->m_fCollisionFactor)   // OnCollision's e
 
 class SH3CollisionEffectsClass : public sRuntimeClass
 {
@@ -180,6 +189,7 @@ bool SH3CollisionEffects::OnCollision(SColPair *pair)
     if (COL_BODY(a) && COL_MASS(b) * e > 0.1f) {
         h.m_pHit = pair->m_pObjA;
         info.m_fEF = e * COL_MASS(a);
+        COLMOD_COLLISION(a, COL_BODY(b), SH3CK_SHIP, COLMOD_PAIR_ENERGY)
         h.m_vLocal[0] = pair->m_vPointA[0];
         h.m_pObject = COL_OBJECT(a);
         h.m_vLocal[1] = pair->m_vPointA[1];
@@ -199,6 +209,7 @@ bool SH3CollisionEffects::OnCollision(SColPair *pair)
         h.m_vLocal[2] = pair->m_vPointB[2];
         h.m_pColObj = b;
         info.m_fEF = e;
+        COLMOD_COLLISION(b, COL_BODY(a), SH3CK_SHIP, COLMOD_PAIR_ENERGY)
         TransformPoint(h.m_vPoint, &h.m_pObject->world.m[0][0], pair->m_vPointB);
         h.m_vFrom[0] = h.m_vPoint[0];
         h.m_vFrom[1] = h.m_vPoint[1];
@@ -248,6 +259,7 @@ bool SH3CollisionEffects::OnImpact(STerrainHit *hit)
     info.Randomize();
     info.m_fEF = e * COL_MASS(col);
     if (COL_BODY(col) && info.m_fEF > 0.1f) {
+        COLMOD_COLLISION(col, 0, SH3CK_GROUND, e)
         col->HitDamage(&info, 0, &h, 3);
         col->NotifyImpact(hit);
     }
