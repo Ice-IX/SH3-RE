@@ -1005,6 +1005,37 @@ static int SH3MOD_CALL TestDmgFlood(void *, const SH3ZoneFlood *z, float *flood)
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestDmgRelease(void *) { s_dmgReleased++; }
+// 5F F1: the campaign role (zeta): a career's window 30 / 60 days, a missing layer for a career save (refused), the
+// game's for the rest; spawns by a roll under 50; releases kept
+static int s_campInits, s_campSteps, s_campReleased;
+static int SH3MOD_CALL TestCampLoad(void *, const SH3CampaignLoad *c, SH3CampaignLayers *l)
+{
+    if (c->mode == SH3GM_CAREER) {
+        l->daysBefore = 30;
+        l->daysAfter = 60;
+        return SH3MOD_OK;
+    }
+    if (c->mode == SH3GM_CAREER_SAVE) {
+        strcpy(l->layer, "data\\Campaigns\\NotThere.mis");
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static void SH3MOD_CALL TestCampInit(void *, const SH3CampaignInit *c) { s_campInits += c->units; }
+static void SH3MOD_CALL TestCampEvolve(void *, const SH3CampaignStep *c) { s_campSteps += c->dateChanged ? 10 : 1; }
+static int SH3MOD_CALL TestCampSpawn(void *, const SH3CampaignSpawn *c, sh3i32 *spawns)
+{
+    *spawns = c->roll < 50 && !strcmp(c->group, "Convoy");
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestCampMaterialize(void *, const SH3CampaignMaterialize *c, sh3i32 *now)
+{
+    if (c->what != SH3CM_RELEASE)
+        return SH3MOD_DEFAULT;
+    *now = 0;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestCampRelease(void *) { s_campReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -2214,6 +2245,57 @@ int main(int argc, char **argv)
         CHECK(claim > 0 && fr2 == SH3MOD_OK && f2 == 0.75f && fr3 == SH3MOD_OK && f3 == 1.0f
                   && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_dmgReleased == 2,
               "damage flood: %d %d %g %d %g", claim, fr2, f2, fr3, f3);
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5F F1: the campaign role
+        sh3mod::CurrentScope scope(z);
+        static SH3CampaignProvider cp = { sizeof(SH3CampaignProvider), 0, 0, TestCampLoad, TestCampInit, TestCampEvolve,
+                                          TestCampSpawn, TestCampMaterialize, TestCampRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_CAMPAIGN, 0, &cp, sizeof(cp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_CAMPAIGN), "the campaign claim %d", claim);
+        SH3CampaignLoad ld = { sizeof(ld), SH3GM_CAREER, 19410601 };
+        SH3CampaignLayers l1, l2, l3;
+        memset(&l1, 0, sizeof(l1));
+        l1.daysBefore = 180;
+        l1.daysAfter = 120;
+        l3 = l2 = l1;
+        int lr1 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_LOAD, &ld, &l1);
+        ld.mode = SH3GM_CAREER_SAVE;
+        int lr2 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_LOAD, &ld, &l2);
+        ld.mode = SH3GM_SINGLE_MISSION;
+        int lr3 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_LOAD, &ld, &l3);
+        CHECK(lr1 == SH3MOD_OK && l1.daysBefore == 30 && l1.daysAfter == 60 && !l1.layer[0] && lr2 == SH3MOD_DEFAULT
+                  && l2.daysBefore == 180 && !l2.layer[0] && lr3 == SH3MOD_DEFAULT && l3.daysAfter == 120,
+              "campaign load: %d %d %d, %d %d '%s', %d", lr1, l1.daysBefore, l1.daysAfter, lr2, l2.daysBefore,
+              l2.layer, lr3);
+        SH3CampaignInit ci = { sizeof(ci), 19410601, 1200, 40, 5, 3 };
+        SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_INIT, &ci, 0);
+        SH3CampaignStep cs = { sizeof(cs), 1.0f, 19410601, 1201, 0 };
+        SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_EVOLVE, &cs, 0);
+        cs.dateChanged = 1;
+        SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_EVOLVE, &cs, 0);
+        SH3CampaignSpawn sp = { sizeof(sp), "Convoy", 2, 7, 10, 30, 1, 19410601, 1201, 0, 1000.0, 2000.0 };
+        sh3i32 s1 = 0, s2 = 0;
+        int sr1 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_SPAWN, &sp, &s1);
+        sp.group = "Patrol";
+        sp.roll = 5;
+        s2 = 1;
+        int sr2 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_SPAWN, &sp, &s2);
+        SH3CampaignMaterialize mt = { sizeof(mt), SH3CM_RELEASE, kUnits[2], 0, 37000.0f, 0 };
+        sh3i32 n1 = 1, n2 = 1;
+        int mr1 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_MATERIALIZE, &mt, &n1);
+        mt.what = SH3CM_SPAWN;
+        int mr2 = SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_MATERIALIZE, &mt, &n2);
+        CHECK(s_campInits == 40 && s_campSteps == 11 && sr1 == SH3MOD_OK && s1 == 1 && sr2 == SH3MOD_OK && s2 == 0
+                  && mr1 == SH3MOD_OK && n1 == 0 && mr2 == SH3MOD_DEFAULT && n2 == 1,
+              "campaign: init %d, steps %d, spawn %d %d / %d %d, materialize %d %d / %d %d", s_campInits, s_campSteps,
+              sr1, s1, sr2, s2, mr1, n1, mr2, n2);
+        // a multiplayer mission that loads: not owned until it ends (EvMission's end clears it)
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_CAMPAIGN);
+        sh3mod::MissionLoading(false);
+        CHECK(!mpOwned && SH3MOD_OWNED(SH3OV_CAMPAIGN), "campaign: owned while a multiplayer mission loads");
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_campReleased == 1 && !SH3MOD_OWNED(SH3OV_CAMPAIGN),
+              "the campaign claim's end");
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

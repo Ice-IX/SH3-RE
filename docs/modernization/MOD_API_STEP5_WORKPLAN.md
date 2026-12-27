@@ -580,6 +580,22 @@ Done: E4 (no game or host code).
   covered by zeta's cases and test_host, not by a sample.
 - 5E done in code. Results of the in-game check go here.
 
+Done: F1 (API 0.9).
+- `SH3OV_CAMPAIGN` (`SH3CampaignProvider`: flags, Load, Init, Evolve, RandomSpawn, Materialize, Release; ModCampaign.cpp;
+  calls `SH3MOD_CAMPAIGN_*`). API 0.9.
+- Load in sh3.exe's `CGameInfo::LoadMission` (both campaign branches, before `FilterMissionByDates`): the window and
+  one extra layer (`SH3CampaignLayers`; the host checks the layer: relative, under `data\`, `.mis`, present). Init at
+  the end of `CMissionEngine::Init`, Evolve in `CMissionEngine::Evolve` after the date's side update (both inside the
+  engine's seed swap), RandomSpawn in `EvolveRandomGroup`: the roll goes through `CAMPMOD_ROLL`, which gives the
+  game's roll back or one that makes the test give the owner's answer (`LONG_MIN`, `LONG_MAX`). Materialize in
+  MisUnits.cpp (`SpawnRandomGroups` 45 km, `ReleaseDistantUnits` 36 km twice, `SpawnUnits` and `UpdateUnits` 34 km
+  twice each); the player's boats are never asked.
+- The host now learns at `LoadMission` whether the mission is a multiplayer one (`MissionLoading`, only with mods
+  loaded): `g_roleOwned` leaves out every simulation role from the load of a multiplayer mission to its end (before,
+  from its `SH3EV_MISSION_START`; the initial evolve and the first spawns ran before that).
+- Tests: test_host claims the role for zeta (each call, a refused layer, the multiplayer load); run_passthrough
+  --provider owns it in sh3.exe and the DLLs.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

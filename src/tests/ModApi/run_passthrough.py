@@ -53,7 +53,8 @@ and the provider answers every update with the game's own targets, with SH3WS_FO
 SH3WS_PRECIP_INTENSITY set (the state the host filled in: the game's fog, level and rain target); its init and its
 pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  SH3OV_SENSOR is owned too (5D D1), by a provider
 that answers every check with the game's answer (SH3MOD_OK, the result as the site filled it in; in sh3.exe the
-host's OverrideCallAt, which answers so, and g_roleOwned set).  The game must not change.  Not compared: the
+host's OverrideCallAt, which answers so, and g_roleOwned set).  SH3OV_CAMPAIGN, SH3OV_UNIT_AI,
+SH3OV_WEAPON_GUIDANCE and SH3OV_DAMAGE are owned in the DLLs by the same kind of provider.  The game must not change.  Not compared: the
 weather path's own statics (SEnvMgr.cpp's s_mod..., the provider's kept state).  Exit status 0 = no function differs.
 """
 import argparse
@@ -91,7 +92,7 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
-                                             'ModDamage'))   # sh3.exe's host
+                                             'ModDamage', 'ModCampaign'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -318,16 +319,12 @@ def host_blob(base, present, teeth=False):
     a.align()
     a.label('override')                     # Override(role, call, ctx, out): SH3MOD_DEFAULT (no role is owned)
     if PROVIDER[0]:
-        # --provider: SH3OV_SENSOR (5): SH3MOD_OK, the result unchanged (the game's answer), counted;
-        # SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK (the host filled in the
-        # game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
-        a.emit(b'\x83\x7c\x24\x04\x05', b'\x75\x09',                  # cmp dword [esp+4], 5; jne +9
-               b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
-        # SH3OV_UNIT_AI (2, 5E E1): likewise SH3MOD_OK with the game's choice
-        a.emit(b'\x83\x7c\x24\x04\x02', b'\x75\x09',                  # cmp dword [esp+4], 2; jne +9
-               b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
-        # SH3OV_WEAPON_GUIDANCE (4, 5D D2): likewise SH3MOD_OK with the game's order / fuse answer
-        a.emit(b'\x83\x7c\x24\x04\x04', b'\x75\x09',                  # cmp dword [esp+4], 4; jne +9
+        # --provider: SH3OV_CAMPAIGN (2, 5F F1), SH3OV_UNIT_AI (3, 5E E1), SH3OV_WEAPON_GUIDANCE (4, 5D D2),
+        # SH3OV_SENSOR (5, 5D D1), SH3OV_DAMAGE (6, 5E E3): SH3MOD_OK, the answer unchanged (the game's, as the
+        # site filled it in), counted; SH3OV_WEATHER (1), SH3MOD_WEATHER_UPDATE (2): out->mask = PROVIDER_MASK
+        # (the host filled in the game's state), counted, SH3MOD_OK; every other call SH3MOD_DEFAULT
+        a.emit(b'\x83\x7c\x24\x04\x02', b'\x72\x10',                  # cmp dword [esp+4], 2; jb +16
+               b'\x83\x7c\x24\x04\x06', b'\x77\x09',                  # cmp dword [esp+4], 6; ja +9
                b'\xff\x05', ('abs', 'calls'), b'\x33\xc0\xc3')            # inc dword [calls]; xor eax, eax; ret
         a.emit(b'\x83\x7c\x24\x04\x01', b'\x75\x18',                  # cmp dword [esp+4], 1; jne +24
                b'\x83\x7c\x24\x08\x02', b'\x75\x11',                  # cmp dword [esp+8], 2; jne +17
@@ -378,7 +375,7 @@ def host_blob(base, present, teeth=False):
     a.emit(struct.pack('<I', 1))
     a.align()
     a.label('roles')
-    a.emit(b'\0\x01\0\x01\x01\x01\x01' + b'\0' * 249 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, unit AI, guidance, sensor, damage)
+    a.emit(b'\0\x01\x01\x01\x01\x01\x01' + b'\0' * 249 if PROVIDER[0] else b'\0' * 256)    # (--provider: weather, campaign, unit AI, guidance, sensor, damage)
     a.label('filters')
     a.emit(b'\x01' * COUNTS)
     a.label('events')
@@ -621,7 +618,7 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, EVENT_COUNTS))
         if PROVIDER[0] and EXE_ROLES in side.by_name:
             lo, _ = symbol_range(side, EXE_ROLES)
-            patches.append((lo, b'\0\x01\0\x01\x01\x01'))
+            patches.append((lo, b'\0\x01\x01\x01\x01\x01'))   # (+ SH3OV_CAMPAIGN, 5F)
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).
@@ -751,6 +748,12 @@ def run_image(path, ncases, fn_filter, listing):
             # leaves other values in the dead slots): the fault kind compares nothing the game does
             left = (diffs and str(ra['outcome']).startswith('fault') and str(rb['outcome']).startswith('fault') and
                     not side.in_image(ra.get('eip', 0)) and not side.in_image(rb.get('eip', 0)))
+            # Likewise the game's run looping on generated memory until the limit and the hooked run faulting with
+            # control outside the image: generated pointers that overwrite the function's own frame (EvolveRandomGroup,
+            # case 11 of --provider: 'this' changes every pass) make it read the dead stack below, where the helper's
+            # frame left other bytes than the game's run has (5F F1)
+            left = left or (diffs and ra['outcome'] == 'timeout' and str(rb['outcome']).startswith('fault') and
+                            not side.in_image(rb.get('eip', 0)))
             if left:
                 diffs = []
                 st['left'] = st.get('left', 0) + 1

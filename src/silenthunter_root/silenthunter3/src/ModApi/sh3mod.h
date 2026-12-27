@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 8
+#define SH3MOD_API_VERSION_MINOR 9
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -1684,6 +1684,78 @@ typedef struct SH3ZoneInfo {
     char typeName[32];              /* the type's name, "" without one (cut to 31 characters) */
     char compartment[32];           /* the compartment's name ("Engines Room", ...), "" for none */
 } SH3ZoneInfo;
+/* SH3OV_CAMPAIGN (0.9): the campaign's traffic: which layers' units the mission holds, how the mission engine spawns
+ * the random groups' instances and which units come into the 3D scene.  No scope.  A simulation role: claim it in
+ * SH3Mod_Init or between missions; not owned in a multiplayer mission, nor while one loads.  The mission engine runs
+ * on a random sequence of its own; an owner that decides from what the calls give decides alike on each load.
+ *   Load         once as a mission with the campaign's layers loads (a career patrol, a single mission), after the
+ *                layers (RND, SCR, LND) and the mission's own file are read and before they are cut to the date
+ *                window: the window in days before and after the start date (the game's 180 and 120 in *layers), and
+ *                one more layer file of the mod's (layer: a .mis file under data\, as "data\Campaigns\MyMod.mis";
+ *                read like the game's layers and cut to the window with them; "" none).  A save's load asks again:
+ *                answer the same way, or the save's units and the layers part.
+ *   Init         once the engine has moved the mission's units to the start time (the initial evolve).
+ *   Evolve       each step of the mission engine, after it moved the units and made the random groups' instances.
+ *   RandomSpawn  each spawn attempt of a random group (every SpawnInterval minutes after its entry time, in the initial
+ *                evolve too): *spawn 1 makes an instance, 0 none; the game's (roll < chance) in it.  The game draws the
+ *                roll either way.
+ *   Materialize  a unit or a group (by its leader) the game puts into the 3D scene (within 34 km of the player), takes
+ *                out of it (beyond 36 km), or a random group's instance it makes a group of (within 45 km): *now 1 (the
+ *                game's) or 0, not now (asked again at the next step).  The player's boats are not asked. */
+enum SH3CampaignWhat { SH3CM_SPAWN = 1, SH3CM_RELEASE = 2, SH3CM_RANDOM_GROUP = 3 };
+typedef struct SH3CampaignLoad {
+    sh3u32 size;
+    sh3i32 mode;                    /* SH3GameMode */
+    sh3i32 date;                    /* the start date the window is around, yyyymmdd */
+} SH3CampaignLoad;
+typedef struct SH3CampaignLayers {  /* Load's answer, the game's in it */
+    sh3i32 daysBefore;              /* 0..3650 */
+    sh3i32 daysAfter;               /* 0..3650 */
+    char layer[128];                /* "" or a .mis file under data\ (game folder relative); another answer keeps the
+                                     * game's whole answer */
+} SH3CampaignLayers;
+typedef struct SH3CampaignInit {
+    sh3u32 size;
+    sh3i32 date, time;              /* the mission's start, yyyymmdd and hhmm */
+    sh3i32 units, groups, randomGroups;    /* the mission's after the initial evolve */
+} SH3CampaignInit;
+typedef struct SH3CampaignStep {
+    sh3u32 size;
+    float dt;                       /* game seconds */
+    sh3i32 date, time;              /* after the step */
+    sh3i32 dateChanged;             /* 1: the step crossed midnight (the game updated the sides) */
+} SH3CampaignStep;
+typedef struct SH3CampaignSpawn {
+    sh3u32 size;
+    const char *group;              /* the random group's name (the layer's GroupName; may be "") */
+    sh3i32 category;
+    sh3i32 attempt;                 /* the attempt's number since the group's entry time */
+    sh3i32 chance;                  /* the group's SpawnProbability, percent */
+    sh3i32 roll;                    /* the game's roll 0..99 */
+    sh3i32 instances;               /* its instances now */
+    sh3i32 date, time;              /* the engine's clock */
+    sh3i32 reserved;                /* 0 */
+    double x, z;                    /* the group's start position (map metres), before the scatter */
+} SH3CampaignSpawn;
+typedef struct SH3CampaignMaterialize {
+    sh3u32 size;
+    sh3i32 what;                    /* SH3CampaignWhat */
+    SH3Unit unit;                   /* the unit, or the group's leader (SH3_NO_UNIT for a random group's instance) */
+    const char *group;              /* SH3CM_RANDOM_GROUP: the random group's name, else 0 */
+    float distance;                 /* to the nearest player's boat, metres */
+    sh3i32 reserved;                /* 0 */
+} SH3CampaignMaterialize;
+typedef struct SH3CampaignProvider {    /* ClaimOverride(SH3OV_CAMPAIGN, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Load)(void *user, const SH3CampaignLoad *load, SH3CampaignLayers *layers);
+    void (SH3MOD_CALL *Init)(void *user, const SH3CampaignInit *init);
+    void (SH3MOD_CALL *Evolve)(void *user, const SH3CampaignStep *step);
+    int  (SH3MOD_CALL *RandomSpawn)(void *user, const SH3CampaignSpawn *spawn, sh3i32 *spawns);
+    int  (SH3MOD_CALL *Materialize)(void *user, const SH3CampaignMaterialize *unit, sh3i32 *now);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3CampaignProvider;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

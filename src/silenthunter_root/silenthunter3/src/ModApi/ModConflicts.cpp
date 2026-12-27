@@ -83,7 +83,7 @@ struct RoleDef {
 // The hook table's override roles (design 5.3).
 const RoleDef kRoles[] = {
     { SH3OV_WEATHER, "WEATHER", 0, false, "SH3WeatherProvider", (sh3u32)offsetof(SH3WeatherProvider, Release) },   // EnvSim SEnvMgr::Animate (step 3)
-    { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false, 0, 0 },
+    { SH3OV_CAMPAIGN, "CAMPAIGN", 0, false, "SH3CampaignProvider", (sh3u32)offsetof(SH3CampaignProvider, Release) },   // sh3.exe CGameInfo::LoadMission, CMisUnitsConfig; MissionEngine (5F F1)
     { SH3OV_UNIT_AI, "UNIT_AI", SH3SCOPE_SIDE | SH3SCOPE_CLASS | SH3SCOPE_UNITS, false, "SH3UnitAIProvider", (sh3u32)offsetof(SH3UnitAIProvider, Release) },   // SH3Sim cmdr_AIShip (5E E1)
     { SH3OV_WEAPON_GUIDANCE, "WEAPON_GUIDANCE", SH3SCOPE_WEAPON | SH3SCOPE_SIDE | SH3SCOPE_UNITS, false, "SH3GuidanceProvider", (sh3u32)offsetof(SH3GuidanceProvider, Release) },   // SH3Sim amun_Torpedo, amun_DepthCharge, amun_Shell (5D D2)
     { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3SensorProvider", (sh3u32)offsetof(SH3SensorProvider, Release) },   // SH3Sim cmdr_AIFight::Detect, sh3.exe CSensorsCtl::Detect (5D D1)
@@ -289,14 +289,15 @@ bool SimChangeAllowed()
     return !g_inMission || g_inMissionStart;
 }
 
-// g_roleOwned: a role with a claim; a simulation role not in a multiplayer mission (the game's logic runs there).
-// After every claim and release, and at each mission start and end (EvMission).
+// g_roleOwned: a role with a claim; a simulation role not in a multiplayer mission (the game's logic runs there), nor
+// while one loads (g_multiplayer is set from the mission's load, MissionLoading, to its end).  After every claim and
+// release, at each mission's load (5F), start and end (EvMission).
 void UpdateRoleOwned()
 {
     memset(g_roleOwned, 0, sizeof(g_roleOwned));
     for (size_t i = 0; i < s_claims.size(); i++) {
         const RoleDef *def = FindRole(s_claims[i].role);
-        if (def && (def->presentation || !(g_inMission && g_multiplayer)))
+        if (def && (def->presentation || !g_multiplayer))
             g_roleOwned[s_claims[i].role] = 1;
     }
 }
@@ -451,6 +452,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_AIRSTRIKE: return AirStrikeCall(owner, call, context, out);
     case SH3OV_UNIT_AI: return UnitAICall(owner, call, context, out);
     case SH3OV_DAMAGE: return DamageCall(owner, call, context, out);
+    case SH3OV_CAMPAIGN: return CampaignCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -517,6 +519,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_AIRSTRIKE: AirStrikeClaimEnded(claim); break;
     case SH3OV_UNIT_AI: UnitAIClaimEnded(claim); break;
     case SH3OV_DAMAGE: DamageClaimEnded(claim); break;
+    case SH3OV_CAMPAIGN: CampaignClaimEnded(claim); break;
     default: break;
     }
 }

@@ -62,6 +62,9 @@ void EvRender3D(int layer, void *camera, int width, int height, bool underwater,
                 float fogEnd);
 void EvHeader(int eventId);
 void EvMission(int eventId, int gameMode, bool multiplayer);
+// 5F: a mission is loading (CGameInfo::LoadMission, before SH3EV_MISSION_START): whether it is a multiplayer one
+// (the simulation roles are not owned from here; ModCampaign.cpp)
+void MissionLoading(bool multiplayer);
 void EvCommand(int command, const char *name, intptr_t p1, intptr_t p2, intptr_t p3);
 
 // ---- for the game's filter and override hooks (ModConflicts.cpp, WP6).  A hook marks itself present at startup

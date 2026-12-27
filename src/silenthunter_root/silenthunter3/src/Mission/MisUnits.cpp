@@ -19,6 +19,24 @@ STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
 
+// The mod API (5F F1): SH3OV_CAMPAIGN's Materialize, whether a spawn, a release or a random group's instance the game
+// makes goes ahead now.  The player's boats are not asked.  Nothing outside the VS2022 sh3.exe.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+static __declspec(noinline) bool ModCampaignNow(int what, CUnit* unit, CRandomUnitGroup* group, double d)
+{
+    if (unit && (unit->m_nCommander == 1 || unit->m_nCommander == 2))
+        return true;
+    SH3CampaignMaterialize c = { sizeof(c), what, unit ? SH3MOD_UNIT_HANDLE(unit) : SH3_NO_UNIT,
+                                 group ? (group->m_szName ? group->m_szName : "") : 0, (float)d, 0 };
+    sh3i32 now = 1;
+    return SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_MATERIALIZE, &c, &now) != SH3MOD_OK || now != 0;
+}
+#define CAMPMOD_NOW(what, unit, group, d) && (!SH3MOD_OWNED(SH3OV_CAMPAIGN) || ModCampaignNow(what, unit, group, d))
+#else
+#define CAMPMOD_NOW(what, unit, group, d)
+#endif
+
 // Definitions in sh3.exe's address order.
 inline void DeleteEngine(CMissionEngine* e) { delete e; }   // name is ours; same code in ~CMisUnitsConfig
 inline double ZoneDistance(CMapZone* a, CUnit* b)
@@ -278,7 +296,8 @@ void CMisUnitsConfig::SpawnRandomGroups()
         CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[i];
         for (int j = 0; j < group->m_instances.m_size; ) {
             CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
-            if (DistanceToPlayer((CUnit*)inst) <= 45000.0) {
+            if (DistanceToPlayer((CUnit*)inst) <= 45000.0
+                CAMPMOD_NOW(SH3CM_RANDOM_GROUP, 0, group, DistanceToPlayer((CUnit*)inst))) {
                 unsigned int seed = Random32();
                 CCreateRndGrpInstMsg* msg = new CCreateRndGrpInstMsg(false);
                 msg->Init(m_id, group, inst, seed);
@@ -889,7 +908,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
     int i;
     for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
-        if (unit->m_bPersistent && DistanceToPlayer(unit) > 36000.0) {
+        if (unit->m_bPersistent && DistanceToPlayer(unit) > 36000.0 CAMPMOD_NOW(SH3CM_RELEASE, unit, 0, DistanceToPlayer(unit))) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
             msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -899,7 +918,8 @@ void CMisUnitsConfig::ReleaseDistantUnits()
     for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
         CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         CUnit* leader = group->m_pLeader;
-        if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > 36000.0) {
+        if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > 36000.0
+            CAMPMOD_NOW(SH3CM_RELEASE, leader, 0, DistanceToPlayer(leader))) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
             msg->Init(m_id, group->m_pLeader);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -930,7 +950,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (STAB_FIX(FixSunkShipsReturn) && !force && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it)
             continue;
         double d = DistanceToPlayer(unit);
-        if ((d < 34000.0 && d > m_dMinSpawnRadius) || human) {
+        if ((d < 34000.0 && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d)) || human) {
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
                 msg->Init(m_id, unit);
@@ -945,7 +965,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius)) {
+        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d)) {
             if (STAB_FIX(FixSunkShipsReturn) && !force && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;
@@ -1028,7 +1048,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it); behind H.sie's marker hook, which must see every unit (it ends its pass at index 0; audit4)
             continue;
         double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
-        if ((d < 34000.0 && d > m_dMinSpawnRadius) || human) {
+        if ((d < 34000.0 && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d)) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -1041,7 +1061,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius)) {
+        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d)) {
             if (STAB_FIX(FixSunkShipsReturn) && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;

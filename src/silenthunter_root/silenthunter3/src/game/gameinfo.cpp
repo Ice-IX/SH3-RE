@@ -2067,6 +2067,38 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
         chdir(cwd);
 }
 // The mission's date as YYYYMMDD.
+// The mod API (5F F1): SH3OV_CAMPAIGN's Load, and the host told whether the mission that loads is a multiplayer one (the
+// simulation roles are not owned from here on).  Nothing outside the VS2022 sh3.exe.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+static __declspec(noinline) void ModMissionLoading()
+{
+    if (sh3mod::ModCount())
+        sh3mod::MissionLoading(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1);
+}
+// The owner's window (days before and after the date) and its layer, read before the cut.
+static __declspec(noinline) void ModCampaignLoad(CMission *m, long date, long *from, long *to)
+{
+    SH3CampaignLoad c = { sizeof(c), g_gameMode, date };
+    SH3CampaignLayers l;
+    memset(&l, 0, sizeof(l));
+    l.daysBefore = 180;
+    l.daysAfter = 120;
+    if (SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_LOAD, &c, &l) != SH3MOD_OK)
+        return;
+    long t;
+    if (l.layer[0])
+        m->Deserialize(l.layer);            // (the host checked it: a .mis file under data\)
+    SubstractMinutesFromDateAndTime(date, 0, l.daysBefore * 1440, from, &t);
+    AddMinutesToDateAndTime(date, 0, l.daysAfter * 1440, to, &t);
+}
+#define CAMPMOD_LOADING         ModMissionLoading();
+#define CAMPMOD_LOAD(m, d, f, t) if (SH3MOD_OWNED(SH3OV_CAMPAIGN)) ModCampaignLoad(m, d, f, t);
+#else
+#define CAMPMOD_LOADING
+#define CAMPMOD_LOAD(m, d, f, t)
+#endif
+
 inline long MissionDate(CMission *m)
 {
     long *d = &m->m_nStartYear;      // year, month, day
@@ -2079,6 +2111,7 @@ void CGameInfo::LoadMission(CMission *mission)
 {
     long date, dateFrom, dateTo, time;
     CMission *m = mission;
+    CAMPMOD_LOADING
     switch (g_gameMode) {   // campaign layers: RND (random traffic), SCR (scripted), LND (land units), filtered to 180 days before .. 120 days after the date (minutes)
     case 0:
     case 4:
@@ -2090,6 +2123,7 @@ void CGameInfo::LoadMission(CMission *mission)
         date = MissionDate(m);
         SubstractMinutesFromDateAndTime(date, 0, 259200, &dateFrom, &time);
         AddMinutesToDateAndTime(date, 0, 172800, &dateTo, &time);
+        CAMPMOD_LOAD(m, date, &dateFrom, &dateTo)
         m->FilterMissionByDates(dateFrom, dateTo);
         break;
     case 1:
@@ -2101,6 +2135,7 @@ void CGameInfo::LoadMission(CMission *mission)
         date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
         SubstractMinutesFromDateAndTime(date, 0, 259200, &dateFrom, &time);
         AddMinutesToDateAndTime(date, 0, 172800, &dateTo, &time);
+        CAMPMOD_LOAD(m, date, &dateFrom, &dateTo)
         m->FilterMissionByDates(dateFrom, dateTo);
         strncpy(m->m_szBriefing, m_patrols[m_curCareer][m_curPatrol].m_desc, 10000);
         break;

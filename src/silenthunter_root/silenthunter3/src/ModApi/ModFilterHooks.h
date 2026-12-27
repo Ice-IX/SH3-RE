@@ -150,6 +150,9 @@ enum { SH3MOD_AI_THINK = 1, SH3MOD_AI_DECIDE = 2 };
 // SH3OV_DAMAGE (5E E3; context SH3DamageHit / SH3DamageSink / SH3ZoneFlood, out SH3DamageOutcome / sh3i32 / float with
 // the game's answer)
 enum { SH3MOD_DAMAGE_HIT = 1, SH3MOD_DAMAGE_SINK = 2, SH3MOD_DAMAGE_FLOOD = 3 };
+// SH3OV_CAMPAIGN's calls (5F F1)
+enum { SH3MOD_CAMPAIGN_LOAD = 1, SH3MOD_CAMPAIGN_INIT = 2, SH3MOD_CAMPAIGN_EVOLVE = 3, SH3MOD_CAMPAIGN_SPAWN = 4,
+       SH3MOD_CAMPAIGN_MATERIALIZE = 5 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

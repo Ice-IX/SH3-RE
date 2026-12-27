@@ -893,7 +893,37 @@ the position and puts each corner on the screen from a texture coordinate set th
 given), while stage 0 holds the picture and stage 1 the drop map. Shaders, images and queries belong to the engine
 and come back by themselves after a lost device; the sample only logs `SH3EV_DEVICE_LOST` and `SH3EV_DEVICE_RESET`.
 
-## 15. Testing a mod
+## 15. Step 5F (API 0.9): the campaign
+
+`ClaimOverride(SH3OV_CAMPAIGN, 0, provider, sizeof(SH3CampaignProvider))` hands the campaign's traffic to one mod: which
+units the mission holds, how the mission engine makes the random groups' instances, and when units come into the 3D
+scene. It is a simulation role with no scope: claim it in `SH3Mod_Init` or between missions. It is not owned in a
+multiplayer mission, nor while one loads (the host learns at `CGameInfo::LoadMission` whether the mission is a
+multiplayer one). Each callback may be 0, and each may return `SH3MOD_DEFAULT` to keep the game's answer.
+
+* `Load` (`SH3CampaignLoad`, `SH3CampaignLayers`): once as a mission with the campaign's layers loads (a career patrol,
+  or a single mission, which the game also gives the RND, SCR and LND layers), after the layers and the mission's own
+  file are read and before the game cuts them to a date window. The owner gives the window in days before and after
+  the start date (the game's 180 and 120) and may name one more layer file of its own: a `.mis` file under `data\`,
+  read like the game's layers and cut to the window with them. A window outside 0..3650 days, or a layer that is not
+  a `.mis` file under `data\` or is missing, keeps the game's whole answer (logged). A save's load asks again; the
+  owner must answer the same way, or the save's units and the layers no longer match.
+* `Init` (`SH3CampaignInit`): once the engine has moved the mission's units to the start time (the initial evolve).
+* `Evolve` (`SH3CampaignStep`): after each step of the mission engine (the units moved, the random groups' instances
+  made), with the date and time after the step.
+* `RandomSpawn` (`SH3CampaignSpawn`): each spawn attempt of a random group (every SpawnInterval minutes after its
+  entry time, also during the initial evolve). The game's roll (0..99) and the group's chance are in the context and
+  the game's answer (roll < chance) in `*spawns`; 1 makes an instance, 0 none. The game draws the roll either way.
+* `Materialize` (`SH3CampaignMaterialize`): a unit or a group (by its leader) the game puts into the 3D scene (within
+  34 km of the player), takes out of it (beyond 36 km), or a random group's instance it makes a group of (within
+  45 km). `*now` 1 (the game's) goes ahead; 0 waits, and the game asks again at its next step. The player's boats are
+  not asked.
+
+The engine runs on a random sequence of its own, which the game keeps apart from everything else; the calls come at
+fixed points of it. An owner that decides only from what the calls give (and from `GetRandom`) decides the same way
+on every load of the same save.
+
+## 16. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

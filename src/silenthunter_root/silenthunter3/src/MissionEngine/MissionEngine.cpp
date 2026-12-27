@@ -6,7 +6,7 @@
 // Exports come from __declspec(dllexport); see re/archive/docs/missionengine.md.
 #include "StdAfx.h"
 #include "../Stability/Stability.h"
-#include "MisEngModHooks.h"  // the mod API's hook macros (step 5A A5; no hook yet)
+#include "MisEngModHooks.h"  // the mod API's hook macros (step 5A A5; SH3OV_CAMPAIGN 5F F1)
 HANDLE g_hModule;
 static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: it is in .rdata ahead of the vftable
 // MIS-28 (B, FixTrafficSkipAfterRemoval): an evolve step that removed the list's current entry (the unit, group
@@ -15,6 +15,41 @@ static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: 
 STAB_SWITCH(FixTrafficSkipAfterRemoval, 0)
 #define MIS28_STEP_BACK(vec, before, i) \
     do { if (STAB_FIX(FixTrafficSkipAfterRemoval) && (vec).size() < (before)) (i)--; } while (0)
+
+// The mod API (5F F1): SH3OV_CAMPAIGN's Init, Evolve and RandomSpawn, inside the engine's own random sequence.  Only in
+// the VS2022 DLL (SH3MOD_DLL); the VC7.1 build compiles the original.
+#if defined(SH3MOD_DLL)
+#include <limits.h>                 // LONG_MIN, LONG_MAX
+static __declspec(noinline) void ModCampaignInit(CMissionEngine *e)
+{
+    SH3CampaignInit c = { sizeof(c), e->m_nDate, e->m_nTime, e->m_pMission->m_units.size(),
+                          e->m_pMission->m_groups.size(), e->m_pMission->m_randomGroups.size() };
+    SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_INIT, &c, 0);
+}
+static __declspec(noinline) void ModCampaignEvolve(CMissionEngine *e, float dt)
+{
+    SH3CampaignStep c = { sizeof(c), dt, e->m_nDate, e->m_nTime, e->m_nPrevDate != e->m_nDate };
+    SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_EVOLVE, &c, 0);
+}
+// A spawn attempt: the roll the test compares with the chance (the game's, or one that gives the owner's answer).
+static __declspec(noinline) long ModCampaignRoll(CMissionEngine *e, CRandomUnitGroup *g, long n, long roll)
+{
+    SH3CampaignSpawn c = { sizeof(c), g->m_szName ? g->m_szName : "", g->m_nCategory, n, g->m_nSpawnChance, roll,
+                           g->m_instances.size(), e->m_nDate, e->m_nTime, 0, g->m_dX, g->m_dZ };
+    sh3i32 spawn = roll < g->m_nSpawnChance;
+    if (SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_SPAWN, &c, &spawn) != SH3MOD_OK
+        || (spawn != 0) == (roll < g->m_nSpawnChance))
+        return roll;
+    return spawn ? LONG_MIN : LONG_MAX;
+}
+#define CAMPMOD_INIT            if (SH3MOD_OWNED(SH3OV_CAMPAIGN)) ModCampaignInit(this);
+#define CAMPMOD_EVOLVE(dt)      if (SH3MOD_OWNED(SH3OV_CAMPAIGN)) ModCampaignEvolve(this, dt);
+#define CAMPMOD_ROLL(g, n, r)   if (SH3MOD_OWNED(SH3OV_CAMPAIGN)) r = ModCampaignRoll(this, g, n, r);
+#else
+#define CAMPMOD_INIT
+#define CAMPMOD_EVOLVE(dt)
+#define CAMPMOD_ROLL(g, n, r)
+#endif
 
 // FUNCTION: MISSIONENGINE 0x10001000
 BOOL APIENTRY DllMain(HANDLE hModule, DWORD reason, LPVOID reserved)
@@ -394,7 +429,9 @@ void CMissionEngine::EvolveRandomGroup(CRandomUnitGroup *group, double dt)
     for (long n = group->m_nLastSpawn + 1; n <= last; n++)
     {
         long start = group->m_nSpawnInterval * n;
-        if (RandomInt(100) < group->m_nSpawnChance)
+        long roll = RandomInt(100);   // (one call: the hook only adjusts the roll)
+        CAMPMOD_ROLL(group, n, roll)
+        if (roll < group->m_nSpawnChance)
         {
             CRandomUnitGroupInst *inst = new(__FILE__, __LINE__) CRandomUnitGroupInst;
             inst->m_bSpawned = true;
@@ -528,6 +565,7 @@ void CMissionEngine::Init(CMission *mission, unsigned int seed)
     DoInitialEvolve();
     m_pMission->UpdateSides(m_nDate, true);
     m_pMission->UpdateUnitsConfiguration();
+    CAMPMOD_INIT
 }
 
 // One step of dt game seconds, called by sh3.exe.  The engine runs on its own random sequence
@@ -542,6 +580,7 @@ void CMissionEngine::Evolve(float dt)
     EvolveObjects(dt);
     if (m_nPrevDate != m_nDate)
         m_pMission->UpdateSides(m_nDate, true);
+    CAMPMOD_EVOLVE(dt)
     m_nSeed = Random32();
     RandomSeed(seed);
 }
