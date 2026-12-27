@@ -23,6 +23,8 @@ STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
 // makes goes ahead now.  The player's boats are not asked.  Nothing outside the VS2022 sh3.exe.
 #if defined(SH3MOD_ENABLED)
 #include "../ModApi/ModFilterHooks.h"
+#include "../ModApi/ModTunableTable.h"  // SH3TUN_CAMPAIGN_* (5F F2)
+#include <math.h>
 static __declspec(noinline) bool ModCampaignNow(int what, CUnit* unit, CRandomUnitGroup* group, double d)
 {
     if (unit && (unit->m_nCommander == 1 || unit->m_nCommander == 2))
@@ -33,8 +35,34 @@ static __declspec(noinline) bool ModCampaignNow(int what, CUnit* unit, CRandomUn
     return SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_MATERIALIZE, &c, &now) != SH3MOD_OK || now != 0;
 }
 #define CAMPMOD_NOW(what, unit, group, d) && (!SH3MOD_OWNED(SH3OV_CAMPAIGN) || ModCampaignNow(what, unit, group, d))
+// (5F F2) SH3F_SPAWN after Materialize (only a 0 counts); the ranges as tunables (the release range kept 1 km above the
+// spawn range); SpawnGroup's, RemoveGroup's and SetRoute's queue at the logic step, before the units are spawned
+static __declspec(noinline) bool ModSpawnNow(CUnit* unit, double d)
+{
+    if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
+        return true;
+    SH3CtxSpawn c = { sizeof(c), SH3MOD_UNIT_HANDLE(unit), unit->m_pGroup ? unit->m_pGroup->m_units.m_size : 1,
+                      (float)d, unit->m_pGroup ? (unit->m_pGroup->m_szName ? unit->m_pGroup->m_szName : "") : 0 };
+    return SH3MOD_FILTER_I32(SH3F_SPAWN, &c, 1) != 0;
+}
+static __declspec(noinline) double ModCampaignReleaseRange()
+{
+    double r = sh3mod::TunableValue(SH3TUN_CAMPAIGN_RELEASE_RANGE, 36000.0);
+    double s = sh3mod::TunableValue(SH3TUN_CAMPAIGN_SPAWN_RANGE, 34000.0);
+    return r < s + 1000.0 ? s + 1000.0 : r;
+}
+#define SPAWNMOD_NOW(unit, d)   && (!SH3MOD_FILTERING(SH3F_SPAWN) || ModSpawnNow(unit, d))
+#define CAMP_SPAWN_RANGE        SH3MOD_TUNED(SH3TUN_CAMPAIGN_SPAWN_RANGE, 34000.0)
+#define CAMP_RELEASE_RANGE      (sh3mod::g_tunablesSet ? ModCampaignReleaseRange() : 36000.0)
+#define CAMP_RANDOM_RANGE       SH3MOD_TUNED(SH3TUN_CAMPAIGN_RANDOM_GROUP_RANGE, 45000.0)
+#define CAMPMOD_RUN             if (m_bServer && sh3mod::g_campaignQueued) sh3mod::CampaignRun();
 #else
 #define CAMPMOD_NOW(what, unit, group, d)
+#define SPAWNMOD_NOW(unit, d)
+#define CAMP_SPAWN_RANGE        34000.0
+#define CAMP_RELEASE_RANGE      36000.0
+#define CAMP_RANDOM_RANGE       45000.0
+#define CAMPMOD_RUN
 #endif
 
 // Definitions in sh3.exe's address order.
@@ -296,7 +324,7 @@ void CMisUnitsConfig::SpawnRandomGroups()
         CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[i];
         for (int j = 0; j < group->m_instances.m_size; ) {
             CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
-            if (DistanceToPlayer((CUnit*)inst) <= 45000.0
+            if (DistanceToPlayer((CUnit*)inst) <= CAMP_RANDOM_RANGE
                 CAMPMOD_NOW(SH3CM_RANDOM_GROUP, 0, group, DistanceToPlayer((CUnit*)inst))) {
                 unsigned int seed = Random32();
                 CCreateRndGrpInstMsg* msg = new CCreateRndGrpInstMsg(false);
@@ -908,7 +936,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
     int i;
     for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
-        if (unit->m_bPersistent && DistanceToPlayer(unit) > 36000.0 CAMPMOD_NOW(SH3CM_RELEASE, unit, 0, DistanceToPlayer(unit))) {
+        if (unit->m_bPersistent && DistanceToPlayer(unit) > CAMP_RELEASE_RANGE CAMPMOD_NOW(SH3CM_RELEASE, unit, 0, DistanceToPlayer(unit))) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
             msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -918,7 +946,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
     for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
         CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         CUnit* leader = group->m_pLeader;
-        if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > 36000.0
+        if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > CAMP_RELEASE_RANGE
             CAMPMOD_NOW(SH3CM_RELEASE, leader, 0, DistanceToPlayer(leader))) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
             msg->Init(m_id, group->m_pLeader);
@@ -950,7 +978,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (STAB_FIX(FixSunkShipsReturn) && !force && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it)
             continue;
         double d = DistanceToPlayer(unit);
-        if ((d < 34000.0 && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d)) || human) {
+        if ((d < CAMP_SPAWN_RANGE && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d) SPAWNMOD_NOW(unit, d)) || human) {
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
                 msg->Init(m_id, unit);
@@ -965,7 +993,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d)) {
+        if (!(d > CAMP_SPAWN_RANGE) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d) SPAWNMOD_NOW(leader, d)) {
             if (STAB_FIX(FixSunkShipsReturn) && !force && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;
@@ -1048,7 +1076,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it); behind H.sie's marker hook, which must see every unit (it ends its pass at index 0; audit4)
             continue;
         double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
-        if ((d < 34000.0 && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d)) || human) {
+        if ((d < CAMP_SPAWN_RANGE && d > m_dMinSpawnRadius CAMPMOD_NOW(SH3CM_SPAWN, unit, 0, d) SPAWNMOD_NOW(unit, d)) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, unit);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -1061,7 +1089,7 @@ void CMisUnitsConfig::UpdateUnits()
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
         double d = DistanceToPlayer(leader);
-        if (!(d > 34000.0) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d)) {
+        if (!(d > CAMP_SPAWN_RANGE) && !(d < m_dMinSpawnRadius) CAMPMOD_NOW(SH3CM_SPAWN, leader, 0, d) SPAWNMOD_NOW(leader, d)) {
             if (STAB_FIX(FixSunkShipsReturn) && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
                 i--;
                 continue;
@@ -1111,6 +1139,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
         if (g_pSim->m_mission->m_objectives.m_size > 0)
             AddOrdersLogEntry(g_pSim);
     }
+    CAMPMOD_RUN                             // (the mod API, 5F F2: before the reseed, the game's sequence unchanged)
     RandomSeed(seed);
     UpdateUnits();
     RandomSeed(seed);
@@ -1359,3 +1388,188 @@ void CSonarStation::Update(float arg)
     UpdateTarget();
     TurnHydrophone(arg);
 }
+
+// The mod API (5F F2): SpawnGroup, RemoveGroup, SetRoute (the host queues them; ModGame.cpp's adapter calls these at the
+// call, create / apply false, and at the logic step, true).  A spawned group is built as CMission::CreateRndGroupInst
+// builds a random group's: the classes from the country's roster, free names, the formation, the leader's waypoints.
+// A removal leaves the 3D world as ReleaseDistantUnits does and the mission as the engine's exit does.
+#if defined(SH3MOD_ENABLED)
+static void ModRoute(CUnit* lead, const SH3RoutePoint* p, int n)
+{
+    lead->ClearWaypoints();
+    for (int i = 0; i < n; i++) {
+        CWaypoint* w = lead->AddWaypoint(p[i].x, p[i].z, 0.0f, lead->m_waypoints.m_size, (CTypeID*)lead);
+        w->m_fSpeed = p[i].speed;
+        w->m_fRadius = p[i].radius;
+    }
+    lead->m_nCurWaypoint = 0;
+}
+
+int ModGroupSpawn(const SH3SpawnGroup* g, bool create, CUnit** leaderOut, int* unitsOut)
+{
+    CMisUnitsConfig* s = g_pSim ? g_pSim->m_units : 0;
+    CMission* m = g_pSim ? g_pSim->m_mission : 0;
+    if (!s || !m || !s->m_bServer || !CSimData::ms_pstSimData)
+        return SH3MOD_E_STATE;
+    if (m->FindGroupByName(g->name))
+        return SH3MOD_E_INVALID;
+    CCountry* country = CSimData::ms_pstSimData->m_roster.FindCountryByName((char*)g->country);
+    if (!country)
+        return SH3MOD_E_INVALID;
+    long date = s->m_nDate;
+    CClassRoster* rosters[SH3_SPAWN_UNITS_MAX];
+    int i;
+    for (i = 0; i < g->unitCount; i++) {
+        const SH3SpawnUnit& su = g->units[i];
+        CClassRoster* r = 0;
+        if (su.className) {
+            r = country->FindClassRosterByName((char*)su.className);
+            if (r && su.type >= 0 && su.type != r->m_eType)
+                r = 0;
+        } else {
+            TVector<void*> all, live;
+            country->FindClassRosterByType((EUnitType)su.type, all);
+            for (int k = 0; k < all.m_size; k++) {
+                CClassRoster* c = (CClassRoster*)all.m_data[k];
+                if (c->m_nAppearanceDate <= date && c->m_nDisappearanceDate >= date && c->m_pPlatform)
+                    live.push_back(all.m_data[k]);
+            }
+            if (live.m_size)
+                r = (CClassRoster*)live.m_data[create ? Random32() % live.m_size : 0];
+        }
+        if (!r || r->m_eType < 0 || r->m_eType > 104 || !r->m_pPlatform || r->m_nAppearanceDate > date
+            || r->m_nDisappearanceDate < date)
+            return SH3MOD_E_INVALID;
+        rosters[i] = r;
+    }
+    *unitsOut = g->unitCount;
+    if (!create)
+        return SH3MOD_OK;
+    CUnitGroup* grp = new(__FILE__, __LINE__) CUnitGroup();
+    grp->m_nCategory = g->formation;
+    if (grp->m_szName)
+        EngFree(grp->m_szName);
+    grp->m_szName = StrDup((char*)g->name);
+    grp->m_fRandomRadius = 0.0f;
+    grp->m_bDeleteAtLastWP = !(g->flags & SH3SG_KEEP_AT_END);
+    grp->m_bEvolve = false;
+    m->AddGroup(grp);
+    bool none = g->formation == SH3FM_NONE;
+    for (i = 0; i < g->unitCount; i++) {
+        CClassRoster* r = rosters[i];
+        char* name = m->m_usedNames.GetNextAvailableName(r, date);
+        if (!name) {
+            m->DeleteGroup(grp);            // (frees the units made so far and their names)
+            return SH3MOD_E_INVALID;
+        }
+        const SH3SpawnUnit& su = g->units[i];
+        CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)r->m_eType, (char*)g->country, r->m_szClassName, name,
+                                                 (EUnitSide)g->side, (EUnitCommander)0, -1, (ECargoType)-1,
+                                                 g->x + (none && i ? su.dx : 0.0f), g->z + (none && i ? su.dz : 0.0f),
+                                                 0.0f, none ? 0.0f : g->heading, g->speed, 0,
+                                                 (ECrewRating)(su.crew < 0 ? 2 : su.crew));
+        m->m_usedNames.AddUnit(name, r->m_szClassName, r, (EUnitType)r->m_eType, 0);
+        u->m_nDate = date;
+        u->m_bEvolveFromEntryDate = false;
+        u->m_bDeleteOnLastWaypoint = grp->m_bDeleteAtLastWP;
+        u->m_bSpawned = true;               // (the engine moves it: not in the 3D world)
+        u->m_bPersistent = false;
+        grp->AddUnit(u);
+    }
+    CUnit* lead = grp->m_units[0];
+    grp->SetLeader(lead);
+    if (none) {
+        grp->PivotAroundLeader(g->heading);
+    } else {
+        int cols = g->columns, spacing = g->spacing;
+        if (g->formation == SH3FM_CONVOY) {
+            int n = 0;
+            for (i = 0; i < grp->m_units.m_size; i++)
+                if (grp->m_units[i]->m_eType < 0 || grp->m_units[i]->m_eType > 4)
+                    n++;
+            if (!cols)
+                cols = (int)((int)sqrt((float)(n ? n : 1)) * 1.5f);
+            if (!spacing)
+                spacing = 500;
+        } else {
+            if (!cols)
+                cols = grp->m_units.m_size / 2;
+            if (!spacing)
+                spacing = 300;
+        }
+        grp->ArrangeGroupUnits(cols, spacing);
+    }
+    ModRoute(lead, g->route, g->pointCount);
+    grp->SetSpeed(g->speed);
+    grp->SetEntryDateTime(s->m_nDate, s->m_nTime);
+    grp->SetExitDateTime(rosters[0]->m_nDisappearanceDate, 2359);
+    *leaderOut = lead;
+    return SH3MOD_OK;
+}
+
+static bool ModHuman(CUnit* u)
+{
+    return u->m_nCommander == 1 || u->m_nCommander == 2;
+}
+
+int ModGroupRemove(CUnit* u, bool apply, int* unitsOut)
+{
+    CMisUnitsConfig* s = g_pSim ? g_pSim->m_units : 0;
+    if (!s || !g_pSim->m_mission || !s->m_bServer)
+        return SH3MOD_E_STATE;
+    CUnitGroup* grp = u->m_pGroup;
+    int n = grp ? grp->m_units.m_size : 1;
+    for (int i = 0; i < n; i++)
+        if (ModHuman(grp ? grp->m_units[i] : u))
+            return SH3MOD_E_INVALID;
+    *unitsOut = n;
+    if (!apply)
+        return SH3MOD_OK;
+    CUnit* lead = grp ? grp->m_pLeader : u;
+    if (lead && lead->m_bPersistent) {
+        CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
+        msg->Init(s->m_id, lead);
+        MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+    }
+    int k;
+    for (k = 0; k < n; k++)
+        s->ReleaseUnit(grp ? grp->m_units[k] : u);
+    for (k = 0; k < n; k++)
+        OnEngineUnitRemoved(grp ? grp->m_units[k] : u);
+    if (grp) {
+        OnEngineUnitRemoved((CUnit*)grp);
+        g_pSim->m_mission->DeleteGroup(grp);
+    } else {
+        g_pSim->m_mission->DeleteUnit(0, u);
+    }
+    return SH3MOD_OK;
+}
+
+int ModGroupRoute(CUnit* u, const SH3RoutePoint* p, int n, unsigned flags, bool apply, int* unitsOut)
+{
+    CMisUnitsConfig* s = g_pSim ? g_pSim->m_units : 0;
+    if (!s || !g_pSim->m_mission || !s->m_bServer)
+        return SH3MOD_E_STATE;
+    CUnitGroup* grp = u->m_pGroup;
+    CUnit* lead = grp ? grp->m_pLeader : u;
+    if (!lead || ModHuman(lead) || ModHuman(u))
+        return SH3MOD_E_INVALID;
+    int count = grp ? grp->m_units.m_size : 1;
+    *unitsOut = count;
+    if (!apply)
+        return SH3MOD_OK;
+    ModRoute(lead, p, n);
+    for (int i = 0; i < count; i++) {
+        CUnit* x = grp ? grp->m_units[i] : u;
+        if (flags & (SH3RT_KEEP_AT_END | SH3RT_DELETE_AT_END))
+            x->m_bDeleteOnLastWaypoint = (flags & SH3RT_DELETE_AT_END) != 0;
+        if (x != lead) {
+            x->CopyWPFromUnit(lead);        // (the units in the 3D world steer by their own copies, SetupGroup)
+            x->m_nCurWaypoint = 0;
+        }
+    }
+    if (grp && (flags & (SH3RT_KEEP_AT_END | SH3RT_DELETE_AT_END)))
+        grp->m_bDeleteAtLastWP = (flags & SH3RT_DELETE_AT_END) != 0;
+    return SH3MOD_OK;
+}
+#endif

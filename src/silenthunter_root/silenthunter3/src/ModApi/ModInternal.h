@@ -201,6 +201,13 @@ struct GameAdapter {
     int (*Zone)(SH3Unit unit, int index, SH3ZoneInfo *out);
     int (*SetZone)(SH3Unit unit, int index, float level, float water, float flood);
     int (*Sink)(SH3Unit unit);
+    // the campaign's units (5F F2).  apply / create false checks only (SH3MOD_OK, E_INVALID: a bad class, country or
+    // name, a player's boat, E_NOTFOUND: no such unit, E_STATE: not the server); true makes the change and sets the
+    // units it touched (SpawnGroup: and the new leader).  RandomGroup fills *out (E_NOTFOUND past the last)
+    int (*SpawnGroup)(const SH3SpawnGroup *group, bool create, SH3Unit *leader, int *units);
+    int (*RemoveGroup)(SH3Unit unit, bool apply, int *units);
+    int (*SetRoute)(SH3Unit unit, const SH3RoutePoint *points, int count, sh3u32 flags, bool apply, int *units);
+    int (*RandomGroup)(int index, SH3RandomGroupInfo *out);
 };
 const GameAdapter &Game();
 
@@ -319,6 +326,11 @@ int SH3MOD_CALL Api_UnitFlyTo(SH3Unit unit, double x, double z, float altitude, 
 int SH3MOD_CALL Api_GetZone(SH3Unit unit, sh3i32 index, SH3ZoneInfo *out);
 int SH3MOD_CALL Api_SetZoneState(SH3Unit unit, sh3i32 index, float level, float water, float flood);
 int SH3MOD_CALL Api_SinkUnit(SH3Unit unit);
+int SH3MOD_CALL Api_SpawnGroup(const SH3SpawnGroup *group, sh3u32 *ticket);     // (5F F2, ModCampaign.cpp)
+int SH3MOD_CALL Api_RemoveGroup(SH3Unit unit, sh3u32 *ticket);
+int SH3MOD_CALL Api_SetRoute(SH3Unit unit, const SH3RoutePoint *points, sh3i32 count, sh3u32 flags, sh3u32 *ticket);
+int SH3MOD_CALL Api_GetRandomGroup(sh3i32 index, SH3RandomGroupInfo *out);
+void CampaignActionsMission();              // EvMission: the queue dropped (reported as E_STATE) at a start and an end
 void AirStrikesMission();                   // EvMission: the queue dropped at a start and an end
 // ---- ModUnitAI.cpp: the AI ships' decisions (5E E1)
 int UnitAICall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_AI_*

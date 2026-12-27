@@ -2071,6 +2071,7 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
 // simulation roles are not owned from here on).  Nothing outside the VS2022 sh3.exe.
 #if defined(SH3MOD_ENABLED)
 #include "../ModApi/ModFilterHooks.h"
+#include "../ModApi/ModTunableTable.h"  // SH3TUN_CAMPAIGN_DAYS_* (5F F2)
 static __declspec(noinline) void ModMissionLoading()
 {
     if (sh3mod::ModCount())
@@ -2094,9 +2095,11 @@ static __declspec(noinline) void ModCampaignLoad(CMission *m, long date, long *f
 }
 #define CAMPMOD_LOADING         ModMissionLoading();
 #define CAMPMOD_LOAD(m, d, f, t) if (SH3MOD_OWNED(SH3OV_CAMPAIGN)) ModCampaignLoad(m, d, f, t);
+#define CAMP_MINUTES(i, days)   ((long)SH3MOD_TUNED(i, days) * 1440)    // (5F F2: Campaign.DaysBefore, DaysAfter)
 #else
 #define CAMPMOD_LOADING
 #define CAMPMOD_LOAD(m, d, f, t)
+#define CAMP_MINUTES(i, days)   ((days) * 1440)
 #endif
 
 inline long MissionDate(CMission *m)
@@ -2121,8 +2124,8 @@ void CGameInfo::LoadMission(CMission *mission)
         m->Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
         m->Deserialize(g_LastMission);
         date = MissionDate(m);
-        SubstractMinutesFromDateAndTime(date, 0, 259200, &dateFrom, &time);
-        AddMinutesToDateAndTime(date, 0, 172800, &dateTo, &time);
+        SubstractMinutesFromDateAndTime(date, 0, CAMP_MINUTES(SH3TUN_CAMPAIGN_DAYS_BEFORE, 180), &dateFrom, &time);
+        AddMinutesToDateAndTime(date, 0, CAMP_MINUTES(SH3TUN_CAMPAIGN_DAYS_AFTER, 120), &dateTo, &time);
         CAMPMOD_LOAD(m, date, &dateFrom, &dateTo)
         m->FilterMissionByDates(dateFrom, dateTo);
         break;
@@ -2133,8 +2136,8 @@ void CGameInfo::LoadMission(CMission *mission)
         m->Deserialize("data/Campaigns/Campaign/Campaign_SCR.mis");
         m->Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
         date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
-        SubstractMinutesFromDateAndTime(date, 0, 259200, &dateFrom, &time);
-        AddMinutesToDateAndTime(date, 0, 172800, &dateTo, &time);
+        SubstractMinutesFromDateAndTime(date, 0, CAMP_MINUTES(SH3TUN_CAMPAIGN_DAYS_BEFORE, 180), &dateFrom, &time);
+        AddMinutesToDateAndTime(date, 0, CAMP_MINUTES(SH3TUN_CAMPAIGN_DAYS_AFTER, 120), &dateTo, &time);
         CAMPMOD_LOAD(m, date, &dateFrom, &dateTo)
         m->FilterMissionByDates(dateFrom, dateTo);
         strncpy(m->m_szBriefing, m_patrols[m_curCareer][m_curPatrol].m_desc, 10000);

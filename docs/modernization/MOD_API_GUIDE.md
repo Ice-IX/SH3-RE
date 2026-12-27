@@ -923,6 +923,37 @@ The engine runs on a random sequence of its own, which the game keeps apart from
 fixed points of it. An owner that decides only from what the calls give (and from `GetRandom`) decides the same way
 on every load of the same save.
 
+### The campaign's units
+
+A simulation mod changes the mission's units with three calls. Each checks what it can at once, queues the change and
+gives a ticket; the game carries the change out at the next logic step of the mission (every 91 game seconds, before
+it brings the units near the player into the 3D world), and `SH3EV_CAMPAIGN_ACTION` reports it with the ticket and
+the result. None works in multiplayer or while a save loads. At most 64 changes wait at a time.
+
+* `SpawnGroup(&group, &ticket)` (`SH3SpawnGroup`): a new group of ships or submarines of one country and side, as a
+  mission file's group: its units (`SH3SpawnUnit`: a roster class, or any class of a unit type in service; the crew
+  rating), the leader's position, heading and speed, the formation (`SH3FM_CONVOY`, `SH3FM_COLUMNS` with columns and
+  spacing, or `SH3FM_NONE` with each unit's own offset) and up to 64 waypoints (`SH3RoutePoint`: position, speed in
+  knots, radius). The names come from the roster as the game's random groups get theirs. The group enters the
+  mission at the logic step; the mission engine moves it while it is far, the game brings it into the 3D world within
+  the spawn range, and a career save keeps it. It leaves the mission at its last waypoint unless `SH3SG_KEEP_AT_END`
+  is set, and when its leader's class goes out of service.
+* `RemoveGroup(unit, &ticket)`: the unit's group, or the unit on its own, leaves the mission: out of the 3D world as
+  when it goes out of range, then out of the mission as at its exit time. A player's boat cannot be removed.
+* `SetRoute(unit, points, count, flags, &ticket)`: the route of the unit's group (its leader's waypoints), or of the
+  unit on its own, is replaced, from the first point; count 0 sends it straight on along its heading.
+  `SH3RT_KEEP_AT_END` and `SH3RT_DELETE_AT_END` change whether it leaves the mission at the last point.
+
+`GetRandomGroup(index, &info)` (`SH3RandomGroupInfo`, any mod) reads the mission's random groups (the campaign layers'
+RndGroups): name, category, chance, interval, entry and exit, the instances on the move, position, heading and speed.
+
+`SH3F_SPAWN` (`SH3CtxSpawn`, sh3i32) is asked before a unit or a group comes into the 3D world (after the role's
+`Materialize`): a 0 holds it back until the next logic step. A mod cannot bring one in from farther than the range.
+
+The ranges and the layer window are tunables: `Campaign.SpawnRange` (34000 m), `Campaign.ReleaseRange` (36000 m, kept
+at least 1000 m above the spawn range), `Campaign.RandomGroupRange` (45000 m), `Campaign.DaysBefore` (180) and
+`Campaign.DaysAfter` (120). Set them in `SH3Mod_Init`: like every simulation tunable, they cannot change in a mission.
+
 ## 16. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

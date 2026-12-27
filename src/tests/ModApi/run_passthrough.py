@@ -201,6 +201,8 @@ EFFECTS = [
     # (5E E3) a hit's damage at 0.375 (the hull's and the zones'); a collision's force of 37.5
     (35, 'DAMAGE', 'f32', 0.375, 'changed'),
     (36, 'COLLISION_DAMAGE', 'f32', 37.5, 'changed'),
+    # (5F F2) a spawn held back (the unit or group is not set up this step)
+    (37, 'SPAWN', 'flip', None, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)
@@ -488,6 +490,17 @@ def indirect_pop(side, ret_addr):
     return None
 
 
+def calls_part(ra, rb):
+    """--effects, 'changed': both runs stopped at the limit (a loop over long generated lists: the outcomes compare
+    equal), but the calls both made before it differ (SpawnUnits with SPAWN held back: no SetupUnit, 5F F2)."""
+    if ra['outcome'] != 'timeout' or rb['outcome'] != 'timeout':
+        return False
+    for x, y in zip(ra['calls'], rb['calls']):
+        if sorted(x['callee']) != sorted(y['callee']):
+            return True
+    return False
+
+
 def install_host(present):
     """The fake host as emucheck's GetProcAddress intrinsic; returns its labels (addresses)."""
     emucheck.INTRINSICS.pop(GPA, None)
@@ -765,7 +778,7 @@ def run_image(path, ncases, fn_filter, listing):
                     ef = st['effects'].setdefault(fid, [0, 0, 0])
                     ef[0] += 1
                     if e[4] == 'changed':
-                        ok_ = bool(diffs)
+                        ok_ = bool(diffs) or calls_part(ra, rb)
                     elif e[4] == 'controls':
                         ok_ = bool(emucheck.compare(t, more['alt'], rb, ret_kind, 0.0)[0])
                     else:       # (and not in the run without a host: no coincidence)

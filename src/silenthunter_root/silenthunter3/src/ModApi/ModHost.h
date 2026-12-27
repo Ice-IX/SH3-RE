@@ -123,6 +123,9 @@ void ContactReport(int site, const void *contact, float *v, unsigned fields);
 // 5D D3, ModAirStrike.cpp: SpawnAirStrike's queue, taken by UpdateAirStrikes on the server at each logic step
 extern int g_airQueued;
 void AirSpawnRun();
+// 5F F2, ModCampaign.cpp: SpawnGroup's, RemoveGroup's and SetRoute's queue, taken by ApplyLogicUpdate on the server
+extern int g_campaignQueued;
+void CampaignRun();
 extern int g_tunablesSet;                   // tunables the player or a mod set (0: the sites ask nothing)
 extern bool g_hydrophoneSet;                // a mod set SH3OPT_VOLUME_HYDROPHONE (step 2 WP6)
 float HydrophoneStartVolume();              // its gain (0.8..1.0), the patrol's start value instead of the game's

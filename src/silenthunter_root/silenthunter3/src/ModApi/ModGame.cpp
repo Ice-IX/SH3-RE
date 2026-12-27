@@ -50,6 +50,10 @@
 #include <math.h>
 // MisFight.cpp (5D D3): checks (create false) or creates an air strike as UpdateAirStrikes does
 int ModAirStrikeMake(CUnit *base, int squadron, int planes, CUnit *target, unsigned seed, bool create, float *distance);
+// MisUnits.cpp (5F F2): SpawnGroup, RemoveGroup, SetRoute (create / apply false checks only)
+int ModGroupSpawn(const SH3SpawnGroup *g, bool create, CUnit **leader, int *units);
+int ModGroupRemove(CUnit *u, bool apply, int *units);
+int ModGroupRoute(CUnit *u, const SH3RoutePoint *p, int n, unsigned flags, bool apply, int *units);
 
 extern bool g_bActivated;                   // Main.cpp
 extern CMenuFontList *g_pMenuFonts;         // Game.cpp
@@ -2065,6 +2069,63 @@ int Sink(SH3Unit h)
     return SH3MOD_OK;
 }
 
+// The campaign's units (5F F2; MisUnits.cpp builds, removes and reroutes them as the game does).
+int SpawnGroup(const SH3SpawnGroup *g, bool create, SH3Unit *leader, int *units)
+{
+    CUnit *lead = 0;
+    int r = ModGroupSpawn(g, create, &lead, units);
+    if (r == SH3MOD_OK && create)
+        *leader = HandleOf(lead);
+    return r;
+}
+
+int RemoveGroup(SH3Unit h, bool apply, int *units)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    return ModGroupRemove(u, apply, units);
+}
+
+int SetRoute(SH3Unit h, const SH3RoutePoint *p, int count, sh3u32 flags, bool apply, int *units)
+{
+    CUnit *u = UnitOf(h);
+    if (!u)
+        return SH3MOD_E_NOTFOUND;
+    return ModGroupRoute(u, p, count, flags, apply, units);
+}
+
+int RandomGroup(int index, SH3RandomGroupInfo *out)
+{
+    CMission *m = Mission();
+    if (!m)
+        return SH3MOD_E_STATE;
+    if (index >= m->m_randomGroups.m_size)
+        return SH3MOD_E_NOTFOUND;
+    const CRandomUnitGroup *g = m->m_randomGroups.m_data[index];
+    memset(out, 0, sizeof(*out));
+    out->size = sizeof(*out);
+    out->index = index;
+    out->count = m->m_randomGroups.m_size;
+    out->category = g->m_nCategory;
+    CopyText(out->name, sizeof(out->name), g->m_szName);
+    out->spawnChance = g->m_nSpawnChance;
+    out->spawnInterval = g->m_nSpawnInterval;
+    out->lastAttempt = g->m_nLastSpawn;
+    out->instances = g->m_instances.m_size;
+    out->templates = g->m_units.m_size;
+    out->entryDate = g->m_nEntryDate;
+    out->entryTime = g->m_nEntryTime;
+    out->exitDate = g->m_nExitDate;
+    out->exitTime = g->m_nExitTime;
+    out->points = g->m_waypoints.m_size;
+    out->x = g->m_dX;
+    out->z = g->m_dZ;
+    out->heading = g->m_fHeading;
+    out->speed = g->m_fSpeed;
+    return SH3MOD_OK;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
@@ -2073,7 +2134,7 @@ const GameAdapter s_adapter = {
     ControlCheck, SetGroupLeader, UnitDetails, GroupMember, UiControl, SpawnProp, MoveProp, RemoveProp,
     RandomState, GetCareer, AIContact, AIState, SeaHeight, SeaPatch, CameraType, Optics, SkyBegin, SkyEnd, CopyScene, ShaderCreate, ShaderCheck, ShaderDestroy,
     QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike,
-    Zone, SetZone, Sink
+    Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup
 };
 } // namespace
 

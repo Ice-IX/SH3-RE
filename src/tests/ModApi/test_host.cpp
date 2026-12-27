@@ -385,6 +385,71 @@ int FakeSetZone(SH3Unit u, int index, float level, float water, float flood)
     s_zoneSet[3] = flood;
     return SH3MOD_OK;
 }
+// 5F F2: the campaign's units.  The roster knows "British" with the classes "C2Cargo" and "Flower" and the types 0..13;
+// the name "Taken" is in use.  Unit 1 is the player's boat; units 2 and 3 are a group of 3.
+static int s_spawnMade, s_removed, s_routeN = -1;
+static sh3u32 s_routeFlags;
+static char s_spawnName[64];
+static int s_campActions, s_campActionOk, s_campActionState;
+int FakeSpawnGroup(const SH3SpawnGroup *g, bool create, SH3Unit *leader, int *units)
+{
+    if (strcmp(g->country, "British") != 0 || strcmp(g->name, "Taken") == 0)
+        return SH3MOD_E_INVALID;
+    for (int i = 0; i < g->unitCount; i++) {
+        const char *c = g->units[i].className;
+        if (c ? strcmp(c, "C2Cargo") != 0 && strcmp(c, "Flower") != 0 : g->units[i].type > 13)
+            return SH3MOD_E_INVALID;
+    }
+    *units = g->unitCount;
+    if (create) {
+        s_spawnMade++;
+        strncpy(s_spawnName, g->name, sizeof(s_spawnName) - 1);
+        *leader = 0x10055;
+    }
+    return SH3MOD_OK;
+}
+int FakeRemoveGroup(SH3Unit u, bool apply, int *units)
+{
+    if (u == kUnits[0])
+        return SH3MOD_E_INVALID;
+    if (u != kUnits[1] && u != kUnits[2])
+        return SH3MOD_E_NOTFOUND;
+    *units = 3;
+    s_removed += apply;
+    return SH3MOD_OK;
+}
+int FakeSetRoute(SH3Unit u, const SH3RoutePoint *p, int count, sh3u32 flags, bool apply, int *units)
+{
+    if (u == kUnits[0])
+        return SH3MOD_E_INVALID;
+    if (u != kUnits[1] && u != kUnits[2])
+        return SH3MOD_E_NOTFOUND;
+    *units = 3;
+    if (apply) {
+        s_routeN = count && p[count - 1].speed == 6.0f ? count : -2;
+        s_routeFlags = flags;
+    }
+    return SH3MOD_OK;
+}
+int FakeRandomGroup(int index, SH3RandomGroupInfo *o)
+{
+    if (index >= 2)
+        return SH3MOD_E_NOTFOUND;
+    memset(o, 0, sizeof(*o));
+    o->size = sizeof(*o);
+    o->index = index;
+    o->count = 2;
+    strcpy(o->name, index ? "Patrol" : "Convoy HX");
+    o->spawnChance = 30;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL OnCampaignAction(void *, const void *p)
+{
+    const SH3EvCampaignAction *e = (const SH3EvCampaignAction *)p;
+    s_campActions++;
+    s_campActionOk += e->result == SH3MOD_OK && e->size == sizeof(*e);
+    s_campActionState += e->result == SH3MOD_E_STATE;
+}
 int FakeSink(SH3Unit u)
 {
     if (u == kUnits[1])
@@ -548,7 +613,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCopyScene, FakeShaderCreate, FakeShaderCheck, FakeShaderDestroy,
                                      FakeQueryCreate, FakeQueryDestroy, FakeQueryResult, FakeSkyQuery, FakeSensor,
                                      FakeContactUnitOf, FakeContactFlags, FakeAirStrike, FakeZone, FakeSetZone,
-                                     FakeSink };
+                                     FakeSink, FakeSpawnGroup, FakeRemoveGroup, FakeSetRoute, FakeRandomGroup };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1728,6 +1793,80 @@ int main(int argc, char **argv)
             sh3mod::AirStrikesMission();
             sh3mod::AirSpawnRun();
             CHECK(s_airMade == 1, "a strike queued across a mission's end was made");
+            {   // 5F F2: SpawnGroup, RemoveGroup, SetRoute (queued to the logic step, reported by SH3EV_CAMPAIGN_ACTION),
+                // GetRandomGroup (the error count kept: the mods log takes 50 per mod)
+                sh3mod::ModRecord *cm = sh3mod::Current();
+                int cmErrors = cm ? cm->errors : 0;
+            CHECK(sh3mod::g_api.OnEvent(SH3EV_CAMPAIGN_ACTION, OnCampaignAction, 0) == SH3MOD_OK, "OnEvent(CAMPAIGN_ACTION)");
+            SH3SpawnUnit su[3] = { { sizeof(SH3SpawnUnit), "C2Cargo", -1, -1, 0.0f, 0.0f },
+                                   { sizeof(SH3SpawnUnit), 0, 3, 2, 0.0f, 0.0f },
+                                   { sizeof(SH3SpawnUnit), "Flower", -1, 4, 0.0f, 0.0f } };
+            SH3RoutePoint rp[2] = { { 1000.0, 2000.0, 8.0f, 0.0f }, { 5000.0, 9000.0, 6.0f, 200.0f } };
+            SH3SpawnGroup sg;
+            memset(&sg, 0, sizeof(sg));
+            sg.size = sizeof(sg);
+            sg.name = "HX 99";
+            sg.country = "British";
+            sg.side = 1;
+            sg.formation = SH3FM_CONVOY;
+            sg.x = -600000.0;
+            sg.z = 6000000.0;
+            sg.heading = 90.0f;
+            sg.speed = 7.0f;
+            sg.unitCount = 3;
+            sg.units = su;
+            sg.pointCount = 2;
+            sg.route = rp;
+            sh3u32 tk1 = 0, tk2 = 0, tk3 = 0, tk4 = 0, tkx = 0;
+            int g0 = sh3mod::g_api.SpawnGroup(&sg, &tk1);
+            sg.country = "Atlantis";
+            int g1 = sh3mod::g_api.SpawnGroup(&sg, &tkx);
+            sg.country = "British";
+            sg.speed = 99.0f;
+            int g2 = sh3mod::g_api.SpawnGroup(&sg, &tkx);
+            sg.speed = 7.0f;
+            int g3 = sh3mod::g_api.SpawnGroup(&sg, &tkx);       // (the name is queued already)
+            su[1].type = 50;
+            sg.name = 0;
+            int g4 = sh3mod::g_api.SpawnGroup(&sg, &tkx);
+            su[1].type = 3;
+            int g5 = sh3mod::g_api.SpawnGroup(&sg, &tk2);       // ("ModGroup<ticket>")
+            int r0 = sh3mod::g_api.RemoveGroup(kUnits[1], &tk3);
+            int r1 = sh3mod::g_api.RemoveGroup(kUnits[0], &tkx);
+            int r2 = sh3mod::g_api.RemoveGroup(0x77, &tkx);
+            int q0 = sh3mod::g_api.SetRoute(kUnits[2], rp, 2, SH3RT_KEEP_AT_END, &tk4);
+            int q1 = sh3mod::g_api.SetRoute(kUnits[2], rp, 2, SH3RT_KEEP_AT_END | SH3RT_DELETE_AT_END, &tkx);
+            int q2 = sh3mod::g_api.SetRoute(kUnits[2], rp, 65, 0, &tkx);
+            CHECK(g0 == SH3MOD_OK && g1 == SH3MOD_E_INVALID && g2 == SH3MOD_E_INVALID && g3 == SH3MOD_E_INVALID
+                      && g4 == SH3MOD_E_INVALID && g5 == SH3MOD_OK && r0 == SH3MOD_OK && r1 == SH3MOD_E_INVALID
+                      && r2 == SH3MOD_E_NOTFOUND && q0 == SH3MOD_OK && q1 == SH3MOD_E_INVALID && q2 == SH3MOD_E_INVALID
+                      && tk1 && tk2 && tk3 && tk4 && tk1 != tk2 && tk3 != tk4 && sh3mod::g_campaignQueued == 4
+                      && s_spawnMade == 0 && tkx == 0,
+                  "SpawnGroup %d %d %d %d %d %d, RemoveGroup %d %d %d, SetRoute %d %d %d (%d queued)", g0, g1, g2, g3,
+                  g4, g5, r0, r1, r2, q0, q1, q2, sh3mod::g_campaignQueued);
+            sh3mod::CampaignRun();
+            char tkName[32];
+            sprintf(tkName, "ModGroup%u", tk2);
+            CHECK(s_spawnMade == 2 && s_removed == 1 && s_routeN == 2 && s_routeFlags == SH3RT_KEEP_AT_END
+                      && s_campActions == 4 && s_campActionOk == 4 && strcmp(s_spawnName, tkName) == 0
+                      && sh3mod::g_campaignQueued == 0,
+                  "the campaign actions: %d %d %d %u, events %d / %d, '%s'", s_spawnMade, s_removed, s_routeN,
+                  s_routeFlags, s_campActions, s_campActionOk, s_spawnName);
+            sg.name = "HX 100";
+            int g6 = sh3mod::g_api.SpawnGroup(&sg, &tkx);
+            sh3mod::CampaignActionsMission();
+            sh3mod::CampaignRun();
+            CHECK(g6 == SH3MOD_OK && s_spawnMade == 2 && s_campActions == 5 && s_campActionState == 1,
+                  "a spawn queued across a mission's end: %d %d %d %d", g6, s_spawnMade, s_campActions, s_campActionState);
+            SH3RandomGroupInfo rgi;
+            int gr0 = sh3mod::g_api.GetRandomGroup(1, &rgi);
+            int gr1 = sh3mod::g_api.GetRandomGroup(2, &rgi);
+            int gr2 = sh3mod::g_api.GetRandomGroup(-1, &rgi);
+            CHECK(gr0 == SH3MOD_OK && rgi.count == 2 && strcmp(rgi.name, "Patrol") == 0 && gr1 == SH3MOD_E_NOTFOUND
+                      && gr2 == SH3MOD_E_INVALID, "GetRandomGroup: %d %d %d", gr0, gr1, gr2);
+                if (cm)
+                    cm->errors = cmErrors;
+            }
             // 5E E2: the AI actions: queued for the unit's commander, taken in order, dropped after a few frames
             int t0 = sh3mod::g_api.UnitSetTarget(kUnits[1], kUnits[2]);
             int t1 = sh3mod::g_api.UnitSetTarget(kUnits[1], kUnits[1]);

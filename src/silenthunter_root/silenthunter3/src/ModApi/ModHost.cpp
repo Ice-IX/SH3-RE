@@ -92,6 +92,12 @@ SH3MOD_LAYOUT(SH3CampaignStep, 20, 20)
 SH3MOD_LAYOUT(SH3CampaignSpawn, 56, 64)
 SH3MOD_LAYOUT(SH3CampaignMaterialize, 24, 32)
 SH3MOD_LAYOUT(SH3CampaignProvider, 36, 72)
+SH3MOD_LAYOUT(SH3SpawnUnit, 24, 32)     // (5F F2)
+SH3MOD_LAYOUT(SH3RoutePoint, 24, 24)
+SH3MOD_LAYOUT(SH3SpawnGroup, 80, 104)
+SH3MOD_LAYOUT(SH3EvCampaignAction, 24, 24)
+SH3MOD_LAYOUT(SH3RandomGroupInfo, 144, 144)
+SH3MOD_LAYOUT(SH3CtxSpawn, 20, 24)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
 SH3MOD_LAYOUT(SH3EvRoundLaunched, 40, 40)
 SH3MOD_LAYOUT(SH3RoundInfo, 16, 16)
@@ -143,7 +149,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 388, 768)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E)
+SH3MOD_LAYOUT(SH3ModApi, 404, 800)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F)
 
 namespace sh3mod
 {
@@ -175,7 +181,7 @@ const char *const kEventNames[] = {
     "MISSION_END", "SAVE_LOADED", "SAVE_WRITTEN", "COMMAND", "KEY", "SHUTDOWN", "SAVE_BEGIN", "WEAPON_FIRED",
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
     "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT", "AIRSTRIKE",
-    "AI_STATE", "DAMAGE"
+    "AI_STATE", "DAMAGE", "CAMPAIGN_ACTION"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -590,6 +596,10 @@ const SH3ModApi g_api = {
     Api_GetZone,                            // (5E E3, ModDamage.cpp)
     Api_SetZoneState,
     Api_SinkUnit,
+    Api_SpawnGroup,                         // (5F F2, ModCampaign.cpp)
+    Api_RemoveGroup,
+    Api_SetRoute,
+    Api_GetRandomGroup,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

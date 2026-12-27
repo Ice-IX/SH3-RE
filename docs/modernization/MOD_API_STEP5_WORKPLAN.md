@@ -596,6 +596,21 @@ Done: F1 (API 0.9).
 - Tests: test_host claims the role for zeta (each call, a refused layer, the multiplayer load); run_passthrough
   --provider owns it in sh3.exe and the DLLs.
 
+Done: F2 (API 0.9).
+- `SpawnGroup` (`SH3SpawnGroup`, `SH3SpawnUnit`, `SH3RoutePoint`; formations `SH3FM_*`), `RemoveGroup`, `SetRoute`
+  (`SH3RT_*`): checked at the call (host: the definition's fields; the game: the country, the classes in service,
+  the name, the unit), queued (64 at most) and carried out at the next logic step (`CampaignRun` in
+  `ApplyLogicUpdate` before `UpdateUnits`, before its reseed), each reported by `SH3EV_CAMPAIGN_ACTION`; a queue
+  left at a mission's end is reported as `E_STATE`. MisUnits.cpp builds a group as `CMission::CreateRndGroupInst`
+  does (roster classes, free names, `ArrangeGroupUnits`, the leader's waypoints, entry now, exit at the leader's
+  class's end of service), removes one as `ReleaseDistantUnits` and the engine's exit do, and reroutes the leader
+  (the members' copies too). `GetRandomGroup` (`SH3RandomGroupInfo`).
+- `SH3F_SPAWN` (`SH3CtxSpawn`, sh3i32; only a 0 counts) at the four spawn sites, after Materialize.
+- Tunables `Campaign.SpawnRange`, `ReleaseRange` (kept 1 km above the spawn range), `RandomGroupRange`, `DaysBefore`,
+  `DaysAfter` (gameinfo.cpp's window).
+- Tests: test_host (the three calls' checks, the queue, the event, the drop at a mission's end, GetRandomGroup);
+  run_passthrough --effects has SPAWN.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

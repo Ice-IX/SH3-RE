@@ -123,6 +123,7 @@ enum {
     SH3EV_AIRSTRIKE = 28,           /* aircraft set out to attack a target (0.7; the server)    SH3EvAirStrike */
     SH3EV_AI_STATE = 29,            /* an AI ship's or aircraft's state changed (0.8)          SH3EvAIState */
     SH3EV_DAMAGE = 30,              /* a ship took a hit's or a collision's damage (0.8)        SH3EvDamage */
+    SH3EV_CAMPAIGN_ACTION = 31,     /* a SpawnGroup, RemoveGroup or SetRoute was carried out (0.9) SH3EvCampaignAction */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -555,6 +556,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_UNIT_MAX_SPEED = 34,       /* min (0.8): an AI ship's top speed, knots (f32; only a lower one counts) */
     SH3F_DAMAGE = 35,               /* multiply (0.8): the damage a ship takes from a hit, a collision, the pressure */
     SH3F_COLLISION_DAMAGE = 36,     /* multiply (0.8): the force a collision or a grounding gives a ship */
+    SH3F_SPAWN = 37,                /* chain (0.9): whether a unit or group comes into the 3D world now (sh3i32) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -1756,6 +1758,104 @@ typedef struct SH3CampaignProvider {    /* ClaimOverride(SH3OV_CAMPAIGN, 0, ...)
     int  (SH3MOD_CALL *Materialize)(void *user, const SH3CampaignMaterialize *unit, sh3i32 *now);
     void (SH3MOD_CALL *Release)(void *user);
 } SH3CampaignProvider;
+/* SpawnGroup, RemoveGroup, SetRoute (0.9): the campaign's units changed by a mod.  Each call checks what it can at once
+ * and queues the change; the game carries it out at the next logic step of the mission (every 91 game seconds, before
+ * it brings the units near the player into the 3D world), and SH3EV_CAMPAIGN_ACTION reports it with the call's
+ * ticket.  A spawned group is a mission group as a .mis file's: the mission engine moves it along its route while it
+ * is far, the game brings it into the 3D world within the spawn range (34 km, Campaign.SpawnRange) and a career save
+ * keeps it. */
+enum SH3Formation {                 /* SH3SpawnGroup.formation */
+    SH3FM_NONE = -1,                /* each unit at its own offset from the leader (SH3SpawnUnit.dx, dz) */
+    SH3FM_CONVOY = 0,               /* the game's convoy: the merchants in columns, the warships (types 0..4) around */
+    SH3FM_COLUMNS = 2               /* the units in columns astern of the leader */
+};
+typedef struct SH3SpawnUnit {       /* one unit of SpawnGroup's group (the first is the leader) */
+    sh3u32 size;
+    const char *className;          /* a ship or submarine class of the group's country's roster (Data\Roster), in
+                                     * service on the date; 0: one of `type`'s classes in service */
+    sh3i32 type;                    /* with className 0: the unit type (the roster's UnitType: ships 0..99, submarines
+                                     * 100..104); with a class: -1 (or the class's type) */
+    sh3i32 crew;                    /* the crew rating 0..4 (as a .mis file's); -1: 2 */
+    float dx, dz;                   /* SH3FM_NONE: metres right of and ahead of the leader as it heads north (the
+                                     * group is turned to its heading); otherwise 0 */
+} SH3SpawnUnit;
+typedef struct SH3RoutePoint {      /* a waypoint (SpawnGroup, SetRoute) */
+    double x, z;                    /* map metres */
+    float speed;                    /* knots from this point on: 0..60 */
+    float radius;                   /* metres (a .mis file's waypoint Radius; 0 as the game's default) */
+} SH3RoutePoint;
+enum SH3SpawnFlags {                /* SH3SpawnGroup.flags */
+    SH3SG_KEEP_AT_END = 1           /* the group stays at its last waypoint (the game's default removes it there) */
+};
+typedef struct SH3SpawnGroup {      /* SpawnGroup's definition */
+    sh3u32 size;
+    const char *name;               /* the group's name (at most 63 characters, unique in the mission); 0: the host
+                                     * names it "ModGroup<ticket>" */
+    const char *country;            /* a country of the roster (Data\Roster\<country>) */
+    sh3i32 side;                    /* 0 neutral, 1 Allied, 2 Axis, 3 unknown (a .mis file's Side) */
+    sh3i32 formation;               /* SH3Formation */
+    sh3i32 columns;                 /* SH3FM_CONVOY, SH3FM_COLUMNS: 1..16; 0: the game's (a convoy: 1.5 * sqrt(merchants),
+                                     * columns: half the units) */
+    sh3i32 spacing;                 /* metres between columns and rows, 20..5000; 0: the game's (500 a convoy, 300
+                                     * columns) */
+    double x, z;                    /* the leader's position, map metres */
+    float heading;                  /* degrees, 0 north */
+    float speed;                    /* knots, 0..60 (the speed until the first waypoint) */
+    sh3i32 unitCount;               /* 1..SH3_SPAWN_UNITS_MAX */
+    const SH3SpawnUnit *units;
+    sh3i32 pointCount;              /* 0..SH3_ROUTE_POINTS_MAX (0: straight on along the heading) */
+    const SH3RoutePoint *route;
+    sh3u32 flags;                   /* SH3SpawnFlags */
+    sh3i32 reserved;                /* 0 */
+} SH3SpawnGroup;
+#define SH3_SPAWN_UNITS_MAX 64
+#define SH3_ROUTE_POINTS_MAX 64
+enum SH3RouteFlags {                /* SetRoute's flags */
+    SH3RT_KEEP_AT_END = 1,          /* the unit or group stays at its last waypoint from now on */
+    SH3RT_DELETE_AT_END = 2         /* it leaves the mission at its last waypoint (neither flag: as it was) */
+};
+enum SH3CampaignActionKind { SH3CA_SPAWN = 1, SH3CA_REMOVE = 2, SH3CA_ROUTE = 3 };
+typedef struct SH3EvCampaignAction {    /* SH3EV_CAMPAIGN_ACTION (0.9): a queued change was carried out, or failed */
+    sh3u32 size;
+    sh3u32 ticket;                  /* the call's */
+    sh3i32 kind;                    /* SH3CampaignActionKind */
+    sh3i32 result;                  /* SH3MOD_OK, or why it failed now (E_NOTFOUND: the unit left the mission;
+                                     * E_INVALID: a class or the name is no longer free; E_STATE: the mission ended) */
+    SH3Unit unit;                   /* SPAWN: the new group's leader; REMOVE, ROUTE: the unit asked (SH3_NO_UNIT when
+                                     * it failed) */
+    sh3i32 units;                   /* the units spawned, removed or rerouted */
+} SH3EvCampaignAction;
+typedef struct SH3RandomGroupInfo { /* GetRandomGroup (0.9): a random group of the mission (a campaign layer's RndGroup)
+                                     * as the mission engine has it now */
+    sh3u32 size;
+    sh3i32 index;
+    sh3i32 count;                   /* the mission's random groups */
+    sh3i32 category;                /* -1, 0 convoy, 1 aircraft, 2 columns */
+    char name[64];
+    sh3i32 spawnChance;             /* percent per attempt */
+    sh3i32 spawnInterval;           /* minutes between attempts */
+    sh3i32 lastAttempt;             /* the index of the last attempt made */
+    sh3i32 instances;               /* its instances on the move now (each becomes a group within 45 km) */
+    sh3i32 templates;               /* its unit entries */
+    sh3i32 entryDate, entryTime;    /* yyyymmdd, hhmm */
+    sh3i32 exitDate, exitTime;
+    sh3i32 points;                  /* its waypoints */
+    double x, z;                    /* where its instances start, map metres */
+    float heading;                  /* degrees */
+    float speed;                    /* knots */
+} SH3RandomGroupInfo;
+typedef struct SH3CtxSpawn {        /* SH3F_SPAWN (simulation, 0.9; value: sh3i32, 1 now, 0 not yet): asked when the game
+                                     * is about to bring a unit or a group (by its leader) into the 3D world, within the
+                                     * spawn range of a player and inside its time window, after SH3OV_CAMPAIGN's
+                                     * Materialize; it is asked again at each logic step while it waits.  Only a 0 counts
+                                     * (a mod holds a unit back; it cannot bring one from farther).  The players' boats
+                                     * are not asked */
+    sh3u32 size;
+    SH3Unit unit;                   /* the unit, or the group's leader */
+    sh3i32 units;                   /* 1, or the group's units */
+    float distance;                 /* to the nearest player, metres */
+    const char *group;              /* the group's name, or 0 for a unit on its own */
+} SH3CtxSpawn;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2310,6 +2410,20 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetZone)(SH3Unit unit, sh3i32 index, SH3ZoneInfo *out);
     int  (SH3MOD_CALL *SetZoneState)(SH3Unit unit, sh3i32 index, float level, float water, float flood);
     int  (SH3MOD_CALL *SinkUnit)(SH3Unit unit);
+    /* The campaign's units (0.9; see SH3SpawnGroup).  SpawnGroup, RemoveGroup, SetRoute: a simulation mod, in a mission,
+     * not while a save loads, not in multiplayer (E_STATE); queued (at most 64 waiting: E_REFUSED) and carried out at
+     * the next logic step, reported by SH3EV_CAMPAIGN_ACTION with *ticket.  SpawnGroup: E_INVALID for a bad definition
+     * (a field out of range, a name in use, an unknown country, a class not of the country's ships or submarines, no
+     * class of `type` in service; the mods log says which).  RemoveGroup: the unit's group (or the unit on its own)
+     * leaves the mission, from the 3D world as when it goes out of range; E_INVALID for a player's boat, E_NOTFOUND.
+     * SetRoute: the route of the unit's group (its leader's waypoints) or of the unit on its own is replaced by count
+     * points (0..SH3_ROUTE_POINTS_MAX; 0: straight on), from the first; the group's units in the 3D world take the new
+     * waypoints too.  GetRandomGroup: any mod, in a mission; E_NOTFOUND for an index past the last (index 0 gives the
+     * count) */
+    int  (SH3MOD_CALL *SpawnGroup)(const SH3SpawnGroup *group, sh3u32 *ticket);
+    int  (SH3MOD_CALL *RemoveGroup)(SH3Unit unit, sh3u32 *ticket);
+    int  (SH3MOD_CALL *SetRoute)(SH3Unit unit, const SH3RoutePoint *points, sh3i32 count, sh3u32 flags, sh3u32 *ticket);
+    int  (SH3MOD_CALL *GetRandomGroup)(sh3i32 index, SH3RandomGroupInfo *out);
     /* new functions are appended here */
 } SH3ModApi;
 

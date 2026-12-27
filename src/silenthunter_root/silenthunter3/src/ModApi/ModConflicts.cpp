@@ -68,6 +68,7 @@ const FilterDef kFilters[] = {
     { SH3F_UNIT_MAX_SPEED, "UNIT_MAX_SPEED", SH3FR_MIN, false, "float", "SH3CtxUnitMaxSpeed" },   // SH3Sim cmdr_AIShip::Navigate (5E E2)
     { SH3F_DAMAGE, "DAMAGE", SH3FR_MULTIPLY, false, "float", "SH3CtxDamage" },   // SH3Collisions HitDamage, CrashDamage (5E E3)
     { SH3F_COLLISION_DAMAGE, "COLLISION_DAMAGE", SH3FR_MULTIPLY, false, "float", "SH3CtxCollision" },   // SH3Collisions OnCollision, OnImpact (5E E3)
+    { SH3F_SPAWN, "SPAWN", SH3FR_CHAIN, false, "sh3i32", "SH3CtxSpawn" },   // sh3.exe SpawnUnits, UpdateUnits (5F F2)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

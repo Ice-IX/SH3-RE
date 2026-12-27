@@ -230,7 +230,12 @@
     X("AI.LightPriority.3", sh3mod::kTunableInt, 1.0, -10.0, 10.0, false, "a searchlight's priority for target kind 3; higher first") \
     X("AI.LightPriority.4", sh3mod::kTunableInt, 3.0, -10.0, 10.0, false, "a searchlight's priority for target kind 4; higher first") \
     X("AI.LightPriority.5", sh3mod::kTunableInt, 5.0, -10.0, 10.0, false, "a searchlight's priority for target kind 5; higher first") \
-    X("AI.LightPriority.6", sh3mod::kTunableInt, 0.0, -10.0, 10.0, false, "a searchlight's priority for target kind 6; higher first")
+    X("AI.LightPriority.6", sh3mod::kTunableInt, 0.0, -10.0, 10.0, false, "a searchlight's priority for target kind 6; higher first") \
+    X("Campaign.SpawnRange", sh3mod::kTunableFloat, 34000.0, 5000.0, 100000.0, false, "units and groups come into the 3D world within this of a player, m (5F)") \
+    X("Campaign.ReleaseRange", sh3mod::kTunableFloat, 36000.0, 6000.0, 110000.0, false, "and leave it beyond this, m (at least Campaign.SpawnRange + 1000)") \
+    X("Campaign.RandomGroupRange", sh3mod::kTunableFloat, 45000.0, 5000.0, 200000.0, false, "a random group's instance becomes a group within this of a player, m") \
+    X("Campaign.DaysBefore", sh3mod::kTunableInt, 180.0, 0.0, 3650.0, false, "a campaign loads the layers' units from this many days before the date") \
+    X("Campaign.DaysAfter", sh3mod::kTunableInt, 120.0, 0.0, 3650.0, false, "to this many days after it (SH3OV_CAMPAIGN's Load may change both)")
 
 // (5E E2: the AI's night, group times, depth charges and the priority tables of AIShip.cpp / AIFight.cpp, the kinds
 // SimAIKind's, AIUnit.cpp)
@@ -245,7 +250,9 @@ enum SH3ModTunableIndex {
     SH3TUN_AI_SHIP_PRIORITY,                                    // [own kind 0..6][target kind 0..6]
     SH3TUN_AI_GUN_PRIORITY = SH3TUN_AI_SHIP_PRIORITY + 7 * 7,  // [own kind][gun class 0..2][target kind]
     SH3TUN_AI_LIGHT_PRIORITY = SH3TUN_AI_GUN_PRIORITY + 7 * 3 * 7,     // [target kind]
-    SH3TUN_COUNT_ = SH3TUN_AI_LIGHT_PRIORITY + 7
+    SH3TUN_CAMPAIGN_SPAWN_RANGE = SH3TUN_AI_LIGHT_PRIORITY + 7, SH3TUN_CAMPAIGN_RELEASE_RANGE,
+    SH3TUN_CAMPAIGN_RANDOM_GROUP_RANGE, SH3TUN_CAMPAIGN_DAYS_BEFORE, SH3TUN_CAMPAIGN_DAYS_AFTER,     // (5F F2)
+    SH3TUN_COUNT_
 };
 
 #endif // MODTUNABLETABLE_H
