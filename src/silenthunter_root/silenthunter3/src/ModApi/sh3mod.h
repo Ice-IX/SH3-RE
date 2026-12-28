@@ -567,6 +567,11 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_CREW_MORALE = 39,          /* multiply (0.10): a crew member's morale change from the boat's events */
     SH3F_CREW_EFFICIENCY = 40,      /* multiply (0.10): a crew category's strength (its work rate, 0..1) */
     SH3F_REPAIR_TIME = 41,          /* multiply (0.10): the time a repair takes (a factor, 1 the game's) */
+    SH3F_RENOWN = 42,               /* multiply (0.10): the renown of a unit sunk or a patrol's bonus */
+    SH3F_PROMOTION = 43,            /* chain (0.10): the crew's promotions a patrol earns (sh3i32) */
+    SH3F_MEDAL = 44,                /* chain (0.10): the crew medals of one kind a patrol earns (sh3i32) */
+    SH3F_PATROL_ORDERS = 45,        /* chain (0.10): which of the flotilla's five areas the next patrol gets (sh3i32) */
+    SH3F_REFIT_TIME = 46,           /* multiply (0.10): the days in base between two patrols */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2173,6 +2178,41 @@ typedef struct SH3DestroyedUnit {   /* GetDestroyedUnit: a unit in the running m
     sh3i32 tonnage;
     sh3i32 date, time;              /* yyyymmdd, hhmm */
 } SH3DestroyedUnit;
+/* The career's filters (0.10): simulation filters, asked as a career patrol ends (the game's menus). */
+enum SH3RenownKind { SH3RN_UNIT = 0, SH3RN_GRID_REACHED = 1, SH3RN_GRID_PATROLLED = 2, SH3RN_COMPLETED = 3 };
+typedef struct SH3CtxRenown {       /* SH3F_RENOWN (value: float, the renown, after the realism's factor): asked for
+                                     * each unit of the patrol's tally of the destroyed and for each bonus the patrol
+                                     * earned; the patrol's renown is their sum (SH3OV_CAREER's PatrolResult after) */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3RenownKind */
+    sh3i32 type, side, tonnage;     /* SH3RN_UNIT: as SH3DestroyedUnit's (else 0) */
+    const char *name;               /* SH3RN_UNIT: the unit's name and class (else 0) */
+    const char *unitClass;
+} SH3CtxRenown;
+typedef struct SH3CtxPromotion {    /* SH3F_PROMOTION (value: sh3i32, the promotions the patrol's renown gives by the
+                                     * campaign's steps, 0..4; the result is kept at 0 or more): the game then gives
+                                     * at most as many as it finds men for */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the patrol's number */
+    float renown;                   /* the patrol's */
+} SH3CtxPromotion;
+typedef struct SH3CtxCrewMedal {    /* SH3F_MEDAL (value: sh3i32, how many of one crew medal the patrol earns by the
+                                     * campaign's renown and tonnage steps; kept at 0 or more): the game then gives at
+                                     * most as many as it finds men for */
+    sh3u32 size;
+    sh3i32 patrol;
+    sh3i32 medal;                   /* 0..6: as SH3CareerPatrol.crewMedals */
+    float renown;                   /* the patrol's */
+    float tonnage;                  /* GRT sunk in the patrol */
+} SH3CtxCrewMedal;
+/* SH3F_PATROL_ORDERS (value: sh3i32, the index 0..4 the game drew in SH3PatrolOrders.choices; another answer is
+ * ignored; context: SH3PatrolOrders): asked before SH3OV_CAREER's PatrolOrders. */
+typedef struct SH3CtxRefit {        /* SH3F_REFIT_TIME (value: float, the days the boat stays in base after a patrol,
+                                     * the campaign's; the result is rounded and kept in 0..3650) */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the finished patrol's number */
+    float hull;                     /* its hull's state at the end, percent */
+} SH3CtxRefit;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

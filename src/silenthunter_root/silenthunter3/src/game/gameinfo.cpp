@@ -1599,6 +1599,23 @@ void CGameInfo::ApplyAcademyBonus()
     }
 }
 
+// The mod API (5G G2): SH3F_RENOWN on each unit's renown and each bonus (the sum is the patrol's).  The VS2022 sh3.exe
+// only; VC7.1: the game's values.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+static __declspec(noinline) double ModCareerRenown(int kind, CDestroyedUnit *u, double v)
+{
+    SH3CtxRenown c = { sizeof(c), kind, u ? (int)u->m_eType : 0, u ? u->m_nSide : 0, u ? u->m_nTonnage : 0,
+                       u ? u->m_pszName : 0, u ? u->m_pszClass : 0 };
+    float f = SH3MOD_FILTER_F32(SH3F_RENOWN, &c, (float)v);
+    return f == (float)v || f != f ? v : (double)f;    // (the game's value exactly when unchanged)
+}
+#define CAREERMOD_RENOWN(kind, u, v)        (SH3MOD_FILTERING(SH3F_RENOWN) ? (float)ModCareerRenown(kind, u, (v)) : (v))
+#define CAREERMOD_RENOWN_D(kind, v)         (SH3MOD_FILTERING(SH3F_RENOWN) ? ModCareerRenown(kind, 0, (v)) : (v))
+#else
+#define CAREERMOD_RENOWN(kind, u, v)        (v)
+#define CAREERMOD_RENOWN_D(kind, v)         (v)
+#endif
 // Patrol results from the units destroyed: tonnage and counts per type, the list of
 // sunk ships and the renown (scaled by the realism setting).
 // FUNCTION: SH3 0x004e25f0
@@ -1634,7 +1651,7 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
     for (int i = 0; i < sim->m_units->m_destroyed.m_nCount; i++) {
         CPlatform *pl = sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
         if (pl) {
-            renown = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_fRenown * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
+            renown = CAREERMOD_RENOWN(SH3RN_UNIT, u, STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_fRenown * realism) + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
             if (STAB_SEL(u->m_eType >= 0 && u->m_eType <= 104 && n < 100, u->m_eType >= 0 && u->m_eType <= 104)) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)   // SIM-213: m_sunkShips[100]; a side outside 0..2 gives no renown
                 STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName))   // SIM-213: 0x1e-byte field
                 STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass))
@@ -1692,19 +1709,19 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
     m_patrols[career][patrol].m_planesDownAndCasualties[0] = nPlanes;
     if (sim->m_units->m_bGridReached) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
         float bonus = realism * m_renownReachGridObjCompleted;
-        renown = (float)(renown + bonus);
+        renown = (float)(renown + CAREERMOD_RENOWN(SH3RN_GRID_REACHED, 0, bonus));
         m_careers[career][patrol].m_experience += bonus;
     }
     m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_units->m_bGridReached;
     if (sim->m_units->m_bGridDone) {
         double bonus = realism * m_renownPatrolGridObjCompleted;   // a double here (the two other blocks: float): sh3.exe adds it
-        renown = (float)(renown + bonus);                                           // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
+        renown = (float)(renown + CAREERMOD_RENOWN_D(SH3RN_GRID_PATROLLED, bonus));   // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
         m_careers[career][patrol].m_experience += (float)bonus;           // and stores m_experience without the lea'd address
     }
     m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_bGridDone;
     if (m_patrolCompleted && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_planesDownAndCasualties[0])) {
         float bonus = realism * m_renownCompletedPatrol;
-        renown = (float)(renown + bonus);
+        renown = (float)(renown + CAREERMOD_RENOWN(SH3RN_COMPLETED, 0, bonus));
         m_careers[career][patrol].m_experience += bonus;
     }
     m_patrols[career][patrol].m_completedPatrol = m_patrolCompleted;

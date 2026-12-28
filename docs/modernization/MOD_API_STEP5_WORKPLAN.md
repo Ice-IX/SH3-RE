@@ -682,6 +682,12 @@ Done: G2 part 2.
   `GameAdapter::CareerPatrol` .. `Flotilla` in ModGame.cpp.
 - Tests: test_host's fakes; the queries, the changes, the refusals in a mission.
 
+Done: G2 part 3 (G2 done in code).
+- `SH3F_RENOWN` (`UpdateRenownInPatrol`: each unit's renown and the three bonuses, the game's value exactly when a
+  handler leaves it), `SH3F_PROMOTION` and `SH3F_MEDAL` (`StartNewPatrol`, after the renown and tonnage steps,
+  before the caps by the men found), `SH3F_PATROL_ORDERS` (`UpdateCareerRank`'s index, before the role's
+  `PatrolOrders`), `SH3F_REFIT_TIME` (`UpdatePortDate`'s days in base). The transfer page's and `SetFlotilla`'s area draws are not filtered.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

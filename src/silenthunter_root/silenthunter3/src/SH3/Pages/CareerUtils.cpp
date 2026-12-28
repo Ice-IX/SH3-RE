@@ -37,10 +37,24 @@ static __declspec(noinline) void ModCareerSaved();
 #define CAREERMOD_ORDERS(flot, year)        if (SH3MOD_OWNED(SH3OV_CAREER)) ModCareerOrders(flot, year);
 // ::SaveCareer's end: SH3EV_CAREER_SAVED
 #define CAREERMOD_SAVED()                   if (SH3MOD_LISTENING(SH3EV_CAREER_SAVED)) ModCareerSaved();
+// (part 3) SH3F_PROMOTION, SH3F_MEDAL (StartNewPatrol, before the game's caps by the men it finds), SH3F_PATROL_ORDERS
+// (UpdateCareerRank's index r), SH3F_REFIT_TIME (UpdatePortDate's days in base)
+static __declspec(noinline) void ModCareerPromotions(int career, int patrol);
+static __declspec(noinline) void ModCareerCrewMedals(int career, int patrol);
+static __declspec(noinline) int ModCareerOrdersPick(int flot, int year, int r);
+static __declspec(noinline) int ModCareerRefitDays(int career, int days);
+#define CAREERMOD_PROMOTIONS(career, patrol) if (SH3MOD_FILTERING(SH3F_PROMOTION)) ModCareerPromotions(career, patrol);
+#define CAREERMOD_CREW_MEDALS(career, patrol) if (SH3MOD_FILTERING(SH3F_MEDAL)) ModCareerCrewMedals(career, patrol);
+#define CAREERMOD_ORDERS_PICK(flot, year, r) (SH3MOD_FILTERING(SH3F_PATROL_ORDERS) ? ModCareerOrdersPick(flot, year, r) : (r))
+#define CAREERMOD_REFIT(career, days)       (SH3MOD_FILTERING(SH3F_REFIT_TIME) ? ModCareerRefitDays(career, days) : (days))
 #else                                       // VC7.1: the game's code only
 #define CAREERMOD_PATROL_RESULT(career, patrol, q0, q1, q2, q3, q6, q7, q8, n)
 #define CAREERMOD_ORDERS(flot, year)
 #define CAREERMOD_SAVED()
+#define CAREERMOD_PROMOTIONS(career, patrol)
+#define CAREERMOD_CREW_MEDALS(career, patrol)
+#define CAREERMOD_ORDERS_PICK(flot, year, r) (r)
+#define CAREERMOD_REFIT(career, days)       (days)
 #endif
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
@@ -931,7 +945,7 @@ void UpdatePortDate()
             int endTime = GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endHour * 100 +
                           GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endMin;
             g_daysAtBase = 0;
-            AddMinutesToDateAndTime(endDate, endTime, GIC()->m_nbDaysInBase * 1440, &date, &time);
+            AddMinutesToDateAndTime(endDate, endTime, CAREERMOD_REFIT(career, GIC()->m_nbDaysInBase) * 1440, &date, &time);
             SplitDate(date, &g_startYear, &g_startMonth, &g_startDay);
             g_startHour = time / 100;
             g_startMinute = time - g_startHour * 100;
@@ -965,7 +979,7 @@ void UpdateCareerRank()
         int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
         int year = g_startYear - GIC()->m_flotillas[flot].m_date[0];
         int r = (int)(5.0 * (Random32() * 2.3283064365386963e-10));
-        strcpy(GIC()->m_patrolArea, GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][r]);
+        strcpy(GIC()->m_patrolArea, GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][CAREERMOD_ORDERS_PICK(flot, year, r)]);
         CAREERMOD_ORDERS(flot, year)
     } else {
         strcpy(GIC()->m_patrolArea, "NULL");
@@ -1554,6 +1568,7 @@ void StartNewPatrol()
             PATS(patrol).m_nbMedals[3] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights);
     } else
         PATS(patrol).m_nbMedals[3] = 0;
+    CAREERMOD_CREW_MEDALS(career, patrol)
     PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
     if (PATS(patrol).m_renown >= GIC()->m_renownStep[3])
         PATS(patrol).m_promotionsNb = 4;
@@ -1565,6 +1580,7 @@ void StartNewPatrol()
         PATS(patrol).m_promotionsNb = 1;
     else
         PATS(patrol).m_promotionsNb = 0;
+    CAREERMOD_PROMOTIONS(career, patrol)
     int n = MarkPromotions();
     if (n < PATS(patrol).m_promotionsNb)
         PATS(patrol).m_promotionsNb = n;
@@ -1669,6 +1685,55 @@ static __declspec(noinline) void ModCareerOrders(int flot, int year)
     a.name[sizeof(a.name) - 1] = 0;         // (written only when the owner changed the copy it was given)
     if (memcmp(&a, &given, sizeof(a)) != 0 && strlen(a.name) < sizeof(GIC()->m_patrolArea))
         strcpy(GIC()->m_patrolArea, a.name);
+}
+
+// (part 3) the career's filters
+static __declspec(noinline) void ModCareerPromotions(int career, int patrol)
+{
+    SH3CtxPromotion c = { sizeof(c), patrol + 1, PATS(patrol).m_renown };
+    sh3i32 v = SH3MOD_FILTER_I32(SH3F_PROMOTION, &c, PATS(patrol).m_promotionsNb);
+    if (v != PATS(patrol).m_promotionsNb)
+        PATS(patrol).m_promotionsNb = v < 0 ? 0 : v;
+}
+
+static __declspec(noinline) void ModCareerCrewMedals(int career, int patrol)
+{
+    for (int i = 0; i < 7; i++) {
+        SH3CtxCrewMedal c = { sizeof(c), patrol + 1, i, PATS(patrol).m_renown,
+                              PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk };
+        sh3i32 v = SH3MOD_FILTER_I32(SH3F_MEDAL, &c, PATS(patrol).m_nbMedals[i]);
+        if (v != PATS(patrol).m_nbMedals[i])
+            PATS(patrol).m_nbMedals[i] = v < 0 ? 0 : v;
+    }
+}
+
+static __declspec(noinline) int ModCareerOrdersPick(int flot, int year, int r)
+{
+    SH3PatrolOrders o;
+    memset(&o, 0, sizeof(o));
+    o.size = sizeof(o);
+    o.patrol = GIC()->m_curPatrol + 1;
+    o.flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
+    o.year = g_startYear;
+    o.month = g_startMonth;
+    for (int k = 0; k < 5; k++)
+        memcpy(o.choices[k], GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][k], 10);
+    sh3i32 v = SH3MOD_FILTER_I32(SH3F_PATROL_ORDERS, &o, r);
+    return v >= 0 && v < 5 ? v : r;
+}
+
+static __declspec(noinline) int ModCareerRefitDays(int career, int days)
+{
+    int last = GIC()->m_curPatrol - 1;      // (the caller's test: m_curPatrol is not 0)
+    SH3CtxRefit c = { sizeof(c), last + 1, last >= 0 ? PATS(last).m_hullIntegrity : 100.0f };
+    float f = SH3MOD_FILTER_F32(SH3F_REFIT_TIME, &c, (float)days);
+    if (f == (float)days || f != f)
+        return days;
+    if (f < 0.0f)
+        f = 0.0f;
+    if (f > 3650.0f)
+        f = 3650.0f;
+    return (int)(f + 0.5f);
 }
 
 static __declspec(noinline) void ModCareerSaved()

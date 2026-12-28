@@ -1090,6 +1090,23 @@ A simulation mod can change the career (not in a multiplayer mission or a save's
   the transfer's days pass, the boat goes to the new flotilla's base and a new area is drawn. The game's own
   transfer rules (`CanTransfer`) are not asked.
 
+### The career's filters
+
+Five simulation filters, asked as a career patrol ends:
+
+* `SH3F_RENOWN` (multiply, `SH3CtxRenown`): the renown of each unit in the patrol's tally of the destroyed (its
+  name, class, type, side and tonnage) and of each bonus (grid reached, grid patrolled, patrol completed), after
+  the realism's factor. The patrol's renown is their sum; `PatrolResult` comes after. A renown-by-tonnage-class mod
+  answers here.
+* `SH3F_PROMOTION` (chain, `sh3i32`, `SH3CtxPromotion`): the promotions the patrol's renown gives by the campaign's
+  steps (0..4); the game then gives at most as many as it finds men for.
+* `SH3F_MEDAL` (chain, `sh3i32`, `SH3CtxCrewMedal`): how many of each crew medal the patrol earns by the
+  campaign's renown and tonnage steps; capped by the men who may have it afterwards.
+* `SH3F_PATROL_ORDERS` (chain, `sh3i32`, `SH3PatrolOrders`): which of the flotilla's five areas the next patrol
+  gets (the index the game drew; another value than 0..4 is ignored). `PatrolOrders` comes after it.
+* `SH3F_REFIT_TIME` (multiply, `SH3CtxRefit`): the days the boat stays in base after a patrol, rounded and held to
+  0..3650.
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
