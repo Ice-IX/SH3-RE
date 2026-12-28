@@ -1107,6 +1107,15 @@ Five simulation filters, asked as a career patrol ends:
 * `SH3F_REFIT_TIME` (multiply, `SH3CtxRefit`): the days the boat stays in base after a patrol, rounded and held to
   0..3650.
 
+### The career sample
+
+`src/mods/samples/career_sample` (simulation) uses step 5G's filters and events: a watch system on
+`SH3F_CREW_FATIGUE` (with `Watches` of `career_sample\settings.ini` at 4, a man at work tires 3/4 as fast as in the
+game; at 2, 3/2; the rest in the quarters is the game's), renown by tonnage class on `SH3F_RENOWN` (less than
+`SmallTonnage` GRT: `SmallFactor` of the game's renown; from `LargeTonnage`: `LargeFactor`; the bonuses are the
+game's), the career's three events logged, and Ctrl+Shift+J for the last patrol's record (`GetCareerPatrol`,
+`GetSunkShip`). The mod of step 5G's in-game check (MOD_API_STEP5G_INGAME_CHECK.md).
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

@@ -688,6 +688,16 @@ Done: G2 part 3 (G2 done in code).
   before the caps by the men found), `SH3F_PATROL_ORDERS` (`UpdateCareerRank`'s index, before the role's
   `PatrolOrders`), `SH3F_REFIT_TIME` (`UpdatePortDate`'s days in base). The transfer page's and `SetFlotilla`'s area draws are not filtered.
 
+Done: G3 (5G done in code).
+- `src/mods/samples/career_sample` (simulation): fatigue by a watch system (`SH3F_CREW_FATIGUE`, 3/Watches at work),
+  renown by tonnage class (`SH3F_RENOWN`), the career's events, Ctrl+Shift+J for the records. build_samples.py builds
+  it; test_host's samples session drives its filters, events and key; run_tests checks its lines.
+- The career's write-back on DEFAULT: the pass-through covers it. Plain is DEFAULT, and with `--provider` a stub owns
+  `SH3OV_CREW` and `SH3OV_CAREER` and answers with the game's values. `SaveCareer`, `StartNewPatrol`,
+  `CPageFinal::Message`, `UpdateCareerRank` and `CPageTransfer::CanTransfer` stay identical, the calls that write the
+  career's files included.
+- MOD_API_STEP5G_INGAME_CHECK.md (parts A to E); guide "The career sample"; samples README.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

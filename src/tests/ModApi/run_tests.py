@@ -773,6 +773,20 @@ def main():
             "[host] unit 00010055 (3 units): removed by 'campaign_sample' (RemoveGroup)",
             "[campaign_sample] mission end: 1 convoy(s) spawned, 0 refused; 1 in this career",
             "[campaign_sample] career: 1 convoy(s) so far, the next due in 4680 minute(s)",
+            # step 5G: career_sample: the watch system and the tonnage classes (the bonuses the game's); the career's
+            # events; Ctrl+Shift+J: the counts, the last patrol's record and its first ship
+            "[host] loaded 'career_sample' (Career sample by SH3 mod API samples), version 1, API 0.10, affects the "
+            "simulation",
+            "[career_sample] settings: 4 watches; renown x0.50 below 2000 GRT, x1.50 from 10000 GRT",
+            "[career_sample] renown: 'Small Fry' (1500 GRT) 100.0 -> 50.0",
+            "[career_sample] renown: 'Big One' (12000 GRT) 100.0 -> 150.0",
+            "[career_sample] patrol 2 starts: area AN45",
+            "[career_sample] patrol 1 ended: 2 ship(s), 13581 GRT, renown 77.0 (career 177.0)",
+            "[career_sample] career saved for patrol 2",
+            "[career_sample] this mission: 1 fatigue change(s) by the watch system (4 watches), 2 ship(s) weighed",
+            "[career_sample] patrol 1: area BF12, 2 ship(s), 0 GRT, renown 77.0",
+            "[career_sample] patrol 1's first ship: 'Athenia' (Liner), 13581 GRT",
+            "[career_sample] mission end: 1 fatigue change(s), 2 ship(s) weighed",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):

@@ -531,6 +531,7 @@ int FakeCareerPatrol(int patrol, SH3CareerPatrol *out)
     if (patrol != 1)
         return SH3MOD_E_NOTFOUND;
     out->patrol = 1;
+    strcpy(out->area, "BF12");
     out->ships = 2;
     out->renown = 77.0f;
     return SH3MOD_OK;
@@ -540,6 +541,7 @@ int FakeSunkShip(int patrol, int index, SH3SunkShip *out)
     if (patrol != 1 || index != 0)
         return SH3MOD_E_NOTFOUND;
     strcpy(out->name, "Athenia");
+    strcpy(out->shipClass, "Liner");
     out->tonnage = 13581.0f;
     return SH3MOD_OK;
 }
@@ -1346,7 +1348,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 12, "samples loaded: %d, expected 12", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F)
+    CHECK(sh3mod::ModCount() == 13, "samples loaded: %d, expected 13", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1539,6 +1541,39 @@ static int SampleRun(const char *game)
         sh3mod::CampaignRun();
         CHECK(s_removed == removed + 1 && s_routeN == -2 && s_routeFlags == 0, "campaign_sample: removed %d, route %d %u",
               s_removed - removed, s_routeN, s_routeFlags);
+    }
+    {   // step 5G: career_sample: 4 watches (a man at work tires x0.75, at rest the game's); renown x0.5 below 2000
+        // GRT, x1.5 from 10000 (the bonuses the game's); the career's events; Ctrl+Shift+J logs the records
+        SH3CtxCrewFatigue fc = { sizeof(fc), 20, SH3CC_DIESEL, 0 };
+        float work = sh3mod::FilterF32(SH3F_CREW_FATIGUE, &fc, 0.5f);
+        fc.resting = 1;
+        float rest = sh3mod::FilterF32(SH3F_CREW_FATIGUE, &fc, -0.25f);
+        SH3CtxRenown rc = { sizeof(rc), SH3RN_UNIT, 102, 1, 1500, "Small Fry", "Coaster" };
+        float light = sh3mod::FilterF32(SH3F_RENOWN, &rc, 100.0f);
+        rc.tonnage = 12000;
+        rc.name = "Big One";
+        float heavy = sh3mod::FilterF32(SH3F_RENOWN, &rc, 100.0f);
+        rc.tonnage = 5000;
+        float mid = sh3mod::FilterF32(SH3F_RENOWN, &rc, 100.0f);
+        SH3CtxRenown bc = { sizeof(bc), SH3RN_COMPLETED, 0, 0, 0, 0, 0 };
+        float bonus = sh3mod::FilterF32(SH3F_RENOWN, &bc, 100.0f);
+        CHECK(work == 0.375f && rest == -0.25f && light == 50.0f && heavy == 150.0f && mid == 100.0f
+                  && bonus == 100.0f,
+              "career_sample: fatigue %g %g, renown %g %g %g %g", work, rest, light, heavy, mid, bonus);
+        SH3EvPatrolStart ps = { sizeof(ps), 2, "AN45" };
+        sh3mod::Raise(SH3EV_PATROL_START, &ps);
+        SH3CareerPatrol pe;
+        memset(&pe, 0, sizeof(pe));
+        pe.size = sizeof(pe);
+        pe.patrol = 1;
+        pe.ships = 2;
+        pe.tonnage = 13581.0f;
+        pe.renown = 77.0f;
+        pe.careerRenown = 177.0f;
+        sh3mod::Raise(SH3EV_PATROL_END, &pe);
+        SH3EvCareerSaved saved = { sizeof(saved), 2 };
+        sh3mod::Raise(SH3EV_CAREER_SAVED, &saved);
+        Press(0x11, 0x10, 'J');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);
