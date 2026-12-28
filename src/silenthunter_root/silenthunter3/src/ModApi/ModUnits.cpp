@@ -53,7 +53,7 @@ std::vector<SH3Unit> s_leaderRequests;      // units the simulation is to make t
 void Count() { g_unitControls = (int)(s_controls.size() + s_leaderRequests.size()); }
 
 // 5E E2: the AI commands, one-shot; a unit's commander takes them at its next step (SH3MOD_UNIT_COMMAND), in order.
-// One that waits kCommandFrames frames (the unit is not in the 3D scene) is dropped.
+// One that waits kCommandFrames frames of running game time (the unit is not in the 3D scene) is dropped.
 struct Command {
     SH3Unit unit;
     ModRecord *mod;
@@ -853,6 +853,8 @@ void ContactReport(int site, const void *contact, float *v, unsigned fields)
         }
         if (i == 1 && x < 0.0f)
             x = 0.0f;
+        if ((i == 1 && x > 1.0e7f) || (i == 2 && fabs(x) > 360.0f) || (i == 3 && (x < 0.0f || x > 100.0f)))
+            continue;                       // (beyond 10000 km, an angle past a full turn, a speed below 0 or above 100)
         v[i] = x;
     }
 }
@@ -1035,7 +1037,10 @@ void UnitsFrame()
 {
     if (!g_inMission || g_replaying)        // (a save's history: the units come and go as they did)
         return;
-    for (size_t i = s_commands.size(); i > 0; i--)    // (5E E2: commands nobody took)
+    SH3TimeCompression tc;
+    memset(&tc, 0, sizeof(tc));
+    bool running = s_commands.empty() || (Game().TcState(&tc) && tc.current > 0.0f);   // (paused: no unit steps)
+    for (size_t i = s_commands.size(); running && i > 0; i--)    // (5E E2: commands nobody took)
         if (++s_commands[i - 1].age > kCommandFrames) {
             HostLog("unit %08x: command %d of '%s' not carried out (the unit is not in the 3D scene)",
                     s_commands[i - 1].unit, s_commands[i - 1].c.kind, s_commands[i - 1].mod->id);

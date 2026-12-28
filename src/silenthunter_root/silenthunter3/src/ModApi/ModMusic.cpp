@@ -50,6 +50,11 @@ bool FileOk(const char *f)
 SH3EvMusicChanged s_now;                    // the last track that started (s_now.size 0: none yet)
 }
 
+void MusicMissionEnd()
+{
+    memset(&s_now, 0, sizeof(s_now));      // (the next mission's scene starts its own tracks)
+}
+
 int MusicCall(const OverrideClaim &owner, int call, const void *context, void *out)
 {
     const SH3MusicProvider *p = (const SH3MusicProvider *)owner.callbacks;

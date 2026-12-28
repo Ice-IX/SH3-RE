@@ -848,7 +848,8 @@ typedef struct SH3CtxSonarPing {    /* SH3F_SONAR_PING (presentation, 0.7): each
                                      * hydrophone; 1 / 2 outside (above / below the water: the game plays nothing) */
 } SH3CtxSonarPing;
 typedef struct SH3ContactReport {   /* SH3F_CONTACT_REPORT's value: the game's are the true values (the game adds no
-                                     * error of its own) */
+                                     * error of its own).  A field not finite, a range beyond 1e7 m, an angle on the
+                                     * bow past +-360 or a speed outside 0..100 keeps the game's */
     float bearing;                  /* degrees from the boat's bow, 0..360 */
     float range;                    /* metres */
     float angleOnBow;               /* the TDC only: degrees, as the game's TDC holds it */
@@ -902,7 +903,7 @@ typedef struct SH3EvTorpedoHit {
 } SH3EvTorpedoHit;
 typedef struct SH3TorpedoPistol {   /* SH3F_TORPEDO_FAILURE's value: the game's pistol record */
     float armDistance;              /* metres run before the pistols are armed (the game's 150..400 by type) */
-    float dudCos[4];                /* the dud table: the first row whose dudCos is at or above the impact's cosine */
+    float dudCos[4];                /* the dud table (-1..1): the first row whose dudCos is at or above the impact's cosine */
     float dudChance[4];             /* (SH3EvTorpedoHit.impactCos) gives the chance of a dud for that contact */
     float prematureRate;            /* the magnetic pistol's premature rate: per second the chance is about
                                      * rate * sea state (0..) * speed / range (knots, metres of the speed setting) */
@@ -1331,7 +1332,7 @@ enum SH3GuidanceFields {            /* SH3GuidanceState.fields: the order's fiel
 typedef struct SH3GuidanceOrder {
     float course;                   /* a torpedo: the compass course it steers to, degrees */
     float depth;                    /* a torpedo: its running depth, metres (0.5..100; the game's settings 1..25); a
-                                     * depth charge or bomb: the depth it goes off at, metres (at least 2) */
+                                     * depth charge or bomb: the depth it goes off at, metres (2..11000) */
     float speed;                    /* a torpedo: knots (0 stops the engine: it sinks; at most 60) */
     float turnRate;                 /* a torpedo: degrees per second (0..90) */
     float fuseRange;                /* a shell: metres before its time fuse goes off (above 0) */
@@ -1422,9 +1423,11 @@ enum SH3AIDecisionKind {
                                      * SH3_NO_UNIT for an unknown one) and free escorts: the task it gives them
                                      * (choice.choice, SH3AT_*; a task without escorts for it, or out of range, keeps the
                                      * game's) */
-    SH3AD_GIVE_UP = 5,              /* a hunting group the ship leads is due (its time ran out, or the game checks it
-                                     * as done): choice.choice 1 drop the group, 0 keep it hunting (gameTarget: its
-                                     * contact) */
+    SH3AD_GIVE_UP = 5,              /* each frame, for each hunting group the ship leads that still runs (time left,
+                                     * members): the game's choice is 1 when it drops the group now (one member left,
+                                     * its contact confirmed, a night search's contact above level 2 or daylight);
+                                     * choice.choice 1 drop it, 0 keep it hunting (gameTarget: its contact).  A group
+                                     * whose time ran out ends without asking */
     SH3AD_ASW_RELEASE = 6,          /* in an attack run, over the contact: the depth charges, side throwers and the
                                      * ahead-thrower may go this frame (1, the game's), or hold (0); asked every frame
                                      * of the release window (gameTarget: the contact) */
@@ -2250,7 +2253,8 @@ typedef struct SH3RadioIncoming {   /* Message's context and SH3EV_RADIO_MESSAGE
     sh3i32 dropsTimeCompression;    /* the caller drops the time compression to 1 after it (the campaign's messages) */
 } SH3RadioIncoming;
 typedef struct SH3RadioDelivery {   /* Message's answer, the game's filled in */
-    sh3i32 deliver;                 /* 1 into the radio log; 0 dropped (no log entry, no notice, no event) */
+    sh3i32 deliver;                 /* 1 into the radio log; 0 dropped (no log entry, no notice, no event, no drop of
+                                     * time compression) */
     sh3i32 sound;                   /* 0 / 1 */
     sh3i32 dropTimeCompression;     /* 0 / 1; only where the caller drops it (dropsTimeCompression 1) */
 } SH3RadioDelivery;
@@ -2348,7 +2352,8 @@ enum SH3TcSite {                    /* where the game raised the cause */
     SH3TC_POLICY = 11               /* (SH3EvTcChanged) SH3OV_TC_POLICY's Frame cap */
 };
 typedef struct SH3CtxTcCause {      /* SH3F_TC_CAUSE (value: float, the cause's limit; a value at or above Maximum's
-                                     * lifts the cause, NaN or below 0 is ignored) and SH3OV_TC_POLICY's Cause */
+                                     * lifts the cause, 0 stops time; NaN, below 0 or between 0 and 1 is ignored)
+                                     * and SH3OV_TC_POLICY's Cause */
     sh3u32 size;
     sh3i32 cause;                   /* SH3TcCauseId */
     sh3i32 site;                    /* SH3TcSite */
@@ -2367,7 +2372,7 @@ typedef struct SH3TcFrame {         /* SH3OV_TC_POLICY's Frame: after the game's
 /* SH3OV_TC_POLICY (0.11): when and why time compression drops or is capped (a simulation role).  Cause(c, &limit):
  * one of the game's causes, *limit prefilled with the game's (after SH3F_TC_CAUSE): a value at or above c->maximum
  * lifts it.  Frame(f, &cap): a cap for this frame, *cap prefilled with f->limit; only a lower cap applies.  An answer
- * that is NaN or below 0 keeps the game's (logged once).  Not asked during a save's replay or in multiplayer. */
+ * that is NaN, below 0 or between 0 and 1 (no slow motion; 0 stops time) keeps the game's (logged once).  Not asked during a save's replay or in multiplayer. */
 typedef struct SH3TcPolicyProvider {
     sh3u32 size;
     void *user;
@@ -2494,6 +2499,8 @@ typedef struct SH3CameraDirector { /* ClaimOverride(SH3OV_CAMERA_DIRECTOR, 0, ..
     void *user;
     sh3u32 flags;                   /* 0 */
     int  (SH3MOD_CALL *Event)(void *user, const SH3CameraEvent *e, sh3i32 *direct);
+    /* Frame: a pose not finite, more than 1000 km from the game's (100 km in height) or whose matrix is not a rotation
+     * (a reflection included) keeps the game's for that frame */
     int  (SH3MOD_CALL *Frame)(void *user, const SH3CameraFrame *f, SH3CameraPose *pose);
     void (SH3MOD_CALL *Release)(void *user);
 } SH3CameraDirector;
@@ -2843,7 +2850,9 @@ typedef struct SH3ModApi {
      * the game's own causes applies, as with the game's causes.  At least 1.  Not in multiplayer games (E_STATE) */
     int  (SH3MOD_CALL *CapTimeCompression)(float maxCompression);
     /* a received radio message (the radio log, the "new radio message" line); from / title 0: the game's defaults
-     * (the BdU, the player's boat); flags SH3RadioFlags.  In a mission only */
+     * (the BdU, the player's boat); flags SH3RadioFlags.  Sent while a message is delivered (from SH3F_RADIO_MESSAGE,
+     * SH3OV_RADIO's Message or an SH3EV_RADIO_MESSAGE handler) it waits for the next logic step, as a deferred one.
+     * In a mission only */
     int  (SH3MOD_CALL *RadioMessage)(const char *from, const char *title, const char *text, sh3u32 flags);
     /* a line in the message log, said by a crew station (SH3CrewStation); E_NOTFOUND when nobody mans it */
     int  (SH3MOD_CALL *CrewMessage)(sh3i32 station, const char *text);
@@ -2888,7 +2897,8 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *OnFilter)(sh3i32 filter, SH3FilterFn fn, void *user);
     /* claims an override role (SH3OverrideRole) for scope (0 = everything); callbacks points to the role's struct
      * (kept by the host, not copied: it must stay valid until released).  Returns the claim (> 0) or an error;
-     * E_REFUSED when another mod's claim overlaps */
+     * E_REFUSED when another mod's claim overlaps.  Neither a claim nor a release from inside a role's callback
+     * (E_STATE) */
     sh3i32 (SH3MOD_CALL *ClaimOverride)(sh3i32 role, const SH3Scope *scope, const void *callbacks, sh3u32 callbacksSize);
     int  (SH3MOD_CALL *ReleaseOverride)(sh3i32 claim);
     /* a named constant of the game (the tunables registry, hook table: name, default, range, class).  The player's

@@ -123,6 +123,8 @@ void RoundGone(const void *ammo);
 // the last one (SH3MOD_RADIO_TC_DROP)
 extern int g_radioSource;
 extern bool g_radioTcDrop;
+extern int g_radioBusy;                     // a radio message is being delivered (its filter, owner, event): a mod's
+                                            // RadioMessage then waits for the next logic step
 // Step 5A, ModCareer.cpp: a career deleted (SH3MOD_CAREER_DELETED); careersCfg: the path of its Careers.cfg
 void CareerDeleted(const char *careersCfg);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def when nobody set it

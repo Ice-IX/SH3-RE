@@ -107,6 +107,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     CareerMission(g_inMission, gameMode);   // step 5A: a career patrol's data read (start) or written (end)
     if (!g_inMission) {
         PresentMissionEnd();                // (the props go with the mission)
+        MusicMissionEnd();                  // (the last track)
         WeatherMissionEnd();                // (and SetWeather's pending state, the provider's report: after the end
     }                                       // event, so a SetWeather from its handler does not reach the next one)
     if (eventId == SH3EV_MISSION_START && g_eventHandlers[eventId]) {

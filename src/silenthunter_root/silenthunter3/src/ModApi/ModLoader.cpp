@@ -305,12 +305,15 @@ void Shutdown()
         Raise(SH3EV_SHUTDOWN, &ev);
     }
     EndClaims();                            // the owners' Release callbacks, while their DLLs are loaded
-    for (int i = g_modCount - 1; i >= 0; i--) {
-        ModRecord *m = &g_mods[i];
+    for (int i = g_modCount - 1; i >= 0; i--) {    // (all first, every DLL still loaded: a shutdown's API call may
+        ModRecord *m = &g_mods[i];                 // reach another mod's filter)
         if (m->shutdown) {
             CurrentScope scope(m);
             m->shutdown();
         }
+    }
+    for (int i = g_modCount - 1; i >= 0; i--) {
+        ModRecord *m = &g_mods[i];
         m->active = false;
         RemoveHandlersOf(m);
         FreeLibrary(m->dll);

@@ -51,7 +51,9 @@ bool RotationOk(const float *r)
             if (fabs(d - (i == j ? 1.0 : 0.0)) > 0.005)
                 return false;
         }
-    return true;
+    double det = (double)r[0] * ((double)r[4] * r[8] - (double)r[5] * r[7]) - (double)r[1] * ((double)r[3] * r[8] - (double)r[5] * r[6])
+                 + (double)r[2] * ((double)r[3] * r[7] - (double)r[4] * r[6]);
+    return det > 0.0;                       // (not a reflection: the view would be mirrored)
 }
 
 void ToMap(const float o[3], const float t[3], double *x, float *y, double *z)
@@ -111,6 +113,8 @@ int CameraCall(const OverrideClaim &owner, int call, const void *context, void *
     case SH3MOD_CAMDIR_FRAME: {
         if (!Has(owner, offsetof(SH3CameraDirector, Frame)) || !p->Frame)
             return SH3MOD_DEFAULT;
+        if (!s_directed || s_directed != s->event)
+            return SH3MOD_DEFAULT;              // (a view this owner did not take: another's claim ended during it)
         SH3CameraFrame f;
         memset(&f, 0, sizeof(f));
         f.size = sizeof(f);
@@ -134,7 +138,8 @@ int CameraCall(const OverrideClaim &owner, int call, const void *context, void *
         }
         if (r != SH3MOD_OK)
             return SH3MOD_DEFAULT;
-        if (!Finite(pose.x) || !Finite(pose.y) || !Finite(pose.z) || !RotationOk(pose.rotation)) {
+        if (!Finite(pose.x) || !Finite(pose.y) || !Finite(pose.z) || !RotationOk(pose.rotation)
+            || fabs(pose.x - f.game.x) > 1.0e6 || fabs(pose.z - f.game.z) > 1.0e6 || fabs(pose.y) > 1.0e5) {   // (1000 km)
             Refused(owner, "Frame");
             return SH3MOD_DEFAULT;
         }

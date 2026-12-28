@@ -15,6 +15,7 @@ namespace sh3mod
 {
 int g_radioSource = SH3RS_OTHER;            // (ModHost.h)
 bool g_radioTcDrop = true;
+int g_radioBusy = 0;
 
 namespace
 {

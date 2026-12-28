@@ -244,7 +244,7 @@ template <class T> T RunNumeric(int id, const void *context, T original)
 {
     const FilterDef *def = FindFilter(id);
     std::vector<FilterHandler> &list = s_filters[id];
-    if (!def || list.empty())
+    if (!def || list.empty() || (g_multiplayer && !def->presentation))   // (the game's own logic in multiplayer)
         return original;
     T result = original, product = 1;
     bool proposed = false;
@@ -272,7 +272,12 @@ template <class T> T RunNumeric(int id, const void *context, T original)
         }
     }
     // (a product of exactly 1 returns the game's value itself: a pass-through leaves even a signalling NaN's bits)
-    return def->rule == SH3FR_MULTIPLY ? (product == (T)1 ? original : (T)(original * product)) : result;
+    if (def->rule != SH3FR_MULTIPLY)
+        return result;
+    if (product == (T)1)
+        return original;
+    T multiplied = (T)(original * product);
+    return Finite(multiplied) ? multiplied : original;     // (factors each finite, their product too large)
 }
 } // namespace
 
@@ -296,12 +301,21 @@ void StartupWarning(const char *fmt, ...)
     s_notes.push_back(s_warnings.back());
 }
 
+// (bug 11 of the 5I audit) not while a save's history is replayed (the run it replays could not either), nor while a
+// multiplayer mission loads (g_multiplayer is set from its load on)
 bool SimChangeAllowed()
 {
-    if (g_inMission && g_multiplayer)
+    if (g_multiplayer || g_replaying)
         return false;
     return !g_inMission || g_inMissionStart;
 }
+
+// A role's callback runs (the host holds a reference to the claim): ClaimOverride and ReleaseOverride answer E_STATE.
+int g_roleCalling = 0;
+struct RoleCallScope {
+    RoleCallScope() { g_roleCalling++; }
+    ~RoleCallScope() { g_roleCalling--; }
+};
 
 // g_roleOwned: a role with a claim; a simulation role not in a multiplayer mission (the game's logic runs there), nor
 // while one loads (g_multiplayer is set from the mission's load, MissionLoading, to its end).  After every claim and
@@ -364,6 +378,8 @@ sh3i32 SH3MOD_CALL Api_ClaimOverride(sh3i32 role, const SH3Scope *scope, const v
     const RoleDef *def = role > 0 && role < SH3OV_COUNT_ ? FindRole(role) : 0;
     if (!def || !callbacks || !callbacksSize || (scope && scope->size < sizeof(SH3Scope)))
         return ApiError(mod, "ClaimOverride", SH3MOD_E_INVALID);
+    if (g_roleCalling)                      // (from inside a role's callback)
+        return SH3MOD_E_STATE;
     OverrideClaim c;
     c.mask = scope ? scope->mask : 0;
     if (c.mask & ~def->scopes)
@@ -422,6 +438,8 @@ int SH3MOD_CALL Api_ReleaseOverride(sh3i32 claim)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
+    if (g_roleCalling)
+        return SH3MOD_E_STATE;
     for (size_t i = 0; i < s_claims.size(); i++) {
         if (s_claims[i].id != claim || s_claims[i].mod != mod)
             continue;
@@ -486,7 +504,10 @@ int OverrideCall(int role, int call, const void *context, void *out)
     OverrideMatch any;
     memset(&any, 0, sizeof(any));
     const OverrideClaim *c = FindOverride(role, any);
-    return c ? RoleCall(*c, call, context, out) : SH3MOD_DEFAULT;
+    if (!c)
+        return SH3MOD_DEFAULT;
+    RoleCallScope calling;
+    return RoleCall(*c, call, context, out);
 }
 
 // A scoped role's call (SH3MOD_OVERRIDE_AT, 5A).
@@ -502,7 +523,10 @@ int OverrideCallAt(int role, const SH3ModOverrideMatch *match, int call, const v
     m.weapon = match->weapon;
     m.sensor = match->sensor;
     const OverrideClaim *c = OwnerFor(role, m);
-    return c ? RoleCall(*c, call, context, out) : SH3MOD_DEFAULT;
+    if (!c)
+        return SH3MOD_DEFAULT;
+    RoleCallScope calling;
+    return RoleCall(*c, call, context, out);
 }
 
 // FindOverride, remembered per role, unit, weapon and sensor while no claim changes (a site asks for every unit at
@@ -564,6 +588,8 @@ void FilterValue(int filter, const void *context, void *value, size_t size)
     const FilterDef *def = filter > 0 && filter < SH3F_COUNT_ ? FindFilter(filter) : 0;
     if (!def || s_filters[filter].empty() || !size || (def->rule != SH3FR_CHAIN && def->rule != SH3FR_REPLACE))
         return;                             // (numbers to multiply or compare go through FilterF32 / FilterF64)
+    if (g_multiplayer && !def->presentation)
+        return;                             // (a simulation filter: the game's own logic in multiplayer)
     std::vector<unsigned char> original((unsigned char *)value, (unsigned char *)value + size), current(original),
         work(size);
     std::vector<FilterHandler> list = s_filters[filter];

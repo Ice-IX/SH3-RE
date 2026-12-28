@@ -1394,12 +1394,12 @@ __declspec(noinline) int ModTcCause(int cause, int site, sh3u32 unit, float* lim
     float l = game;
     if (sh3mod::g_filterCount[SH3F_TC_CAUSE]) {
         float v = sh3mod::FilterF32(SH3F_TC_CAUSE, &c, game);
-        if (v == v && v >= 0.0f)
+        if (v == 0.0f || v >= 1.0f)        // (0 stops time; NaN, below 0 and slow motion are ignored)
             l = v;
     }
     if (sh3mod::g_roleOwned[SH3OV_TC_POLICY]) {
         float a = l;
-        if (sh3mod::OverrideCall(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &a) == SH3MOD_OK && a == a && a >= 0.0f)
+        if (sh3mod::OverrideCall(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &a) == SH3MOD_OK && (a == 0.0f || a >= 1.0f))
             l = a;
     }
     if (sh3mod::g_eventHandlers[SH3EV_TC_CHANGED])

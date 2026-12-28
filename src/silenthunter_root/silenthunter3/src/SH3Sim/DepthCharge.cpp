@@ -137,7 +137,7 @@ static __declspec(noinline) void ModFallingLaunch(amun_DepthCharge *d)
     SH3GuidanceOrder o = g;
     if (SH3MOD_OVERRIDE_AT(SH3OV_WEAPON_GUIDANCE, &m, SH3MOD_GUIDANCE_LAUNCH, &s, &o) == SH3MOD_OK && o.depth != g.depth
         && o.depth - o.depth == 0.0f)
-        d->m_fDetonateDepth = (o.depth < 2.0f ? 2.0f : o.depth) * 0.1f;
+        d->m_fDetonateDepth = (o.depth < 2.0f ? 2.0f : o.depth > 11000.0f ? 11000.0f : o.depth) * 0.1f;   // (2 m to the deepest sea)
 }
 // Fuse: the game's test (the same calls), then the owner's answer (1 goes off, 0 not).
 static __declspec(noinline) int ModFallingFuse(amun_DepthCharge *d, sObject *obj, float *pos, SRayHit **hit)

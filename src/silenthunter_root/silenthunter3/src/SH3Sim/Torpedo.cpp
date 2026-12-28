@@ -446,7 +446,7 @@ static __declspec(noinline) void ModTorpedoFailure(amun_Torpedo *t)
     if (p.armDistance != g.armDistance && p.armDistance - p.armDistance == 0.0f && p.armDistance >= 0.0f)
         s->m_fArmDist = p.armDistance;
     for (int i = 0; i < 4; i++) {
-        if (p.dudCos[i] != g.dudCos[i] && p.dudCos[i] - p.dudCos[i] == 0.0f)
+        if (p.dudCos[i] != g.dudCos[i] && p.dudCos[i] >= -1.0f && p.dudCos[i] <= 1.0f)   // (a cosine)
             tab[i * 2] = p.dudCos[i];
         if (p.dudChance[i] != g.dudChance[i] && p.dudChance[i] >= 0.0f && p.dudChance[i] <= 1.0f)
             tab[i * 2 + 1] = p.dudChance[i];

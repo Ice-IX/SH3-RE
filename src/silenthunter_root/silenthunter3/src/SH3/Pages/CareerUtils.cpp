@@ -1703,6 +1703,8 @@ static __declspec(noinline) void ModCareerCrewMedals(int career, int patrol)
         SH3CtxCrewMedal c = { sizeof(c), patrol + 1, i, PATS(patrol).m_renown,
                               PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk };
         sh3i32 v = SH3MOD_FILTER_I32(SH3F_MEDAL, &c, PATS(patrol).m_nbMedals[i]);
+        if (i == 6 && v > PATS(patrol).m_nbMedals[i])
+            v = PATS(patrol).m_nbMedals[i];   // (the wound badges: the game's count is the men it found; 0..5 capped below)
         if (v != PATS(patrol).m_nbMedals[i])
             PATS(patrol).m_nbMedals[i] = v < 0 ? 0 : v;
     }

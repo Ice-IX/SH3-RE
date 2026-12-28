@@ -630,7 +630,7 @@ The other decision points:
 | Decision | When | `choice` |
 |---|---|---|
 | `SH3AD_ESCORT_TASK` | a formation's leader has a new submarine contact and free escorts | the task, `SH3AT_*`: none, hunt (up to 3 ships), hunt with one ship listening, search an unconfirmed contact, the night sweep ahead of the convoy. A task the game found no escorts for keeps the game's |
-| `SH3AD_GIVE_UP` | a hunting group the ship leads is due (its time ran out, or it is checked as done) | 1 drop the group, 0 keep it hunting |
+| `SH3AD_GIVE_UP` | each frame, for each hunting group the ship leads that still runs (the game's choice is 1 when it drops it now: one member left, its contact confirmed, a night search's contact above level 2 or daylight); a group whose time ran out ends without asking | 1 drop the group, 0 keep it hunting |
 | `SH3AD_ASW_RELEASE` | every frame of an attack run's release window, over the contact | 1 the depth charges, side throwers and the ahead-thrower may go (each still on the game's roll), 0 hold them |
 | `SH3AD_GUN_FIRE` | a round from an unseen attacker hit near the ship | 1 a star shell over its estimated position at once (the game: at night), 0 not |
 | `SH3AD_STAR_SHELL` | at night, when a hunting ship would fire a star shell towards its group's contact | 0 holds it |
@@ -1073,6 +1073,8 @@ answer in its `out` and may change it; `SH3MOD_DEFAULT` (or an answer out of ran
 The events: `SH3EV_PATROL_START` (`SH3EvPatrolStart`, after `SH3EV_MISSION_START` in a career patrol from its base,
 not from a save), `SH3EV_PATROL_END` (`SH3CareerPatrol`, the patrol's record after `PatrolResult`, and whether the
 career ended), `SH3EV_CAREER_SAVED` (`SH3EvCareerSaved`, the game wrote the career's files for the coming patrol).
+The patrol is over when `SH3EV_PATROL_END` comes: `GetCareer`, `GetCareerData` and `PutCareerData` answer `E_STATE`
+there. Keep a patrol's data with `PutCareerData` before the mission ends (in `SH3EV_MISSION_END` at the latest).
 
 ### The career's records and the changes
 
@@ -1228,8 +1230,8 @@ priority. A hit on the target shakes and blurs the view.
   once a view has started (the game's view starts as always), with the event, its priority and lifetime and the
   source and target positions; answer 1 to direct it. `Frame(f, &pose)` each frame of a directed view, prefilled with
   the game's pose (its shake included): your pose is shown instead. Positions and the rotation are as
-  `GetCamera`'s (map metres; the engine's row-major matrix). A matrix that is not a rotation is refused for that
-  frame.
+  `GetCamera`'s (map metres; the engine's row-major matrix). A matrix that is not a rotation (a reflection too), or
+  a pose more than 1000 km from the game's, is refused for that frame.
 * `SH3EV_CAMERA_EVENT` (`SH3EvCameraEvent`): a view started or ended, and whether it is directed.
 * `GetEventView(&v)` (in a mission): whether a view runs, its event, time left, blur, whether it is the main view or
   the corner view is on, and its pose.

@@ -1057,7 +1057,10 @@ changes the replay. So:
   `SH3EV_SAVE_LOADED` (and to a weather provider's `Init` when it is a load). The weather mod's "after loading a
   save the weather continues exactly from that point" is this.
 - **Multiplayer:** the host compares the simulation mod list of every machine when a session starts and refuses
-  mismatches.
+  mismatches. *As built (steps 3 to 5I):* no comparison; instead nothing of a simulation mod acts in a multiplayer
+  mission (from its load on): simulation roles are not owned, simulation filters do not run, and the changes of
+  the simulation answer E_STATE, so every machine runs the game's own simulation. Presentation mods work as
+  always.
 - The replay checksum (if implemented) catches a mod that breaks determinism anyway, and names it if only one
   simulation mod is loaded.
 

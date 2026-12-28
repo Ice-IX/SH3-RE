@@ -799,6 +799,42 @@ Done: I3 (5I done in code).
   --teeth 37 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
   test_no_fixed_paths OK; run_all 36 runs, 0 failed. The step 5 workplan is done in code.
 
+### The audit after 5I
+
+A Fable audit of the whole mod API (read-only, at defc45b9). Fixed:
+- Bugs: an owner's file already playing silenced the music (SdMusic restart); SH3F_AIRSTRIKE_ODDS on a pair with
+  no candidate squadron read an empty list; SH3RADIO_DEFERRED messages needed an SH3EV_LOGIC_STEP listener;
+  SpawnAirStrike had no simulation-mod, replay or multiplayer gate; SeaHeight read outside the mesh for infinite
+  positions; SH3F_AI_ORDER's station and zigzag times were unbounded; GetRandomGroup did not check out->size;
+  SH3OV_CAMPAIGN Load was prefilled with the constant window, not the tunables'; a nested RadioMessage overwrote
+  the delivered one (now deferred to the next logic step); a claim or release from inside a role's callback could
+  move the claim the host held (now E_STATE); SimChangeAllowed during a replay and a multiplayer load; a queued
+  unit command aged while paused; a mod's shutdown could reach an unloaded mod's filter (all shutdowns first);
+  the weather provider's pending state and report, and the music's last track, outlived the mission; a handler
+  registered during a raise could make a later mod's handler miss it; the camera director could get frames of a
+  view it did not take.
+- Rule 3: simulation filters do not run in a multiplayer mission (roles were already not owned there); the
+  design's mod list comparison is noted as not built.
+- Validation: the director's pose (1000 km of the game's, no reflection), the wound badges (at most the game's
+  count), a MULTIPLY product that overflows, time compression limits between 0 and 1, the contact report's range,
+  angle on the bow and speed, sprite sizes, the dud table's cosines, depth charge depths up to 11000 m.
+- Docs: the header's status, the guidance role's scope, SH3AD_GIVE_UP (asked each frame), a dropped radio
+  message drops no time compression (now in code too), the career calls in SH3EV_PATROL_END, OnEvent from a
+  handler, SdMusic's comment.
+
+Left as they are, with the reason:
+- The helper-shape rules (noinline, no virtual calls, bounded loops) on the helpers written before the rule
+  (SimModHooks.h's SIMMSG_QUERYKIND matches, the EnvSim, AIShip, AIFight, AIAirplane, MisFight, Sensors helpers):
+  the rule exists for the pass-through harness, and every one of these functions passes it in all four modes;
+  changing them now would change the code generation of hooked functions for no behaviour.
+- The music's track report with no mod loaded (once per track start): the host is always there in the VS2022
+  build, and GetSituation needs the last track.
+- Nits: the scene texture's material per resolution change (a few per session), SH3CE_ used by two enums, the
+  random streams per mod, GetRandomGroup's error order, an owner's squadron outside the candidates (the header
+  allows any squadron of the group), two SpawnGroup calls with one name (the second refused at the logic step),
+  LayerOk relative to the working folder (the game's folder in the game), the crew casualty handler's changes
+  during the recovery loop (not traced; the in-game checks cover it).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

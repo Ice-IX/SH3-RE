@@ -258,6 +258,8 @@ int SH3MOD_CALL Api_RadioMessage(const char *from, const char *title, const char
         return ApiError(mod, "RadioMessage", SH3MOD_E_INVALID);
     if (!g_inMission)
         return SH3MOD_E_STATE;
+    if (g_radioBusy)                        // (sent while another is delivered: the game's buffers are in use)
+        return RadioDefer(from, title, text, (flags & SH3RADIO_SOUND) != 0);
     if ((flags & SH3RADIO_DEFERRED) && !Game().RadioCanReceive())   // (5H H1: kept until the radio hears)
         return RadioDefer(from, title, text, (flags & SH3RADIO_SOUND) != 0);
     return Game().RadioMessage(from, title, text, (flags & SH3RADIO_SOUND) != 0);
@@ -383,7 +385,8 @@ int Draw3D(ModRecord *mod, const char *what, int kind, double ox, double oy, dou
         const float *p = kind == Draw3DCall::kSprites ? &((const SH3Sprite3D *)items)[i].x
                                                       : &((const SH3Vertex3D *)items)[i].x;
         if (!Finite(p[0]) || !Finite(p[1]) || !Finite(p[2])
-            || (kind == Draw3DCall::kSprites && !(((const SH3Sprite3D *)items)[i].size >= 0.0f))
+            || (kind == Draw3DCall::kSprites && !(((const SH3Sprite3D *)items)[i].size >= 0.0f
+                                                 && Finite(((const SH3Sprite3D *)items)[i].size)))
             || (kind == Draw3DCall::kQuads && (!Finite(p[4]) || !Finite(p[5]))))
             return ApiError(mod, what, SH3MOD_E_INVALID);
     }

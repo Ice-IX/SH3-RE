@@ -48,7 +48,7 @@ int AskLimit(const OverrideClaim &owner, int (SH3MOD_CALL *fn)(void *, const C *
     }
     if (r != SH3MOD_OK)
         return SH3MOD_DEFAULT;
-    if (!(work == work) || work < 0.0f) {
+    if (!(work == 0.0f || work >= 1.0f)) {   // (NaN, below 0, or between 0 and 1: no slow motion)
         Refused(owner, name);
         return SH3MOD_DEFAULT;
     }

@@ -470,7 +470,9 @@ static __declspec(noinline) bool ModRadioMessage(CGameSim* sim, char** text, boo
             n = sizeof(value) - 1;
         memcpy(value, *text, n);
         value[n] = 0;
+        sh3mod::g_radioBusy++;
         SH3MOD_FILTER_VALUE(SH3F_RADIO_MESSAGE, &c, value, sizeof(value));
+        sh3mod::g_radioBusy--;
         value[sizeof(value) - 1] = 0;
         if (!(value[n] == 0 && !memcmp(value, *text, n))) {    // (the game's own text when unchanged)
             memcpy(s_modRadioText, value, strlen(value) + 1);
@@ -481,10 +483,15 @@ static __declspec(noinline) bool ModRadioMessage(CGameSim* sim, char** text, boo
     if (SH3MOD_OWNED(SH3OV_RADIO)) {
         SH3RadioIncoming m = { sizeof(m), source, f, t, *text, *sound ? 1 : 0, drops ? 1 : 0 };
         SH3RadioDelivery d = { 1, *sound ? 1 : 0, drops ? 1 : 0 };
-        if (SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &m, &d) == SH3MOD_OK) {
+        sh3mod::g_radioBusy++;
+        int r = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &m, &d);
+        sh3mod::g_radioBusy--;
+        if (r == SH3MOD_OK) {
             if (drops && !d.dropTimeCompression)
                 sh3mod::g_radioTcDrop = false;   // (the caller's SH3MOD_RADIO_TC_DROP reads it once)
             if (!d.deliver) {
+                if (drops)
+                    sh3mod::g_radioTcDrop = false;   // (a dropped message drops no time compression either)
                 if (source)
                     sh3mod::g_radioSource = SH3RS_OTHER;
                 return false;
@@ -505,7 +512,9 @@ static __declspec(noinline) void ModRadioReceived(CGameSim* sim, char* text, boo
         return;
     SH3RadioIncoming m = { sizeof(m), source, from ? from : sim->m_getString(0x1061), title, text, sound ? 1 : 0,
                            source == SH3RS_CAMPAIGN ? 1 : 0 };
+    sh3mod::g_radioBusy++;
     SH3MOD_DLL_RAISE(SH3EV_RADIO_MESSAGE, &m)
+    sh3mod::g_radioBusy--;
 }
 
 static __declspec(noinline) bool ModRadioCanReceive(CGameSim* sim, bool game)

@@ -400,6 +400,7 @@ int RadioDefer(const char *from, const char *title, const char *text, bool sound
 void RadioDeferredStep();                   // EvLogicStep: delivered once the radio hears
 void RadioMission();                        // EvMission: the queue goes with the mission
 void WeatherMissionEnd();                   // EvMission (end): SetWeather's pending state and the last report go
+void MusicMissionEnd();                     // EvMission (end): the last track goes
 int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out);     // (ModCrew.cpp)
 int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out);
 int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out);

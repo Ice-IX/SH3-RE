@@ -79,8 +79,8 @@ LINK_STATICS = re.compile(r'\?s_(looked|link)@\?1\?\?Link@sh3mod_dll@@')
 EXE_COUNTS = ('?g_filterCount@sh3mod@@3PAEA', '?g_eventHandlers@sh3mod@@3PAHA')
 EXE_FLAGS = ('?g_uiControls@sh3mod@@3HA', '?g_unitControls@sh3mod@@3HA')   # step 7: an int each, 1 in both runs
 # The host's bookkeeping that hooked sh3.exe functions write, not compared (5H H1: the radio message's source, set by
-# its caller and taken by ShowRadioMessage; the campaign's time compression drop)
-EXE_OWN = ('?g_radioSource@sh3mod@@3HA', '?g_radioTcDrop@sh3mod@@3_NA')
+# its caller and taken by ShowRadioMessage; the campaign's time compression drop; a delivery under way)
+EXE_OWN = ('?g_radioSource@sh3mod@@3HA', '?g_radioTcDrop@sh3mod@@3_NA', '?g_radioBusy@sh3mod@@3HA')
 # Not run: CGame::Action (its SH3MOD_UNITS_FRAME is a bare call of the host's UnitsFrame, no game value in or out;
 # the function's own step-1 code leaves the emulator's stack astray in both runs alike)
 EXE_NOT_RUN = ('?Action@CGame@@UAEXM@Z',)
