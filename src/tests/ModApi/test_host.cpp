@@ -523,6 +523,56 @@ int FakeCareerArea(char *out, int size)
     strcpy(out, "BF12");
     return SH3MOD_OK;
 }
+static float s_careerRenown = 0.0f;
+static int s_captainMedal = -1, s_flotilla = -1;
+static char s_patrolGrid[12] = "";
+int FakeCareerPatrol(int patrol, SH3CareerPatrol *out)
+{
+    if (patrol != 1)
+        return SH3MOD_E_NOTFOUND;
+    out->patrol = 1;
+    out->ships = 2;
+    out->renown = 77.0f;
+    return SH3MOD_OK;
+}
+int FakeSunkShip(int patrol, int index, SH3SunkShip *out)
+{
+    if (patrol != 1 || index != 0)
+        return SH3MOD_E_NOTFOUND;
+    strcpy(out->name, "Athenia");
+    out->tonnage = 13581.0f;
+    return SH3MOD_OK;
+}
+int FakeDestroyedUnit(int index, SH3DestroyedUnit *out)
+{
+    if (index != 0)
+        return SH3MOD_E_NOTFOUND;
+    strcpy(out->name, "Tanker");
+    out->type = 101;
+    return SH3MOD_OK;
+}
+int FakeCareerRenown(float renown)
+{
+    s_careerRenown = renown;
+    return SH3MOD_OK;
+}
+int FakeCaptainMedal(int slot, bool awarded)
+{
+    s_captainMedal = slot * 10 + (awarded ? 1 : 0);
+    return SH3MOD_OK;
+}
+int FakePatrolGrid(const char *area)
+{
+    strcpy(s_patrolGrid, area);
+    return SH3MOD_OK;
+}
+int FakeFlotilla(int flotilla)
+{
+    if (flotilla != 0x387)
+        return SH3MOD_E_NOTFOUND;
+    s_flotilla = flotilla;
+    return SH3MOD_OK;
+}
 int FakeCrewMove(int i, int c)
 {
     if (c == SH3CC_DAMAGE_CONTROL)
@@ -702,7 +752,9 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeContactUnitOf, FakeContactFlags, FakeAirStrike, FakeZone, FakeSetZone,
                                      FakeSink, FakeSpawnGroup, FakeRemoveGroup, FakeSetRoute, FakeRandomGroup,
                                      FakeCrewMember, FakeCrewCompartment, FakeCrewItem, FakeCrewState,
-                                     FakeCrewHealth, FakeCrewOxygen, FakeCrewMove, FakeCareerArea };
+                                     FakeCrewHealth, FakeCrewOxygen, FakeCrewMove, FakeCareerArea,
+                                     FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
+                                     FakeCaptainMedal, FakePatrolGrid, FakeFlotilla };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -2231,6 +2283,46 @@ int main(int argc, char **argv)
                       && cm0 == SH3MOD_OK && s_crewMoved == 2004 && cm1 == SH3MOD_E_INVALID
                       && cm2 == SH3MOD_E_REFUSED,
                   "crew changes: %d %d %d, %d %d, %d %d, %d %d %d", cs0, cs1, cs2, ch0, ch1, co0, co1, cm0, cm1, cm2);
+            // 5G G2 part 2: the career's records and changes
+            SH3CareerPatrol cpr;
+            memset(&cpr, 0x55, sizeof(cpr));
+            cpr.size = sizeof(cpr);
+            int kq0 = sh3mod::g_api.GetCareerPatrol(1, &cpr);
+            int kq1 = sh3mod::g_api.GetCareerPatrol(2, &cpr);
+            int kq2 = sh3mod::g_api.GetCareerPatrol(0, &cpr);
+            SH3SunkShip ssh;
+            ssh.size = sizeof(ssh);
+            int kq3 = sh3mod::g_api.GetSunkShip(1, 0, &ssh);
+            int kq4 = sh3mod::g_api.GetSunkShip(1, 1, &ssh);
+            SH3DestroyedUnit dun;
+            dun.size = sizeof(dun) - 4;
+            int kq5 = sh3mod::g_api.GetDestroyedUnit(0, &dun);
+            dun.size = sizeof(dun);
+            int kq6 = sh3mod::g_api.GetDestroyedUnit(0, &dun);
+            CHECK(kq0 == SH3MOD_OK && cpr.size == sizeof(cpr) && cpr.ships == 2 && cpr.renown == 77.0f
+                      && cpr.crewMedalsMax[0] == 0 && kq1 == SH3MOD_E_NOTFOUND && kq2 == SH3MOD_E_INVALID
+                      && kq3 == SH3MOD_OK && !strcmp(ssh.name, "Athenia") && kq4 == SH3MOD_E_NOTFOUND
+                      && kq5 == SH3MOD_E_INVALID && kq6 == SH3MOD_OK && dun.type == 101,
+                  "career records: %d %d %d %d, %d %d, %d %d", kq0, cpr.ships, kq1, kq2, kq3, kq4, kq5, kq6);
+            int kc0 = sh3mod::g_api.SetRenown(12345.0f);
+            int kc1 = sh3mod::g_api.SetRenown(zz / zz);
+            int kc2 = sh3mod::g_api.AwardMedal(7, 1);
+            int kc3 = sh3mod::g_api.AwardMedal(10, 1);
+            int kc4 = sh3mod::g_api.SetPatrolGrid("AN45");     // (in a mission: refused)
+            int kc5 = sh3mod::g_api.SetFlotilla(0x387);
+            sh3mod::g_inMission = false;            // (between patrols)
+            int kc6 = sh3mod::g_api.SetPatrolGrid("AN45");
+            int kc7 = sh3mod::g_api.SetPatrolGrid("AN-45");
+            int kc8 = sh3mod::g_api.SetFlotilla(0x387);
+            int kc9 = sh3mod::g_api.SetFlotilla(0x390);
+            sh3mod::g_inMission = true;
+            CHECK(kc0 == SH3MOD_OK && s_careerRenown == 12345.0f && kc1 == SH3MOD_E_INVALID && kc2 == SH3MOD_OK
+                      && s_captainMedal == 71 && kc3 == SH3MOD_E_INVALID && kc4 == SH3MOD_E_STATE
+                      && kc5 == SH3MOD_E_STATE && kc6 == SH3MOD_OK && !strcmp(s_patrolGrid, "AN45")
+                      && kc7 == SH3MOD_E_INVALID && kc8 == SH3MOD_OK && s_flotilla == 0x387
+                      && kc9 == SH3MOD_E_NOTFOUND,
+                  "career changes: %d %d %d %d, %d %d, %d %d %d %d", kc0, kc1, kc2, kc3, kc4, kc5, kc6, kc7, kc8,
+                  kc9);
             if (errMod)
                 errMod->errors = errBefore;
         }

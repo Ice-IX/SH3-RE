@@ -220,6 +220,15 @@ struct GameAdapter {
     int (*CrewMove)(int member, int category);
     // the career (5G G2): the current patrol's area into out (E_STATE: no career)
     int (*CareerArea)(char *out, int size);
+    // (5G G2 part 2) the records and the changes, the host checked the values: E_STATE without a career (or, for
+    // DestroyedUnit, a mission), E_NOTFOUND past the last; Flotilla E_NOTFOUND: not a flotilla active now
+    int (*CareerPatrol)(int patrol, SH3CareerPatrol *out);
+    int (*SunkShip)(int patrol, int index, SH3SunkShip *out);
+    int (*DestroyedUnit)(int index, SH3DestroyedUnit *out);
+    int (*CareerRenown)(float renown);
+    int (*CaptainMedal)(int slot, bool awarded);
+    int (*PatrolGrid)(const char *area);
+    int (*Flotilla)(int flotilla);
 };
 const GameAdapter &Game();
 
@@ -431,6 +440,13 @@ int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size
 int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
 void CareerMission(bool start, int gameMode);   // EvMission: a career patrol's start reads the file, its end writes it
 void ShutdownCareer();                      // the host's end: written if the patrol is still running
+int SH3MOD_CALL Api_GetCareerPatrol(sh3i32 patrol, SH3CareerPatrol *out);   // (5G G2 part 2)
+int SH3MOD_CALL Api_GetSunkShip(sh3i32 patrol, sh3i32 index, SH3SunkShip *out);
+int SH3MOD_CALL Api_GetDestroyedUnit(sh3i32 index, SH3DestroyedUnit *out);
+int SH3MOD_CALL Api_SetRenown(float renown);
+int SH3MOD_CALL Api_AwardMedal(sh3i32 slot, sh3i32 awarded);
+int SH3MOD_CALL Api_SetPatrolGrid(const char *area);
+int SH3MOD_CALL Api_SetFlotilla(sh3i32 flotilla);
 void RaisePatrolStart();                    // EvMission: SH3EV_PATROL_START after a career patrol's SH3EV_MISSION_START (5G G2)
 
 // ---- ModPresent.cpp: UI controls and props (step 7)

@@ -1073,6 +1073,23 @@ The events: `SH3EV_PATROL_START` (`SH3EvPatrolStart`, after `SH3EV_MISSION_START
 not from a save), `SH3EV_PATROL_END` (`SH3CareerPatrol`, the patrol's record after `PatrolResult`, and whether the
 career ended), `SH3EV_CAREER_SAVED` (`SH3EvCareerSaved`, the game wrote the career's files for the coming patrol).
 
+### The career's records and the changes
+
+Any mod can read the career while one is loaded: `GetCareerPatrol(patrol, &out)` gives a finished patrol's record
+(an `SH3CareerPatrol`; patrol 1 is the career's first), `GetSunkShip(patrol, index, &out)` one of its sunk ships
+(at most 100 are kept), and `GetDestroyedUnit(index, &out)` one unit of the running mission's tally of the
+destroyed (in a mission).
+
+A simulation mod can change the career (not in a multiplayer mission or a save's replay):
+
+* `SetRenown(renown)`: the career's renown.
+* `AwardMedal(slot, awarded)`: gives or takes the captain's medal of one of the ten slots. The game sets the
+  slots again by its rules at every patrol's end; an `SH3OV_CAREER` owner keeps a medal through `CareerAwards`.
+* Between patrols only (`SH3MOD_E_STATE` in a mission): `SetPatrolGrid(area)` sets the coming patrol's area, and
+  `SetFlotilla(flotilla)` moves the career to a flotilla active at the career's date as the transfer page does:
+  the transfer's days pass, the boat goes to the new flotilla's base and a new area is drawn. The game's own
+  transfer rules (`CanTransfer`) are not asked.
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

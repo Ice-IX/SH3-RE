@@ -2157,6 +2157,22 @@ typedef struct SH3EvCareerSaved {   /* SH3EV_CAREER_SAVED (0.10): the game wrote
     sh3u32 size;
     sh3i32 patrol;                  /* the coming patrol's number */
 } SH3EvCareerSaved;
+/* The career's records (0.10): GetCareerPatrol (an SH3CareerPatrol), GetSunkShip, GetDestroyedUnit. */
+typedef struct SH3SunkShip {        /* GetSunkShip: a ship of a finished patrol's record */
+    sh3u32 size;
+    char name[32];
+    char shipClass[32];
+    float tonnage;                  /* GRT */
+} SH3SunkShip;
+typedef struct SH3DestroyedUnit {   /* GetDestroyedUnit: a unit in the running mission's tally of the destroyed */
+    sh3u32 size;
+    char name[32];
+    char unitClass[32];
+    sh3i32 type;                    /* the game's unit type: 0..13 warships, 100..104 merchants, 300..306 aircraft */
+    sh3i32 side;                    /* 0 neutral, 1 allied, 2 axis */
+    sh3i32 tonnage;
+    sh3i32 date, time;              /* yyyymmdd, hhmm */
+} SH3DestroyedUnit;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2744,6 +2760,24 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *SetCrewHealth)(SH3CrewMember member, float hitPoints);
     int  (SH3MOD_CALL *SetOxygen)(float used);
     int  (SH3MOD_CALL *MoveCrew)(SH3CrewMember member, sh3i32 category);
+    /* the career's records (0.10): any mod, with a career loaded (else SH3MOD_E_STATE).  GetCareerPatrol fills a
+     * finished patrol's record (patrol 1..the patrols done, SH3MOD_E_NOTFOUND past them; careerRenown is the career's
+     * now, crewMedalsMax and promotionsMax 0); GetSunkShip one of its sunk ships (index from 0, at most 100 kept);
+     * GetDestroyedUnit one unit of the running mission's tally (in a mission; index from 0). */
+    int  (SH3MOD_CALL *GetCareerPatrol)(sh3i32 patrol, SH3CareerPatrol *out);
+    int  (SH3MOD_CALL *GetSunkShip)(sh3i32 patrol, sh3i32 index, SH3SunkShip *out);
+    int  (SH3MOD_CALL *GetDestroyedUnit)(sh3i32 index, SH3DestroyedUnit *out);
+    /* the career's changes (0.10): a simulation mod, with a career loaded, not in a multiplayer mission or a save's
+     * replay.  SetRenown sets the career's renown (finite, -1000000..10000000); AwardMedal gives (1) or takes (0) the
+     * captain's medal of slot 0..9 (SH3CaptainAwards' slots; the game sets them again by its rules at each patrol's
+     * end, where SH3OV_CAREER's CareerAwards keeps them).  Between patrols only (in a mission SH3MOD_E_STATE):
+     * SetPatrolGrid sets the coming patrol's area (1..9 letters and digits); SetFlotilla moves the career to a
+     * flotilla (its id, as GetCareer's) active at the career's date as the transfer page does: the transfer's days
+     * pass, the boat goes to the flotilla's base, a new area is drawn (SH3MOD_E_NOTFOUND: no such flotilla now). */
+    int  (SH3MOD_CALL *SetRenown)(float renown);
+    int  (SH3MOD_CALL *AwardMedal)(sh3i32 slot, sh3i32 awarded);
+    int  (SH3MOD_CALL *SetPatrolGrid)(const char *area);
+    int  (SH3MOD_CALL *SetFlotilla)(sh3i32 flotilla);
     /* new functions are appended here */
 } SH3ModApi;
 

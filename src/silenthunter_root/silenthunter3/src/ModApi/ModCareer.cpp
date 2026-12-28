@@ -482,6 +482,134 @@ void CareerClaimEnded(const OverrideClaim &claim)
     }
 }
 
+// ---- 5G G2 part 2: the career's records and changes (GameAdapter::CareerPatrol .. Flotilla, ModGame.cpp)
+namespace
+{
+template <class T> bool Sized(T *out) { return out && out->size >= sizeof(T); }
+template <class T> int CareerFill(T *out, int r, const T &full)
+{
+    if (r != SH3MOD_OK)
+        return r;
+    sh3u32 size = out->size;
+    memcpy(out, &full, sizeof(full));
+    out->size = size;
+    return SH3MOD_OK;
+}
+// A change: a simulation mod, not in a multiplayer mission or a replay; between: also not in a mission
+int CareerChange(const char *fn, ModRecord **mod, bool between)
+{
+    int err;
+    *mod = Caller(&err);
+    if (!*mod)
+        return err;
+    if (g_replaying || g_multiplayer || (between && g_inMission))
+        return SH3MOD_E_STATE;
+    if (!((*mod)->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(*mod, fn, SH3MOD_E_PRESENTATION);
+    return SH3MOD_OK;
+}
+}
+
+int SH3MOD_CALL Api_GetCareerPatrol(sh3i32 patrol, SH3CareerPatrol *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!Sized(out) || patrol < 1)
+        return ApiError(mod, "GetCareerPatrol", SH3MOD_E_INVALID);
+    SH3CareerPatrol full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    return CareerFill(out, Game().CareerPatrol(patrol, &full), full);
+}
+
+int SH3MOD_CALL Api_GetSunkShip(sh3i32 patrol, sh3i32 index, SH3SunkShip *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!Sized(out) || patrol < 1 || index < 0)
+        return ApiError(mod, "GetSunkShip", SH3MOD_E_INVALID);
+    SH3SunkShip full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    return CareerFill(out, Game().SunkShip(patrol, index, &full), full);
+}
+
+int SH3MOD_CALL Api_GetDestroyedUnit(sh3i32 index, SH3DestroyedUnit *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!Sized(out) || index < 0)
+        return ApiError(mod, "GetDestroyedUnit", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    SH3DestroyedUnit full;
+    memset(&full, 0, sizeof(full));
+    full.size = sizeof(full);
+    return CareerFill(out, Game().DestroyedUnit(index, &full), full);
+}
+
+int SH3MOD_CALL Api_SetRenown(float renown)
+{
+    ModRecord *mod;
+    int r = CareerChange("SetRenown", &mod, false);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!(renown == renown && renown >= -1000000.0f && renown <= 10000000.0f))
+        return ApiError(mod, "SetRenown", SH3MOD_E_INVALID);
+    r = Game().CareerRenown(renown);
+    if (r == SH3MOD_OK)
+        HostLog("career: renown set to %.1f by '%s' (SetRenown)", renown, mod->id);
+    return r;
+}
+
+int SH3MOD_CALL Api_AwardMedal(sh3i32 slot, sh3i32 awarded)
+{
+    ModRecord *mod;
+    int r = CareerChange("AwardMedal", &mod, false);
+    if (r != SH3MOD_OK)
+        return r;
+    if (slot < 0 || slot > 9 || (awarded != 0 && awarded != 1))
+        return ApiError(mod, "AwardMedal", SH3MOD_E_INVALID);
+    r = Game().CaptainMedal(slot, awarded != 0);
+    if (r == SH3MOD_OK)
+        HostLog("career: medal slot %d %s by '%s' (AwardMedal)", slot, awarded ? "given" : "taken", mod->id);
+    return r;
+}
+
+int SH3MOD_CALL Api_SetPatrolGrid(const char *area)
+{
+    ModRecord *mod;
+    int r = CareerChange("SetPatrolGrid", &mod, true);
+    if (r != SH3MOD_OK)
+        return r;
+    if (!area || !AreaName(area, 12))
+        return ApiError(mod, "SetPatrolGrid", SH3MOD_E_INVALID);
+    r = Game().PatrolGrid(area);
+    if (r == SH3MOD_OK)
+        HostLog("career: patrol area set to %s by '%s' (SetPatrolGrid)", area, mod->id);
+    return r;
+}
+
+int SH3MOD_CALL Api_SetFlotilla(sh3i32 flotilla)
+{
+    ModRecord *mod;
+    int r = CareerChange("SetFlotilla", &mod, true);
+    if (r != SH3MOD_OK)
+        return r;
+    if (flotilla <= 0)
+        return ApiError(mod, "SetFlotilla", SH3MOD_E_INVALID);
+    r = Game().Flotilla(flotilla);
+    if (r == SH3MOD_OK)
+        HostLog("career: moved to flotilla %d by '%s' (SetFlotilla)", flotilla, mod->id);
+    return r;
+}
+
 void RaisePatrolStart()
 {
     if (!g_eventHandlers[SH3EV_PATROL_START])

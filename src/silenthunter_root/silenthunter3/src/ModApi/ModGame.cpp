@@ -26,6 +26,13 @@
 #include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
 #include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
 #include "ModTunableTable.h"                // the game's tunables (WP6)
+#include "../Mission/MisUnitsDestroyed.h"   // CDestroyedUnits (GetDestroyedUnit, 5G G2)
+extern int g_gameMode;                      // 0x5fd914: 1 career, 7 a career's save (5G G2)
+extern int g_startYear, g_startMonth, g_startDay, g_startHour, g_startMinute;   // the career's date (SetFlotilla)
+void AddMinutesToDateAndTime(long date, long time, long minutes, long* outDate, long* outTime);
+void UpdateFlotillaBase();                  // CareerUtils.cpp (SetFlotilla, as the transfer page)
+void AdvanceCareerDays(int days);
+void ModCareerFillPatrol(SH3CareerPatrol *c, int career, int patrol);   // CareerUtils.cpp (GetCareerPatrol)
 #include "../Sim/Hydro.h"                    // obj_Hydro::m_vBodyVel, cmdr_AIShip::m_nShip (a unit's speed)
 #include "../Sim/Sim.h"                     // _SimMan::GetLight (the environment query)
 #include "../Utils/utlObject.h"             // utl::FindCtl
@@ -1742,6 +1749,139 @@ int CareerArea(char *out, int size)
     return SH3MOD_OK;
 }
 
+// ---- 5G G2 part 2: the career's records and changes (the host checked the values: ModCareer.cpp).  The records are
+// CGameInfo's: m_patrols[career][0..m_curPatrol-1] the finished patrols; the changes as the game's own code makes
+// them (g_PlayerRenown, g_PlayerMedals as PlayerAwardMedals fills them, m_patrolArea, the transfer page's confirm).
+CGameInfo *GameCareerInfo()
+{
+    CGameInfo *gi = g_pSim ? g_pSim->m_gameInfo : 0;
+    return gi && g_PlayerName[0] && (g_gameMode == 1 || g_gameMode == 7) ? gi : 0;
+}
+
+int GameCareerPatrol(int patrol, SH3CareerPatrol *out)
+{
+    CGameInfo *gi = GameCareerInfo();
+    if (!gi)
+        return SH3MOD_E_STATE;
+    if (patrol < 1 || patrol > gi->m_curPatrol)
+        return SH3MOD_E_NOTFOUND;
+    int career = gi->GetCurrentCareer();
+    ModCareerFillPatrol(out, career, patrol - 1);
+    out->finished = gi->m_careers[career][patrol - 1].m_finished ? 1 : 0;
+    return SH3MOD_OK;
+}
+
+int GameSunkShip(int patrol, int index, SH3SunkShip *out)
+{
+    CGameInfo *gi = GameCareerInfo();
+    if (!gi)
+        return SH3MOD_E_STATE;
+    if (patrol < 1 || patrol > gi->m_curPatrol)
+        return SH3MOD_E_NOTFOUND;
+    const SPatrol &p = gi->m_patrols[gi->GetCurrentCareer()][patrol - 1];
+    int count = p.m_kills < 0 ? 0 : p.m_kills > 100 ? 100 : p.m_kills;
+    if (index >= count)
+        return SH3MOD_E_NOTFOUND;
+    memcpy(out->name, p.m_sunkShips[index].m_name, sizeof(p.m_sunkShips[index].m_name));
+    out->name[sizeof(p.m_sunkShips[index].m_name) - 1] = 0;
+    memcpy(out->shipClass, p.m_sunkShips[index].m_class, sizeof(p.m_sunkShips[index].m_class));
+    out->shipClass[sizeof(p.m_sunkShips[index].m_class) - 1] = 0;
+    out->tonnage = p.m_sunkShips[index].m_tonnage;
+    return SH3MOD_OK;
+}
+
+int GameDestroyedUnit(int index, SH3DestroyedUnit *out)
+{
+    if (!g_pSim || !g_pSim->m_units)
+        return SH3MOD_E_STATE;
+    const CDestroyedUnits &d = g_pSim->m_units->m_destroyed;
+    CDestroyedUnit *u = d.m_pFirst;
+    for (int i = 0; u && i < index && i < d.m_nCount; i++)
+        u = (CDestroyedUnit *)u->next;
+    if (!u || index >= d.m_nCount)
+        return SH3MOD_E_NOTFOUND;
+    CopyText(out->name, sizeof(out->name), u->m_pszName ? u->m_pszName : "");
+    CopyText(out->unitClass, sizeof(out->unitClass), u->m_pszClass ? u->m_pszClass : "");
+    out->type = u->m_eType;
+    out->side = u->m_nSide;
+    out->tonnage = u->m_nTonnage;
+    out->date = u->m_nDate;
+    out->time = u->m_nTime;
+    return SH3MOD_OK;
+}
+
+int GameCareerRenown(float renown)
+{
+    if (!GameCareerInfo())
+        return SH3MOD_E_STATE;
+    g_PlayerRenown = renown;
+    return SH3MOD_OK;
+}
+
+int GameCaptainMedal(int slot, bool awarded)
+{
+    static const int kSlotMedal[10] = { 4, 5, 6, 7, 8, 9, 10, 1, 2, 3 };   // PlayerAwardMedals' ids per slot
+    CGameInfo *gi = GameCareerInfo();
+    if (!gi)
+        return SH3MOD_E_STATE;
+    int v = awarded ? (g_PlayerMedals[slot] != -1 ? g_PlayerMedals[slot] : kSlotMedal[slot]) : -1;
+    g_PlayerMedals[slot] = v;
+    if (gi->m_curPatrol > 0)                // (the last finished patrol's record, PlayerAwardMedals' mirror)
+        gi->m_careers[gi->GetCurrentCareer()][gi->m_curPatrol - 1].m_medals[slot] = v;
+    return SH3MOD_OK;
+}
+
+int GamePatrolGrid(const char *area)
+{
+    CGameInfo *gi = GameCareerInfo();
+    if (!gi || strlen(area) >= sizeof(gi->m_patrolArea))
+        return SH3MOD_E_STATE;
+    strcpy(gi->m_patrolArea, area);
+    strcpy(gi->m_patrols[gi->GetCurrentCareer()][gi->m_curPatrol].m_patrolArea, area);
+    return SH3MOD_OK;
+}
+
+// SetFlotilla: CPageTransfer::Message's confirm without its page (the flotilla's index in m_flotList, its base,
+// the transfer's days, the base of the new date and a drawn area, as the page draws it)
+int GameFlotilla(int flotilla)
+{
+    CGameInfo *gi = GameCareerInfo();
+    if (!gi)
+        return SH3MOD_E_STATE;
+    int idx = -1;
+    for (int i = 0; i < 10 && gi->m_flotList[i] != -1; i++)
+        if (gi->m_flotList[i] == flotilla)
+            idx = i;
+    int f = flotilla - 0x386;
+    if (idx < 0 || f < 0 || f >= gi->m_nbFlotilla || gi->m_flotillas[f].m_nbBases < 1)
+        return SH3MOD_E_NOTFOUND;
+    long date0, time0;                      // (active as the transfer page lists them)
+    AddMinutesToDateAndTime((g_startYear * 100 + g_startMonth) * 100 + g_startDay, g_startHour * 100 + g_startMinute,
+                            0x9d80, &date0, &time0);
+    int last = gi->m_flotillas[f].m_nbBases - 1;
+    if (date0 < (gi->m_flotillas[f].m_date[0] * 100 + gi->m_flotillas[f].m_month[0]) * 100 + 1
+        || date0 >= (gi->m_flotillas[f].m_date1[last] * 100 + gi->m_flotillas[f].m_month1[last]) * 100 + 0x1f)
+        return SH3MOD_E_NOTFOUND;
+    gi->m_flotillaIdx = idx;
+    UpdateFlotillaBase();
+    AdvanceCareerDays(gi->m_transferFlotilla);
+    int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
+    for (int j = 0; j < gi->m_flotillas[f].m_nbBases; j++) {
+        int end = (gi->m_flotillas[f].m_date1[j] * 100 + gi->m_flotillas[f].m_month1[j]) * 100 + 0x1f;
+        if (date >= (gi->m_flotillas[f].m_date[0] * 100 + gi->m_flotillas[f].m_month[0]) * 100 + 1 && date < end) {
+            gi->m_crtPort = gi->m_flotillas[f].m_base[j] - 0x2ee;
+            gi->m_departurePointLong = gi->m_flotillas[f].m_departurePointLong[j];
+            gi->m_departurePointLat = gi->m_flotillas[f].m_departurePointLat[j];
+            gi->m_departurePointHeading = gi->m_flotillas[f].m_heading[j];
+            int years = g_startYear - gi->m_flotillas[f].m_date[0];
+            int r = (int)((Random32() * 2.3283064365386963e-10) * 5.0);
+            strcpy(gi->m_patrolArea, gi->m_flotillas[f].m_months[years][g_startMonth - 1][g_CampaignMode][r]);
+            break;
+        }
+    }
+    return SH3MOD_OK;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2155,7 +2295,8 @@ const GameAdapter s_adapter = {
     QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike,
     Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup,
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
-    ModCrewMoveTo, CareerArea
+    ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
+    GamePatrolGrid, GameFlotilla
 };
 } // namespace
 

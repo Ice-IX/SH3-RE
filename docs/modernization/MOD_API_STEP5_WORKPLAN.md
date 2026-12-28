@@ -673,6 +673,15 @@ Done: G2 part 1.
 - Tests: test_host claims the role (each call; out-of-range answers; CareerEnd's refusal with the boat as a reason;
   CanTransfer's -1).
 
+Done: G2 part 2.
+- Queries `GetCareerPatrol` (`SH3CareerPatrol`, the record of a finished patrol), `GetSunkShip` (`SH3SunkShip`),
+  `GetDestroyedUnit` (`SH3DestroyedUnit`, the mission's `CDestroyedUnits`); changes `SetRenown`, `AwardMedal` (the
+  captain's slots, as `PlayerAwardMedals` fills them), `SetPatrolGrid` and `SetFlotilla` (between patrols;
+  `SetFlotilla` repeats `CPageTransfer::Message`'s confirm without the page: `UpdateFlotillaBase`,
+  `AdvanceCareerDays`, the base of the new date and the area's draw). ModCareer.cpp (the checks) and
+  `GameAdapter::CareerPatrol` .. `Flotilla` in ModGame.cpp.
+- Tests: test_host's fakes; the queries, the changes, the refusals in a mission.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |
