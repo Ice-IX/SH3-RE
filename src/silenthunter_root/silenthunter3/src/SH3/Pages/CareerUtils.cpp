@@ -24,6 +24,24 @@
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): the radio log m_log2
+#if defined(SH3MOD_ENABLED)                 // the mod API's career role and events (docs/modernization/MOD_API_STEP5_WORKPLAN.md G2)
+#include "../../ModApi/ModHooks.h"
+#include "../../ModApi/ModFilterHooks.h"
+static __declspec(noinline) void ModCareerPatrolResult(int career, int patrol, const int* maxima, int promotionsMax);
+static __declspec(noinline) void ModCareerOrders(int flot, int year);
+static __declspec(noinline) void ModCareerSaved();
+// StartNewPatrol: the owner's PatrolResult, after the game's crew medals (capped by q*) and promotions (by n)
+#define CAREERMOD_PATROL_RESULT(career, patrol, q0, q1, q2, q3, q6, q7, q8, n) \
+    if (SH3MOD_OWNED(SH3OV_CAREER)) { int careerModMax[7] = { q0, q1, q2, q3, q6, q7, q8 }; ModCareerPatrolResult(career, patrol, careerModMax, n); }
+// UpdateCareerRank: the owner's PatrolOrders, after the game's draw
+#define CAREERMOD_ORDERS(flot, year)        if (SH3MOD_OWNED(SH3OV_CAREER)) ModCareerOrders(flot, year);
+// ::SaveCareer's end: SH3EV_CAREER_SAVED
+#define CAREERMOD_SAVED()                   if (SH3MOD_LISTENING(SH3EV_CAREER_SAVED)) ModCareerSaved();
+#else                                       // VC7.1: the game's code only
+#define CAREERMOD_PATROL_RESULT(career, patrol, q0, q1, q2, q3, q6, q7, q8, n)
+#define CAREERMOD_ORDERS(flot, year)
+#define CAREERMOD_SAVED()
+#endif
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
@@ -948,6 +966,7 @@ void UpdateCareerRank()
         int year = g_startYear - GIC()->m_flotillas[flot].m_date[0];
         int r = (int)(5.0 * (Random32() * 2.3283064365386963e-10));
         strcpy(GIC()->m_patrolArea, GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][r]);
+        CAREERMOD_ORDERS(flot, year)
     } else {
         strcpy(GIC()->m_patrolArea, "NULL");
     }
@@ -1154,6 +1173,7 @@ void SaveCareer()
         RECS.m_medals[k] = g_PlayerMedals[k];
     GIC()->SaveCareerSection(patrol, 0, &g_careers0Ini_0j);
     g_careers0Ini_0j.Destroy();
+    CAREERMOD_SAVED()
 }
 
 // Rebuilds the list of flotillas available at the career date, keeping the selected one.
@@ -1560,6 +1580,7 @@ void StartNewPatrol()
         PATS(patrol).m_nbMedals[1] = q1;
     if (PATS(patrol).m_nbMedals[0] > q0)
         PATS(patrol).m_nbMedals[0] = q0;
+    CAREERMOD_PATROL_RESULT(career, patrol, q0, q1, q2, q3, q6, q7, q8, n)
     PATS(patrol).m_assignQual = (char)InitQualificationFlags() != 0;
     GIC()->m_promotions = PATS(patrol).m_promotionsNb;
     GIC()->m_assignQual = PATS(patrol).m_assignQual;
@@ -1569,3 +1590,90 @@ void StartNewPatrol()
     GIC()->SavePatrolsSection(GIC()->m_curPatrol - 1, GIC()->GetCurrentCareer(), &g_patrolsIni, true);
     ReloadCareerState();
 }
+
+#if defined(SH3MOD_ENABLED)
+// ---- the mod API's career role (SH3OV_CAREER) and events (5G G2): the helpers of the CAREERMOD_ macros above
+// The patrol record as SH3CareerPatrol (PatrolResult here; SH3EV_PATROL_END in PageFinal.cpp)
+__declspec(noinline) void ModCareerFillPatrol(SH3CareerPatrol* c, int career, int patrol)
+{
+    memset(c, 0, sizeof(*c));
+    c->size = sizeof(*c);
+    c->patrol = patrol + 1;
+    SPatrol* p = &PATS(patrol);
+    c->flotilla = p->m_flotilla;
+    memcpy(c->area, p->m_patrolArea, sizeof(c->area) - 1);
+    c->tonnage = p->m_tonnage;
+    c->merchantTonnage = p->m_merchantTonnageSunk;
+    c->warshipTonnage = p->m_warshipTonnageSunk;
+    c->ships = p->m_kills;
+    c->merchants = p->m_merchantShipsSunkNb;
+    c->warships = p->m_warShipsSunkNb;
+    c->aircraft = p->m_planesDownAndCasualties[0];
+    c->completed = p->m_completedPatrol ? 1 : 0;
+    c->gridReached = p->m_reachGridObjCompleted ? 1 : 0;
+    c->gridPatrolled = p->m_patrolGridObjCompleted ? 1 : 0;
+    c->hull = p->m_hullIntegrity;
+    c->crewLost = p->m_planesDownAndCasualties[1] + p->m_planesDownAndCasualties[2] + p->m_planesDownAndCasualties[3];
+    c->crewWounded = p->m_planesDownAndCasualties[4] + p->m_planesDownAndCasualties[5] + p->m_planesDownAndCasualties[6];
+    c->renown = p->m_renown;
+    c->careerRenown = g_PlayerRenown;
+    for (int i = 0; i < 7; i++)
+        c->crewMedals[i] = p->m_nbMedals[i];
+    c->promotions = p->m_promotionsNb;
+}
+
+static __declspec(noinline) void ModCareerPatrolResult(int career, int patrol, const int* maxima, int promotionsMax)
+{
+    SH3CareerPatrol c;
+    ModCareerFillPatrol(&c, career, patrol);
+    int i;
+    for (i = 0; i < 7; i++)
+        c.crewMedalsMax[i] = maxima[i] > 0 ? maxima[i] : 0;
+    c.promotionsMax = promotionsMax > 0 ? promotionsMax : 0;
+    SH3CareerAwards a;
+    a.renown = c.renown;
+    for (i = 0; i < 7; i++)
+        a.crewMedals[i] = c.crewMedals[i];
+    a.promotions = c.promotions;
+    if (SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_PATROL_RESULT, &c, &a) != SH3MOD_OK)
+        return;
+    SPatrol* p = &PATS(patrol);
+    if (a.renown != p->m_renown) {          // (the career's renown moves with the patrol's)
+        g_PlayerRenown += a.renown - p->m_renown;
+        p->m_renown = a.renown;
+    }
+    for (i = 0; i < 7; i++)
+        if (a.crewMedals[i] != p->m_nbMedals[i])
+            p->m_nbMedals[i] = a.crewMedals[i];
+    if (a.promotions != p->m_promotionsNb)
+        p->m_promotionsNb = a.promotions;
+}
+
+static __declspec(noinline) void ModCareerOrders(int flot, int year)
+{
+    SH3PatrolOrders o;
+    memset(&o, 0, sizeof(o));
+    o.size = sizeof(o);
+    o.patrol = GIC()->m_curPatrol + 1;
+    o.flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
+    o.year = g_startYear;
+    o.month = g_startMonth;
+    for (int k = 0; k < 5; k++)
+        memcpy(o.choices[k], GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][k], 10);
+    SH3PatrolArea a;
+    memset(&a, 0, sizeof(a));
+    memcpy(a.name, GIC()->m_patrolArea, sizeof(GIC()->m_patrolArea) - 1);
+    SH3PatrolArea given = a;
+    if (SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_ORDERS, &o, &a) != SH3MOD_OK)
+        return;
+    a.name[sizeof(a.name) - 1] = 0;         // (written only when the owner changed the copy it was given)
+    if (memcmp(&a, &given, sizeof(a)) != 0 && strlen(a.name) < sizeof(GIC()->m_patrolArea))
+        strcpy(GIC()->m_patrolArea, a.name);
+}
+
+static __declspec(noinline) void ModCareerSaved()
+{
+    SH3EvCareerSaved e = { sizeof(e), GIC()->m_curPatrol + 1 };
+    SH3MOD_RAISE(SH3EV_CAREER_SAVED, &e)
+}
+#endif

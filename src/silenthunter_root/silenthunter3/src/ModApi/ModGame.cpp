@@ -1731,6 +1731,17 @@ int GetCareer(SH3CareerInfo *out)
     return SH3MOD_OK;
 }
 
+// The current patrol's area (5G G2, SH3EV_PATROL_START): CCareer::m_patrolArea, as UpdateCareerRank drew it ("NULL"
+// when the boat lies in a port not its flotilla's).
+int CareerArea(char *out, int size)
+{
+    CGameInfo *gi = g_pSim ? g_pSim->m_gameInfo : 0;
+    if (!gi || !g_PlayerName[0] || !out || size < 1)
+        return SH3MOD_E_STATE;
+    CopyText(out, size, gi->m_patrolArea);
+    return SH3MOD_OK;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2144,7 +2155,7 @@ const GameAdapter s_adapter = {
     QueryCreate, QueryDestroy, QueryResult, SkyQuery, Sensor, ContactUnitOf, ContactFlags, AirStrike,
     Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup,
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
-    ModCrewMoveTo
+    ModCrewMoveTo, CareerArea
 };
 } // namespace
 

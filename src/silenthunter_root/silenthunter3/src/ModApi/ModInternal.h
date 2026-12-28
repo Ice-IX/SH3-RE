@@ -218,6 +218,8 @@ struct GameAdapter {
     int (*CrewHealth)(int member, float hitPoints);
     int (*CrewOxygen)(float used);
     int (*CrewMove)(int member, int category);
+    // the career (5G G2): the current patrol's area into out (E_STATE: no career)
+    int (*CareerArea)(char *out, int size);
 };
 const GameAdapter &Game();
 
@@ -351,6 +353,8 @@ int CampaignCall(const OverrideClaim &owner, int call, const void *context, void
 void CampaignClaimEnded(const OverrideClaim &claim);
 int CrewCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CREW_* (ModCrew.cpp)
 void CrewClaimEnded(const OverrideClaim &claim);
+int CareerCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CAREER_* (ModCareer.cpp)
+void CareerClaimEnded(const OverrideClaim &claim);
 int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out);     // (ModCrew.cpp)
 int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out);
 int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out);
@@ -427,6 +431,7 @@ int SH3MOD_CALL Api_PutCareerData(const char *key, const void *data, sh3u32 size
 int SH3MOD_CALL Api_GetCareerData(const char *key, void *buffer, sh3u32 bufferSize, sh3u32 *size);
 void CareerMission(bool start, int gameMode);   // EvMission: a career patrol's start reads the file, its end writes it
 void ShutdownCareer();                      // the host's end: written if the patrol is still running
+void RaisePatrolStart();                    // EvMission: SH3EV_PATROL_START after a career patrol's SH3EV_MISSION_START (5G G2)
 
 // ---- ModPresent.cpp: UI controls and props (step 7)
 int SH3MOD_CALL Api_RegisterUiControl(sh3u32 control);

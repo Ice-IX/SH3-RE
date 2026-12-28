@@ -516,6 +516,13 @@ int FakeCrewOxygen(float used)
     s_oxygen = used;
     return SH3MOD_OK;
 }
+int FakeCareerArea(char *out, int size)
+{
+    if (size < 5)
+        return SH3MOD_E_STATE;
+    strcpy(out, "BF12");
+    return SH3MOD_OK;
+}
 int FakeCrewMove(int i, int c)
 {
     if (c == SH3CC_DAMAGE_CONTROL)
@@ -695,7 +702,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeContactUnitOf, FakeContactFlags, FakeAirStrike, FakeZone, FakeSetZone,
                                      FakeSink, FakeSpawnGroup, FakeRemoveGroup, FakeSetRoute, FakeRandomGroup,
                                      FakeCrewMember, FakeCrewCompartment, FakeCrewItem, FakeCrewState,
-                                     FakeCrewHealth, FakeCrewOxygen, FakeCrewMove };
+                                     FakeCrewHealth, FakeCrewOxygen, FakeCrewMove, FakeCareerArea };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1233,6 +1240,47 @@ static int SH3MOD_CALL TestCrewHeal(void *, const SH3CrewHeal *, float *gain)
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestCrewRelease(void *) { s_crewReleased++; }
+// step 5G G2: the career role (patrol 1 answers in range, patrol 2 out of range, others DEFAULT)
+static int s_careerReleased = 0;
+static int SH3MOD_CALL TestCareerPatrolResult(void *, const SH3CareerPatrol *p, SH3CareerAwards *a)
+{
+    if (p->patrol == 1) {
+        a->renown = 500.0f;
+        a->crewMedals[0] = p->crewMedalsMax[0];
+        a->promotions = 1;
+        return SH3MOD_OK;
+    }
+    if (p->patrol == 2) {
+        a->crewMedals[0] = p->crewMedalsMax[0] + 1;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestCareerEnd(void *, const SH3CareerEnd *, sh3i32 *end)
+{
+    *end = 0;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestCareerAwards(void *, const SH3CareerCaptain *c, SH3CaptainAwards *a)
+{
+    a->rank = c->patrol == 1 ? 13 : 14;
+    a->medals |= 1u;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestCareerOrders(void *, const SH3PatrolOrders *o, SH3PatrolArea *a)
+{
+    strcpy(a->name, o->patrol == 1 ? "AN45" : "A-1");
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestCareerTransfer(void *, const SH3CareerTransfer *t, sh3i32 *allow)
+{
+    if (t->rank == 13)
+        *allow = 1;
+    else if (t->rank == 11)
+        *allow = 5;
+    return SH3MOD_OK;                       // (rank 12: -1 left, the game decides)
+}
+static void SH3MOD_CALL TestCareerRelease(void *) { s_careerReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -2684,6 +2732,68 @@ int main(int argc, char **argv)
         sh3mod::MissionLoading(false);
         CHECK(!mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_crewReleased == 1
                   && !SH3MOD_OWNED(SH3OV_CREW), "the crew claim in multiplayer, its end");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5G G2: the career role
+        sh3mod::CurrentScope scope(z);
+        static SH3CareerProvider cap = { sizeof(SH3CareerProvider), 0, 0, TestCareerPatrolResult, TestCareerEnd,
+                                         TestCareerAwards, TestCareerOrders, TestCareerTransfer, TestCareerRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_CAREER, 0, &cap, sizeof(cap));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_CAREER), "the career claim %d", claim);
+        SH3CareerPatrol pt;
+        memset(&pt, 0, sizeof(pt));
+        pt.size = sizeof(pt);
+        pt.patrol = 1;
+        pt.renown = 120.0f;
+        pt.crewMedalsMax[0] = 3;
+        pt.promotionsMax = 2;
+        SH3CareerAwards a1 = { 120.0f, { 1 }, 0 }, a2 = a1, a3 = a1;
+        int pr1 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_PATROL_RESULT, &pt, &a1);
+        pt.patrol = 2;
+        int pr2 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_PATROL_RESULT, &pt, &a2);
+        pt.patrol = 3;
+        int pr3 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_PATROL_RESULT, &pt, &a3);
+        CHECK(pr1 == SH3MOD_OK && a1.renown == 500.0f && a1.crewMedals[0] == 3 && a1.promotions == 1
+                  && pr2 == SH3MOD_DEFAULT && a2.crewMedals[0] == 1 && pr3 == SH3MOD_DEFAULT && a3.renown == 120.0f,
+              "career: patrol result %d %g %d %d, %d %d, %d", pr1, a1.renown, a1.crewMedals[0], a1.promotions, pr2,
+              a2.crewMedals[0], pr3);
+        SH3CareerEnd ce = { sizeof(ce), 4, SH3CE_RENOWN, 10.0f, 50.0f };
+        sh3i32 e1 = 1, e2 = 1;
+        int ce1 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_END, &ce, &e1);
+        ce.reasons = SH3CE_RENOWN | SH3CE_BOAT;
+        int ce2 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_END, &ce, &e2);
+        SH3CareerCaptain cc = { sizeof(cc), 1, 9000.0f, 11 };
+        SH3CaptainAwards w1 = { 12, 0x80 }, w2 = w1;
+        int aw1 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_AWARDS, &cc, &w1);
+        cc.patrol = 2;
+        int aw2 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_AWARDS, &cc, &w2);
+        CHECK(ce1 == SH3MOD_OK && e1 == 0 && ce2 == SH3MOD_DEFAULT && e2 == 1 && aw1 == SH3MOD_OK && w1.rank == 13
+                  && w1.medals == 0x81 && aw2 == SH3MOD_DEFAULT && w2.rank == 12,
+              "career: end %d %d, %d %d; awards %d %d %x, %d %d", ce1, e1, ce2, e2, aw1, w1.rank, w1.medals, aw2,
+              w2.rank);
+        SH3PatrolOrders po;
+        memset(&po, 0, sizeof(po));
+        po.size = sizeof(po);
+        po.patrol = 1;
+        SH3PatrolArea ar1, ar2;
+        strcpy(ar1.name, "CA12");
+        strcpy(ar2.name, "CA12");
+        int or1 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_ORDERS, &po, &ar1);
+        po.patrol = 2;
+        int or2 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_ORDERS, &po, &ar2);
+        SH3CareerTransfer tf = { sizeof(tf), 5, 13, 0x387 };
+        sh3i32 t1 = -1, t2 = -1, t3 = -1;
+        int tr1 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_TRANSFER, &tf, &t1);
+        tf.rank = 12;
+        int tr2 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_TRANSFER, &tf, &t2);
+        tf.rank = 11;
+        int tr3 = SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_TRANSFER, &tf, &t3);
+        CHECK(or1 == SH3MOD_OK && !strcmp(ar1.name, "AN45") && or2 == SH3MOD_DEFAULT && !strcmp(ar2.name, "CA12")
+                  && tr1 == SH3MOD_OK && t1 == 1 && tr2 == SH3MOD_DEFAULT && t2 == -1 && tr3 == SH3MOD_DEFAULT
+                  && t3 == -1,
+              "career: orders %d %s, %d %s; transfer %d %d, %d %d, %d %d", or1, ar1.name, or2, ar2.name, tr1, t1, tr2,
+              t2, tr3, t3);
+        CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_careerReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_CAREER), "the career claim's end");
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

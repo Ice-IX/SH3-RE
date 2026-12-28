@@ -127,6 +127,9 @@ enum {
     SH3EV_CREW_TICK = 32,           /* the crew's watch tick (every 600 game seconds) (0.10)     SH3CrewTick */
     SH3EV_CREW_CASUALTY = 33,       /* a crew member was wounded or lost (0.10)                 SH3EvCrewCasualty */
     SH3EV_REPAIRED = 34,            /* a compartment or an item was repaired (0.10)             SH3EvRepaired */
+    SH3EV_PATROL_START = 35,        /* a career patrol starts from its base (0.10)              SH3EvPatrolStart */
+    SH3EV_PATROL_END = 36,          /* the player ended a career patrol (0.10)                  SH3CareerPatrol */
+    SH3EV_CAREER_SAVED = 37,        /* the career's files were written (0.10)                   SH3EvCareerSaved */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -2045,6 +2048,115 @@ typedef struct SH3CtxRepairTime {   /* SH3F_REPAIR_TIME (value: float, a factor 
     float strength;                 /* the crew's (after the Repair owner's) */
     sh3i32 shown;                   /* 1: the time the damage view shows, not the work */
 } SH3CtxRepairTime;
+/* SH3OV_CAREER (0.10): the career, as the game ends a patrol and readies the next (career patrols only).  No scope.
+ * A simulation role: claim it in SH3Mod_Init or between missions.  Its calls come in the game's menus, after the
+ * patrol's mission (the mission queries do not answer there).
+ *   PatrolResult  the patrol just ended (the end patrol button): the game counted its sinkings and renown and gave
+ *                 the crew its medals and promotions; *awards holds the game's.  The owner may set the patrol's
+ *                 renown (the career's renown moves with it), each crew medal (0..the crew members who may have
+ *                 it) and the promotions (0..the members the game marked).  Asked before the game writes the
+ *                 patrol's record.
+ *   CareerEnd     whether the career ends with this patrol: *end holds the game's (1 ends it), the context its
+ *                 reasons.  The owner may end it (1), or keep it going (0) unless the boat or the war's end is a
+ *                 reason.
+ *   CareerAwards  the captain's rank and medals after the patrol, the game's in *awards.  The owner may set the rank
+ *                 (10..13; the game only raises it from the renown) and the medals; the game gives the medals again
+ *                 by its rules at each patrol's end, so an owner answers each time.
+ *   PatrolOrders  the next patrol's area: the game drew one of its flotilla's five for the month; *area holds it.
+ *                 The owner may give another (1..9 letters and digits, a grid of the campaign, e.g. "AN45").  Not
+ *                 asked when the boat lies in a port that is not its flotilla's (the game gives no area then).
+ *   CanTransfer   whether the captain may change his flotilla now (the transfer page's button): *allow comes as -1
+ *                 (the game decides, with its own messages); 1 allows it, 0 refuses it without a message (the mod
+ *                 tells the player). */
+enum SH3CareerEndReason {
+    SH3CE_BOAT = 1,                 /* the boat's state (lost, or as good as) */
+    SH3CE_RENOWN = 2,               /* the patrol's renown below the campaign's least (basic.cfg [RENOWN] EndCampaign) */
+    SH3CE_WAR_OVER = 4,
+    SH3CE_NO_BASE = 8               /* no friendly base in reach at the end, at 100% realism (the career is marked
+                                     * finished whatever the owner answers) */
+};
+typedef struct SH3CareerPatrol {    /* PatrolResult, SH3EV_PATROL_END */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the patrol's number, 1 for the career's first */
+    sh3i32 flotilla;                /* the flotilla's id (the game's menu string of its name) */
+    char area[12];                  /* its patrol area */
+    float tonnage;                  /* GRT sunk */
+    float merchantTonnage, warshipTonnage;
+    sh3i32 ships, merchants, warships, aircraft;
+    sh3i32 completed;               /* 1: the game's "completed patrol" */
+    sh3i32 gridReached, gridPatrolled;
+    float hull;                     /* the hull's state at the end, percent */
+    sh3i32 crewLost, crewWounded;
+    float renown;                   /* the patrol's (SH3EV_PATROL_END: after PatrolResult) */
+    float careerRenown;             /* the career's, this patrol's included */
+    sh3i32 crewMedals[7];           /* given: 2nd class cross, 1st class cross, German cross, Knight's cross, front
+                                     * clasp, U-boat badge, wound badge */
+    sh3i32 crewMedalsMax[7];        /* the crew members who may have each (PatrolResult; 0 in SH3EV_PATROL_END) */
+    sh3i32 promotions;
+    sh3i32 promotionsMax;           /* the members the game marked for promotion (PatrolResult; 0 in the event) */
+    sh3i32 finished;                /* SH3EV_PATROL_END: 1 the career ended with it (PatrolResult: 0) */
+} SH3CareerPatrol;
+typedef struct SH3CareerAwards {    /* PatrolResult's answer */
+    float renown;                   /* the patrol's: finite, -100000..1000000 */
+    sh3i32 crewMedals[7];
+    sh3i32 promotions;
+} SH3CareerAwards;
+typedef struct SH3CareerEnd {       /* CareerEnd */
+    sh3u32 size;
+    sh3i32 patrol;
+    sh3i32 reasons;                 /* SH3CareerEndReason bits: the game's (0: the career goes on) */
+    float renown;                   /* the patrol's */
+    float renownLeast;              /* the least that keeps the career going */
+} SH3CareerEnd;
+typedef struct SH3CaptainAwards {   /* CareerAwards' answer */
+    sh3i32 rank;                    /* 10..13 */
+    sh3u32 medals;                  /* bit n: the medal of the career's slot n (0..9: 0..6 by the career's score,
+                                     * 7..9 by its patrols; the career files' Medal0..9) */
+} SH3CaptainAwards;
+typedef struct SH3CareerCaptain {   /* CareerAwards */
+    sh3u32 size;
+    sh3i32 patrol;
+    float careerRenown;
+    sh3i32 rankBefore;              /* the rank before this patrol's end */
+} SH3CareerCaptain;
+typedef struct SH3PatrolOrders {    /* PatrolOrders */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the coming patrol's number */
+    sh3i32 flotilla;
+    sh3i32 year, month;             /* the coming patrol's start */
+    char choices[5][12];            /* the flotilla's areas for the month (the game drew one) */
+} SH3PatrolOrders;
+typedef struct SH3PatrolArea {      /* PatrolOrders' answer */
+    char name[12];
+} SH3PatrolArea;
+typedef struct SH3CareerTransfer {  /* CanTransfer */
+    sh3u32 size;
+    sh3i32 patrols;                 /* the career's patrols so far */
+    sh3i32 rank;
+    sh3i32 flotilla;                /* the current one */
+} SH3CareerTransfer;
+typedef struct SH3CareerProvider {  /* ClaimOverride(SH3OV_CAREER, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *PatrolResult)(void *user, const SH3CareerPatrol *p, SH3CareerAwards *awards);
+    int  (SH3MOD_CALL *CareerEnd)(void *user, const SH3CareerEnd *e, sh3i32 *end);
+    int  (SH3MOD_CALL *CareerAwards)(void *user, const SH3CareerCaptain *c, SH3CaptainAwards *awards);
+    int  (SH3MOD_CALL *PatrolOrders)(void *user, const SH3PatrolOrders *o, SH3PatrolArea *area);
+    int  (SH3MOD_CALL *CanTransfer)(void *user, const SH3CareerTransfer *t, sh3i32 *allow);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3CareerProvider;
+typedef struct SH3EvPatrolStart {   /* SH3EV_PATROL_START (0.10): raised after SH3EV_MISSION_START in a career patrol
+                                     * started from its base (not one loaded from a save) */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the patrol's number, as GetCareer's */
+    char area[12];                  /* its patrol area ("NULL": none) */
+} SH3EvPatrolStart;
+typedef struct SH3EvCareerSaved {   /* SH3EV_CAREER_SAVED (0.10): the game wrote the career's files for the coming
+                                     * patrol (after a patrol's end, a new career, a new flotilla) */
+    sh3u32 size;
+    sh3i32 patrol;                  /* the coming patrol's number */
+} SH3EvCareerSaved;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

@@ -94,7 +94,7 @@ const RoleDef kRoles[] = {
     { SH3OV_SENSOR, "SENSOR", SH3SCOPE_SENSOR | SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3SensorProvider", (sh3u32)offsetof(SH3SensorProvider, Release) },   // SH3Sim cmdr_AIFight::Detect, sh3.exe CSensorsCtl::Detect (5D D1)
     { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3DamageProvider", (sh3u32)offsetof(SH3DamageProvider, Release) },   // SH3Collisions HitDamage, Action, DamageEffects::Flood (5E E3)
     { SH3OV_CREW, "CREW", 0, false, "SH3CrewProvider", (sh3u32)offsetof(SH3CrewProvider, Release) },   // sh3.exe CPageBarracks (5G G1)
-    { SH3OV_CAREER, "CAREER", 0, false, 0, 0 },
+    { SH3OV_CAREER, "CAREER", 0, false, "SH3CareerProvider", (sh3u32)offsetof(SH3CareerProvider, Release) },   // sh3.exe StartNewPatrol, CPageFinal::Message, UpdateCareerRank, CPageTransfer::CanTransfer (5G G2)
     { SH3OV_RADIO, "RADIO", 0, false, 0, 0 },
     { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
     { SH3OV_TC_POLICY, "TC_POLICY", 0, false, 0, 0 },
@@ -459,6 +459,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_DAMAGE: return DamageCall(owner, call, context, out);
     case SH3OV_CAMPAIGN: return CampaignCall(owner, call, context, out);
     case SH3OV_CREW: return CrewCall(owner, call, context, out);
+    case SH3OV_CAREER: return CareerCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -527,6 +528,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_DAMAGE: DamageClaimEnded(claim); break;
     case SH3OV_CAMPAIGN: CampaignClaimEnded(claim); break;
     case SH3OV_CREW: CrewClaimEnded(claim); break;
+    case SH3OV_CAREER: CareerClaimEnded(claim); break;
     default: break;
     }
 }

@@ -4,6 +4,15 @@
 #include "PageFore.h"         // CPageFore (0x62000000): m_title
 #include "PageTransfer.h"
 #include "../../Stability/Stability.h"
+#if defined(SH3MOD_ENABLED)                 // the mod API's career role (docs/modernization/MOD_API_STEP5_WORKPLAN.md G2)
+#include "../../ModApi/ModHooks.h"
+#include "../../ModApi/ModFilterHooks.h"
+static __declspec(noinline) int ModCareerTransfer();
+// CanTransfer: the owner's answer first (-1: the game decides)
+#define CAREERMOD_TRANSFER()                if (SH3MOD_OWNED(SH3OV_CAREER)) { int careerModAllow = ModCareerTransfer(); if (careerModAllow >= 0) return careerModAllow != 0; }
+#else                                       // VC7.1: the game's code only
+#define CAREERMOD_TRANSFER()
+#endif
 // FUNCTION: SH3 0x00465b30
 CPageTransfer::CPageTransfer(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x15000000)
@@ -59,6 +68,7 @@ bool CPageTransfer::CanTransfer()
 {
     if (g_gameMode != 1 && g_gameMode != 7)
         return false;
+    CAREERMOD_TRANSFER()
     long date, time;
     AddMinutesToDateAndTime((g_startYear * 100 + g_startMonth) * 100 + g_startDay,
                             g_startHour * 100 + g_startMinute, 0x7620, &date, &time);
@@ -268,3 +278,17 @@ void CPageTransfer::Refresh()
     Show(false, 0.001f, true);
 }
 typedef char size_check_CPageTransfer[sizeof(void *) != 4 || sizeof(CPageTransfer) == 0x914 ? 1 : -1];
+
+#if defined(SH3MOD_ENABLED)
+// ---- the mod API's career role (5G G2): CanTransfer's owner (-1: the game decides)
+static __declspec(noinline) int ModCareerTransfer()
+{
+    CCareer* gi = CareerI();
+    SH3CareerTransfer t = { sizeof(t), gi->m_curPatrol, g_PlayerRank,
+                            gi->m_flotillaIdx >= 0 && gi->m_flotillaIdx < 10 ? gi->m_flotList[gi->m_flotillaIdx] : 0 };
+    sh3i32 allow = -1;
+    if (SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_TRANSFER, &t, &allow) != SH3MOD_OK)
+        return -1;
+    return allow;
+}
+#endif

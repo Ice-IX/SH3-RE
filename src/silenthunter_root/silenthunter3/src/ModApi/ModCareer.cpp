@@ -1,4 +1,8 @@
-// ModCareer.cpp -- GetCareer and the mods' career data (docs/modernization/MOD_API_STEP5_WORKPLAN.md 5A, A4).
+// ModCareer.cpp -- GetCareer and the mods' career data (docs/modernization/MOD_API_STEP5_WORKPLAN.md 5A, A4); the
+// override role SH3OV_CAREER and SH3EV_PATROL_START (5G G2): the owner's PatrolResult, CareerEnd, CareerAwards,
+// PatrolOrders or CanTransfer for one call, asked by sh3.exe's StartNewPatrol, CPageFinal::Message, UpdateCareerRank
+// and CPageTransfer::CanTransfer through SH3MOD_OVERRIDE(SH3OV_CAREER, call, &context, &out) with the game's answer in
+// *out.  An answer out of range keeps the game's (logged once per mod and call).
 // Host side only (no game header): the career comes through GameAdapter::GetCareer, the deletion through ModHooks.h.
 //
 // The career data is kept per career in <career folder>\Careers.sh3mods, next to the game's Careers.cfg.  A career
@@ -12,6 +16,7 @@
 //     per block: u16 key length, key  u32 size, bytes
 //   u32 FNV-1a of everything before it
 #include "ModInternal.h"
+#include "ModFilterHooks.h"                 // SH3MOD_CAREER_*
 #include <stdio.h>
 #include <string.h>
 #include <map>
@@ -331,5 +336,167 @@ void CareerDeleted(const char *careersCfg)
 void ShutdownCareer()
 {
     EndCareer();
+}
+
+// ------------------------------------------------------------------------------------------- SH3OV_CAREER (5G G2)
+namespace
+{
+bool CareerHas(const OverrideClaim &c, size_t off, size_t n = sizeof(void *))
+{
+    const SH3CareerProvider *p = (const SH3CareerProvider *)c.callbacks;
+    return c.callbacksSize >= off + n && p->size >= off + n;
+}
+
+void CareerRefused(const OverrideClaim &owner, const char *call)
+{
+    static const ModRecord *s_logged[8];
+    static const char *s_call[8];
+    for (int i = 0; i < 8; i++) {
+        if (s_logged[i] == owner.mod && s_call[i] == call)
+            return;
+        if (!s_logged[i]) {
+            s_logged[i] = owner.mod;
+            s_call[i] = call;
+            break;
+        }
+    }
+    HostLog("career: '%s' answered %s out of range: the game's answer stands", owner.mod->id, call);
+}
+
+bool AreaName(const char *s, size_t cap)
+{
+    size_t n = 0;
+    for (; n < cap && s[n]; n++)
+        if (!((s[n] >= 'A' && s[n] <= 'Z') || (s[n] >= 'a' && s[n] <= 'z') || (s[n] >= '0' && s[n] <= '9')))
+            return false;
+    return n >= 1 && n <= 9;
+}
+}
+
+int CareerCall(const OverrideClaim &owner, int call, const void *context, void *out)
+{
+    const SH3CareerProvider *p = (const SH3CareerProvider *)owner.callbacks;
+    if (!context || !out)
+        return SH3MOD_DEFAULT;
+    int r = SH3MOD_DEFAULT;
+    switch (call) {
+    case SH3MOD_CAREER_PATROL_RESULT: {
+        const SH3CareerPatrol *c = (const SH3CareerPatrol *)context;
+        if (!CareerHas(owner, offsetof(SH3CareerProvider, PatrolResult)) || !p->PatrolResult)
+            return SH3MOD_DEFAULT;
+        SH3CareerAwards work = *(SH3CareerAwards *)out;
+        {
+            CurrentScope scope(owner.mod);
+            r = p->PatrolResult(p->user, c, &work);
+        }
+        if (r != SH3MOD_OK)
+            return SH3MOD_DEFAULT;
+        bool ok = work.renown == work.renown && work.renown >= -100000.0f && work.renown <= 1000000.0f
+                  && work.promotions >= 0 && work.promotions <= c->promotionsMax;
+        for (int i = 0; i < 7 && ok; i++)
+            ok = work.crewMedals[i] >= 0 && work.crewMedals[i] <= c->crewMedalsMax[i];
+        if (!ok) {
+            CareerRefused(owner, "PatrolResult");
+            return SH3MOD_DEFAULT;
+        }
+        *(SH3CareerAwards *)out = work;
+        return SH3MOD_OK; }
+    case SH3MOD_CAREER_END: {
+        const SH3CareerEnd *c = (const SH3CareerEnd *)context;
+        if (!CareerHas(owner, offsetof(SH3CareerProvider, CareerEnd)) || !p->CareerEnd)
+            return SH3MOD_DEFAULT;
+        sh3i32 work = *(sh3i32 *)out;
+        {
+            CurrentScope scope(owner.mod);
+            r = p->CareerEnd(p->user, c, &work);
+        }
+        if (r != SH3MOD_OK)
+            return SH3MOD_DEFAULT;
+        // (1 ends it; 0 keeps it going, unless the boat or the war's end is a reason)
+        if (work != 1 && !(work == 0 && (c->reasons & (SH3CE_BOAT | SH3CE_WAR_OVER)) == 0)) {
+            CareerRefused(owner, "CareerEnd");
+            return SH3MOD_DEFAULT;
+        }
+        *(sh3i32 *)out = work;
+        return SH3MOD_OK; }
+    case SH3MOD_CAREER_AWARDS: {
+        if (!CareerHas(owner, offsetof(SH3CareerProvider, CareerAwards)) || !p->CareerAwards)
+            return SH3MOD_DEFAULT;
+        SH3CaptainAwards work = *(SH3CaptainAwards *)out;
+        {
+            CurrentScope scope(owner.mod);
+            r = p->CareerAwards(p->user, (const SH3CareerCaptain *)context, &work);
+        }
+        if (r != SH3MOD_OK)
+            return SH3MOD_DEFAULT;
+        if (work.rank < 10 || work.rank > 13 || (work.medals & ~0x3ffu) != 0) {
+            CareerRefused(owner, "CareerAwards");
+            return SH3MOD_DEFAULT;
+        }
+        *(SH3CaptainAwards *)out = work;
+        return SH3MOD_OK; }
+    case SH3MOD_CAREER_ORDERS: {
+        if (!CareerHas(owner, offsetof(SH3CareerProvider, PatrolOrders)) || !p->PatrolOrders)
+            return SH3MOD_DEFAULT;
+        SH3PatrolArea work = *(SH3PatrolArea *)out;
+        {
+            CurrentScope scope(owner.mod);
+            r = p->PatrolOrders(p->user, (const SH3PatrolOrders *)context, &work);
+        }
+        if (r != SH3MOD_OK)
+            return SH3MOD_DEFAULT;
+        if (!AreaName(work.name, sizeof(work.name))) {
+            CareerRefused(owner, "PatrolOrders");
+            return SH3MOD_DEFAULT;
+        }
+        memset(((SH3PatrolArea *)out)->name, 0, sizeof(work.name));
+        strcpy(((SH3PatrolArea *)out)->name, work.name);
+        return SH3MOD_OK; }
+    case SH3MOD_CAREER_TRANSFER: {
+        if (!CareerHas(owner, offsetof(SH3CareerProvider, CanTransfer)) || !p->CanTransfer)
+            return SH3MOD_DEFAULT;
+        sh3i32 work = -1;                   // (-1: the game decides)
+        {
+            CurrentScope scope(owner.mod);
+            r = p->CanTransfer(p->user, (const SH3CareerTransfer *)context, &work);
+        }
+        if (r != SH3MOD_OK || work == -1)
+            return SH3MOD_DEFAULT;
+        if (work != 0 && work != 1) {
+            CareerRefused(owner, "CanTransfer");
+            return SH3MOD_DEFAULT;
+        }
+        *(sh3i32 *)out = work;
+        return SH3MOD_OK; }
+    default:
+        return SH3MOD_DEFAULT;
+    }
+}
+
+void CareerClaimEnded(const OverrideClaim &claim)
+{
+    const SH3CareerProvider *p = (const SH3CareerProvider *)claim.callbacks;
+    if (CareerHas(claim, offsetof(SH3CareerProvider, Release)) && p->Release) {
+        CurrentScope scope(claim.mod);
+        p->Release(p->user);
+    }
+}
+
+void RaisePatrolStart()
+{
+    if (!g_eventHandlers[SH3EV_PATROL_START])
+        return;
+    SH3CareerInfo info;
+    memset(&info, 0, sizeof(info));
+    info.size = sizeof(info);
+    if (Game().GetCareer(&info) != SH3MOD_OK)
+        return;
+    SH3EvPatrolStart ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.size = sizeof(ev);
+    ev.patrol = info.patrol;
+    if (Game().CareerArea(ev.area, sizeof(ev.area)) != SH3MOD_OK)
+        strcpy(ev.area, "NULL");
+    Raise(SH3EV_PATROL_START, &ev);
 }
 }

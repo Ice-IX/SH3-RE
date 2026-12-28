@@ -1048,6 +1048,31 @@ The tunable `Crew.TickSeconds` (600, 60..3600 game seconds) is the watch tick's 
 each new hour. The amounts the tick gives (fatigue, the air used, the healing) are per tick, so a shorter tick makes
 them faster. Set it in `SH3Mod_Init`, like every simulation tunable.
 
+### The career role
+
+`SH3OV_CAREER` (`SH3CareerProvider`, no scope, a simulation role) takes the career's decisions as the game ends a
+patrol and readies the next. Its calls come in the game's menus, after the patrol's mission. Each gets the game's
+answer in its `out` and may change it; `SH3MOD_DEFAULT` (or an answer out of range, logged once) keeps the game's.
+
+* `PatrolResult(patrol, awards)`, when the player ends a patrol: the game counted the sinkings and the renown and
+  gave the crew its medals and promotions. The owner may set the patrol's renown (the career's renown moves with
+  it), each crew medal (up to `crewMedalsMax`, the men who may have it) and the promotions (up to
+  `promotionsMax`). This comes before the game writes the patrol's record.
+* `CareerEnd(e, end)`: whether the career ends with this patrol, with the game's reasons (`SH3CareerEndReason`). The
+  owner may end it, or keep it going unless the boat or the war's end is a reason. With no friendly base in reach
+  at 100% realism the game marks the career finished whatever the answer (`SH3CE_NO_BASE`).
+* `CareerAwards(c, awards)`: the captain's rank (10..13) and his medals as bits of the career's ten medal slots.
+  The game gives the medals again by its rules at every patrol's end, so the owner answers each time.
+* `PatrolOrders(o, area)`: the next patrol's area. The game drew one of its flotilla's five for the month
+  (`choices`); the owner may give another grid name (1..9 letters and digits). Not asked when the boat lies in a
+  port that is not its flotilla's.
+* `CanTransfer(t, allow)`: whether the captain may change his flotilla now. `allow` comes as -1 (the game decides,
+  with its messages); 1 allows, 0 refuses without a message, so the mod tells the player itself.
+
+The events: `SH3EV_PATROL_START` (`SH3EvPatrolStart`, after `SH3EV_MISSION_START` in a career patrol from its base,
+not from a save), `SH3EV_PATROL_END` (`SH3CareerPatrol`, the patrol's record after `PatrolResult`, and whether the
+career ended), `SH3EV_CAREER_SAVED` (`SH3EvCareerSaved`, the game wrote the career's files for the coming patrol).
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

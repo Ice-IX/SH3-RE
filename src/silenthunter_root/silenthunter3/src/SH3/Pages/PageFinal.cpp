@@ -35,6 +35,29 @@
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units): date, campaign day, crew, logs, sunk units
+#if defined(SH3MOD_ENABLED)                 // the mod API's career role and events (docs/modernization/MOD_API_STEP5_WORKPLAN.md G2)
+#include "../../ModApi/ModHooks.h"
+#include "../../ModApi/ModFilterHooks.h"
+void ModCareerFillPatrol(SH3CareerPatrol* c, int career, int patrol);   // CareerUtils.cpp
+static __declspec(noinline) bool ModCareerEnd(bool end, int cur, int patrol);
+static __declspec(noinline) void ModCareerPatrolEnd(int cur, int patrol);
+static __declspec(noinline) void ModCareerAwards(int cur, int patrol, int rank0);
+static inline bool ModCareerEndIf(bool end, int cur, int patrol)
+{
+    return SH3MOD_OWNED(SH3OV_CAREER) ? ModCareerEnd(end, cur, patrol) : end;
+}
+// the career's end (cond: the game's test, evaluated here once): the owner's CareerEnd
+#define CAREERMOD_END(cond, cur, patrol)    ModCareerEndIf((cond) != 0, cur, patrol)
+#define CAREERMOD_PATROL_END(cur, patrol)   if (SH3MOD_LISTENING(SH3EV_PATROL_END)) ModCareerPatrolEnd(cur, patrol);
+// the rank before EvolvePlayerRank, then the owner's CareerAwards after it
+#define CAREERMOD_RANK0()                   int careerModRank0 = SH3MOD_OWNED(SH3OV_CAREER) ? g_PlayerRank : 0;
+#define CAREERMOD_AWARDS(cur, patrol)       if (SH3MOD_OWNED(SH3OV_CAREER)) ModCareerAwards(cur, patrol, careerModRank0);
+#else                                       // VC7.1: the game's code only
+#define CAREERMOD_END(cond, cur, patrol)    (cond)
+#define CAREERMOD_PATROL_END(cur, patrol)
+#define CAREERMOD_RANK0()
+#define CAREERMOD_AWARDS(cur, patrol)
+#endif
 
 // The running mission (CGameSim::m_mission, SimData CMission): its objectives (CObjective: m_nType 0 primary,
 // 1 secondary; m_nState the result, string 0x243 + n).  The mission state is CGameSim::m_units (CMisUnitsConfig).
@@ -270,9 +293,9 @@ intptr_t CPageFinal::Message(int msg, uintptr_t id, uintptr_t p)
                 } else {
                     REC.m_finished = true;
                 }
-                if (g_pGame->m_sim->m_gameInfo->m_reportState > 0x4d
+                if (CAREERMOD_END(g_pGame->m_sim->m_gameInfo->m_reportState > 0x4d
                     || g_pGame->m_sim->m_gameInfo->m_patrols[cur][patrol].m_renown < g_pGame->m_sim->m_gameInfo->m_endCampaign
-                    || WAR_OVER()) {
+                    || WAR_OVER(), cur, patrol)) {
                     g_pGame->m_returnPage = 0x9000000;
                     ((MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x9000000, 0, 0))->m_escPage = 0x63000000;
                     REC.m_finished = true;
@@ -280,11 +303,14 @@ intptr_t CPageFinal::Message(int msg, uintptr_t id, uintptr_t p)
                         REC.m_warOver = true;
                 }
 #undef REC
+                CAREERMOD_PATROL_END(cur, patrol)
                 if (SAVE_AND_QUIT())   // A3-G1-01
                     g_pGame->m_returnPage = 0x63000000;
                 ReloadCareerState();
                 UpdateCareerRank();
+                CAREERMOD_RANK0()
                 g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(true);
+                CAREERMOD_AWARDS(cur, patrol)
                 g_pGame->m_sim->m_gameInfo->m_bAnimateCalendar = true;
                 if (g_gameMode == 7)
                     g_gameMode = 1;
@@ -493,3 +519,60 @@ void CPageFinal::ResetAlpha()
     ShowGamePage(0x3f000000, false, 0);
     SendGameMessage(0x22000000, 0xaaaa0022, 2, 1, 0);
 }
+
+#if defined(SH3MOD_ENABLED)
+// ---- the mod API's career role (SH3OV_CAREER) and SH3EV_PATROL_END (5G G2): the helpers of the CAREERMOD_ macros
+static __declspec(noinline) bool ModCareerEnd(bool end, int cur, int patrol)
+{
+    CGameInfo* gi = g_pGame->m_sim->m_gameInfo;
+    SH3CareerEnd e = { sizeof(e), patrol + 1, 0, gi->m_patrols[cur][patrol].m_renown, gi->m_endCampaign };
+    if (gi->m_reportState > 0x4d)
+        e.reasons |= SH3CE_BOAT;
+    if (e.renown < e.renownLeast)
+        e.reasons |= SH3CE_RENOWN;
+    if (WAR_OVER())
+        e.reasons |= SH3CE_WAR_OVER;
+    if (gi->m_careers[cur][patrol].m_finished)
+        e.reasons |= SH3CE_NO_BASE;
+    sh3i32 a = end ? 1 : 0;
+    if (SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_END, &e, &a) != SH3MOD_OK)
+        return end;
+    return a != 0;
+}
+
+static __declspec(noinline) void ModCareerPatrolEnd(int cur, int patrol)
+{
+    SH3CareerPatrol c;
+    ModCareerFillPatrol(&c, cur, patrol);
+    c.finished = g_pGame->m_sim->m_gameInfo->m_careers[cur][patrol].m_finished ? 1 : 0;
+    SH3MOD_RAISE(SH3EV_PATROL_END, &c)
+}
+
+static __declspec(noinline) void ModCareerAwards(int cur, int patrol, int rank0)
+{
+    static const int kSlotMedal[10] = { 4, 5, 6, 7, 8, 9, 10, 1, 2, 3 };   // PlayerAwardMedals' ids per slot
+    CGameInfo* gi = g_pGame->m_sim->m_gameInfo;
+    SH3CareerCaptain c = { sizeof(c), patrol + 1, g_PlayerRenown, rank0 };
+    SH3CaptainAwards a = { g_PlayerRank, 0 };
+    int i;
+    for (i = 0; i < 10; i++)
+        if (g_PlayerMedals[i] != -1)
+            a.medals |= 1u << i;
+    SH3CaptainAwards game = a;
+    if (SH3MOD_OVERRIDE(SH3OV_CAREER, SH3MOD_CAREER_AWARDS, &c, &a) != SH3MOD_OK)
+        return;
+    if (a.rank != game.rank) {
+        g_PlayerRank = a.rank;
+        gi->m_careers[cur][patrol].m_rank = a.rank;
+        gi->m_patrols[cur][patrol].m_changedRank = a.rank != rank0;
+    }
+    if (a.medals != game.medals) {          // (the career record written again, as ReloadCareerState wrote it)
+        for (i = 0; i < 10; i++) {
+            int v = (a.medals >> i & 1) ? (g_PlayerMedals[i] != -1 ? g_PlayerMedals[i] : kSlotMedal[i]) : -1;
+            g_PlayerMedals[i] = v;
+            gi->m_careers[cur][patrol].m_medals[i] = v;
+        }
+        gi->SaveCareer(patrol, true);
+    }
+}
+#endif

@@ -157,6 +157,10 @@ enum { SH3MOD_CAMPAIGN_LOAD = 1, SH3MOD_CAMPAIGN_INIT = 2, SH3MOD_CAMPAIGN_EVOLV
 // SH3CrewHeal, out - / SH3CrewSkill / sh3i32[count] / float / float with the game's answer)
 enum { SH3MOD_CREW_TICK = 1, SH3MOD_CREW_EFFICIENCY = 2, SH3MOD_CREW_CASUALTIES = 3, SH3MOD_CREW_REPAIR = 4,
        SH3MOD_CREW_HEAL = 5 };
+// SH3OV_CAREER's calls (5G G2; context SH3CareerPatrol / SH3CareerEnd / SH3CareerCaptain / SH3PatrolOrders /
+// SH3CareerTransfer, out SH3CareerAwards / sh3i32 / SH3CaptainAwards / SH3PatrolArea / sh3i32 with the game's answer)
+enum { SH3MOD_CAREER_PATROL_RESULT = 1, SH3MOD_CAREER_END = 2, SH3MOD_CAREER_AWARDS = 3, SH3MOD_CAREER_ORDERS = 4,
+       SH3MOD_CAREER_TRANSFER = 5 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

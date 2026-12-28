@@ -659,6 +659,20 @@ Done: G1 part 3.
   factor at the six repair sites, after the role; the damage view's compartment and item times multiplied by it).
 - The tunable `Crew.TickSeconds` replaces `UpdateWatch`'s 600 s (the hour's tick stays).
 
+Done: G2 part 1.
+- `SH3OV_CAREER`: the workplan's one `PatrolResult` is split where the game decides each part, since it writes the
+  patrol record and the career record at different points: `PatrolResult` in `StartNewPatrol` (renown, crew medals,
+  promotions; before `SavePatrolsSection`), `CareerEnd` at `CPageFinal::Message`'s end test (the game's test
+  evaluated once, then the owner), `CareerAwards` after `EvolvePlayerRank` (rank, the captain's medals; the career
+  record written again only when the medals changed), `PatrolOrders` after `UpdateCareerRank`'s draw, `CanTransfer`
+  at the start of `CPageTransfer::CanTransfer` (before the game's checks and their message boxes).
+- Events: `SH3EV_PATROL_START` (the host, after a career patrol's `SH3EV_MISSION_START`; `GameAdapter::CareerArea`),
+  `SH3EV_PATROL_END` (PageFinal), `SH3EV_CAREER_SAVED` (`::SaveCareer`'s end).
+- run_passthrough: the career events' counts and SH3OV_CAREER's role byte make hooked functions too; `--provider`
+  owns SH3OV_CAREER; ModCareer is a host object.
+- Tests: test_host claims the role (each call; out-of-range answers; CareerEnd's refusal with the boat as a reason;
+  CanTransfer's -1).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

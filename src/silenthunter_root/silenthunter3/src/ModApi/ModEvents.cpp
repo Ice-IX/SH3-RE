@@ -105,6 +105,8 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
         Raise(eventId, &ev);
         g_inMissionStart = false;
     }
+    if (eventId == SH3EV_MISSION_START && gameMode == SH3GM_CAREER && !multiplayer)
+        RaisePatrolStart();                 // 5G G2: a career patrol from its base (a save's is SH3GM_CAREER_SAVE)
     if (loaded)
         RaiseSaveLoaded();
 }
