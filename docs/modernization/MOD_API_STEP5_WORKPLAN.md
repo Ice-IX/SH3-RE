@@ -795,6 +795,9 @@ Done: I3 (5I done in code).
   `ExteriorFov`), the events logged; Ctrl+Shift+M logs `GetSituation` and `GetEventView`. In build_samples.py, the
   samples README and the samples session (15 samples).
 - MOD_API_STEP5I_INGAME_CHECK.md (parts A-E); the guide's "The camera director" and "Camera parameters".
+- 5I's full checks (at a6be5174): ModApi x86 and x64 passed; run_passthrough 127 hooked functions, 0 differ;
+  --teeth 37 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
+  test_no_fixed_paths OK; run_all 36 runs, 0 failed. The step 5 workplan is done in code.
 
 ### 5E Unit AI and damage (API 0.8)
 
