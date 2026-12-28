@@ -1,6 +1,6 @@
 /* sh3mod.h -- the SH3-RE mod API: the one header a mod author needs.
  *
- * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.4; until 1.0 the table may
+ * Design: docs/modernization/MOD_API_DESIGN.md.  Status: API 0.12; until 1.0 the table may
  * still change between minor versions.  Licence: MIT No Attribution, like the rest of the project, so a mod may
  * use any licence of its own.
  *
@@ -949,7 +949,8 @@ typedef struct SH3CtxReloadTime {   /* SH3F_RELOAD_TIME (simulation, 0.7; value:
  * AirStrike.StartDistance out from the target towards the base. */
 enum SH3AirOddsSite {               /* SH3CtxAirStrikeOdds.site */
     SH3AO_PAIR = 1,                 /* a base and a target's chance this session (value 0..: compared with a uniform
-                                     * random number 0..1) */
+                                     * random number 0..1; with no squadron in range, kind and time, the game's 0
+                                     * stays) */
     SH3AO_DECAY = 2,                /* a level after the session's attenuation (each session, both levels) */
     SH3AO_DETECTED = 3,             /* the enemy level, each logic step the player's boat is detected */
     SH3AO_RADIO = 4,                /* the enemy level, a radio message sent */
@@ -1104,7 +1105,7 @@ enum SH3OverrideRole {              /* the scope fields a claim may use */
     SH3OV_WEATHER = 1,              /* -                     the weather generation */
     SH3OV_CAMPAIGN = 2,             /* -                     campaign traffic and events */
     SH3OV_UNIT_AI = 3,              /* side, class, units    an AI unit's decisions */
-    SH3OV_WEAPON_GUIDANCE = 4,      /* weapon                how a torpedo, shell or bomb steers and arms */
+    SH3OV_WEAPON_GUIDANCE = 4,      /* weapon, side, units   how a torpedo, shell or bomb steers and arms */
     SH3OV_SENSOR = 5,               /* sensor, side, class   one sensor check's detection decision */
     SH3OV_DAMAGE = 6,               /* side, class           what a hit, explosion or collision does */
     SH3OV_CREW = 7,                 /* -                     the player's crew: fatigue, morale, qualifications */
@@ -2811,6 +2812,7 @@ typedef struct SH3ModApi {
     const char *gameBuild;          /* e.g. "SH3-RE x64"; informational */
 
     /* --- 0.1: registration and basics */
+    /* a handler registered from inside a handler (any event) is called from the next raise on */
     int  (SH3MOD_CALL *OnEvent)(int eventId, SH3EventFn fn, void *user);
     int  (SH3MOD_CALL *Log)(const char *text);                     /* one line into the mod's section of the log */
     int  (SH3MOD_CALL *GetModFolder)(char *buffer, sh3u32 bufferSize);  /* "<game folder>\<name>\" */
@@ -2986,7 +2988,8 @@ typedef struct SH3ModApi {
      * game's wave mesh has it this frame: SH3SEA_BILINEAR interpolates between the four vertices around (as the
      * game's floating objects), else the nearest vertex (as the sensors and the torpedoes).  GetSeaPatch copies the
      * whole mesh (out->size set by the caller).  Both use the sea's own scale, not the periscope's zoom (the game
-     * stretches the drawn sea by the optical zoom while it draws).  In a mission only (else E_STATE) */
+     * stretches the drawn sea by the optical zoom while it draws).  E_INVALID: a position not finite or farther than
+     * 1e9 m from the map's origin.  In a mission only (else E_STATE) */
     int  (SH3MOD_CALL *SeaHeight)(double x, double z, sh3u32 flags, float *height);
     int  (SH3MOD_CALL *GetSeaPatch)(SH3SeaPatch *out);
     /* the optics: GetOptics fills *out (out->size set by the caller).  The first call turns the host's watch on (the
@@ -3030,7 +3033,8 @@ typedef struct SH3ModApi {
     /* an air strike (5D D3): `planes` (1..SH3_AIRSTRIKE_PLANES_MAX) aircraft of squadron `squadron` (an index into the
      * base's air group now) of the air base or carrier `base` attack `target`, as the game's own strikes (their seed
      * from the mod's GetRandom stream SH3_STREAM_AIRSTRIKE).  Queued: the aircraft are created at the next logic step
-     * (SH3EV_AIRSTRIKE then).  E_STATE outside a mission or on a multiplayer client; E_NOTFOUND: either unit not in
+     * (SH3EV_AIRSTRIKE then).  A simulation mod only (else E_PRESENTATION).  E_STATE outside a mission, in a
+     * multiplayer mission or while a save's history is replayed; E_NOTFOUND: either unit not in
      * the mission; E_UNSUPPORTED: the base has no air group now (not an air base or carrier, or none at this date);
      * E_INVALID: the squadron (none, or no aircraft class), planes, the base as the target */
     int  (SH3MOD_CALL *SpawnAirStrike)(SH3Unit base, sh3i32 squadron, sh3i32 planes, SH3Unit target);
@@ -3093,8 +3097,8 @@ typedef struct SH3ModApi {
      * leaves the mission, from the 3D world as when it goes out of range; E_INVALID for a player's boat, E_NOTFOUND.
      * SetRoute: the route of the unit's group (its leader's waypoints) or of the unit on its own is replaced by count
      * points (0..SH3_ROUTE_POINTS_MAX; 0: straight on), from the first; the group's units in the 3D world take the new
-     * waypoints too.  GetRandomGroup: any mod, in a mission; E_NOTFOUND for an index past the last (index 0 gives the
-     * count) */
+     * waypoints too.  GetRandomGroup: any mod, in a mission (out->size set by the caller); E_NOTFOUND for an index
+     * past the last (index 0 gives the count) */
     int  (SH3MOD_CALL *SpawnGroup)(const SH3SpawnGroup *group, sh3u32 *ticket);
     int  (SH3MOD_CALL *RemoveGroup)(SH3Unit unit, sh3u32 *ticket);
     int  (SH3MOD_CALL *SetRoute)(SH3Unit unit, const SH3RoutePoint *points, sh3i32 count, sh3u32 flags, sh3u32 *ticket);

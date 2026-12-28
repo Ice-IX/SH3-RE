@@ -2414,6 +2414,7 @@ int main(int argc, char **argv)
                 CHECK(g6 == SH3MOD_OK && s_spawnMade == 2 && s_campActions == 5 && s_campActionState == 1,
                       "a spawn queued across a mission's end: %d %d %d %d", g6, s_spawnMade, s_campActions, s_campActionState);
                 SH3RandomGroupInfo rgi;
+                rgi.size = sizeof(rgi);
                 int gr0 = sh3mod::g_api.GetRandomGroup(1, &rgi);
                 int gr1 = sh3mod::g_api.GetRandomGroup(2, &rgi);
                 int gr2 = sh3mod::g_api.GetRandomGroup(-1, &rgi);

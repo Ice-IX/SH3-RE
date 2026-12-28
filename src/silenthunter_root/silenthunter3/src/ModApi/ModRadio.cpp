@@ -116,6 +116,8 @@ const size_t kMaxDeferred = 64;             // (all mods together)
 std::vector<Deferred> s_deferred;
 }
 
+int g_radioDeferred = 0;                    // s_deferred.size(), for the logic step hook
+
 int RadioDefer(const char *from, const char *title, const char *text, bool sound)
 {
     if (s_deferred.size() >= kMaxDeferred)
@@ -128,6 +130,7 @@ int RadioDefer(const char *from, const char *title, const char *text, bool sound
     d.text = text;
     d.sound = sound;
     s_deferred.push_back(d);
+    g_radioDeferred = (int)s_deferred.size();
     return SH3MOD_OK;
 }
 
@@ -137,14 +140,17 @@ void RadioDeferredStep()
         return;
     std::vector<Deferred> due;
     due.swap(s_deferred);                   // (a message the game refuses now is not kept)
+    g_radioDeferred = 0;
     for (size_t i = 0; i < due.size(); i++)
         Game().RadioMessage(due[i].hasFrom ? due[i].from.c_str() : 0, due[i].hasTitle ? due[i].title.c_str() : 0,
                             due[i].text.c_str(), due[i].sound);
+    g_radioDeferred = (int)s_deferred.size();     // (a mod deferred another while one was delivered)
 }
 
 void RadioMission()
 {
     s_deferred.clear();
+    g_radioDeferred = 0;
 }
 
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out)

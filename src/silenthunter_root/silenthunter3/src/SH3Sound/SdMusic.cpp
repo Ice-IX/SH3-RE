@@ -76,11 +76,14 @@ template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps
 // The mod API's music (SH3OV_MUSIC, SH3EV_MUSIC_CHANGED; MOD_API_STEP5_WORKPLAN.md I1, the host's side in
 // ModApi/ModMusic.cpp).  State: each frame after the game's rule (GetState), the owner's state.  Track: after the
 // game's draw (StartLoad), the owner's track or file.  Each track that starts goes to the host (GetSituation and the
-// event).  Only with the host (no mod: one byte read per frame and per draw); built without the API (VC7.1), none of
-// it exists.
+// event; the host keeps the last for GetSituation, so this also runs with no mod loaded: once per track start).  No
+// mod: one byte read per frame and per draw besides.  Built without the API (VC7.1), none of it exists.
 #if defined(SH3MOD_DLL)
 #define SH3MOD_MUSIC(x) x
 #define SH3MOD_MUSIC_PICK(game) (modPick ? modPick : (game))
+// (Switch) the owner's file is the one playing: StartLoad kept its name in m_Load.name without loading it, so the
+// track restarts as the game's own same track does
+#define SH3MOD_MUSIC_SAME (SH3MOD_OWNED(SH3OV_MUSIC) && m_Load.name[0] && !m_Load.own && !strcmp(m_pTrack->waveName, m_Load.name)) ||
 static CGameSim *s_modScene;                // GetState found its game scene this frame (only with a claim)
 static __declspec(noinline) void ModMusicState(SdMusic *m)
 {
@@ -154,6 +157,7 @@ static __declspec(noinline) void ModMusicStarted(SdMusic *m, const char *file)
 }
 #else
 #define SH3MOD_MUSIC(x)
+#define SH3MOD_MUSIC_SAME
 #define SH3MOD_MUSIC_PICK(game) (game)
 #endif
 // Action: the first update reads music.cfg and creates the gramophone; then the track logic (summary before SdMusic::Load below)
@@ -435,7 +439,7 @@ void SdMusic::Switch(bool newTrack)
     int env = g_nAmbientEnv;
     if (newTrack) {
         m_fDuration = m_fMinDuration;
-        if (m_bNewTrack && m_pTrack && STAB_SEL(m_pStates && m_nState >= 0 && m_nState < m_nStates && m_nTrack >= 0 && m_nTrack < m_pStates[m_nState].m_nTracks && !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack]), !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack]))) {     // KRN-45
+        if (m_bNewTrack && m_pTrack && (SH3MOD_MUSIC_SAME STAB_SEL(m_pStates && m_nState >= 0 && m_nState < m_nStates && m_nTrack >= 0 && m_nTrack < m_pStates[m_nState].m_nTracks && !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack]), !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack])))) {     // KRN-45
             m_pTrack->Message(1, 0, 0);
             m_pTrack->Action(0.001f);
             m_pTrack->Message(1, m_bMusicOn, 0);
@@ -555,6 +559,7 @@ void SdMusic::StartLoad()
     m_nTrack = (int)(r * n);
     SH3MOD_MUSIC(char modFile[0x100]; const char *modPick = SH3MOD_OWNED(SH3OV_MUSIC) ? ModMusicTrack(this, modFile) : 0;)
     if (m_pTrack && !strcmp(m_pTrack->waveName, SH3MOD_MUSIC_PICK(m_pStates[m_nState].m_pTracks[m_nTrack]))) {
+        SH3MOD_MUSIC(if (modPick) strcpy(m_Load.name, modPick);)
         m_bLoaded = true;
         return;
     }

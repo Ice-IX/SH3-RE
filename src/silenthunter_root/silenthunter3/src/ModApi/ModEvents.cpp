@@ -29,8 +29,10 @@ void EvSimStep(float gameDt)
 void EvLogicStep(float gameDt, long date, long time)
 {
     SH3EvLogicStep ev = { sizeof(SH3EvLogicStep), gameDt, (sh3i32)date, (sh3i32)time, g_replaying ? 1 : 0 };
-    Raise(SH3EV_LOGIC_STEP, &ev);
-    RadioDeferredStep();                    // 5H H1: SH3RADIO_DEFERRED's messages, once the radio hears
+    if (g_eventHandlers[SH3EV_LOGIC_STEP])
+        Raise(SH3EV_LOGIC_STEP, &ev);
+    RadioDeferredStep();                    // 5H H1: SH3RADIO_DEFERRED's messages, once the radio hears (also with no
+                                            // listener: g_radioDeferred runs the hook for them)
 }
 
 void EvRender(int layer, int width, int height)
@@ -103,8 +105,10 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     RadioMission();                         // 5H H1: and RadioMessage's deferred ones
     TcMission();                            // 5H H2: SH3EV_TC_CHANGED starts again
     CareerMission(g_inMission, gameMode);   // step 5A: a career patrol's data read (start) or written (end)
-    if (!g_inMission)
+    if (!g_inMission) {
         PresentMissionEnd();                // (the props go with the mission)
+        WeatherMissionEnd();                // (and SetWeather's pending state, the provider's report: after the end
+    }                                       // event, so a SetWeather from its handler does not reach the next one)
     if (eventId == SH3EV_MISSION_START && g_eventHandlers[eventId]) {
         g_inMissionStart = true;            // simulation changes are allowed in it (WP6)
         Raise(eventId, &ev);

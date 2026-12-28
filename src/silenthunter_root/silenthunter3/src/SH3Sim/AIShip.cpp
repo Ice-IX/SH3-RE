@@ -1946,13 +1946,13 @@ static __declspec(noinline) CAIShipOrder *ModOrderFilter(cmdr_AIShip *me, CAIShi
                 ((CAIShipTurn *)o)->m_fTurn = e.value;
             break;
         case SH3AO_STATION:
-            if (value && e.value > 0)
+            if (value && e.value > 0 && e.value <= 1e6f)    // (as UnitOrders takes)
                 ((CAIShipWait *)o)->m_fTime = e.value;
             break;
         case SH3AO_ZIGZAG:
             if (speed)
                 ((CAIShipZig *)o)->m_fSpeed = e.speed * 0.51499933f;
-            if (value && e.value > 0)
+            if (value && e.value > 0 && e.value <= 1e6f)
                 ((CAIShipZig *)o)->m_fTime = e.value;
             if (side && e.side != 0)
                 ((CAIShipZig *)o)->m_fSide = e.side;

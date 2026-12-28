@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <time.h>
+#include <utility>
 #include <vector>
 
 // The binary layout of every structure that crosses the boundary, on x86 and x64 (MOD_API_STEP1_WORKPLAN.md
@@ -233,6 +234,34 @@ struct Handler {
     void *user;
 };
 std::vector<Handler> s_handlers[SH3EV_COUNT_];
+// A handler registered while events are raised (OnEvent from a handler) joins its list once the outermost raise
+// ends: the lists do not change under a raise, so each raise calls exactly the handlers it started with.
+int s_raising = 0;
+std::vector<std::pair<int, Handler> > s_lateHandlers;
+
+void InsertHandler(int eventId, const Handler &h)
+{
+    std::vector<Handler> &list = s_handlers[eventId];
+    size_t at = list.size();                    // keep load order: after every handler of an earlier mod
+    while (at > 0 && list[at - 1].mod->index > h.mod->index)
+        at--;
+    list.insert(list.begin() + at, h);
+    g_eventHandlers[eventId] = (int)list.size();
+}
+
+struct RaiseScope {
+    RaiseScope() { s_raising++; }
+    ~RaiseScope()
+    {
+        if (--s_raising || s_lateHandlers.empty())
+            return;
+        std::vector<std::pair<int, Handler> > late;
+        late.swap(s_lateHandlers);
+        for (size_t i = 0; i < late.size(); i++)
+            if (late[i].second.mod->active)
+                InsertHandler(late[i].first, late[i].second);
+    }
+};
 ModRecord *s_current = 0;
 FILE *s_log = 0;
 LPTOP_LEVEL_EXCEPTION_FILTER s_prevFilter = 0;
@@ -259,12 +288,10 @@ int SH3MOD_CALL Api_OnEvent(int eventId, SH3EventFn fn, void *user)
     if (eventId <= 0 || eventId >= kKnownEvents || !fn)
         return ApiError(mod, "OnEvent", SH3MOD_E_INVALID);
     Handler h = { mod, fn, user };
-    std::vector<Handler> &list = s_handlers[eventId];
-    size_t at = list.size();                    // keep load order: after every handler of an earlier mod
-    while (at > 0 && list[at - 1].mod->index > mod->index)
-        at--;
-    list.insert(list.begin() + at, h);
-    g_eventHandlers[eventId] = (int)list.size();
+    if (s_raising)
+        s_lateHandlers.push_back(std::make_pair(eventId, h));   // (from the next raise on)
+    else
+        InsertHandler(eventId, h);
     char line[80];
     sprintf(line, "listens to SH3EV_%s", kEventNames[eventId]);
     ModLog(mod, line);
@@ -688,8 +715,8 @@ void Raise(int eventId, const void *payload)
 {
     if (eventId <= 0 || eventId >= SH3EV_COUNT_)
         return;
+    RaiseScope raising;                         // (a handler registered meanwhile joins after the raise)
     std::vector<Handler> &list = s_handlers[eventId];
-    // A handler may register more handlers: iterate over a copy of the count, by index.
     size_t n = list.size();
     for (size_t i = 0; i < n && i < list.size(); i++) {
         Handler h = list[i];
@@ -704,6 +731,7 @@ void RaiseFromMinor(int eventId, const void *payload, unsigned minor)
 {
     if (eventId <= 0 || eventId >= SH3EV_COUNT_)
         return;
+    RaiseScope raising;
     std::vector<Handler> &list = s_handlers[eventId];
     size_t n = list.size();
     for (size_t i = 0; i < n && i < list.size(); i++) {
@@ -720,6 +748,7 @@ void RaiseTo(ModRecord *mod, int eventId, const void *payload)
 {
     if (eventId <= 0 || eventId >= SH3EV_COUNT_ || !mod || !mod->active)
         return;
+    RaiseScope raising;
     std::vector<Handler> &list = s_handlers[eventId];
     size_t n = list.size();
     for (size_t i = 0; i < n && i < list.size(); i++) {

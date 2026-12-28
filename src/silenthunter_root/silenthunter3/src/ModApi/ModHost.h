@@ -26,6 +26,7 @@ void TcFrame(bool mapOpen);                 // CGame::Action after the mods' cap
 sh3u32 TcContactUnit(const void *contact);  // a contact's unit (SH3_NO_UNIT: a group's, or lost)
 void TcCauseState(int cause, float *limit, float *compression, float *maximum);   // the manager's, for ModTcCause
 extern int g_keyBindings;                   // active key bindings: the frame hook runs for them as well (WP4)
+extern int g_radioDeferred;                 // SH3RADIO_DEFERRED messages waiting: the logic step hook runs for them
 extern bool g_opticsAsked;                  // a mod called GetOptics: the frame and scene hooks watch the view (5B)
 #define SH3MOD_OPTICS_WATCHED() (sh3mod::g_opticsAsked || sh3mod::g_eventHandlers[SH3EV_VIEW_CHANGED] \
                                  || sh3mod::g_eventHandlers[SH3EV_MAST_MOVED])

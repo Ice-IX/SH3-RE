@@ -595,8 +595,9 @@ The server runs the game's air strikes in the mission logic step. `sh3mod.h` exp
   each logic step (whether a session runs) and `Pair` for each base and target in a session (whether a strike, which
   squadron, how many aircraft), each with the game's answer first.
 * `SpawnAirStrike(base, squadron, planes, target)` sends a strike of the base's squadron (an index into its air group
-  now) at any unit. It is queued and made at the next logic step, built exactly like the game's (posted to the
-  clients); its seed comes from the mod's own random stream `SH3_STREAM_AIRSTRIKE`.
+  now) at any unit. It is queued and made at the next logic step, built exactly like the game's; its seed comes
+  from the mod's own random stream `SH3_STREAM_AIRSTRIKE`. A simulation mod only, and not in a multiplayer mission
+  or while a save's history is replayed (as the other changes of the simulation).
 * Tunables: `AirStrike.FogLimit` (1), `AirStrike.TargetRadius` (10 km), `AirStrike.SubGroupRadius` (50 km),
   `AirStrike.StartDistance` (41 km).
 

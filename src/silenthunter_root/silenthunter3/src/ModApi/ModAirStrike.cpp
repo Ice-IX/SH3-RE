@@ -77,8 +77,10 @@ int SH3MOD_CALL Api_SpawnAirStrike(SH3Unit base, sh3i32 squadron, sh3i32 planes,
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (!g_inMission)
+    if (!g_inMission || g_replaying || g_multiplayer)
         return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "SpawnAirStrike", SH3MOD_E_PRESENTATION);
     if (base == SH3_NO_UNIT || target == SH3_NO_UNIT || base == target || squadron < 0 || planes < 1
         || planes > SH3_AIRSTRIKE_PLANES_MAX)
         return ApiError(mod, "SpawnAirStrike", SH3MOD_E_INVALID);

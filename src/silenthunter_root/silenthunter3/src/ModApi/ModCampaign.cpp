@@ -331,7 +331,7 @@ int SH3MOD_CALL Api_GetRandomGroup(sh3i32 index, SH3RandomGroupInfo *out)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (!out || index < 0)
+    if (!out || out->size < sizeof(SH3RandomGroupInfo) || index < 0)
         return ApiError(mod, "GetRandomGroup", SH3MOD_E_INVALID);
     if (!g_inMission)
         return SH3MOD_E_STATE;

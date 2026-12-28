@@ -59,7 +59,7 @@
 #define SH3MOD_RAISE(id, payloadPtr)    if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
 #define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME] || sh3mod::g_keyBindings || SH3MOD_OPTICS_WATCHED() || sh3mod::g_eventHandlers[SH3EV_TC_CHANGED]) sh3mod::EvFrame(dt, tc, paused, active);
 #define SH3MOD_EV_SIM_STEP(gameDt)                  if (sh3mod::g_eventHandlers[SH3EV_SIM_STEP]) sh3mod::EvSimStep(gameDt);
-#define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
+#define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP] || sh3mod::g_radioDeferred) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
 #define SH3MOD_EV_RENDER3D(layer, cam, uw, fogColor, fogStart, fogEnd) if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender3D(layer, cam, (cam)->viewportRight - (cam)->viewportLeft, (cam)->viewportBottom - (cam)->viewportTop, uw, fogColor, fogStart, fogEnd);
 #define SH3MOD_EV_DEVICE_RESET()                    if (sh3mod::g_eventHandlers[SH3EV_DEVICE_RESET]) sh3mod::EvHeader(SH3EV_DEVICE_RESET);

@@ -2100,8 +2100,8 @@ static __declspec(noinline) void ModCampaignLoad(CMission *m, long date, long *f
     SH3CampaignLoad c = { sizeof(c), g_gameMode, date };
     SH3CampaignLayers l;
     memset(&l, 0, sizeof(l));
-    l.daysBefore = 180;
-    l.daysAfter = 120;
+    l.daysBefore = (sh3i32)SH3MOD_TUNED(SH3TUN_CAMPAIGN_DAYS_BEFORE, 180);   // (the window the game cut with: the tunables')
+    l.daysAfter = (sh3i32)SH3MOD_TUNED(SH3TUN_CAMPAIGN_DAYS_AFTER, 120);
     if (SH3MOD_OVERRIDE(SH3OV_CAMPAIGN, SH3MOD_CAMPAIGN_LOAD, &c, &l) != SH3MOD_OK)
         return;
     long t;

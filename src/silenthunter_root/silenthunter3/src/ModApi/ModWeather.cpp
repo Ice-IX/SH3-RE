@@ -4,6 +4,7 @@
 // the state with the game's rules.  Compiled only with SH3MOD_ENABLED.
 #include "ModInternal.h"
 #include "ModFilterHooks.h"                 // SH3MOD_WEATHER_INIT / _UPDATE / _PENDING
+#include <math.h>
 #include <string.h>
 
 namespace sh3mod
@@ -104,6 +105,11 @@ int SH3MOD_CALL Api_SetWeather(const SH3WeatherState *state)
     return SH3MOD_OK;
 }
 
+void WeatherMissionEnd()
+{
+    Forget();
+}
+
 // The game asks: Init / Update call the owner's callback with the environment's values in *out (mask 0); PENDING
 // hands over SetWeather's state once.  SH3MOD_OK: out's masked fields apply.
 int WeatherCall(const OverrideClaim &owner, int call, const void *context, void *out)
@@ -158,7 +164,7 @@ int SH3MOD_CALL Api_SeaHeight(double x, double z, sh3u32 flags, float *height)
     ModRecord *mod = Caller(&err);
     if (!mod)
         return err;
-    if (!height || x != x || z != z)        // (a NaN position)
+    if (!height || !(fabs(x) <= 1.0e9) || !(fabs(z) <= 1.0e9))     // (NaN, infinite or beyond any map: 1e6 km)
         return ApiError(mod, "SeaHeight", SH3MOD_E_INVALID);
     if (!g_inMission)
         return SH3MOD_E_STATE;

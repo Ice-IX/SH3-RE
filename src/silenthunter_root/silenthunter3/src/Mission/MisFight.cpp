@@ -110,7 +110,7 @@ static void ModAirPair(CMisUnitsConfig *s, CUnit *base, CUnit *target, CAirGroup
         SH3CtxAirStrikeOdds c = { sizeof(c), SH3AO_PAIR, which, p.base, p.target, level,
                                   g_AirStrike.m_fDefaultProbability };
         float v = SH3MOD_FILTER_F32(SH3F_AIRSTRIKE_ODDS, &c, odds);
-        if (v - v == 0.0f && v >= 0.0f)
+        if (v - v == 0.0f && v >= 0.0f && cands.size() > 0)    // (no squadron can fly: the chance stays the game's 0)
             odds = v;
     }
     p.chance = odds;

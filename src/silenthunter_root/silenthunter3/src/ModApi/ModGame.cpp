@@ -2083,6 +2083,8 @@ int SeaHeight(double x, double z, bool bilinear, bool drawing, float *height)
         int ix = (int)u, iz = (int)w;
         if (ix > 63) ix = 63;
         if (iz > 63) iz = 63;
+        if (ix < 0) ix = 0;                 // (a float rounding of floor near 0; the API refuses far positions)
+        if (iz < 0) iz = 0;
         float fx = u - ix, fz = w - iz;
         const float (*p)[3] = &f.v[iz * 65 + ix];
         const float (*q)[3] = &f.v[iz * 65 + ix + 65];
