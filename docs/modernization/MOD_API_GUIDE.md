@@ -1161,7 +1161,7 @@ report's text is `SH3F_REPORT_TEXT`'s.
 
 ### Time compression
 
-The game limits time compression through causes (main.cfg's `[TIME COMPRESSION]` limits: a new contact, land in
+The game limits time compression through causes (the `[TIME COMPRESSION]` limits of its configuration: a new contact, land in
 sight, a crew report, a radio message, a hit, ...). While a cause stands, the compression stays at or below its limit;
 the lowest cause of a frame wins, and the limit goes back to Maximum's every frame.
 
@@ -1179,6 +1179,16 @@ the lowest cause of a frame wins, and the limit goes back to Maximum's every fra
   game's own per-frame causes or a mod's cap).
 
 The game's own per-frame cause (the 3D view, the map) and Maximum are not asked.
+
+### The radio sample
+
+`src/mods/samples/radio_sample` (simulation) uses step 5H's calls: the BdU's traffic rewritten
+(`SH3F_RADIO_MESSAGE`: the campaign's messages and the BdU's replies to the player's reports get
+`radio_sample\settings.ini`'s prefix and a space, once), far contacts that keep time compression
+(`SH3OV_TC_POLICY`'s `Cause`: a new contact beyond `FarContactKm`, 20 by default, lifts its cause), the messages
+counted (`SH3EV_RADIO_MESSAGE`) and each drop logged with its cause (`SH3EV_TC_CHANGED`). Ctrl+Shift+K logs
+`GetRadioState`, the radio log's last entry (`GetRadioLog`) and `GetTimeCompression`. Step 5H's in-game check
+([MOD_API_STEP5H_INGAME_CHECK.md](MOD_API_STEP5H_INGAME_CHECK.md)) uses it.
 
 ## 18. Testing a mod
 

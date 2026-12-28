@@ -788,6 +788,20 @@ def main():
             "[career_sample] patrol 1: area BF12, 2 ship(s), 0 GRT, renown 77.0",
             "[career_sample] patrol 1's first ship: 'Athenia' (Liner), 13581 GRT",
             "[career_sample] mission end: 1 fatigue change(s), 2 ship(s) weighed",
+            # step 5H: radio_sample: the BdU's traffic, a far contact lifted, a drop logged; Ctrl+Shift+K: the radio's
+            # state (the fake game's), its log's last entry, time compression
+            "[host] loaded 'radio_sample' (Radio sample by SH3 mod API samples), version 1, API 0.11, affects the "
+            "simulation",
+            "[radio_sample] settings: prefix 'Decoded:'; contacts beyond 20 km keep time compression (the policy "
+            "claimed)",
+            "[radio_sample] far contact: 'spawned0' at 22.4 km, enemy detected lifted",
+            "[radio_sample] time compression 256 -> 8: enemy detected",
+            "[radio_sample] radio: receiving; contact reports 0 (0 answered), patrol reports 1 (0 answered), 1 log "
+            "entries",
+            "[radio_sample] radio log's last: 12:30 Radio message: From BdU: war with England",
+            "[radio_sample] time compression: 256 asked, 256 last frame, limit 1024 (maximum 1024)",
+            "[radio_sample] this mission: 1 message(s) received, 1 rewritten, 1 far contact(s) lifted, 1 drop(s)",
+            "[radio_sample] mission end: 1 message(s), 1 rewritten, 1 far contact(s) lifted, 1 drop(s)",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):

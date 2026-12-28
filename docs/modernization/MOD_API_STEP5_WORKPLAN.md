@@ -742,6 +742,19 @@ Done: H2.
   since the manager's EndFrame shows a drop a frame later), `SH3F_TC_CAUSE` (49, min `float`). New ModTime.cpp.
 - SH3ModApi 476/944.
 
+Done: H3 (5H done in code).
+- `src/mods/samples/radio_sample` (simulation): the BdU's traffic rewritten (`SH3F_RADIO_MESSAGE`, a prefix once, for
+  `SH3RS_CAMPAIGN`, `SH3RS_CONTACT_REPLY`, `SH3RS_PATROL_REPLY`), a time compression policy that ignores far contacts
+  (`SH3OV_TC_POLICY`'s `Cause`: the contact causes of a unit beyond `FarContactKm` lifted), `SH3EV_RADIO_MESSAGE`
+  counted, `SH3EV_TC_CHANGED`'s drops logged; Ctrl+Shift+K logs the queries. In build_samples.py, the README, the
+  test_host samples session (14 samples) and run_tests' expected lines.
+- Tests and pass-through cases were added with each part (H1, H2). MOD_API_STEP5H_INGAME_CHECK.md: parts A (state
+  dumps, the sample with its effects off), B (the BdU's traffic), C (far contacts, x86 and x64), D (the events and
+  queries), E and F (the roles' other calls, `SH3F_PLAYER_REPORT`, `SH3F_TC_CAUSE`, with a mod of your own:
+  optional). Part E/F see the three sites the emulator's inputs do not reach (`Step`, `ContactReport`,
+  `SH3F_PLAYER_REPORT`).
+- Guide "The radio sample".
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

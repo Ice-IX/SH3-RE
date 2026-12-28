@@ -2319,7 +2319,7 @@ typedef struct SH3RadioLogEntry {   /* GetRadioLog (0.11): one entry of the radi
 } SH3RadioLogEntry;
 
 /* Time compression (0.11, 5H H2).  The game limits it through causes: each one, while it stands, holds the compression
- * at or below its own limit (main.cfg's [TIME COMPRESSION] values; 1 = real time), the lowest of the frame's causes
+ * at or below its own limit (the configuration's [TIME COMPRESSION] values; 1 = real time), the lowest of the frame's causes
  * winning; the limit goes back to Maximum's every frame. */
 enum SH3TcCauseId {
     SH3TCC_NONE = -1,               /* (SH3EvTcChanged: the player's command, or a cause the API does not see) */

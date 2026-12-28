@@ -1467,7 +1467,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 13, "samples loaded: %d, expected 13", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G)
+    CHECK(sh3mod::ModCount() == 14, "samples loaded: %d, expected 14", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G; radio_sample: step 5H)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1693,6 +1693,37 @@ static int SampleRun(const char *game)
         SH3EvCareerSaved saved = { sizeof(saved), 2 };
         sh3mod::Raise(SH3EV_CAREER_SAVED, &saved);
         Press(0x11, 0x10, 'J');
+    }
+    {   // step 5H: radio_sample: the BdU's traffic gets "Decoded: " (once; a mission's message not); a contact beyond
+        // 20 km lifts its cause (unit 0x10055 at 22 km), a near one (0x10002, 1 km) and other causes are the game's;
+        // the drops logged; Ctrl+Shift+K logs the radio and time compression
+        char text[4096] = "BdU to all boats: war with England";
+        SH3CtxRadioMessage mc = { sizeof(mc), SH3RS_CAMPAIGN, "BdU", "U-48", 200 };
+        sh3mod::FilterValue(SH3F_RADIO_MESSAGE, &mc, text, sizeof(text));
+        char again[4096];
+        strcpy(again, text);
+        sh3mod::FilterValue(SH3F_RADIO_MESSAGE, &mc, again, sizeof(again));
+        char mission[4096] = "Rendezvous at 2200";
+        mc.source = SH3RS_MISSION;
+        sh3mod::FilterValue(SH3F_RADIO_MESSAGE, &mc, mission, sizeof(mission));
+        SH3CtxTcCause tc = { sizeof(tc), SH3TCC_ENEMY_DETECTED, SH3TC_NEW_CONTACT, 0x10055u, 8.0f, 256.0f, 1024.0f };
+        float farL = 8.0f, nearL = 8.0f, land = 4.0f;
+        int r1 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &tc, &farL);
+        tc.unit = 0x10002u;
+        int r2 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &tc, &nearL);
+        tc.cause = SH3TCC_LAND_PROXIMITY;
+        tc.unit = SH3_NO_UNIT;
+        int r3 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &tc, &land);
+        CHECK(!strcmp(text, "Decoded: BdU to all boats: war with England") && !strcmp(again, text)
+                  && !strcmp(mission, "Rendezvous at 2200") && r1 == SH3MOD_OK && farL == 1024.0f
+                  && r2 == SH3MOD_DEFAULT && nearL == 8.0f && r3 == SH3MOD_DEFAULT && land == 4.0f,
+              "radio_sample: '%s' '%s' '%s'; causes %d %g, %d %g, %d %g", text, again, mission, r1, farL, r2, nearL, r3,
+              land);
+        SH3RadioIncoming in = { sizeof(in), SH3RS_CAMPAIGN, "BdU", "U-48", text, 0, 1 };
+        sh3mod::Raise(SH3EV_RADIO_MESSAGE, &in);
+        SH3EvTcChanged drop = { sizeof(drop), 256.0f, 8.0f, SH3TCC_ENEMY_DETECTED, SH3TC_NEW_CONTACT, 0x10002u };
+        sh3mod::Raise(SH3EV_TC_CHANGED, &drop);
+        Press(0x11, 0x10, 'K');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);
