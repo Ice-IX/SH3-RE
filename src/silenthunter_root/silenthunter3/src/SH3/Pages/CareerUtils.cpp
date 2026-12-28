@@ -55,6 +55,7 @@ static __declspec(noinline) int ModCareerRefitDays(int career, int days);
 #define CAREERMOD_CREW_MEDALS(career, patrol)
 #define CAREERMOD_ORDERS_PICK(flot, year, r) (r)
 #define CAREERMOD_REFIT(career, days)       (days)
+#define SH3MOD_RADIO_SOURCE(source, text)   (text)
 #endif
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew globals: gameinfo_decls.h, ../CrewData.h
@@ -1342,7 +1343,7 @@ void UpdateCareerDate()
                     STAB_DO(char* s_ = g_MenuStrings.GetString(flot + 0x386); StabFmtCut(msg, sizeof(msg), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386)))   // UI-12
                     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                         g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
-                                                          msg, 0, NULL, NULL);
+                                                          SH3MOD_RADIO_SOURCE(SH3RS_CAREER, msg), 0, NULL, NULL);
                     else
                         g_pMessageBox->ShowOK(NULL, msg);
                     break;
@@ -1361,7 +1362,7 @@ void UpdateCareerDate()
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
-                                                  text, 0, NULL, NULL);
+                                                  SH3MOD_RADIO_SOURCE(SH3RS_CAREER, text), 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
             GIC()->m_startLocation = GIC()->m_flotillas[flot].m_base[i] - 750;
@@ -1388,7 +1389,7 @@ void UpdateFlotillaBase()
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
-                                                  text, 0, NULL, NULL);
+                                                  SH3MOD_RADIO_SOURCE(SH3RS_CAREER, text), 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
             GIC()->m_startLocation = GIC()->m_flotillas[flot].m_base[i] - 750;
@@ -1415,7 +1416,7 @@ void UpdateFlotillaBase(int career, int patrol)
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, &g_pGame->m_sim->m_units->m_log2,
-                                                  text, 0, NULL, NULL);
+                                                  SH3MOD_RADIO_SOURCE(SH3RS_CAREER, text), 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
             GIC()->m_patrols[career][patrol].m_endLocation = GIC()->m_flotillas[flot].m_base[i];

@@ -364,6 +364,8 @@ int CrewCall(const OverrideClaim &owner, int call, const void *context, void *ou
 void CrewClaimEnded(const OverrideClaim &claim);
 int CareerCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CAREER_* (ModCareer.cpp)
 void CareerClaimEnded(const OverrideClaim &claim);
+int RadioCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_RADIO_* (ModRadio.cpp)
+void RadioClaimEnded(const OverrideClaim &claim);
 int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out);     // (ModCrew.cpp)
 int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out);
 int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out);

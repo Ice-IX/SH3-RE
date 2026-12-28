@@ -1335,6 +1335,42 @@ static int SH3MOD_CALL TestCareerTransfer(void *, const SH3CareerTransfer *t, sh
     return SH3MOD_OK;                       // (rank 12: -1 left, the game decides)
 }
 static void SH3MOD_CALL TestCareerRelease(void *) { s_careerReleased++; }
+// 5H H1: the radio role's test owner: the campaign's messages dropped without the time compression's drop, a
+// mission's message answered out of range; reception deep down; no campaign messages at 12:00; groups reported
+static int s_radioReleased = 0;
+static int SH3MOD_CALL TestRadioMessage(void *, const SH3RadioIncoming *m, SH3RadioDelivery *d)
+{
+    if (m->source == SH3RS_CAMPAIGN) {
+        d->deliver = 0;
+        d->dropTimeCompression = 0;
+        return SH3MOD_OK;
+    }
+    if (m->source == SH3RS_MISSION) {
+        d->sound = 2;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestRadioCanReceive(void *, const SH3RadioReception *r, sh3i32 *receive)
+{
+    *receive = r->depth > 50.0f ? 1 : 7;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestRadioStep(void *, const SH3RadioStep *s, sh3i32 *play)
+{
+    if (s->time != 1200)
+        return SH3MOD_DEFAULT;
+    *play = 0;
+    return SH3MOD_OK;
+}
+static int SH3MOD_CALL TestRadioContact(void *, const SH3RadioContact *c, sh3i32 *report)
+{
+    if (c->kind != SH3RR_GROUP)
+        return SH3MOD_DEFAULT;
+    *report = 1;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestRadioRelease(void *) { s_radioReleased++; }
 
 static int SampleRun(const char *game)
 {
@@ -2921,6 +2957,58 @@ int main(int argc, char **argv)
               t2, tr3, t3);
         CHECK(sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_careerReleased == 1
                   && !SH3MOD_OWNED(SH3OV_CAREER), "the career claim's end");
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5H H1: the radio role
+        sh3mod::CurrentScope scope(z);
+        char game[] = "BdU to all boats";
+        char *same = SH3MOD_RADIO_SOURCE(SH3RS_CAMPAIGN, game);     // (no owner, filter or listener: no source)
+        int sourceBefore = sh3mod::g_radioSource;
+        static SH3RadioProvider rp = { sizeof(SH3RadioProvider), 0, 0, TestRadioMessage, TestRadioCanReceive,
+                                       TestRadioStep, TestRadioContact, TestRadioRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_RADIO, 0, &rp, sizeof(rp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_RADIO) && same == game && sourceBefore == SH3RS_OTHER,
+              "the radio claim %d, the source %d", claim, sourceBefore);
+        SH3MOD_RADIO_SOURCE(SH3RS_PATROL_REPLY, game);
+        int sourceOwned = sh3mod::g_radioSource;
+        sh3mod::g_radioSource = SH3RS_OTHER;
+        SH3RadioIncoming in = { sizeof(in), SH3RS_CAMPAIGN, "BdU", "U-48", game, 0, 1 };
+        SH3RadioDelivery d1 = { 1, 0, 1 }, d2 = d1, d3 = d1;
+        int m1 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &in, &d1);
+        in.source = SH3RS_MISSION;
+        int m2 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &in, &d2);
+        in.source = SH3RS_MOD;
+        int m3 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &in, &d3);
+        CHECK(sourceOwned == SH3RS_PATROL_REPLY && m1 == SH3MOD_OK && d1.deliver == 0 && d1.dropTimeCompression == 0
+                  && m2 == SH3MOD_DEFAULT && d2.sound == 0 && m3 == SH3MOD_DEFAULT && d3.deliver == 1,
+              "radio: source %d; message %d %d %d, %d %d, %d", sourceOwned, m1, d1.deliver, d1.dropTimeCompression,
+              m2, d2.sound, m3);
+        SH3RadioReception rr = { sizeof(rr), 1, 0, 80.0f };
+        sh3i32 h1 = 0, h2 = 1;
+        int c1 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CAN_RECEIVE, &rr, &h1);
+        rr.depth = 5.0f;
+        int c2 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CAN_RECEIVE, &rr, &h2);
+        SH3RadioStep st = { sizeof(st), 19390903, 1200, 1, 0 };
+        sh3i32 p1 = 1, p2 = 1;
+        int s1 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_STEP, &st, &p1);
+        st.time = 1230;
+        int s2 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_STEP, &st, &p2);
+        SH3RadioContact ct = { sizeof(ct), SH3RR_GROUP, 0x10001u, 102, 1, 10, 1 };
+        sh3i32 r1 = 0, r2 = 0;
+        int k1 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CONTACT, &ct, &r1);
+        ct.kind = SH3RR_UNIT;
+        int k2 = SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CONTACT, &ct, &r2);
+        CHECK(c1 == SH3MOD_OK && h1 == 1 && c2 == SH3MOD_DEFAULT && h2 == 1 && s1 == SH3MOD_OK && p1 == 0
+                  && s2 == SH3MOD_DEFAULT && p2 == 1 && k1 == SH3MOD_OK && r1 == 1 && k2 == SH3MOD_DEFAULT && r2 == 0,
+              "radio: receive %d %d, %d %d; step %d %d, %d %d; contact %d %d, %d %d", c1, h1, c2, h2, s1, p1, s2, p2,
+              k1, r1, k2, r2);
+        sh3mod::g_radioTcDrop = false;      // (the owner's "no drop": read once)
+        bool drop1 = SH3MOD_RADIO_TC_DROP(), drop2 = SH3MOD_RADIO_TC_DROP();
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_RADIO);
+        sh3mod::MissionLoading(false);
+        CHECK(!drop1 && drop2 && !mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_radioReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_RADIO), "the radio: drop %d %d, multiplayer %d, the claim's end", drop1,
+              drop2, mpOwned);
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

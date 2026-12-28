@@ -112,6 +112,11 @@ extern int g_rounds;                        // handles held now
 sh3u32 RoundOf(const void *ammo, int kind, sh3u32 owner);
 void RoundGone(const void *ammo);
 
+// 5H H1, ModRadio.cpp: the source of the next radio message (SH3RadioSource, set by its caller through
+// SH3MOD_RADIO_SOURCE, taken by ShowRadioMessage) and whether the campaign's caller drops the time compression after
+// the last one (SH3MOD_RADIO_TC_DROP)
+extern int g_radioSource;
+extern bool g_radioTcDrop;
 // Step 5A, ModCareer.cpp: a career deleted (SH3MOD_CAREER_DELETED); careersCfg: the path of its Careers.cfg
 void CareerDeleted(const char *careersCfg);
 double TunableValue(int index, double def); // the game's table index (ModTunables.cpp); def when nobody set it

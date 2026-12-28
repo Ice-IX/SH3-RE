@@ -1116,7 +1116,30 @@ game; at 2, 3/2; the rest in the quarters is the game's), renown by tonnage clas
 game's), the career's three events logged, and Ctrl+Shift+J for the last patrol's record (`GetCareerPatrol`,
 `GetSunkShip`). The mod of step 5G's in-game check (MOD_API_STEP5G_INGAME_CHECK.md).
 
-## 17. Testing a mod
+## 17. Step 5H (API 0.11): the radio and time compression
+
+### The radio role
+
+`SH3OV_RADIO` (a simulation role, not owned in multiplayer; `SH3RadioProvider`, each callback may be 0) decides the
+radio traffic to the player:
+
+* `Message(m, &out)`: every message the player receives, whatever sends it, before it goes into the radio log.
+  `m->source` says where it comes from (`SH3RadioSource`: the campaign's messages, a mission's event, the BdU's
+  answers to the player's contact and patrol reports, the flotilla's notices, a community patch, a mod's
+  `RadioMessage`). The answer (the game's filled in): `deliver` 0 drops it (no log entry, no notice, no
+  `SH3EV_RADIO_MESSAGE`), `sound` the game's notice, `dropTimeCompression` 0 keeps the time compression where the
+  game drops it to 1 after a message (the campaign's messages only: `m->dropsTimeCompression`).
+* `CanReceive(r, &receive)`: whether the radio hears anything now (the game: the radio room manned, the radio and the
+  antenna under 60% damage, the boat no deeper than 20 m). The campaign's messages, the BdU's answers and the
+  contact reports ask it; a mission's events and the flotilla's notices arrive whatever it says.
+* `Step` (the campaign's messages at a logic step) and `ContactReport` (a unit's radio contact report): part 2.
+
+Answers other than 0 or 1 keep the game's (logged once per mod and call).
+
+`SH3F_RADIO_MESSAGE` (chain, `char[4096]`, `SH3CtxRadioMessage`) rewrites a message's text before `Message` sees it,
+and `SH3EV_RADIO_MESSAGE` (`SH3RadioIncoming`) reports each message that went into the radio log.
+
+## 18. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

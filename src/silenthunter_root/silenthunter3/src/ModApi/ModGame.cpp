@@ -450,6 +450,7 @@ int RadioMessage(const char *from, const char *title, const char *text, bool sou
         CopyArg(f, sizeof(f), from);
     if (title)
         CopyArg(t, sizeof(t), title);
+    g_radioSource = SH3RS_MOD;              // (5H H1: SH3OV_RADIO sees a mod's message as one)
     g_pRadioReports->ShowRadioMessage(g_pSim, &units->m_log2, m, sound, from ? f : 0, title ? t : 0);
     return SH3MOD_OK;
 }

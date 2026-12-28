@@ -78,6 +78,7 @@ const FilterDef kFilters[] = {
     { SH3F_MEDAL, "MEDAL", SH3FR_CHAIN, false, "sh3i32", "SH3CtxCrewMedal" },   // sh3.exe StartNewPatrol (5G G2)
     { SH3F_PATROL_ORDERS, "PATROL_ORDERS", SH3FR_CHAIN, false, "sh3i32", "SH3PatrolOrders" },   // sh3.exe UpdateCareerRank (5G G2)
     { SH3F_REFIT_TIME, "REFIT_TIME", SH3FR_MULTIPLY, false, "float", "SH3CtxRefit" },   // sh3.exe UpdatePortDate (5G G2)
+    { SH3F_RADIO_MESSAGE, "RADIO_MESSAGE", SH3FR_CHAIN, false, "char[4096]", "SH3CtxRadioMessage" },   // sh3.exe CRadioReports::ShowRadioMessage (5H H1)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
@@ -100,7 +101,7 @@ const RoleDef kRoles[] = {
     { SH3OV_DAMAGE, "DAMAGE", SH3SCOPE_SIDE | SH3SCOPE_CLASS, false, "SH3DamageProvider", (sh3u32)offsetof(SH3DamageProvider, Release) },   // SH3Collisions HitDamage, Action, DamageEffects::Flood (5E E3)
     { SH3OV_CREW, "CREW", 0, false, "SH3CrewProvider", (sh3u32)offsetof(SH3CrewProvider, Release) },   // sh3.exe CPageBarracks (5G G1)
     { SH3OV_CAREER, "CAREER", 0, false, "SH3CareerProvider", (sh3u32)offsetof(SH3CareerProvider, Release) },   // sh3.exe StartNewPatrol, CPageFinal::Message, UpdateCareerRank, CPageTransfer::CanTransfer (5G G2)
-    { SH3OV_RADIO, "RADIO", 0, false, 0, 0 },
+    { SH3OV_RADIO, "RADIO", 0, false, "SH3RadioProvider", (sh3u32)offsetof(SH3RadioProvider, Release) },   // sh3.exe CRadioReports, CRadioMessageList::Update, CMisUnitsConfig::UpdateRadioReports (5H H1)
     { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
     { SH3OV_TC_POLICY, "TC_POLICY", 0, false, 0, 0 },
     { SH3OV_MUSIC, "MUSIC", 0, true, 0, 0 },
@@ -465,6 +466,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_CAMPAIGN: return CampaignCall(owner, call, context, out);
     case SH3OV_CREW: return CrewCall(owner, call, context, out);
     case SH3OV_CAREER: return CareerCall(owner, call, context, out);
+    case SH3OV_RADIO: return RadioCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -534,6 +536,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_CAMPAIGN: CampaignClaimEnded(claim); break;
     case SH3OV_CREW: CrewClaimEnded(claim); break;
     case SH3OV_CAREER: CareerClaimEnded(claim); break;
+    case SH3OV_RADIO: RadioClaimEnded(claim); break;
     default: break;
     }
 }

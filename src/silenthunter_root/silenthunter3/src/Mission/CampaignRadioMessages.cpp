@@ -270,6 +270,14 @@ struct SRadioKey {
 #else                                       // community patches off: the vanilla behaviour
 #define CP_WARNEWS_TC_STOP()                    GetTimeComprManager()->SetTimeCompr(1, 1.0f)
 #endif
+// The mod API (5H H1): the messages' source for SH3OV_RADIO, and its owner's answer on the time compression's drop
+// after each.  VC7.1: the game's code.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+#else
+#define SH3MOD_RADIO_SOURCE(source, text)       (text)
+#define SH3MOD_RADIO_TC_DROP()                  1
+#endif
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
 // (removed once they are more than five minutes late), then the next messages of the
 // date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_nLastDate/m_nLastTime the time it
@@ -304,8 +312,9 @@ void CRadioMessageList::Update(intptr_t x, intptr_t y, long date, long time)
             m->m_nLastTime = time;
             m->m_nLastDate = date;
             if (radio) {
-                g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle);
-                GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+                g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, SH3MOD_RADIO_SOURCE(SH3RS_CAMPAIGN, m->m_pszText), 0, m->m_pszFrom, m->m_pszTitle);
+                if (SH3MOD_RADIO_TC_DROP())
+                    GetTimeComprManager()->SetTimeCompr(1, 1.0f);
                 m_played.erase(i);
                 if (STAB_FIX(FixRadioQueueSkip))   // MIS-31 (B, FixRadioQueueSkip)
                     i--;
@@ -334,12 +343,14 @@ void CRadioMessageList::Update(intptr_t x, intptr_t y, long date, long time)
                 m->m_nLastTime = time;
                 m_played.push_back(m);
                 continue;
-            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); CP_WARNEWS_TC_STOP(); continue;
+            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, SH3MOD_RADIO_SOURCE(SH3RS_CAMPAIGN, m->m_pszText), 0, m->m_pszFrom, m->m_pszTitle); if (SH3MOD_RADIO_TC_DROP()) { CP_WARNEWS_TC_STOP(); } continue;
         } else if (!hit || !radio) {
             continue;
         }
-        g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle);
-        CP_WARNEWS_TC_STOP();
+        g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, SH3MOD_RADIO_SOURCE(SH3RS_CAMPAIGN, m->m_pszText), 0, m->m_pszFrom, m->m_pszTitle);
+        if (SH3MOD_RADIO_TC_DROP()) {
+            CP_WARNEWS_TC_STOP();
+        }
     }
 }
 

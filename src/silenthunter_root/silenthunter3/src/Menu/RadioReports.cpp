@@ -40,8 +40,20 @@ static void ModReportText(char* text, int size, SH3CtxReport* ctx)
     text[n] = 0;
 }
 #define MOD_REPORT(k_, t_, n_, f_) if (SH3MOD_FILTERING(SH3F_REPORT_TEXT)) { SH3CtxReport modCtx; memset(&modCtx, 0, sizeof(modCtx)); modCtx.size = sizeof(modCtx); modCtx.kind = k_; f_ ModReportText(t_, n_, &modCtx); }
+// 5H H1: SH3F_RADIO_MESSAGE, SH3OV_RADIO's Message and SH3EV_RADIO_MESSAGE in ShowRadioMessage (every message the
+// player receives; its caller set the source, SH3MOD_RADIO_SOURCE); SH3OV_RADIO's CanReceive in AreRadioReportsOn
+static __declspec(noinline) bool ModRadioMessage(CGameSim* sim, char** text, bool* sound, char* from, char* title);
+static __declspec(noinline) void ModRadioReceived(CGameSim* sim, char* text, bool sound, char* from, char* title);
+static __declspec(noinline) bool ModRadioCanReceive(CGameSim* sim, bool game);
+#define RADIOMOD_ASKED() (SH3MOD_OWNED(SH3OV_RADIO) || SH3MOD_FILTERING(SH3F_RADIO_MESSAGE) || SH3MOD_DLL_LISTENING(SH3EV_RADIO_MESSAGE))
+#define RADIOMOD_MESSAGE() if (RADIOMOD_ASKED() && !ModRadioMessage(sim, &text, &sound, from, title)) return;
+#define RADIOMOD_RECEIVED() if (SH3MOD_DLL_LISTENING(SH3EV_RADIO_MESSAGE) || sh3mod::g_radioSource) ModRadioReceived(sim, text, sound, from, title);
+#define RADIOMOD_CAN_RECEIVE(bad) if (SH3MOD_OWNED(SH3OV_RADIO)) return ModRadioCanReceive(sim, !(bad));
 #else
 #define MOD_REPORT(k_, t_, n_, f_)
+#define RADIOMOD_MESSAGE()
+#define RADIOMOD_RECEIVED()
+#define RADIOMOD_CAN_RECEIVE(bad)
 #endif
 
 // FUNCTION: SH3 0x00490810
@@ -421,12 +433,87 @@ void CRadioReports::OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUni
     }
 }
 
+#if defined(SH3MOD_ENABLED)
+static char s_modRadioText[4096];           // the text after SH3F_RADIO_MESSAGE, written only when a mod changed it
+// The message's source stays in sh3mod::g_radioSource (the host's) until ModRadioReceived, at the message's end, or
+// here when the game writes nothing.  false: the owner dropped the message
+static __declspec(noinline) bool ModRadioMessage(CGameSim* sim, char** text, bool* sound, char* from, char* title)
+{
+    int source = sh3mod::g_radioSource;
+    if (!sim->m_units->m_pPlayerUnit) {
+        if (source)
+            sh3mod::g_radioSource = SH3RS_OTHER;
+        return true;                        // (the game writes nothing)
+    }
+    const char* f = from ? from : sim->m_getString(0x1061);
+    const char* t = title ? title : sim->m_units->m_pPlayerUnit->m_pszName;
+    if (SH3MOD_FILTERING(SH3F_RADIO_MESSAGE)) {
+        char value[sizeof(s_modRadioText)];  // (on the stack, as ModReportText's)
+        SH3CtxRadioMessage c = { sizeof(c), source, f, t, (sh3i32)sizeof(value) - 1 };
+        size_t n = strlen(*text);
+        if (n > sizeof(value) - 1)
+            n = sizeof(value) - 1;
+        memcpy(value, *text, n);
+        value[n] = 0;
+        SH3MOD_FILTER_VALUE(SH3F_RADIO_MESSAGE, &c, value, sizeof(value));
+        value[sizeof(value) - 1] = 0;
+        if (!(value[n] == 0 && !memcmp(value, *text, n))) {    // (the game's own text when unchanged)
+            memcpy(s_modRadioText, value, strlen(value) + 1);
+            *text = s_modRadioText;
+        }
+    }
+    bool drops = source == SH3RS_CAMPAIGN;
+    if (SH3MOD_OWNED(SH3OV_RADIO)) {
+        SH3RadioIncoming m = { sizeof(m), source, f, t, *text, *sound ? 1 : 0, drops ? 1 : 0 };
+        SH3RadioDelivery d = { 1, *sound ? 1 : 0, drops ? 1 : 0 };
+        if (SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_MESSAGE, &m, &d) == SH3MOD_OK) {
+            if (drops && !d.dropTimeCompression)
+                sh3mod::g_radioTcDrop = false;   // (the caller's SH3MOD_RADIO_TC_DROP reads it once)
+            if (!d.deliver) {
+                if (source)
+                    sh3mod::g_radioSource = SH3RS_OTHER;
+                return false;
+            }
+            if ((d.sound != 0) != *sound)
+                *sound = d.sound != 0;
+        }
+    }
+    return true;
+}
+
+static __declspec(noinline) void ModRadioReceived(CGameSim* sim, char* text, bool sound, char* from, char* title)
+{
+    int source = sh3mod::g_radioSource;
+    if (source)
+        sh3mod::g_radioSource = SH3RS_OTHER;
+    if (!SH3MOD_DLL_LISTENING(SH3EV_RADIO_MESSAGE))
+        return;
+    SH3RadioIncoming m = { sizeof(m), source, from ? from : sim->m_getString(0x1061), title, text, sound ? 1 : 0,
+                           source == SH3RS_CAMPAIGN ? 1 : 0 };
+    SH3MOD_DLL_RAISE(SH3EV_RADIO_MESSAGE, &m)
+}
+
+static __declspec(noinline) bool ModRadioCanReceive(CGameSim* sim, bool game)
+{
+    SH3RadioReception r = { sizeof(r), sim->m_gameInfo->IsCrewSlotFilled(3) ? 1 : 0,
+                            g_gaugeRecord2[2] >= 0.6f || g_gaugeRecord2[5] >= 0.6f ? 1 : 0, 0.0f };
+    unit_Submarine* ctl = sim->m_gameInfo->m_playerSub;
+    if (ctl)
+        r.depth = -GetUnitDepth((unit_Ship*)ctl);
+    sh3i32 receive = game ? 1 : 0;
+    if (SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CAN_RECEIVE, &r, &receive) != SH3MOD_OK)
+        return game;
+    return receive != 0;
+}
+#endif
+
 // CGameSim+0x948: the menu string getter passed to the CGameSim ctor (GetMenuString), called through
 // the member at each use.
 // (the game's strings: CGameSim::m_getString, was the SIMSTR offset macro)
 // FUNCTION: SH3 0x004917d0
 void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* text, bool sound, char* from, char* title)
 {
+    RADIOMOD_MESSAGE()
     char* msg = new char[strlen(text) + 0x400];
     if (sim->m_units->m_pPlayerUnit) {
         long date, time;
@@ -453,6 +540,7 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
         sim->m_gameInfo->PostLogMessage(log, 3, sim, 1, false, 0);
         if (sound)
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, (uintptr_t)entry->m_pszText, 0);   // the text pointer as the message's int argument (an x64 issue: 3c)
+        RADIOMOD_RECEIVED()
         delete[] msg;
     }
     STAB_DO(if (!sim->m_units->m_pPlayerUnit) delete[] msg)   // UI-49: no player unit: the buffer was leaked
@@ -468,6 +556,7 @@ bool CRadioReports::AreRadioReportsOn()
         if (ctl)
             bad = GetUnitDepth((unit_Ship*)ctl) < -20.0f;
     }
+    RADIOMOD_CAN_RECEIVE(bad)
     if (bad)
         return false;
     return true;
@@ -496,10 +585,10 @@ void CRadioReports::Update(CGameSim* sim)
     if (sim->m_units->m_nReportsAcked != sim->m_units->m_nReports && m > 10) {
         if (m > 360) {
             if (on)
-                ShowRadioMessage(sim, &sim->m_units->m_log2, g_MenuStrings.GetString(0x1064), false, 0, 0);
+                ShowRadioMessage(sim, &sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_CONTACT_REPLY, g_MenuStrings.GetString(0x1064)), false, 0, 0);
             sim->m_units->m_nReportsAcked = sim->m_units->m_nReports;
         } else if (on && RandomInt(100) <= 2) {
-            ShowRadioMessage(sim, &sim->m_units->m_log2, g_MenuStrings.GetString(CP_RADIO_CONTACT_REPLY(0x1064)), false, 0, 0);
+            ShowRadioMessage(sim, &sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_CONTACT_REPLY, g_MenuStrings.GetString(CP_RADIO_CONTACT_REPLY(0x1064))), false, 0, 0);
             sim->m_units->m_nReportsAcked = sim->m_units->m_nReports;
         }
     }
@@ -508,12 +597,12 @@ void CRadioReports::Update(CGameSim* sim)
         if (m > 60) {
             if (on) {
                 int id = sim->m_units->m_nPatrolAnswer + 0x1065;
-                ShowRadioMessage(sim, &sim->m_units->m_log2, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim)), false, 0, 0);
+                ShowRadioMessage(sim, &sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_PATROL_REPLY, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim))), false, 0, 0);
             }
             sim->m_units->m_nPatrolReportsAcked = sim->m_units->m_nPatrolReports;
         } else if (on && RandomInt(100) <= 5) {
             int id = sim->m_units->m_nPatrolAnswer + 0x1065;
-            ShowRadioMessage(sim, &sim->m_units->m_log2, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim)), false, 0, 0);
+            ShowRadioMessage(sim, &sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_PATROL_REPLY, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim))), false, 0, 0);
             sim->m_units->m_nPatrolReportsAcked = sim->m_units->m_nPatrolReports;
         }
     }

@@ -161,6 +161,9 @@ enum { SH3MOD_CREW_TICK = 1, SH3MOD_CREW_EFFICIENCY = 2, SH3MOD_CREW_CASUALTIES 
 // SH3CareerTransfer, out SH3CareerAwards / sh3i32 / SH3CaptainAwards / SH3PatrolArea / sh3i32 with the game's answer)
 enum { SH3MOD_CAREER_PATROL_RESULT = 1, SH3MOD_CAREER_END = 2, SH3MOD_CAREER_AWARDS = 3, SH3MOD_CAREER_ORDERS = 4,
        SH3MOD_CAREER_TRANSFER = 5 };
+// SH3OV_RADIO's calls (5H H1; context SH3RadioIncoming / SH3RadioReception / SH3RadioStep / SH3RadioContact, out
+// SH3RadioDelivery / sh3i32 / sh3i32 / sh3i32 with the game's answer)
+enum { SH3MOD_RADIO_MESSAGE = 1, SH3MOD_RADIO_CAN_RECEIVE = 2, SH3MOD_RADIO_STEP = 3, SH3MOD_RADIO_CONTACT = 4 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the
@@ -198,6 +201,19 @@ typedef const SH3ModHostLink *(__cdecl *SH3ModGetHostFn)();
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod::OverrideCall(role, call, ctx, out)
 #define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) sh3mod::OverrideCallAt(role, m, call, ctx, out)
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod::g_unitControls != 0)
+// 5H H1: a radio message's source, for the next ShowRadioMessage (its text argument passes through), only when a mod
+// asks about the radio; and whether the campaign's caller drops the time compression after it (the owner's answer,
+// true otherwise: read once, it is true again).  Forced inline: each caller reads the counts itself (and so is a
+// hooked function for the pass-through test)
+__forceinline char *SH3ModRadioSource(int source, char *text)
+{
+    if (sh3mod::g_roleOwned[SH3OV_RADIO] || sh3mod::g_filterCount[SH3F_RADIO_MESSAGE]
+        || sh3mod::g_eventHandlers[SH3EV_RADIO_MESSAGE])
+        sh3mod::g_radioSource = source;
+    return text;
+}
+#define SH3MOD_RADIO_SOURCE(source, text)       SH3ModRadioSource(source, text)
+#define SH3MOD_RADIO_TC_DROP()                  (sh3mod::g_radioTcDrop ? true : (sh3mod::g_radioTcDrop = true, false))
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod::UnitControlOf(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod::UnitDone(h, what)
 #define SH3MOD_ROUND(p, kind, owner)            sh3mod::RoundOf(p, kind, owner)
@@ -250,6 +266,8 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   sh3mod_dll::Link()->Override(role, call, ctx, out)
 #define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) sh3mod_dll::Link()->OverrideAt(role, m, call, ctx, out)
 #define SH3MOD_UNITS_CONTROLLED                 (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitControls != 0)
+#define SH3MOD_RADIO_SOURCE(source, text)       (text)
+#define SH3MOD_RADIO_TC_DROP()                  1
 #define SH3MOD_UNIT_CONTROL(h, out)             sh3mod_dll::Link()->UnitControl(h, out)
 #define SH3MOD_UNIT_DONE(h, what)               sh3mod_dll::Link()->UnitDone(h, what)
 #define SH3MOD_ROUND(p, kind, owner)            (sh3mod_dll::Link() ? sh3mod_dll::Link()->Round(p, kind, owner) : 0u)
@@ -274,6 +292,8 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_OVERRIDE(role, call, ctx, out)   SH3MOD_DEFAULT
 #define SH3MOD_OVERRIDE_AT(role, m, call, ctx, out) SH3MOD_DEFAULT
 #define SH3MOD_UNITS_CONTROLLED                 false
+#define SH3MOD_RADIO_SOURCE(source, text)       (text)
+#define SH3MOD_RADIO_TC_DROP()                  1
 #define SH3MOD_UNIT_CONTROL(h, out)             SH3MOD_E_NOTFOUND
 #define SH3MOD_UNIT_DONE(h, what)
 #define SH3MOD_ROUND(p, kind, owner)            0u

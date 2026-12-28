@@ -20,6 +20,12 @@
 #include "CPStieblerCmd.h"
 #include "../game/gameinfo_decls.h"             // CGameSim (g_pSim), CGameInfo
 #include "../SimData/SimData.h"           // CMission
+// The mod API (5H H1): the message's source for SH3OV_RADIO.  VC7.1: the game's code.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+#else
+#define SH3MOD_RADIO_SOURCE(source, text)       (text)
+#endif
 
 // ---- game objects (declared as in the game's own headers, reduced to the members used here)
 class CGameSim;
@@ -135,7 +141,7 @@ void BdURadio(const char* text)
     CMisUnitsConfig* units = (CMisUnitsConfig*)MissionUnits();
     if (!units || !g_pRadioReports || !text || !text[0])
         return;
-    g_pRadioReports->ShowRadioMessage(g_pSim, &units->m_log2, (char*)text, false,
+    g_pRadioReports->ShowRadioMessage(g_pSim, &units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_PATCH, (char*)text), false,
                                       (char*)MenuString(0x1061), 0);
 }
 } // namespace stiebler

@@ -701,6 +701,18 @@ Done: G3 (5G done in code).
   --teeth 31 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
   run_all 36 runs, 0 failed.
 
+Done: H1 part 1 (API 0.11).
+- `SH3OV_RADIO` (`SH3RadioProvider`: `Message`, `CanReceive`, `Step`, `ContactReport`; the host checks all four in
+  ModRadio.cpp, `Step` and `ContactReport` are hooked in part 2), `SH3F_RADIO_MESSAGE`, `SH3EV_RADIO_MESSAGE`.
+- `CRadioReports::ShowRadioMessage` is the funnel: the filter, `Message` and the event there; `AreRadioReportsOn`
+  asks `CanReceive`. The source: each caller wraps its text in `SH3MOD_RADIO_SOURCE(source, text)`, which sets
+  `sh3mod::g_radioSource` only when a mod asks about the radio (`CRadioMessageList::Update`, `CRadioReports::Update`,
+  `CMisUnitsConfig::UpdateEvents`, the flotilla's notices in CareerUtils.cpp, CPStieblerCmd's `BdURadio`; the mods'
+  `RadioMessage` sets it in ModGame.cpp). The time compression's drop: the campaign's three callers test
+  `SH3MOD_RADIO_TC_DROP()` (the owner's answer, read once; 1 in VC7.1).
+- Tests: test_host claims the role (each call, the out-of-range answers, the source only when asked, the drop read
+  once, not owned in multiplayer).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

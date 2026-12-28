@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 10
+#define SH3MOD_API_VERSION_MINOR 11
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -130,6 +130,7 @@ enum {
     SH3EV_PATROL_START = 35,        /* a career patrol starts from its base (0.10)              SH3EvPatrolStart */
     SH3EV_PATROL_END = 36,          /* the player ended a career patrol (0.10)                  SH3CareerPatrol */
     SH3EV_CAREER_SAVED = 37,        /* the career's files were written (0.10)                   SH3EvCareerSaved */
+    SH3EV_RADIO_MESSAGE = 38,       /* a radio message went into the radio log (0.11)           SH3RadioIncoming */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -572,6 +573,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_MEDAL = 44,                /* chain (0.10): the crew medals of one kind a patrol earns (sh3i32) */
     SH3F_PATROL_ORDERS = 45,        /* chain (0.10): which of the flotilla's five areas the next patrol gets (sh3i32) */
     SH3F_REFIT_TIME = 46,           /* multiply (0.10): the days in base between two patrols */
+    SH3F_RADIO_MESSAGE = 47,        /* chain (0.11): a radio message's text before it goes into the radio log */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2213,6 +2215,76 @@ typedef struct SH3CtxRefit {        /* SH3F_REFIT_TIME (value: float, the days t
     sh3i32 patrol;                  /* the finished patrol's number */
     float hull;                     /* its hull's state at the end, percent */
 } SH3CtxRefit;
+
+/* SH3OV_RADIO (0.11): the radio traffic to the player.  Every message the player receives goes through one place (the
+ * game's radio log), whatever sends it: Message asks the owner whether it is delivered.  CanReceive decides whether
+ * the radio hears anything now (the game: the radio room manned, the radio and the antenna under 60% damage, the boat
+ * no deeper than 20 m); Step whether the campaign's due messages are played at this logic step; ContactReport whether
+ * a unit's radio contact report reaches the player.  A simulation role (not owned in multiplayer). */
+enum SH3RadioSource {               /* where a message to the player comes from */
+    SH3RS_OTHER = 0,
+    SH3RS_CAMPAIGN = 1,             /* the campaign's radio messages (the BdU's orders, the news; the campaign's list) */
+    SH3RS_MISSION = 2,              /* a mission's event (its triggers) */
+    SH3RS_CONTACT_REPLY = 3,        /* the BdU's acknowledgement of the player's contact report */
+    SH3RS_PATROL_REPLY = 4,         /* the BdU's answer to the player's patrol report */
+    SH3RS_CAREER = 5,               /* the flotilla's notices (disbanded, a new base) */
+    SH3RS_PATCH = 6,                /* a community patch's message */
+    SH3RS_MOD = 7                   /* a mod's RadioMessage */
+};
+typedef struct SH3RadioIncoming {   /* Message's context and SH3EV_RADIO_MESSAGE's payload */
+    sh3u32 size;
+    sh3i32 source;                  /* SH3RadioSource */
+    const char *from;               /* the sender and the addressee as the log shows them (the game's defaults: the */
+    const char *title;              /* BdU, the player's boat) */
+    const char *text;               /* after SH3F_RADIO_MESSAGE */
+    sh3i32 sound;                   /* the game plays its notice for it */
+    sh3i32 dropsTimeCompression;    /* the caller drops the time compression to 1 after it (the campaign's messages) */
+} SH3RadioIncoming;
+typedef struct SH3RadioDelivery {   /* Message's answer, the game's filled in */
+    sh3i32 deliver;                 /* 1 into the radio log; 0 dropped (no log entry, no notice, no event) */
+    sh3i32 sound;                   /* 0 / 1 */
+    sh3i32 dropTimeCompression;     /* 0 / 1; only where the caller drops it (dropsTimeCompression 1) */
+} SH3RadioDelivery;
+typedef struct SH3RadioReception {  /* CanReceive's context (answer: sh3i32 1 hears, 0 not; the game's filled in) */
+    sh3u32 size;
+    sh3i32 radioman;                /* the radio room's crew slot is filled */
+    sh3i32 damaged;                 /* the radio or the antenna is damaged 60% or more */
+    float depth;                    /* the boat's depth, metres (0 without a boat) */
+} SH3RadioReception;
+typedef struct SH3RadioStep {       /* Step's context (answer: sh3i32 1 the game plays its due campaign messages now, 0
+                                     * it skips them: each one not played now is gone or, if it repeats, waits) */
+    sh3u32 size;
+    sh3i32 date, time;              /* yyyymmdd, hhmm */
+    sh3i32 canReceive;              /* the radio hears now (after CanReceive) */
+    sh3i32 waiting;                 /* messages waiting for the radio (the game's repeat queue) */
+} SH3RadioStep;
+enum SH3RadioReportKind { SH3RR_UNIT = 0, SH3RR_GROUP = 1, SH3RR_RANDOM_GROUP = 2 };
+typedef struct SH3RadioContact {    /* ContactReport's context (answer: sh3i32 1 reported, 0 not; the game's roll and
+                                     * radio filled in): a unit's report timer ran out */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3RadioReportKind */
+    SH3Unit unit;                   /* the unit or the group's leader (SH3_NO_UNIT for a random group's ship) */
+    sh3i32 type, side;              /* as SH3DestroyedUnit's */
+    sh3i32 chance;                  /* the report's chance, percent (the mission's) */
+    sh3i32 canReceive;              /* the radio hears now */
+} SH3RadioContact;
+typedef struct SH3RadioProvider {   /* ClaimOverride(SH3OV_RADIO, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Message)(void *user, const SH3RadioIncoming *m, SH3RadioDelivery *out);
+    int  (SH3MOD_CALL *CanReceive)(void *user, const SH3RadioReception *r, sh3i32 *receive);
+    int  (SH3MOD_CALL *Step)(void *user, const SH3RadioStep *s, sh3i32 *play);
+    int  (SH3MOD_CALL *ContactReport)(void *user, const SH3RadioContact *c, sh3i32 *report);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3RadioProvider;
+typedef struct SH3CtxRadioMessage { /* SH3F_RADIO_MESSAGE (value: char[4096], the text; the result is cut to
+                                     * maxLength): before Message */
+    sh3u32 size;
+    sh3i32 source;                  /* SH3RadioSource */
+    const char *from, *title;       /* as SH3RadioIncoming's */
+    sh3i32 maxLength;
+} SH3CtxRadioMessage;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

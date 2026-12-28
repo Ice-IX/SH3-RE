@@ -8,6 +8,12 @@
 #define CP_NULL_GRID_ORDER(grid)            grid
 #endif
 #include "../Stability/Stability.h"
+// The mod API (5H H1): the message's source for SH3OV_RADIO.  VC7.1: the game's code.
+#if defined(SH3MOD_ENABLED)
+#include "../ModApi/ModFilterHooks.h"
+#else
+#define SH3MOD_RADIO_SOURCE(source, text)       (text)
+#endif
 
 inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // name is ours
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
@@ -263,7 +269,7 @@ void CMisUnitsConfig::ResolveEventTriggers()
 void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CGameSim* sim)
 {
     if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_bCritical) {
-        g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_bCritical, 0, 0);
+        g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_MISSION, (char*)((CEventMessage *)ev)->m_pszTarget), ((CEventMessage *)ev)->m_bCritical, 0, 0);
         ev->m_bDone = true;
         GetTimeComprManager()->SetTimeCompr(1, 1.0f);
     }

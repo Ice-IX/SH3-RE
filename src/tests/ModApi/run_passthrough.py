@@ -54,8 +54,8 @@ SH3WS_PRECIP_INTENSITY set (the state the host filled in: the game's fog, level 
 pending call answer SH3MOD_DEFAULT, as weather_sample's game mode.  SH3OV_SENSOR is owned too (5D D1), by a provider
 that answers every check with the game's answer (SH3MOD_OK, the result as the site filled it in; in sh3.exe the
 host's OverrideCallAt, which answers so, and g_roleOwned set).  SH3OV_CAMPAIGN, SH3OV_UNIT_AI,
-SH3OV_WEAPON_GUIDANCE and SH3OV_DAMAGE are owned in the DLLs by the same kind of provider, and SH3OV_CREW and
-SH3OV_CAREER (5G) in sh3.exe.  The game must not change.  Not compared: the
+SH3OV_WEAPON_GUIDANCE and SH3OV_DAMAGE are owned in the DLLs by the same kind of provider, and SH3OV_CREW,
+SH3OV_CAREER (5G) and SH3OV_RADIO (5H) in sh3.exe.  The game must not change.  Not compared: the
 weather path's own statics (SEnvMgr.cpp's s_mod..., the provider's kept state).  Exit status 0 = no function differs.
 """
 import argparse
@@ -78,6 +78,9 @@ LINK_STATIC = re.compile(r'\?s_looked@\?1\?\?Link@sh3mod_dll@@')
 LINK_STATICS = re.compile(r'\?s_(looked|link)@\?1\?\?Link@sh3mod_dll@@')
 EXE_COUNTS = ('?g_filterCount@sh3mod@@3PAEA', '?g_eventHandlers@sh3mod@@3PAHA')
 EXE_FLAGS = ('?g_uiControls@sh3mod@@3HA', '?g_unitControls@sh3mod@@3HA')   # step 7: an int each, 1 in both runs
+# The host's bookkeeping that hooked sh3.exe functions write, not compared (5H H1: the radio message's source, set by
+# its caller and taken by ShowRadioMessage; the campaign's time compression drop)
+EXE_OWN = ('?g_radioSource@sh3mod@@3HA', '?g_radioTcDrop@sh3mod@@3_NA')
 # Not run: CGame::Action (its SH3MOD_UNITS_FRAME is a bare call of the host's UnitsFrame, no game value in or out;
 # the function's own step-1 code leaves the emulator's stack astray in both runs alike)
 EXE_NOT_RUN = ('?Action@CGame@@UAEXM@Z',)
@@ -93,7 +96,8 @@ EXE_HANDLERS = {            # sh3mod's dispatchers in sh3.exe -> the pass-throug
 HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModEvents', 'ModGame', 'ModHost',
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
-                                             'ModDamage', 'ModCampaign', 'ModCrew', 'ModCareer'))   # sh3.exe's host
+                                             'ModDamage', 'ModCampaign', 'ModCrew', 'ModCareer',
+                                             'ModRadio'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -101,11 +105,12 @@ COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3E
 # HUD layer, ...): step 1's in-game check covers them, and their raisers are no test targets.
 STEP2_EVENTS = range(15, 19)
 # 5G's crew and career events (SH3EV_CREW_TICK .. SH3EV_CAREER_SAVED), raised in sh3.exe's CPageBarracks, PageFinal
-# and CareerUtils (SH3EV_PATROL_START by the host): a listener each, and the functions that read their counts or the
-# g_roleOwned bytes of SH3OV_CREW and SH3OV_CAREER are hooked functions too.
-CREW_EVENTS = range(32, 38)
+# and CareerUtils (SH3EV_PATROL_START by the host), and 5H's SH3EV_RADIO_MESSAGE (CRadioReports::ShowRadioMessage): a
+# listener each, and the functions that read their counts or the g_roleOwned bytes of SH3OV_CREW, SH3OV_CAREER and
+# SH3OV_RADIO are hooked functions too.
+CREW_EVENTS = range(32, 39)
 SH3OV_CREW = 7
-SH3OV_CAREER = 8
+SH3OV_RADIO = 9
 EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in CREW_EVENTS else 0) for i in range(COUNTS))
 # The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
 # counting 'ret' (no DLL draws anything of its own for a render listener); and a SH3EV_AI_STATE (29) listener (5E E2:
@@ -630,7 +635,10 @@ def run_image(path, ncases, fn_filter, listing):
                   (ev + 4 * STEP2_EVENTS[0], ev + 4 * (STEP2_EVENTS[-1] + 1)),
                   (ev + 4 * CREW_EVENTS[0], ev + 4 * (CREW_EVENTS[-1] + 1))]
         if EXE_ROLES in side.by_name:
-            ranges.append((side.by_name[EXE_ROLES] + SH3OV_CREW, side.by_name[EXE_ROLES] + SH3OV_CAREER + 1))
+            ranges.append((side.by_name[EXE_ROLES] + SH3OV_CREW, side.by_name[EXE_ROLES] + SH3OV_RADIO + 1))
+        for name in EXE_OWN:
+            if name in side.by_name:
+                own.append((side.by_name[name], side.by_name[name] + 4))
         for flag in EXE_FLAGS:
             if flag in side.by_name:
                 ranges.append((side.by_name[flag], side.by_name[flag] + 4))
@@ -643,7 +651,7 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, EVENT_COUNTS))
         if PROVIDER[0] and EXE_ROLES in side.by_name:
             lo, _ = symbol_range(side, EXE_ROLES)
-            patches.append((lo, b'\0\x01\x01\x01\x01\x01\0\x01\x01'))   # (+ SH3OV_CAMPAIGN, 5F; SH3OV_CREW, SH3OV_CAREER, 5G)
+            patches.append((lo, b'\0\x01\x01\x01\x01\x01\0\x01\x01\x01'))   # (+ SH3OV_CAMPAIGN, 5F; SH3OV_CREW, SH3OV_CAREER, 5G; SH3OV_RADIO, 5H)
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).
