@@ -1,6 +1,6 @@
 # Mod API samples
 
-Ten sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3; API 0.3, step 7; API 0.4, step 5A; API 0.5, step 5B; API 0.7, steps 5C and 5D). They are the starting point of the mod
+Fifteen sample mods for the Silent Hunter III mod API (API 0.1, steps 1 and 2; API 0.2, step 3; API 0.3, step 7; API 0.4 to 0.12, step 5), and a self-test. They are the starting point of the mod
 author's guide ([docs/modernization/MOD_API_GUIDE.md](../../../docs/modernization/MOD_API_GUIDE.md)) and the mods
 of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../docs/modernization/MOD_API_INGAME_CHECK.md)).
 
@@ -20,6 +20,7 @@ of the in-game checks ([docs/modernization/MOD_API_INGAME_CHECK.md](../../../doc
 | `career_sample/` | simulation | the step 5G calls (API 0.10): fatigue by a watch system (`SH3F_CREW_FATIGUE`: with `career_sample\settings.ini`'s 4 watches a man at work tires 0.75 times as fast, with 2 watches 1.5 times), renown by tonnage class (`SH3F_RENOWN`: below 2000 GRT half, from 10000 GRT 1.5 times), the career's events (`SH3EV_PATROL_START`, `SH3EV_PATROL_END`, `SH3EV_CAREER_SAVED`) logged; Ctrl+Shift+J logs the last patrol's record (`GetCareerPatrol`, `GetSunkShip`). The mod of step 5G's in-game check ([MOD_API_STEP5G_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5G_INGAME_CHECK.md)) |
 | `director_sample/` | presentation | the step 5I calls (API 0.12): music of the mod's folder (`SH3OV_MUSIC`'s `Track`: `director_sample\music\<state name>.wav` plays instead of the game's tracks of that state; `State`: `DeepState` while deep), a crane shot (`SH3OV_CAMERA_DIRECTOR`: a ship's sinking view raised by up to 60 m over its life), the exterior cameras' field of view (`SH3F_CAMERA`, `ExteriorFov`), `SH3EV_MUSIC_CHANGED` and `SH3EV_CAMERA_EVENT` logged; Ctrl+Shift+M logs `GetSituation` and `GetEventView`. The mod of step 5I's in-game check ([MOD_API_STEP5I_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5I_INGAME_CHECK.md)) |
 | `radio_sample/` | simulation | the step 5H calls (API 0.11): the BdU's traffic rewritten (`SH3F_RADIO_MESSAGE`: the campaign's messages and the replies to the player's reports get `radio_sample\settings.ini`'s prefix), far contacts keep time compression (`SH3OV_TC_POLICY`'s `Cause`: a new contact beyond 20 km lifts its cause), `SH3EV_RADIO_MESSAGE` counted and `SH3EV_TC_CHANGED`'s drops logged with their cause; Ctrl+Shift+K logs `GetRadioState`, the radio log's last entry (`GetRadioLog`) and `GetTimeCompression`. The mod of step 5H's in-game check ([MOD_API_STEP5H_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP5H_INGAME_CHECK.md)) |
+| `selftest_sample/` | presentation | the self-test: while you play, it checks that what the game hands to mods keeps the promises of `sh3mod.h` (the order and the payloads of the events and their agreement with the queries at that moment, every query's fields every few seconds, the presentation filters' values, the save data and the random streams across a save and its load), counts each check's passes and failures over the game's runs (`selftest_sample\selftest_tally.txt`) and logs the first failures (`FAIL <check>: ...`). It changes nothing (every filter passes the game's value through). Ctrl+Shift+T: the summary, in the mods log and on the screen. See [MOD_API_SELFTEST.md](../../../docs/modernization/MOD_API_SELFTEST.md) |
 | `filter_demo/` | simulation | every hooked filter of step 2 with a change you can see (the boat lit red, magenta fog, a 30 m crash dive, a storm, ...), chosen in `filter_demo\settings.ini` (`Filters=none` by default: then it changes nothing); the mod of step 2's in-game check ([MOD_API_STEP2_INGAME_CHECK.md](../../../docs/modernization/MOD_API_STEP2_INGAME_CHECK.md)) |
 
 ## Building
@@ -34,10 +35,10 @@ python -I src\mods\samples\build_samples.py <out> --x64      for the x64 game
 `<out>` then holds what goes next to `sh3.exe`: `hud_sample.sh3mod.dll`, `sim_sample.sh3mod.dll`,
 `filter_demo.sh3mod.dll`, `weather_sample.sh3mod.dll`, `world_sample.sh3mod.dll`, `prize_sample.sh3mod.dll`,
 `probe_sample.sh3mod.dll`, `sky_sample.sh3mod.dll`, `graphics_sample.sh3mod.dll`, `combat_sample.sh3mod.dll`,
-`fleet_sample.sh3mod.dll`, `campaign_sample.sh3mod.dll`, `career_sample.sh3mod.dll`, `radio_sample.sh3mod.dll`, `director_sample.sh3mod.dll`, the folder `hud_sample\` (its `settings.ini`, a compass
+`fleet_sample.sh3mod.dll`, `campaign_sample.sh3mod.dll`, `career_sample.sh3mod.dll`, `radio_sample.sh3mod.dll`, `director_sample.sh3mod.dll`, `selftest_sample.sh3mod.dll`, the folder `hud_sample\` (its `settings.ini`, a compass
 image and a ping sound, both made by the script) and the folders `filter_demo\`, `weather_sample\`, `world_sample\`,
 `prize_sample\`, `campaign_sample\`, `career_sample\`, `radio_sample\` and `director_sample\` (each with its `settings.ini`) and
-`graphics_sample\` (its drop map `drops.tga`, made by the script). By hand:
+`graphics_sample\` (its drop map `drops.tga`, made by the script) and an empty `selftest_sample\` (its tally goes there). By hand:
 
 ```
 cl /nologo /LD /O2 /W4 /I<repo>\src\silenthunter_root\silenthunter3\src\ModApi hud_sample.c /Fehud_sample.sh3mod.dll /link /NOIMPLIB /NOEXP

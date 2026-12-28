@@ -33,6 +33,9 @@ laid out as they go next to sh3.exe:
   OUT\director_sample.sh3mod.dll  the step 5I calls: music of the mod's folder, a directed sinking, the exterior
                                  field of view
   OUT\director_sample\settings.ini  its deep state, rise and field of view
+  OUT\selftest_sample.sh3mod.dll  the self-test: checks the API's promises while you play (events, queries,
+                                 presentation filters, saves) and keeps a tally; Ctrl+Shift+T shows it
+  OUT\selftest_sample\         its folder (the tally goes there)
 
 x86 by default (for the x86 game), --x64 for the x64 game: a mod must match the game (the host refuses the other
 machine type).  --werror: warnings at /W4 are errors (the ModApi test builds them so).  Copy OUT's contents into the
@@ -55,7 +58,7 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 MODAPI = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi')
 SAMPLES = ('hud_sample', 'sim_sample', 'filter_demo', 'weather_sample', 'world_sample', 'prize_sample', 'probe_sample', 'sky_sample',
            'graphics_sample', 'combat_sample', 'fleet_sample', 'campaign_sample',
-           'career_sample', 'radio_sample', 'director_sample')
+           'career_sample', 'radio_sample', 'director_sample', 'selftest_sample')
 
 
 def compass_tga():
@@ -172,6 +175,7 @@ def build(out, werror=False, arch='x86', toolset=None):
         folder = os.path.join(out, name)
         os.makedirs(folder, exist_ok=True)
         shutil.copyfile(os.path.join(HERE, name, 'settings.ini'), os.path.join(folder, 'settings.ini'))
+    os.makedirs(os.path.join(out, 'selftest_sample'), exist_ok=True)   # (its tally's folder)
     folder = os.path.join(out, 'graphics_sample')
     os.makedirs(folder, exist_ok=True)
     open(os.path.join(folder, 'drops.tga'), 'wb').write(drops_tga())

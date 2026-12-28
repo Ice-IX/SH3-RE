@@ -18,6 +18,7 @@ With --vs2022 (and --x64 for the x64 toolset, through vs2022.py) it:
      order, shutdown in reverse order).
 """
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -822,6 +823,31 @@ def main():
             fail('samples: not in SH3Mods.log: %r\n--- log ---\n%s' % (text, slog))
     if 'API error' in slog or 'CRASH' in slog:
         fail('samples: an API error or a crash in SH3Mods.log:\n%s' % slog)
+    # selftest_sample: its last summary (the game's close).  The fake game is not one consistent game: the checks it
+    # fails are exactly those where the session's scripted events or the fake's data disagree with each other (the
+    # self-test's teeth); every other check passes or has no situation in the session
+    tail = slog[slog.rfind('[selftest_sample] summary: '):]
+    failed = sorted(re.findall(r'\[selftest_sample\]   FAILED (\S+) ', tail))
+    unseen = re.search(r'\[selftest_sample\]   not seen yet: ([^\n]*)', tail)
+    unseen = sorted(unseen.group(1).split()) if unseen else []
+    expected_failed = sorted((
+        'logic.clock',      # the session's logic steps at 18:30, 19:00 and 12:33; the fake's clock stays at 12:30
+        'camera',           # the fake's camera rotation is all 0
+        'environment',      # the fake's sun direction is 0
+        'sea.patch',        # the fake's sea heights (0, 0.25, ...) do not repeat at the last row and column
+        'career',           # the fake's career is at patrol 3 with one patrol record
+        'crew.members',     # the fake's crew records have no fatigue or morale range
+        'ev.tc',            # the change 256 -> 8 is raised by hand; the fake's compression stays 256
+        'ev.radio',         # radio_sample's rewritten text is not in the fake's radio log
+        'ev.patrol'))       # a patrol start of patrol 2 a while after the mission's start; the career says 3
+    expected_unseen = sorted('own.only sea.height zones ev.view.optics ev.torpedo ev.damage ev.ai ev.env.init '
+                             'ev.airstrike ev.crew.tick ev.casualty ev.repaired f.ambient f.cloud.texture f.sonar '
+                             'f.lightning'.split())
+    if not tail.startswith('[selftest_sample] summary: 71 checks: ') or failed != expected_failed or unseen != expected_unseen:
+        fail('samples: selftest_sample: failed %s (expected %s), not seen %s (expected %s)\n--- its summary ---\n%s'
+             % (failed, expected_failed, unseen, expected_unseen, tail[:6000]))
+    if slog.count('[selftest_sample] summary: ') < 3:   # (the key, the mission ends, the close)
+        fail('samples: selftest_sample: %d summaries' % slog.count('[selftest_sample] summary: '))
     if slog.count('[host] fake rect 20 748') != 1:
         fail('samples: the panel was drawn %d times, expected once (it was hidden, and the save kept it hidden)'
              % slog.count('[host] fake rect 20 748'))

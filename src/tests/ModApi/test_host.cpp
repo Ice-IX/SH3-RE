@@ -1546,9 +1546,13 @@ static int SampleRun(const char *game)
         CreateDirectoryA(s_careerFolder, 0);
         sprintf(p, "%sCareers.sh3mods", s_careerFolder);
         DeleteFileA(p);
+        sprintf(p, "%s\\selftest_sample\\selftest_tally.txt", game);   // selftest_sample's tally and saves of an earlier run
+        DeleteFileA(p);
+        sprintf(p, "%s\\selftest_sample\\selftest_saves.txt", game);
+        DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 15, "samples loaded: %d, expected 15", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G; radio_sample: step 5H; director_sample: step 5I)
+    CHECK(sh3mod::ModCount() == 16, "samples loaded: %d, expected 16", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G; radio_sample: step 5H; director_sample: step 5I; selftest_sample)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1909,6 +1913,16 @@ static int SampleRun(const char *game)
     SH3EvWeatherChanged weather = { sizeof(weather), { 1, 0, 1, 5.0f, 90.0f }, { 2, 1, 3, 12.5f, 120.0f }, 0 };   // WP5
     sh3mod::Raise(SH3EV_WEATHER_CHANGED, &weather);
     SH3MOD_EV_LOGIC_STEP(91.0f, 19390903L, 1233L)   // live again
+    {   // selftest_sample: 11 s of frames run its sweeps of the queries (every 2 s; the crew and zones every 10 s), the
+        // scene's in the overlay layer; Ctrl+Shift+T its summary, drawn in the top layer
+        struct { int viewportLeft, viewportTop, viewportRight, viewportBottom; } cam = { 0, 0, 1024, 768 };
+        for (int i = 0; i < 110; i++) {
+            SH3MOD_EV_FRAME(0.1f, 1.0f, false, true)
+            SH3MOD_EV_RENDER3D(SH3RL_3D_OVERLAY, &cam, false, 0u, 0.0f, 0.0f)
+        }
+        Press(0x11, 0x10, 'T');
+        SH3MOD_EV_RENDER(SH3RL_TOP, 1024, 768)
+    }
     SH3MOD_EV_MISSION(SH3EV_MISSION_END, SH3GM_CAREER_SAVE, false)
     sh3mod::Shutdown();
     printf(s_failures ? "test_host --samples: %d failure(s)\n" : "test_host --samples: ok\n", s_failures);
