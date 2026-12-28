@@ -1190,7 +1190,32 @@ counted (`SH3EV_RADIO_MESSAGE`) and each drop logged with its cause (`SH3EV_TC_C
 `GetRadioState`, the radio log's last entry (`GetRadioLog`) and `GetTimeCompression`. Step 5H's in-game check
 ([MOD_API_STEP5H_INGAME_CHECK.md](MOD_API_STEP5H_INGAME_CHECK.md)) uses it.
 
-## 18. Testing a mod
+## 18. Step 5I (API 0.12): music and the camera director
+
+### Music
+
+The game's music (SH3Sound's "Music" controller) follows the situation. Each frame its rule maps the crew report
+state to a state of `data/sound/music/music.cfg` (its `[STATES]` list; `State1` is state 0). When the state changes and
+the playing track has run `MinDuration`, a track of the new state cross-fades in; near a track's end the next track of
+the same state is drawn at random. The gramophone is a playlist of its own and is not part of this.
+
+* `SH3OV_MUSIC` (a presentation role, `SH3MusicProvider`; owned in multiplayer too): `State(s, &state)` each frame,
+  prefilled with the state the game's rule picks (`SH3MusicSituation`: the report state, the rule's "deep", the
+  playing track's state and the number of states); an answer outside the states keeps the game's.
+  `Track(p, &t)` when a track is drawn, after the game's own draw, prefilled with the game's pick: change `t.track` for
+  another track of the state, or `t.file` for a file of your own. A file is relative to the game folder as
+  music.cfg's tracks are (`"MyMod/music/calm.wav"` for one in your mod's folder); an absolute path or one with `..` is
+  refused (the game's pick plays, logged once). A file that cannot be read is handled as a missing track of
+  music.cfg.
+* `SH3EV_MUSIC_CHANGED` (`SH3EvMusicChanged`): a new track started, with the state before, the new state, its track
+  (-1 for a mod's file), the state's name and the file.
+* `GetSituation(&s)` (in a mission): the crew report state as the music rule reads it (the header lists the rule),
+  "deep", and the last track that started.
+
+The music's own random draw is always made, so the rest of the game sees the same random sequence with or without
+an owner.
+
+## 19. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

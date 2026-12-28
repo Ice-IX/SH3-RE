@@ -132,6 +132,7 @@ def main():
                 os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
                 os.path.join(MODAPI, 'ModRounds.cpp'), os.path.join(MODAPI, 'ModCareer.cpp'),
                 os.path.join(MODAPI, 'ModRadio.cpp'), os.path.join(MODAPI, 'ModTime.cpp'),
+                os.path.join(MODAPI, 'ModMusic.cpp'),
                 os.path.join(MODAPI, 'ModSensor.cpp'), os.path.join(MODAPI, 'ModGuidance.cpp'),
                 os.path.join(MODAPI, 'ModAirStrike.cpp'), os.path.join(MODAPI, 'ModUnitAI.cpp'),
                 os.path.join(MODAPI, 'ModDamage.cpp'), os.path.join(MODAPI, 'ModCampaign.cpp'),
@@ -440,7 +441,7 @@ def main():
         "[zeta] unit control ended 00010003 flags b reason 2",
         "[zeta] save loaded other flags 1 z -5 ''; unit data -5 '' control 0",
         # WP5: saves (zeta is the simulation mod)
-        "[host] 'zeta' was built for API 0.99, this game has 0.11: functions it needs may be missing",
+        "[host] 'zeta' was built for API 0.99, this game has 0.12: functions it needs may be missing",
         "[host] loaded 'zeta' (zeta by test), version 7, API 0.99, affects the simulation",   # a newer minor runs
         "[good] mission start mode 7 mp 0; state -5 size 0",      # (a new mission: no save data)
         "[zeta] save begin s1 put 0",
@@ -504,7 +505,7 @@ def main():
         "[good] f rain 0 0",
         "[good] f unhooked bad -6 -1",
         "[zeta] f fog pass 0 0",
-        "[good] o music weather -6 -7",
+        "[good] o music weather -1 -7",         # (5I: the music role exists; 4 bytes of callbacks are too few)
         "[host] tunable Test.Volume: 'good' sets 1.5 over 'zeta''s 0.8",
         "[good] t radius volume -7 0",
         "[good] API error -1 in SetTunable",
@@ -645,22 +646,22 @@ def main():
         fail('test_host --samples failed (exit %d)' % r.returncode)
     slog = open(os.path.join(samples, 'SH3Mods.log'), encoding='utf-8', errors='replace').read().replace('\r\n', '\n')
     for text in (
-            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.11, presentation only",
-            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.11, affects the simulation",
-            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.11, affects the simulation",
+            "[host] loaded 'hud_sample' (Sample HUD by SH3 mod API samples), version 1, API 0.12, presentation only",
+            "[host] loaded 'sim_sample' (Sample simulation mod by SH3 mod API samples), version 1, API 0.12, affects the simulation",
+            "[host] loaded 'filter_demo' (Filter demo by SH3 mod API samples), version 1, API 0.12, affects the simulation",
             "[filter_demo] 0 filter(s) chosen",
             # step 3: the weather provider passes the game's weather through; the world sample draws and filters
             "[weather_sample] mode game, weather claim granted",
-            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.11, affects the simulation",
+            "[host] loaded 'weather_sample' (Weather sample by SH3 mod API samples), version 1, API 0.12, affects the simulation",
             "[world_sample] markers on 0, rain snow 0, reports on 0",
-            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.11, presentation only",
+            "[host] loaded 'world_sample' (World sample by SH3 mod API samples), version 1, API 0.12, presentation only",
             "[weather_sample] init (game): the save's weather is clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[host] fake draw3d kind 1 layer 1 count 4 origin 0 15 0 last -598000 45 6000000 image 0 flags 1 camera 1 fog 00808080 2 300",
             "[host] fake draw3d kind 3 layer 1 count 2 origin 0 15 0 last -598000 47 6000000 image 0 flags 10 camera 1 fog 00808080 2 300",
             "[weather_sample] mission end: 1 update(s), the game's step in 1; last targets clouds 2, precipitation 1, fog 3, wind 9.5 m/s from 360",
             "[world_sample] mission end: markers drawn in 1 frame(s), the rain filtered in 1, 1 report(s) tagged",
             "[weather_sample] the weather claim ended",
-            "[hud_sample] report filter 0, music override -6",
+            "[hud_sample] report filter 0",
             "[hud_sample] tunable lookup -5, release -5",
             "[hud_sample] set an unknown tunable: -5",
             "[sim_sample] pass-through filters: 0 0 0 0 0 0 0 0 0 0 0 0 0",
@@ -683,7 +684,7 @@ def main():
             "[sim_sample] events: weapons fired 0, explosions 0, groups arranged 0, weather changes 0",
             "[sim_sample] events: weapons fired 2, explosions 1, groups arranged 1, weather changes 1",
             # step 7: prize_sample
-            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.11, affects the simulation",
+            "[host] loaded 'prize_sample' (Prize sample by SH3 mod API samples), version 1, API 0.12, affects the simulation",
             "[prize_sample] prop '', UI control 00000000: 0",
             "[prize_sample] stop 00010002: hold 0, weapons hold 0",
             "[prize_sample]   category 2, 4 gun(s), group of 2 (leader 00010002), 0 GRT, 0 m, damage 0.25",
@@ -693,7 +694,7 @@ def main():
             "[host] save: 1 unit control(s) of 'prize_sample' restored",
             "[prize_sample] loaded: 00010002 is our prize, controls 6",
             # step 5A: probe_sample
-            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.11, presentation only",
+            "[host] loaded 'probe_sample' (Probe sample by SH3 mod API samples), version 1, API 0.12, presentation only",
             "[probe_sample] mission start (mode 1): random stream 1: ",
             "[probe_sample] career: captain 'Test Kapitan', U-48 (Type VIIB, number 48, type 1), flotilla 903 "
             "'7. Flottille', base 751 'Kiel', rank 11, renown 1234, patrol 3",
@@ -710,7 +711,7 @@ def main():
             "[probe_sample] save loaded: random stream 1 goes on: ",
             "[probe_sample] career data: 1 earlier mission start(s) in this career",
             # step 5B: sky_sample (its filters: test_host's checks)
-            "[host] loaded 'sky_sample' (Sky sample by SH3 mod API samples), version 1, API 0.11, presentation only",
+            "[host] loaded 'sky_sample' (Sky sample by SH3 mod API samples), version 1, API 0.12, presentation only",
             "[sky_sample] optics: attack periscope (2), scene 0, zoom 6.0, eye -2.5 m above the water; attack periscope "
             "0.00 raised, head -3.0 m; observation 0.00, head -5.0 m; snorkel -1.00, head 0.0 m; lens effect 0 at 0.00",
             "[sky_sample] sea under the camera: 1.50 m (nearest vertex), 2.00 m (bilinear)",
@@ -724,7 +725,7 @@ def main():
             # (the scene's picture at stage 0, the drop map at 1; the vertex constants c16, c17), the moon measured
             # and its glow once answered; the device's loss and reset logged
             "[host] fake shader create vs 1 ps 1 (1)",
-            "[host] loaded 'graphics_sample' (Graphics sample by SH3 mod API samples), version 1, API 0.11, presentation only",
+            "[host] loaded 'graphics_sample' (Graphics sample by SH3 mod API samples), version 1, API 0.12, presentation only",
             "[graphics_sample] asks for the scene's picture",
             "[graphics_sample] graphics demo on",
             "[graphics_sample] image graphics_sample/drops.tga: 256x256",
@@ -739,7 +740,7 @@ def main():
             "[graphics_sample] graphics demo off",
             # step 5D: combat_sample: its three claims in its init; a sonar check heard and one missed, a pattern
             # torpedo's second leg, an air strike dropped (1939: x0.5); the pattern kept by the save
-            "[host] loaded 'combat_sample' (Combat sample by SH3 mod API samples), version 1, API 0.11, affects the simulation",
+            "[host] loaded 'combat_sample' (Combat sample by SH3 mod API samples), version 1, API 0.12, affects the simulation",
             "[combat_sample] claims: sonar ok, torpedoes ok, air strikes ok",
             "[combat_sample] pattern on: the player's next torpedoes run it",
             "[combat_sample] state: pattern on; sonar 1 echo(es) heard, 1 check(s) between echoes; 1 course order(s); "
@@ -748,7 +749,7 @@ def main():
             "order(s); air strikes 0 added, 1 dropped (date x0.50)",
             # step 5E: fleet_sample: its two claims; a hunting pair, a hunt extended, an escort fighting on, a zone
             # flooding faster and one pumped out; the locked target (unit 1) has no zones
-            "[host] loaded 'fleet_sample' (Fleet sample by SH3 mod API samples), version 1, API 0.11, affects the simulation",
+            "[host] loaded 'fleet_sample' (Fleet sample by SH3 mod API samples), version 1, API 0.12, affects the simulation",
             "[fleet_sample] claims: unit AI ok, damage ok",
             "[fleet_sample] state: 1 hunting pair(s), 1 hunt(s) extended, 1 escort(s) fought on; flooding 1 faster, 1 "
             "pumped (zone frames)",
@@ -758,7 +759,7 @@ def main():
             # step 5F: campaign_sample: no schedule at the first start; the convoy queued when due (18:30), spawned by
             # the logic step, the schedule 72 hours on; the random groups; the convoy turned and removed; after the
             # save's load the career data still counts it
-            "[host] loaded 'campaign_sample' (Campaign sample by SH3 mod API samples), version 1, API 0.11, affects the "
+            "[host] loaded 'campaign_sample' (Campaign sample by SH3 mod API samples), version 1, API 0.12, affects the "
             "simulation",
             "[campaign_sample] career: no schedule yet (the first convoy comes 6 hours after the first logic step)",
             "[campaign_sample] convoy: 'Sample convoy 1' queued (ticket 1): 6 merchant(s) type 102, 2 escort(s) type 4, "
@@ -776,7 +777,7 @@ def main():
             "[campaign_sample] career: 1 convoy(s) so far, the next due in 4680 minute(s)",
             # step 5G: career_sample: the watch system and the tonnage classes (the bonuses the game's); the career's
             # events; Ctrl+Shift+J: the counts, the last patrol's record and its first ship
-            "[host] loaded 'career_sample' (Career sample by SH3 mod API samples), version 1, API 0.11, affects the "
+            "[host] loaded 'career_sample' (Career sample by SH3 mod API samples), version 1, API 0.12, affects the "
             "simulation",
             "[career_sample] settings: 4 watches; renown x0.50 below 2000 GRT, x1.50 from 10000 GRT",
             "[career_sample] renown: 'Small Fry' (1500 GRT) 100.0 -> 50.0",
@@ -790,7 +791,7 @@ def main():
             "[career_sample] mission end: 1 fatigue change(s), 2 ship(s) weighed",
             # step 5H: radio_sample: the BdU's traffic, a far contact lifted, a drop logged; Ctrl+Shift+K: the radio's
             # state (the fake game's), its log's last entry, time compression
-            "[host] loaded 'radio_sample' (Radio sample by SH3 mod API samples), version 1, API 0.11, affects the "
+            "[host] loaded 'radio_sample' (Radio sample by SH3 mod API samples), version 1, API 0.12, affects the "
             "simulation",
             "[radio_sample] settings: prefix 'Decoded:'; contacts beyond 20 km keep time compression (the policy "
             "claimed)",

@@ -758,6 +758,19 @@ Done: H3 (5H done in code).
   --teeth 37 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
   run_all 36 runs, 0 failed.
 
+Done: I1 (API 0.12; event 40).
+- `SH3OV_MUSIC` in SH3Sound's SdMusic: `State` in `Action` right after the game's rule (`GetState`, unchanged), with
+  the rule's pick prefilled; `Track` in `StartLoad` after the game's `Random32` draw (another track of the state or
+  a game-folder-relative file, absolute paths and `..` refused); the host is told of each track that starts
+  (`Switch`, through the link's `Raise`, so no link change): `SH3EV_MUSIC_CHANGED` and `GetSituation` (the report
+  state and the rule's "deep" read in sh3.exe, the last track). Without a claim: one byte read per frame and per
+  draw; the track report only with the host. With a claim, GetState notes its game scene for the State helper (a
+  helper makes no virtual call: the pass-through harness runs it on random objects). New ModMusic.cpp.
+- hud_sample's claim of the music role (its demo of an unhooked role, SH3MOD_E_UNSUPPORTED) removed: the role is
+  hooked now, and a claim with its 4-byte stub would log an API error.
+- The role table's second `TC_POLICY` row (left by H2, shown twice in MOD_API_HOOKS.md) removed.
+- SH3ModApi 480/952.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

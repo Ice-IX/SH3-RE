@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 11
+#define SH3MOD_API_VERSION_MINOR 12
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -132,6 +132,7 @@ enum {
     SH3EV_CAREER_SAVED = 37,        /* the career's files were written (0.10)                   SH3EvCareerSaved */
     SH3EV_RADIO_MESSAGE = 38,       /* a radio message went into the radio log (0.11)           SH3RadioIncoming */
     SH3EV_TC_CHANGED = 39,          /* the time compression changed (0.11)                      SH3EvTcChanged */
+    SH3EV_MUSIC_CHANGED = 40,       /* a music track started (0.12)                             SH3EvMusicChanged */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -2387,6 +2388,62 @@ typedef struct SH3EvTcChanged {     /* SH3EV_TC_CHANGED: the last frame's compre
     sh3i32 site;                    /* SH3TcSite */
     SH3Unit unit;
 } SH3EvTcChanged;
+/* Music (0.12, 5I I1).  The game's music (SH3Sound's "Music") follows the situation: each frame its rule maps the crew
+ * report state (SH3Situation) to a state of data/sound/music/music.cfg ([STATES]; State1 is state 0).  A state change
+ * cross-fades to a track of the new state once the playing track has run MinDuration; near a track's end the next one
+ * of the same state is drawn.  The gramophone is a playlist of its own, not part of this.
+ * SH3OV_MUSIC (a presentation role): State(s, &state) each frame, *state prefilled with the state the game's rule
+ * picks; an answer outside 0..s->states - 1 keeps the game's.  Track(p, &t) when a track is drawn (the game's random
+ * draw is made first), t prefilled with the game's pick: another track of the state, or another file (relative to the
+ * game folder as music.cfg's tracks are, e.g. "MyMod/music/calm.wav": a mod's own folder; not absolute, no "..").  A
+ * file that cannot be read is handled as a missing track of music.cfg. */
+typedef struct SH3MusicSituation {  /* SH3OV_MUSIC's State context */
+    sh3u32 size;
+    sh3i32 situation;               /* the crew report state, as SH3Situation's */
+    sh3i32 deep;                    /* as SH3Situation's */
+    sh3i32 state;                   /* the state the game's rule picks */
+    sh3i32 playing;                 /* the playing track's state, -1 before the first */
+    sh3i32 states;                  /* music.cfg's number of states */
+} SH3MusicSituation;
+typedef struct SH3MusicPick {       /* SH3OV_MUSIC's Track context */
+    sh3u32 size;
+    sh3i32 state;                   /* the state a track is drawn for */
+    sh3i32 tracks;                  /* its number of tracks */
+    char   stateName[64];           /* music.cfg's name of the state */
+} SH3MusicPick;
+typedef struct SH3MusicTrack {      /* SH3OV_MUSIC's Track answer, the game's pick prefilled */
+    sh3u32 size;
+    sh3i32 track;                   /* 0..tracks - 1: that track of the state */
+    char   file[256];               /* the pick's file; another file plays instead of the track (its index then unused) */
+} SH3MusicTrack;
+typedef struct SH3MusicProvider {   /* ClaimOverride(SH3OV_MUSIC, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *State)(void *user, const SH3MusicSituation *s, sh3i32 *state);
+    int  (SH3MOD_CALL *Track)(void *user, const SH3MusicPick *p, SH3MusicTrack *t);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3MusicProvider;
+typedef struct SH3EvMusicChanged {  /* SH3EV_MUSIC_CHANGED: a new track started (the next of a state, or another state's) */
+    sh3u32 size;
+    sh3i32 from;                    /* the state of the track before, -1 none */
+    sh3i32 to;                      /* the new track's state */
+    sh3i32 track;                   /* its track of the state, -1 for a mod's file */
+    char   stateName[64];
+    char   file[256];
+} SH3EvMusicChanged;
+typedef struct SH3Situation {       /* GetSituation (0.12): the situation as the game's music follows it */
+    sh3u32 size;                    /* in: sizeof(SH3Situation) */
+    sh3i32 situation;               /* the crew report state (picked by the crew's reports every 10 s of game time);
+                                     * the game's music rule: 1-6 state 1, 7-21 and 27-31 state 2, 22-26 state 7,
+                                     * 57-61 state 3 (4 when deep), 62, 64, 66 state 2, 63, 65 state 3 (4 when deep),
+                                     * 77 state 5, 78-85 state 6, others the state before */
+    sh3i32 deep;                    /* 1: the player's boat below -15 scene units (150 m), the rule's "deep" */
+    sh3i32 musicState;              /* the state of the last track that started, -1 none yet */
+    sh3i32 musicTrack;              /* as SH3EvMusicChanged's */
+    char   musicStateName[64];
+    char   musicFile[256];
+} SH3Situation;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -3001,6 +3058,8 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *ReportContact)(SH3Unit unit);
     /* the time compression now and the causes' limits (0.11); any time */
     int  (SH3MOD_CALL *GetTimeCompression)(SH3TimeCompression *out);
+    /* the crew report state and the music (0.12), in a mission (else SH3MOD_E_STATE) */
+    int  (SH3MOD_CALL *GetSituation)(SH3Situation *out);
     /* new functions are appended here */
 } SH3ModApi;
 

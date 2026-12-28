@@ -619,6 +619,12 @@ bool FakeTcFrameState(SH3TcFrame *out)
     out->maximum = 1024.0f;
     return true;
 }
+bool FakeSituation(sh3i32 *situation, sh3i32 *deep)     // (5I I1: hunted, at depth)
+{
+    *situation = 23;
+    *deep = 1;
+    return true;
+}
 int FakeRadioReport(SH3Unit unit)
 {
     if (unit == 0x10002u)
@@ -809,7 +815,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
                                      FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
                                      FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
-                                     FakeTcFrameState };
+                                     FakeTcFrameState, FakeSituation };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1449,6 +1455,34 @@ static int SH3MOD_CALL TestTcFrame(void *, const SH3TcFrame *f, float *cap)
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestTcRelease(void *) { s_tcReleased++; }
+// 5I I1: the music's test owner: hunted (22..26) plays state 3 instead; an answer of 9 (out of range); the track of
+// the "Calm" state replaced by a file of its folder, another state's by its track 1; a way out of the game folder
+static int s_musicReleased = 0, s_musicChanges = 0;
+static SH3EvMusicChanged s_musicLast;
+static int SH3MOD_CALL TestMusicState(void *, const SH3MusicSituation *s, sh3i32 *state)
+{
+    if (s->situation >= 22 && s->situation <= 26) {
+        *state = s->deep ? 3 : 9;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestMusicTrack(void *, const SH3MusicPick *p, SH3MusicTrack *t)
+{
+    if (!strcmp(p->stateName, "Calm"))
+        strcpy(t->file, "zeta/music/calm.wav");
+    else if (!strcmp(p->stateName, "Out"))
+        strcpy(t->file, "../music/calm.wav");
+    else
+        t->track = p->tracks > 1 ? 1 : 5;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestMusicRelease(void *) { s_musicReleased++; }
+static void SH3MOD_CALL OnMusicChanged(void *, const void *p)
+{
+    s_musicLast = *(const SH3EvMusicChanged *)p;
+    s_musicChanges++;
+}
 static void SH3MOD_CALL OnTcChanged(void *, const void *p)
 {
     s_tcLast = *(const SH3EvTcChanged *)p;
@@ -3207,6 +3241,63 @@ int main(int argc, char **argv)
         sh3mod::g_inMission = inMission;
         CHECK(!mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_tcReleased == 1
                   && !SH3MOD_OWNED(SH3OV_TC_POLICY), "the time compression: multiplayer %d, the claim's end", mpOwned);
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5I I1: the music
+        sh3mod::CurrentScope scope(z);
+        static SH3MusicProvider mp = { sizeof(SH3MusicProvider), 0, 0, TestMusicState, TestMusicTrack, TestMusicRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_MUSIC, 0, &mp, sizeof(mp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_MUSIC), "the music claim %d", claim);
+        SH3MusicSituation s = { sizeof(s), 23, 1, 7, 2, 8 };
+        sh3i32 st1 = 7, st2 = 7, st3 = 2;
+        int a1 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_STATE, &s, &st1);
+        s.deep = 0;
+        int a2 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_STATE, &s, &st2);
+        s.situation = 8;
+        int a3 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_STATE, &s, &st3);
+        SH3MusicPick p = { sizeof(p), 1, 3, "Calm" };
+        SH3MusicTrack t1 = { sizeof(t1), 0, "data/sound/music/calm1.wav" };
+        SH3MusicTrack t2 = t1, t3 = t1, t4 = t1;
+        int k1 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &p, &t1);
+        strcpy(p.stateName, "Hunted");
+        int k2 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &p, &t2);
+        p.tracks = 1;
+        int k3 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &p, &t3);
+        strcpy(p.stateName, "Out");
+        int k4 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &p, &t4);
+        CHECK(a1 == SH3MOD_OK && st1 == 3 && a2 == SH3MOD_DEFAULT && st2 == 7 && a3 == SH3MOD_DEFAULT && st3 == 2
+                  && k1 == SH3MOD_OK && !strcmp(t1.file, "zeta/music/calm.wav") && k2 == SH3MOD_OK && t2.track == 1
+                  && !strcmp(t2.file, "data/sound/music/calm1.wav") && k3 == SH3MOD_DEFAULT && t3.track == 0
+                  && k4 == SH3MOD_DEFAULT && !strcmp(t4.file, "data/sound/music/calm1.wav"),
+              "music: state %d %d, %d %d, %d %d; track %d %s, %d %d, %d %d, %d %s", a1, st1, a2, st2, a3, st3, k1,
+              t1.file, k2, t2.track, k3, t3.track, k4, t4.file);
+        // SH3EV_MUSIC_CHANGED and GetSituation: two tracks start (the host keeps the last, its from the one before)
+        CHECK(sh3mod::g_api.OnEvent(SH3EV_MUSIC_CHANGED, OnMusicChanged, 0) == SH3MOD_OK, "OnEvent(MUSIC_CHANGED)");
+        bool inMission = sh3mod::g_inMission;
+        sh3mod::g_inMission = true;
+        SH3EvMusicChanged ev = { sizeof(ev), -1, 1, 0, "Calm", "data/sound/music/calm1.wav" };
+        sh3mod::MusicStarted(&ev);
+        SH3EvMusicChanged first = s_musicLast;
+        SH3EvMusicChanged ev2 = { sizeof(ev2), -1, 3, -1, "Hunted", "zeta/music/hunted.wav" };
+        sh3mod::MusicStarted(&ev2);
+        SH3Situation sit;
+        sit.size = sizeof(sit);
+        int q = sh3mod::g_api.GetSituation(&sit);
+        CHECK(s_musicChanges == 2 && first.to == 1 && first.track == 0 && s_musicLast.from == 1 && s_musicLast.to == 3
+                  && s_musicLast.track == -1 && !strcmp(s_musicLast.file, "zeta/music/hunted.wav") && q == SH3MOD_OK
+                  && sit.situation == 23 && sit.deep == 1 && sit.musicState == 3 && sit.musicTrack == -1
+                  && !strcmp(sit.musicStateName, "Hunted") && !strcmp(sit.musicFile, "zeta/music/hunted.wav"),
+              "MUSIC_CHANGED: %d, %d %d; %d->%d %d %s; situation %d: %d %d, %d %d %s %s", s_musicChanges, first.to,
+              first.track, s_musicLast.from, s_musicLast.to, s_musicLast.track, s_musicLast.file, q, sit.situation,
+              sit.deep, sit.musicState, sit.musicTrack, sit.musicStateName, sit.musicFile);
+        sh3mod::g_inMission = false;
+        int q2 = sh3mod::g_api.GetSituation(&sit);
+        sh3mod::g_inMission = inMission;
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_MUSIC);       // (a presentation role: owned in multiplayer too)
+        sh3mod::MissionLoading(false);
+        CHECK(q2 == SH3MOD_E_STATE && mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK
+                  && s_musicReleased == 1 && !SH3MOD_OWNED(SH3OV_MUSIC),
+              "the music: out of a mission %d, multiplayer %d, the claim's end", q2, mpOwned);
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

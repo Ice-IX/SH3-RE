@@ -238,6 +238,8 @@ struct GameAdapter {
     // (5H H2) the time compression manager's state (false: none)
     bool (*TcState)(SH3TimeCompression *out);
     bool (*TcFrameState)(SH3TcFrame *out);
+    // (5I I1) the crew report state and the rule's "deep" (false: no game scene)
+    bool (*Situation)(sh3i32 *situation, sh3i32 *deep);
 };
 const GameAdapter &Game();
 
@@ -380,6 +382,10 @@ void TcClaimEnded(const OverrideClaim &claim);
 void TcFrameEvent(float compression);       // EvFrame: SH3EV_TC_CHANGED
 void TcMission();                           // EvMission
 int SH3MOD_CALL Api_GetTimeCompression(SH3TimeCompression *out);
+int MusicCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_MUSIC_* (ModMusic.cpp)
+void MusicClaimEnded(const OverrideClaim &claim);
+void MusicStarted(const SH3EvMusicChanged *started);   // the link's Raise of SH3EV_MUSIC_CHANGED (SdMusic::Switch)
+int SH3MOD_CALL Api_GetSituation(SH3Situation *out);
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
 int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
 int SH3MOD_CALL Api_ReportContact(SH3Unit unit);

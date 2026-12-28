@@ -5,6 +5,7 @@
 #include "../FileManager/FileManager.h"
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
+#include "../ModApi/ModFilterHooks.h"   // SH3OV_MUSIC, SH3EV_MUSIC_CHANGED (the mod API, 5I I1; nothing without it)
 // One music state of music.cfg
 struct MusicState
 {
@@ -72,6 +73,89 @@ public:
 
 template <> inline TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass()
     { ExportClass("Music", "SH3 Music Render Controller.", (RuntimeCategory)0, 0); }
+// The mod API's music (SH3OV_MUSIC, SH3EV_MUSIC_CHANGED; MOD_API_STEP5_WORKPLAN.md I1, the host's side in
+// ModApi/ModMusic.cpp).  State: each frame after the game's rule (GetState), the owner's state.  Track: after the
+// game's draw (StartLoad), the owner's track or file.  Each track that starts goes to the host (GetSituation and the
+// event).  Only with the host (no mod: one byte read per frame and per draw); built without the API (VC7.1), none of
+// it exists.
+#if defined(SH3MOD_DLL)
+#define SH3MOD_MUSIC(x) x
+#define SH3MOD_MUSIC_PICK(game) (modPick ? modPick : (game))
+static CGameSim *s_modScene;                // GetState found its game scene this frame (only with a claim)
+static __declspec(noinline) void ModMusicState(SdMusic *m)
+{
+    CGameSim *sim = s_modScene;
+    s_modScene = 0;
+    if (!m->m_pStates || m->m_nStates <= 0 || !sim->m_gameInfo)
+        return;
+    sObject *player = sim->m_player;
+    SH3MusicSituation s = { sizeof(s), sim->m_gameInfo->m_reportState, player && player->world.t[1] < -15.0f ? 1 : 0,
+                            m->m_nNewState, m->m_nOldState, m->m_nStates };
+    sh3i32 state = m->m_nNewState;
+    if (SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_STATE, &s, &state) == SH3MOD_OK && state >= 0 && state < m->m_nStates
+        && state != m->m_nNewState)
+        m->m_nNewState = state;
+}
+// The file to load instead of the game's pick (in buffer), or 0: the game's pick, m_nTrack as the owner chose it
+static __declspec(noinline) const char *ModMusicTrack(SdMusic *m, char *buffer)
+{
+    if (!m->m_pStates || m->m_nState < 0 || m->m_nState >= m->m_nStates)
+        return 0;
+    const MusicState *st = &m->m_pStates[m->m_nState];
+    if (!st->m_pTracks || m->m_nTrack < 0 || m->m_nTrack >= st->m_nTracks)
+        return 0;
+    const char *game = st->m_pTracks[m->m_nTrack];
+    SH3MusicPick p;
+    memset(&p, 0, sizeof(p));
+    p.size = sizeof(p);
+    p.state = m->m_nState;
+    p.tracks = st->m_nTracks;
+    memcpy(p.stateName, st->m_szName, sizeof(p.stateName));
+    p.stateName[sizeof(p.stateName) - 1] = 0;
+    SH3MusicTrack t;
+    memset(&t, 0, sizeof(t));
+    t.size = sizeof(t);
+    t.track = m->m_nTrack;
+    memcpy(t.file, game, sizeof(t.file));  // (a track's name is 0x100 bytes)
+    t.file[sizeof(t.file) - 1] = 0;
+    if (SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &p, &t) != SH3MOD_OK)
+        return 0;
+    t.file[sizeof(t.file) - 1] = 0;
+    if (strcmp(t.file, game)) {
+        memcpy(buffer, t.file, sizeof(t.file));
+        return buffer;
+    }
+    if (t.track >= 0 && t.track < st->m_nTracks && t.track != m->m_nTrack)
+        m->m_nTrack = t.track;
+    return 0;
+}
+// A track started: the state it was drawn for (m_nOldState: both of Action's draws set it first; m_nState may have
+// moved on since), its track when the file is the state's, else -1 (a mod's file)
+static __declspec(noinline) void ModMusicStarted(SdMusic *m, const char *file)
+{
+    SH3EvMusicChanged ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.size = sizeof(ev);
+    ev.from = -1;
+    ev.to = m->m_nOldState;
+    ev.track = -1;
+    if (m->m_pStates && ev.to >= 0 && ev.to < m->m_nStates) {
+        const MusicState *st = &m->m_pStates[ev.to];
+        memcpy(ev.stateName, st->m_szName, sizeof(ev.stateName));
+        ev.stateName[sizeof(ev.stateName) - 1] = 0;
+        if (st->m_pTracks && m->m_nTrack >= 0 && m->m_nTrack < st->m_nTracks && !strcmp(file, st->m_pTracks[m->m_nTrack]))
+            ev.track = m->m_nTrack;
+    }
+    size_t n = strlen(file);
+    if (n >= sizeof(ev.file))
+        n = sizeof(ev.file) - 1;
+    memcpy(ev.file, file, n);
+    sh3mod_dll::Link()->Raise(SH3EV_MUSIC_CHANGED, &ev);
+}
+#else
+#define SH3MOD_MUSIC(x)
+#define SH3MOD_MUSIC_PICK(game) (game)
+#endif
 // Action: the first update reads music.cfg and creates the gramophone; then the track logic (summary before SdMusic::Load below)
 // FUNCTION: SH3SOUND 0x10004850
 void SdMusic::Action(float dt)
@@ -147,6 +231,7 @@ void SdMusic::Action(float dt)
     if (!m_pMgr)
         return;
     GetState();
+    SH3MOD_MUSIC(if (SH3MOD_OWNED(SH3OV_MUSIC) && s_modScene) ModMusicState(this);)
     if (m_fDuration > 0.0f)
         m_fDuration -= dt;
     m_nState = m_nNewState;
@@ -288,6 +373,7 @@ int SdMusic::GetState()
     if (m_pOwner && m_pOwner->IsKindOf(0x775ABC28)) {
         CGameInfo *game = SdScene(m_pOwner)->m_gameInfo;
         if (game) {
+            SH3MOD_MUSIC(if (SH3MOD_OWNED(SH3OV_MUSIC)) s_modScene = SdScene(m_pOwner);)   // (the mod API: Action asks State)
             sObject *player = SdScene(m_pOwner)->m_player;
             int s = game->m_reportState;
             bool deep = player && player->world.t[1] < -15.0f;
@@ -397,6 +483,7 @@ void SdMusic::Switch(bool newTrack)
             m_nState = 1;
             m_nNewState = 1;
         }
+        SH3MOD_MUSIC(if (m_pTrack && SH3MOD_LINKED) ModMusicStarted(this, load.name);)
     }
 play:
     bool music = env != 4 && !m_bGramophone && m_bMusicOn;
@@ -466,11 +553,12 @@ void SdMusic::StartLoad()
     STAB_DO(if (!m_pStates || m_nState < 0 || m_nState >= m_nStates || m_pStates[m_nState].m_nTracks <= 0) return) int n = m_pStates[m_nState].m_nTracks;     // KRN-45: no / missing / empty state in music.cfg (m_bLoaded stays true, nothing owned: Switch returns)
     double r = Random32() * (1.0 / 4294967296.0);
     m_nTrack = (int)(r * n);
-    if (m_pTrack && !strcmp(m_pTrack->waveName, m_pStates[m_nState].m_pTracks[m_nTrack])) {
+    SH3MOD_MUSIC(char modFile[0x100]; const char *modPick = SH3MOD_OWNED(SH3OV_MUSIC) ? ModMusicTrack(this, modFile) : 0;)
+    if (m_pTrack && !strcmp(m_pTrack->waveName, SH3MOD_MUSIC_PICK(m_pStates[m_nState].m_pTracks[m_nTrack]))) {
         m_bLoaded = true;
         return;
     }
-    strcpy(m_Load.name, m_pStates[m_nState].m_pTracks[m_nTrack]);
+    strcpy(m_Load.name, SH3MOD_MUSIC_PICK(m_pStates[m_nState].m_pTracks[m_nTrack]));
     m_bLoaded = false;
     DWORD id = 0;
     HANDLE h = CreateThread(0, 0, MusicLoadThread, this, 0, &id);

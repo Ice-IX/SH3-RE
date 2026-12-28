@@ -1970,6 +1970,16 @@ bool GameTcFrameState(SH3TcFrame *out)
     return true;
 }
 
+// ---- 5I I1: the situation as SH3Sound's SdMusic::GetState reads it (the scene's player object, scene units)
+bool GameSituation(sh3i32 *situation, sh3i32 *deep)
+{
+    if (!g_pSim || !g_pSim->m_gameInfo)
+        return false;
+    *situation = g_pSim->m_gameInfo->m_reportState;
+    *deep = g_pSim->m_player && g_pSim->m_player->world.t[1] < -15.0f ? 1 : 0;
+    return true;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2385,7 +2395,7 @@ const GameAdapter s_adapter = {
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
     GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
-    GameTcFrameState
+    GameTcFrameState, GameSituation
 };
 } // namespace
 

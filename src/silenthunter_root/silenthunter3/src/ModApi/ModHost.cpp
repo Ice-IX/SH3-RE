@@ -144,6 +144,12 @@ SH3MOD_LAYOUT(SH3TcFrame, 20, 20)
 SH3MOD_LAYOUT(SH3TcPolicyProvider, 24, 48)
 SH3MOD_LAYOUT(SH3TimeCompression, 80, 80)
 SH3MOD_LAYOUT(SH3EvTcChanged, 24, 24)
+SH3MOD_LAYOUT(SH3MusicSituation, 24, 24)  // 0.12 (5I I1)
+SH3MOD_LAYOUT(SH3MusicPick, 76, 76)
+SH3MOD_LAYOUT(SH3MusicTrack, 264, 264)
+SH3MOD_LAYOUT(SH3MusicProvider, 24, 48)
+SH3MOD_LAYOUT(SH3EvMusicChanged, 336, 336)
+SH3MOD_LAYOUT(SH3Situation, 340, 340)
 SH3MOD_LAYOUT(SH3RandomGroupInfo, 144, 144)
 SH3MOD_LAYOUT(SH3CtxSpawn, 20, 24)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
@@ -197,7 +203,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 476, 944)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G); 0.11: the radio, time compression (5H)
+SH3MOD_LAYOUT(SH3ModApi, 480, 952)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G); 0.11: the radio, time compression (5H); 0.12: the situation (5I)
 
 namespace sh3mod
 {
@@ -230,7 +236,8 @@ const char *const kEventNames[] = {
     "EXPLOSION", "GROUP_ARRANGED", "WEATHER_CHANGED", "ENV_INIT", "SHELL_IMPACT", "UI", "UNIT_CONTROL_ENDED",
     "ROUND_LAUNCHED", "VIEW_CHANGED", "MAST_MOVED", "LIGHTNING", "TORPEDO_HIT", "AIRSTRIKE",
     "AI_STATE", "DAMAGE", "CAMPAIGN_ACTION", "CREW_TICK", "CREW_CASUALTY", "REPAIRED",
-    "PATROL_START", "PATROL_END", "CAREER_SAVED", "RADIO_MESSAGE", "TC_CHANGED"
+    "PATROL_START", "PATROL_END", "CAREER_SAVED", "RADIO_MESSAGE", "TC_CHANGED",
+    "MUSIC_CHANGED"
 };
 const int kKnownEvents = (int)(sizeof(kEventNames) / sizeof(kEventNames[0]));
 
@@ -658,6 +665,7 @@ const SH3ModApi g_api = {
     Api_MoveCrew, Api_GetCareerPatrol, Api_GetSunkShip, Api_GetDestroyedUnit, Api_SetRenown, Api_AwardMedal,
     Api_SetPatrolGrid, Api_SetFlotilla, Api_GetRadioState, Api_GetRadioLog, Api_ReportContact,
     Api_GetTimeCompression,
+    Api_GetSituation,                       // (5I I1, ModMusic.cpp)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }
@@ -808,6 +816,8 @@ void LinkRaise(int id, const void *payload)
 {
     if (id == SH3EV_AI_STATE)               // (5E E2: the sim reports the state each frame; raised on a change)
         sh3mod::AIStateReport((const SH3EvAIState *)payload);
+    else if (id == SH3EV_MUSIC_CHANGED)     // (5I I1: SH3Sound tells each track's start; kept for GetSituation)
+        sh3mod::MusicStarted((const SH3EvMusicChanged *)payload);
     else
         sh3mod::Raise(id, payload);
 }

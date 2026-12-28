@@ -285,8 +285,6 @@ static int SH3MOD_CALL OnPassThrough(void *user, const SH3FilterArgs *a)
     return SH3MOD_DEFAULT;
 }
 
-static const int g_musicCallbacks[1] = { 0 };   /* (a role's callbacks struct; none is hooked in this build) */
-
 SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info)
 {
     char path[260];
@@ -321,10 +319,9 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     g_keyPing = api->BindKey("ping", "Ctrl+Shift+P");
     g_keyReport = api->BindKey("report", "Ctrl+Shift+R");
     g_keyPeriscope = api->BindKey("periscope", "Ctrl+Shift+C");
-    /* the report filter (hooked since API 0.2, passed through here) and a role whose hook comes later; logged with
-     * their answers */
-    Logf("report filter %d, music override %d", api->OnFilter(SH3F_REPORT_TEXT, OnReportText, 0),
-         api->ClaimOverride(SH3OV_MUSIC, 0, g_musicCallbacks, sizeof(g_musicCallbacks)));
+    /* the report filter (hooked since API 0.2, passed through here), logged with its answer.  (Up to API 0.11 a claim
+     * of the music role stood here, answered SH3MOD_E_UNSUPPORTED; the role is hooked since 0.12.) */
+    Logf("report filter %d", api->OnFilter(SH3F_REPORT_TEXT, OnReportText, 0), 0);
     Logf("cloud texture filter %d, ambient volume filter %d", api->OnFilter(SH3F_CLOUD_TEXTURE, OnPassThrough, 0),
          api->OnFilter(SH3F_AMBIENT_VOLUME, OnPassThrough, 0));
     Logf("tunable lookup %d, release %d", api->GetTunable("Sample.None", &tunable), api->ReleaseOverride(12345));

@@ -104,10 +104,9 @@ const RoleDef kRoles[] = {
     { SH3OV_CREW, "CREW", 0, false, "SH3CrewProvider", (sh3u32)offsetof(SH3CrewProvider, Release) },   // sh3.exe CPageBarracks (5G G1)
     { SH3OV_CAREER, "CAREER", 0, false, "SH3CareerProvider", (sh3u32)offsetof(SH3CareerProvider, Release) },   // sh3.exe StartNewPatrol, CPageFinal::Message, UpdateCareerRank, CPageTransfer::CanTransfer (5G G2)
     { SH3OV_RADIO, "RADIO", 0, false, "SH3RadioProvider", (sh3u32)offsetof(SH3RadioProvider, Release) },   // sh3.exe CRadioReports, CRadioMessageList::Update, CMisUnitsConfig::UpdateRadioReports (5H H1)
-    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },
-    { SH3OV_TC_POLICY, "TC_POLICY", 0, false, "SH3TcPolicyProvider", (sh3u32)offsetof(SH3TcPolicyProvider, Release) },   // sh3.exe ModTcCause, CGame::Action (5H H2)   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
-    { SH3OV_TC_POLICY, "TC_POLICY", 0, false, 0, 0 },
-    { SH3OV_MUSIC, "MUSIC", 0, true, 0, 0 },
+    { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
+    { SH3OV_TC_POLICY, "TC_POLICY", 0, false, "SH3TcPolicyProvider", (sh3u32)offsetof(SH3TcPolicyProvider, Release) },   // sh3.exe ModTcCause, CGame::Action (5H H2)
+    { SH3OV_MUSIC, "MUSIC", 0, true, "SH3MusicProvider", (sh3u32)offsetof(SH3MusicProvider, Release) },   // SH3Sound SdMusic::Action, StartLoad (5I I1)
     { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true, 0, 0 },
 };
 
@@ -471,6 +470,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_CAREER: return CareerCall(owner, call, context, out);
     case SH3OV_RADIO: return RadioCall(owner, call, context, out);
     case SH3OV_TC_POLICY: return TcPolicyCall(owner, call, context, out);
+    case SH3OV_MUSIC: return MusicCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -542,6 +542,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_CAREER: CareerClaimEnded(claim); break;
     case SH3OV_RADIO: RadioClaimEnded(claim); break;
     case SH3OV_TC_POLICY: TcClaimEnded(claim); break;
+    case SH3OV_MUSIC: MusicClaimEnded(claim); break;
     default: break;
     }
 }
