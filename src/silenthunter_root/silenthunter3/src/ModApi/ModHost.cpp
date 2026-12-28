@@ -137,6 +137,8 @@ SH3MOD_LAYOUT(SH3RadioContact, 28, 28)
 SH3MOD_LAYOUT(SH3RadioProvider, 32, 64)
 SH3MOD_LAYOUT(SH3CtxRadioMessage, 20, 32)
 SH3MOD_LAYOUT(SH3CtxPlayerReport, 16, 16)
+SH3MOD_LAYOUT(SH3RadioState, 36, 36)
+SH3MOD_LAYOUT(SH3RadioLogEntry, 1100, 1100)
 SH3MOD_LAYOUT(SH3RandomGroupInfo, 144, 144)
 SH3MOD_LAYOUT(SH3CtxSpawn, 20, 24)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
@@ -190,7 +192,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 460, 912)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G)
+SH3MOD_LAYOUT(SH3ModApi, 472, 936)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G); 0.11: the radio (5H)
 
 namespace sh3mod
 {
@@ -649,7 +651,7 @@ const SH3ModApi g_api = {
     Api_SetCrewHealth,
     Api_SetOxygen,
     Api_MoveCrew, Api_GetCareerPatrol, Api_GetSunkShip, Api_GetDestroyedUnit, Api_SetRenown, Api_AwardMedal,
-    Api_SetPatrolGrid, Api_SetFlotilla,
+    Api_SetPatrolGrid, Api_SetFlotilla, Api_GetRadioState, Api_GetRadioLog, Api_ReportContact,
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

@@ -722,6 +722,12 @@ Done: H1 part 2.
   (`SendPatrolReport`'s `m_nPatrolAnswer`, 0..2). Chosen over a second text filter: the reports' text is
   `SH3F_REPORT_TEXT`'s already; the answer is what the report decides.
 
+Done: H1 part 3 (H1 done in code).
+- `GetRadioState`, `GetRadioLog` (CMisUnitsConfig's counters and radio log), `ReportContact` (`ReportUnit`, with its
+  report range checked first to answer `SH3MOD_E_REFUSED`), `RadioMessage`'s `SH3RADIO_DEFERRED` (a host queue of 64,
+  delivered after `SH3EV_LOGIC_STEP` once the radio hears, not during a replay; cleared at a mission's start and end).
+- SH3ModApi 472/936.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

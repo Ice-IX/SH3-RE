@@ -1148,6 +1148,17 @@ and `SH3EV_RADIO_MESSAGE` (`SH3RadioIncoming`) reports each message that went in
 on with the patrol, 1 well done, 2 come home (the game's: 2 without torpedoes, 0 without tonnage, else 1). The
 report's text is `SH3F_REPORT_TEXT`'s.
 
+### The radio's queries and actions
+
+* `GetRadioState(&s)`: whether the radio hears now, the player's contact and patrol reports (sent, answered), the
+  last patrol answer, the radio log's entry count and the deferred messages of all mods.
+* `GetRadioLog(index, &e)`: one entry of the radio log (0 the oldest; `SH3MOD_E_NOTFOUND` past the last).
+* `RadioMessage(from, title, text, SH3RADIO_DEFERRED)`: while the radio hears nothing (a damaged radio, no radioman,
+  too deep, or the owner's `CanReceive`), the message is kept and delivered at the first logic step it does. The
+  queue (64 messages, all mods) goes with the mission; it is not saved.
+* `ReportContact(unit)`: the unit's radio contact report reaches the player now, as the game's own timed reports
+  (a simulation mod; `SH3MOD_E_REFUSED` beyond Contacts.cfg's report range, the game's limit).
+
 ## 18. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

@@ -253,10 +253,13 @@ int SH3MOD_CALL Api_CapTimeCompression(float cap)
 int SH3MOD_CALL Api_RadioMessage(const char *from, const char *title, const char *text, sh3u32 flags)
 {
     ACTION_PROLOGUE()
-    if (!TextOk(text) || !text[0] || (from && !TextOk(from)) || (title && !TextOk(title)) || (flags & ~SH3RADIO_SOUND))
+    if (!TextOk(text) || !text[0] || (from && !TextOk(from)) || (title && !TextOk(title))
+        || (flags & ~(sh3u32)(SH3RADIO_SOUND | SH3RADIO_DEFERRED)))
         return ApiError(mod, "RadioMessage", SH3MOD_E_INVALID);
     if (!g_inMission)
         return SH3MOD_E_STATE;
+    if ((flags & SH3RADIO_DEFERRED) && !Game().RadioCanReceive())   // (5H H1: kept until the radio hears)
+        return RadioDefer(from, title, text, (flags & SH3RADIO_SOUND) != 0);
     return Game().RadioMessage(from, title, text, (flags & SH3RADIO_SOUND) != 0);
 }
 

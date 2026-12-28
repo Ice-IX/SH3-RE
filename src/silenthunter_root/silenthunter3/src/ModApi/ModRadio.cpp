@@ -8,6 +8,8 @@
 #include "ModInternal.h"
 #include "ModFilterHooks.h"                 // SH3MOD_RADIO_*
 #include <string.h>
+#include <string>
+#include <vector>
 
 namespace sh3mod
 {
@@ -101,6 +103,100 @@ int RadioCall(const OverrideClaim &owner, int call, const void *context, void *o
     default:
         return SH3MOD_DEFAULT;
     }
+}
+
+// ---- part 3: the queries, ReportContact, RadioMessage's SH3RADIO_DEFERRED queue
+namespace
+{
+struct Deferred {
+    std::string from, title, text;
+    bool hasFrom, hasTitle, sound;
+};
+const size_t kMaxDeferred = 64;             // (all mods together)
+std::vector<Deferred> s_deferred;
+}
+
+int RadioDefer(const char *from, const char *title, const char *text, bool sound)
+{
+    if (s_deferred.size() >= kMaxDeferred)
+        return SH3MOD_E_REFUSED;
+    Deferred d;
+    d.hasFrom = from != 0;
+    d.hasTitle = title != 0;
+    d.from = from ? from : "";
+    d.title = title ? title : "";
+    d.text = text;
+    d.sound = sound;
+    s_deferred.push_back(d);
+    return SH3MOD_OK;
+}
+
+void RadioDeferredStep()
+{
+    if (s_deferred.empty() || g_replaying || !g_inMission || !Game().RadioCanReceive())
+        return;
+    std::vector<Deferred> due;
+    due.swap(s_deferred);                   // (a message the game refuses now is not kept)
+    for (size_t i = 0; i < due.size(); i++)
+        Game().RadioMessage(due[i].hasFrom ? due[i].from.c_str() : 0, due[i].hasTitle ? due[i].title.c_str() : 0,
+                            due[i].text.c_str(), due[i].sound);
+}
+
+void RadioMission()
+{
+    s_deferred.clear();
+}
+
+int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(SH3RadioState))
+        return ApiError(mod, "GetRadioState", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    SH3RadioState s;
+    memset(&s, 0, sizeof(s));
+    int r = Game().RadioState(&s);
+    if (r != SH3MOD_OK)
+        return r;
+    s.deferred = (sh3i32)s_deferred.size();
+    s.size = out->size;
+    memcpy(out, &s, sizeof(s));
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(SH3RadioLogEntry) || index < 0)
+        return ApiError(mod, "GetRadioLog", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    sh3u32 size = out->size;
+    memset(out, 0, sizeof(SH3RadioLogEntry));
+    out->size = size;
+    return Game().RadioLog(index, out);
+}
+
+int SH3MOD_CALL Api_ReportContact(SH3Unit unit)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (unit == SH3_NO_UNIT)
+        return ApiError(mod, "ReportContact", SH3MOD_E_INVALID);
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "ReportContact", SH3MOD_E_PRESENTATION);
+    return Game().RadioReport(unit);
 }
 
 void RadioClaimEnded(const OverrideClaim &claim)

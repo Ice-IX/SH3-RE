@@ -33,6 +33,10 @@ void AddMinutesToDateAndTime(long date, long time, long minutes, long* outDate, 
 void UpdateFlotillaBase();                  // CareerUtils.cpp (SetFlotilla, as the transfer page)
 void AdvanceCareerDays(int days);
 void ModCareerFillPatrol(SH3CareerPatrol *c, int career, int patrol);   // CareerUtils.cpp (GetCareerPatrol)
+#include "../Mission/Logging.h"             // CLogText (GetRadioLog, 5H H1)
+#include "../Mission/ContactSettings.h"     // g_ContactSettings' report ranges (ReportContact)
+extern SYSTEMTIME g_StartDate;              // 0x554a8c (MisUnitsConfig.cpp): ReportUnit's time base
+unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
 #include "../Sim/Hydro.h"                    // obj_Hydro::m_vBodyVel, cmdr_AIShip::m_nShip (a unit's speed)
 #include "../Sim/Sim.h"                     // _SimMan::GetLight (the environment query)
 #include "../Utils/utlObject.h"             // utl::FindCtl
@@ -1883,6 +1887,62 @@ int GameFlotilla(int flotilla)
     return SH3MOD_OK;
 }
 
+// ---- 5H H1 part 3: the radio (CRadioReports' rule with SH3OV_RADIO's answer, CMisUnitsConfig's counters and its
+// radio log m_log2, ReportUnit as the timers' reports call it)
+bool GameRadioCanReceive()
+{
+    return g_pRadioReports && g_pSim && g_pSim->m_units && g_pRadioReports->AreRadioReportsOn();
+}
+
+int GameRadioState(SH3RadioState *out)
+{
+    CMisUnitsConfig *u = g_pSim ? g_pSim->m_units : 0;
+    if (!u || !g_pRadioReports)
+        return SH3MOD_E_STATE;
+    out->canReceive = g_pRadioReports->AreRadioReportsOn() ? 1 : 0;
+    out->contactReports = u->m_nReports;
+    out->contactReportsAnswered = u->m_nReportsAcked;
+    out->patrolReports = u->m_nPatrolReports;
+    out->patrolReportsAnswered = u->m_nPatrolReportsAcked;
+    out->patrolAnswer = u->m_nPatrolAnswer;
+    out->logEntries = u->m_log2.m_nCount;
+    return SH3MOD_OK;
+}
+
+int GameRadioLog(int index, SH3RadioLogEntry *out)
+{
+    CMisUnitsConfig *u = g_pSim ? g_pSim->m_units : 0;
+    if (!u)
+        return SH3MOD_E_STATE;
+    CLogEntry *e = u->m_log2.GetEntry(index);
+    if (!e)
+        return SH3MOD_E_NOTFOUND;
+    if (e->GetClassID() == LOG_TEXT) {      // (the radio log holds texts only)
+        CLogText *t = (CLogText *)e;
+        out->date = t->m_nDate;
+        out->time = t->m_nTime;
+        CopyText(out->title, sizeof(out->title), t->m_pszTitle ? t->m_pszTitle : "");
+        CopyText(out->text, sizeof(out->text), t->m_pszText ? t->m_pszText : "");
+    }
+    return SH3MOD_OK;
+}
+
+int GameRadioReport(SH3Unit h)
+{
+    CUnit *unit = UnitOf(h);
+    if (!unit)
+        return SH3MOD_E_NOTFOUND;
+    if (!g_pContactsMgr || !g_pSim->m_units)
+        return SH3MOD_E_STATE;
+    float range = g_ContactSettings.m_displayRangeOpportunity;     // (ReportUnit's own test, to tell the mod)
+    if (unit->m_eType >= 0 && unit->m_eType <= 13)
+        range = g_ContactSettings.m_displayRangeImportant;
+    if (g_pSim->m_units->DistanceToPlayer(unit) > range * 1000.0f)
+        return SH3MOD_E_REFUSED;
+    g_pSim->m_units->ReportUnit(unit, SecondsBetween(&g_StartDate, &g_pSim->m_time));
+    return SH3MOD_OK;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2297,7 +2357,7 @@ const GameAdapter s_adapter = {
     Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup,
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
-    GamePatrolGrid, GameFlotilla
+    GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport
 };
 } // namespace
 

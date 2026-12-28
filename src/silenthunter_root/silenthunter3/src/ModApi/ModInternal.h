@@ -229,6 +229,12 @@ struct GameAdapter {
     int (*CaptainMedal)(int slot, bool awarded);
     int (*PatrolGrid)(const char *area);
     int (*Flotilla)(int flotilla);
+    // (5H H1 part 3) the radio: whether it hears now, its state (without the deferred count), a log entry, a unit's
+    // contact report (E_NOTFOUND: no such unit; E_REFUSED: beyond the report range)
+    bool (*RadioCanReceive)();
+    int (*RadioState)(SH3RadioState *out);
+    int (*RadioLog)(int index, SH3RadioLogEntry *out);
+    int (*RadioReport)(SH3Unit unit);
 };
 const GameAdapter &Game();
 
@@ -366,6 +372,12 @@ int CareerCall(const OverrideClaim &owner, int call, const void *context, void *
 void CareerClaimEnded(const OverrideClaim &claim);
 int RadioCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_RADIO_* (ModRadio.cpp)
 void RadioClaimEnded(const OverrideClaim &claim);
+int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
+int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
+int SH3MOD_CALL Api_ReportContact(SH3Unit unit);
+int RadioDefer(const char *from, const char *title, const char *text, bool sound);   // SH3RADIO_DEFERRED's queue
+void RadioDeferredStep();                   // EvLogicStep: delivered once the radio hears
+void RadioMission();                        // EvMission: the queue goes with the mission
 int SH3MOD_CALL Api_GetCrewMember(SH3CrewMember member, SH3CrewMemberInfo *out);     // (ModCrew.cpp)
 int SH3MOD_CALL Api_GetCrewCompartment(sh3i32 category, SH3CrewCompartmentInfo *out);
 int SH3MOD_CALL Api_GetCrewItem(sh3i32 item, SH3CrewItemInfo *out);

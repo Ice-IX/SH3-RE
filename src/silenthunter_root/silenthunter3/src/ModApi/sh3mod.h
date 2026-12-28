@@ -489,7 +489,9 @@ enum SH3TextAlign { SH3TA_LEFT = 0, SH3TA_CENTER = 1, SH3TA_RIGHT = 2 };   /* ab
 #define SH3_DEFAULT_FONT (-1)       /* the font of the game's map labels */
 
 enum SH3RadioFlags {
-    SH3RADIO_SOUND = 0x1            /* play the game's notice for a new radio message */
+    SH3RADIO_SOUND = 0x1,           /* play the game's notice for a new radio message */
+    SH3RADIO_DEFERRED = 0x2         /* (0.11) while the radio hears nothing (CanReceive), kept and delivered at the
+                                     * first logic step it does; dropped at the mission's end, not saved */
 };
 
 enum SH3CrewStation {               /* who says a message-log line: the game's six message categories */
@@ -2296,6 +2298,23 @@ typedef struct SH3CtxPlayerReport {
     sh3i32 tonnage;                 /* GRT sunk in the mission, as the report gives it */
     sh3i32 reports;                 /* the patrol reports sent in this mission, this one included */
 } SH3CtxPlayerReport;
+typedef struct SH3RadioState {      /* GetRadioState (0.11) */
+    sh3u32 size;
+    sh3i32 canReceive;              /* the radio hears now (the game's rule, or SH3OV_RADIO's CanReceive) */
+    sh3i32 contactReports;          /* contact reports the player sent in this mission */
+    sh3i32 contactReportsAnswered;  /* ... the BdU acknowledged */
+    sh3i32 patrolReports;           /* patrol reports the player sent in this mission */
+    sh3i32 patrolReportsAnswered;   /* ... the BdU answered */
+    sh3i32 patrolAnswer;            /* the answer of the last (as SH3F_PLAYER_REPORT's) */
+    sh3i32 logEntries;              /* the radio log's entries (GetRadioLog) */
+    sh3i32 deferred;                /* messages of all mods waiting for the radio (SH3RADIO_DEFERRED) */
+} SH3RadioState;
+typedef struct SH3RadioLogEntry {   /* GetRadioLog (0.11): one entry of the radio log, 0 the oldest */
+    sh3u32 size;
+    sh3i32 date, time;              /* yyyymmdd, hhmm */
+    char title[64];                 /* as the log shows them (cut to fit) */
+    char text[1024];
+} SH3RadioLogEntry;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2901,6 +2920,13 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *AwardMedal)(sh3i32 slot, sh3i32 awarded);
     int  (SH3MOD_CALL *SetPatrolGrid)(const char *area);
     int  (SH3MOD_CALL *SetFlotilla)(sh3i32 flotilla);
+    /* the radio (0.11), in a mission (else SH3MOD_E_STATE): GetRadioState, GetRadioLog (index 0 the oldest entry,
+     * SH3MOD_E_NOTFOUND past the last); ReportContact: the unit's radio contact report to the player now, as the
+     * game's own (a simulation mod, not in a multiplayer mission or a save's replay; reported only within the
+     * report range of Contacts.cfg, as the game's: SH3MOD_E_REFUSED beyond it) */
+    int  (SH3MOD_CALL *GetRadioState)(SH3RadioState *out);
+    int  (SH3MOD_CALL *GetRadioLog)(sh3i32 index, SH3RadioLogEntry *out);
+    int  (SH3MOD_CALL *ReportContact)(SH3Unit unit);
     /* new functions are appended here */
 } SH3ModApi;
 

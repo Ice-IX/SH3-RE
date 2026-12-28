@@ -96,8 +96,10 @@ int FakePost(int cmd, sh3iptr p1, sh3iptr p2, sh3iptr p3)
 }
 int FakeCommandId(const char *name) { return !strcmp(name, "Periscope camera") ? 42 : 0; }
 void FakeCap(float cap) { sh3mod::HostLog("fake cap %g", cap); }
+static int s_radioMessages = 0;             // (5H H1: the deferred ones delivered)
 int FakeRadio(const char *from, const char *title, const char *text, bool sound)
 {
+    s_radioMessages++;
     sh3mod::HostLog("fake radio from %s title %s text %s sound %d", from ? from : "-", title ? title : "-", text, sound);
     return SH3MOD_OK;
 }
@@ -575,6 +577,34 @@ int FakeFlotilla(int flotilla)
     s_flotilla = flotilla;
     return SH3MOD_OK;
 }
+static bool s_radioHears = true;
+static unsigned s_radioReported = 0;
+bool FakeRadioCanReceive() { return s_radioHears; }
+int FakeRadioState(SH3RadioState *out)
+{
+    out->canReceive = s_radioHears ? 1 : 0;
+    out->patrolReports = 1;
+    out->patrolAnswer = 2;
+    out->logEntries = 1;
+    return SH3MOD_OK;
+}
+int FakeRadioLog(int index, SH3RadioLogEntry *out)
+{
+    if (index != 0)
+        return SH3MOD_E_NOTFOUND;
+    out->date = 19390903;
+    out->time = 1230;
+    strcpy(out->title, "12:30 Radio message");
+    strcpy(out->text, "From BdU: war with England");
+    return SH3MOD_OK;
+}
+int FakeRadioReport(SH3Unit unit)
+{
+    if (unit == 0x10002u)
+        return SH3MOD_E_REFUSED;
+    s_radioReported = unit;
+    return SH3MOD_OK;
+}
 int FakeCrewMove(int i, int c)
 {
     if (c == SH3CC_DAMAGE_CONTROL)
@@ -756,7 +786,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCrewMember, FakeCrewCompartment, FakeCrewItem, FakeCrewState,
                                      FakeCrewHealth, FakeCrewOxygen, FakeCrewMove, FakeCareerArea,
                                      FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
-                                     FakeCaptainMedal, FakePatrolGrid, FakeFlotilla };
+                                     FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
+                                     FakeRadioState, FakeRadioLog, FakeRadioReport };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -2394,6 +2425,40 @@ int main(int argc, char **argv)
                       && kc9 == SH3MOD_E_NOTFOUND,
                   "career changes: %d %d %d %d, %d %d, %d %d %d %d", kc0, kc1, kc2, kc3, kc4, kc5, kc6, kc7, kc8,
                   kc9);
+            // 5H H1 part 3: the radio's queries, ReportContact, RadioMessage's deferred messages
+            int radioBefore = s_radioMessages;
+            s_radioHears = false;
+            int rd0 = sh3mod::g_api.RadioMessage(0, 0, "Deferred one", SH3RADIO_DEFERRED);
+            int rd1 = sh3mod::g_api.RadioMessage(0, 0, "Deferred two", SH3RADIO_DEFERRED | SH3RADIO_SOUND);
+            int rd2 = sh3mod::g_api.RadioMessage(0, 0, "Bad flag", 0x4);
+            SH3RadioState rs;
+            rs.size = sizeof(rs);
+            int rq0 = sh3mod::g_api.GetRadioState(&rs);
+            int queued = rs.deferred, heard = rs.canReceive;
+            sh3mod::RadioDeferredStep();        // (the radio still hears nothing)
+            int still = s_radioMessages - radioBefore;
+            s_radioHears = true;
+            sh3mod::RadioDeferredStep();        // both delivered
+            int delivered = s_radioMessages - radioBefore;
+            int rq1 = sh3mod::g_api.GetRadioState(&rs);
+            SH3RadioLogEntry le;
+            le.size = sizeof(le);
+            int rq2 = sh3mod::g_api.GetRadioLog(0, &le);
+            SH3RadioLogEntry past;
+            past.size = sizeof(past);
+            int rq3 = sh3mod::g_api.GetRadioLog(1, &past);
+            int rc0 = sh3mod::g_api.ReportContact(0x10001u);
+            int rc1 = sh3mod::g_api.ReportContact(0x10002u);
+            int rc2 = sh3mod::g_api.ReportContact(SH3_NO_UNIT);
+            CHECK(rd0 == SH3MOD_OK && rd1 == SH3MOD_OK && rd2 == SH3MOD_E_INVALID && rq0 == SH3MOD_OK && queued == 2
+                      && heard == 0 && still == 0 && delivered == 2 && rq1 == SH3MOD_OK && rs.deferred == 0
+                      && rs.patrolAnswer == 2 && rq2 == SH3MOD_OK && le.time == 1230
+                      && !strcmp(le.text, "From BdU: war with England") && rq3 == SH3MOD_E_NOTFOUND
+                      && rc0 == SH3MOD_OK && s_radioReported == 0x10001u && rc1 == SH3MOD_E_REFUSED
+                      && rc2 == SH3MOD_E_INVALID,
+                  "radio: deferred %d %d %d, %d queued %d heard %d, %d then %d; state %d %d %d; log %d %d %d '%s'; "
+                  "report %d %d %d %x", rd0, rd1, rd2, rq0, queued, heard, still, delivered, rq1, rs.deferred,
+                  rs.patrolAnswer, rq2, rq3, le.time, le.text, rc0, rc1, rc2, s_radioReported);
             if (errMod)
                 errMod->errors = errBefore;
         }

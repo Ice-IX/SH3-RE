@@ -28,6 +28,7 @@ void EvLogicStep(float gameDt, long date, long time)
 {
     SH3EvLogicStep ev = { sizeof(SH3EvLogicStep), gameDt, (sh3i32)date, (sh3i32)time, g_replaying ? 1 : 0 };
     Raise(SH3EV_LOGIC_STEP, &ev);
+    RadioDeferredStep();                    // 5H H1: SH3RADIO_DEFERRED's messages, once the radio hears
 }
 
 void EvRender(int layer, int width, int height)
@@ -97,6 +98,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     RoundsMission();                        // step 5A: no round is known across a mission's start or end
     AirStrikesMission();                    // 5D D3: SpawnAirStrike's queue goes with the mission
     CampaignActionsMission();               // 5F F2: and SpawnGroup's, RemoveGroup's, SetRoute's
+    RadioMission();                         // 5H H1: and RadioMessage's deferred ones
     CareerMission(g_inMission, gameMode);   // step 5A: a career patrol's data read (start) or written (end)
     if (!g_inMission)
         PresentMissionEnd();                // (the props go with the mission)
