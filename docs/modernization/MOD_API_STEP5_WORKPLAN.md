@@ -754,6 +754,9 @@ Done: H3 (5H done in code).
   optional). Part E/F see the three sites the emulator's inputs do not reach (`Step`, `ContactReport`,
   `SH3F_PLAYER_REPORT`).
 - Guide "The radio sample".
+- 5H's full checks (at c7213424): ModApi x86 and x64 passed; run_passthrough 121 hooked functions, 0 differ;
+  --teeth 37 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
+  run_all 36 runs, 0 failed.
 
 ### 5E Unit AI and damage (API 0.8)
 
