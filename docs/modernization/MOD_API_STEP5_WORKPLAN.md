@@ -780,6 +780,12 @@ Done: I2 part 1 (API 0.12; event 41).
 - `SetCamera` left out: a mod-started event view would add the shake's random draws on a hit the game would not
   have shaken for; a switch of the player's camera is a time compression cause (`SH3TC_CAMERA`) and the game's
   camera keys are commands already (`PostCommand`); a free pose is what `Frame` gives.
+
+Done: I2 part 2 (filter 50; I2 done in code).
+- `SH3F_CAMERA` (chain, presentation) in CameraBehavior's `CCameraParams::Apply` at the activation: the field of
+  view and the near and far distances the data gives, on local copies (the camera's own values stay, the restore
+  unchanged). Per-frame changes (periscope vibration, head tracking) would need a per-frame site of the camera
+  manager: not in this step.
 - The role table's second `TC_POLICY` row (left by H2, shown twice in MOD_API_HOOKS.md) removed.
 - SH3ModApi 480/952.
 

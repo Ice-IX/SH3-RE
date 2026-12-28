@@ -581,6 +581,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_RADIO_MESSAGE = 47,        /* chain (0.11): a radio message's text before it goes into the radio log */
     SH3F_PLAYER_REPORT = 48,        /* chain (0.11): the BdU's answer to the player's patrol report (sh3i32) */
     SH3F_TC_CAUSE = 49,             /* min (0.11): the limit one of the game's causes puts on time compression (float) */
+    SH3F_CAMERA = 50,               /* chain, pres. (0.12): a camera's field of view and depth when it is activated */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2516,6 +2517,20 @@ typedef struct SH3EventView {      /* GetEventView (0.12) */
     char   name[32];
     SH3CameraPose pose;             /* the view's pose (the director's while it directs) */
 } SH3EventView;
+typedef struct SH3CameraParams {    /* SH3F_CAMERA's value */
+    float fov;                      /* the full horizontal field of view, degrees (cameras.dat's AngularAngle) */
+    float nearDistance;             /* metres (ClipDistance) */
+    float farDistance;              /* metres (FarDistance) */
+} SH3CameraParams;
+typedef struct SH3CtxCamera {       /* SH3F_CAMERA (presentation, 0.12): when one of the game's cameras is activated (a
+                                     * view change), its projection from the data; the zoom keys change the field of
+                                     * view from there.  A result that is not finite, a field of view outside 1..179
+                                     * degrees or a far distance not beyond the near one (above 0) keeps the game's */
+    sh3u32 size;
+    sh3i32 environment;             /* the camera's: 1 interior, 2 periscope, 3 exterior (cameras.dat's Environment) */
+    sh3i32 freeMode;                /* 1: the camera keeps running while the game is paused */
+    char   name[64];                /* the camera object's name ("" when unknown) */
+} SH3CtxCamera;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

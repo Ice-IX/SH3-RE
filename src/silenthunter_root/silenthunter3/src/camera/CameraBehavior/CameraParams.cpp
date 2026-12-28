@@ -4,6 +4,40 @@
 #include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "CameraParams.h"
 #include "../../Stability/Stability.h"
+#include "../../ModApi/ModFilterHooks.h"   // SH3F_CAMERA (the mod API, 5I I2; nothing without it)
+// SH3F_CAMERA (MOD_API_STEP5_WORKPLAN.md I2): the projection Apply sets when the camera is activated, the mods'
+// result over the data's (local copies: the camera's own values stay).  Built without the API (VC7.1), the data's.
+#if defined(SH3MOD_DLL)
+#include <string.h>
+#define SH3MOD_CAMP(x) x
+#define SH3MOD_CAMP_SEL(mod, game) (mod)
+static __declspec(noinline) void ModCameraParams(CCameraParams *c, float *angle, float *clip, float *farDist)
+{
+    SH3CtxCamera ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.size = sizeof(ctx);
+    ctx.environment = c->m_nEnvironment;
+    ctx.freeMode = c->m_bFreeMode ? 1 : 0;
+    const char *name = c->target ? ((sRefTarget *)c->target)->name : 0;
+    if (name) {
+        size_t n = strlen(name);
+        if (n >= sizeof(ctx.name))
+            n = sizeof(ctx.name) - 1;
+        memcpy(ctx.name, name, n);
+    }
+    SH3CameraParams p = { *angle, *clip, *farDist };
+    SH3MOD_FILTER_VALUE(SH3F_CAMERA, &ctx, &p, sizeof(p));
+    if (!(p.fov - p.fov == 0.0f) || !(p.nearDistance - p.nearDistance == 0.0f) || !(p.farDistance - p.farDistance == 0.0f)
+        || p.fov < 1.0f || p.fov > 179.0f || !(p.nearDistance > 0.0f) || !(p.farDistance > p.nearDistance))
+        return;
+    *angle = p.fov;
+    *clip = p.nearDistance;
+    *farDist = p.farDistance;
+}
+#else
+#define SH3MOD_CAMP(x)
+#define SH3MOD_CAMP_SEL(mod, game) (game)
+#endif
 STAB_SWITCH(ClampCameraZoom, 1)         // GD-13
 
 // FUNCTION: CAMERABEHAVIOR 0x100032c0
@@ -208,8 +242,11 @@ void CCameraParams::Apply(bool restore)
         m_fSavedFov = cam->scaleX;
         m_fSavedNear = cam->zNear;
         m_fSavedFar = cam->zFar;
+        SH3MOD_CAMP(float modAngle = m_fAngle; float modClip = m_fClip; float modFar = m_fFar;
+                    if (SH3MOD_FILTERING(SH3F_CAMERA)) ModCameraParams(this, &modAngle, &modClip, &modFar);)
         cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,
-                           m_fFar * 0.1f, m_fClip * 0.1f, (float)tan(0.017453292f * (m_fAngle * 0.5f)), 1.0f, 0, 0);
+                           SH3MOD_CAMP_SEL(modFar, m_fFar) * 0.1f, SH3MOD_CAMP_SEL(modClip, m_fClip) * 0.1f,
+                           (float)tan(0.017453292f * (SH3MOD_CAMP_SEL(modAngle, m_fAngle) * 0.5f)), 1.0f, 0, 0);
         return;
     }
     cam->SetParameters(cam->viewLeft, cam->viewTop, cam->viewRight, cam->viewBottom,

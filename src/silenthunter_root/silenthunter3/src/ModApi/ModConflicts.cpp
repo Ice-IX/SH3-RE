@@ -81,6 +81,7 @@ const FilterDef kFilters[] = {
     { SH3F_RADIO_MESSAGE, "RADIO_MESSAGE", SH3FR_CHAIN, false, "char[4096]", "SH3CtxRadioMessage" },   // sh3.exe CRadioReports::ShowRadioMessage (5H H1)
     { SH3F_PLAYER_REPORT, "PLAYER_REPORT", SH3FR_CHAIN, false, "sh3i32", "SH3CtxPlayerReport" },   // sh3.exe CRadioReports::SendPatrolReport (5H H1)
     { SH3F_TC_CAUSE, "TC_CAUSE", SH3FR_MIN, false, "float", "SH3CtxTcCause" },   // sh3.exe ModTcCause (Game.cpp), every SetTimeCompr cause (5H H2)
+    { SH3F_CAMERA, "CAMERA", SH3FR_CHAIN, true, "SH3CameraParams", "SH3CtxCamera" },   // CameraBehavior CCameraParams::Apply (5I I2)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

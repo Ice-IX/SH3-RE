@@ -1236,6 +1236,14 @@ priority. A hit on the target shakes and blurs the view.
 The director moves only what the views show. The game's camera path, and the tests of its shake and of the hits,
 stay the game's, so the shake's random draws are the same with or without a director.
 
+### Camera parameters
+
+`SH3F_CAMERA` (chain, presentation, `SH3CameraParams` with `SH3CtxCamera`): when one of the game's cameras is
+activated (a view change), its field of view (degrees) and its near and far distances (metres) from the data. The
+context gives the camera's environment (interior, periscope, exterior), whether it runs while paused, and the camera
+object's name. The zoom keys change the field of view from there. A value that is not finite, a field of view outside
+1..179 degrees, or a far distance not beyond the near one keeps the game's.
+
 ## 19. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
