@@ -66,9 +66,12 @@ step 6 (the scripting host) is a decision (section 7).
   and Height, at a random bearing; no event.
 - **Possible 1.4b bug (not part of this step).** Flooding (PageBarracks.cpp:10278) and an efficiency below 0.33
   (gameinfo.cpp:5214) call `CTimeComprManager::DoCommand(6/7)`, which handles only 0, 1, 16, 17 and 18
-  (Utils/TimeCompr.cpp:117): probably meant as `SetTimeCompr`. To confirm against the original binary's call (a
-  vtable slot mix-up in our header would look the same) before the TC role lists its causes; fixing it would be a
-  separate, switchable native fix.
+  (Utils/TimeCompr.cpp:117): probably meant as `SetTimeCompr`. Confirmed in the originals on 2026-12-28: sh3.exe
+  calls vtable offset 0x18 with 6 (0x437526, in 0x436f40) and with 7 (0x4faade, in 0x4fa9f0), while the report
+  state's causes next to it call 0x1c (`SetTimeCompr`); Steam's Utils.dll vtable (0x10009a6c) has DoCommand
+  (0x10006500) at 0x18, and its switch table (0x10006604) sends 2..15 to the plain return. So in 1.4b flooding and a
+  compartment below 0.33 never limit the time compression. Fixing it would be a separate, switchable native fix
+  (the user's decision); the TC role does not list them as causes.
 
 ## 3. Sub-steps and work packages
 
@@ -822,6 +825,10 @@ A Fable audit of the whole mod API (read-only, at defc45b9). Fixed:
   message drops no time compression (now in code too), the career calls in SH3EV_PATROL_END, OnEvent from a
   handler, SdMusic's comment.
 
+Checks after both fix commits (c36e9315): builds x86/x64; ModApi x86 and x64 passed; run_passthrough 127 functions,
+0 differ; --teeth 37 differ with value-changing handlers; --effects 0 not applied; --provider 0 differ;
+test_no_fixed_paths OK; run_all 36 runs, 0 failed.
+
 Left as they are, with the reason:
 - The helper-shape rules (noinline, no virtual calls, bounded loops) on the helpers written before the rule
   (SimModHooks.h's SIMMSG_QUERYKIND matches, the EnvSim, AIShip, AIFight, AIAirplane, MisFight, Sensors helpers):
@@ -901,7 +908,7 @@ Order inside the step: 5A first (every role needs it), then 5B and 5C (the weath
 - New object types with their own C++ behaviour (design 11.8).
 - `SH3OV_OCEAN` (design 11.5): a later role if a sensor author asks.
 - A depth texture for mod shaders (Direct3D 9 needs vendor formats).
-- Fixing the possible time-compression slip of section 2 (a native fix, the user's decision).
+- Fixing the time-compression slip of section 2 (confirmed in 1.4b; a native fix, the user's decision).
 
 ## 6. Risks
 
