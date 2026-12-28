@@ -1215,6 +1215,27 @@ the same state is drawn at random. The gramophone is a playlist of its own and i
 The music's own random draw is always made, so the rest of the game sees the same random sequence with or without
 an owner.
 
+### The camera director
+
+The game shows an event view when something happens: a torpedo leaves its tube, runs and hits, a ship sinks, an
+aircraft drops a torpedo, a patrol ends (`SH3CameraEventId`). The view is shown in a corner or as the main view (the
+player's choice). Each event moves a camera along the paths of the data's `EventCamera_Waypoints` from the event's
+source object to its target object for the event's lifetime. A running view gives way only to an event of higher
+priority. A hit on the target shakes and blurs the view.
+
+* `SH3OV_CAMERA_DIRECTOR` (a presentation role, `SH3CameraDirector`; owned in multiplayer too): `Event(e, &direct)`
+  once a view has started (the game's view starts as always), with the event, its priority and lifetime and the
+  source and target positions; answer 1 to direct it. `Frame(f, &pose)` each frame of a directed view, prefilled with
+  the game's pose (its shake included): your pose is shown instead. Positions and the rotation are as
+  `GetCamera`'s (map metres; the engine's row-major matrix). A matrix that is not a rotation is refused for that
+  frame.
+* `SH3EV_CAMERA_EVENT` (`SH3EvCameraEvent`): a view started or ended, and whether it is directed.
+* `GetEventView(&v)` (in a mission): whether a view runs, its event, time left, blur, whether it is the main view or
+  the corner view is on, and its pose.
+
+The director moves only what the views show. The game's camera path, and the tests of its shake and of the hits,
+stay the game's, so the shake's random draws are the same with or without a director.
+
 ## 19. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

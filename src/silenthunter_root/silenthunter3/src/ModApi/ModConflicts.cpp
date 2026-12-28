@@ -107,7 +107,7 @@ const RoleDef kRoles[] = {
     { SH3OV_AIRSTRIKE, "AIRSTRIKE", 0, false, "SH3AirStrikeProvider", (sh3u32)offsetof(SH3AirStrikeProvider, Release) },   // sh3.exe CMisUnitsConfig::UpdateAirStrikes (5D D3)
     { SH3OV_TC_POLICY, "TC_POLICY", 0, false, "SH3TcPolicyProvider", (sh3u32)offsetof(SH3TcPolicyProvider, Release) },   // sh3.exe ModTcCause, CGame::Action (5H H2)
     { SH3OV_MUSIC, "MUSIC", 0, true, "SH3MusicProvider", (sh3u32)offsetof(SH3MusicProvider, Release) },   // SH3Sound SdMusic::Action, StartLoad (5I I1)
-    { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true, 0, 0 },
+    { SH3OV_CAMERA_DIRECTOR, "CAMERA_DIRECTOR", 0, true, "SH3CameraDirector", (sh3u32)offsetof(SH3CameraDirector, Release) },   // EventCamera CEventCamera::StartEvent, Action (5I I2)
 };
 
 bool s_filterPresent[SH3F_COUNT_];
@@ -471,6 +471,7 @@ int RoleCall(const OverrideClaim &owner, int call, const void *context, void *ou
     case SH3OV_RADIO: return RadioCall(owner, call, context, out);
     case SH3OV_TC_POLICY: return TcPolicyCall(owner, call, context, out);
     case SH3OV_MUSIC: return MusicCall(owner, call, context, out);
+    case SH3OV_CAMERA_DIRECTOR: return CameraCall(owner, call, context, out);
     default: return SH3MOD_DEFAULT;
     }
 }
@@ -543,6 +544,7 @@ void ClaimEnded(const OverrideClaim &claim)
     case SH3OV_RADIO: RadioClaimEnded(claim); break;
     case SH3OV_TC_POLICY: TcClaimEnded(claim); break;
     case SH3OV_MUSIC: MusicClaimEnded(claim); break;
+    case SH3OV_CAMERA_DIRECTOR: CameraClaimEnded(claim); break;
     default: break;
     }
 }

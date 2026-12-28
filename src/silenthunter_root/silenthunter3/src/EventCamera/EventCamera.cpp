@@ -41,6 +41,92 @@ static inline float RandomRange(float lo, float hi)
     return (float)(Random01() * (double)(hi - lo)) + lo;
 }
 static inline int RandomSign() { return RandomRange(-1.0f, 1.0f) < 0.0f ? -1 : 1; }
+#include "../ModApi/ModFilterHooks.h"   // SH3OV_CAMERA_DIRECTOR, SH3EV_CAMERA_EVENT (the mod API, 5I I2; nothing without it)
+// The mod API's camera director (MOD_API_STEP5_WORKPLAN.md I2; the host's side in ModApi/ModCamera.cpp).  When an
+// event view has started (StartEvent, the game's start unchanged) the owner says whether it directs it; each frame of a
+// directed view (Action, after the game's path and shake) its pose replaces the event view's (m_Target: what the main
+// view and the corner view show; the shake's and the hits' tests read m_Camera, the game's path, unchanged).  The
+// started and ended views raise SH3EV_CAMERA_EVENT.  Only with the host; built without the API (VC7.1), none of it
+// exists.  (Helpers make no virtual call.)
+#if defined(SH3MOD_DLL)
+#define SH3MOD_CAMDIR(x) x
+static int s_modDirected;                   // the event the director directs (0: none)
+static float s_modLifeTime;                 // its lifetime when it started
+static void ModCameraObjects(CEventCamera *c, SH3ModCameraScene *s)
+{
+    sObject *src = c->m_pCameraObj ? (sObject *)c->m_pCameraObj->Get() : 0;
+    sObject *dst = c->m_pTargetObj ? (sObject *)c->m_pTargetObj->Get() : 0;
+    s->hasSource = src != 0;
+    s->hasTarget = dst != 0;
+    for (int i = 0; i < 3; i++) {
+        s->source[i] = src ? src->world.t[i] : 0.0f;
+        s->target[i] = dst ? dst->world.t[i] : 0.0f;
+    }
+}
+static void ModCameraRaise(CEventCamera *c, int kind)
+{
+    SH3EvCameraEvent ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.size = sizeof(ev);
+    ev.kind = kind;
+    ev.event = c->m_nEvent;
+    ev.directed = s_modDirected != 0 && s_modDirected == c->m_nEvent;
+    if (c->m_nEvent >= 0 && c->m_nEvent < MAX_EVENTS)
+        memcpy(ev.name, c->m_szEvent[c->m_nEvent], sizeof(ev.name));
+    ev.name[sizeof(ev.name) - 1] = 0;
+    SH3MOD_DLL_RAISE(SH3EV_CAMERA_EVENT, &ev)
+}
+// StartEvent: a view started (m_nEvent, its priority and lifetime set)
+static __declspec(noinline) void ModCameraStarted(CEventCamera *c)
+{
+    s_modDirected = 0;
+    s_modLifeTime = c->m_fLifeTime;
+    if (SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR)) {
+        SH3ModCameraScene s;
+        memset(&s, 0, sizeof(s));
+        s.event = c->m_nEvent;
+        s.priority = c->m_nPriority;
+        s.lifeTime = s.timeLeft = c->m_fLifeTime;
+        s.name = c->m_nEvent >= 0 && c->m_nEvent < MAX_EVENTS ? c->m_szEvent[c->m_nEvent] : "";
+        ModCameraObjects(c, &s);
+        sh3i32 direct = 0;
+        if (SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_EVENT, &s, &direct) == SH3MOD_OK && direct == 1)
+            s_modDirected = c->m_nEvent;
+    }
+    ModCameraRaise(c, SH3CEK_STARTED);
+}
+// StartEvent(MSG_EVENT_STOP) of a running view
+static __declspec(noinline) void ModCameraEnded(CEventCamera *c)
+{
+    ModCameraRaise(c, SH3CEK_ENDED);
+    s_modDirected = 0;
+}
+// Action: the directed view's pose for this frame
+static __declspec(noinline) void ModCameraFrame(CEventCamera *c)
+{
+    SH3ModCameraScene s;
+    memset(&s, 0, sizeof(s));
+    s.event = c->m_nEvent;
+    s.priority = c->m_nPriority;
+    s.lifeTime = s_modLifeTime;
+    s.timeLeft = c->m_fLifeTime;
+    s.name = c->m_nEvent >= 0 && c->m_nEvent < MAX_EVENTS ? c->m_szEvent[c->m_nEvent] : "";
+    ModCameraObjects(c, &s);
+    Transform3D &w = c->m_Target.world;
+    for (int i = 0; i < 9; i++)
+        s.rotation[i] = w.m[i / 3][i % 3];
+    for (int i = 0; i < 3; i++)
+        s.position[i] = w.t[i];
+    if (SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_FRAME, &s, &s) != SH3MOD_OK)
+        return;
+    for (int i = 0; i < 9; i++)
+        w.m[i / 3][i % 3] = s.rotation[i];
+    for (int i = 0; i < 3; i++)
+        w.t[i] = s.position[i];
+}
+#else
+#define SH3MOD_CAMDIR(x)
+#endif
 // FUNCTION: EVENTCAMERA 0x10001090
 EventPropsClass::EventPropsClass()
 {
@@ -308,11 +394,13 @@ void CEventCamera::Action(float dt)
     m_Camera.Action(0.0001f);
     m_Target.world = m_Camera.world;
     m_Shake.Apply(m_Target.world);
+    SH3MOD_CAMDIR(if (SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR) && m_bActive && s_modDirected && s_modDirected == m_nEvent) ModCameraFrame(this);)
 }
 // FUNCTION: EVENTCAMERA 0x10001b50
 void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
 {
     if (event == MSG_EVENT_STOP && m_bActive) {
+        SH3MOD_CAMDIR(if (SH3MOD_LINKED && (s_modDirected || SH3MOD_DLL_LISTENING(SH3EV_CAMERA_EVENT))) ModCameraEnded(this);)
         sController *ctl = (sController *)((sRuntimeInstance *)m_Camera.renderControllers)->FindByID(0, 0x1FEABC00, 0);
         if (ctl) {
             ctl->Stop(); delete ctl;
@@ -376,6 +464,7 @@ void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
     if (ctl)
         ctl->Reset();
     m_bActive = true;
+    SH3MOD_CAMDIR(if (SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR) || SH3MOD_DLL_LISTENING(SH3EV_CAMERA_EVENT)) ModCameraStarted(this);)
 }
 // Puts a start waypoint back below its waypoint object (inlined into StartEvent).
 inline void Detach(sObject *obj, sObject *parent)

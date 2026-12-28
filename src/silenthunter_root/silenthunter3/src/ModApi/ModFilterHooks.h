@@ -168,6 +168,18 @@ enum { SH3MOD_RADIO_MESSAGE = 1, SH3MOD_RADIO_CAN_RECEIVE = 2, SH3MOD_RADIO_STEP
 enum { SH3MOD_TCP_CAUSE = 1, SH3MOD_TCP_FRAME = 2 };
 // SH3OV_MUSIC (5I I1): State (SH3MusicSituation, out sh3i32) and Track (SH3MusicPick, out SH3MusicTrack)
 enum { SH3MOD_MUSIC_STATE = 1, SH3MOD_MUSIC_TRACK = 2 };
+// SH3OV_CAMERA_DIRECTOR (5I I2): Event (context SH3ModCameraScene, out sh3i32) and Frame (context and out the same
+// SH3ModCameraScene: the view's transform in, the director's out).  The event camera's scene values; the host gives
+// the owner map coordinates (SH3CameraEvent, SH3CameraFrame) and converts the answer back.
+enum { SH3MOD_CAMDIR_EVENT = 1, SH3MOD_CAMDIR_FRAME = 2 };
+struct SH3ModCameraScene {
+    int event, priority;
+    float lifeTime, timeLeft;
+    const char *name;
+    int hasSource, hasTarget;
+    float source[3], target[3];                         // world positions, scene units
+    float rotation[9], position[3];                     // Frame: the view's world transform (Transform3D m, t)
+};
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

@@ -625,6 +625,26 @@ bool FakeSituation(sh3i32 *situation, sh3i32 *deep)     // (5I I1: hunted, at de
     *deep = 1;
     return true;
 }
+void FakeSceneOrigin(float o[3])            // (5I I2: the floating origin at 1000 m east, 2000 m north)
+{
+    o[0] = 100.0f;
+    o[1] = 0.0f;
+    o[2] = 200.0f;
+}
+bool FakeEventView(SH3EventView *v, float rotation[9], float position[3])   // (a ship sinking, in the corner)
+{
+    v->active = 1;
+    v->event = SH3CE_SHIP_SINK;
+    strcpy(v->name, "Ship Sink");
+    v->timeLeft = 6.0f;
+    v->shown = 1;
+    for (int i = 0; i < 9; i++)
+        rotation[i] = i % 4 ? 0.0f : 1.0f;
+    position[0] = 1.0f;
+    position[1] = 0.5f;
+    position[2] = -2.0f;
+    return true;
+}
 int FakeRadioReport(SH3Unit unit)
 {
     if (unit == 0x10002u)
@@ -815,7 +835,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
                                      FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
                                      FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
-                                     FakeTcFrameState, FakeSituation };
+                                     FakeTcFrameState, FakeSituation, FakeSceneOrigin, FakeEventView };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1478,6 +1498,33 @@ static int SH3MOD_CALL TestMusicTrack(void *, const SH3MusicPick *p, SH3MusicTra
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestMusicRelease(void *) { s_musicReleased++; }
+// 5I I2: the camera director's test owner: directs a ship sinking seen from 100 m south of the ship, 20 m up; an
+// answer of 2 for the torpedo's cruise (out of range); in the last second a matrix that is no rotation
+static int s_camReleased = 0;
+static int SH3MOD_CALL TestCamEvent(void *, const SH3CameraEvent *e, sh3i32 *direct)
+{
+    if (e->event == SH3CE_SHIP_SINK && e->hasTarget && e->targetX == 1020.0 && e->targetZ == 2030.0
+        && !strcmp(e->name, "Ship Sink")) {
+        *direct = 1;
+        return SH3MOD_OK;
+    }
+    if (e->event == SH3CE_TORPEDO_CRUISE) {
+        *direct = 2;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestCamFrame(void *, const SH3CameraFrame *f, SH3CameraPose *pose)
+{
+    pose->x = f->targetX;
+    pose->z = f->targetZ - 100.0;
+    pose->y = 20.0f;
+    for (int i = 0; i < 9; i++)
+        pose->rotation[i] = f->timeLeft < 1.0f ? 2.0f : (i % 4 ? 0.0f : 1.0f);
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestCamRelease(void *) { s_camReleased++; }
+static void SH3MOD_CALL OnCameraEvent(void *, const void *) {}   // (raised by EventCamera.act only)
 static void SH3MOD_CALL OnMusicChanged(void *, const void *p)
 {
     s_musicLast = *(const SH3EvMusicChanged *)p;
@@ -3298,6 +3345,62 @@ int main(int argc, char **argv)
         CHECK(q2 == SH3MOD_E_STATE && mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK
                   && s_musicReleased == 1 && !SH3MOD_OWNED(SH3OV_MUSIC),
               "the music: out of a mission %d, multiplayer %d, the claim's end", q2, mpOwned);
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5I I2: the camera director (the fake origin 100, 0, 200)
+        sh3mod::CurrentScope scope(z);
+        static SH3CameraDirector cd = { sizeof(SH3CameraDirector), 0, 0, TestCamEvent, TestCamFrame, TestCamRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_CAMERA_DIRECTOR, 0, &cd, sizeof(cd));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR), "the camera director claim %d", claim);
+        SH3ModCameraScene s;
+        memset(&s, 0, sizeof(s));
+        s.event = SH3CE_TORPEDO_CRUISE;
+        s.priority = 3;
+        s.lifeTime = s.timeLeft = 10.0f;
+        s.name = "Torpedo Cruise";
+        sh3i32 d1 = 0, d2 = 0;
+        int a1 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_EVENT, &s, &d1);
+        s.event = SH3CE_SHIP_SINK;
+        s.name = "Ship Sink";
+        s.hasTarget = 1;
+        s.target[0] = 2.0f;
+        s.target[1] = -0.1f;
+        s.target[2] = 3.0f;
+        int a2 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_EVENT, &s, &d2);
+        for (int i = 0; i < 9; i++)
+            s.rotation[i] = i % 4 ? 0.0f : 1.0f;
+        s.timeLeft = 5.0f;
+        int f1 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_FRAME, &s, &s);
+        SH3ModCameraScene late = s;
+        late.position[0] = 9.0f;
+        late.timeLeft = 0.5f;
+        int f2 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_FRAME, &late, &late);
+        CHECK(a1 == SH3MOD_DEFAULT && d1 == 0 && a2 == SH3MOD_OK && d2 == 1 && f1 == SH3MOD_OK && s.position[0] == 2.0f
+                  && s.position[1] == 2.0f && s.position[2] == -7.0f && s.rotation[0] == 1.0f && f2 == SH3MOD_DEFAULT
+                  && late.position[0] == 9.0f,
+              "camera director: event %d %d, %d %d; frame %d %g %g %g, %d %g", a1, d1, a2, d2, f1, s.position[0],
+              s.position[1], s.position[2], f2, late.position[0]);
+        bool inMission = sh3mod::g_inMission;
+        sh3mod::g_inMission = true;
+        SH3EventView v;
+        v.size = sizeof(v);
+        int q = sh3mod::g_api.GetEventView(&v);
+        sh3mod::g_inMission = false;
+        SH3EventView v2;
+        v2.size = sizeof(v2);
+        int q2 = sh3mod::g_api.GetEventView(&v2);
+        sh3mod::g_inMission = inMission;
+        CHECK(q == SH3MOD_OK && v.active == 1 && v.event == SH3CE_SHIP_SINK && v.directed == 1 && v.shown == 1
+                  && !v.mainView && v.timeLeft == 6.0f && !strcmp(v.name, "Ship Sink") && v.pose.x == 1010.0
+                  && v.pose.y == 5.0f && v.pose.z == 1980.0 && v.pose.rotation[4] == 1.0f && q2 == SH3MOD_E_STATE,
+              "GetEventView %d: %d %d %d %d %d %g %s, %g %g %g; out of a mission %d", q, v.active, v.event, v.directed,
+              v.shown, v.mainView, v.timeLeft, v.name, v.pose.x, v.pose.y, v.pose.z, q2);
+        CHECK(sh3mod::g_api.OnEvent(SH3EV_CAMERA_EVENT, OnCameraEvent, 0) == SH3MOD_OK, "OnEvent(CAMERA_EVENT)");
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR);
+        sh3mod::MissionLoading(false);
+        CHECK(mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_camReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR), "the camera director: multiplayer %d, the claim's end",
+              mpOwned);
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

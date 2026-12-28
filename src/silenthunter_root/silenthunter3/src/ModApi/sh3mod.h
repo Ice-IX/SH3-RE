@@ -133,6 +133,7 @@ enum {
     SH3EV_RADIO_MESSAGE = 38,       /* a radio message went into the radio log (0.11)           SH3RadioIncoming */
     SH3EV_TC_CHANGED = 39,          /* the time compression changed (0.11)                      SH3EvTcChanged */
     SH3EV_MUSIC_CHANGED = 40,       /* a music track started (0.12)                             SH3EvMusicChanged */
+    SH3EV_CAMERA_EVENT = 41,        /* the event camera started or ended an event view (0.12)   SH3EvCameraEvent */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -2444,6 +2445,77 @@ typedef struct SH3Situation {       /* GetSituation (0.12): the situation as the
     char   musicStateName[64];
     char   musicFile[256];
 } SH3Situation;
+/* The event camera (0.12, 5I I2).  The game shows its event view (in the corner, or as the main view) when an event
+ * happens: a torpedo leaves its tube, runs, hits; a ship sinks; ... (SH3CameraEventId).  Each event moves a camera
+ * along the paths of data's "EventCamera_Waypoints" from its source object to its target object for the event's
+ * lifetime; a running event gives way only to one of a higher priority.  Its shake and blur on a hit are the game's.
+ * SH3OV_CAMERA_DIRECTOR (a presentation role): Event(e, &direct) when an event view starts (the game's view starts
+ * as always), *direct prefilled 0: 1 directs this view.  Frame(f, &pose) each frame of a directed view (its time
+ * runs on game time), pose prefilled with the game's pose (its shake included): the answer is the view's
+ * pose for this frame.  Positions as GetCamera's (map metres, y the height); rotation the engine's row-major matrix
+ * as GetCamera's (orthonormal: a matrix that is not is refused for that frame). */
+enum SH3CameraEventId {
+    SH3CE_TORPEDO_LAUNCH_LEFT = 2, SH3CE_TORPEDO_LAUNCH_RIGHT = 3, SH3CE_TORPEDO_CRUISE = 4, SH3CE_TORPEDO_TARGET = 5,
+    SH3CE_TORPEDO_IMPACT_FL = 6, SH3CE_TORPEDO_IMPACT_FR = 7, SH3CE_TORPEDO_IMPACT_BL = 8, SH3CE_TORPEDO_IMPACT_BR = 9,
+    SH3CE_DEPTH_CHARGE = 10, SH3CE_SHIP_SINK = 11, SH3CE_PLANE_TORPEDO = 12, SH3CE_PLANE_SINK = 13,
+    SH3CE_PLANE_EXPLOSION = 14, SH3CE_END_UNDERWATER = 15, SH3CE_END_SURFACE = 16, SH3CE_DEPTH_CHARGES_LAUNCH = 17
+};
+typedef struct SH3CameraPose {
+    sh3u32 size;
+    float  y;
+    double x, z;
+    float  rotation[9];
+} SH3CameraPose;
+typedef struct SH3CameraEvent {    /* SH3OV_CAMERA_DIRECTOR's Event context */
+    sh3u32 size;
+    sh3i32 event;                   /* SH3CameraEventId */
+    sh3i32 priority;                /* the event's (data's EventProps) */
+    sh3i32 hasSource, hasTarget;    /* 1: the object is there (the position below holds) */
+    float  lifeTime;                /* seconds the view lasts */
+    char   name[32];                /* the game's name of the event ("Torpedo Launch Left", ...) */
+    double sourceX, sourceZ;        /* the object the camera's path starts at (a torpedo, the player's boat, ...) */
+    double targetX, targetZ;        /* the object the view looks at */
+    float  sourceY, targetY;
+} SH3CameraEvent;
+typedef struct SH3CameraFrame {    /* SH3OV_CAMERA_DIRECTOR's Frame context */
+    sh3u32 size;
+    sh3i32 event;
+    float  timeLeft, lifeTime;      /* seconds */
+    sh3i32 hasSource, hasTarget;
+    double sourceX, sourceZ;        /* as SH3CameraEvent's, now */
+    double targetX, targetZ;
+    float  sourceY, targetY;
+    SH3CameraPose game;             /* the game's pose this frame */
+} SH3CameraFrame;
+typedef struct SH3CameraDirector { /* ClaimOverride(SH3OV_CAMERA_DIRECTOR, 0, ...)'s callbacks (each may be 0) */
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Event)(void *user, const SH3CameraEvent *e, sh3i32 *direct);
+    int  (SH3MOD_CALL *Frame)(void *user, const SH3CameraFrame *f, SH3CameraPose *pose);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3CameraDirector;
+enum SH3CameraEventKind { SH3CEK_STARTED = 1, SH3CEK_ENDED = 2 };
+typedef struct SH3EvCameraEvent {  /* SH3EV_CAMERA_EVENT */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3CameraEventKind (ENDED: its time ran out, a higher one replaced it, or its
+                                     * objects went) */
+    sh3i32 event;                   /* SH3CameraEventId */
+    sh3i32 directed;                /* 1: SH3OV_CAMERA_DIRECTOR's owner directs it */
+    char   name[32];
+} SH3EvCameraEvent;
+typedef struct SH3EventView {      /* GetEventView (0.12) */
+    sh3u32 size;                    /* in: sizeof(SH3EventView) */
+    sh3i32 active;                  /* 1: an event view runs (the rest below holds only then) */
+    sh3i32 event;                   /* SH3CameraEventId */
+    sh3i32 directed;
+    sh3i32 mainView;                /* 1: the player shows it as the main view, else in its corner */
+    sh3i32 shown;                   /* 1: the corner view is on (the player's option) */
+    float  timeLeft;
+    float  blur;                    /* the hit's blur now, 0..1 */
+    char   name[32];
+    SH3CameraPose pose;             /* the view's pose (the director's while it directs) */
+} SH3EventView;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -3060,6 +3132,8 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetTimeCompression)(SH3TimeCompression *out);
     /* the crew report state and the music (0.12), in a mission (else SH3MOD_E_STATE) */
     int  (SH3MOD_CALL *GetSituation)(SH3Situation *out);
+    /* the event camera's view (0.12), in a mission (else SH3MOD_E_STATE) */
+    int  (SH3MOD_CALL *GetEventView)(SH3EventView *out);
     /* new functions are appended here */
 } SH3ModApi;
 

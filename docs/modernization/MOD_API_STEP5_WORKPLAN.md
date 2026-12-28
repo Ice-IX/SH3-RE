@@ -768,6 +768,18 @@ Done: I1 (API 0.12; event 40).
   helper makes no virtual call: the pass-through harness runs it on random objects). New ModMusic.cpp.
 - hud_sample's claim of the music role (its demo of an unhooked role, SH3MOD_E_UNSUPPORTED) removed: the role is
   hooked now, and a claim with its 4-byte stub would log an API error.
+
+Done: I2 part 1 (API 0.12; event 41).
+- `SH3OV_CAMERA_DIRECTOR` in EventCamera.act: `Event` at the end of `StartEvent` (the game's start unchanged: the
+  event's waypoints, priority and lifetime), `Frame` at the end of `Action` after the game's path and shake, replacing
+  the event view's transform (`m_Target`, what the main and the corner view show); the shake's and the hits' tests
+  read the game's camera (`m_Camera`), so the shake's `Random01` draws stay the game's. The host converts scene
+  values to map coordinates (the floating origin) and back, and refuses a matrix that is not a rotation.
+  `SH3EV_CAMERA_EVENT` (started, ended), `GetEventView` (through sh3.exe's event camera page 0x23000000 and the
+  camera's own messages). New ModCamera.cpp. SH3ModApi 484/960.
+- `SetCamera` left out: a mod-started event view would add the shake's random draws on a hit the game would not
+  have shaken for; a switch of the player's camera is a time compression cause (`SH3TC_CAMERA`) and the game's
+  camera keys are commands already (`PostCommand`); a free pose is what `Frame` gives.
 - The role table's second `TC_POLICY` row (left by H2, shown twice in MOD_API_HOOKS.md) removed.
 - SH3ModApi 480/952.
 

@@ -240,6 +240,10 @@ struct GameAdapter {
     bool (*TcFrameState)(SH3TcFrame *out);
     // (5I I1) the crew report state and the rule's "deep" (false: no game scene)
     bool (*Situation)(sh3i32 *situation, sh3i32 *deep);
+    // (5I I2) the scene's floating origin (scene units; 0 without a scene), and the event view: active, event, name,
+    // time left, blur, the page's main / corner view, its world transform (false: no event camera page)
+    void (*SceneOrigin)(float origin[3]);
+    bool (*EventView)(SH3EventView *out, float rotation[9], float position[3]);
 };
 const GameAdapter &Game();
 
@@ -386,6 +390,9 @@ int MusicCall(const OverrideClaim &owner, int call, const void *context, void *o
 void MusicClaimEnded(const OverrideClaim &claim);
 void MusicStarted(const SH3EvMusicChanged *started);   // the link's Raise of SH3EV_MUSIC_CHANGED (SdMusic::Switch)
 int SH3MOD_CALL Api_GetSituation(SH3Situation *out);
+int CameraCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CAMDIR_* (ModCamera.cpp)
+void CameraClaimEnded(const OverrideClaim &claim);
+int SH3MOD_CALL Api_GetEventView(SH3EventView *out);
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
 int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
 int SH3MOD_CALL Api_ReportContact(SH3Unit unit);

@@ -25,6 +25,7 @@
 #include "../game/gameinfo_decls.h"         // CGameInfo: PostLogMessage, IsCrewSlotFilled
 #include "../menubase/menuruntime.h"        // CMenuFontList, g_MenuInputCaptured_g3
 #include "../SH3/Pages/PageMessage.h"       // CPageMessage::ShowOK (the save side file's warning)
+#include "../SH3/Pages/PageEventCamera.h"   // the event view (GetEventView, 5I I2)
 #include "ModTunableTable.h"                // the game's tunables (WP6)
 #include "../Mission/MisUnitsDestroyed.h"   // CDestroyedUnits (GetDestroyedUnit, 5G G2)
 extern int g_gameMode;                      // 0x5fd914: 1 career, 7 a career's save (5G G2)
@@ -1980,6 +1981,43 @@ bool GameSituation(sh3i32 *situation, sh3i32 *deep)
     return true;
 }
 
+// ---- 5I I2: the floating origin (as GetCamera) and the event view (its page and camera, as MenuCmd finds them)
+void GameSceneOrigin(float o[3])
+{
+    o[0] = o[1] = o[2] = 0.0f;
+    if (g_pSim && g_pSim->m_loader && g_pSim->m_loader->World()) {
+        const float *w = g_pSim->m_loader->World()->local.t;
+        o[0] = w[0];
+        o[1] = w[1];
+        o[2] = w[2];
+    }
+}
+
+bool GameEventView(SH3EventView *v, float rotation[9], float position[3])
+{
+    CPageEventCamera *page = (CPageEventCamera *)(g_pGame && g_pGame->m_children ?
+        ((sRuntimeInstance *)g_pGame->m_children)->FindByID(0x23000000, 0, 0) : 0);
+    if (!page || !page->m_camera)
+        return false;
+    v->mainView = page->m_bMainView ? 1 : 0;
+    v->shown = page->m_bShowInset ? 1 : 0;
+    v->active = page->m_camera->Message(-0x62, 0, 0) ? 1 : 0;
+    if (!v->active)
+        return true;
+    float left = 0.0f;
+    v->event = (sh3i32)page->m_camera->Message(-0x5e, (uintptr_t)v->name, (uintptr_t)&left);   // (the name: 32 bytes)
+    v->timeLeft = left;
+    sRefTarget *t[3];                       // {float blur; the camera and target objects}, as CPageEventCamera::Action
+    page->m_camera->Message(-0x5f, (uintptr_t)t, 0);
+    v->blur = *(float *)&t[0];
+    const sObject *view = (const sObject *)page->m_eventView;
+    for (int i = 0; i < 9; i++)
+        rotation[i] = view ? view->world.m[i / 3][i % 3] : (i % 4 ? 0.0f : 1.0f);
+    for (int i = 0; i < 3; i++)
+        position[i] = view ? view->world.t[i] : 0.0f;
+    return true;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2395,7 +2433,7 @@ const GameAdapter s_adapter = {
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
     GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
-    GameTcFrameState, GameSituation
+    GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView
 };
 } // namespace
 
