@@ -1159,6 +1159,27 @@ report's text is `SH3F_REPORT_TEXT`'s.
 * `ReportContact(unit)`: the unit's radio contact report reaches the player now, as the game's own timed reports
   (a simulation mod; `SH3MOD_E_REFUSED` beyond Contacts.cfg's report range, the game's limit).
 
+### Time compression
+
+The game limits time compression through causes (main.cfg's `[TIME COMPRESSION]` limits: a new contact, land in
+sight, a crew report, a radio message, a hit, ...). While a cause stands, the compression stays at or below its limit;
+the lowest cause of a frame wins, and the limit goes back to Maximum's every frame.
+
+* `SH3F_TC_CAUSE` (min, `float`, `SH3CtxTcCause`): the limit one cause sets. Return Maximum's limit
+  (`c->maximum`) or more to lift the cause, a lower value to make it stricter. With several mods the lowest value
+  wins, the safer answer. `cause` is the game's (`SH3TcCauseId`), `site` where it came from (`SH3TcSite`), `unit` the
+  contact's for the contact causes.
+* `SH3OV_TC_POLICY` (a simulation role, `SH3TcPolicyProvider`): `Cause(c, &limit)` sees every cause after the filter
+  with the same answer; `Frame(f, &cap)` caps the compression once a frame (after the game's causes and the mods'
+  `CapTimeCompression`), only a lower cap applies. Neither is asked during a save's replay (it replays as the game had
+  it) or in multiplayer.
+* `GetTimeCompression(&t)`: the compression asked for, the last frame's, its limit and each cause's limit.
+* `SH3EV_TC_CHANGED` (`SH3EvTcChanged`): the compression of the last frame differs from the frame before; for a drop,
+  the cause and site that set it when a cause the API sees did (else `SH3TCC_NONE`: the player's command, the
+  game's own per-frame causes or a mod's cap).
+
+The game's own per-frame cause (the 3D view, the map) and Maximum are not asked.
+
 ## 18. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

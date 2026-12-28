@@ -25,6 +25,8 @@
 //
 // The host's own per-frame work (WP4):
 //   SH3MOD_TIME_CAPS()                            CGame::Action, after the game's own time compression cause
+//   SH3MOD_TC_CAUSE(cause, site, unit)            every other SetTimeCompr(cause, 1.0f) of sh3.exe (5H H2)
+//   SH3MOD_TC_FRAME(mapOpen)                      CGame::Action, after SH3MOD_TIME_CAPS (SH3OV_TC_POLICY's Frame)
 //
 // The tunables (WP6): a constant of the game read through the registry (its index in ModGame.cpp's table):
 //   SH3MOD_TUNABLE(index, def)                    the value a mod or the player set, else def; def without the API
@@ -55,7 +57,7 @@
 #define SH3MOD_SHUTDOWN()               sh3mod::Shutdown();
 #define SH3MOD_LISTENING(id)            (sh3mod::g_eventHandlers[id] != 0)
 #define SH3MOD_RAISE(id, payloadPtr)    if (sh3mod::g_eventHandlers[id]) sh3mod::Raise(id, payloadPtr);
-#define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME] || sh3mod::g_keyBindings || SH3MOD_OPTICS_WATCHED()) sh3mod::EvFrame(dt, tc, paused, active);
+#define SH3MOD_EV_FRAME(dt, tc, paused, active)     if (sh3mod::g_eventHandlers[SH3EV_FRAME] || sh3mod::g_keyBindings || SH3MOD_OPTICS_WATCHED() || sh3mod::g_eventHandlers[SH3EV_TC_CHANGED]) sh3mod::EvFrame(dt, tc, paused, active);
 #define SH3MOD_EV_SIM_STEP(gameDt)                  if (sh3mod::g_eventHandlers[SH3EV_SIM_STEP]) sh3mod::EvSimStep(gameDt);
 #define SH3MOD_EV_LOGIC_STEP(dt, date, time)        if (sh3mod::g_eventHandlers[SH3EV_LOGIC_STEP]) sh3mod::EvLogicStep(dt, date, time);
 #define SH3MOD_EV_RENDER(layer, w, h)               if (sh3mod::g_eventHandlers[SH3EV_RENDER]) sh3mod::EvRender(layer, w, h);
@@ -64,6 +66,13 @@
 #define SH3MOD_EV_MISSION(id, gameMode, mp)         sh3mod::EvMission(id, gameMode, mp);
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)    if (sh3mod::g_eventHandlers[SH3EV_COMMAND]) sh3mod::EvCommand(cmd, name, p1, p2, p3);
 #define SH3MOD_TIME_CAPS()                          if (sh3mod::g_timeCapActive) sh3mod::ApplyTimeCaps();
+// 5H H2: one of the game's time compression causes, each caller's SetTimeCompr(cause, 1.0f) (unit: a handle
+// expression, evaluated only when a mod asks).  ModTcCause (Game.cpp): 0 the game's call, 1 none (lifted), 2 the limit
+// given.  Then SH3OV_TC_POLICY's Frame, after the mods' caps.
+__declspec(noinline) int ModTcCause(int cause, int site, sh3u32 unit, float *limit);
+#define SH3MOD_TC_ASKED()                           (sh3mod::g_filterCount[SH3F_TC_CAUSE] || sh3mod::g_roleOwned[SH3OV_TC_POLICY] || sh3mod::g_eventHandlers[SH3EV_TC_CHANGED])
+#define SH3MOD_TC_CAUSE(cause, site, unit)          do { int tcCause_ = (cause); float tcLimit_ = 0.0f; int tcAsk_ = SH3MOD_TC_ASKED() ? ModTcCause(tcCause_, site, unit, &tcLimit_) : 0; if (tcAsk_ == 0) GetTimeComprManager()->SetTimeCompr(tcCause_, 1.0f); else if (tcAsk_ == 2) GetTimeComprManager()->SetTimeCompr(18, tcLimit_); } while (0)
+#define SH3MOD_TC_FRAME(mapOpen)                    if (sh3mod::g_roleOwned[SH3OV_TC_POLICY]) sh3mod::TcFrame(mapOpen);
 #define SH3MOD_SAVE_BEGIN(folder, name)             sh3mod::SaveBegin(folder, name);
 #define SH3MOD_SAVE_END(folder, name, saved)        sh3mod::SaveEnd(folder, name, saved);
 #define SH3MOD_SAVE_LOADING(folder, name)           sh3mod::SaveLoading(folder, name);
@@ -93,6 +102,8 @@
 #define SH3MOD_EV_MISSION(id, gameMode, mp)
 #define SH3MOD_EV_COMMAND(cmd, name, p1, p2, p3)
 #define SH3MOD_TIME_CAPS()
+#define SH3MOD_TC_CAUSE(cause, site, unit)          GetTimeComprManager()->SetTimeCompr(cause, 1.0f)
+#define SH3MOD_TC_FRAME(mapOpen)
 #define SH3MOD_SAVE_BEGIN(folder, name)
 #define SH3MOD_SAVE_END(folder, name, saved)
 #define SH3MOD_SAVE_LOADING(folder, name)

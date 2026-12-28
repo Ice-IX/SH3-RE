@@ -51,7 +51,7 @@
 //   CSensorsCtl::Action (hsie.night_vision): the fog far value of the visual sensors' fog term
 #define CP_SENSORS_NIGHT_FOG(fogEnd)            cp::hooks::SensorNightFog(fogEnd)
 // Mission/CampaignRadioMessages.cpp CRadioMessageList::Update (hsie.war_news): the TC stop after a message
-#define CP_WARNEWS_TC_STOP()                    if (!cp::hooks::WarNewsKeepTC()) GetTimeComprManager()->SetTimeCompr(1, 1.0f)
+#define CP_WARNEWS_TC_STOP()                    if (!cp::hooks::WarNewsKeepTC()) SH3MOD_TC_CAUSE(1, SH3TC_CAMPAIGN_MESSAGE, 0)   // (ModHooks.h: the game's call without the mod API)
 // sh3commands/SH3Commands.cpp SH3Commands::Action (hsie.external_torpedo_reload): the handler list that
 // executes queued command i (none while a dive command is locked out)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        (cp::hooks::DiveCommandBlocked(cmds, i) ? 0 : list)

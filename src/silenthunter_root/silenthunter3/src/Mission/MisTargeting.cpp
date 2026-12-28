@@ -72,6 +72,7 @@ bool PointInBox(float* box, float* p)
 // The MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream (the out-of-line copies live in
 // other objects, except ReadBytes, defined here).
 #include "../SH3/Pages/NetStream.h"
+#include "../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 typedef CNetStream CContactArchive;
 
 // Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed (callers pass
@@ -594,7 +595,7 @@ void CSubTargeting::Update(float dt)
     if (m_fTDCTimer < 0.0f) {
         m_fTDCTimer = 0.78f;
         if (g_pOwnContact && IsAreaVisible(g_pOwnContact, 200.0f))
-            GetTimeComprManager()->SetTimeCompr(5, 1.0f);
+            SH3MOD_TC_CAUSE(5, SH3TC_LAND, 0);
     }
     sUnitContact* aimed = g_pAimedContact;
     if (aimed && (!(aimed->m_flags & 1) || (float)(now - aimed->m_samples[0].m_time) > 3.0f))

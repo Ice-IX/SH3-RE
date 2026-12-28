@@ -3,6 +3,7 @@
 #include "CameraCmd.h"
 #include "../../Stability/Stability.h"
 #include "../../Stability/StateDump.h"   // [Debug] CommandLog
+#include "../../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_CameraCmdLink;
 
@@ -64,7 +65,7 @@ void CameraCmd::Update()
             SH3Commands::PostCommand(camera == 0x16 ? CMD_Activate_hydrophone : CMD_Deactivate_hydrophone, 0, 0, 0);
             SH3Commands::PostCommand(camera == 0x17 ? CMD_Activate_radar : CMD_Deactivate_radar, 0, 0, 0);
             if (camera != -1)
-                GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+                SH3MOD_TC_CAUSE(1, SH3TC_CAMERA, 0);
         }
     }
     m_lastCamera = camera;

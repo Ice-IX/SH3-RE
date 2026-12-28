@@ -20,6 +20,11 @@ extern int g_eventHandlers[SH3EV_COUNT_];
 extern unsigned char g_filterCount[SH3F_COUNT_];   // handlers per filter (ModFilterHooks.h's SH3MOD_FILTERING)
 extern bool g_inMission;                    // between SH3EV_MISSION_START and SH3EV_MISSION_END (set by the hooks)
 extern bool g_multiplayer;                  // that mission is a multiplayer game (set by the hooks)
+extern bool g_replaying;                    // a save's history is being replayed (5H H2: no time compression cause asked)
+void TcRecord(int cause, int site, sh3u32 unit, float limit);   // (5H H2) a cause's limit, for SH3EV_TC_CHANGED
+void TcFrame(bool mapOpen);                 // CGame::Action after the mods' caps: SH3OV_TC_POLICY's Frame
+sh3u32 TcContactUnit(const void *contact);  // a contact's unit (SH3_NO_UNIT: a group's, or lost)
+void TcCauseState(int cause, float *limit, float *compression, float *maximum);   // the manager's, for ModTcCause
 extern int g_keyBindings;                   // active key bindings: the frame hook runs for them as well (WP4)
 extern bool g_opticsAsked;                  // a mod called GetOptics: the frame and scene hooks watch the view (5B)
 #define SH3MOD_OPTICS_WATCHED() (sh3mod::g_opticsAsked || sh3mod::g_eventHandlers[SH3EV_VIEW_CHANGED] \

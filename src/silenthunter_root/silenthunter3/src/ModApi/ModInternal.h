@@ -235,6 +235,9 @@ struct GameAdapter {
     int (*RadioState)(SH3RadioState *out);
     int (*RadioLog)(int index, SH3RadioLogEntry *out);
     int (*RadioReport)(SH3Unit unit);
+    // (5H H2) the time compression manager's state (false: none)
+    bool (*TcState)(SH3TimeCompression *out);
+    bool (*TcFrameState)(SH3TcFrame *out);
 };
 const GameAdapter &Game();
 
@@ -372,6 +375,11 @@ int CareerCall(const OverrideClaim &owner, int call, const void *context, void *
 void CareerClaimEnded(const OverrideClaim &claim);
 int RadioCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_RADIO_* (ModRadio.cpp)
 void RadioClaimEnded(const OverrideClaim &claim);
+int TcPolicyCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_TCP_* (ModTime.cpp)
+void TcClaimEnded(const OverrideClaim &claim);
+void TcFrameEvent(float compression);       // EvFrame: SH3EV_TC_CHANGED
+void TcMission();                           // EvMission
+int SH3MOD_CALL Api_GetTimeCompression(SH3TimeCompression *out);
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
 int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
 int SH3MOD_CALL Api_ReportContact(SH3Unit unit);

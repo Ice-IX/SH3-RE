@@ -8,6 +8,8 @@ namespace sh3mod
 {
 void EvFrame(float dt, float timeCompression, bool paused, bool windowActive)
 {
+    if (g_eventHandlers[SH3EV_TC_CHANGED])
+        TcFrameEvent(timeCompression);      // 5H H2
     if (g_keyBindings)
         PollKeys();
     if (SH3MOD_OPTICS_WATCHED())
@@ -99,6 +101,7 @@ void EvMission(int eventId, int gameMode, bool multiplayer)
     AirStrikesMission();                    // 5D D3: SpawnAirStrike's queue goes with the mission
     CampaignActionsMission();               // 5F F2: and SpawnGroup's, RemoveGroup's, SetRoute's
     RadioMission();                         // 5H H1: and RadioMessage's deferred ones
+    TcMission();                            // 5H H2: SH3EV_TC_CHANGED starts again
     CareerMission(g_inMission, gameMode);   // step 5A: a career patrol's data read (start) or written (end)
     if (!g_inMission)
         PresentMissionEnd();                // (the props go with the mission)

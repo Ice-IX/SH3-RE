@@ -131,6 +131,7 @@ enum {
     SH3EV_PATROL_END = 36,          /* the player ended a career patrol (0.10)                  SH3CareerPatrol */
     SH3EV_CAREER_SAVED = 37,        /* the career's files were written (0.10)                   SH3EvCareerSaved */
     SH3EV_RADIO_MESSAGE = 38,       /* a radio message went into the radio log (0.11)           SH3RadioIncoming */
+    SH3EV_TC_CHANGED = 39,          /* the time compression changed (0.11)                      SH3EvTcChanged */
     SH3EV_COUNT_ = 64               /* ids below this are reserved for events */
 };
 
@@ -577,6 +578,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_REFIT_TIME = 46,           /* multiply (0.10): the days in base between two patrols */
     SH3F_RADIO_MESSAGE = 47,        /* chain (0.11): a radio message's text before it goes into the radio log */
     SH3F_PLAYER_REPORT = 48,        /* chain (0.11): the BdU's answer to the player's patrol report (sh3i32) */
+    SH3F_TC_CAUSE = 49,             /* min (0.11): the limit one of the game's causes puts on time compression (float) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2315,6 +2317,76 @@ typedef struct SH3RadioLogEntry {   /* GetRadioLog (0.11): one entry of the radi
     char title[64];                 /* as the log shows them (cut to fit) */
     char text[1024];
 } SH3RadioLogEntry;
+
+/* Time compression (0.11, 5H H2).  The game limits it through causes: each one, while it stands, holds the compression
+ * at or below its own limit (main.cfg's [TIME COMPRESSION] values; 1 = real time), the lowest of the frame's causes
+ * winning; the limit goes back to Maximum's every frame. */
+enum SH3TcCauseId {
+    SH3TCC_NONE = -1,               /* (SH3EvTcChanged: the player's command, or a cause the API does not see) */
+    SH3TCC_TIME_STOP = 0, SH3TCC_REAL_TIME = 1, SH3TCC_SOUND_EFFECTS = 2, SH3TCC_PARTICLES = 3, SH3TCC_RENDER_3D = 4,
+    SH3TCC_LAND_PROXIMITY = 5, SH3TCC_CRITICAL_DAMAGE = 6, SH3TCC_CREW_EFFICIENCY = 7, SH3TCC_HUNTER_STATE = 8,
+    SH3TCC_PRAY_STATE = 9, SH3TCC_RADIO_REPORT = 10, SH3TCC_ENEMY_DETECTED = 11, SH3TCC_AIR_ENEMY_DETECTED = 12,
+    SH3TCC_CHARACTER_ANIM = 13, SH3TCC_MAXIMUM = 14
+};
+enum SH3TcSite {                    /* where the game raised the cause */
+    SH3TC_OTHER = 0,
+    SH3TC_CREW_REPORT = 1,          /* a crew report that stops time compression (REAL_TIME) */
+    SH3TC_REPORT_STATE = 2,         /* the crew's report state: hunted, attacking (HUNTER_STATE, PRAY_STATE) */
+    SH3TC_CAMPAIGN_MESSAGE = 3,     /* a campaign radio message (REAL_TIME; SH3OV_RADIO's Message may keep it) */
+    SH3TC_MISSION_MESSAGE = 4,      /* a mission's message event (REAL_TIME) */
+    SH3TC_NEW_CONTACT = 5,          /* a new contact: visual within 100 km (RADIO_REPORT), by a sensor (ENEMY_DETECTED,
+                                     * AIR_ENEMY_DETECTED); unit: the contact's */
+    SH3TC_LAND = 6,                 /* land in sight (LAND_PROXIMITY) */
+    SH3TC_HIT = 7,                  /* an explosion that hit the player's boat (CRITICAL_DAMAGE) */
+    SH3TC_CAMERA = 8,               /* the player changed the camera (REAL_TIME) */
+    SH3TC_CLOSEST_CONTACT = 9,      /* a new closest ship, sub, land or base contact (REAL_TIME); unit: the contact's */
+    SH3TC_WEATHER = 10,             /* the weather report (REAL_TIME) */
+    SH3TC_POLICY = 11               /* (SH3EvTcChanged) SH3OV_TC_POLICY's Frame cap */
+};
+typedef struct SH3CtxTcCause {      /* SH3F_TC_CAUSE (value: float, the cause's limit; a value at or above Maximum's
+                                     * lifts the cause, NaN or below 0 is ignored) and SH3OV_TC_POLICY's Cause */
+    sh3u32 size;
+    sh3i32 cause;                   /* SH3TcCauseId */
+    sh3i32 site;                    /* SH3TcSite */
+    SH3Unit unit;                   /* SH3_NO_UNIT unless the site names one */
+    float  limit;                   /* the game's limit of this cause */
+    float  compression;             /* the compression now */
+    float  maximum;                 /* Maximum's limit */
+} SH3CtxTcCause;
+typedef struct SH3TcFrame {         /* SH3OV_TC_POLICY's Frame: after the game's causes of this frame and the mods' caps */
+    sh3u32 size;
+    float  compression;             /* the compression the player asks for */
+    float  limit;                   /* this frame's limit so far */
+    float  maximum;
+    sh3i32 mapOpen;                 /* the navigation map is shown */
+} SH3TcFrame;
+/* SH3OV_TC_POLICY (0.11): when and why time compression drops or is capped (a simulation role).  Cause(c, &limit):
+ * one of the game's causes, *limit prefilled with the game's (after SH3F_TC_CAUSE): a value at or above c->maximum
+ * lifts it.  Frame(f, &cap): a cap for this frame, *cap prefilled with f->limit; only a lower cap applies.  An answer
+ * that is NaN or below 0 keeps the game's (logged once).  Not asked during a save's replay or in multiplayer. */
+typedef struct SH3TcPolicyProvider {
+    sh3u32 size;
+    void *user;
+    sh3u32 flags;                   /* 0 */
+    int  (SH3MOD_CALL *Cause)(void *user, const SH3CtxTcCause *c, float *limit);
+    int  (SH3MOD_CALL *Frame)(void *user, const SH3TcFrame *f, float *cap);
+    void (SH3MOD_CALL *Release)(void *user);
+} SH3TcPolicyProvider;
+typedef struct SH3TimeCompression { /* GetTimeCompression (0.11) */
+    sh3u32 size;
+    float  compression;             /* the compression the player asks for (0 time stopped) */
+    float  current;                 /* the one of the last frame */
+    float  limit;                   /* the last frame's limit (the lowest cause, the mods' caps) */
+    float  maximum;
+    float  causes[15];              /* each cause's limit, by SH3TcCauseId */
+} SH3TimeCompression;
+typedef struct SH3EvTcChanged {     /* SH3EV_TC_CHANGED: the last frame's compression differs from the frame before */
+    sh3u32 size;
+    float  from, to;
+    sh3i32 cause;                   /* a drop: the cause whose limit set it (SH3TcCauseId), else SH3TCC_NONE */
+    sh3i32 site;                    /* SH3TcSite */
+    SH3Unit unit;
+} SH3EvTcChanged;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -2927,6 +2999,8 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetRadioState)(SH3RadioState *out);
     int  (SH3MOD_CALL *GetRadioLog)(sh3i32 index, SH3RadioLogEntry *out);
     int  (SH3MOD_CALL *ReportContact)(SH3Unit unit);
+    /* the time compression now and the causes' limits (0.11); any time */
+    int  (SH3MOD_CALL *GetTimeCompression)(SH3TimeCompression *out);
     /* new functions are appended here */
 } SH3ModApi;
 

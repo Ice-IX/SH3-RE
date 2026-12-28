@@ -21,6 +21,7 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 
 // --- Views of objects owned by other TUs (only the members used here) -------------
 #include "ContactSettings.h"
+#include "../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 
 
 #include "../Menu/RadioReports.h"
@@ -205,13 +206,13 @@ sUnitContact* CContactsManager::UpdateContact(CTypeID* unit, unsigned long time,
             double dz = pos->m_dZ - g_pOwnContact->m_samples[0].m_pos.m_dZ;
             float dy = pos->m_fY - g_pOwnContact->m_samples[0].m_pos.m_fY;
             if (sqrt(dy * dy + dz * dz + dx * dx) < 100000.0)
-                GetTimeComprManager()->SetTimeCompr(10, 1.0f);
+                SH3MOD_TC_CAUSE(10, SH3TC_NEW_CONTACT, sh3mod::TcContactUnit(c));
         }
         if ((flags & 0x3f) && (c->m_kind == CONTACT_SENSOR || c->m_kind == CONTACT_REPORTED)) {
             if (type >= 300 && type <= 306)
-                GetTimeComprManager()->SetTimeCompr(12, 1.0f);
+                SH3MOD_TC_CAUSE(12, SH3TC_NEW_CONTACT, sh3mod::TcContactUnit(c));
             else
-                GetTimeComprManager()->SetTimeCompr(11, 1.0f);
+                SH3MOD_TC_CAUSE(11, SH3TC_NEW_CONTACT, sh3mod::TcContactUnit(c));
         }
     }
     if (c->m_kind == CONTACT_SENSOR) {

@@ -34,6 +34,7 @@ void UpdateFlotillaBase();                  // CareerUtils.cpp (SetFlotilla, as 
 void AdvanceCareerDays(int days);
 void ModCareerFillPatrol(SH3CareerPatrol *c, int career, int patrol);   // CareerUtils.cpp (GetCareerPatrol)
 #include "../Mission/Logging.h"             // CLogText (GetRadioLog, 5H H1)
+#include "../Utils/TimeComprManager.h"      // CTimeComprManager's fields (GetTimeCompression, 5H H2)
 #include "../Mission/ContactSettings.h"     // g_ContactSettings' report ranges (ReportContact)
 extern SYSTEMTIME g_StartDate;              // 0x554a8c (MisUnitsConfig.cpp): ReportUnit's time base
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
@@ -1943,6 +1944,32 @@ int GameRadioReport(SH3Unit h)
     return SH3MOD_OK;
 }
 
+// ---- 5H H2: the time compression manager (Utils.dll's; its fields as TimeComprManager.h has them)
+bool GameTcState(SH3TimeCompression *out)
+{
+    CTimeComprManager *m = static_cast<CTimeComprManager *>(GetTimeComprManager());
+    if (!m)
+        return false;
+    out->compression = m->m_fCompr;
+    out->current = m->m_fPrevCompr;
+    out->limit = m->m_fPrevMax;
+    out->maximum = m->m_aCompr[NUM_COMPR - 1];
+    for (int i = 0; i < NUM_COMPR; i++)
+        out->causes[i] = m->m_aCompr[i];
+    return true;
+}
+
+bool GameTcFrameState(SH3TcFrame *out)
+{
+    CTimeComprManager *m = static_cast<CTimeComprManager *>(GetTimeComprManager());
+    if (!m)
+        return false;
+    out->compression = m->m_fCompr;
+    out->limit = m->m_fMax;
+    out->maximum = m->m_aCompr[NUM_COMPR - 1];
+    return true;
+}
+
 // ---- step 5B (B4): the sea.  The wave mesh is CWaterObject's geometry (65 x 65 vertices, one period of the waves,
 // centred on the scene's 0, which is the floating origin).  Its x and z scales are stretched by the optical zoom
 // while the game draws the scene (CGameSim::DrawMuseum), so a query from a 3D layer takes the zoom out again: the
@@ -2357,7 +2384,8 @@ const GameAdapter s_adapter = {
     Zone, SetZone, Sink, SpawnGroup, RemoveGroup, SetRoute, RandomGroup,
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
-    GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport
+    GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
+    GameTcFrameState
 };
 } // namespace
 

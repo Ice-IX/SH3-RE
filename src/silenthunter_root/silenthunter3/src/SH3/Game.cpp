@@ -1380,6 +1380,37 @@ inline INetState* GetMultiplayerState()
 // The time compression manager gets setting 14 while the navigation map page (0x31000000)
 // is active, else 4 (meaning of the two values not established).  Keypad '.' toggles
 // g_b5449a8_y9 (purpose unknown).
+#ifdef SH3MOD_ENABLED
+// 5H H2 (ModHooks.h SH3MOD_TC_CAUSE): one of the game's time compression causes, as SH3F_TC_CAUSE and SH3OV_TC_POLICY's
+// Cause see it; the cause Maximum (14) and the community patch's "no drop" (0x80) pass, as during a save's replay and
+// in multiplayer.  0 the game's call, 1 none (the cause lifted), 2 *limit (SetTimeCompr's mode 18).
+__declspec(noinline) int ModTcCause(int cause, int site, sh3u32 unit, float* limit)
+{
+    if (cause < 0 || cause >= 14 || sh3mod::g_replaying || sh3mod::g_multiplayer)
+        return 0;
+    float game = 1.0f, compression = 1.0f, maximum = 1.0f;     // (the manager's, read by the host)
+    sh3mod::TcCauseState(cause, &game, &compression, &maximum);
+    SH3CtxTcCause c = { sizeof(c), cause, site, unit, game, compression, maximum };
+    float l = game;
+    if (sh3mod::g_filterCount[SH3F_TC_CAUSE]) {
+        float v = sh3mod::FilterF32(SH3F_TC_CAUSE, &c, game);
+        if (v == v && v >= 0.0f)
+            l = v;
+    }
+    if (sh3mod::g_roleOwned[SH3OV_TC_POLICY]) {
+        float a = l;
+        if (sh3mod::OverrideCall(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &a) == SH3MOD_OK && a == a && a >= 0.0f)
+            l = a;
+    }
+    if (sh3mod::g_eventHandlers[SH3EV_TC_CHANGED])
+        sh3mod::TcRecord(cause, site, unit, l);
+    if (l == game)
+        return 0;
+    *limit = l;
+    return l >= maximum ? 1 : 2;
+}
+#endif
+
 // FUNCTION: SH3 0x004040f0
 void CGame::Action(float dt)
 {
@@ -1429,6 +1460,7 @@ void CGame::Action(float dt)
         g_MenuHover_m5 = NULL;
     GetTimeComprManager()->SetTimeCompr(((MenuPage*)m_page31)->IsActive() ? 14 : 4, 1.0f);
     SH3MOD_TIME_CAPS()   // the mods' time compression caps, as one more cause (ModHooks.h)
+    SH3MOD_TC_FRAME(((MenuPage*)m_page31)->IsActive())   // SH3OV_TC_POLICY's cap of this frame (5H H2)
     SH3MOD_UNITS_FRAME()   // the mods' unit controls of units that sank or left end (ModHooks.h)
     m_sim->m_camera.Action(dt);
     sInput* in = sInput::Input;

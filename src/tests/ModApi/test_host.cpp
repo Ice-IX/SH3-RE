@@ -95,7 +95,8 @@ int FakePost(int cmd, sh3iptr p1, sh3iptr p2, sh3iptr p3)
     return cmd == 42 ? SH3MOD_OK : SH3MOD_E_REFUSED;
 }
 int FakeCommandId(const char *name) { return !strcmp(name, "Periscope camera") ? 42 : 0; }
-void FakeCap(float cap) { sh3mod::HostLog("fake cap %g", cap); }
+static float s_fakeCap = -1.0f;
+void FakeCap(float cap) { s_fakeCap = cap; sh3mod::HostLog("fake cap %g", cap); }
 static int s_radioMessages = 0;             // (5H H1: the deferred ones delivered)
 int FakeRadio(const char *from, const char *title, const char *text, bool sound)
 {
@@ -598,6 +599,26 @@ int FakeRadioLog(int index, SH3RadioLogEntry *out)
     strcpy(out->text, "From BdU: war with England");
     return SH3MOD_OK;
 }
+static float s_tcCapped = -1.0f;            // (5H H2: the last CapTimeCompression of the fake game)
+bool FakeTcState(SH3TimeCompression *out)
+{
+    out->compression = 256.0f;
+    out->current = 256.0f;
+    out->limit = 1024.0f;
+    out->maximum = 1024.0f;
+    for (int i = 0; i < 15; i++)
+        out->causes[i] = 1024.0f;
+    out->causes[SH3TCC_REAL_TIME] = 1.0f;
+    out->causes[SH3TCC_ENEMY_DETECTED] = 8.0f;
+    return true;
+}
+bool FakeTcFrameState(SH3TcFrame *out)
+{
+    out->compression = 256.0f;
+    out->limit = 1024.0f;
+    out->maximum = 1024.0f;
+    return true;
+}
 int FakeRadioReport(SH3Unit unit)
 {
     if (unit == 0x10002u)
@@ -787,7 +808,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCrewHealth, FakeCrewOxygen, FakeCrewMove, FakeCareerArea,
                                      FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
                                      FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
-                                     FakeRadioState, FakeRadioLog, FakeRadioReport };
+                                     FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
+                                     FakeTcFrameState };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -1402,6 +1424,36 @@ static int SH3MOD_CALL TestRadioContact(void *, const SH3RadioContact *c, sh3i32
     return SH3MOD_OK;
 }
 static void SH3MOD_CALL TestRadioRelease(void *) { s_radioReleased++; }
+// 5H H2: the time compression policy's test owner: a far contact (beyond 20 km) lifts ENEMY_DETECTED; a NaN answer
+// for REAL_TIME (kept the game's); a cap of 64 with the map open
+static int s_tcReleased = 0, s_tcChanges = 0;
+static SH3EvTcChanged s_tcLast;
+static int SH3MOD_CALL TestTcCause(void *, const SH3CtxTcCause *c, float *limit)
+{
+    if (c->cause == SH3TCC_ENEMY_DETECTED && c->unit == 0x10003u) {
+        *limit = c->maximum;
+        return SH3MOD_OK;
+    }
+    if (c->cause == SH3TCC_REAL_TIME) {
+        float zero = 0.0f;
+        *limit = zero / zero;
+        return SH3MOD_OK;
+    }
+    return SH3MOD_DEFAULT;
+}
+static int SH3MOD_CALL TestTcFrame(void *, const SH3TcFrame *f, float *cap)
+{
+    if (!f->mapOpen)
+        return SH3MOD_DEFAULT;
+    *cap = 64.0f;
+    return SH3MOD_OK;
+}
+static void SH3MOD_CALL TestTcRelease(void *) { s_tcReleased++; }
+static void SH3MOD_CALL OnTcChanged(void *, const void *p)
+{
+    s_tcLast = *(const SH3EvTcChanged *)p;
+    s_tcChanges++;
+}
 
 static int SampleRun(const char *game)
 {
@@ -3074,6 +3126,56 @@ int main(int argc, char **argv)
         CHECK(!drop1 && drop2 && !mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_radioReleased == 1
                   && !SH3MOD_OWNED(SH3OV_RADIO), "the radio: drop %d %d, multiplayer %d, the claim's end", drop1,
               drop2, mpOwned);
+    }
+    if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5H H2: the time compression policy
+        sh3mod::CurrentScope scope(z);
+        static SH3TcPolicyProvider tp = { sizeof(SH3TcPolicyProvider), 0, 0, TestTcCause, TestTcFrame, TestTcRelease };
+        sh3i32 claim = sh3mod::g_api.ClaimOverride(SH3OV_TC_POLICY, 0, &tp, sizeof(tp));
+        CHECK(claim > 0 && SH3MOD_OWNED(SH3OV_TC_POLICY), "the time compression claim %d", claim);
+        SH3CtxTcCause c = { sizeof(c), SH3TCC_ENEMY_DETECTED, SH3TC_NEW_CONTACT, 0x10003u, 8.0f, 256.0f, 1024.0f };
+        float l1 = 8.0f, l2 = 8.0f, l3 = 1.0f;
+        int a1 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &l1);
+        c.unit = 0x10001u;
+        int a2 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &l2);
+        c.cause = SH3TCC_REAL_TIME;
+        c.limit = 1.0f;
+        int a3 = SH3MOD_OVERRIDE(SH3OV_TC_POLICY, SH3MOD_TCP_CAUSE, &c, &l3);
+        bool inMission = sh3mod::g_inMission;
+        sh3mod::g_inMission = true;
+        s_fakeCap = -1.0f;
+        sh3mod::TcFrame(false);
+        float capClosed = s_fakeCap;
+        sh3mod::TcFrame(true);
+        float capOpen = s_fakeCap;
+        SH3TimeCompression t;
+        t.size = sizeof(t);
+        int q = sh3mod::g_api.GetTimeCompression(&t);
+        CHECK(a1 == SH3MOD_OK && l1 == 1024.0f && a2 == SH3MOD_DEFAULT && l2 == 8.0f && a3 == SH3MOD_DEFAULT
+                  && l3 == 1.0f && capClosed == -1.0f && capOpen == 64.0f && q == SH3MOD_OK && t.limit == 1024.0f
+                  && t.causes[SH3TCC_ENEMY_DETECTED] == 8.0f,
+              "time compression: cause %d %g, %d %g, %d %g; frame %g %g; state %d %g %g", a1, l1, a2, l2, a3, l3,
+              capClosed, capOpen, q, t.limit, t.causes[SH3TCC_ENEMY_DETECTED]);
+        // SH3EV_TC_CHANGED: a drop to 8 the frame after ENEMY_DETECTED's cause; a rise with no cause
+        CHECK(sh3mod::g_api.OnEvent(SH3EV_TC_CHANGED, OnTcChanged, 0) == SH3MOD_OK, "OnEvent(TC_CHANGED)");
+        sh3mod::TcMission();
+        sh3mod::TcFrameEvent(256.0f);       // (the first frame: nothing to compare)
+        sh3mod::TcRecord(SH3TCC_ENEMY_DETECTED, SH3TC_NEW_CONTACT, 0x10002u, 8.0f);
+        sh3mod::TcFrameEvent(256.0f);       // (the cause's frame: the compression drops at its end)
+        sh3mod::TcFrameEvent(8.0f);
+        SH3EvTcChanged drop = s_tcLast;
+        int changes1 = s_tcChanges;
+        sh3mod::TcFrameEvent(16.0f);
+        CHECK(changes1 == 1 && drop.from == 256.0f && drop.to == 8.0f && drop.cause == SH3TCC_ENEMY_DETECTED
+                  && drop.site == SH3TC_NEW_CONTACT && drop.unit == 0x10002u && s_tcChanges == 2
+                  && s_tcLast.cause == SH3TCC_NONE && s_tcLast.from == 8.0f,
+              "TC_CHANGED: %d %g->%g cause %d site %d unit %x; %d cause %d", changes1, drop.from, drop.to, drop.cause,
+              drop.site, drop.unit, s_tcChanges, s_tcLast.cause);
+        sh3mod::MissionLoading(true);
+        bool mpOwned = SH3MOD_OWNED(SH3OV_TC_POLICY);
+        sh3mod::MissionLoading(false);
+        sh3mod::g_inMission = inMission;
+        CHECK(!mpOwned && sh3mod::g_api.ReleaseOverride(claim) == SH3MOD_OK && s_tcReleased == 1
+                  && !SH3MOD_OWNED(SH3OV_TC_POLICY), "the time compression: multiplayer %d, the claim's end", mpOwned);
     }
     if (sh3mod::ModRecord *z = ModById("zeta")) {   // step 5D D3: the air strikes (the role, SpawnAirStrike)
         sh3mod::CurrentScope scope(z);

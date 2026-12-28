@@ -4936,7 +4936,7 @@ template <class T> inline void WatchReport(CGameInfo *gi, CGameSim *sim, int str
     if (pFlag)
         *pFlag = value;
     gi->QueueMessage(cat, msg, date, time);
-    if (stopCompr) GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+    if (stopCompr) SH3MOD_TC_CAUSE(1, SH3TC_CREW_REPORT, 0);
 }
 
 // Non-null if the parent of rec's object is on the parent chain of the object ap points to.
@@ -5260,11 +5260,11 @@ void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
     if (g_gameMode == 3)
         return;
     if (*state >= 7 && *state <= 0x1f)   // time compression limits by report state (contact / damage / normal); a compartment below 0.33 adds another
-        GetTimeComprManager()->SetTimeCompr(8, 1.0f);
+        SH3MOD_TC_CAUSE(8, SH3TC_REPORT_STATE, 0);
     else if (*state >= 0x39 && *state <= 0x42)
-        GetTimeComprManager()->SetTimeCompr(9, 1.0f);
+        SH3MOD_TC_CAUSE(9, SH3TC_REPORT_STATE, 0);
     else
-        GetTimeComprManager()->SetTimeCompr(0xe, 1.0f);
+        GetTimeComprManager()->SetTimeCompr(0xe, 1.0f);   // (Maximum: no limit, not a cause for the mods)
     for (int i = 0; i < 11; i++) {
         if (m_compState[i] < 0.33f) {
             GetTimeComprManager()->DoCommand(7, 1.0f);
@@ -5410,7 +5410,7 @@ inline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool 
     // `value` is a reference); text is 256 bytes. Logic fix (binary evidence:
     // the IsCrewSlotFilled / text[0] tests jump past the flag store and QueueMessage, 0x4fb217 / 0x4fb224):
     // the flag store and the crew message happen only with the log entry; the old body did both always.
-    if (stopCompr) GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+    if (stopCompr) SH3MOD_TC_CAUSE(1, SH3TC_CREW_REPORT, 0);
 }
 
 // Queues a copy of message template [cat][idx].

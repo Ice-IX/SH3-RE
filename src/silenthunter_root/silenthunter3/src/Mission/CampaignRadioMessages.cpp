@@ -268,8 +268,9 @@ struct SRadioKey {
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // community patches off: the vanilla behaviour
-#define CP_WARNEWS_TC_STOP()                    GetTimeComprManager()->SetTimeCompr(1, 1.0f)
+#define CP_WARNEWS_TC_STOP()                    SH3MOD_TC_CAUSE(1, SH3TC_CAMPAIGN_MESSAGE, 0)
 #endif
+#include "../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 // The mod API (5H H1): the messages' source for SH3OV_RADIO, and its owner's answer on the time compression's drop
 // after each.  VC7.1: the game's code.
 // (part 2) SH3OV_RADIO's Step (CRadioMessageList::Update) and ContactReport (UpdateRadioReports, after the game's roll:
@@ -359,7 +360,7 @@ void CRadioMessageList::Update(intptr_t x, intptr_t y, long date, long time)
             if (radio) {
                 g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, SH3MOD_RADIO_SOURCE(SH3RS_CAMPAIGN, m->m_pszText), 0, m->m_pszFrom, m->m_pszTitle);
                 if (SH3MOD_RADIO_TC_DROP())
-                    GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+                    SH3MOD_TC_CAUSE(1, SH3TC_CAMPAIGN_MESSAGE, 0);
                 m_played.erase(i);
                 if (STAB_FIX(FixRadioQueueSkip))   // MIS-31 (B, FixRadioQueueSkip)
                     i--;

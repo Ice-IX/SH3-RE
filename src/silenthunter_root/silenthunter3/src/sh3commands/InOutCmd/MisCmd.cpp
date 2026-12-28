@@ -47,6 +47,7 @@ inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
 #if defined(SH3MOD_ENABLED)                 // the mod API (5D D1): SH3F_CONTACT_REPORT at the watch officer's report
 #include "../../ModApi/ModFilterHooks.h"
 #endif
+#include "../../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
 {
@@ -102,7 +103,7 @@ void MisCmd::CheckClosestContacts()
     for (int i = 0; i < 5; i++) {
         sUnitContact *c = g_pContactsMgr->GetClosest(i);
         if (c) {
-            GetTimeComprManager()->SetTimeCompr(CP_MISCMD_TC_MODE(i), 1.0f);
+            SH3MOD_TC_CAUSE(CP_MISCMD_TC_MODE(i), SH3TC_CLOSEST_CONTACT, sh3mod::TcContactUnit(c));
             int sent; STAB_DO(sent = 0)   // SH3A-32: SendGameMessage leaves it unset when the panel page is missing
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, (uintptr_t)c, &sent);
             if (sent)
@@ -216,7 +217,7 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
         }
     }
     if (i <= 1)
-        GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+        SH3MOD_TC_CAUSE(1, SH3TC_WEATHER, 0);
     levels[0] = 0.5f;
     levels[1] = 0.75f;
     levels[2] = 1.0f;

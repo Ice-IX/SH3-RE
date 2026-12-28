@@ -14,6 +14,7 @@
 #else
 #define SH3MOD_RADIO_SOURCE(source, text)       (text)
 #endif
+#include "../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
 
 inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // name is ours
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
@@ -271,7 +272,7 @@ void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CGameSim* sim)
     if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_bCritical) {
         g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, SH3MOD_RADIO_SOURCE(SH3RS_MISSION, (char*)((CEventMessage *)ev)->m_pszTarget), ((CEventMessage *)ev)->m_bCritical, 0, 0);
         ev->m_bDone = true;
-        GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+        SH3MOD_TC_CAUSE(1, SH3TC_MISSION_MESSAGE, 0);
     }
     if (!((CEventMessage *)ev)->m_nFlags)
         ev->m_bDone = true;

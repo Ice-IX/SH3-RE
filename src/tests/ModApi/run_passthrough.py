@@ -97,7 +97,7 @@ HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModE
                                              'ModLoader', 'ModSave', 'ModSound', 'ModTunables', 'ModUnits',
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
                                              'ModDamage', 'ModCampaign', 'ModCrew', 'ModCareer',
-                                             'ModRadio'))   # sh3.exe's host
+                                             'ModRadio', 'ModTime'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
@@ -108,9 +108,10 @@ STEP2_EVENTS = range(15, 19)
 # and CareerUtils (SH3EV_PATROL_START by the host), and 5H's SH3EV_RADIO_MESSAGE (CRadioReports::ShowRadioMessage): a
 # listener each, and the functions that read their counts or the g_roleOwned bytes of SH3OV_CREW, SH3OV_CAREER and
 # SH3OV_RADIO are hooked functions too.
-CREW_EVENTS = range(32, 39)
+CREW_EVENTS = range(32, 40)
 SH3OV_CREW = 7
 SH3OV_RADIO = 9
+SH3OV_TC_POLICY = 11
 EVENT_COUNTS = b''.join(struct.pack('<I', 1 if i in STEP2_EVENTS or i in CREW_EVENTS else 0) for i in range(COUNTS))
 # The DLLs' fake link also has a SH3EV_RENDER (4) listener: step 5C's sky layer (Sky::AfterRender) calls SkyLayer, the
 # counting 'ret' (no DLL draws anything of its own for a render listener); and a SH3EV_AI_STATE (29) listener (5E E2:
@@ -636,6 +637,7 @@ def run_image(path, ncases, fn_filter, listing):
                   (ev + 4 * CREW_EVENTS[0], ev + 4 * (CREW_EVENTS[-1] + 1))]
         if EXE_ROLES in side.by_name:
             ranges.append((side.by_name[EXE_ROLES] + SH3OV_CREW, side.by_name[EXE_ROLES] + SH3OV_RADIO + 1))
+            ranges.append((side.by_name[EXE_ROLES] + SH3OV_TC_POLICY, side.by_name[EXE_ROLES] + SH3OV_TC_POLICY + 1))
         for name in EXE_OWN:
             if name in side.by_name:
                 own.append((side.by_name[name], side.by_name[name] + 4))
@@ -651,7 +653,7 @@ def run_image(path, ncases, fn_filter, listing):
         patches.append((lo, EVENT_COUNTS))
         if PROVIDER[0] and EXE_ROLES in side.by_name:
             lo, _ = symbol_range(side, EXE_ROLES)
-            patches.append((lo, b'\0\x01\x01\x01\x01\x01\0\x01\x01\x01'))   # (+ SH3OV_CAMPAIGN, 5F; SH3OV_CREW, SH3OV_CAREER, 5G; SH3OV_RADIO, 5H)
+            patches.append((lo, b'\0\x01\x01\x01\x01\x01\0\x01\x01\x01\0\x01'))   # (+ SH3OV_CAMPAIGN, 5F; SH3OV_CREW, SH3OV_CAREER, 5G; SH3OV_RADIO, SH3OV_TC_POLICY, 5H)
         # The host's functions the hooked functions call (its event raisers, the tunables, ...): in both runs a host
         # whose handlers do nothing (they return at once, a tunable its default), run for real and so not traced;
         # the filter dispatchers go to the handlers (EXE_HANDLERS, below).

@@ -131,7 +131,7 @@ def main():
                 os.path.join(MODAPI, 'ModWeather.cpp'), os.path.join(MODAPI, 'ModUnits.cpp'),
                 os.path.join(MODAPI, 'ModPresent.cpp'), os.path.join(MODAPI, 'ModRandom.cpp'),
                 os.path.join(MODAPI, 'ModRounds.cpp'), os.path.join(MODAPI, 'ModCareer.cpp'),
-                os.path.join(MODAPI, 'ModRadio.cpp'),
+                os.path.join(MODAPI, 'ModRadio.cpp'), os.path.join(MODAPI, 'ModTime.cpp'),
                 os.path.join(MODAPI, 'ModSensor.cpp'), os.path.join(MODAPI, 'ModGuidance.cpp'),
                 os.path.join(MODAPI, 'ModAirStrike.cpp'), os.path.join(MODAPI, 'ModUnitAI.cpp'),
                 os.path.join(MODAPI, 'ModDamage.cpp'), os.path.join(MODAPI, 'ModCampaign.cpp'),

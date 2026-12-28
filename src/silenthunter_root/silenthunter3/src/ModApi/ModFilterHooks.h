@@ -164,6 +164,8 @@ enum { SH3MOD_CAREER_PATROL_RESULT = 1, SH3MOD_CAREER_END = 2, SH3MOD_CAREER_AWA
 // SH3OV_RADIO's calls (5H H1; context SH3RadioIncoming / SH3RadioReception / SH3RadioStep / SH3RadioContact, out
 // SH3RadioDelivery / sh3i32 / sh3i32 / sh3i32 with the game's answer)
 enum { SH3MOD_RADIO_MESSAGE = 1, SH3MOD_RADIO_CAN_RECEIVE = 2, SH3MOD_RADIO_STEP = 3, SH3MOD_RADIO_CONTACT = 4 };
+// SH3OV_TC_POLICY (5H H2): Cause (SH3CtxTcCause, out sh3f32) and Frame (SH3TcFrame, out sh3f32)
+enum { SH3MOD_TCP_CAUSE = 1, SH3MOD_TCP_FRAME = 2 };
 
 // SH3WS_WAVES's four sets as SEnvMgr::UpdateWaves and CSeaWaves::Init can take them: every field finite, the wind
 // speeds strictly rising (UpdateWaves divides by the difference of two), the first set's height scale above 0 (the

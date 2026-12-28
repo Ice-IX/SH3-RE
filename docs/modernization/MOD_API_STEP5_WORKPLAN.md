@@ -728,6 +728,20 @@ Done: H1 part 3 (H1 done in code).
   delivered after `SH3EV_LOGIC_STEP` once the radio hears, not during a replay; cleared at a mission's start and end).
 - SH3ModApi 472/936.
 
+Done: H2.
+- The replay checked first: a save's replay runs the history's logic steps with the game's causes; a cause changed
+  there would carry into the mission's start, and the multiplayer master steps by the compression. So neither the
+  filter nor the role is asked during a replay or in multiplayer.
+- One sh3.exe helper `ModTcCause` (Game.cpp) behind `SH3MOD_TC_CAUSE(cause, site, unit)` (ModHooks.h; VC7.1 the
+  game's `SetTimeCompr(cause, 1.0f)`): the 11 callers (crew reports x2, the report state x2, campaign messages x3 with
+  the community patch's, the mission's message event, new contacts x3, land, a hit, the camera, the closest contacts,
+  the weather). The helper answers 0 the game's call, 1 lifted, 2 `SetTimeCompr(18, limit)`. Maximum (14), the
+  community patch's 0x80 and the game's per-frame cause (`CGame::Action`'s 14/4) pass.
+- `Frame` after `SH3MOD_TIME_CAPS` (`SH3MOD_TC_FRAME`), `GetTimeCompression` (Utils.dll's manager fields as
+  TimeComprManager.h has them), `SH3EV_TC_CHANGED` (EvFrame: the lowest cause of this frame and the one before,
+  since the manager's EndFrame shows a drop a frame later), `SH3F_TC_CAUSE` (49, min `float`). New ModTime.cpp.
+- SH3ModApi 476/944.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

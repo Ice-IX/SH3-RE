@@ -3,6 +3,7 @@
 // TU and class names reconstructed.
 #include "PagesK_ext.h"
 #include "PageEffects.h"
+#include "../../ModApi/ModHooks.h"             // SH3MOD_TC_CAUSE (5H H2): the game's call without the mod API
   // Next: the full-screen fade quad (0x3c-byte vertices, .bss 0x547420-0x54750f).
 struct SFadeVertex {
     float x, y, z;
@@ -146,7 +147,7 @@ void CPageEffects::Action(float dt)
 // FUNCTION: SH3 0x0046c160
 bool CPageEffects::OnHit(SRayHit* hit)
 {
-    GetTimeComprManager()->SetTimeCompr(6, 1.0f);
+    SH3MOD_TC_CAUSE(6, SH3TC_HIT, 0);
     if (m_camMgr && m_camMgr->Message(0xce48e028, 0, 0) == 3) {
         m_target = m_camMgr->Message(0xce48e009, 0, 0);
         if (m_target) {
