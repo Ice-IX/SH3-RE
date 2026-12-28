@@ -697,6 +697,9 @@ Done: G3 (5G done in code).
   `CPageFinal::Message`, `UpdateCareerRank` and `CPageTransfer::CanTransfer` stay identical, the calls that write the
   career's files included.
 - MOD_API_STEP5G_INGAME_CHECK.md (parts A to E); guide "The career sample"; samples README.
+- 5G's full checks (at aba68521): ModApi x86 and x64 passed; run_passthrough 102 hooked functions, 0 differ;
+  --teeth 31 differ with value-changing handlers; --effects 0 filter results not applied; --provider 0 differ;
+  run_all 36 runs, 0 failed.
 
 ### 5E Unit AI and damage (API 0.8)
 
