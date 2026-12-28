@@ -69,6 +69,10 @@ const FilterDef kFilters[] = {
     { SH3F_DAMAGE, "DAMAGE", SH3FR_MULTIPLY, false, "float", "SH3CtxDamage" },   // SH3Collisions HitDamage, CrashDamage (5E E3)
     { SH3F_COLLISION_DAMAGE, "COLLISION_DAMAGE", SH3FR_MULTIPLY, false, "float", "SH3CtxCollision" },   // SH3Collisions OnCollision, OnImpact (5E E3)
     { SH3F_SPAWN, "SPAWN", SH3FR_CHAIN, false, "sh3i32", "SH3CtxSpawn" },   // sh3.exe SpawnUnits, UpdateUnits (5F F2)
+    { SH3F_CREW_FATIGUE, "CREW_FATIGUE", SH3FR_MULTIPLY, false, "float", "SH3CtxCrewFatigue" },   // sh3.exe CPageBarracks::AddFatigue2, ShowWatchCrew (5G G1)
+    { SH3F_CREW_MORALE, "CREW_MORALE", SH3FR_MULTIPLY, false, "float", "SH3CtxCrewMorale" },   // sh3.exe CPageBarracks::Train (5G G1)
+    { SH3F_CREW_EFFICIENCY, "CREW_EFFICIENCY", SH3FR_MULTIPLY, false, "float", "SH3CtxCrewEfficiency" },   // sh3.exe CPageBarracks::GetSkill (5G G1)
+    { SH3F_REPAIR_TIME, "REPAIR_TIME", SH3FR_MULTIPLY, false, "float", "SH3CtxRepairTime" },   // sh3.exe CPageBarracks repairs and the damage view (5G G1)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

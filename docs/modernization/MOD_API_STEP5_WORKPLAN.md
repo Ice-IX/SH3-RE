@@ -652,6 +652,13 @@ Done: G1 part 2.
 - Tests: test_host's fakes for the seven adapter entries; the queries and changes (the ranges, an officer's post,
   a refused move).
 
+Done: G1 part 3.
+- `SH3F_CREW_FATIGUE` (`AddFatigue2`'s gain, `ShowWatchCrew`'s rest step in both loops), `SH3F_CREW_MORALE`
+  (`Train`'s change, the morale written back only when the filter changed it), `SH3F_CREW_EFFICIENCY` (`GetSkill`'s
+  strength, after the role, through the same `CREWMOD_LEVEL` sites), `SH3F_REPAIR_TIME` (the strength divided by the
+  factor at the six repair sites, after the role; the damage view's compartment and item times multiplied by it).
+- The tunable `Crew.TickSeconds` replaces `UpdateWatch`'s 600 s (the hour's tick stays).
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

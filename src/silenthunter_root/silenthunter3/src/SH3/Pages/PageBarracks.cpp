@@ -41,6 +41,7 @@ bool g_bDieselsInUse = false; int g_crewSkillsLoaded = 0; static bool s_bSortByW
 #if defined(SH3MOD_ENABLED)                 // the mod API's crew role and events (docs/modernization/MOD_API_STEP5_WORKPLAN.md G1)
 #include "../../ModApi/ModHooks.h"
 #include "../../ModApi/ModFilterHooks.h"
+#include "../../ModApi/ModTunableTable.h"  // SH3TUN_CREW_TICK_SECONDS (5G G1)
 static __declspec(noinline) float ModCrewLevel(int cat, float level, float* value, float sum, int j);
 static __declspec(noinline) bool ModCrewCasualties(CPageBarracks* page, float n, int cat, const int* list, int count);
 static __declspec(noinline) float ModCrewRepair(int kind, int cat, int item, float damage, float strength);
@@ -48,14 +49,27 @@ static __declspec(noinline) float ModCrewHeal(int i, int cat, float full, float 
 static __declspec(noinline) void ModCrewTick(CPageBarracks* page);
 static __declspec(noinline) void ModCrewCasualty(int i, int state);
 static __declspec(noinline) void ModCrewRepaired(int kind, int cat, int item);
-// GetSkill's level (lvl) and *value: the owner's Efficiency
-#define CREWMOD_LEVEL(lvl)                          (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewLevel(cat, lvl, value, sum, j) : (lvl))
+static __declspec(noinline) float ModCrewFatigue(int i, int cat, int resting, float change);
+static __declspec(noinline) void ModCrewMorale(CPageBarracks* page, SCrewRec* r, float before, int a, int c);
+static __declspec(noinline) float ModCrewRepairTime(int kind, int cat, int item, float damage, float strength, int shown);
+// GetSkill's level (lvl) and *value: the owner's Efficiency, then SH3F_CREW_EFFICIENCY on the strength
+#define CREWMOD_LEVEL(lvl)                          ((SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_FILTERING(SH3F_CREW_EFFICIENCY)) ? ModCrewLevel(cat, lvl, value, sum, j) : (lvl))
+// (part 3) SH3F_CREW_FATIGUE: a working man's gain (AddFatigue2) and a resting man's step (ShowWatchCrew, subtracted)
+#define CREWMOD_FATIGUE(i, cat, add)                (SH3MOD_FILTERING(SH3F_CREW_FATIGUE) ? ModCrewFatigue(i, cat, 0, add) : (add))
+#define CREWMOD_REST(i, cat, step)                  (SH3MOD_FILTERING(SH3F_CREW_FATIGUE) ? -ModCrewFatigue(i, cat, 1, -(step)) : (step))
+// SH3F_CREW_MORALE: Train's change (the morale before it kept only while the filter is used)
+#define CREWMOD_MORALE_START()                      float crewModMorale0 = SH3MOD_FILTERING(SH3F_CREW_MORALE) ? r->m_morale : 0.0f;
+#define CREWMOD_MORALE(a, c)                        if (SH3MOD_FILTERING(SH3F_CREW_MORALE)) ModCrewMorale(this, r, crewModMorale0, a, c);
+// SH3F_REPAIR_TIME: the damage view's time (t: the game's)
+#define CREWMOD_SHOWN_TIME(kind, cat, item, dmg, s, t) (SH3MOD_FILTERING(SH3F_REPAIR_TIME) ? (t) * ModCrewRepairTime(kind, cat, item, dmg, s, 1) : (t))
+// the tunable Crew.TickSeconds: the watch tick's period
+#define CREWMOD_TICK_SECONDS                        ((float)SH3MOD_TUNED(SH3TUN_CREW_TICK_SECONDS, 600.0))
 // RecoverCrew: the owner's Casualties before the game's share-out (false: the game's loop runs untouched)
 #define CREWMOD_CASUALTIES(n, cat, list, count)     if (SH3MOD_OWNED(SH3OV_CREW) && ModCrewCasualties(this, n, cat, list, count)) return;
-// a repair's strength (expr: the game's): the owner's Repair
-#define CREWMOD_REPAIR(kind, cat, item, dmg, expr)  (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewRepair(kind, cat, item, dmg, (expr)) : (expr))
+// a repair's strength (expr: the game's): the owner's Repair, then SH3F_REPAIR_TIME (the strength divided by it)
+#define CREWMOD_REPAIR(kind, cat, item, dmg, expr)  ((SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_FILTERING(SH3F_REPAIR_TIME)) ? ModCrewRepair(kind, cat, item, dmg, (expr)) : (expr))
+#define CREWMOD_REPAIR_S(kind, cat, item, dmg, s)   if (SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_FILTERING(SH3F_REPAIR_TIME)) s = ModCrewRepair(kind, cat, item, dmg, s);
 // a wounded member's healing (the game's 1): the owner's Heal
-#define CREWMOD_REPAIR_S(kind, cat, item, dmg, s)   if (SH3MOD_OWNED(SH3OV_CREW)) s = ModCrewRepair(kind, cat, item, dmg, s);
 #define CREWMOD_HEAL(i, cat, gain)                  (SH3MOD_OWNED(SH3OV_CREW) ? ModCrewHeal(i, cat, PB_FULL_HP(crew[i]), gain) : (gain))
 #define CREWMOD_TICK()                              if (SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_LISTENING(SH3EV_CREW_TICK)) ModCrewTick(this);
 #define CREWMOD_CASUALTY(i, state)                  if (SH3MOD_LISTENING(SH3EV_CREW_CASUALTY)) ModCrewCasualty(i, state);
@@ -69,6 +83,12 @@ static __declspec(noinline) void ModCrewRepaired(int kind, int cat, int item);
 #define CREWMOD_TICK()
 #define CREWMOD_CASUALTY(i, state)
 #define CREWMOD_REPAIRED(kind, cat, item)
+#define CREWMOD_FATIGUE(i, cat, add)                (add)
+#define CREWMOD_REST(i, cat, step)                  (step)
+#define CREWMOD_MORALE_START()
+#define CREWMOD_MORALE(a, c)
+#define CREWMOD_SHOWN_TIME(kind, cat, item, dmg, s, t) (t)
+#define CREWMOD_TICK_SECONDS                        600.0f
 #endif
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #include "../../Sim/Submarine.h"        // unit_Ship / unit_Submarine (the player boat: CareerUnitB, GetSelectionB)
@@ -1688,6 +1708,7 @@ inline void ClampFatigue(SCrewRec* r)
 inline void CPageBarracks::Train(SCrewRec* r, int a, int c)
 {
     if (r->m_healthStatus == 0) {
+        CREWMOD_MORALE_START()
         if (m_nWounded > m_nLastWounded)
             r->m_morale += (m_nWounded - m_nLastWounded) * g_crewWounded[r->m_grade];
         if (m_nLost > m_nLastLost)
@@ -1696,6 +1717,7 @@ inline void CPageBarracks::Train(SCrewRec* r, int a, int c)
             r->m_morale += (a - m_nLastSunk) * g_crewSunkShips[r->m_grade];
         if (c > m_nLastTorpHits)
             r->m_morale += (c - m_nLastTorpHits) * g_crewTorpedoImpact[r->m_grade];
+        CREWMOD_MORALE(a, c)
         float lo = g_crewMoraleMin[r->m_grade];
         if (r->m_medalIdx[7] == 7)
             lo = (CareerB()->m_increaseMoraleMin + 1.0f) * lo;
@@ -1756,7 +1778,7 @@ void CPageBarracks::AddFatigue2(int i, int j, bool a, bool b)
         add = 0.0f;
     else
         add = g_fatigueCoef[j].m_badWeather[a] + g_fatigueCoef[j].m_specific[b];
-    SCrewRec* crew = g_crew; crew[i].m_fatigue += add;
+    SCrewRec* crew = g_crew; crew[i].m_fatigue += CREWMOD_FATIGUE(i, j, add);
     ClampFatigue(&crew[i]);
 }
 
@@ -1797,7 +1819,7 @@ void CPageBarracks::ShowWatchCrew(bool night, bool second)
         if (c == 6 || c == 7) {
             for (i = g_CrewRanges[c].first; i < g_CrewRanges[c].last; i++) {
                 if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0) {
-                    g_crew[i].m_fatigue -= g_crewFatigueStep[g_crew[i].m_grade];
+                    g_crew[i].m_fatigue -= CREWMOD_REST(i, c, g_crewFatigueStep[g_crew[i].m_grade]);
                     if (g_crew[i].m_medalIdx[2] == 2 || g_crew[i].m_medalIdx[3] == 3)
                         g_crew[i].m_fatigue = 0;
                     if (g_crew[i].m_fatigue < g_crewFatigueMin[g_crew[i].m_grade])
@@ -1814,7 +1836,7 @@ void CPageBarracks::ShowWatchCrew(bool night, bool second)
         if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 0) {
             int cat = MapRankIndex(i);
             if (cat == 6 || cat == 7) {
-                g_crew[i].m_fatigue -= g_crewFatigueStep[g_crew[i].m_grade];
+                g_crew[i].m_fatigue -= CREWMOD_REST(i, cat, g_crewFatigueStep[g_crew[i].m_grade]);
                 if (g_crew[i].m_medalIdx[2] == 2 || g_crew[i].m_medalIdx[3] == 3)
                     g_crew[i].m_fatigue = 0;
                 if (g_crew[i].m_fatigue < g_crewFatigueMin[g_crew[i].m_grade])
@@ -7525,7 +7547,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
         n = strlen(m_szInfoTime);
         sprintf(m_szInfoTime + n, "%s\n\n", "");
     } else if (m_fCompDamage[cat] > 0.0f && rate > 0.0f && IsCategoryFull(cat)) {
-        FormatHours(m_fCompDamage[cat] / rate * 60.0f, buf);
+        FormatHours(CREWMOD_SHOWN_TIME(SH3RK_COMPARTMENT, cat, -1, m_fCompDamage[cat], v, m_fCompDamage[cat] / rate * 60.0f), buf);
         n = strlen(m_szInfoTime);
         sprintf(m_szInfoTime + n, "%s\n\n", buf);
     } else {
@@ -7556,7 +7578,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
             n = strlen(m_szInfoTime);
             sprintf(m_szInfoTime + n, "%s\n", "");
         } else if (g_gaugeRecord2[m_nCatItems[cat][i]] > 0.0f && rate > 0.0f && IsCategoryFull(cat)) {
-            CP_BARRACKS_ITEM_HOURS(FormatHours, g_gaugeRecord2[m_nCatItems[cat][i]] / rate * 60.0f, buf);
+            CP_BARRACKS_ITEM_HOURS(FormatHours, CREWMOD_SHOWN_TIME(SH3RK_ITEM, cat, m_nCatItems[cat][i], g_gaugeRecord2[m_nCatItems[cat][i]], v, g_gaugeRecord2[m_nCatItems[cat][i]] / rate * 60.0f), buf);
             n = strlen(m_szInfoTime);
             sprintf(m_szInfoTime + n, "%s\n", buf);
         } else {
@@ -10249,7 +10271,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         g_bDieselsInUse = !g_pGame->m_sim->m_gameInfo->m_bSurfaced;
         m_nPendingWatch = 0;
     }
-    if (g_pGame->m_sim->m_hours != m_fLastDay || m_fLastTime + 600.0f <= g_pGame->m_sim->m_seconds) {
+    if (g_pGame->m_sim->m_hours != m_fLastDay || m_fLastTime + CREWMOD_TICK_SECONDS <= g_pGame->m_sim->m_seconds) {
         if (mode == 2)
             ShowWatchCrew(g_pGame->m_sim->m_water.m_sea.m_windSpeed > 6.0f, false);
         else if (mode == 1)
@@ -11923,10 +11945,22 @@ static __declspec(noinline) float ModCrewLevel(int cat, float level, float* valu
 {
     SH3CrewEfficiency e = { sizeof(e), cat, sum, { g_compInterval1[j], g_compInterval2[j], g_compInterval3[j] } };
     SH3CrewSkill s = { level, *value };
-    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &e, &s) != SH3MOD_OK)
-        return level;
-    *value = s.strength;
-    return s.level;
+    if (SH3MOD_OWNED(SH3OV_CREW) && SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_EFFICIENCY, &e, &s) == SH3MOD_OK) {
+        *value = s.strength;
+        level = s.level;
+    }
+    if (SH3MOD_FILTERING(SH3F_CREW_EFFICIENCY) && *value == *value) {  // (part 3) the strength (a number); the level stays
+        SH3CtxCrewEfficiency c = { sizeof(c), cat, level };
+        float v = SH3MOD_FILTER_F32(SH3F_CREW_EFFICIENCY, &c, *value);
+        if (v != *value) {
+            if (!(v >= 0.0f))
+                v = 0.0f;
+            if (v > 1.0f)
+                v = 1.0f;
+            *value = v;
+        }
+    }
+    return level;
 }
 
 // The owner's Casualties, asked before RecoverCrew shares the hits out: false (the game's share) leaves its loop to
@@ -12008,9 +12042,52 @@ static __declspec(noinline) float ModCrewRepair(int kind, int cat, int item, flo
 {
     SH3CrewRepair r = { sizeof(r), kind, cat, item, damage };
     float s = strength;
-    if (SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &r, &s) != SH3MOD_OK)
-        return strength;
+    if (!SH3MOD_OWNED(SH3OV_CREW) || SH3MOD_OVERRIDE(SH3OV_CREW, SH3MOD_CREW_REPAIR, &r, &s) != SH3MOD_OK)
+        s = strength;
+    if (SH3MOD_FILTERING(SH3F_REPAIR_TIME)) {      // (part 3) the time's factor divides the strength
+        float f = ModCrewRepairTime(kind, cat, item, damage, s, 0);
+        if (f != 1.0f)
+            s /= f;
+    }
     return s;
+}
+
+// (part 3) SH3F_REPAIR_TIME's factor, kept in 0.01..100 (1: the game's time)
+static __declspec(noinline) float ModCrewRepairTime(int kind, int cat, int item, float damage, float strength, int shown)
+{
+    SH3CtxRepairTime c = { sizeof(c), kind, cat, item, damage, strength, shown };
+    float f = SH3MOD_FILTER_F32(SH3F_REPAIR_TIME, &c, 1.0f);
+    if (!(f >= 0.01f))
+        f = f == f ? 0.01f : 1.0f;
+    if (f > 100.0f)
+        f = 100.0f;
+    return f;
+}
+
+// (part 3) SH3F_CREW_FATIGUE: one man's change at the watch tick (resting: the negated rest step); 0 is not asked
+static __declspec(noinline) float ModCrewFatigue(int i, int cat, int resting, float change)
+{
+    if (change == 0.0f)
+        return change;
+    SH3CtxCrewFatigue c = { sizeof(c), i, cat, resting };
+    float v = SH3MOD_FILTER_F32(SH3F_CREW_FATIGUE, &c, change);
+    return v == v ? v : change;
+}
+
+// (part 3) SH3F_CREW_MORALE: Train's change since before (the morale written back only when the filter changed it)
+static __declspec(noinline) void ModCrewMorale(CPageBarracks* page, SCrewRec* r, float before, int a, int c)
+{
+    float change = r->m_morale - before;
+    if (change == 0.0f)
+        return;
+    SH3CtxCrewMorale m = { sizeof(m), (SH3CrewMember)(r - g_crew),
+                           page->m_nWounded > page->m_nLastWounded ? page->m_nWounded - page->m_nLastWounded : 0,
+                           page->m_nLost > page->m_nLastLost ? page->m_nLost - page->m_nLastLost : 0,
+                           a > page->m_nLastSunk ? a - page->m_nLastSunk : 0,
+                           c > page->m_nLastTorpHits ? c - page->m_nLastTorpHits : 0 };
+    float v = SH3MOD_FILTER_F32(SH3F_CREW_MORALE, &m, change);
+    if (v != change && v == v)
+        r->m_morale = before + v;
 }
 
 static __declspec(noinline) float ModCrewHeal(int i, int cat, float full, float gain)

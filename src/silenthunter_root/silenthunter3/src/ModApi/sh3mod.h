@@ -560,6 +560,10 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_DAMAGE = 35,               /* multiply (0.8): the damage a ship takes from a hit, a collision, the pressure */
     SH3F_COLLISION_DAMAGE = 36,     /* multiply (0.8): the force a collision or a grounding gives a ship */
     SH3F_SPAWN = 37,                /* chain (0.9): whether a unit or group comes into the 3D world now (sh3i32) */
+    SH3F_CREW_FATIGUE = 38,         /* multiply (0.10): a crew member's fatigue change at the watch tick */
+    SH3F_CREW_MORALE = 39,          /* multiply (0.10): a crew member's morale change from the boat's events */
+    SH3F_CREW_EFFICIENCY = 40,      /* multiply (0.10): a crew category's strength (its work rate, 0..1) */
+    SH3F_REPAIR_TIME = 41,          /* multiply (0.10): the time a repair takes (a factor, 1 the game's) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2002,6 +2006,45 @@ typedef struct SH3CrewItemInfo {    /* GetCrewItem: an item of the boat (the dam
     sh3i32 fitted;                  /* 1: the boat has it */
     char name[32];                  /* the career files' key ("AttackPeriscope", ...) */
 } SH3CrewItemInfo;
+/* The crew's filters (0.10): simulation filters, asked in a career or a single mission (not in multiplayer). */
+typedef struct SH3CtxCrewFatigue {  /* SH3F_CREW_FATIGUE (value: float, the change of a fit man's fatigue at this
+                                     * watch tick: > 0 at work, < 0 at rest in the quarters; a 0 is not asked, nor
+                                     * above the watch's time compression, where the game skips the step).  The game
+                                     * then keeps his fatigue in his range */
+    sh3u32 size;
+    SH3CrewMember member;
+    sh3i32 category;                /* SH3CrewCategory: where he is (an officer: his post's) */
+    sh3i32 resting;                 /* 1: in the quarters (the change is his grade's rest step) */
+} SH3CtxCrewFatigue;
+typedef struct SH3CtxCrewMorale {   /* SH3F_CREW_MORALE (value: float, the change of a fit man's morale from the
+                                     * boat's events since the last update; a 0 is not asked).  The game then keeps
+                                     * his morale in his range */
+    sh3u32 size;
+    SH3CrewMember member;
+    sh3i32 wounded, lost;           /* the crew wounded and lost since the last update */
+    sh3i32 sunk, torpedoHits;       /* the ships sunk and the torpedo hits taken since then */
+} SH3CtxCrewMorale;
+typedef struct SH3CtxCrewEfficiency { /* SH3F_CREW_EFFICIENCY (value: float, a category's strength: the work rate of
+                                     * repairs and the crew's share of the boat's sensors; the result is kept in
+                                     * 0..1): asked whenever the game computes it, after SH3OV_CREW's Efficiency.  The
+                                     * level stays.  A compartment destroyed or flooded and the quarters are not
+                                     * asked */
+    sh3u32 size;
+    sh3i32 category;                /* SH3CrewCategory */
+    float level;                    /* 0, 0.33, 0.66 or 1: what the game's systems test */
+} SH3CtxCrewEfficiency;
+typedef struct SH3CtxRepairTime {   /* SH3F_REPAIR_TIME (value: float, a factor of the time a repair takes, 1 the
+                                     * game's; kept in 0.01..100; the crew's strength is divided by it): asked at each
+                                     * minute of work, after SH3OV_CREW's Repair, and for the time the damage view
+                                     * shows (a compartment's, an item's) */
+    sh3u32 size;
+    sh3i32 kind;                    /* SH3RepairKind */
+    sh3i32 category;                /* SH3CrewCategory: where the work is */
+    sh3i32 item;                    /* as SH3CrewRepair's */
+    float damage;                   /* 0..1 (FLOODING: the water) */
+    float strength;                 /* the crew's (after the Repair owner's) */
+    sh3i32 shown;                   /* 1: the time the damage view shows, not the work */
+} SH3CtxRepairTime;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

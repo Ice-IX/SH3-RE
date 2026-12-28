@@ -1026,6 +1026,28 @@ made at once:
 
 A lost man refuses every change (`SH3MOD_E_REFUSED`).
 
+### The crew's filters and the watch tick
+
+Four simulation filters, all multiplied (asked in a career or a single mission, not in multiplayer):
+
+* `SH3F_CREW_FATIGUE` (`SH3CtxCrewFatigue`): one fit man's fatigue change at the watch tick, a gain at work and a
+  negative step at rest in the quarters (`resting` 1). A 0 is not asked. The game then holds his fatigue to his
+  range.
+* `SH3F_CREW_MORALE` (`SH3CtxCrewMorale`): one fit man's morale change from the boat's events since the last update
+  (the crew wounded and lost, the ships sunk, the torpedo hits taken); held to his range afterwards. A factor of 1
+  leaves the game's value exactly.
+* `SH3F_CREW_EFFICIENCY` (`SH3CtxCrewEfficiency`): a compartment's strength, its work rate for repairs and the
+  crew's share of the boat's sensors, 0..1 (after the `SH3OV_CREW` owner's `Efficiency`). The level the game's
+  systems test (0, 0.33, 0.66, 1) stays.
+* `SH3F_REPAIR_TIME` (`SH3CtxRepairTime`): a factor of the time a repair takes (1 the game's, held to 0.01..100):
+  the crew's strength for the work is divided by it, at each minute of work on a compartment, an item or the water
+  (after the owner's `Repair`). It is asked for the time the damage view shows too (`shown` 1), so the page shows
+  the filtered time; answer the same for both.
+
+The tunable `Crew.TickSeconds` (600, 60..3600 game seconds) is the watch tick's period; the game also ticks at
+each new hour. The amounts the tick gives (fatigue, the air used, the healing) are per tick, so a shorter tick makes
+them faster. Set it in `SH3Mod_Init`, like every simulation tunable.
+
 ## 17. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
