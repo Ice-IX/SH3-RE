@@ -49,11 +49,15 @@ static __declspec(noinline) bool ModRadioCanReceive(CGameSim* sim, bool game);
 #define RADIOMOD_MESSAGE() if (RADIOMOD_ASKED() && !ModRadioMessage(sim, &text, &sound, from, title)) return;
 #define RADIOMOD_RECEIVED() if (SH3MOD_DLL_LISTENING(SH3EV_RADIO_MESSAGE) || sh3mod::g_radioSource) ModRadioReceived(sim, text, sound, from, title);
 #define RADIOMOD_CAN_RECEIVE(bad) if (SH3MOD_OWNED(SH3OV_RADIO)) return ModRadioCanReceive(sim, !(bad));
+// (part 2) SH3F_PLAYER_REPORT: the BdU's answer to the patrol report, after the game's
+static __declspec(noinline) void ModPlayerReport(CGameSim* sim, int torpedoes, int tonnage);
+#define RADIOMOD_PATROL_ANSWER(torpedoes, tonnage) if (SH3MOD_FILTERING(SH3F_PLAYER_REPORT)) ModPlayerReport(sim, torpedoes, tonnage);
 #else
 #define MOD_REPORT(k_, t_, n_, f_)
 #define RADIOMOD_MESSAGE()
 #define RADIOMOD_RECEIVED()
 #define RADIOMOD_CAN_RECEIVE(bad)
+#define RADIOMOD_PATROL_ANSWER(torpedoes, tonnage)
 #endif
 
 // FUNCTION: SH3 0x00490810
@@ -391,7 +395,18 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
         sim->m_units->m_nPatrolAnswer = 0;
     else
         sim->m_units->m_nPatrolAnswer = 1;
+    RADIOMOD_PATROL_ANSWER(torpedoes, tonnage)
 }
+
+#if defined(SH3MOD_ENABLED)
+static __declspec(noinline) void ModPlayerReport(CGameSim* sim, int torpedoes, int tonnage)
+{
+    SH3CtxPlayerReport c = { sizeof(c), torpedoes, tonnage, (sh3i32)sim->m_units->m_nPatrolReports };
+    sh3i32 v = SH3MOD_FILTER_I32(SH3F_PLAYER_REPORT, &c, sim->m_units->m_nPatrolAnswer);
+    if (v != sim->m_units->m_nPatrolAnswer && v >= 0 && v <= 2)
+        sim->m_units->m_nPatrolAnswer = v;
+}
+#endif
 
 // FUNCTION: SH3 0x004915d0
 void CRadioReports::OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUnit* unit)

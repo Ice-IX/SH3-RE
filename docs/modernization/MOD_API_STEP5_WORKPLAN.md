@@ -713,6 +713,15 @@ Done: H1 part 1 (API 0.11).
 - Tests: test_host claims the role (each call, the out-of-range answers, the source only when asked, the drop read
   once, not owned in multiplayer).
 
+Done: H1 part 2.
+- `Step` at `CRadioMessageList::Update`'s start (after the game's `AreRadioReportsOn`; 0 returns before both lists),
+  `ContactReport` at `CMisUnitsConfig::UpdateRadioReports`' three rolls (unit, group, random group's ship; the game's
+  roll and radio evaluated once, the argument of an inline wrapper; a random group's type and side read in the helper
+  with ReportRandomGroup's MIS-03 bound).
+- `SH3F_PLAYER_REPORT` (48, chain `sh3i32`, `SH3CtxPlayerReport`): the BdU's answer to the patrol report
+  (`SendPatrolReport`'s `m_nPatrolAnswer`, 0..2). Chosen over a second text filter: the reports' text is
+  `SH3F_REPORT_TEXT`'s already; the answer is what the report decides.
+
 ### 5E Unit AI and damage (API 0.8)
 
 | WP | Content |

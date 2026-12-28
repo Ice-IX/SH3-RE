@@ -272,11 +272,55 @@ struct SRadioKey {
 #endif
 // The mod API (5H H1): the messages' source for SH3OV_RADIO, and its owner's answer on the time compression's drop
 // after each.  VC7.1: the game's code.
+// (part 2) SH3OV_RADIO's Step (CRadioMessageList::Update) and ContactReport (UpdateRadioReports, after the game's roll:
+// the game's answer is evaluated once, as the argument of an inline wrapper).
 #if defined(SH3MOD_ENABLED)
 #include "../ModApi/ModFilterHooks.h"
+static __declspec(noinline) bool ModRadioStep(long date, long time, bool radio, int waiting)
+{
+    SH3RadioStep s = { sizeof(s), (sh3i32)date, (sh3i32)time, radio ? 1 : 0, waiting };
+    sh3i32 play = 1;
+    if (SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_STEP, &s, &play) != SH3MOD_OK)
+        return true;
+    return play != 0;
+}
+static __declspec(noinline) bool ModRadioContact(int kind, CUnit* u, int type, int side, int chance, bool reports,
+                                                 bool game)
+{
+    SH3RadioContact c = { sizeof(c), kind, u ? SH3MOD_UNIT_HANDLE(u) : SH3_NO_UNIT, type, side, chance, reports ? 1 : 0 };
+    sh3i32 report = game ? 1 : 0;
+    if (SH3MOD_OVERRIDE(SH3OV_RADIO, SH3MOD_RADIO_CONTACT, &c, &report) != SH3MOD_OK)
+        return game;
+    return report != 0;
+}
+inline bool RadioModContact(int kind, CUnit* u, int type, int side, int chance, bool reports, bool game)
+{
+    return SH3MOD_OWNED(SH3OV_RADIO) ? ModRadioContact(kind, u, type, side, chance, reports, game) : game;
+}
+// A random group's ship: its type and side as ReportRandomGroup reads them (its command entry; -1 when outside the
+// list, MIS-03)
+static __declspec(noinline) bool ModRadioContactRandom(CRandomUnitGroup* group, int chance, bool reports, bool game)
+{
+    int type = -1, side = -1;
+    if ((unsigned)group->m_nCommandEntry < (unsigned)group->m_units.m_size) {
+        type = group->m_units.m_data[group->m_nCommandEntry]->m_eType;
+        side = group->m_units.m_data[group->m_nCommandEntry]->m_nSide;
+    }
+    return ModRadioContact(SH3RR_RANDOM_GROUP, 0, type, side, chance, reports, game);
+}
+inline bool RadioModContactRandom(CRandomUnitGroup* group, int chance, bool reports, bool game)
+{
+    return SH3MOD_OWNED(SH3OV_RADIO) ? ModRadioContactRandom(group, chance, reports, game) : game;
+}
+#define RADIOMOD_STEP(date, time, radio)    if (SH3MOD_OWNED(SH3OV_RADIO) && !ModRadioStep(date, time, radio, m_played.m_size)) return;
+#define RADIOMOD_CONTACT(kind, u, type, side, chance, reports, game) RadioModContact(kind, u, type, side, chance, reports, game)
+#define RADIOMOD_CONTACT_RANDOM(group, chance, reports, game) RadioModContactRandom(group, chance, reports, game)
 #else
 #define SH3MOD_RADIO_SOURCE(source, text)       (text)
 #define SH3MOD_RADIO_TC_DROP()                  1
+#define RADIOMOD_STEP(date, time, radio)
+#define RADIOMOD_CONTACT(kind, u, type, side, chance, reports, game) (game)
+#define RADIOMOD_CONTACT_RANDOM(group, chance, reports, game) (game)
 #endif
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
 // (removed once they are more than five minutes late), then the next messages of the
@@ -286,6 +330,7 @@ struct SRadioKey {
 void CRadioMessageList::Update(intptr_t x, intptr_t y, long date, long time)
 {
     bool radio = g_pRadioReports->AreRadioReportsOn();
+    RADIOMOD_STEP(date, time, radio)
     SRadioKey key;              // (date, time) now + the key of the last queued message
     key.m_nDay = 0;
     key.m_nHour = 0;
@@ -508,7 +553,8 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
             double t = unit->m_dReportTimer - elapsed;
             unit->m_dReportTimer = t;
             if (unit->m_nReportInterval >= 0 && t <= 0.0) {
-                if (RandomInt(100) < unit->m_nReportChance && reports)
+                if (RADIOMOD_CONTACT(SH3RR_UNIT, unit, unit->m_eType, unit->m_nSide, unit->m_nReportChance, reports,
+                                     RandomInt(100) < unit->m_nReportChance && reports))
                     ReportUnit(unit, now);
                 unit->m_dReportTimer = unit->m_nReportInterval * 60;
             }
@@ -520,7 +566,9 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
         if (group->m_pLeader && IsInTimeWindow(group)) {
             SetReportTimer(group, group->m_pLeader->m_dReportTimer - elapsed);
             if (group->m_pLeader->m_nReportInterval >= 0 && group->m_pLeader->m_dReportTimer <= 0.0) {
-                if (RandomPercent() < group->m_pLeader->m_nReportChance && reports)
+                if (RADIOMOD_CONTACT(SH3RR_GROUP, group->m_pLeader, group->m_pLeader->m_eType, group->m_pLeader->m_nSide,
+                                     group->m_pLeader->m_nReportChance, reports,
+                                     RandomPercent() < group->m_pLeader->m_nReportChance && reports))
                     ReportGroup(group, now);
                 SetReportTimer(group, group->m_pLeader->m_nReportInterval * 60);
             }
@@ -535,7 +583,8 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
                 double t = inst->m_dReportTimer - elapsed;
                 inst->m_dReportTimer = t;
                 if (inst->m_nReportInterval >= 0 && t <= 0.0) {
-                    if (RandomPercent() < inst->m_nReportChance && reports)
+                    if (RADIOMOD_CONTACT_RANDOM(group, inst->m_nReportChance, reports,
+                                                RandomPercent() < inst->m_nReportChance && reports))
                         ReportRandomGroup(group, count, inst, now);
                     inst->m_dReportTimer = inst->m_nReportInterval * 60;
                 }

@@ -1132,12 +1132,21 @@ radio traffic to the player:
 * `CanReceive(r, &receive)`: whether the radio hears anything now (the game: the radio room manned, the radio and the
   antenna under 60% damage, the boat no deeper than 20 m). The campaign's messages, the BdU's answers and the
   contact reports ask it; a mission's events and the flotilla's notices arrive whatever it says.
-* `Step` (the campaign's messages at a logic step) and `ContactReport` (a unit's radio contact report): part 2.
+* `Step(s, &play)`: whether the campaign's due messages are played at this logic step (0 skips them; the game plays
+  a skipped message at a later step while it is at most 5 minutes late, its own rule for late messages). An owner
+  that sends its own traffic (`RadioMessage`) answers 0 to keep the campaign's quiet.
+* `ContactReport(c, &report)`: whether a unit's radio contact report reaches the player when its report timer runs
+  out (a unit, a group's leader or a random group's ship; the game's roll on the mission's chance and the radio
+  filled in).
 
 Answers other than 0 or 1 keep the game's (logged once per mod and call).
 
 `SH3F_RADIO_MESSAGE` (chain, `char[4096]`, `SH3CtxRadioMessage`) rewrites a message's text before `Message` sees it,
 and `SH3EV_RADIO_MESSAGE` (`SH3RadioIncoming`) reports each message that went into the radio log.
+
+`SH3F_PLAYER_REPORT` (chain, `sh3i32`, `SH3CtxPlayerReport`) is the BdU's answer to the player's patrol report: 0 go
+on with the patrol, 1 well done, 2 come home (the game's: 2 without torpedoes, 0 without tonnage, else 1). The
+report's text is `SH3F_REPORT_TEXT`'s.
 
 ## 18. Testing a mod
 
