@@ -803,6 +803,18 @@ def main():
             "[radio_sample] time compression: 256 asked, 256 last frame, limit 1024 (maximum 1024)",
             "[radio_sample] this mission: 1 message(s) received, 1 rewritten, 1 far contact(s) lifted, 1 drop(s)",
             "[radio_sample] mission end: 1 message(s), 1 rewritten, 1 far contact(s) lifted, 1 drop(s)",
+            # step 5I: director_sample: the game's music, a directed sinking; Ctrl+Shift+M: the situation (the fake
+            # game's) and the event view
+            "[host] loaded 'director_sample' (Director sample by SH3 mod API samples), version 1, API 0.12, "
+            "presentation only",
+            "[director_sample] settings: deep state -1, rise 60 m, exterior field of view 0; music claimed, director "
+            "claimed",
+            "[director_sample] music: state -1 -> 2 'Hunted', the game's track",
+            "[director_sample] event view started: 'Ship Sink' (directed)",
+            "[director_sample] situation 23 (deep); music state 2 'Hunted', data/sound/music/hunted2.ogg",
+            "[director_sample] event view: 'Ship Sink', 6.0 s left (directed), the corner view, at height 5.0 m",
+            "[director_sample] this mission: 1 track(s), 0 of them the mod's, 1 event view(s), 1 directed",
+            "[director_sample] mission end: 1 track(s), 0 of them the mod's, 1 event view(s), 1 directed",
             "[host] fake shader destroy (0)",
             "[sky_sample] sky demo off",
             "[hud_sample] the game is closing"):

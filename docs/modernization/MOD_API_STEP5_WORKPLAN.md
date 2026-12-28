@@ -768,6 +768,8 @@ Done: I1 (API 0.12; event 40).
   helper makes no virtual call: the pass-through harness runs it on random objects). New ModMusic.cpp.
 - hud_sample's claim of the music role (its demo of an unhooked role, SH3MOD_E_UNSUPPORTED) removed: the role is
   hooked now, and a claim with its 4-byte stub would log an API error.
+- The role table's second `TC_POLICY` row (left by H2, shown twice in MOD_API_HOOKS.md) removed.
+- SH3ModApi 480/952.
 
 Done: I2 part 1 (API 0.12; event 41).
 - `SH3OV_CAMERA_DIRECTOR` in EventCamera.act: `Event` at the end of `StartEvent` (the game's start unchanged: the
@@ -786,8 +788,13 @@ Done: I2 part 2 (filter 50; I2 done in code).
   view and the near and far distances the data gives, on local copies (the camera's own values stay, the restore
   unchanged). Per-frame changes (periscope vibration, head tracking) would need a per-frame site of the camera
   manager: not in this step.
-- The role table's second `TC_POLICY` row (left by H2, shown twice in MOD_API_HOOKS.md) removed.
-- SH3ModApi 480/952.
+
+Done: I3 (5I done in code).
+- `director_sample` (presentation): the music of its folder (`Track`), a state while deep (`State`, `DeepState`),
+  a directed ship sinking raised by up to `Rise` metres, the exterior cameras' field of view (`SH3F_CAMERA`,
+  `ExteriorFov`), the events logged; Ctrl+Shift+M logs `GetSituation` and `GetEventView`. In build_samples.py, the
+  samples README and the samples session (15 samples).
+- MOD_API_STEP5I_INGAME_CHECK.md (parts A-E); the guide's "The camera director" and "Camera parameters".
 
 ### 5E Unit AI and damage (API 0.8)
 

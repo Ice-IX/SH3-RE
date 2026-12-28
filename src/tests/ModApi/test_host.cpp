@@ -1548,7 +1548,7 @@ static int SampleRun(const char *game)
         DeleteFileA(p);
     }
     sh3mod::Startup(game);
-    CHECK(sh3mod::ModCount() == 14, "samples loaded: %d, expected 14", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G; radio_sample: step 5H)
+    CHECK(sh3mod::ModCount() == 15, "samples loaded: %d, expected 15", sh3mod::ModCount());   // (+ weather_sample, world_sample: step 3; prize_sample: step 7; probe_sample: step 5A; sky_sample: step 5B; graphics_sample: step 5C; combat_sample: step 5D; fleet_sample: step 5E; campaign_sample: step 5F; career_sample: step 5G; radio_sample: step 5H; director_sample: step 5I)
     SH3MOD_EV_FRAME(0.016f, 1.0f, false, true)
     SH3MOD_EV_MISSION(SH3EV_MISSION_START, SH3GM_CAREER, false)
     SH3MOD_EV_RENDER(SH3RL_2D_HUD, 1024, 768)
@@ -1805,6 +1805,44 @@ static int SampleRun(const char *game)
         SH3EvTcChanged drop = { sizeof(drop), 256.0f, 8.0f, SH3TCC_ENEMY_DETECTED, SH3TC_NEW_CONTACT, 0x10002u };
         sh3mod::Raise(SH3EV_TC_CHANGED, &drop);
         Press(0x11, 0x10, 'K');
+    }
+    {   // step 5I: director_sample: no file of its own for the state (the game's track), the game's state (DeepState
+        // -1); a ship's sinking directed and raised 30 m at half its life (a torpedo's run not); the exterior field
+        // of view the game's (ExteriorFov 0); the events logged (the first track: from -1); Ctrl+Shift+M logs the situation and the event view
+        SH3MusicSituation ms = { sizeof(ms), 23, 1, 2, 2, 8 };
+        sh3i32 state = 2;
+        int m1 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_STATE, &ms, &state);
+        SH3MusicPick mp = { sizeof(mp), 2, 3, "Hunted" };
+        SH3MusicTrack mt = { sizeof(mt), 1, "data/sound/music/hunted2.ogg" };
+        int m2 = SH3MOD_OVERRIDE(SH3OV_MUSIC, SH3MOD_MUSIC_TRACK, &mp, &mt);
+        SH3ModCameraScene cs;
+        memset(&cs, 0, sizeof(cs));
+        cs.event = SH3CE_TORPEDO_CRUISE;
+        cs.lifeTime = cs.timeLeft = 10.0f;
+        cs.name = "Torpedo Cruise";
+        sh3i32 d1 = 0, d2 = 0;
+        int c1 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_EVENT, &cs, &d1);
+        cs.event = SH3CE_SHIP_SINK;
+        cs.name = "Ship Sink";
+        int c2 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_EVENT, &cs, &d2);
+        for (int i = 0; i < 9; i++)
+            cs.rotation[i] = i % 4 ? 0.0f : 1.0f;
+        cs.position[1] = 1.0f;                      // (scene units: 10 m)
+        cs.timeLeft = 5.0f;
+        int c3 = SH3MOD_OVERRIDE(SH3OV_CAMERA_DIRECTOR, SH3MOD_CAMDIR_FRAME, &cs, &cs);
+        SH3CtxCamera cc = { sizeof(cc), 3, 0, "CameraExt" };
+        SH3CameraParams cp = { 75.0f, 0.5f, 16000.0f };
+        sh3mod::FilterValue(SH3F_CAMERA, &cc, &cp, sizeof(cp));
+        CHECK(m1 == SH3MOD_DEFAULT && state == 2 && m2 == SH3MOD_DEFAULT && mt.track == 1 && c1 == SH3MOD_DEFAULT
+                  && d1 == 0 && c2 == SH3MOD_OK && d2 == 1 && c3 == SH3MOD_OK && cs.position[1] == 4.0f
+                  && cp.fov == 75.0f,
+              "director_sample: music %d %d, %d %d; camera %d %d, %d %d, frame %d %g; fov %g", m1, state, m2,
+              mt.track, c1, d1, c2, d2, c3, cs.position[1], cp.fov);
+        SH3EvMusicChanged mc = { sizeof(mc), 1, 2, 1, "Hunted", "data/sound/music/hunted2.ogg" };
+        sh3mod::MusicStarted(&mc);
+        SH3EvCameraEvent ce = { sizeof(ce), SH3CEK_STARTED, SH3CE_SHIP_SINK, 1, "Ship Sink" };
+        sh3mod::Raise(SH3EV_CAMERA_EVENT, &ce);
+        Press(0x11, 0x10, 'M');
     }
     char saves[MAX_PATH];
     sprintf(saves, "%s\\saves", game);

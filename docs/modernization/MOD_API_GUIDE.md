@@ -1244,6 +1244,13 @@ context gives the camera's environment (interior, periscope, exterior), whether 
 object's name. The zoom keys change the field of view from there. A value that is not finite, a field of view outside
 1..179 degrees, or a far distance not beyond the near one keeps the game's.
 
+### The director sample
+
+`director_sample` (src/mods/samples) uses all of step 5I: the music of its folder (`director_sample\music\<state
+name>.wav` instead of the game's tracks of that state), a state of `DeepState` while deep, a ship's sinking view
+raised by up to `Rise` metres, the exterior cameras' field of view (`ExteriorFov`), and Ctrl+Shift+M for
+`GetSituation` and `GetEventView`. MOD_API_STEP5I_INGAME_CHECK.md checks it in the game.
+
 ## 19. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
