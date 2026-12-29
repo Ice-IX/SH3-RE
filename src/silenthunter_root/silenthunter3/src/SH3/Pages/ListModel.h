@@ -18,9 +18,10 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include "../../Menu/IListModel.h"
 
 template <class T>
-class TListModel {
+class TListModel : public IListModel {
 public:
     struct Row {
         int m_index;            // +0x00  index in the source

@@ -72,25 +72,8 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
 #include "../game/SubAmmoCfg.h"         // SSubAmmoCfg, g_subAmmoCfg (m_year)
 sAutoList** GetListTail(sAutoList** pp);                        // 0x4b7950 (Mission/Logging.cpp)
 
-// The list control the sub types are shown in (menucontrols.h MenuItem; slots 39/41/43).
-class CSubTypeListCtl {
-public:
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
-    virtual void _v24(); virtual void _v25(); virtual void _v26(); virtual void _v27();
-    virtual void _v28(); virtual void _v29(); virtual void _v30(); virtual void _v31();
-    virtual void _v32(); virtual void _v33(); virtual void _v34(); virtual void _v35();
-    virtual void _v36(); virtual void _v37(); virtual void _v38();
-    virtual void AddString(char* text);                         // 39 (0x9c)
-    virtual void _v40();
-    virtual void Clear();                                       // 41 (0xa4)
-    virtual void _v42();
-    virtual void SetSelection(int i);                           // 43 (0xac)
-};
+// The list control the sub types are shown in: the menu list box (slots 39 AddItem, 41 Clear, 43 SetSelection).
+#include "menucontrols.h"           // ../Menubase/ via /I: MenuListBox
 
 // (CSubTypeItem: SubTypeList.h)
 // The sub types for the boat selection (PageNetSession's and PageSingleMission's lists, "Attach"): one entry per
@@ -102,7 +85,7 @@ public:
 //   = CSubTypeItem::`scalar deleting destructor'
 
 // FUNCTION: SH3 0x004a9d50
-void CSubTypeList::Fill(CSubTypeListCtl* list, CMission* mission)
+void CSubTypeList::Fill(MenuListBox* list, CMission* mission)
 {
     CUnit* unit;
     int year;
@@ -127,7 +110,7 @@ void CSubTypeList::Fill(CSubTypeListCtl* list, CMission* mission)
         size_t baseLen = strlen(names[j]);   // UI-39: the type name's own length
         for (int k = 0; k < n; k++) {
             sprintf(names[j] + strlen(names[j]), " (%d)", g_subAmmoCfg[types[j]].m_year[0] + k);
-            list->AddString(names[j]);
+            list->AddItem(names[j]);
             if (STAB_FIX(MissionBoatPreselect))   // UI-39 (B, MissionBoatPreselect): cut back to the type name (the
                 names[j][baseLen] = 0;            // fixed 4 / 7 left a space after IIA, IID, IXB, IXC, XXI and IXC/40)
             else

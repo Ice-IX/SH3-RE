@@ -4,7 +4,7 @@
 
 #include <string.h>
 #include "../Kernel/Kernel.h"
-class CSubTypeListCtl;
+class MenuListBox;
 class CMission;
 
 // A sub type entry (vtable 0x529408, 0x48 bytes): type, year and the boat name.  GetClassID and
@@ -34,7 +34,7 @@ struct CSubTypeList {
     ~CSubTypeList() { while (m_head) delete m_head; }
     void Clear();
     CSubTypeItem* Get(int i);
-    void Fill(CSubTypeListCtl* list, CMission* mission);
+    void Fill(MenuListBox* list, CMission* mission);
 };
 
 #endif

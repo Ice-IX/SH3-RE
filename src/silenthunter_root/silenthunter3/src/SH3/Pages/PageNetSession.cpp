@@ -500,7 +500,7 @@ void CPageNetSession::ResetAlpha()
             m_chat->Assign(edit, 0, 0);
         }
         UpdateInfo(true);
-        STAB_DO(if (m_chatList) m_lines.Fill((CSubTypeListCtl*)m_chatList, 0)) STAB_ORIG(m_lines.Fill((CSubTypeListCtl*)m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
+        STAB_DO(if (m_chatList) m_lines.Fill(m_chatList, 0)) STAB_ORIG(m_lines.Fill(m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
         MsgNet::IIDManager* idm = MsgNet::GetDefaultIDManager();
         unsigned char world = idm->SetCrtWorld(0);
         if (m_chat)

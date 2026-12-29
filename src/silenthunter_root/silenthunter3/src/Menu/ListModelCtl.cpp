@@ -8,14 +8,14 @@
 #include "ListModelCtl_ext.h"
 
 // FUNCTION: SH3 0x004af200
-CListModelCtl::CListModelCtl(MenuListBox* list, void* model)
+CListModelCtl::CListModelCtl(MenuListBox* list, IListModel* model)
     : sController((sRuntimeInstance**)&list->controllers)
 {
-    m_model = (IListModel*)model;
+    m_model = model;
     list->SetType(0, 0);
     sController::Assign(list, 0, 0);
     sController::Reset();
-    m_version = model ? ((IListModel*)model)->GetVersion() : 0;
+    m_version = model ? model->GetVersion() : 0;
 }
 
 // FUNCTION: SH3 0x004af270

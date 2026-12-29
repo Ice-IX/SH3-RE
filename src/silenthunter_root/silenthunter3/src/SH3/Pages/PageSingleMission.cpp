@@ -130,7 +130,7 @@ void CPageSingleMission::LoadMission()
     mission.Deserialize(path);
     strncpy(m_desc, mission.m_szBriefing, sizeof(m_desc));
     if (m_units->m_state) {
-        m_unitList.Fill((CSubTypeListCtl*)m_units, &mission);
+        m_unitList.Fill(m_units, &mission);
         CSubTypeItem* e = m_unitList.Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit
         int t = GetYearPeriod(e->m_year, e->m_type);
         m_crewInfo->SetTextID(t + 0x1ad);

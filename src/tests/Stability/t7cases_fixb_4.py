@@ -3532,8 +3532,8 @@ bcase('CPageLayout::OpenCrewMenu', 'sh3exe', 0x0047db50, OC_SYM, 'bool', 'AutoEn
 
 
 # --------------------------------------------------------------------------- sh3.exe: CSubTypeList::Fill (MissionBoatPreselect, UI-39)
-SF_SYM = '?Fill@CSubTypeList@@QAEXPAVCSubTypeListCtl@@PAVCMission@@@Z'
-SF_SEL = slot(obj(2), 43)       # CSubTypeListCtl::SetSelection
+SF_SYM = '?Fill@CSubTypeList@@QAEXPAVMenuListBox@@PAVCMission@@@Z'
+SF_SEL = slot(obj(2), 43)       # MenuListBox::SetSelection
 # sprintf (cdecl) with %s and %d only, for real
 SF_SPRINTF = bytes.fromhex('565753' '8B7C2410' '8B742414' '8D5C2418' 'AC' '3C25' '7535' 'AC' '3C73' '750F' '8B13' '83C304'
                            '8A02' '84C0' '74EB' 'AA' '42' 'EBF6' '8B03' '83C304' '33C9' '33D2' '6A0A' 'F73424' '83C404'
