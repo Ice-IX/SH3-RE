@@ -61,48 +61,9 @@ using namespace MsgNet;
 // Session info packing: SServerInfo above (0xf0 bytes, ctor 0x1000a850).
 
 // The four page objects (XCU slots 5-8, dynamic initializers 0x1004d800-0x1004d860, atexit thunks
-// 0x1004ddc0-0x1004ddf0; their .bss lies before the runtime class's).  Views of the page classes of
-// PageNetSession.cpp and PageModes.cpp (Pages.h): the constructors and the virtual destructors are out
-// of line, the sizes are the classes' (vptr included in the filler).
-class CPageBase
-{
-public:
-    virtual ~CPageBase();                                    // 0x1000c170
-    virtual class IPage *GetPage();                          // 0x1000c0b0 (Pages.h, in-class)
-    virtual void SetB(int b);                                // 0x1000c080 (Pages.cpp)
-};
-class CPageNetSession : public CPageBase
-{
-public:
-    CPageNetSession();                                       // 0x1000c540
-    virtual ~CPageNetSession();                              // 0x1000ece0
-    virtual void Poll(int dt);                               // 0x1000ed30 (dt: the master's float, passed as its bits)
-    char m_Data[ENG_X64_OR_X86(0x80d0, 0x406c) - sizeof(void *)];   // X3: Pages.h's size on x64 too (layout/run_views.py)
-};
-class CPageModeA : public CPageBase
-{
-public:
-    CPageModeA();                                            // 0x1000ee40
-    virtual ~CPageModeA();                                   // 0x1000f170
-    virtual void Poll(int dt);                               // 0x10025290 (empty; ICF)
-    char m_Data[0x10 - 4];
-};
-class CPageModeB : public CPageBase
-{
-public:
-    CPageModeB();                                            // 0x1000f1d0
-    virtual ~CPageModeB();                                   // 0x1000f9f0
-    virtual void Poll(int dt);                               // 0x1000f1f0
-    char m_Data[0x14 - 4];
-};
-class CPageModeC : public CPageBase
-{
-public:
-    CPageModeC();                                            // 0x1000fa60
-    virtual ~CPageModeC();                                   // 0x1000fff0
-    virtual void Poll(int dt);                               // 0x1000f1f0 (ICF)
-    char m_Data[0x10 - 4];
-};
+// 0x1004ddc0-0x1004ddf0; their .bss lies before the runtime class's): the page classes of
+// PageNetSession.cpp and PageModes.cpp.
+#include "Pages.h"            // CPageBase, CPageNetSession, CPageModeA/B/C
 CPageNetSession g_PageNetSession;           // 0x1005b890 (XCU 5)
 CPageModeA      g_PageModeAObj;             // 0x1005f8fc (XCU 6)
 CPageModeC      g_PageModeCObj;             // 0x1005f90c (XCU 7)

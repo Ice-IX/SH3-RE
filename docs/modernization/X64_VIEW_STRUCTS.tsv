@@ -48,11 +48,6 @@ SGSLanStub	Multiplayer/GameServiceSDK/GSLobbyStub.cpp	cast		not-a-view	the stand
 CGSIniFile	Multiplayer/GameServiceSDK/GSSdk.h	comment	GameService SDK (GSIniFile.cpp, this tree)	not-a-view	declares the SDK functions; m_Data is opaque storage, no member read across modules
 CGSLobbyLan	Multiplayer/Lobbies.h	comment	GameService SDK (GSLobbyStub.cpp, this tree)	not-a-view	the stand-in library defines the members (GSLobbyStub.cpp): one declaration for both sides
 SRouter	Multiplayer/Lobbies.h	comment	GSDownload.ini router entry	neutral	char array + two shorts
-CPageBase	Multiplayer/Master.cpp	comment	Pages.h CPageBase	FOREIGN	base of the four page views (their sizes: FOREIGN CPageNetSession / CPageModeA-C)
-CPageModeA	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeA	FOREIGN	
-CPageModeB	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeB	FOREIGN	
-CPageModeC	Multiplayer/Master.cpp	run_views	Multiplayer/Pages.h CPageModeC	FOREIGN	
-CPageNetSession	Multiplayer/Master.cpp	duplicate,run_views	Multiplayer/Pages.h CPageNetSession	FOREIGN	
 Master	Multiplayer/Master.cpp	cast		not-a-view	the class itself (thread parameter)
 SStabWorker	Multiplayer/Master.cpp	cast		not-a-view	own thread parameter
 CNTMessage	Multiplayer/NetworkTester.cpp	cast		not-a-view	Multiplayer's own message class
@@ -117,11 +112,6 @@ CSimSea	SH3Sim/SimCalls.h	run_views	game/GameSim.h CWaterObject	FOREIGN_VIRTUAL
 AmbVolEntry	SH3Sound/SdAmbient.cpp	cast		not-a-view	the controller's own property record (EngAlloc'd array)
 MusicState	SH3Sound/SdMusic.cpp	cast		not-a-view	the controller's own record
 SdMusic	SH3Sound/SdMusic.cpp	cast		not-a-view	the class itself
-SCrewState	Sensors/Sensors.cpp	pad-first,run_views	game/gameinfo.h CGameInfo	FOREIGN	
-SGeomBox	Sensors/Sensors.cpp	pad-first,run_views	Kernel/Kernel.h sGeometry	FOREIGN	
-SUnitNode	Sensors/Sensors.cpp	cast,pad-first,run_views	Kernel/Kernel.h sObject	FOREIGN	
-SUnitObject	Sensors/Sensors.cpp	cast,pad-first,run_views	game/GameSim.h CGameSim	FOREIGN	
-SWaterSurface	Sensors/Sensors.cpp	comment,run_views	game/GameSim.h CWaterObject	FOREIGN_VIRTUAL	
 obj_Sensor	Sim/Sensor.h	comment		not-a-view	SH3Sim's own class
 STorpTube	Sim/SubTorpedoSys.h	comment		not-a-view	SH3Sim's own record (the int unions are its own views)
 SSub358	Sim/Submarine.h	comment		not-a-view	SH3Sim's own record (the union is its own int / float view)

@@ -5,7 +5,7 @@
 
 class CUnit;
 class unit_Ship; class CSimUnit;
-struct SUnitObject;
+class CGameSim;
 struct sUnitContact;
 class cmdr_AIFight;
 
@@ -27,7 +27,7 @@ struct CSensorsCtl : public sRenderController {
     bool m_bNoSensors;              // +269 use UpdateOmniscient (always false after init, see TU_MAP.md)
     char _a26a[2];
     int _a26c;                      // +26c
-    struct SUnitObject* m_pRootUnit;// +270 the scene root (water, terrain, light, crew)
+    CGameSim* m_pRootUnit;          // +270 the scene root (water, fog, terrain, crew)
 
     CSensorsCtl(sRuntimeInstance** list, unsigned int id);
     virtual ~CSensorsCtl();

@@ -12,7 +12,7 @@
 // AI read.  The mechanics are summarised in docs/mechanics/sensors.md.
 //
 // Units: sim positions (unit_Ship::m_Frame.t) and ranges are metres; scene-node coordinates
-// (sObject::world.t, SUnitNode m_fX..m_fZ, bounding boxes) are in tens of metres, hence the many `* 10.0f`
+// (sObject::world.t, sGeometry bounding boxes) are in tens of metres, hence the many `* 10.0f`
 // and `* 0.1f` conversions.  Bearings and arcs are degrees 0..360; dt is seconds of game time.
 #include <float.h>
 #include "Sensors.h"
@@ -59,61 +59,13 @@ float g_fSensorDt;                   // 0x631114
 // (SimTime: at the end of the file)
 
 
-// Views of the game objects used here (x86 offsets; x64 ENG_X64_OR_X86, checked by layout/run_views.py FOREIGN).
-struct SWaterSurface {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual x87float GetHeight(float x, float z);                   // +44 (CWaterObject::GetHeight)
-};
-struct SCrewState {
-    char _a[ENG_X64_OR_X86(0x84, 0x6c)];
-    float m_fSonarOperator;          // +6c sonar/hydrophone operator
-    float m_fRadioOperator;          // +70 radar/RWR/DF operator
-    float m_fWatch74;                // +74 watch crew (visual)
-    char _b[0x7c - 0x78];
-    float m_fWatch7c;                // +7c
-    char _c[0x98 - 0x80];
-    float m_fWatch98;                // +98
-    float m_fWatch9c;                // +9c
-};
-struct SUnitObject {                 // the root object of the unit (class 0x775abc28)
-    char _a[ENG_X64_OR_X86(0x3b8, 0x2a8)];
-    SWaterSurface m_water;           // +2a8
-    char _b[ENG_X64_OR_X86(0x9c8 - 0x3c0, 0x7a8 - 0x2ac)];
-    float m_fSunLight;               // +7a8
-    float m_fMoonLight;              // +7ac
-    char _c[0x7c0 - 0x7b0];
-    float m_fVisibility;             // +7c0
-    char _d[ENG_X64_OR_X86(0xa70 - 0x9e4, 0x818 - 0x7c4)];
-    SH3ColManager* m_pTerrain;       // +818
-    char _e[ENG_X64_OR_X86(0xaa0 - 0xa78, 0x83c - 0x81c)];
-    SCrewState* m_pCrew;             // +83c
-};
+// The game objects read here, through their own classes: the scene root CGameSim (game/GameSim.h: the water,
+// the fog range, the collision manager, the crew data CGameInfo), a unit's Kernel sObject and its sGeometry.
+#include "../game/gameinfo.h"        // CGameInfo (CGameSim::m_gameInfo): the operators' and compartments' skills
 #include "../SH3Collisions/SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState: an object's damage zones
 #include "../Sim/Extensible.h"      // obj_Extensible (a submarine's masts)
 #include "../Sim/Submarine.h"       // unit_Ship / unit_Submarine (the units' controllers), obj_Hydro, CSimUnit
 #include "../Sim/AICmdr.h"          // cmdr_AIUnit: the commanders list (GetUnits; m_Link.m_pTarget the unit's controller, m_pRecord its CUnit)
-struct SGeomBox {
-    char _a[ENG_X64_OR_X86(0xdc, 0x74)];
-    float m_fBottom;                 // +74
-    char _b[0x80 - 0x78];
-    float m_fTop;                    // +80
-};
-// CSimUnit::target, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
-// bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]), as flat members.
-struct SUnitNode {
-    char _a[ENG_X64_OR_X86(0x58, 0x28)];
-    SGeomBox* m_pBox;                // +28
-    char _b[ENG_X64_OR_X86(0xa0 - 0x60, 0x60 - 0x2c)];
-    float m_fBaseY;                  // +60
-    char _c[ENG_X64_OR_X86(0xd0 - 0xa4, 0x90 - 0x64)];
-    float m_fX;                      // +90
-    float m_fY;                      // +94
-    float m_fZ;                      // +98
-};
 #include "../SH3Controllers/SensorData.h"   // CSensorData: the unit's sensors (CSensorsCtl::m_sensors)
 
 #define SENSORS_MIN(a, b) ((a) > (b) ? (b) : (a))
@@ -235,25 +187,25 @@ void CSensorsCtl::UpdateSensorStates(float dt)
                                                     m_bSensorActive[i]);
 
         float* eff = &m_fEfficiency[i];
-        switch (STAB_SEL(m_pRootUnit->m_pCrew ? s->m_nSensorType : -1, s->m_nSensorType)) {   // MP-24: no crew data: the efficiency stays
+        switch (STAB_SEL(m_pRootUnit->m_gameInfo ? s->m_nSensorType : -1, s->m_nSensorType)) {   // MP-24: no crew data: the efficiency stays
         case SENSOR_RADAR:
         case SENSOR_RADAR_WARNING:
         case SENSOR_RADIO_DF:
-            *eff = m_pRootUnit->m_pCrew->m_fRadioOperator;
+            *eff = m_pRootUnit->m_gameInfo->m_sonarSkill[1];
             if (*eff > 0.0f)
                 *eff = SENSORS_MAX(*eff, 0.5f);
             break;
         case SENSOR_SONAR:
         case SENSOR_HYDROPHONE:
-            *eff = m_pRootUnit->m_pCrew->m_fSonarOperator;
+            *eff = m_pRootUnit->m_gameInfo->m_sonarSkill[0];
             if (*eff > 0.0f)
                 *eff = SENSORS_MAX(*eff, 0.5f);
             break;
         case SENSOR_VISUAL:
-            *eff = m_pRootUnit->m_pCrew->m_fWatch7c * 0.5f;
-            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_pCrew->m_fWatch74);
-            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_pCrew->m_fWatch98);
-            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_pCrew->m_fWatch9c);
+            *eff = m_pRootUnit->m_gameInfo->m_compSkill[2] * 0.5f;
+            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_gameInfo->m_compSkill[0]);
+            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_gameInfo->m_compSkill[9]);
+            *eff = SENSORS_MAX(*eff, m_pRootUnit->m_gameInfo->m_compSkill[10]);
             if (*eff > 0.0f)
                 *eff = SENSORS_MAX(*eff, 0.5f);
             break;
@@ -334,9 +286,9 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     CUnit* own = m_pSub->m_p;
     float bearing = BearingTo((CEarthCoords*)own, m_fUnitHeading, (CEarthCoords*)target);
     float aspect = ElevationTo((CEarthCoords*)own, m_fCrewEfficiency, (CEarthCoords*)target);
-    SUnitNode* node = ((SUnitNode*)obj->target);
-    float targetBottom = (node->m_pBox->m_fBottom + node->m_fBaseY) * 10.0f;
-    float targetTop = (node->m_pBox->m_fTop + node->m_fBaseY) * 10.0f;
+    sObject* node = (sObject*)obj->target;
+    float targetBottom = (node->geometry->bboxMin[1] + node->local.t[1]) * 10.0f;
+    float targetTop = (node->geometry->bboxMax[1] + node->local.t[1]) * 10.0f;
     float smoke = 0.0f;
     if (obj->IsKindOf(SUBMARINE_CLASSID)) {
         for (int k = 0; k < 6; k++) {
@@ -661,9 +613,9 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             bool coversRight = IsAngleBetween(right, oleft, oright);
             if (!(seen & 0xf))
                 continue;
-            SUnitNode* on = ((SUnitNode*)o->target);
-            float tTop = (node->m_pBox->m_fTop + node->m_fBaseY) * 10.0f - bestHeight;
-            float oTop = ((on->m_pBox->m_fTop + on->m_fBaseY) * 10.0f - bestHeight) * a * dist;
+            sObject* on = (sObject*)o->target;
+            float tTop = (node->geometry->bboxMax[1] + node->local.t[1]) * 10.0f - bestHeight;
+            float oTop = ((on->geometry->bboxMax[1] + on->local.t[1]) * 10.0f - bestHeight) * a * dist;
             if (tTop < oTop) {
                 if (coversLeft) {
                     if (coversRight) {
@@ -681,13 +633,13 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
     if (seen & 0xf) {
         // Line of sight against the terrain.
         float from[3];
-        from[0] = ((SUnitNode*)m_pSub->target)->m_fX;
-        from[2] = ((SUnitNode*)m_pSub->target)->m_fZ;
+        from[0] = ((sObject*)m_pSub->target)->world.t[0];
+        from[2] = ((sObject*)m_pSub->target)->world.t[2];
         from[1] = bestHeight * 0.1f;
-        SUnitNode* tn = ((SUnitNode*)obj->target); float ray[3]; float aim[3];
-        aim[0] = tn->m_fX;
-        aim[2] = tn->m_fZ;
-        aim[1] = (tn->m_pBox->m_fTop - tn->m_pBox->m_fBottom) * 0.3f + tn->m_fY;
+        sObject* tn = (sObject*)obj->target; float ray[3]; float aim[3];
+        aim[0] = tn->world.t[0];
+        aim[2] = tn->world.t[2];
+        aim[1] = (tn->geometry->bboxMax[1] - tn->geometry->bboxMin[1]) * 0.3f + tn->world.t[1];
         ray[0] = aim[0] - from[0];
         ray[1] = aim[1] - from[1];
         ray[2] = aim[2] - from[2];
@@ -698,7 +650,7 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
         r.dir[0] = ray[0]; r.dir[1] = ray[1]; r.dir[2] = ray[2];
         float len = (dist + 5.0f) * 0.1f;
         r.tmax = len;
-        if (m_pRootUnit->m_pTerrain->TerrainCollide(from, len, &r))
+        if (((SH3ColManager*)m_pRootUnit->m_colManager)->TerrainCollide(from, len, &r))
             return;
     }
     // A contact seen visually in the last 2 s is not downgraded by a non-visual report.
@@ -795,7 +747,7 @@ void CSensorsCtl::Action(float dt)
         sObject* root = (sObject*)target;
         while (root->parent)
             root = root->parent;
-        m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (SUnitObject*)root : 0;
+        m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (CGameSim*)root : 0;
         m_pSub = (unit_Ship*)utl::FindCtl((sObject*)target, SHIP_CLASSID, true);
         STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = m_pSub->m_p;   // MP-24: no unit controller / no unit root: stay uninitialised
         if (m_pUnit) {
@@ -812,8 +764,8 @@ void CSensorsCtl::Action(float dt)
         }
         return;
     }
-    g_fSensorLight = m_pRootUnit->m_fVisibility * m_pRootUnit->m_fSunLight * 10.0f;
-    g_fSensorMoon = (float)((x87float)m_pRootUnit->m_fVisibility * CP_SENSORS_NIGHT_FOG(m_pRootUnit->m_fMoonLight) * 10.0f);
+    g_fSensorLight = m_pRootUnit->m_fogDistance * m_pRootUnit->m_fogAbove.start * 10.0f;
+    g_fSensorMoon = (float)((x87float)m_pRootUnit->m_fogDistance * CP_SENSORS_NIGHT_FOG(m_pRootUnit->m_fogAbove.end) * 10.0f);
     float waves = (float)fabs(m_pRootUnit->m_water.GetHeight(0, 0)) * 10.0f;
     float t = dt < 10.0f ? dt : 10.0f;
     g_fSensorWaves = (waves - g_fSensorWaves) * t * 0.1f + g_fSensorWaves;

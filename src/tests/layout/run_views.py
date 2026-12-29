@@ -86,27 +86,8 @@ FOREIGN = [
       ('m_unused_60', 'frameInfo+1p'), ('m_unused_64', 'frameInfo+2p'), ('m_nTargets', 'frameInfo+3p')]),
     ('LipsSync MorphSetData / AnimationObject', [r'LipsSync\EyeBall.cpp'], 'MorphSetData', [r'anim\anim.h'],
      'AnimationObject', [('m_pData', 'm_pData'), ('m_nSize', 'm_nSize')]),
-    ('Multiplayer Master.cpp CPageNetSession / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageNetSession',
-     [r'Multiplayer\Pages.h'], 'CPageNetSession', [('(size)', '(size)')]),
-    ('Multiplayer Master.cpp CPageModeA / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeA',
-     [r'Multiplayer\Pages.h'], 'CPageModeA', [('(size)', '(size)')]),
-    ('Multiplayer Master.cpp CPageModeB / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeB',
-     [r'Multiplayer\Pages.h'], 'CPageModeB', [('(size)', '(size)', 'ge')]),   # x86: 0x14 / 0x10, room to spare
-    ('Multiplayer Master.cpp CPageModeC / Pages.h', [r'Multiplayer\Master.cpp'], 'CPageModeC',
-     [r'Multiplayer\Pages.h'], 'CPageModeC', [('(size)', '(size)')]),
-    # X3 round 3: sh3.exe's views of other modules' objects (and of its own CGameSim / CGameInfo / sObject, read
-    # through flat x86-offset structs in Sensors.cpp)
-    ('sh3 Sensors SUnitObject / CGameSim', [r'Sensors\Sensors.cpp'], 'SUnitObject', [r'game\GameSim.h'], 'CGameSim',
-     [('m_water', 'm_water'), ('m_fSunLight', 'm_fogAbove'), ('m_fMoonLight', 'm_fogAbove+4b'),
-      ('m_fVisibility', 'm_fogDistance'), ('m_pTerrain', 'm_colManager'), ('m_pCrew', 'm_gameInfo')]),
-    ('sh3 Sensors SUnitNode / sObject', [r'Sensors\Sensors.cpp'], 'SUnitNode', [r'Kernel\Kernel.h'], 'sObject',
-     [('m_pBox', 'geometry'), ('m_fBaseY', 'local+40b'), ('m_fX', 'world+36b'), ('m_fY', 'world+40b'),
-      ('m_fZ', 'world+44b')]),
-    ('sh3 Sensors SGeomBox / sGeometry', [r'Sensors\Sensors.cpp'], 'SGeomBox', [r'Kernel\Kernel.h'], 'sGeometry',
-     [('m_fBottom', 'bboxMin+4b'), ('m_fTop', 'bboxMax+4b')]),
-    ('sh3 Sensors SCrewState / CGameInfo', [r'Sensors\Sensors.cpp'], 'SCrewState', [r'game\gameinfo.h'], 'CGameInfo',
-     [('m_fSonarOperator', 'm_sonarSkill'), ('m_fRadioOperator', 'm_sonarSkill+4b'), ('m_fWatch74', 'm_compSkill'),
-      ('m_fWatch7c', 'm_compSkill+8b'), ('m_fWatch98', 'm_compSkill+36b'), ('m_fWatch9c', 'm_compSkill+40b')]),
+    # X3 round 3: sh3.exe's views of other modules' objects (Sensors.cpp's views of CGameSim / CGameInfo / sObject:
+    # replaced by the classes themselves, header cleanup)
     ('sh3 PageComLobby CUbiSession / SRemoteSession', [r'SH3\Pages\PageComLobby.cpp'], 'CUbiSession',
      [r'Multiplayer\RemoteSession.h'], 'SRemoteSession',
      [('m_maxPlayers', 'm_nMaxPlayers'), ('m_password', 'm_szPassword'), ('m_gameType', 'm_Game'),
@@ -160,8 +141,6 @@ FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'Sta
 _CFONT = [r'Kernel\Kernel.h', r'game\font.h']
 _SME = [r'Kernel\Kernel.h', r'StateMachine\StateMachine.h']
 FOREIGN_VIRTUAL = [
-    ('sh3 Sensors SWaterSurface::GetHeight / CWaterObject', [r'Sensors\Sensors.cpp'], 'SWaterSurface', 'GetHeight',
-     [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
     ('SH3Sim CSimSea::Height / CWaterObject', [r'Kernel\Kernel.h', r'SH3Sim\SimMessages.h', r'SH3Sim\SimCalls.h'],
      'CSimSea', 'Height', [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
     # X3 round 6 (STAGE3C_WORKPLAN section 13: the virtual views of X64_CLASSID_CASTS.tsv / X64_VIEW_STRUCTS.tsv)
