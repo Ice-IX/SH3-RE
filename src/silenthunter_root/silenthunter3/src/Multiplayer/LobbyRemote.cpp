@@ -134,9 +134,9 @@ void CLobbyRemote::Logout(bool quit)
 }
 
 // FUNCTION: MULTIPLAYER 0x10005680
-void CLobbyRemote::Connect(char *name)
+void CLobbyRemote::CreateAccount(SUbiAccount *acc)
 {
-    bool ok = m_nState == 2 && CGSLobbyRemote::Connect(m_Routers, m_Routers[0].port, "SH3PC1.4", name, name + 0x10, "", "", name + 0x21, "");
+    bool ok = m_nState == 2 && CGSLobbyRemote::Connect(m_Routers, m_Routers[0].port, "SH3PC1.4", acc->m_szName, acc->m_szPassword, "", "", acc->m_szEmail, "");
     if (!ok) {
         m_nError = LOBBY_ERR_STATE;
         return;
@@ -145,13 +145,13 @@ void CLobbyRemote::Connect(char *name)
 }
 
 // FUNCTION: MULTIPLAYER 0x100056f0
-void CLobbyRemote::JoinLobby(char *name)
+void CLobbyRemote::UpdateAccount(SUbiAccount *acc)
 {
     if (m_nState != 6) {
         m_nError = 2250;
         return;
     }
-    if (!CGSLobbyRemote::JoinLobby(name + 0x10, "", "", name + 0x21, "")) {
+    if (!CGSLobbyRemote::JoinLobby(acc->m_szPassword, "", "", acc->m_szEmail, "")) {
         m_nError = LOBBY_ERR_STATE;
         return;
     }
@@ -284,7 +284,7 @@ SRemoteSession::SRemoteSession(int port)
     m_nLobby = 0;
     m_nId = 0;
     strcpy(m_szVersion, "SH3PC1.4");
-    m_unused_c0 = 0;
+    m_nC0 = 0;
     m_unused_c4 = 0;
     m_unused_c8[0] = 0;
     m_szName[0] = 0;
@@ -506,12 +506,12 @@ void CLobbyRemote::OnSession(int lobby, int id, short type, char *name, int e, c
     if (size > 0x10)
         size = 0x10;
     memcpy(&rs.m_Game, data, size);
-    if (rs.m_Game.m_nType >= 4)
-        rs.m_Game.m_nType = 0;
-    if (rs.m_Game.m_nMode >= 2)
-        rs.m_Game.m_nMode = 0;
+    if (rs.m_Game.m_nRealism >= 4)
+        rs.m_Game.m_nRealism = 0;
+    if (rs.m_Game.m_nSessionType >= 2)
+        rs.m_Game.m_nSessionType = 0;
     rs.m_nMaxPlayers = maxPlayers;
-    rs.m_unused_c0 = c0;
+    rs.m_nC0 = c0;
     rs.m_nPlayers = players;
     rs.m_unused_c4 = c4;
     STAB_SEL(StabCopy(rs.m_szAddr, addr, sizeof rs.m_szAddr), strcpy(rs.m_szAddr, addr));    // MP-117

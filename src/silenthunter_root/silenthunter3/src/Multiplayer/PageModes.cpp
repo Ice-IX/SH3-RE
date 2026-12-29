@@ -1,7 +1,7 @@
 // PageModes.cpp - the three local pages of the multiplayer controllers (Multiplayer.act,
 // 0x1000ee40-0x10010060; vftables 0x1004fb68, 0x1004fbd8, 0x1004fc78; the globals of .CRT$XCU slots
 // 6-8, 0x1005f8fc, 0x1005f91c, 0x1005f90c, are defined in Master.cpp).  Each page is a small state
-// machine over the page base's state (GetC/SetC): OnMessage dispatches the master's requests, the
+// machine over the page base's state (GetState/SetState): Command dispatches the master's requests, the
 // destructor cancels the running state.  No __FILE__: the file name and all names are
 // reconstructions (ours).  The three classes may have been three objects; nothing in the code
 // tells (their blocks are in class order, each ending with its destructor and ??_G).  No /GS, no
@@ -15,7 +15,7 @@
 //   .sav/.rsf  the game's message log (save.tmp / replay.tmp while running), .isf the objects'
 //   instant save (ISaveLoad::InstantSave), .psc PlayerSettings.cfg, .rep/.nop/.p<n> a network
 //   session's replay, player count and per-player settings (CPageBase::StartGame).
-// Requests (OnMessage msg):
+// Requests (Command msg):
 //   page A (master mode 2): 0 abort, 0x65 load and play a session replay (.rep).
 //   page B (mode 3): 0 cancel, 0xC9 open a saved game (.sav) for playback, 0xCA reseed, 0xCB
 //     fast-forward through it and the .isf, then switch to mode 0 and continue recording.
@@ -48,7 +48,7 @@ struct SLoadPaths
 // FUNCTION: MULTIPLAYER 0x1000ee40
 CPageModeA::CPageModeA()
 {
-    SetC(0);
+    SetState(0);
 }
 
 // Plays back a saved network session: restores PlayerSettings.cfg and the per-player settings,
@@ -57,7 +57,7 @@ CPageModeA::CPageModeA()
 // FUNCTION: MULTIPLAYER 0x1000ee60
 bool CPageModeA::Load(intptr_t arg)
 {
-    if (GetC())
+    if (GetState())
         return false;
     IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
@@ -112,13 +112,13 @@ bool CPageModeA::Load(intptr_t arg)
     idm->SetCrtWorld(0);
     idm->SetLocalMachine(0);
     idm->SetServer(false);
-    SetC(1);
+    SetState(1);
     RandomSeed(w->GetSeed());
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f120
-bool CPageModeA::OnMessage(int msg, intptr_t arg)
+bool CPageModeA::Command(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -132,7 +132,7 @@ bool CPageModeA::OnMessage(int msg, intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000f170
 CPageModeA::~CPageModeA()
 {
-    while (GetC()) 
+    while (GetState()) 
         Abort();
 }
 
@@ -141,7 +141,7 @@ CPageModeA::~CPageModeA()
 // FUNCTION: MULTIPLAYER 0x1000f1d0
 CPageModeB::CPageModeB()
 {
-    SetC(0);
+    SetState(0);
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f200
@@ -182,7 +182,7 @@ bool CPageModeB::Sync(IMaster *m, CReplayReader *r)
 // FUNCTION: MULTIPLAYER 0x1000f320
 bool CPageModeB::Start(intptr_t arg)
 {
-    if (GetC())
+    if (GetState())
         return false;
     IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
@@ -221,7 +221,7 @@ bool CPageModeB::Start(intptr_t arg)
     idm->SetCrtWorld(0);
     idm->SetLocalMachine(0);
     idm->SetServer(false);
-    SetC(1);
+    SetState(1);
     RandomSeed(seed);
     return true;
 }
@@ -229,10 +229,10 @@ bool CPageModeB::Start(intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000f590
 bool CPageModeB::Seed(intptr_t arg)
 {
-    if (GetC() != 1)
+    if (GetState() != 1)
         return false;
     RandomSeed(QueryMaster()->CreateReader()->GetSeed());
-    SetC(2);
+    SetState(2);
     return true;
 }
 
@@ -241,7 +241,7 @@ bool CPageModeB::Seed(intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000f610
 bool CPageModeB::Run(intptr_t arg)
 {
-    if (GetC() != 2)
+    if (GetState() != 2)
         return false;
     IMaster *m = QueryMaster();
     CReplayReader *r = m->CreateReader();
@@ -255,13 +255,13 @@ bool CPageModeB::Run(intptr_t arg)
     if (!Sync(m, r))
         return false;
     float t = r->GetTime();
-    SetC(0);
+    SetState(0);
     m->SetMode(0);
     IPage *page = m->GetCurrentPage();
     CReplayMux *rec = m->CreateRecorder();
     rec->ClearSourceA();
     m->ReleaseReader();
-    page->OnMessage(0x12e, 0);
+    page->Command(0x12e, 0);
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::SIDNet id;
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
@@ -290,7 +290,7 @@ bool CPageModeB::Run(intptr_t arg)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000f8b0
-bool CPageModeB::OnMessage(int msg, intptr_t arg)
+bool CPageModeB::Command(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -308,7 +308,7 @@ bool CPageModeB::OnMessage(int msg, intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000f9f0
 CPageModeB::~CPageModeB()
 {
-    while (GetC()) 
+    while (GetState()) 
         Abort();
 }
 
@@ -317,7 +317,7 @@ CPageModeB::~CPageModeB()
 // FUNCTION: MULTIPLAYER 0x1000fa60
 CPageModeC::CPageModeC()
 {
-    SetC(0);
+    SetState(0);
 }
 
 // FUNCTION: MULTIPLAYER 0x1000fa80
@@ -331,7 +331,7 @@ bool CPageModeC::Cancel(intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000fad0
 bool CPageModeC::Save(intptr_t arg)
 {
-    if (GetC())
+    if (GetState())
         return false;
     SLoadInfo *info = (SLoadInfo *)arg;
     if (info) {
@@ -361,7 +361,7 @@ bool CPageModeC::Save(intptr_t arg)
     idm->SetLocalMachine(0);
     idm->SetServer(true);
     RandomSeed(seed);
-    SetC(1);
+    SetState(1);
     return STAB_SEL(stabOpened, true);   // A2-MP-07: false when save.tmp could not be opened (the mission still starts; every save then refuses, A2-MP-02)
 }
 
@@ -370,7 +370,7 @@ bool CPageModeC::Save(intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000fc40
 bool CPageModeC::Load(intptr_t arg)
 {
-    if (GetC() != 1)
+    if (GetState() != 1)
         return false;
     bool ok;
     SSavePaths *p = (SSavePaths *)arg;
@@ -489,7 +489,7 @@ out:
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ff50
-bool CPageModeC::OnMessage(int msg, intptr_t arg)
+bool CPageModeC::Command(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -497,15 +497,15 @@ bool CPageModeC::OnMessage(int msg, intptr_t arg)
     case 0x12d:
         return Save(arg);
     case 0x12e:
-        if (GetC() != 0)
+        if (GetState() != 0)
             return false;
         MsgNet::GetDefaultIDManager()->SetServer(true);
-        SetC(1);
+        SetState(1);
         return true;
     case 0x12f:
         return Load(arg);
     case 0x130:
-        if (GetC() != 1)
+        if (GetState() != 1)
             break;
         return StartGame(arg);
     }
@@ -515,15 +515,32 @@ bool CPageModeC::OnMessage(int msg, intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000fff0
 CPageModeC::~CPageModeC()
 {
-    while (GetC()) 
+    while (GetState()) 
         Abort();
+}
+
+// The pages' Poll: out of line, so that Master::Action calls them as 1.4b does (Master.cpp includes Pages.h;
+// with the bodies in the class VC7.1 inlined them there, ModeA's call vanishing and B/C asking GetState virtually).
+// 0x10025290 (an empty `ret 4`, ICF)
+void CPageModeA::Poll(int dt)
+{
+}
+
+// ICF: CPageModeC::Poll
+// FUNCTION: MULTIPLAYER 0x1000f1f0
+void CPageModeB::Poll(int dt)
+{
+    GetState();
+}
+
+void CPageModeC::Poll(int dt)
+{
+    GetState();
 }
 
 // In-class members and compiler-generated functions:
 // FUNCTION: MULTIPLAYER 0x1000f1b0
 // ??_GCPageModeA
-// FUNCTION: MULTIPLAYER 0x1000f1f0
-// CPageModeB::Poll (ICF: CPageModeC::Poll)
 // FUNCTION: MULTIPLAYER 0x1000f310
 // CPageModeB::GetPlayerCount (ICF: CPageModeC::GetPlayerCount)
 // FUNCTION: MULTIPLAYER 0x1000fa40
@@ -531,6 +548,6 @@ CPageModeC::~CPageModeC()
 // FUNCTION: MULTIPLAYER 0x1000fab0
 // GetSession (ICF: FindSession, CPageModeA::GetPlayerCount)
 // FUNCTION: MULTIPLAYER 0x1000fac0
-// GetSessionCount (ICF: GetX, GetY)
+// GetSessionCount (ICF: GetX, GetLocalPlayer)
 // FUNCTION: MULTIPLAYER 0x10010040
 // ??_GCPageModeC

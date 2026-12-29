@@ -58,7 +58,7 @@ CPageModeA	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeA	FOREIGN
 CPageModeB	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeB	FOREIGN	
 CPageModeC	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageModeC	FOREIGN	
 CPageNetSession	Multiplayer/Pages.h	run_views	Multiplayer/Pages.h CPageNetSession	FOREIGN	
-SPagePlayer	Multiplayer/Pages.h	comment		not-a-view	the owner of the sh3 CNetPlayerInfo view (FOREIGN)
+SPagePlayer	Multiplayer/IPage.h	comment		not-a-view	shared by Multiplayer.act and sh3.exe (IPage.h)
 STimer	Multiplayer/Replay.h	comment		not-a-view	own record (two floats)
 BBox	Particles/ParticleGenerator.cpp	cast	sGeometry bboxMin/bboxMax	neutral	six floats copied as a block
 BitmapParticleData	Particles/ParticleGenerator.cpp	cast		not-a-view	Particles' own pool element
@@ -66,14 +66,8 @@ ObjectParticleData	Particles/ParticleGenerator.cpp	cast		not-a-view	Particles' o
 SSlotPos	SH3/CrewData.h	comment		neutral	two ints
 ICameraManager	SH3/Game.h	run_views	camera/CameraManager.h CCameraManager	FOREIGN_VIRTUAL	
 name	SH3/MenuPages.h	duplicate	MenuItem	not-a-view	macro-declared page stand-ins deriving the real MenuItem
-CNetSessionInfo	SH3/Pages/NetSessionInfo.h	run_views	Multiplayer/Pages.h CPageRecord	FOREIGN	
-CNetPlayerInfo	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h SPagePlayer	FOREIGN	
-CNetRequest	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h SPageEntry	FOREIGN	
-CNetSessionDesc	SH3/Pages/NetSettings.h	run_views	Multiplayer/Pages.h CPageRecord	FOREIGN	
-INetPlayer	SH3/Pages/NetSettings.h	run_views	Multiplayer/Lobbies.h CGSConnectInfo	FOREIGN	
 CNetStream	SH3/Pages/NetStream.h	duplicate	MsgNet::CMsgStream	not-a-view	sh3.exe's helper class on the real CMsgStream; the name is also MessageNet's own stream (Messenger.h), a different class
 CBarracksStream	SH3/Pages/PageBarracks_ext.h	decls	MsgNet::CMsgStream	not-a-view	derives the real stream, adds inline helpers only
-CUbiSession	SH3/Pages/PageComLobby.cpp	run_views	Multiplayer/RemoteSession.h SRemoteSession	FOREIGN	
 CCryptName	SH3/Pages/PageComMain.cpp	cast	user.dat record	neutral	char array copied out of a file buffer
 CCryptPassword	SH3/Pages/PageComMain.cpp	cast	user.dat record	neutral	char array copied out of a file buffer
 CEventViewCam	SH3/Pages/PageEventCamera.cpp	cast,run_views	Kernel/Kernel.h sCamera	FOREIGN_VIRTUAL	
@@ -153,7 +147,6 @@ Name	sh3commands/InOutCmd/AI_SM_Actions.h	duplicate	SME::CAction	not-a-view	macr
 CamTargetMsg	sh3commands/InOutCmd/CameraCmd_decls.h	decls,run_views	camera/CameraManager.cpp sActivateParams	FOREIGN	
 sMessageData	sh3commands/InOutCmd/MisCmd_decls.h	decls		neutral	ints
 CSMOwner	sh3commands/InOutCmd/SMOwner.h	run_views	StateMachine/StateMachine.h SME::IStateMachine	FOREIGN_VIRTUAL	
-IMultiplayer	sh3commands/InOutCmd/SubCmd_decls.h	decls	Multiplayer/Master.h IMaster::GetMode (slot 31)	neutral	int GetMode(), no parameters
 MsgParams	sh3commands/InOutCmd/SubCmd_decls.h	decls		neutral	ints
 STorpedoTarget	sh3commands/InOutCmd/SubCmd_decls.h	decls		not-a-view	the owner of the GameInfoSensor STorpA0 view (FOREIGN)
 IVoiceCommand	sh3commands/InOutCmd/VoiceCmd_decls.h	decls	VoiceCommand.dll (not in this tree)	neutral	int / pointer / bool parameters; an x64 VoiceCommand.dll does not exist

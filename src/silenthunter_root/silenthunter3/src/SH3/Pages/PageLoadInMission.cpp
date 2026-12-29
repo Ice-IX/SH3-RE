@@ -210,20 +210,20 @@ intptr_t CPageLoadInMission::Message(int msg, uintptr_t id, uintptr_t p)
                     break;
                 }
                 g_pGame->m_sim->m_gameInfo->LoadCrewFile(0, crew);
-                IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
+                IMaster* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
                 SSavePaths args;
                 args.m_pPath = e->m_dir;
                 args.m_pFile = e->m_name;
-                mp->SetHost(3);
-                INetState* st = mp->GetState();
+                mp->SetMode(3);
+                IPage* st = mp->GetCurrentPage();
                 sprintf(path, "%s/%s.msf", args.m_pPath, args.m_pFile);
-                IMissionWriter* w = st->GetWriter();
+                IReplayConverter* w = st->GetConverter();
                 sprintf(g_LastMission, "%s/mission.mis", GetDataPath());
-                if (w->Write(path, g_LastMission)) {
+                if (w->ConvertFile(path, g_LastMission)) {
                     ShowLoadError();
                     break;
                 }
-                if (!st->Command(0xc9, &args)) {
+                if (!st->Command(0xc9, (intptr_t)&args)) {
                     ShowLoadError();
                     break;
                 }

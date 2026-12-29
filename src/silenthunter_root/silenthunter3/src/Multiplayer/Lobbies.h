@@ -12,35 +12,9 @@
 #define LOBBY_OK            666         // the "no error" code of the lobbies
 #define LOBBY_ERR_STATE     667
 
-// --- the game-service library's connection settings (our view; vftable 0x10050004, one pure
-// slot; 0x25c bytes; the remote lobby's base at +4) ---
-// One ubi.com router as listed in GSDownload.ini (three are kept).
-struct SRouter
-{
-    char           addr[0x82];          // +0x00 host name or dotted address
-    unsigned short port;                // +0x82 router port (written by GSConfigGetRouter)
-    unsigned short launcherPort;        // +0x84 [Servers] RouterLauncherPort<n>
-};
-
-// The account and server settings shared by the lobbies: routers, the ubi.com game name, the
-// local game port, user name, password and CD key.
-
-class CGSConnectInfo
-{
-public:
-    CGSConnectInfo() { m_szUser[0] = 0; m_szPassword[0] = 0; m_szCDKey[0] = 0; }
-    virtual const char *GetURL() = 0;
-
-    SRouter        m_Routers[3];        // +0x004
-    char           m_szGameName[0x21];  // +0x196
-    char           _pad1B7;
-    unsigned short m_nGamePort;         // +0x1B8
-    char           m_szUser[0x10];      // +0x1BA
-    char           m_szPassword[0x11];  // +0x1CA
-    char           m_szCDKey[0x81];     // +0x1DB
-};
-
-#include "RemoteSession.h"     // SGameData, SRemoteSession
+// The routers, CGSConnectInfo (the game-service library's connection settings), SUbiAccount and the
+// controller's interface IRemoteLobby: IRemoteLobby.h, shared with sh3.exe.
+#include "IRemoteLobby.h"     // SRouter, CGSConnectInfo, SUbiAccount, IRemoteLobby; SGameData, SRemoteSession
 
 typedef std::vector<SRemoteSession> CRemoteSessionVector;
 
@@ -156,33 +130,6 @@ public:
 // functional build links the stub GameServiceSDK/GSLobbyStub.cpp, docs/dll-rebuild/P12.md) ---
 #include "GameServiceSDK/GSLobbyRemote.h"
 
-// --- the controller's interface (vftable 0x1004ed00: destructor + 18 pure slots) ---
-// What the session pages use to drive the ubi.com lobby: log in, enter the lobby, list and ping the
-// sessions, join one (Join) or host one through a CLobbyLan (StartLan), and read back state/error.
-class IRemoteLobby
-{
-public:
-    virtual ~IRemoteLobby() {}
-    virtual void Login(char *user, char *password) = 0;                     // 1
-    virtual void Connect(char *name) = 0;                                   // 2
-    virtual void JoinLobby(char *name) = 0;                                 // 3
-    virtual void Logout(bool quit) = 0;                                     // 4
-    virtual int StartLan(SRemoteSession *s) = 0;                            // 5
-    virtual int Disconnect() = 0;                                           // 6
-    virtual int Join(SRemoteSession *s, char *password) = 0;                // 7
-    virtual int Leave() = 0;                                                // 8
-    virtual CGSConnectInfo *GetConnectInfo() = 0;                           // 9
-    virtual bool IsInLan() = 0;                                             // 10
-    virtual bool Refresh() = 0;                                             // 11
-    virtual unsigned int GetSessionCount() = 0;                             // 12
-    virtual SRemoteSession *GetSession(unsigned int i) = 0;                 // 13
-    virtual SRemoteSession *FindSession(int id) = 0;                        // 14
-    virtual int GetRefreshCount() = 0;                                      // 15
-    virtual int GetState() = 0;                                             // 16
-    virtual int GetError() = 0;                                             // 17
-    virtual void ClearError() = 0;                                          // 18
-};
-
 // The ubi.com lobby (0x5fc bytes; vftables 0x1004ee58, 0x1004ee54 (+4), 0x1004eea8 (+0x260)).
 class CLobbyRemote : public IRemoteLobby, public CGSConnectInfo, public CGSLobbyRemote
 {
@@ -205,8 +152,8 @@ public:
 
     // IRemoteLobby
     virtual void Login(char *user, char *password);
-    virtual void Connect(char *name);
-    virtual void JoinLobby(char *name);
+    virtual void CreateAccount(SUbiAccount *acc);
+    virtual void UpdateAccount(SUbiAccount *acc);
     virtual void Logout(bool quit);
     virtual int StartLan(SRemoteSession *s);
     virtual int Disconnect();

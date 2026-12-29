@@ -2,7 +2,7 @@
 // TU name reconstructed; code 0x486970-0x486eaf, .rdata 0x5259e4-0x525abf.  Part of sh3.exe.
 #include "PagesG_ext.h"
 #include "PageNetLogin.h"
-#include "NetSessionInfo.h"   // CNetSessionInfo (SetLogin's session)
+#include "../../Multiplayer/IPage.h"   // CPageRecord (SetLogin's session)
 #include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486970
 CPageNetLogin::CPageNetLogin(MenuItem* parent, const char* name)
@@ -40,42 +40,42 @@ void CPageNetLogin::Action(float dt)
 // FUNCTION: SH3 0x00486a40
 CPageNetLogin::~CPageNetLogin()
 {
-    INetState* state = NetStateG();
+    IPage* state = NetStateG();
     if (m_login)
-        state->FreeLogin(m_login);
+        state->DeleteLogin(m_login);
     if (m_join)
-        state->FreeJoin(m_join);
+        state->DeleteJoin(m_join);
 }
 
-// Prepares a LAN join request for `session` (a CNetSessionInfo; +0x1a4 is its id) with the
+// Prepares a LAN join request for `session` (a CPageRecord; +0x1a4 is its id) with the
 // player's LAN name; the password is filled in from the edit box on OK.
 // FUNCTION: SH3 0x00486ad0
 void CPageNetLogin::SetLogin(char* session)
 {
     if (!session)
         return;
-    INetState* state = NetStateG();
+    IPage* state = NetStateG();
     if (m_login)
-        state->FreeLogin(m_login);
+        state->DeleteLogin(m_login);
     m_login = state->NewLogin();
-    m_login->m_session = ((CNetSessionInfo*)session)->m_id;
-    strcpy(m_login->m_name, g_pGame->m_net.m_lanName);
-    m_login->m_password[0] = 0;
+    m_login->m_nValue = ((CPageRecord*)session)->m_nId;
+    strcpy(m_login->m_Name, g_pGame->m_net.m_lanName);
+    m_login->m_Text[0] = 0;
 }
 
-// The same for an Ubi.com session (`id` is the CUbiSession pointer) with the Ubi.com name.
+// The same for an Ubi.com session (`id` is the SRemoteSession pointer) with the Ubi.com name.
 // FUNCTION: SH3 0x00486b80
 void CPageNetLogin::SetJoin(intptr_t id)
 {
     if (!id)
         return;
-    INetState* state = NetStateG();
+    IPage* state = NetStateG();
     if (m_join)
-        state->FreeJoin(m_join);
+        state->DeleteJoin(m_join);
     m_join = state->NewJoin();
-    m_join->m_session = id;
-    strcpy(m_join->m_name, GetSessionGame()->GetLocalPlayer()->m_name);
-    m_join->m_password[0] = 0;
+    m_join->m_nValue = id;
+    strcpy(m_join->m_Name, GetSessionGame()->GetConnectInfo()->m_szUser);
+    m_join->m_Text[0] = 0;
 }
 
 // OK (0x56000023) sends the pending request with the typed password; cancel (0x56000001) and a
@@ -83,19 +83,19 @@ void CPageNetLogin::SetJoin(intptr_t id)
 // FUNCTION: SH3 0x00486c70 (0x56000023 falls through into the 0x56000001 Refresh)
 intptr_t CPageNetLogin::Message(int msg, uintptr_t a, uintptr_t b)
 {
-    INetState* state = NetStateG();
+    IPage* state = NetStateG();
     if (msg == BUTTON_RELEASED) {
         switch (a) {
         case 0x56000023:
             if (m_login) {
-                strcpy(m_login->m_password, m_password->m_text);
-                if (!state->Command(2, m_login)) {
+                strcpy(m_login->m_Text, m_password->m_text);
+                if (!state->Command(2, (intptr_t)m_login)) {
                     char* t = g_MenuStrings.GetString(0xbc2); g_pExitPrompt_r3->ShowOK(t, g_MenuStrings.GetString(0xc13));
                     break;
                 }
             } else if (m_join) {
-                strcpy(m_join->m_password, m_password->m_text);
-                if (!state->Command(3, m_join))
+                strcpy(m_join->m_Text, m_password->m_text);
+                if (!state->Command(3, (intptr_t)m_join))
                     { char* t = g_MenuStrings.GetString(0xbc2); g_pExitPrompt_r3->ShowOK(t, GetNetErrorText(state->GetError())); }
                 else
                     Refresh();
@@ -114,13 +114,13 @@ intptr_t CPageNetLogin::Message(int msg, uintptr_t a, uintptr_t b)
 // FUNCTION: SH3 0x00486df0
 void CPageNetLogin::Refresh()
 {
-    INetState* state = NetStateG();
+    IPage* state = NetStateG();
     if (m_login) {
-        state->FreeLogin(m_login);
+        state->DeleteLogin(m_login);
         m_login = 0;
     }
     if (m_join) {
-        state->FreeJoin(m_join);
+        state->DeleteJoin(m_join);
         m_join = 0;
     }
     MenuPage::Refresh();

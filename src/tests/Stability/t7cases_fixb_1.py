@@ -556,7 +556,7 @@ acase('EvLaunchBomb::Action', 'eventcamera', 0x100031e0, '?Action@EvLaunchBomb@@
 
 # --------------------------------------------------------------------------- SH3A-15: no Multiplayer.Master (the act not loaded)
 GRC = 'imp:Kernel.dll!?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z'
-GMM = '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ'
+GMM = '?GetMultiplayerMaster@@YAPAVIMaster@@XZ'
 MP_CLS, MP_INST, MP_SESS, MP_STATE, MP_PLAYER = obj(0x20), obj(0x22), obj(0x24), obj(0x26), obj(0x28)
 
 
@@ -1062,7 +1062,7 @@ for _ova, _cls, _vec, _key in ((0x100079d0, 'MapZone', 0x27e0, 0x20), (0x10007a6
 
 
 # --------------------------------------------------------------------------- GB-03: the host's option bytes / a peer's side as table indexes
-FORMATROW = ('?FormatRow@CNetSessionModel@@UAEXPAUCNetPlayerInfo@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocato'
+FORMATROW = ('?FormatRow@CNetSessionModel@@UAEXPAUSPagePlayer@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocato'
              'r@D@2@@std@@@Z')
 
 
@@ -1801,7 +1801,7 @@ acase('CPageNetLobby::Action', 'sh3exe', 0x00481550, '?Action@CPageNetLobby@@UAE
              _nlobby(0), lambda r, o: returned(r) and len(calls_to(r, 'Open@MenuPage')) == 1 and
              o['outcome'] != 'return')]),
       'trigger: without a net state the lobby closes without using it', module=MOD,
-      follow=[(None, '?GetNetState@@YAPAUINetState@@XZ')],
+      follow=[(None, '?GetNetState@@YAPAVIPage@@XZ')],
       pops={obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 15: 0,
             obj(8) + 0x800 + 16 * 2: 0, obj(11) + 0x800 + 16 * 33: 0})
 
@@ -1877,7 +1877,7 @@ acase('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, '?HandleMessage@CPage
                   not calls_to(o, slot(obj(12), 1)) and _addline_t(r) == f32_(5.0))]),
            lambda: _nsync_on(0)),
       'trigger: at most 64 lines; a display time outside (0, 60] becomes 10 s', module=MOD,
-      follow=[(None, '?GetNetPlayers@@YAPAVIClientPlayers@@XZ'), (None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')],
+      follow=[(None, '?GetNetPlayers@@YAPAVIClientPlayers@@XZ'), (None, '?GetMultiplayerMaster@@YAPAVIMaster@@XZ')],
       pops={obj(2) + 0x800 + 16 * 5: 12, obj(4) + 0x800 + 16 * 3: 12, obj(6) + 0x800 + 16 * 9: 0,
             obj(8) + 0x800 + 16 * 3: 12, obj(10) + 0x800 + 16 * 6: 4, obj(21) + 0x800 + 16: 0},
       own_reads=[(NSYNC + 0x18, NSYNC + 0x24)])
@@ -1885,7 +1885,7 @@ acase('CPageNetSync::HandleMessage', 'sh3exe', 0x00486270, '?HandleMessage@CPage
 
 # --------------------------------------------------------------------------- GB-05: the results / ranking rows of a player not in the roster
 FINDPLAYER_SLOT = 13
-NETST_FOLLOW = [(None, '?GetNetState@@YAPAUINetState@@XZ')]
+NETST_FOLLOW = [(None, '?GetNetState@@YAPAVIPage@@XZ')]
 
 
 def _netst(state, player, extra=None, rets=None):
@@ -2467,21 +2467,21 @@ def _nses_hm(src, opt3=0):
     record obj(2) (boat +0x?, side) or none, GetLocalPlayer MP_PLAYER); g_pGame obj(0x30)'s m_options[2] / [3]
     (+0x14e / +0x14f) 1 / opt3."""
     ov, rets = mp(rets={slot(obj(0x27), 15): 3, slot(obj(0x27), 13): obj(2) if src else 0,
-                        '?GetSessionState@@YAHPAUIMultiplayerSession@@@Z': MP_STATE})
+                        '?GetSessionState@@YAHPAVIMaster@@@Z': MP_STATE})
     ov.update({obj(1) + 0x28: P(2) + P(3), obj(0x30) + 0x14e: bytes([1, opt3]), obj(2): bytes(0x40)})
     return regs(ecx=NSES), [obj(1)] + [0] * 11, ov, rets, [G_PGAME + (P(obj(0x30)),)]
 
 
 acase('CPageNetSession::HandleMessage', 'sh3exe', 0x004830a0,
       '?HandleMessage@CPageNetSession@@UAE_NPAVIBaseObject@MsgNet@@@Z', 'bool', 'SH3B-46',
-      lambda pair: (name_func(pair, 0x00403f40, '?GetSessionState@@YAHPAUIMultiplayerSession@@@Z'),
+      lambda pair: (name_func(pair, 0x00403f40, '?GetSessionState@@YAHPAVIMaster@@@Z'),
                     name_func(pair, 0x00482f10, '?SendSettings@CPageNetSession@@QAEXH@Z'),
                     [_nses_hm(1), _nses_hm(1, 1)])[-1],
       trig([('the local player\'s record arrives from a peer the roster does not hold: ignored (1.4b copied the '
              'side from the null record)', _nses_hm(0), lambda r, o: returned(r) and (r['regs']['eax'] & 0xff) == 1 and
              not calls_to(r, 'SendSettings') and o['outcome'] != 'return')]),
       'trigger: no adoption from a record that is not there', module=MOD,
-      follow=[(None, GMM), (None, '?GetMultiplayerState@@YAPAUINetState@@XZ')],
+      follow=[(None, GMM), (None, '?GetMultiplayerState@@YAPAVIPage@@XZ')],
       pops={obj(0x21) + 0x800 + 16 * 5: 12, obj(0x23) + 0x800 + 16 * 3: 12, obj(0x25) + 0x800 + 16 * 15: 0,
             obj(0x27) + 0x800 + 16 * 15: 4, obj(0x27) + 0x800 + 16 * 13: 8, obj(0x27) + 0x800 + 16 * 14: 0})
 
@@ -3172,7 +3172,7 @@ acase('CPageNetSession::Message (GB-16)', 'sh3exe', 0x00483910, '?Message@CPageN
                   lambda r, o: returned(r) and not _kicks(r) and _kicks(o) == [[7]])]), _nskick_off),
       'trigger: Kick acts on the player the selection\'s key finds, not on a freed record', module=MOD,
       follow=[(None, '?GetLocalObjectF@@YAPAUsRuntimeInstance@@I@Z'),
-              (None, '?GetSelectedItem@?$TListModel@PAUCNetPlayerInfo@@@@QAEPAUCNetPlayerInfo@@XZ')],     # (inline in 1.4b)
+              (None, '?GetSelectedItem@?$TListModel@PAUSPagePlayer@@@@QAEPAUSPagePlayer@@XZ')],     # (inline in 1.4b)
       pops={**MP_POPS, obj(0x2f) + 0x800 + 16 * 18: 4},
       own_reads=[(obj(6) + 8, obj(6) + 0x20), (obj(7), obj(7) + 8), (obj(0x26), obj(0x26) + 4),
                  (obj(0x27) + 0x34, obj(0x27) + 0x38)])     # (1.4b's selected row, ours: the key and FindPlayer)

@@ -48,22 +48,22 @@ void ShowNetError(int code);                                                    
 #include "PageMessage.h"
 extern CPageMessage* g_pExitPrompt_r3;                                          // 0x54499c
 
-// The session state and its request objects: NetSettings.h INetState, CNetRequest.
-inline INetState* NetStateG() { return GetNetState(); }
+// The session state and its request objects: NetSettings.h IPage, SPageEntry.
+inline IPage* NetStateG() { return GetNetState(); }
 
 static inline sRuntimeInstance* FindGameObjectG(unsigned id)
 {
     return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL;
 }
 
-// (INetGame slot 4 Logout, INetState slot 2 GetStatus: NetSettings.h)
+// (IRemoteLobby slot 4 Logout, IPage slot 2 GetStatus: NetSettings.h)
 
 // ---- 0x482460: CListBinder (PageNetSession TU)
 #include "ListBinder.h"
 
-// ---- Game.cpp: session helpers.  GetSessionState really returns the session's INetState
+// ---- Game.cpp: session helpers.  GetSessionState really returns the session's IPage
 // (slot 15); Game.cpp types it int.
-intptr_t GetSessionState(IMultiplayerSession* session);                              // 0x403f40
+intptr_t GetSessionState(IMaster* session);                              // 0x403f40
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
 extern bool g_bMenusFromIni;                                                           // 0x5449b4 (owner unknown)
 extern CIniFile g_MainCfg;                                                      // Main.cpp 0x544698; Connect gets m_szFileName (0x54469c)
@@ -72,4 +72,4 @@ extern CIniFile g_MainCfg;                                                      
 MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex);        // 0x496790
 MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);         // 0x496930
 
-// (IMultiplayerSession slots 10/11: MPMaster.h; INetGame slots 16/17: NetSettings.h)
+// (IMaster slots 10/11: MPMaster.h; IRemoteLobby slots 16/17: NetSettings.h)

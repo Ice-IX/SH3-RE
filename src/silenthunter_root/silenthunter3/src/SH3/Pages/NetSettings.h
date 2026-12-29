@@ -2,7 +2,7 @@
 // helpers the net pages share: network error texts, the multiplayer event listener and the
 // MessageNet stream helpers first instantiated in Game.cpp (0x4093c0-0x40975f, Game.obj's tail).
 // Names are reconstructed.  Part of sh3.exe (the multiplayer front end; the session itself runs in
-// Multiplayer.act, reached through the IMultiplayerSession interface of MPMaster.h).
+// Multiplayer.act, reached through its master IMaster: MPMaster.h).
 #pragma once
 
 #include <string.h>
@@ -11,8 +11,13 @@
 #include "../MPMaster.h"
 
 class MenuItem;
-class CNetListener;
-struct CNetSessionDesc;
+
+// The session's records and interfaces, Multiplayer.act's: the page (IPage.h: CPageRecord, SPagePlayer, SPageEntry,
+// IPageCallback), the ubi.com lobby (IRemoteLobby.h: SRemoteSession, CGSConnectInfo, SUbiAccount) and the replay
+// converter (IReplayConverter.h).
+#include "../../Multiplayer/IPage.h"
+#include "../../Multiplayer/IRemoteLobby.h"
+#include "../../Multiplayer/IReplayConverter.h"
 
 // The MessageNet stream helpers (CNetStream): NetStream.h.  The copies in sh3.exe at
 // 0x409430-0x409760 come from Game.cpp (callees of the two Serialize virtuals below, which Game.cpp
@@ -64,7 +69,7 @@ public:
 
     void Save();                                    // 0x409780
     void LoadPort();                                // 0x409800
-    void FillSession(struct CNetSessionDesc* desc); // 0x409ab0
+    void FillSession(struct CPageRecord* desc); // 0x409ab0
     void Load();                                    // 0x409c10
 
     char m_serverName[0x21];    // +0x04  [Ubi.Com] ServerName: the session name
@@ -86,27 +91,11 @@ public:
     CNetText m_text;            // +0x15c  the mission briefing sent to the clients
 };
 
-// The session description CNetSettings::FillSession fills in (owner unknown).
-// It is handed to the session (INetState Command 4/5) when the local player hosts a game.
-struct CNetSessionDesc {
-    char name[0x122];           // +0x000  session name (CNetSettings::m_serverName)
-    char m_password[0x11];      // +0x122  CNetSettings::m_password (Multiplayer's CPageRecord::m_szPassword)
-    char m_lastMission[0x40];   // +0x133  the last mission played (g_LastMission)
-    char m_hostName[0x11];      // +0x173  host's name (Ubi.com account name, else the LAN name)
-    int m_flags;                // +0x184  always 0 here (Multiplayer's CPageRecord::m_nFlags)
-    int m_maxPlayers;           // +0x188  at least 1
-    unsigned int m_seed;        // +0x18c  random seed (Random32) shared by the session
-    int m_started;              // +0x190  (Multiplayer's CPageRecord bools at +0x190 = the lobby session's m_bStarted, and +0x191); FillSession leaves it
-    int m_sessionType;          // +0x194  session type (CNetSettings::m_sessionType)
-    int m_realism;              // +0x198  realism preset (CNetSettings::m_options[0])
-    int m_port;                 // +0x19c  game port; StartNetGame forces 18800 for a LAN game
-};
-
 // Multiplayer events are passed to every page of the menu tree that answers the interface
 // 0x1a463f73 (vtable 0x51f68c; embedded in the net pages).  Constructing one registers it as the
-// session's listener (INetState::SetListener), so the session's (event, state, error) triples
+// session's listener (IPage::SetListener), so the session's (event, state, error) triples
 // reach each net page's OnNetEvent; only the root's direct children are visited.
-class CNetListener {
+class CNetListener : public IPageCallback {
 public:
     CNetListener();                                             // 0x409970
     ~CNetListener();                                            // 0x4099e0
@@ -118,105 +107,23 @@ struct INetEventSink {          // vtable 0x51f630 holds _purecall
     virtual void OnNetEvent(int a, int b, int c) = 0;
 };
 
-// The multiplayer game of the session (IMultiplayerSession slot 12: the Ubi.com game
-// object) and its local player (slot 9).  Slot names from the callers (PageComMain,
-// PageComLobby, GroupComStatus, PageNetMain, NetSettings).
-struct INetPlayer {
-    virtual char* GetName();                        // slot 0
-    char _pad_04[0x1ba - 4];
-    char m_name[1];                                 // +0x1ba
-};
-struct CUbiAccount;                                 // PageComMain.h
-struct CUbiSession;                                 // PageComLobby.cpp
-struct INetGame {
-    virtual void _v00();
-    virtual void Login(char* name, char* password);         // slot 1 (+0x04)
-    virtual void CreateAccount(CUbiAccount* acc);           // slot 2 (+0x08)
-    virtual void UpdateAccount(CUbiAccount* acc);           // slot 3 (+0x0c)
-    virtual void Logout(int a);                             // slot 4 (+0x10)  (1 from the cancel button)
-    virtual void _v05(); virtual void _v06(); virtual void _v07(); virtual void _v08();
-    virtual INetPlayer* GetLocalPlayer();                   // slot 9 (+0x24)
-    virtual void _v10();
-    virtual void RefreshList();                             // slot 11 (+0x2c)
-    virtual int GetSessionCount();                          // slot 12 (+0x30)
-    virtual CUbiSession* GetSession(int i);                 // slot 13 (+0x34)
-    virtual void _v14();
-    virtual int GetVersion();                               // slot 15 (+0x3c)
-    virtual int GetStatus();                                // slot 16 (+0x40)  0 idle, > 2 busy, 5, >= 6 logged in
-    virtual int GetError();                                 // slot 17 (+0x44)
-};
-
-// The state object of the session (IMultiplayerSession slot 15, GetState).
-// Request objects of slots 18-21 (login / join parameters).
-struct CNetRequest {
-    char m_name[0x100];         // +0x000
-    char m_password[0x100];     // +0x100
-    intptr_t m_session;         // +0x200  a session id (LAN) or the CUbiSession * (Ubi.com lobby): Multiplayer's SPageEntry::m_nValue
-};
-struct CNetSessionInfo;                             // PagesH_ext.h
-// A player of the session (INetState slots 12-14; 0x30 bytes at least).
-struct CNetPlayerInfo {
-    char m_name[0x10];          // +0x00
-    char m_boatName[0x10];      // +0x10
-    signed char m_side;         // +0x20
-    signed char m_sortKey;      // +0x21  compared by the player list's sort column 3 (CNetSessionModel::Compare); nothing else reads it here
-    bool m_ready;               // +0x22
-    bool m_joined;              // +0x23  (sync page)
-    bool m_announced;           // +0x24  (sync page)
-    char _pad_25[3];
-    unsigned int m_ping;        // +0x28
-    union {
-        int m_id;               // +0x2c
-        int m_unit;             // +0x2c  index in the mission's unit table (sync page)
-    };
-};
-struct IMissionWriter {
-    virtual void _v00(); virtual void _v01();
-    virtual int Write(char* mission, char* file);   // slot 2  0: ok
-};
-struct INetState {
-    virtual void _v00(); virtual void _v01();
-    virtual int GetStatus();                                // slot 2 (+0x08)  0 idle (else busy); 5 in game, 9 joining
-    virtual int GetError();                                 // slot 3 (+0x0c)  last error (GetNetErrorText)
-    virtual bool Command(int cmd, void* args);              // slot 4 (+0x10)  0 cancel, 1 connect, 2 login, 3 join,
-                                                            //   4/5 create (CNetSessionDesc), 6 mission, 0x12f save, 0x130 replay
-    virtual int GetVersion();                               // slot 5 (+0x14)
-    virtual void SetListener(CNetListener* listener);       // slot 6 (+0x18)
-    virtual int GetSessionCount();                          // slot 7 (+0x1c)
-    virtual CNetSessionInfo* GetSession(int i);             // slot 8 (+0x20)
-    virtual void _v09(); virtual void _v10();
-    virtual int GetPlayerCount(int a);                      // slot 11 (+0x2c)
-    virtual CNetPlayerInfo* GetPlayer(int i, int a);        // slot 12 (+0x30)
-    virtual CNetPlayerInfo* FindPlayer(int id, int a);      // slot 13 (+0x34)
-    virtual CNetPlayerInfo* GetLocalPlayer();               // slot 14 (+0x38)
-    virtual int GetLocalID(int a);                          // slot 15 (+0x3c)
-    virtual CNetSessionDesc* GetDesc();                     // slot 16 (+0x40)
-    virtual void SetDesc(CNetSessionDesc* desc);            // slot 17 (+0x44)
-    virtual CNetRequest* NewLogin();                        // slot 18 (+0x48)
-    virtual void FreeLogin(CNetRequest* r);                 // slot 19 (+0x4c)
-    virtual CNetRequest* NewJoin();                         // slot 20 (+0x50)
-    virtual void FreeJoin(CNetRequest* r);                  // slot 21 (+0x54)
-    virtual void _v22();
-    virtual IMissionWriter* GetWriter();                    // slot 23 (+0x5c)
-};
-// The session (MPMaster.h IMultiplayerSession; the former INetSession view).
-typedef IMultiplayerSession INetSession;
-// The session as INetSession (a macro: one more inline level changes cl's block layout).
-#define GetNetSession() ((INetSession*)GetMultiplayerMaster())
-inline INetGame* GetSessionGame()
+// The session's master (a macro: one more inline level changes cl's block layout).
+#define GetNetSession() (GetMultiplayerMaster())
+// The ubi.com lobby and the current page of the session (NULL without one).
+inline IRemoteLobby* GetSessionGame()
 {
-    INetSession* session = GetNetSession();
+    IMaster* session = GetNetSession();
     if (!session) return NULL;
-    return session->GetGame();
+    return session->GetRemoteLobby();
 }
-inline INetState* GetNetState()
+inline IPage* GetNetState()
 {
-    INetSession* session = GetNetSession();
+    IMaster* session = GetNetSession();
     if (!session) return NULL;
-    return session->GetState();
+    return session->GetCurrentPage();
 }
 
-INetGame* GetNetGame(INetSession* session);                     // 0x409920  the Ubi.com game object (NULL on a LAN)
+IRemoteLobby* GetNetGame(IMaster* session);                     // 0x409920  the ubi.com lobby (NULL on a LAN)
 bool DeleteSaveFiles(const char* dir, const char* name);       // 0x409830  removes the files <dir>\<name>.xxx
 char* GetNetErrorText(int code);                                // 0x409cc0  menu string for an error code
 void ShowNetError(int code);                                    // 0x40a430  OK box with that text (not for 0x29a = success)

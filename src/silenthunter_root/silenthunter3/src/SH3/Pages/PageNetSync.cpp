@@ -289,7 +289,7 @@ void CPageNetSync::Action(float dt)
             SH3Commands::PopContext();
     }
     if (sInput::Input->keys[0x90] > sInput::Input->prevKeys[0x90] && !m_editing) {
-        IMultiplayerSession* master = GetMultiplayerMaster();
+        IMaster* master = GetMultiplayerMaster();
         if (master && master->GetMode()) {
             m_editing = true;
             if (!SH3Commands::IsContextActive("Edit"))
@@ -322,15 +322,15 @@ void CPageNetSync::Action(float dt)
         m_edit->m_editing = true;
     } else
         m_edit->m_editing = false;
-    INetState* state = GetNetState(); STAB_RET(!state)   // SH3B-45
+    IPage* state = GetNetState(); STAB_RET(!state)   // SH3B-45
     int count = state->GetPlayerCount(1);
     for (int i = 0; i < count; i++) {
-        CNetPlayerInfo* p = state->GetPlayer(i, 1);
-        if (STAB_SEL(p && p->m_joined && !p->m_announced, p->m_joined && !p->m_announced)) {   // SH3B-45
-            p->m_announced = true;
-            STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(0xbcc), "s", StabSLen(p->m_name), p->m_name)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0xbcc), p))   // UI-12 (p: its m_name at +0)
+        SPagePlayer* p = state->GetPlayer(i, 1);
+        if (STAB_SEL(p && p->m_bLeft && !p->m_bLeftAnnounced, p->m_bLeft && !p->m_bLeftAnnounced)) {   // SH3B-45
+            p->m_bLeftAnnounced = true;
+            STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(0xbcc), "s", StabSLen(p->m_szName), p->m_szName)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0xbcc), p))   // UI-12 (p: its m_name at +0)
             AddLine(buf, 20.0f);
-            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_units)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (CMisUnitsConfig::m_pPlayers[32])
+            STAB_DO(if ((unsigned int)p->m_nUnit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_units)->m_units[p->m_nUnit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (CMisUnitsConfig::m_pPlayers[32])
             if (unit && unit->m_pObject) {
                 CSyncCtl* ctl = (CSyncCtl*)utl::FindCtl(unit->m_pObject, 0x3420f55b, false);
                 if (ctl)
@@ -368,8 +368,8 @@ bool CPageNetSync::RemoveLine(int id)
 // The session's player list (Message 0xab0550ba of the local player object).
 inline IClientPlayers* GetNetPlayers()
 {
-    IMultiplayerSession* master = GetMultiplayerMaster();
-    sRuntimeInstance* local = master ? master->GetLocal() : 0;
+    IMaster* master = GetMultiplayerMaster();
+    sRuntimeInstance* local = master ? master->GetClient() : 0;
     if (!local)
         return 0;
     return (IClientPlayers*)local->Message(0xab0550ba, 0, 0);

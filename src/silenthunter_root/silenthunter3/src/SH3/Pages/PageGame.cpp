@@ -84,10 +84,10 @@ intptr_t CChildSweeper::Message(int msg, uintptr_t p1, uintptr_t p2)
 intptr_t GetMultiplayerValue(sVirtual* obj)
 {
     if (!obj) {
-        IMultiplayerSession* session = GetMultiplayerMaster();
+        IMaster* session = GetMultiplayerMaster();
         if (!session)
             return 0;
-        obj = session->GetLocal();
+        obj = session->GetClient();
         if (!obj)
             return 0;
     }
@@ -175,8 +175,8 @@ void CPageGame::Action(float dt)
     if (m_state != 1)
         return;
     GetTimeComprManager()->EndFrame();
-    IMultiplayerSession* session = GetMultiplayerMaster();
-    sRuntimeInstance* local = session ? session->GetLocal() : NULL;
+    IMaster* session = GetMultiplayerMaster();
+    sRuntimeInstance* local = session ? session->GetClient() : NULL;
     IClientConnection* conn = !local ? NULL : (IClientConnection*)local->Message(0xab0440ba, 0, 0);
     if (STAB_SEL(session && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         if (conn && conn->IsJoined())
@@ -193,8 +193,8 @@ void CPageGame::Action(float dt)
     if (!m_barrierSetUp) {
         m_barrierSetUp = true;
         if (g_pGame->m_multiplayer) {
-            IMultiplayerSession* s = GetMultiplayerMaster();
-            sRuntimeInstance* l = s ? s->GetLocal() : NULL;
+            IMaster* s = GetMultiplayerMaster();
+            sRuntimeInstance* l = s ? s->GetClient() : NULL;
             IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
             if (barriers) {
                 barriers->SetBarrier(2);
@@ -203,8 +203,8 @@ void CPageGame::Action(float dt)
         }
     }
     if (m_waitingBarrier) {
-        IMultiplayerSession* s = GetMultiplayerMaster();
-        sRuntimeInstance* l = s ? s->GetLocal() : NULL;
+        IMaster* s = GetMultiplayerMaster();
+        sRuntimeInstance* l = s ? s->GetClient() : NULL;
         IClientBarriers* barriers = !l ? NULL : (IClientBarriers*)l->Message(0xbac27c49, 0, 0);
         if (!barriers) {
             m_waitingBarrier = false;
@@ -266,8 +266,8 @@ class CUnit;
 // FUNCTION: SH3 0x0044c860
 void DrawPlayerName(sCamera* cam, sController* obj, CUnit* data, unsigned int color, float height)
 {
-    IMultiplayerSession* session = GetMultiplayerMaster();
-    sRuntimeInstance* local = session ? session->GetLocal() : NULL;
+    IMaster* session = GetMultiplayerMaster();
+    sRuntimeInstance* local = session ? session->GetClient() : NULL;
     IClientPlayers* names = !local ? NULL : (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
     sObject* geom = (sObject*)obj->target;
     if (geom && names) {
@@ -366,18 +366,18 @@ void StopTime(bool stop, bool force);   // 0x403f90
 inline MsgNet::IIDManager* IDManager() { return MsgNet::GetDefaultIDManager(); }
 inline IClientPlayers* GetPlayerNames()
 {
-    IMultiplayerSession* session = GetMultiplayerMaster();
-    sRuntimeInstance* local = session ? session->GetLocal() : NULL;
+    IMaster* session = GetMultiplayerMaster();
+    sRuntimeInstance* local = session ? session->GetClient() : NULL;
     if (!local)
         return NULL;
     return (IClientPlayers*)local->Message(0xab0550ba, 0, 0);
 }
 inline IClientBarriers* GetBarrier()
 {
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (!session)
         return NULL;
-    sRuntimeInstance* local = session->GetLocal();
+    sRuntimeInstance* local = session->GetClient();
     if (!local)
         return NULL;
     return (IClientBarriers*)local->Message(0xbac27c49, 0, 0);
@@ -431,7 +431,7 @@ void CPageGame::ResetAlpha()
     switch (STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : 0, GetMultiplayerMaster()->GetMode())) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (mode 0)
     case 0: {
         char* state = (char*)&g_pGame->m_sim->m_units->m_net;
-        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetState()->Command(0x12d, state)) STAB_ORIG(GetMultiplayerMaster()->GetState()->Command(0x12d, state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetCurrentPage()->Command(0x12d, (intptr_t)state)) STAB_ORIG(GetMultiplayerMaster()->GetCurrentPage()->Command(0x12d, (intptr_t)state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         IDManager()->SetCrtWorld(0);
         break;
     }
@@ -443,12 +443,12 @@ void CPageGame::ResetAlpha()
         }
         break;
     case 3:
-        GetMultiplayerMaster()->GetState()->Command(0xca, 0);
+        GetMultiplayerMaster()->GetCurrentPage()->Command(0xca, 0);
         break;
     }
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
-        session->_v13();
+        session->StartThread();
     m_endCmdSent = false;
     m_connLostShown = false;
     StopTime(false, false);
@@ -487,7 +487,7 @@ void CPageGame::ResetAlpha()
     LT_PHASE_END();
     IDManager()->Trace(">>>>> After LoadTerrainMaps", 0xff);
     if (session && session->GetMode() == 1)
-        session->_v14();
+        session->StopThread();
     if (g_pGame && g_pGame->m_multiplayer) {
         sRuntimeInstance* mp = g_pGame->m_multiplayer;
         IClientBarriers* barrier = GetBarrier();
@@ -508,7 +508,7 @@ void CPageGame::ResetAlpha()
     if (STAB_SEL(session && session->GetMode() == 3, session->GetMode() == 3)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ClearLastAttackers();    // AI-03: no record of an earlier load
         LT_PHASE("in-mission save: message log replay (.sav) and .isf (Multiplayer command 0xcb)");
-        session->GetState()->Command(0xcb, 0);
+        session->GetCurrentPage()->Command(0xcb, 0);
         LT_PHASE_END();
         // AI-03 (FixSaveLastAttacker): the ships' last attackers that the save's .isf carried go back into
         // their collision controllers, before any commander can run its damage check (no frame has run; the

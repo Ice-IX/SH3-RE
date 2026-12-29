@@ -1,6 +1,6 @@
 #include "StdAfx.h"  // PageComLobby.cpp -- the "Page ComLobby" menu page (id 0x2c000000): the Ubi.com session list.
 // TU name reconstructed; code 0x48b5e0-0x48d1cf, .rdata 0x52606c-0x5261cb, .bss 0x554080
-// (TListModel<CUbiSession*>::s_sorting).  Several of its list-model / vector COMDATs were
+// (TListModel<SRemoteSession*>::s_sorting).  Several of its list-model / vector COMDATs were
 // folded by /OPT:ICF with identical copies of other TUs (see the annotations).  Part of sh3.exe.
 #include "PagesL_ext.h"
 #include "ListModel.h"
@@ -14,75 +14,60 @@ typedef char size_check_CPageComLobby[sizeof(void *) != 4 || sizeof(CPageComLobb
 static const int s_gameTypeStr[2] = { 0xbf5, 0xbf6 };           // 0x52606c
 static const int s_difficultyStr[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };   // 0x526074
 
-// A session of the Ubi.com lobby (INetGame::GetSession).
-struct CUbiSession {
-    char m_name[0x24];          // +0x000
-    int m_maxPlayers;           // +0x024
-    int _28;                    // +0x028
-    char m_password[0x14];      // +0x02c
-    int m_gameType;             // +0x040  session type (index into s_gameTypeStr)
-    int m_difficulty;           // +0x044  realism preset (index into s_difficultyStr)
-    int m_locked;               // +0x048  needs a password
-    char _4c[0x78 - 0x4c];
-    int m_id;                   // +0x078  the list model's key
-    char _7c[0x81 - 0x7c];
-    char m_host[0x3f];          // +0x081  host player's name
-    int m_players;              // +0x0c0  players in the session
-    char _c4[0x234 - 0xc4];
-    int m_ping;                 // +0x234  ping as shown in the list; -1: unknown, such a session cannot be joined
-};
+// A session of the Ubi.com lobby (IRemoteLobby::GetSession).
+// (the sessions of the list: SRemoteSession, Multiplayer/RemoteSession.h)
 
-// The Ubi.com game object of the session: INetGame (NetSettings.h).
+// The Ubi.com game object of the session: IRemoteLobby (NetSettings.h).
 
 #define LobbyGame() GetSessionGame()
 #define LobbyState() GetNetState()
 
 // The game object of a session (the current one when NULL).
-inline INetGame* GetLobbyGame(IMultiplayerSession* master)
+inline IRemoteLobby* GetLobbyGame(IMaster* master)
 {
     if (!master)
         master = GetMultiplayerMaster();
     if (!master)
         return NULL;
-    return master->GetGame();
+    return master->GetRemoteLobby();
 }
 
 // The sessions of the Ubi.com lobby.
-class CComLobbyModel : public TListModel<CUbiSession*> {
+class CComLobbyModel : public TListModel<SRemoteSession*> {
 public:
-    CComLobbyModel(INetGame* lobby) { m_lobby = lobby; }
-    virtual int GetKey(int i) { return m_lobby->GetSession(i)->m_id; }
+    CComLobbyModel(IRemoteLobby* lobby) { m_lobby = lobby; }
+    virtual int GetKey(int i) { return m_lobby->GetSession(i)->m_nId; }
     virtual int GetCount()
     {
         if (m_lobby)
             return m_lobby->GetSessionCount();
         return 0;
     }
-    virtual CUbiSession* GetItem(int i) { return m_lobby->GetSession(i); }
-    virtual bool Compare(CUbiSession* a, CUbiSession* b, int col);
-    virtual void FormatRow(CUbiSession* s, std::string& text);
+    virtual SRemoteSession* GetItem(int i) { return m_lobby->GetSession(i); }
+    virtual bool Compare(SRemoteSession* a, SRemoteSession* b, int col);
+    virtual void FormatRow(SRemoteSession* s, std::string& text);
     virtual int GetSourceVersion()
     {
         m_lobby = LobbyGame();
         if (m_lobby)
-            return m_lobby->GetVersion();
+            return m_lobby->GetRefreshCount();
         return 0;
     }
 
-    INetGame* m_lobby;        // +0x24
+    IRemoteLobby* m_lobby;        // +0x24
 };
 
 // Sort columns: 0 ping, 1 difficulty, 2 game type (ascending).
 // FUNCTION: SH3 0x0048b5e0
-bool CComLobbyModel::Compare(CUbiSession* a, CUbiSession* b, int col)
+bool CComLobbyModel::Compare(SRemoteSession* a, SRemoteSession* b, int col)
 {
     switch (col) {
     case 0:
-        return a->m_ping < b->m_ping;
+        return a->m_nPing < b->m_nPing;
     case 1:
-        return a->m_difficulty < b->m_difficulty;
+        return a->m_Game.m_nRealism < b->m_Game.m_nRealism;
     case 2:
-        return a->m_gameType < b->m_gameType;
+        return a->m_Game.m_nSessionType < b->m_Game.m_nSessionType;
     }
     return false;
 }
@@ -97,26 +82,28 @@ void CPageComLobby::ResetAlpha()
     Message(BUTTON_RELEASED, 0x2c000009, 0);
 }
 
-// FUNCTION: SH3 0x0048b690 TListModel<CUbiSession*>::SortPred
+// FUNCTION: SH3 0x0048b690 TListModel<SRemoteSession*>::SortPred
 // FUNCTION: SH3 0x0048b6b0 std::swap<Row>
 
 // One list row: name, "*" if password protected, host, players/max, type/difficulty, ping
 // (`Tnnn` are the menu text's tab stops in pixels).
 // FUNCTION: SH3 0x0048b720
-void CComLobbyModel::FormatRow(CUbiSession* s, std::string& text)
+void CComLobbyModel::FormatRow(SRemoteSession* s, std::string& text)
 {
     char ping[32];
     char buf[1024];
-    if (s->m_ping < 0)
+    if (s->m_nPing < 0)
         strcpy(ping, "-");
     else
-        sprintf(ping, "%d", s->m_ping);
-    const char* lock = s->m_locked ? "*" : " ";
-    int diff = s_difficultyStr[s->m_difficulty];
-    int type = s_gameTypeStr[s->m_gameType];
+        sprintf(ping, "%d", s->m_nPing);
+    const char* lock = s->m_Game.m_bPassword ? "*" : " ";
+    int diff = s_difficultyStr[s->m_Game.m_nRealism];
+    int type = s_gameTypeStr[s->m_Game.m_nSessionType];
     char* typeStr = MenuStr(type);
-    sprintf(buf, "%s `T250`%s `T340`%s `T420`%d/%d `T500`%s/%s `T670`%s", s->m_name, lock, s->m_host,
-            s->m_players, s->m_maxPlayers, typeStr, MenuStr(diff), ping);
+    // 1.4b reads the host's name from +0x81 and the players from +0xc0: five bytes into the version string and
+    // the remote lobby's other count (Multiplayer writes the host's name at +0x50, SRemoteSession::m_szHost).
+    sprintf(buf, "%s `T250`%s `T340`%s `T420`%d/%d `T500`%s/%s `T670`%s", s->m_szName, lock, s->m_szVersion + 5,
+            s->m_nC0, s->m_nMaxPlayers, typeStr, MenuStr(diff), ping);
     text = buf;
 }
 
@@ -156,17 +143,17 @@ void CPageComLobby::RemapText(char** from)
 void CPageComLobby::Refresh()
 {
     if (m_leave) {
-        INetState* state = LobbyState();
-        if (state->GetStatus())
+        IPage* state = LobbyState();
+        if (state->GetState())
             state->Command(0, 0);
-        INetGame* game = LobbyGame();
+        IRemoteLobby* game = LobbyGame();
         if (game) {
-            if (game->GetStatus() >= 6) {
+            if (game->GetState() >= 6) {
                 g_pGame->m_page2a->SetStatusTextID(0xbf1);
                 game->Logout(0);
                 return;
             }
-            if (game->GetStatus() > 2)
+            if (game->GetState() > 2)
                 return;
         }
     }
@@ -211,17 +198,17 @@ void CPageComLobby::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    INetGame* game = LobbyGame();
+    IRemoteLobby* game = LobbyGame();
     if (!game) {
         if (!m_prevPage)
             Open(m_escPage, 0.001f);
         return;
     }
-    if (game->GetStatus() == 0) {
+    if (game->GetState() == 0) {
         Open(0x50000000, 0.001f);
         return;
     }
-    switch (game->GetStatus()) {
+    switch (game->GetState()) {
     case 7:
         m_refresh->m_focusable = 0;
         break;
@@ -234,7 +221,7 @@ void CPageComLobby::Action(float dt)
         Open(m_escPage, 0);
         return;
     }
-    switch (LobbyState()->GetStatus()) {
+    switch (LobbyState()->GetState()) {
     case 5:
         g_pGame->m_page2a->Close();
         Open(0x52000000, 0);
@@ -250,11 +237,11 @@ void CPageComLobby::Action(float dt)
 
 // FUNCTION: SH3 0x0048bd20 std::vector<Row>::_Xlen (ICF: shared with later TUs)
 // FUNCTION: SH3 0x0048bd70
-// FUNCTION: SH3 0x0048bdd0 TListModel<CUbiSession*>::GetSelectedItem
+// FUNCTION: SH3 0x0048bdd0 TListModel<SRemoteSession*>::GetSelectedItem
 // FUNCTION: SH3 0x0048bdf0
 // FUNCTION: SH3 0x0048c300
 // FUNCTION: SH3 0x0048c390
-// FUNCTION: SH3 0x0048c4e0 TListModel<CUbiSession*>::Sort
+// FUNCTION: SH3 0x0048c4e0 TListModel<SRemoteSession*>::Sort
 
 // Buttons: create (become host, Page net session settings), join (a session without a ping is
 // refused; a password-protected one goes through Page net login, otherwise a join request
@@ -263,49 +250,49 @@ void CPageComLobby::Action(float dt)
 // FUNCTION: SH3 0x0048c540
 intptr_t CPageComLobby::Message(int msg, uintptr_t a, uintptr_t b)
 {
-    IMultiplayerSession* master = GetMultiplayerMaster();
-    INetGame* game = GetLobbyGame(master);
+    IMaster* master = GetMultiplayerMaster();
+    IRemoteLobby* game = GetLobbyGame(master);
     switch (msg) {
     case BUTTON_RELEASED:
         switch (a) {
         case 0x2c000001:
             if (game) {
-                master->SetHost(1);
+                master->SetMode(1);
                 m_leave = false;
                 Open(0x57000000, 0);
             }
             break;
         case 0x2c000002: {
-            CUbiSession* s = m_model->GetSelectedItem();
+            SRemoteSession* s = m_model->GetSelectedItem();
             if (!s)
                 break;
-            if (s->m_ping < 0) {
+            if (s->m_nPing < 0) {
                 g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xcfd));
                 return 0;
             }
-            master->SetHost(1);
-            if (s->m_locked) {
+            master->SetMode(1);
+            if (s->m_Game.m_bPassword) {
                 CPageNetLogin* login = (CPageNetLogin*)GetGameObject(0x56000000);
                 login->SetJoin((intptr_t)s);
                 login->ResetAlpha();
                 break;
             }
-            INetState* state = (INetState*)GetSessionState(master);
-            CNetRequest* r = state->NewJoin();
-            r->m_session = (intptr_t)s;
-            strcpy(r->m_name, game->GetLocalPlayer()->m_name);
-            strcpy(r->m_password, s->m_password);
-            if (!state->Command(3, r)) {
-                state->FreeJoin(r);
+            IPage* state = (IPage*)GetSessionState(master);
+            SPageEntry* r = state->NewJoin();
+            r->m_nValue = (intptr_t)s;
+            strcpy(r->m_Name, game->GetConnectInfo()->m_szUser);
+            strcpy(r->m_Text, s->m_szPassword);
+            if (!state->Command(3, (intptr_t)r)) {
+                state->DeleteJoin(r);
                 char* title = g_MenuStrings.GetString(0xbc2);
                 g_pExitPrompt_r3->ShowOK(title, GetNetErrorText(state->GetError()));
             } else
-                state->FreeJoin(r);
+                state->DeleteJoin(r);
             break;
         }
         case 0x2c000009:
-            if (game && game->GetStatus() == 6)
-                game->RefreshList();
+            if (game && game->GetState() == 6)
+                game->Refresh();
             break;
         case 0x2c00001c:
             Open(m_escPage, 0);
@@ -327,10 +314,10 @@ intptr_t CPageComLobby::Message(int msg, uintptr_t a, uintptr_t b)
     return MenuGroup::Message(msg, a, b);
 }
 
-// FUNCTION: SH3 0x0048c800 TListModel<CUbiSession*>::GetVersion (ICF: shared with later TUs)
-// FUNCTION: SH3 0x0048c810 TListModel<CUbiSession*>::GetRowText
-// FUNCTION: SH3 0x0048c880 TListModel<CUbiSession*>::GetSelection (ICF: shared with later TUs)
-// FUNCTION: SH3 0x0048c8e0 TListModel<CUbiSession*>::Rebuild
+// FUNCTION: SH3 0x0048c800 TListModel<SRemoteSession*>::GetVersion (ICF: shared with later TUs)
+// FUNCTION: SH3 0x0048c810 TListModel<SRemoteSession*>::GetRowText
+// FUNCTION: SH3 0x0048c880 TListModel<SRemoteSession*>::GetSelection (ICF: shared with later TUs)
+// FUNCTION: SH3 0x0048c8e0 TListModel<SRemoteSession*>::Rebuild
 // FUNCTION: SH3 0x0048c9a0 std::vector<Row>::push_back
 // FUNCTION: SH3 0x0048ca30 std::_Uninit_fill_n<Row>
 // FUNCTION: SH3 0x0048cac0 std::vector<Row>::insert

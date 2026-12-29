@@ -4,7 +4,7 @@
 #pragma once
 #include "menucontrols.h"
 
-struct CNetRequest;
+struct SPageEntry;
 class CPageNetLogin : public MenuPage {
 public:
     CPageNetLogin(MenuItem* parent, const char* name);
@@ -19,6 +19,6 @@ public:
     void SetJoin(intptr_t id);
 
     MenuEditBox* m_password;    // +0x108  0x56000004 (masked)
-    CNetRequest* m_login;      // +0x10c  pending LAN join request, or NULL
-    CNetRequest* m_join;       // +0x110  pending Ubi.com join request, or NULL
+    SPageEntry* m_login;      // +0x10c  pending LAN join request, or NULL
+    SPageEntry* m_join;       // +0x110  pending Ubi.com join request, or NULL
 };

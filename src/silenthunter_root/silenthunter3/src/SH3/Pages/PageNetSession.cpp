@@ -1,7 +1,7 @@
 // PageNetSession.cpp -- the "Page NetSession" menu page (id 0x52000000): the session room.
 // TU name reconstructed; code 0x482460-0x48541f, .rdata 0x525294-0x5256f3 (string-id tables,
 // CListBinder/CGameSettingsMessage/page/model vtables), .data 0x53cc54 (message creator),
-// .bss 0x55407c (TListModel<CNetPlayerInfo*>::s_sorting).  The TU's opt-ins PAGENETSESSION_EMIT_ORDER and LISTMODEL_NO_CTOR_SORT are defined by its precompiled header.
+// .bss 0x55407c (TListModel<SPagePlayer*>::s_sorting).  The TU's opt-ins PAGENETSESSION_EMIT_ORDER and LISTMODEL_NO_CTOR_SORT are defined by its precompiled header.
 // CListBinder (0x482460) belongs to this TU: the TU's string-id tables 0x525294-0x5252c7 directly precede its vtable 0x5252c8, and the page passes 0x5252bc to it.
 // Part of sh3.exe.  What the page does: every player who hosts or joins a session lands here.
 // It lists the players (name, ping, boat, side, ready), shows the session settings and the
@@ -34,9 +34,9 @@ static const int s_a4Str[2] = { 0xbf8, 0xbf7 };                  // 0x5252a4
 static const int s_acStr[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };    // 0x5252ac
 static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 
-// A player of the session: CNetPlayerInfo (NetSettings.h).
+// A player of the session: SPagePlayer (NetSettings.h).
 
-// The session state: INetState (NetSettings.h).
+// The session state: IPage (NetSettings.h).
 #define NetStateS() GetNetState()
 
 // ---- other TUs
@@ -52,7 +52,7 @@ extern int g_subVersion;                                                      //
 extern int g_startYear;                                                         // 0x5f5fb4
 void SetCampaignDate(int a);                                                    // 0x445b60
 // CCareer::SetCrewConfig (0x4f8af0): ../GameShared.h
-// (the master's local object: MPMaster.h IMultiplayerSession::GetLocal)
+// (the master's local object: MPMaster.h IMaster::GetLocal)
 
 // The master's local client: Multiplayer/Client.h IClientPlayers (0xab0550ba; also GetMultiplayerValue's answer)
 // and IClientConnection (0xab0440ba); its session CSessionDesc (m_nState: a start is under way).
@@ -62,8 +62,8 @@ void SetCampaignDate(int a);                                                    
 // changes cl's block layout).
 inline sRuntimeInstance* GetLocalObjectF(unsigned int iid)
 {
-    IMultiplayerSession* m = GetMultiplayerMaster();
-    sRuntimeInstance* local = m ? m->GetLocal() : 0;
+    IMaster* m = GetMultiplayerMaster();
+    sRuntimeInstance* local = m ? m->GetClient() : 0;
     if (!local) return 0;
     return (sRuntimeInstance*)local->Message(iid, 0, 0);
 }
@@ -139,28 +139,28 @@ MsgNet::TObjectCreator<CGameSettingsMessage, 0x8106> CGameSettingsMessage::s_cre
 
 // ---- a list box bound to a byte setting: ListBinder.h
 
-// The players of the session.  Sort columns: 0 ping, 1 boat, 2 side, 3 CNetPlayerInfo::m_sortKey.
-class CNetSessionModel : public TListModel<CNetPlayerInfo*> {
+// The players of the session.  Sort columns: 0 ping, 1 boat, 2 side, 3 SPagePlayer::m_sortKey.
+class CNetSessionModel : public TListModel<SPagePlayer*> {
 public:
-    CNetSessionModel(INetState* state) { m_state = state; }
-    virtual int GetKey(int i) { return m_state->GetPlayer(i, 0)->m_id; }
+    CNetSessionModel(IPage* state) { m_state = state; }
+    virtual int GetKey(int i) { return m_state->GetPlayer(i, 0)->m_nId; }
     virtual int GetCount() { return m_state->GetPlayerCount(0); }
-    virtual CNetPlayerInfo* GetItem(int i) { return m_state->GetPlayer(i, 0); }
-    virtual bool Compare(CNetPlayerInfo* a, CNetPlayerInfo* b, int col)
+    virtual SPagePlayer* GetItem(int i) { return m_state->GetPlayer(i, 0); }
+    virtual bool Compare(SPagePlayer* a, SPagePlayer* b, int col)
     {
         switch (col) {
         case 0:
-            return a->m_ping < b->m_ping;
+            return a->m_nPing < b->m_nPing;
         case 1:
-            return strcmp(a->m_boatName, b->m_boatName) == -1;
+            return strcmp(a->m_szBoat, b->m_szBoat) == -1;
         case 2:
-            return a->m_side < b->m_side;
+            return a->m_nSide < b->m_nSide;
         case 3:
-            return a->m_sortKey < b->m_sortKey;
+            return a->m_nSortKey < b->m_nSortKey;
         }
         return false;
     }
-    virtual void FormatRow(CNetPlayerInfo* p, std::string& text);
+    virtual void FormatRow(SPagePlayer* p, std::string& text);
     virtual int GetSourceVersion()
     {
         if (!m_state)
@@ -170,7 +170,7 @@ public:
         return 0;
     }
 
-    INetState* m_state;        // +0x24
+    IPage* m_state;        // +0x24
 };
 
 // CListBinder (ListBinder.h): fills a horizontal list box with the given menu strings and keeps
@@ -312,10 +312,10 @@ void CSubTypeList::Clear() { while (m_head) delete m_head; m_count = 0; }   // t
 // FUNCTION: SH3 0x00482910
 void CPageNetSession::Refresh()
 {
-    INetState* state = NetStateS();
-    STAB_DO(if (!state) { if (m_chat) { delete m_chat; m_chat = 0; } if (m_chatList) m_chatList->Clear(); m_lines.Clear(); MenuPage::Refresh(); Show(false, 0.001f, true); return; }) if (state->GetStatus() == 7 || state->GetStatus() == 8 || state->GetStatus() == 6)
+    IPage* state = NetStateS();
+    STAB_DO(if (!state) { if (m_chat) { delete m_chat; m_chat = 0; } if (m_chatList) m_chatList->Clear(); m_lines.Clear(); MenuPage::Refresh(); Show(false, 0.001f, true); return; }) if (state->GetState() == 7 || state->GetState() == 8 || state->GetState() == 6)
         return;
-    if (m_open && (state->GetStatus() == 5 || state->GetStatus() == 4)) {
+    if (m_open && (state->GetState() == 5 || state->GetState() == 4)) {
         IClientPlayers* players = (IClientPlayers*)GetMultiplayerValue(0);
         if (players && players->IsMaster()
             && g_pExitPrompt_r3->Ask("", g_MenuStrings.GetString(0xbef), 0) == 1)
@@ -378,14 +378,14 @@ void CPageNetSession::StartGame()
     g_subVersion = g_subAmmoCfg[e->m_type].m_version;
     g_startYear = e->m_year;
     SetCampaignDate(0);
-    ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
+    ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_nSide + 1);
     GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_options[0] > 3 ? 0 : g_pGame->m_net.m_options[0], g_pGame->m_net.m_options[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
     ((IClientConnection*)GetLocalObject(0xab0440ba))->GetTimeMs();   // (the result is not used)
     void* mission = &g_pGame->m_sim->m_units->m_net;
-    if (!NetStateS()->Command(6, mission)) {
+    if (!NetStateS()->Command(6, (intptr_t)mission)) {
         char* title = g_MenuStrings.GetString(0xbc2);
         g_pExitPrompt_r3->ShowOK(title, g_MenuStrings.GetString(0xcb7));
-        STAB_DO(m_startFailed = NetStateS()->GetStatus() == 5)   // GB-07: Action does not run a start that failed in the room state (5) again; a refusal in another state (Request6 wants 5) is retried as before
+        STAB_DO(m_startFailed = NetStateS()->GetState() == 5)   // GB-07: Action does not run a start that failed in the room state (5) again; a refusal in another state (Request6 wants 5) is retried as before
         return;
     }
     m_netID.SetNil();
@@ -410,11 +410,11 @@ void CPageNetSession::SendSettings(int type)   // 0x482f00 above is CGameSetting
     msg->m_type = type;
     STAB_DO(if ((type == 2 || type == 3) && !NetStateS()->GetLocalPlayer()) { delete msg; return; }) switch (type) {   // GB-04
     case 3:
-        msg->m_value = NetStateS()->GetLocalPlayer()->m_id;
-        NetStateS()->GetLocalPlayer()->m_ready = true;
+        msg->m_value = NetStateS()->GetLocalPlayer()->m_nId;
+        NetStateS()->GetLocalPlayer()->m_bReady = true;
         break;
     case 2:
-        msg->m_value = NetStateS()->GetLocalPlayer()->m_id;
+        msg->m_value = NetStateS()->GetLocalPlayer()->m_nId;
         break;
     }
     MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -442,26 +442,26 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
         SendSettings(2);
         return true;
     case 2:
-        if (msg->m_value == NetStateS()->GetLocalID(0)
+        if (msg->m_value == NetStateS()->GetMaster(0)
             && (!g_pGame->m_net.m_options[2] || !g_pGame->m_net.m_options[3])) {
-            CNetPlayerInfo* src = ((INetState*)GetSessionState(0))->FindPlayer(msg->m_value, 0);
-            CNetPlayerInfo* dst = ((INetState*)GetSessionState(0))->GetLocalPlayer(); STAB_RETV(!src || !dst, true)   // SH3B-46
+            SPagePlayer* src = ((IPage*)GetSessionState(0))->FindPlayer(msg->m_value, 0);
+            SPagePlayer* dst = ((IPage*)GetSessionState(0))->GetLocalPlayer(); STAB_RETV(!src || !dst, true)   // SH3B-46
             if (!g_pGame->m_net.m_options[2]) {
-                strcpy(dst->m_boatName, src->m_boatName);
-                m_chatList->SelectItem(dst->m_boatName);
+                strcpy(dst->m_szBoat, src->m_szBoat);
+                m_chatList->SelectItem(dst->m_szBoat);
             }
             if (!g_pGame->m_net.m_options[3]) {
-                char side = src->m_side;
-                dst->m_side = side;
+                char side = src->m_nSide;
+                dst->m_nSide = side;
                 m_gameType = side;
             }
             SendSettings(2);
         }
         return true;
     case 3: {
-        CNetPlayerInfo* p = NetStateS()->FindPlayer(msg->m_value, 0);
+        SPagePlayer* p = NetStateS()->FindPlayer(msg->m_value, 0);
         if (p)
-            p->m_ready = true;
+            p->m_bReady = true;
         return true;
     }
     }
@@ -509,7 +509,7 @@ void CPageNetSession::ResetAlpha()
         SIDNet id = idm->RegisterObject(obj);
         m_netID = id;
         idm->SetCrtWorld(world);
-        m_gameType = NetStateS()->GetLocalPlayer()->m_side;
+        m_gameType = NetStateS()->GetLocalPlayer()->m_nSide;
         CGameSettingsMessage* msg = new CGameSettingsMessage;
         msg->m_To = m_netID;
         msg->m_type = 1;
@@ -546,11 +546,11 @@ void CGameSettingsMessage::Serialize(CMsgStream* s)
         break;
     case 2: {
         st->SerializeInt(&m_value);
-        CNetPlayerInfo* p = NetStateS()->FindPlayer(m_value, 0);
+        SPagePlayer* p = NetStateS()->FindPlayer(m_value, 0);
         if (p) {
-            STAB_DO(char t[0x100]; if (st->writing) st->SerializeString(p->m_boatName); else if (st->ReadString(t)) StabCopy(p->m_boatName, t, sizeof(p->m_boatName))) STAB_ORIG(st->SerializeString(p->m_boatName))   // GB-01: a peer's boat name cut to the 16-byte field
-            st->SerializeByte(&p->m_side); STAB_DO(if ((unsigned char)p->m_side > 2) p->m_side = 0)   // GB-03: side indexes 3-entry tables
-            st->SerializeByte(&p->m_ready);
+            STAB_DO(char t[0x100]; if (st->writing) st->SerializeString(p->m_szBoat); else if (st->ReadString(t)) StabCopy(p->m_szBoat, t, sizeof(p->m_szBoat))) STAB_ORIG(st->SerializeString(p->m_szBoat))   // GB-01: a peer's boat name cut to the 16-byte field
+            st->SerializeByte(&p->m_nSide); STAB_DO(if ((unsigned char)p->m_nSide > 2) p->m_nSide = 0)   // GB-03: side indexes 3-entry tables
+            st->SerializeByte(&p->m_bReady);
         }
         break;
     }
@@ -571,7 +571,7 @@ inline bool CNetStreamS::ReadShort(void* v) { if (error) return false; if (pos +
 // FUNCTION: SH3 0x00483910
 intptr_t CPageNetSession::Message(int msg, uintptr_t a, uintptr_t b)
 {
-    INetState* state = NetStateS();
+    IPage* state = NetStateS();
     switch (msg) {
     case 0xaaaa0009:
         if (a == 0x5200000a) {
@@ -583,9 +583,9 @@ intptr_t CPageNetSession::Message(int msg, uintptr_t a, uintptr_t b)
         }
         break;
     case 0xaaaa000e:
-        if (a == 0x52000005 && STAB_SEL(NetStateS()->GetLocalPlayer() && !NetStateS()->GetLocalPlayer()->m_ready, !NetStateS()->GetLocalPlayer()->m_ready)) {   // GB-04
+        if (a == 0x52000005 && STAB_SEL(NetStateS()->GetLocalPlayer() && !NetStateS()->GetLocalPlayer()->m_bReady, !NetStateS()->GetLocalPlayer()->m_bReady)) {   // GB-04
             char* text = ((CListBoxH*)m_chatList)->GetSelText();
-            STAB_DO(StabCopy(NetStateS()->GetLocalPlayer()->m_boatName, text ? text : "", sizeof(NetStateS()->GetLocalPlayer()->m_boatName))) STAB_ORIG(strcpy(NetStateS()->GetLocalPlayer()->m_boatName, text))   // SH3B-46: boat class text cut to the 16-byte field
+            STAB_DO(StabCopy(NetStateS()->GetLocalPlayer()->m_szBoat, text ? text : "", sizeof(NetStateS()->GetLocalPlayer()->m_szBoat))) STAB_ORIG(strcpy(NetStateS()->GetLocalPlayer()->m_szBoat, text))   // SH3B-46: boat class text cut to the 16-byte field
             SendSettings(2);
         }
     case BUTTON_RELEASED: {
@@ -601,10 +601,10 @@ intptr_t CPageNetSession::Message(int msg, uintptr_t a, uintptr_t b)
                 SendSettings(3);
             break;
         case 0x52010005: {
-            CNetPlayerInfo* p = STAB_SEL(m_model && state && m_model->m_selKey != -1 ? state->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
+            SPagePlayer* p = STAB_SEL(m_model && state && m_model->m_selKey != -1 ? state->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
             if (!game || !p)
                 return 0;
-            int id = p->m_id;
+            int id = p->m_nId;
             if (id != game->GetMasterId())
                 game->Kick(id);
             return 0;
@@ -615,9 +615,9 @@ intptr_t CPageNetSession::Message(int msg, uintptr_t a, uintptr_t b)
             if (!game->IsMaster())
                 break;
             STAB_DO(if (!state) return 0)   // GB-04: no net state (1.4b 0x483bb7 dereferences it at once): no start (A2-EXE-17: the local player is tested in the loop; the sync object behind it, as 1.4b reaches it only there)
-            for (int i = 0; i < state->GetPlayerCount(0); i++) {
-                CNetPlayerInfo* p = state->GetPlayer(i, 0);
-                STAB_RETV(p && !state->GetLocalPlayer(), 0) if (p && p->m_id != state->GetLocalPlayer()->m_id && !p->m_ready) {   // A2-EXE-17: no local player at 1.4b's dereference: no start
+            for (int i = 0; i < (int)state->GetPlayerCount(0); i++) {
+                SPagePlayer* p = state->GetPlayer(i, 0);
+                STAB_RETV(p && !state->GetLocalPlayer(), 0) if (p && p->m_nId != state->GetLocalPlayer()->m_nId && !p->m_bReady) {   // A2-EXE-17: no local player at 1.4b's dereference: no start
                     g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbe0));
                     return 0;
                 }
@@ -652,7 +652,7 @@ void CPageNetSession::Action(float dt)
     sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master"); STAB_RET(!cls || !NetStateS())   // GB-14
     ((sRefTarget*)(!cls ? NULL : cls->CreateInstance(NULL, 0, 0)))->Action(dt);
     IClientConnection* sync = (IClientConnection*)GetLocalObject(0xab0440ba);
-    switch (NetStateS()->GetStatus()) {
+    switch (NetStateS()->GetState()) {
     case 7:
         STAB_DO(if (m_stateText) m_stateText->SetTextID(0xcaf)) STAB_ORIG(m_stateText->SetTextID(0xcaf))   // GB-15
         return;
@@ -689,8 +689,8 @@ void CPageNetSession::Action(float dt)
         if (m_hostGroup->m_state == 1)
             m_hostGroup->Refresh();
         m_ready->m_state = 1;
-        CNetPlayerInfo* me = NetStateS()->GetLocalPlayer();
-        if (me && !me->m_ready)
+        SPagePlayer* me = NetStateS()->GetLocalPlayer();
+        if (me && !me->m_bReady)
             ((MenuControl*)m_ready)->m_focusable = 1;
         else
             ((MenuControl*)m_ready)->m_focusable = 0;
@@ -701,13 +701,13 @@ void CPageNetSession::Action(float dt)
         if (m_hostGroup->m_state == 0)
             m_hostGroup->ResetAlpha();
         m_ready->m_state = 0;
-        CNetPlayerInfo* sel = STAB_SEL(m_model->m_selKey != -1 ? NetStateS()->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16
+        SPagePlayer* sel = STAB_SEL(m_model->m_selKey != -1 ? NetStateS()->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16
         if (STAB_SEL(sel && m_kickButton, sel))   // GB-15
-            ((MenuControl*)m_kickButton)->m_focusable = sel->m_id != game->GetMasterId();
+            ((MenuControl*)m_kickButton)->m_focusable = sel->m_nId != game->GetMasterId();
         bool allReady = true;
-        for (int i = 0; i < NetStateS()->GetPlayerCount(0); i++) {
-            CNetPlayerInfo* p = NetStateS()->GetPlayer(i, 0);
-            if (p && p->m_id != NetStateS()->GetLocalPlayer()->m_id && !p->m_ready) {
+        for (int i = 0; i < (int)NetStateS()->GetPlayerCount(0); i++) {
+            SPagePlayer* p = NetStateS()->GetPlayer(i, 0);
+            if (p && p->m_nId != NetStateS()->GetLocalPlayer()->m_nId && !p->m_bReady) {
                 allReady = false;
                 break;
             }
@@ -716,12 +716,12 @@ void CPageNetSession::Action(float dt)
         m_chatList->m_focusable = 1;
         ((MenuControl*)m_sideList)->m_focusable = 1;
     }
-    if (NetStateS()->GetLocalPlayer()->m_ready) {
+    if (NetStateS()->GetLocalPlayer()->m_bReady) {
         m_chatList->m_focusable = 0;
         ((MenuControl*)m_sideList)->m_focusable = 0;
     }
-    if (NetStateS()->GetLocalPlayer()->m_side != m_gameType) {
-        NetStateS()->GetLocalPlayer()->m_side = m_gameType;
+    if (NetStateS()->GetLocalPlayer()->m_nSide != m_gameType) {
+        NetStateS()->GetLocalPlayer()->m_nSide = m_gameType;
         SendSettings(2);
     }
     CSessionDesc* info = game->GetSession();
@@ -741,10 +741,10 @@ void CPageNetSession::Action(float dt)
 }
 
 
-// FUNCTION: SH3 0x00484380 TListModel<CNetPlayerInfo*>::GetRowCount (also the lobby model's)
-// FUNCTION: SH3 0x004843a0 TListModel<CNetPlayerInfo*>::Rebuild
-// FUNCTION: SH3 0x00484420 TListModel<CNetPlayerInfo*>::Sort
-// FUNCTION: SH3 0x00484480 TListModel<CNetPlayerInfo*>::SortPred
+// FUNCTION: SH3 0x00484380 TListModel<SPagePlayer*>::GetRowCount (also the lobby model's)
+// FUNCTION: SH3 0x004843a0 TListModel<SPagePlayer*>::Rebuild
+// FUNCTION: SH3 0x00484420 TListModel<SPagePlayer*>::Sort
+// FUNCTION: SH3 0x00484480 TListModel<SPagePlayer*>::SortPred
 // FUNCTION: SH3 0x004844a0 std::_Sort<Row*>
 // FUNCTION: SH3 0x00484610 std::_Unguarded_partition<Row*> (STL instance of _Sort)
 // FUNCTION: SH3 0x004847d0 std::_Pop_heap_0<Row*> (STL instance of _Sort)
@@ -763,12 +763,12 @@ void CPageNetSession::Action(float dt)
 
 // One player row: name, ping (green below 15, else red), boat, side, ready mark.
 // FUNCTION: SH3 0x004850d0
-inline void CNetSessionModel::FormatRow(CNetPlayerInfo* p, std::string& text)
+inline void CNetSessionModel::FormatRow(SPagePlayer* p, std::string& text)
 {
     char buf[0x400];
-    const char* ready = p->m_ready ? "`C0x00FF00FF`x" : "`C0xFF0000FF`-";
-    const char* color = p->m_ping < 0xf ? "`C0x00FF00FF`" : "`C0xFF0000FF`";
-    int side = s_sideStr[STAB_SEL(StabClamp(p->m_side, 0, 2), p->m_side)]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_name, color, p->m_ping, p->m_boatName,
+    const char* ready = p->m_bReady ? "`C0x00FF00FF`x" : "`C0xFF0000FF`-";
+    const char* color = p->m_nPing < 0xf ? "`C0x00FF00FF`" : "`C0xFF0000FF`";
+    int side = s_sideStr[STAB_SEL(StabClamp(p->m_nSide, 0, 2), p->m_nSide)]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_szName, color, p->m_nPing, p->m_szBoat,
             g_MenuStrings.GetString(side), ready);   // GB-03: side clamped to the 3-entry table
     text = buf;
 }

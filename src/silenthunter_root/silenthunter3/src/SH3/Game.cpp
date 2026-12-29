@@ -1317,14 +1317,14 @@ char* GetMenuString(int id)
 }
 
 // FUNCTION: SH3 0x00403f40
-intptr_t GetSessionState(IMultiplayerSession* session)
+intptr_t GetSessionState(IMaster* session)
 {
     if (!session) {
         session = GetMultiplayerMaster();
         if (!session)
             return 0;
     }
-    return (intptr_t)session->GetState();
+    return (intptr_t)session->GetCurrentPage();
 }
 
 // Stops (or restarts) the simulation time; in a multiplayer game only when forced.
@@ -1333,7 +1333,7 @@ void StopTime(bool stop, bool force)
 {
     if (!g_pGame->m_sim)
         return;
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1 && !force)
         return;
     GetTimeComprManager()->DoCommand(!stop, 1.0f);
@@ -1346,7 +1346,7 @@ void IncreaseTimeCompression()
 {
     if (!g_pGame->m_sim)
         return;
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
         return;
     GetTimeComprManager()->DoCommand(16, 1.0f);
@@ -1357,20 +1357,20 @@ void ReduceTimeCompression()
 {
     if (!g_pGame->m_sim)
         return;
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (session && session->GetMode() == 1)
         return;
     GetTimeComprManager()->DoCommand(17, 1.0f);
 }
 
 // The state object of the multiplayer session (slot 2: its kind, 5 = in game, 9 = joining).
-// (its state object: Pages/NetSettings.h INetState; slot 2 GetStatus)
+// (its state object: Pages/NetSettings.h IPage; slot 2 GetStatus)
 
-inline INetState* GetMultiplayerState()
+inline IPage* GetMultiplayerState()
 {
-    IMultiplayerSession* session = GetMultiplayerMaster();
+    IMaster* session = GetMultiplayerMaster();
     if (!session) return NULL;
-    return session->GetState();
+    return session->GetCurrentPage();
 }
 
 // The menu half of a frame (called by Update): menu input, the menu editor overlay if it
@@ -1425,13 +1425,13 @@ void CGame::Action(float dt)
     // while a network session is being joined the menus keep running
     bool joining;
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1) &&   // SH3A-15
-        GetMultiplayerState()->GetStatus() == 9)
+        GetMultiplayerState()->GetState() == 9)
         joining = true;
     else
         joining = false;
     if (g_pExitPrompt_r3) {
         if (g_pExitPrompt_r3->m_running && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1) &&   // SH3A-15
-            GetMultiplayerState()->GetStatus() == 5) {
+            GetMultiplayerState()->GetState() == 5) {
             sRefTarget* net = (sRefTarget*)GetGameObject(0x52000000);
             if (net)
                 net->Action(dt);
@@ -2235,7 +2235,7 @@ void CGame::SetupSlots(bool attach)
 void CGame::ReturnToGame(const char* context)
 {
     if (g_pGame->m_sim) {
-        IMultiplayerSession* session = GetMultiplayerMaster();
+        IMaster* session = GetMultiplayerMaster();
         if (!session || session->GetMode() != 1)
             GetTimeComprManager()->DoCommand(1, 1.0f);
     }

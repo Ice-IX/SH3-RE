@@ -313,7 +313,7 @@ void SubCmd::Reset()
 
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     sRuntimeInstance *inst = rc ? rc->CreateInstance(0, 0, 0) : 0;
-    IMultiplayer *mp = !inst ? 0 : (IMultiplayer *)inst->Message(0xab0220ba, 0, 0);
+    IMaster *mp = !inst ? 0 : (IMaster *)inst->Message(0xab0220ba, 0, 0);
     int mode = STAB_SEL(mp ? mp->GetMode() : 0, mp->GetMode());   // UI-26: no multiplayer master = mode 0
     if (mode == 0 || (mode > 1 && mode <= 3)) {
         unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorldAsLocalMachine();

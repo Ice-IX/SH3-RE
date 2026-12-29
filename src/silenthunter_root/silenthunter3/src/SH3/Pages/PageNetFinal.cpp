@@ -77,10 +77,10 @@ void CPageNetFinal::ResetAlpha()
         if (ctl)
             ((ColisionableObject*)ctl)->m_fHitPointsLeft = 0;   // the remaining hit points
     }
-    IMultiplayerSession* master = GetMultiplayerMaster();
+    IMaster* master = GetMultiplayerMaster();
     sRuntimeInstance* local;
     sRuntimeInstance* ready;
-    if (master && (local = master->GetLocal()) != 0
+    if (master && (local = master->GetClient()) != 0
         && (ready = (sRuntimeInstance*)local->Message(0xab0440ba, 0, 0)) != 0
         && ((IClientConnection*)ready)->IsJoined())
         { STAB_DO(if (MenuItem* t = FindByID(0x54000001, 0, 0)) t->m_state = 1) STAB_ORIG(FindByID(0x54000001, 0, 0)->m_state = 1) }   // GB-15

@@ -300,13 +300,13 @@ int CPageSaveInGame::SaveReplay(bool msf)
     char path[0x800];
     args.m_pPath = m_replayDir;
     args.m_pFile = m_name;
-    STAB_RETV(!GetMultiplayerMaster(), 0) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+    STAB_RETV(!GetMultiplayerMaster(), 0) IPage* st = GetMultiplayerMaster()->GetCurrentPage();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
         sprintf(path, "%s/%s.msf", args.m_pPath, args.m_pFile);
-        if (st->GetWriter()->Write(g_LastMission, path))
+        if (st->GetConverter()->ConvertFile(g_LastMission, path))
             return 0;
     }
-    return st->Command(0x130, &args);
+    return st->Command(0x130, (intptr_t)&args);
 }
 
 // A3-FIX-01 (A): the two files of an in-mission save that this page writes before the save command, the crew
@@ -366,16 +366,16 @@ int CPageSaveInGame::SaveGame(bool msf)
     char path[0x800];
     args.m_pPath = m_saveDir;
     args.m_pFile = m_name;
-    STAB_DO(if (!GetMultiplayerMaster()) { StabSideEnd(args.m_pPath, args.m_pFile, false); return 0; }) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+    STAB_DO(if (!GetMultiplayerMaster()) { StabSideEnd(args.m_pPath, args.m_pFile, false); return 0; }) IPage* st = GetMultiplayerMaster()->GetCurrentPage();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
         sprintf(path, s_stabSetTmp ? "%s/%s.msf" STAB_TMP_SUFFIX : "%s/%s.msf", args.m_pPath, args.m_pFile);   // A3-FIX-01
-        if (st->GetWriter()->Write(g_LastMission, path)) {
+        if (st->GetConverter()->ConvertFile(g_LastMission, path)) {
             StabSideEnd(args.m_pPath, args.m_pFile, false);    // A3-FIX-01
             return 0;
         }
     }
     SH3MOD_SAVE_BEGIN(args.m_pPath, args.m_pFile)              // the mods' save data, <name>.sh3mods (ModHooks.h)
-    bool saved = st->Command(0x12f, &args);
+    bool saved = st->Command(0x12f, (intptr_t)&args);
     SH3MOD_SAVE_END(args.m_pPath, args.m_pFile, saved)
     StabSideEnd(args.m_pPath, args.m_pFile, saved);            // A3-FIX-01
     return saved;
@@ -434,9 +434,9 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         SSavePaths args;
         args.m_pPath = m_saveDir;
         args.m_pFile = m_name;
-        INetState* st = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+        IPage* st = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetCurrentPage() : 0, GetMultiplayerMaster()->GetCurrentPage());   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
         SH3MOD_SAVE_BEGIN(m_saveDir, m_name)        // the mods' save data, <name>.sh3mods (ModHooks.h)
-        bool saved = STAB_SEL(st != 0, true) && st->Command(0x12f, &args) != 0;   // SH3A-15
+        bool saved = STAB_SEL(st != 0, true) && st->Command(0x12f, (intptr_t)&args) != 0;   // SH3A-15
         SH3MOD_SAVE_END(m_saveDir, m_name, saved)
         StabSideEnd(m_saveDir, m_name, saved);      // A3-FIX-01
         s_stabCareerSave = saved ? 0 : 2;   // A3-G1-01

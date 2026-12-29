@@ -33,7 +33,7 @@ CGroupComStatus::CGroupComStatus(MenuItem* parent, const char* name)
 }
 
 // The cancel button: asks for confirmation (string 0xbbe); unless the answer is 1, the session's
-// pending request is cancelled (INetState command 0) and the player is logged out of Ubi.com.
+// pending request is cancelled (IPage command 0) and the player is logged out of Ubi.com.
 // FUNCTION: SH3 0x0048d2a0
 intptr_t CGroupComStatus::Message(int msg, uintptr_t a, uintptr_t b)
 {
@@ -64,19 +64,19 @@ void CGroupComStatus::Action(float dt)
     MenuGroup::Action(dt);
     if (m_state != 1)
         return;
-    INetGame* game = GetSessionGame();
+    IRemoteLobby* game = GetSessionGame();
     if (!game) {
         Refresh();
         return;
     }
-    if (game->GetStatus() > 2) {
+    if (game->GetState() > 2) {
         STAB_DO(if (m_spinner) ((MenuStatBmpArray*)m_spinner)->m_angle += dt * 5.5f) STAB_ORIG(((MenuStatBmpArray*)m_spinner)->m_angle += dt * 5.5f)   // GA-15
         if (m_cancel)
-            m_cancel->m_state = game->GetStatus() != 5;
-    } else if (game->GetStatus() == 0) {
+            m_cancel->m_state = game->GetState() != 5;
+    } else if (game->GetState() == 0) {
         if (m_cancel)
             m_cancel->m_state = 0;
-        if (!GetNetState()->GetStatus()) {
+        if (!GetNetState()->GetState()) {
             for (unsigned int i = 0; i < 4; i++) {
                 MenuPage* page = (MenuPage*)FindGameObjectGS(s_pages[i]);
                 if (page && page->IsActive() && page->m_fadeSpeed == 0.0f) {

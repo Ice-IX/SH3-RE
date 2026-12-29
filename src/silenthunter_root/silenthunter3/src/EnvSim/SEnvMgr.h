@@ -34,7 +34,7 @@ using MsgNet::IMessenger;
 using MsgNet::ISaveLoad;
 #include "SEnvMgrNet.h"
 
-#include "../SH3/MPMaster.h"   // IMultiplayerSession, GetMultiplayerMaster (only GetMode, slot 31, is used)
+#include "../SH3/MPMaster.h"   // IMaster, GetMultiplayerMaster (only GetMode, slot 31, is used)
 
 class SEnvMgr;
 

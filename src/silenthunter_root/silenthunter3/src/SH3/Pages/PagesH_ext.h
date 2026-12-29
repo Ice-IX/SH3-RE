@@ -13,7 +13,7 @@
 
 // ---- Game.cpp: file-local helpers (same declarations as workers F/G).
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
-intptr_t GetSessionState(IMultiplayerSession* session);                              // 0x403f40
+intptr_t GetSessionState(IMaster* session);                              // 0x403f40
 void TraceMenuMessage(const char* who, unsigned msg, unsigned p1, unsigned p2);   // 0x402d40
 extern bool g_bMenusFromIni;                                                           // 0x5449b4 (owner unknown)
 
@@ -28,9 +28,9 @@ extern CMenuFontList* g_pMenuFonts;                                             
 MenuItem* CreateMenuButtonB(MenuItem* parent, unsigned id, int strIndex);        // 0x496790
 MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);         // 0x496930
 
-#include "NetSessionInfo.h"   // CNetSessionInfo: a session of the lobby list
+#include "../../Multiplayer/IPage.h"   // CPageRecord: a session of the lobby list
 
-// The session state and its request objects: NetSettings.h INetState, CNetRequest.
+// The session state and its request objects: NetSettings.h IPage, SPageEntry.
 #define NetStateH() GetNetState()
 
 static inline sRuntimeInstance* FindGameObjectH(unsigned id)

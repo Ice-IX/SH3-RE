@@ -57,20 +57,20 @@ void CPageNetClassament::Refresh()
 // FUNCTION: SH3 0x0048f0a0 std::fill<CClassEntry*, CClassEntry>
 // FUNCTION: SH3 0x0048f0e0 std::copy_backward<CClassEntry*>
 
-// Sort columns: 0 player name, 1 boat (CNetPlayerInfo::m_boatName), ascending; 2 merchants, 3 warships,
+// Sort columns: 0 player name, 1 boat (SPagePlayer::m_boatName), ascending; 2 merchants, 3 warships,
 // 4 renown, descending.
 // FUNCTION: SH3 0x0048f120
 bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
 {
-    INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
-    CNetPlayerInfo* pa = state->FindPlayer(a->m_player, 1);
-    CNetPlayerInfo* pb = state->FindPlayer(b->m_player, 1);
+    IPage* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
+    SPagePlayer* pa = state->FindPlayer(a->m_player, 1);
+    SPagePlayer* pb = state->FindPlayer(b->m_player, 1);
     if (!pa || !pb)
         return false;
     switch (col) {
     case 0: break;              // compared after the switch
     case 1:
-        return strcmp(pa->m_boatName, pb->m_boatName) < 0;
+        return strcmp(pa->m_szBoat, pb->m_szBoat) < 0;
     case 2:
         return a->m_merchants > b->m_merchants;
     case 3:
@@ -79,7 +79,7 @@ bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
         return a->m_renown > b->m_renown;
     default: return false;
     }
-    return strcmp(pa->m_name, pb->m_name) < 0;
+    return strcmp(pa->m_szName, pb->m_szName) < 0;
 }
 
 // One row: player, boat, merchants, warships (string 0xc00 for none), renown with one decimal.
@@ -89,7 +89,7 @@ void CNetClassModel::FormatRow(CClassEntry* e, std::string& text)
     char str4[0x40];
     char str8[0x40];
     char buf[0x400];
-    INetState* state = NetStateM(); STAB_DO(if (!state || !state->FindPlayer(e->m_player, 1)) { text = "?"; return; })   // GB-05: player not in the roster
+    IPage* state = NetStateM(); STAB_DO(if (!state || !state->FindPlayer(e->m_player, 1)) { text = "?"; return; })   // GB-05: player not in the roster
     if (!e->m_merchants)
         strcpy(str4, g_MenuStrings.GetString(0xc00));
     else
@@ -99,7 +99,7 @@ void CNetClassModel::FormatRow(CClassEntry* e, std::string& text)
     else
         sprintf(str8, "%d", e->m_warships);
     sprintf(buf, " `C0xffffffff`%s `T220`%s `T320`%s `T470`%s `T620`%.1f",
-            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_boatName,
+            state->FindPlayer(e->m_player, 1)->m_szName, state->FindPlayer(e->m_player, 1)->m_szBoat,
             str4, str8, e->m_renown);
     text = buf;
 }
@@ -130,7 +130,7 @@ void CNetClassModel::Fill()
 {
     m_sourceVersion++;
     m_entries.clear(); STAB_DO(m_rows.clear())   // GB-06: the rows point into m_entries; Rebuild refills them
-    INetState* state = NetStateM(); STAB_RET(!state)   // GB-14 class: no session state
+    IPage* state = NetStateM(); STAB_RET(!state)   // GB-14 class: no session state
     for (int i = 0; i < 32; i++) {
         if (!state->FindPlayer(i, 1))
             continue;

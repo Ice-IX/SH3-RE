@@ -21,14 +21,14 @@ extern CPageMessage* g_pExitPrompt_r3;                                          
 
 // ---- Game.cpp: file-local helpers (same declarations as workers F/G/H).
 sRuntimeInstance* GetGameObject(unsigned id);                                    // 0x4028a0
-intptr_t GetSessionState(IMultiplayerSession* session);                              // 0x403f40
+intptr_t GetSessionState(IMaster* session);                              // 0x403f40
 
 inline sRuntimeInstance* FindGameObjectL(unsigned id)     // not static: no unreferenced local copy per object
 {
     return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL;
 }
 inline void ReadMissionDate(CIniFile* mis, int* year, int* month) { char section[16]; sprintf(section, "Mission"); *year = mis->GetPrivateProfileInt(section, "Year", 0); *month = mis->GetPrivateProfileInt(section, "Month", 0); }   // only PageAcademy references it (dead code)
-// The session state and its request objects: NetSettings.h INetState, CNetRequest.
+// The session state and its request objects: NetSettings.h IPage, SPageEntry.
 
 // ---- PageNetSession.cpp: the text of a list box's selected item.
 struct CListBoxH : public MenuListBox {

@@ -6,17 +6,7 @@
 #include "menucontrols.h"
 
 // An Ubi.com account as the login/account forms edit it (0xa2 bytes).
-struct CUbiAccount {
-    CUbiAccount()
-    {
-        m_name[0] = 0;
-        m_password[0] = 0;
-        m_email[0] = 0;
-    }
-    char m_name[0x10];          // +0x00  account name, up to 15 characters
-    char m_password[0x11];      // +0x10  up to 16 characters
-    char m_email[0x81];         // +0x21  (account form only)
-};
+// (the account form's record: SUbiAccount, Multiplayer/IRemoteLobby.h)
 
 class CPageComMain : public MenuPage {
 public:
@@ -31,8 +21,8 @@ public:
     void LoadSave(bool save);   // the remembered login in <data path>/user.dat
     bool Validate();            // checks the account form (name, password, e-mail rules)
 
-    CUbiAccount m_acc;          // +0x108  login form (0x29020000)
-    CUbiAccount m_newAcc;       // +0x1aa  create/edit account form (0x29010000)
+    SUbiAccount m_acc;          // +0x108  login form (0x29020000)
+    SUbiAccount m_newAcc;       // +0x1aa  create/edit account form (0x29010000)
     char m_confirm[0x11];       // +0x24c  password confirmation
     bool m_remember;            // +0x25d  [Ubi.Com] RememberPassword
     MenuItem* m_loginGroup;     // +0x260  0x29020000

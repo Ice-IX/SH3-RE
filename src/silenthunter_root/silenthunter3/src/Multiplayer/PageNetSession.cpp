@@ -4,7 +4,7 @@
 // name and the names are reconstructions ("PageNetSession"
 // is attested as a string).  No /GS, no /EHsc (docs/multiplayer.md).
 //
-// The network game's state machine (GetC; Poll dispatches on it):
+// The network game's state machine (GetState; Poll dispatches on it):
 //   0 idle                         1 browsing the LAN session list (PollConnecting)
 //   2 joining a LAN session        3 joining a ubi.com session (PollJoining)
 //   4 hosting via ubi.com, waiting for the lobby registration (PollJoined)
@@ -13,10 +13,10 @@
 //   7 start requested, waiting for start barrier 0 (PollStarting)
 //   8 loading: exchanging PlayerSettings.cfg / themap.map (PollLoading)
 //   9 game running (PollRunning)
-// Requests (OnMessage msg): 0 leave the current state, 1 open the LAN lobby, 2 join a LAN
+// Requests (Command msg): 0 leave the current state, 1 open the LAN lobby, 2 join a LAN
 // session, 3 join a ubi.com session, 4 host on the LAN, 5 host through ubi.com, 6 start the game,
 // 0x130 save the session files (state 9 only).
-// GetB holds the last result: 666 (0x29A) ok, 667 (0x29B) failed / busy, the client's disconnect
+// GetError holds the last result: 666 (0x29A) ok, 667 (0x29B) failed / busy, the client's disconnect
 // code, or the lobby's error codes (5001 no ubi.com lobby, 5003 hosting failed, 5007 client
 // creation or connection failed, 5008 server creation failed, 5011 connection lost).
 // Every host also runs a client connected to its own server on 127.0.0.1, so host and guests go
@@ -41,22 +41,22 @@ CPageNetSession::CPageNetSession()
     m_pX = 0;
     m_pCallback = 0;
     m_pDownload = 0;
-    m_nY = 0;
+    m_pLocalPlayer = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c5f0
-void CPageNetSession::SetCallback(IPageCallback *cb)
+void CPageNetSession::SetListener(IPageCallback *cb)
 {
     m_pCallback = cb;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c600
-void CPageNetSession::SetC(int c)
+void CPageNetSession::SetState(int c)
 {
-    int old = GetC();
-    CPageBase::SetC(c);
+    int old = GetState();
+    CPageBase::SetState(c);
     if (m_pCallback)
-        m_pCallback->OnChanged(old, c, GetB());
+        m_pCallback->OnEvent(old, c, GetError());
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c640
@@ -103,9 +103,9 @@ SPagePlayer *CPageNetSession::GetPlayer(int i, bool b)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c700
-intptr_t CPageNetSession::GetY()
+SPagePlayer *CPageNetSession::GetLocalPlayer()
 {
-    return m_nY;
+    return m_pLocalPlayer;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c710
@@ -144,7 +144,7 @@ intptr_t GetConnection(sRuntimeInstance *client)
         IMaster *m = QueryMaster();
         if (!m)
             return 0;
-        client = m->GetClient();
+        client = (CClient *)m->GetClient();
         if (!client)
             return 0;
     }
@@ -170,7 +170,7 @@ CLobbyRemote *GetRemoteLobby(IMaster *m)
         if (!m)
             return 0;
     }
-    return m->GetRemoteLobby();
+    return (CLobbyRemote *)m->GetRemoteLobby();
 }
 
 // State 3: wait for the ubi.com lobby to join the session, then connect the client to its host.
@@ -180,7 +180,7 @@ void CPageNetSession::PollJoining(int dt)
     int err;
     IMaster *m = QueryMaster();
     CLobbyRemote *r;
-    if (!m || (r = m->GetRemoteLobby()) == 0)
+    if (!m || (r = (CLobbyRemote *)m->GetRemoteLobby()) == 0)
         err = 0x1389;
     else if (r->GetState() >= 8) {
         if (r->GetState() != 9)
@@ -189,8 +189,8 @@ void CPageNetSession::PollJoining(int dt)
             goto fail;
         IMaster *m2 = QueryMaster();
         if (m2->CreateClient() < 0) {
-            OnMessage(0, 0);
-            SetB(0x138f);
+            Command(0, 0);
+            SetError(0x138f);
             return;
         }
         MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m2->GetClientCallback());   // the client's net callback, see Master.cpp
@@ -200,17 +200,17 @@ void CPageNetSession::PollJoining(int dt)
         if (res >= -1106 && res <= -1100)
             res = c->Connect((intptr_t)r->m_Session.m_szAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (intptr_t)r->m_szUser, (intptr_t)r->m_Session.m_szPassword, 0);
         if (res < 0) {
-            SetB(res);
-            OnMessage(0, 0);
+            SetError(res);
+            Command(0, 0);
             return;
         }
-        SetC(2);
+        SetState(2);
         return;
     } else
         err = r->GetError();
-    SetB(err);
+    SetError(err);
 fail:
-    OnMessage(0, 0);
+    Command(0, 0);
 }
 
 // State 2 (our name): wait for the joined client's session description, then start the network
@@ -223,8 +223,8 @@ void CPageNetSession::PollLobby(int dt)
     if (!cn || !cn->IsConnected() || !pl) {
         int code;
         STAB_ORIG(cn->GetDisconnectReason(&code, 0)) STAB_DO(if (cn) cn->GetDisconnectReason(&code, 0); else code = 0x1393)    // MP-28: no client: "connection lost"
-        SetB(code);
-        OnMessage(0, 0);
+        SetError(code);
+        Command(0, 0);
         return;
     }
     if (!cn->IsJoined())
@@ -234,10 +234,10 @@ void CPageNetSession::PollLobby(int dt)
     if (!pl->GetMaster())
         return;
     if (!InitNet(0, 0, 1)) {
-        OnMessage(0, 0);
+        Command(0, 0);
         return;
     }
-    SetC(5);
+    SetState(5);
 }
 
 // State 6: back to the LAN list (1), unless a ubi.com hosting/join helper is still running; with
@@ -250,16 +250,16 @@ void CPageNetSession::CheckServer(int arg)
     if (!m)
         r = 0;
     else
-        r = m->GetRemoteLobby();
+        r = (CLobbyRemote *)m->GetRemoteLobby();
     if (r && r->IsInLan())
         return;
-    SetC(1);
+    SetState(1);
     if (r)
-        OnMessage(0, 0);
+        Command(0, 0);
 }
 
 // State 7 (our name): wait for the start barrier (all players reached barrier 0 and its
-// release time passed; GetB is 667 meanwhile), then load.
+// release time passed; GetError is 667 meanwhile), then load.
 // FUNCTION: MULTIPLAYER 0x1000cca0
 void CPageNetSession::PollStarting(int dt)
 {
@@ -270,17 +270,17 @@ void CPageNetSession::PollStarting(int dt)
     if (cn && cn->IsJoined() && pl) {
         if (m && bar && m_pDownload) {
             if (bar->IsBarrierSet(0))
-                SetB(0x29b);
+                SetError(0x29b);
             else
-                SetC(8);
+                SetState(8);
             return;
         }
-        SetB(0x29b);
-        OnMessage(0, 0);
+        SetError(0x29b);
+        Command(0, 0);
         return;
     }
-    SetB(0x1393);
-    OnMessage(0, 0);
+    SetError(0x1393);
+    Command(0, 0);
 }
 
 // State 8 (our name): load the game; when it is ready, hand it to the master and run.  "Ready"
@@ -303,22 +303,22 @@ void CPageNetSession::PollLoading(int dt)
                 m->ReleaseRemoteLobby();
             }
             m->ReleaseDownload(m_pDownload);
-            SetC(9);
+            SetState(9);
             return;
         }
-        SetB(0x29b);
-        OnMessage(0, 0);
+        SetError(0x29b);
+        Command(0, 0);
         return;
     }
-    SetB(0x1393);
-    OnMessage(0, 0);
+    SetError(0x1393);
+    Command(0, 0);
 }
 
 // Request 1: open the LAN lobby and ask for its session list.
 // FUNCTION: MULTIPLAYER 0x1000cfb0
 bool CPageNetSession::Connect(intptr_t arg)
 {
-    if (GetC() != 0)
+    if (GetState() != 0)
         return false;
     IMaster *m = QueryMaster();
     if (m->CreateLobby(0) < 0)
@@ -326,8 +326,8 @@ bool CPageNetSession::Connect(intptr_t arg)
     ILobby *l = GetLobby(m);
     if (l)
         l->Refresh(1);
-    SetC(1);
-    SetB(666);
+    SetState(1);
+    SetError(666);
     return true;
 }
 
@@ -336,7 +336,7 @@ bool CPageNetSession::Connect(intptr_t arg)
 // FUNCTION: MULTIPLAYER 0x1000d050
 bool CPageNetSession::Request2(SPageEntry *e)
 {
-    if (GetC() != 1)
+    if (GetState() != 1)
         return false;
     if (!e)
         return false;
@@ -357,8 +357,8 @@ bool CPageNetSession::Request2(SPageEntry *e)
         m->ReleaseClient();
         return false;
     }
-    SetC(2);
-    SetB(0x29a);
+    SetState(2);
+    SetError(0x29a);
     return true;
 }
 
@@ -366,27 +366,27 @@ bool CPageNetSession::Request2(SPageEntry *e)
 // FUNCTION: MULTIPLAYER 0x1000d1e0
 bool CPageNetSession::Request3(SPageEntry *e)
 {
-    if (GetC() != 0) {
-        SetB(0x29b);
+    if (GetState() != 0) {
+        SetError(0x29b);
         return false;
     }
     IMaster *m = QueryMaster();
-    CLobbyRemote *r = m ? m->GetRemoteLobby() : 0;
+    CLobbyRemote *r = m ? (CLobbyRemote *)m->GetRemoteLobby() : 0;
     if (!r || !e || !e->m_nValue) {
-        SetB(0x29b);
+        SetError(0x29b);
         return false;
     }
-    if (!OnMessage(1, 0)) {
-        SetB(0x29b);
+    if (!Command(1, 0)) {
+        SetError(0x29b);
         return false;
     }
     int res = r->Join((SRemoteSession *)e->m_nValue, e->m_Text);
     if (res != 0x29a) {
-        SetB(res);
+        SetError(res);
         return false;
     }
-    SetC(3);
-    SetB(0x29a);
+    SetState(3);
+    SetError(0x29a);
     return true;
 }
 
@@ -396,7 +396,7 @@ bool CPageNetSession::Request3(SPageEntry *e)
 bool CPageNetSession::Request4(SPageEntry *e)
 {
     CPageRecord *rec = (CPageRecord *)e;
-    if (GetC() != 1)
+    if (GetState() != 1)
         return false;
     if (!rec)
         return false;
@@ -415,7 +415,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
     strcpy(si->name, "SH3PC1.4");
     si->port = rec->GetPort();
     if (m->CreateServer(si, 1) < 0) {
-        SetB(0x1390);
+        SetError(0x1390);
         m->DeleteSessionInfo(si);
         return false;
     }
@@ -432,7 +432,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
         m->ReleaseServer();
         return false;
     }
-    SetC(5);
+    SetState(5);
     IClientPlayers *pl = (IClientPlayers *)GetClientInterface(0);
     int i = 0;
     if (pl) {
@@ -441,7 +441,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
             i++;
         }
     }
-    SetB(0x29a);
+    SetError(0x29a);
     return true;
 }
 
@@ -485,8 +485,8 @@ void CPageNetSession::ClearPlayers()
         m_PlayersA[i] = 0;
     }
     m_nPlayersA = 0;
-    m_nY = 0;
-    NextId();
+    m_pLocalPlayer = 0;
+    NextVersion();
 }
 
 // Copy the joined players to the second list (our name): the slot comes from the client.  The
@@ -500,15 +500,15 @@ void CPageNetSession::CopyPlayers()
     for (unsigned int i = 0; i < m_nPlayersA; i++) {
         SPagePlayer *p = new SPagePlayer;
         SPagePlayer *src = m_PlayersA[i];
-        p->m_unused_22 = src->m_unused_22;
-        p->m_unused_20 = src->m_unused_20;
-        p->m_unused_21 = src->m_unused_21;
+        p->m_bReady = src->m_bReady;
+        p->m_nSide = src->m_nSide;
+        p->m_nSortKey = src->m_nSortKey;
         strcpy(p->m_szName, src->m_szName);
-        strcpy(p->m_unused_10, src->m_unused_10);
+        strcpy(p->m_szBoat, src->m_szBoat);
         p->m_nId = pl->GetSlotById((unsigned short)src->m_nId);
         p->m_nPing = src->m_nPing;
         p->m_bLeft = false;
-        p->m_unused_24 = false;
+        p->m_bLeftAnnounced = false;
         p->m_nOwner = src->m_nId;
         m_PlayersB[i] = p;
     }
@@ -543,7 +543,7 @@ void CPageNetSession::PollConnecting(int dt)
     IMaster *m = QueryMaster();
     ILobby *l = m ? m->GetLobby() : 0;
     if (!l) {
-        OnMessage(0, 0);
+        Command(0, 0);
         return;
     }
     if (!l->IsChanged())
@@ -573,10 +573,10 @@ void CPageNetSession::PollConnecting(int dt)
         STAB_SEL(StabCopy(r->m_szName, ls->m_Name, sizeof r->m_szName), strcpy(r->m_szName, ls->m_Name));    // MP-02 (hardening)
         r->m_nId = ls->m_nId;
         r->m_nMaxPlayers = ls->m_nMaxPlayers;
-        r->m_nFlags = ls->m_nFlags;
+        r->m_nPlayers = ls->m_nFlags;
         r->m_nPing = ls->m_nPing;
         r->m_nPort = ls->m_nPort;
-        r->m_nDescNumber = 0;
+        r->m_nSeed = 0;
         r->m_bBadDesc = !r->Parse();
         r->m_bLocked = ls->m_bLocked != 0;
     }
@@ -584,7 +584,7 @@ void CPageNetSession::PollConnecting(int dt)
     for (int k = 0; k < count; k++)
         m_Sessions[k] = (CPageRecord *)list[k];
     m_nSessions = count;
-    NextId();
+    NextVersion();
 }
 
 // The game's player list (our name): rebuild it from the client's players when the connection
@@ -626,13 +626,13 @@ found:
     int id = pl->GetMyId();
     for (unsigned int j = 0; j < m_nPlayersA; j++)
         if (m_PlayersA[j]->m_nId == id) {
-            m_nY = (intptr_t)m_PlayersA[j];
+            m_pLocalPlayer = m_PlayersA[j];
             break;
         }
-    NextId();
+    NextVersion();
 }
 
-// State 5 (our name): in the session before the start: keep the disconnect reason in GetB and
+// State 5 (our name): in the session before the start: keep the disconnect reason in GetError and
 // follow the player list while joined; leave otherwise.
 // FUNCTION: MULTIPLAYER 0x1000dda0
 void CPageNetSession::PollHosting(int dt)
@@ -642,13 +642,13 @@ void CPageNetSession::PollHosting(int dt)
     if (cn) {
         int code;
         cn->GetDisconnectReason(&code, 0);
-        SetB(code);
+        SetError(code);
         if (pl && cn->IsJoined()) {
             PollGame(dt);
             return;
         }
     }
-    OnMessage(0, 0);
+    Command(0, 0);
 }
 
 // State 9: the game runs while the client is joined; otherwise leave.
@@ -663,7 +663,7 @@ void CPageNetSession::PollRunning(int dt)
         PollGame(dt);
         return;
     }
-    OnMessage(0, 0);
+    Command(0, 0);
 }
 
 // Leave the current state (request 0): release what the state holds and fall back (recursively
@@ -674,11 +674,11 @@ bool CPageNetSession::Leave(intptr_t arg)
     IMaster *m;
     ILobby *l;
     CLobbyRemote *r;
-    switch (GetC()) {
+    switch (GetState()) {
     case 0:
         return false;
     case 1:
-        SetC(0);
+        SetState(0);
         ClearPlayers();
         ClearSessions();
         m = QueryMaster();
@@ -698,7 +698,7 @@ bool CPageNetSession::Leave(intptr_t arg)
         if (l)
             l->Refresh(1);
         r = GetRemoteLobby(0);
-        SetC(1);
+        SetState(1);
         if (r) {
             r->Leave();
             Leave(0);
@@ -716,7 +716,7 @@ bool CPageNetSession::Leave(intptr_t arg)
         r = GetRemoteLobby(0);
         if (r)
             r->Leave();
-        SetC(0);
+        SetState(0);
         return true;
     case 3:
         ClearPlayers();
@@ -730,7 +730,7 @@ bool CPageNetSession::Leave(intptr_t arg)
         }
         if (l)
             l->Refresh(1);
-        SetC(1);
+        SetState(1);
         r = GetRemoteLobby(0);
         if (r) {
             r->Leave();
@@ -752,12 +752,12 @@ bool CPageNetSession::Leave(intptr_t arg)
         r = GetRemoteLobby(0);
         if (r)
             r->Leave();
-        SetC(6);
+        SetState(6);
         return true;
     case 6:
-        SetC(1);
+        SetState(1);
         if (GetRemoteLobby(0))
-            OnMessage(0, 0);
+            Command(0, 0);
         return true;
     case 7:
         ClearPlayers();
@@ -774,7 +774,7 @@ bool CPageNetSession::Leave(intptr_t arg)
             m->ReleaseServer();
         }
         STAB_ORIG(l->Refresh(1)) STAB_DO(if (l) l->Refresh(1))    // MP-28
-        SetC(1);
+        SetState(1);
         if (GetRemoteLobby(0))
             Leave(0);
         return true;
@@ -794,7 +794,7 @@ bool CPageNetSession::Leave(intptr_t arg)
         }
         if (l)
             l->Refresh(1);
-        SetC(1);
+        SetState(1);
         if (GetRemoteLobby(0))
             Leave(0);
         return true;
@@ -808,7 +808,7 @@ bool CPageNetSession::Leave(intptr_t arg)
             m->ReleaseServer();
             STAB_ORIG(GetLobby(m)->Refresh(1)) STAB_DO(if (GetLobby(m)) GetLobby(m)->Refresh(1))    // MP-28
         }
-        SetC(1);
+        SetState(1);
         if (GetRemoteLobby(0))
             Leave(0);
         return true;
@@ -829,16 +829,16 @@ bool CPageNetSession::Request5(SPageEntry *e)
     if (!m)
         r = 0;
     else
-        r = m->GetRemoteLobby();
+        r = (CLobbyRemote *)m->GetRemoteLobby();
     if (!rec->Format())
         return false;
     if (!InitNet(0, 0, 1))
         return false;
-    STAB_RETV(!r, (SetB(0x29b), false)) if (r->GetState() && !OnMessage(1, 0)) {    // MP-28: no remote lobby: fail at the dereference (1.4b 0x1000e546), after Format/InitNet as 1.4b
-        SetB(0x138b);
+    STAB_RETV(!r, (SetError(0x29b), false)) if (r->GetState() && !Command(1, 0)) {    // MP-28: no remote lobby: fail at the dereference (1.4b 0x1000e546), after Format/InitNet as 1.4b
+        SetError(0x138b);
         return false;
     }
-    if (GetC() != 1)
+    if (GetState() != 1)
         return false;
     m = QueryMaster();
     SServerInfo *si = m->NewSessionInfo();
@@ -851,26 +851,26 @@ bool CPageNetSession::Request5(SPageEntry *e)
     strcpy(si->name, "SH3PC1.4");
     si->port = rec->GetPort();
     if (m->CreateServer(si, 0) < 0) {
-        SetB(0x138b);
+        SetError(0x138b);
         m->DeleteSessionInfo(si);
-        OnMessage(0, 0);
+        Command(0, 0);
         return false;
     }
     m->DeleteSessionInfo(si);
     if (m->CreateClient() < 0) {
-        SetB(0x138f);
+        SetError(0x138f);
         m->ReleaseServer();
-        OnMessage(0, 0);
+        Command(0, 0);
         return false;
     }
     MsgNet::GetDefaultMessenger()->SetTransport((MsgNet::INetTransport *)m->GetClientCallback());
     int port = rec->GetPort();
     IClientConnection *cn = (IClientConnection *)GetConnection(0);
     if (cn->Connect((intptr_t)"127.0.0.1", port, (intptr_t)rec->m_szHostName, (intptr_t)rec->m_szPassword, 0) < 0) {
-        SetB(0x138f);
+        SetError(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
-        OnMessage(0, 0);
+        Command(0, 0);
         return false;
     }
     SRemoteSession rs(rec->m_nPort);
@@ -878,19 +878,19 @@ bool CPageNetSession::Request5(SPageEntry *e)
     rs.m_nMaxPlayers = rec->m_nMaxPlayers;
     rs.m_nPlayers = 0;
     strncpy(rs.m_szPassword, rec->m_szPassword, 0x11);
-    rs.m_Game.m_nMode = rec->m_nGameMode;
-    rs.m_Game.m_nType = rec->m_nGameType;
+    rs.m_Game.m_nSessionType = rec->m_nSessionType;
+    rs.m_Game.m_nRealism = rec->m_nRealism;
     rs.m_Game.m_bPassword = rec->m_szPassword[0] != 0;
     strncpy(rs.m_szHost, rec->m_szHostName, 0x21);
     if (r->StartLan(&rs) != 0x29a) {
-        SetB(0x138f);
+        SetError(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
-        OnMessage(0, 0);
+        Command(0, 0);
         return false;
     }
-    SetC(4);
-    SetB(0x29a);
+    SetState(4);
+    SetError(0x29a);
     return true;
 }
 
@@ -900,7 +900,7 @@ struct SStartParams
     int m_nHumans;              // +0x0
     int m_nMySlot;              // +0x4
     int m_nMasterSlot;          // +0x8
-    int m_nC;                   // +0xC
+    int m_nState;                   // +0xC
 };
 
 // Request 6 (our name): start the game in state 5: fill the start parameters, start the network
@@ -911,26 +911,26 @@ struct SStartParams
 bool CPageNetSession::Request6(SPageEntry *e)
 {
     SStartParams *sp = (SStartParams *)e;
-    if (GetC() != 5) {
-        SetB(-1000);
+    if (GetState() != 5) {
+        SetError(-1000);
         return false;
     }
     IMaster *m = QueryMaster();
     if (!sp || !m) {
-        SetB(0x29b);
+        SetError(0x29b);
         return false;
     }
     IClientPlayers *pl = QueryPlayers();
     CSessionDesc *sd = STAB_SEL(pl ? pl->GetSession() : 0, pl->GetSession());    // MP-28
     IClientBarriers *bar = QueryBarriers();
     if (!sd || !bar) {
-        SetB(0x29b);
+        SetError(0x29b);
         return false;
     }
     CLobbyRemote *r = GetRemoteLobby(0);
     if (r && r->IsInLan())
         r->Leave();
-    sp->m_nC = 0;
+    sp->m_nState = 0;
     sp->m_nHumans = pl->GetPlayerCount();
     sp->m_nMasterSlot = pl->GetMasterSlot();
     sp->m_nMySlot = pl->GetMySlot();
@@ -943,7 +943,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
     RandomSeed(CClient::FromSession(sd)->m_nStartParam);
     m_pDownload = m->CreateDownload();
     if (!m_pDownload) {
-        OnMessage(0, 0);
+        Command(0, 0);
         return false;
     }
     if (m->GetMode() == 2)
@@ -956,13 +956,13 @@ bool CPageNetSession::Request6(SPageEntry *e)
         m_pDownload->Load("Data/Cfg/themap.map", 0);
     if (bar->SetBarrier(0) < 0)
         return false;
-    SetC(7);
-    SetB(0x29a);
+    SetState(7);
+    SetError(0x29a);
     return true;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000eb40
-bool CPageNetSession::OnMessage(int msg, intptr_t arg)
+bool CPageNetSession::Command(int msg, intptr_t arg)
 {
     switch (msg) {
     case 0:
@@ -980,7 +980,7 @@ bool CPageNetSession::OnMessage(int msg, intptr_t arg)
     case 6:
         return Request6((SPageEntry *)arg);
     case 0x130:
-        if (GetC() == 9)
+        if (GetState() == 9)
             return StartGame(arg);
         break;
     }
@@ -992,27 +992,27 @@ bool CPageNetSession::OnMessage(int msg, intptr_t arg)
 void CPageNetSession::PollJoined(int dt)
 {
     PollHosting(dt);
-    if (GetC() != 4)
+    if (GetState() != 4)
         return;
     int err;
     IMaster *m = QueryMaster();
     CLobbyRemote *r;
-    if (!m || (r = m->GetRemoteLobby()) == 0)
+    if (!m || (r = (CLobbyRemote *)m->GetRemoteLobby()) == 0)
         err = 0x29b;
     else if (r->GetState() != 2 && r->IsInLan()) {
         if (r->GetState() == 9)
-            SetC(5);
+            SetState(5);
         return;
     } else
         err = r->GetError();
-    SetB(err);
+    SetError(err);
     Leave(0);
 }
 
 // FUNCTION: MULTIPLAYER 0x1000ece0
 CPageNetSession::~CPageNetSession()
 {
-    while (GetC())
+    while (GetState())
         Leave(0);
     ClearSessions();
     ClearPlayers();
@@ -1022,7 +1022,7 @@ CPageNetSession::~CPageNetSession()
 // FUNCTION: MULTIPLAYER 0x1000ed30
 void CPageNetSession::Poll(int dt)
 {
-    switch (GetC()) {
+    switch (GetState()) {
     case 0:
         break;
     case 1:

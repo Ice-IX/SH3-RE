@@ -7,34 +7,34 @@
 // A "page" here is not a menu screen: it is the state machine behind one way of running a game
 // through the multiplayer plug-in (the network session, and the three local modes of
 // PageModes.cpp).  The game polls the page the master selected (IMaster::SetMode / GetCurrentPage),
-// sends it requests with OnMessage(msg, arg) and reads its state with GetC (the page's current
-// state number) and GetB.  m_nId is a change counter: NextId bumps it (never 0) whenever the page
-// has something new to show.
+// sends it requests with Command(msg, arg) and reads its state with GetState (the page's current
+// state number) and GetError.  m_nVersion is a change counter (GetVersion): NextVersion bumps it (never 0)
+// whenever the page has something new to show.  The interface and its records are IPage.h, shared with sh3.exe.
 
 #include <stdio.h>
 #include "Pages.h"
 #include "../FileManager/FileManager.h"
 
 // FUNCTION: MULTIPLAYER 0x1000c070
-void CPageBase::SetC(int c)
+void CPageBase::SetState(int c)
 {
-    m_nC = c;
+    m_nState = c;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c080
-void CPageBase::SetB(int b)
+void CPageBase::SetError(int b)
 {
-    m_nB = b;
+    m_nError = b;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c090
-// CPageBase::GetId (in-class)
+// CPageBase::GetVersion (in-class)
 
 // FUNCTION: MULTIPLAYER 0x1000c0a0
-void CPageBase::NextId()
+void CPageBase::NextVersion()
 {
-    if (++m_nId == 0)
-        m_nId = 1;
+    if (++m_nVersion == 0)
+        m_nVersion = 1;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c0b0
@@ -68,9 +68,9 @@ bool CPageBase::InitNet(unsigned char world, unsigned char machine, bool server)
 // FUNCTION: MULTIPLAYER 0x1000c150
 CPageBase::CPageBase()
 {
-    m_nId = 1;
-    m_nC = 0;
-    m_nB = 0;
+    m_nVersion = 1;
+    m_nState = 0;
+    m_nError = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c170
@@ -79,7 +79,7 @@ CPageBase::~CPageBase()
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c4f0
-// CPageBase::DeleteRecord (in-class; ICF: DeleteEntryA, DeleteEntryB)
+// CPageBase::DeleteRecord (in-class; ICF: DeleteLogin, DeleteJoin)
 
 // FUNCTION: MULTIPLAYER 0x1000c520
 SPageEntry::SPageEntry()
@@ -93,7 +93,7 @@ SPageEntry::SPageEntry()
 // CPageBase::NewRecord (in-class)
 
 // FUNCTION: MULTIPLAYER 0x1000c210
-// CPageBase::NewEntryA (in-class; ICF: NewEntryB)
+// CPageBase::NewLogin (in-class; ICF: NewJoin)
 
 // FUNCTION: MULTIPLAYER 0x1000c180
 // CPageBase::GetMaster (in-class)

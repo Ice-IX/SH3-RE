@@ -180,7 +180,7 @@ int CNetChat::AddText(const char* text, bool send, float time)   // send: post t
     if (send) {
         m_To = m_netID;
         m_time = time;
-        STAB_RETV(!GetMultiplayerMaster(), -1) m_world = (unsigned char)GetMultiplayerMaster()->GetState()->GetLocalPlayer()->m_id;   // SH3A-15: no Multiplayer.Master (act not loaded): nothing sent
+        STAB_RETV(!GetMultiplayerMaster(), -1) m_world = (unsigned char)GetMultiplayerMaster()->GetCurrentPage()->GetLocalPlayer()->m_nId;   // SH3A-15: no Multiplayer.Master (act not loaded): nothing sent
         strncpy(m_text, text, sizeof(m_text));
         m_text[0xff] = 0;
         GetDefaultMessenger()->Post(static_cast<IMessage*>(this), 0, 0);
@@ -261,10 +261,10 @@ CNetChat::~CNetChat()
 bool CNetChat::OnReceive(IMessenger* messenger)   // a chat message arrived: show it as "(player): text"
 {
     char buf[0x400];
-    INetState* state = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): as without a state
-    CNetPlayerInfo* p;
+    IPage* state = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetCurrentPage() : 0, GetMultiplayerMaster()->GetCurrentPage());   // SH3A-15: no Multiplayer.Master (act not loaded): as without a state
+    SPagePlayer* p;
     if (state && (p = state->FindPlayer(m_world, 0)) != 0)
-        sprintf(buf, "(%s): %s", p->m_name, m_text);
+        sprintf(buf, "(%s): %s", p->m_szName, m_text);
     else
         sprintf(buf, ": %s", m_text);
     AddLine(buf, m_time);

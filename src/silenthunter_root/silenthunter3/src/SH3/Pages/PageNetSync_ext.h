@@ -15,8 +15,8 @@ using MsgNet::IMessage;
 // 0x486390 are first instantiated here).
 typedef CNetStream CNetSyncStream;
 
-// ---- the session's player list and the INetState slots used by the sync page.
-// (the players: NetSettings.h INetState / CNetPlayerInfo)
+// ---- the session's player list and the IPage slots used by the sync page.
+// (the players: NetSettings.h IPage / SPagePlayer)
 #include "../../Multiplayer/Client.h"   // IClientPlayers (answer of Message(0xab0550ba)), SPlayerId
 
 #include "../../game/font.h"   // CFont / CFontBase (font.cpp)

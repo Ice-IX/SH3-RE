@@ -326,7 +326,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
 
     if (GetMultiplayerMaster())
-        GetMultiplayerMaster()->Shutdown();
+        GetMultiplayerMaster()->ReleaseRemoteLobby();
     SH3MOD_SHUTDOWN()   // the mod API: SH3EV_SHUTDOWN, SH3Mod_Shutdown, the mods unloaded
     WSACleanup();
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);

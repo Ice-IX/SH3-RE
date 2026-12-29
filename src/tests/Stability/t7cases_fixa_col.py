@@ -2159,7 +2159,7 @@ def _dtmsg(mgr=True, master=True, mode=2):
 def _msg_case(name, ova, sym, mk):
     return {'name': name, 'image': 'envsim', 'ova': ova, 'sym': sym, 'ret': 'bool', 'switches': [], 'fixes': ['COL-28'],
             'entry': 'COL-28', 'pops': {obj(15) + 0x800 + 16 * 31: 0},
-            'follow': [(None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')],
+            'follow': [(None, '?GetMultiplayerMaster@@YAPAVIMaster@@XZ')],
             'own_reads': [(obj(0) + 0x20, obj(0) + 0x24)],
             'off': lambda: _mp_on() or [mk(), mk(mode=3)],
             'trigger': lambda pair, f: _mp_on() or trig([

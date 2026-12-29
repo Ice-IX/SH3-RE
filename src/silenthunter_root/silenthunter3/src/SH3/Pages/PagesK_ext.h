@@ -82,7 +82,7 @@ static inline sRuntimeInstance* FindGameObjectK(unsigned id)
 }
 
 // ---- the multiplayer master's game state (GetMultiplayerMaster()->GetState()): NetSettings.h
-// INetState (slot 4 Command, slot 23 GetWriter).
+// IPage (slot 4 Command, slot 23 GetConverter).
 #include "../../Multiplayer/SavePaths.h"   // SSavePaths: the 0x12f / 0x130 argument
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 

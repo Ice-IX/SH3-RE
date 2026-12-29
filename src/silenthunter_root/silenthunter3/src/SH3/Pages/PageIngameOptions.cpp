@@ -54,9 +54,9 @@ void CPageIngameOptions::Action(float dt)
 // FUNCTION: SH3 0x004730e0
 intptr_t CPageIngameOptions::Message(int msg, uintptr_t id, uintptr_t p)
 {
-    IMultiplayerSession* mp = GetMultiplayerMaster();
+    IMaster* mp = GetMultiplayerMaster();
     if (mp)
-        mp->GetState();
+        mp->GetCurrentPage();
     if (msg == 0xaaaa0004) {            // BUTTON_RELEASED
         switch (id) {
         case 0x3d030002:

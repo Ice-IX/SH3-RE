@@ -86,13 +86,13 @@ char* GetSideText(CUnit* own, int side)
 // FUNCTION: SH3 0x0048d760
 bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
 {
-    INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
-    CNetPlayerInfo* pa = state->FindPlayer(a->m_player, 1);
-    CNetPlayerInfo* pb = state->FindPlayer(b->m_player, 1); STAB_RETV((col == 0 || col == 1) && (!pa || !pb), !pa && pb)   // GB-05: a missing player sorts first
+    IPage* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
+    SPagePlayer* pa = state->FindPlayer(a->m_player, 1);
+    SPagePlayer* pb = state->FindPlayer(b->m_player, 1); STAB_RETV((col == 0 || col == 1) && (!pa || !pb), !pa && pb)   // GB-05: a missing player sorts first
     switch (col) {
     case 0: break;              // compared after the switch
     case 1:
-        return strcmp(pa->m_boatName, pb->m_boatName) < 0;
+        return strcmp(pa->m_szBoat, pb->m_szBoat) < 0;
     case 2:
         return strcmp(a->m_unit->m_pszName, b->m_unit->m_pszName) < 0;
     case 3:
@@ -106,7 +106,7 @@ bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
             || (a->m_unit->m_nDate == b->m_unit->m_nDate && a->m_unit->m_nTime < b->m_unit->m_nTime);
     default: return false;
     }
-    return strcmp(pa->m_name, pb->m_name) < 0;
+    return strcmp(pa->m_szName, pb->m_szName) < 0;
 }
 
 // One row: player, boat, unit name, class display name, count, renown, side, date/time.
@@ -114,16 +114,16 @@ bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
 void CNetResultsModel::FormatRow(CResultEntry* e, std::string& text)
 {
     char buf[0x400];
-    INetState* state = NetStateM();
+    IPage* state = NetStateM();
     float renown;
-    CDestroyedUnit* u = e->m_unit; STAB_DO(CNetPlayerInfo* pl = state ? state->FindPlayer(e->m_player, 1) : 0; if (!pl) { text = "?"; return; })   // GB-05: player not in the roster
+    CDestroyedUnit* u = e->m_unit; STAB_DO(SPagePlayer* pl = state ? state->FindPlayer(e->m_player, 1) : 0; if (!pl) { text = "?"; return; })   // GB-05: player not in the roster
     CPlatform* p = CSimData::ms_pstSimData->m_platforms.FindPlatform(u->m_pszClass, (EUnitType)u->m_eType);
     if (p)
         renown = CareerM()->m_sideRenown[u->m_nSide] * p->m_fRenown;
     else
         renown = 0;
     sprintf(buf, " `C0xffffffff`%s `T120`%s `T215`%s `T363`%s `T495`%d `T580`%.1f `T650`%s `T780`%s ",
-            state->FindPlayer(e->m_player, 1)->m_name, state->FindPlayer(e->m_player, 1)->m_boatName,
+            state->FindPlayer(e->m_player, 1)->m_szName, state->FindPlayer(e->m_player, 1)->m_szBoat,
             e->m_unit->m_pszName, GetDisplayName(e->m_unit->m_pszClass, (EUnitType)e->m_unit->m_eType),
             e->m_unit->m_nTonnage, renown, GetSideText(MissionStateM()->m_pPlayerUnit, e->m_unit->m_nSide),
             FormatDateTime(e->m_unit->m_nDate, e->m_unit->m_nTime));

@@ -13,25 +13,25 @@ static const int s_198Str[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };   // 0x5250a0
 
 // The sessions of the LAN lobby, read from the session state.  Sort columns: 0 ping, 1 realism
 // preset, 2 session type.
-class CNetLobbyModel : public TListModel<CNetSessionInfo*> {
+class CNetLobbyModel : public TListModel<CPageRecord*> {
 public:
-    CNetLobbyModel(INetState* state) { m_state = state; }
-    virtual int GetKey(int i) { return m_state->GetSession(i)->m_id; }
+    CNetLobbyModel(IPage* state) { m_state = state; }
+    virtual int GetKey(int i) { return m_state->GetSession(i)->m_nId; }
     virtual int GetCount() { return m_state->GetSessionCount(); }
-    virtual CNetSessionInfo* GetItem(int i) { return m_state->GetSession(i); }
-    virtual bool Compare(CNetSessionInfo* a, CNetSessionInfo* b, int col)
+    virtual CPageRecord* GetItem(int i) { return m_state->GetSession(i); }
+    virtual bool Compare(CPageRecord* a, CPageRecord* b, int col)
     {
         switch (col) {
         case 0:
-            return a->m_ping < b->m_ping;
+            return a->m_nPing < b->m_nPing;
         case 1:
-            return a->m_realism < b->m_realism;
+            return a->m_nRealism < b->m_nRealism;
         case 2:
-            return a->m_gameType < b->m_gameType;
+            return a->m_nSessionType < b->m_nSessionType;
         }
         return false;
     }
-    virtual void FormatRow(CNetSessionInfo* s, std::string& text);
+    virtual void FormatRow(CPageRecord* s, std::string& text);
     virtual int GetSourceVersion()
     {
         if (!m_state)
@@ -41,7 +41,7 @@ public:
         return 0;
     }
 
-    INetState* m_state;        // +0x24
+    IPage* m_state;        // +0x24
 };
 
 // FUNCTION: SH3 0x00480f70
@@ -52,8 +52,8 @@ void CPageNetLobby::ResetAlpha()
     Show(true, 0.001f, true);
 }
 
-// FUNCTION: SH3 0x00480fa0 TListModel<CNetSessionInfo*>::SortPred
-// FUNCTION: SH3 0x00480fc0 TListModel<CNetSessionInfo*>::Row copy constructor
+// FUNCTION: SH3 0x00480fa0 TListModel<CPageRecord*>::SortPred
+// FUNCTION: SH3 0x00480fc0 TListModel<CPageRecord*>::Row copy constructor
 // FUNCTION: SH3 0x00480ff0 std::logic_error::~logic_error
 // FUNCTION: SH3 0x00481010 std::logic_error::what (matches as a /Yu PCH user with <string> in StdAfx.h: c_str through the msvcp71 import)
 // FUNCTION: SH3 0x00481020 std::logic_error scalar deleting destructor
@@ -151,8 +151,8 @@ void CPageNetLobby::OnNetEvent(int a, int b, int c)
 void CPageNetLobby::Refresh()
 {
     if (m_leave) {
-        INetState* state = NetStateH();
-        if (state && state->GetStatus() == 1)
+        IPage* state = NetStateH();
+        if (state && state->GetState() == 1)
             state->Command(0, 0);
     }
     g_pGame->m_page2a->Close();
@@ -170,10 +170,10 @@ void CPageNetLobby::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    INetState* state = NetStateH();
+    IPage* state = NetStateH();
     if (!state)
         { Open(m_escPage, 0); STAB_DO(return) }   // GB-09: no state, back without using it
-    switch (state->GetStatus()) {
+    switch (state->GetState()) {
     case 1:
     case 5:
         g_pGame->m_page2a->Close();
@@ -182,13 +182,13 @@ void CPageNetLobby::Action(float dt)
         g_pGame->m_page2a->SetStatusTextID(0xce7);
         break;
     }
-    m_status = state->GetStatus();
+    m_status = state->GetState();
 }
 
 // FUNCTION: SH3 0x00481630 std::logic_error copy constructor
 // FUNCTION: SH3 0x00481660 std::length_error copy constructor
 // FUNCTION: SH3 0x00481690 std::_Sort<Row*, int, bool (*)(const Row&, const Row&)>
-// FUNCTION: SH3 0x004817e0 TListModel<CNetSessionInfo*>::Sort
+// FUNCTION: SH3 0x004817e0 TListModel<CPageRecord*>::Sort
 
 // Buttons: create (become host, Page net session settings); join (a started game is refused,
 // a password session goes through Page net login, else a join request, Command 2, with the LAN
@@ -200,42 +200,42 @@ intptr_t CPageNetLobby::Message(int msg, uintptr_t a, uintptr_t b)
     case BUTTON_RELEASED:
         switch (a) {
         case 0x51000001: {
-            IMultiplayerSession* master = GetMultiplayerMaster();
+            IMaster* master = GetMultiplayerMaster();
             if (master) {
-                master->SetHost(1);
+                master->SetMode(1);
                 m_leave = false;
                 Open(0x57000000, 0);
             }
             break;
         }
         case 0x51000002: {
-            CNetSessionInfo* s = STAB_SEL(0, m_model->GetSelectedItem()); STAB_DO(if (m_model && m_model->m_selKey != -1 && NetStateH()) for (int k = 0; k < NetStateH()->GetSessionCount(); k++) if (NetStateH()->GetSession(k)->m_id == m_model->m_selKey) { s = NetStateH()->GetSession(k); break; })   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
+            CPageRecord* s = STAB_SEL(0, m_model->GetSelectedItem()); STAB_DO(if (m_model && m_model->m_selKey != -1 && NetStateH()) for (int k = 0; k < (int)NetStateH()->GetSessionCount(); k++) if (NetStateH()->GetSession(k)->m_nId == m_model->m_selKey) { s = NetStateH()->GetSession(k); break; })   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
             if (!s)
                 break;
-            if (s->m_inProgress) {
+            if (s->m_bStarted) {
                 ShowNetError(0x1391);
                 break;
             }
-            IMultiplayerSession* master = GetMultiplayerMaster(); STAB_DO(if (!master) break)   // GB-14
-            master->SetHost(1);
-            if (s->m_locked) {
+            IMaster* master = GetMultiplayerMaster(); STAB_DO(if (!master) break)   // GB-14
+            master->SetMode(1);
+            if (s->m_bLocked) {
                 CPageNetLogin* login = (CPageNetLogin*)GetGameObject(0x56000000);
                 login->SetLogin((char*)s);
                 m_leave = false;
                 login->ResetAlpha();
                 break;
             }
-            INetState* state = (INetState*)GetSessionState(master);
-            CNetRequest* r = state->NewLogin();
-            r->m_session = s->m_id;
-            strcpy(r->m_name, g_pGame->m_net.m_lanName);
-            strcpy(r->m_password, s->m_password);
-            if (!state->Command(2, r)) {
-                state->FreeLogin(r);
+            IPage* state = (IPage*)GetSessionState(master);
+            SPageEntry* r = state->NewLogin();
+            r->m_nValue = s->m_nId;
+            strcpy(r->m_Name, g_pGame->m_net.m_lanName);
+            strcpy(r->m_Text, s->m_szPassword);
+            if (!state->Command(2, (intptr_t)r)) {
+                state->DeleteLogin(r);
                 char* title = g_MenuStrings.GetString(0xbc2);
                 g_pExitPrompt_r3->ShowOK(title, g_MenuStrings.GetString(0xc13));
             } else
-                state->FreeLogin(r);
+                state->DeleteLogin(r);
             break;
         }
         case 0x5100001c:
@@ -258,7 +258,7 @@ intptr_t CPageNetLobby::Message(int msg, uintptr_t a, uintptr_t b)
     return MenuGroup::Message(msg, a, b);
 }
 
-// FUNCTION: SH3 0x00481ad0 TListModel<CNetSessionInfo*>::Rebuild
+// FUNCTION: SH3 0x00481ad0 TListModel<CPageRecord*>::Rebuild
 // FUNCTION: SH3 0x00481b90 std::vector<Row>::push_back
 // FUNCTION: SH3 0x00481c20 std::_Uninit_fill_n<Row>
 // FUNCTION: SH3 0x00481cb0 std::vector<Row>::insert
@@ -271,17 +271,17 @@ intptr_t CPageNetLobby::Message(int msg, uintptr_t a, uintptr_t b)
 // One row: name, players/max, type/realism, ping (or an error marker if the session's
 // description was unreadable).
 // FUNCTION: SH3 0x00482220
-inline void CNetLobbyModel::FormatRow(CNetSessionInfo* s, std::string& text)
+inline void CNetLobbyModel::FormatRow(CPageRecord* s, std::string& text)
 {
     char buf[0x400];
-    if (!s->m_infoError) {
-        int i198 = s_198Str[STAB_SEL((unsigned int)s->m_realism < 4 ? s->m_realism : 0, s->m_realism)]; char* str198 = g_MenuStrings.GetString(i198);
-        int it = s_gameTypeStr[STAB_SEL((unsigned int)s->m_gameType < 2 ? s->m_gameType : 0, s->m_gameType)]; char* type = g_MenuStrings.GetString(it);
-        sprintf(buf, "%s `T300`%d/%d `T400`%s/%s `T650`%d", s->m_name, s->m_players, s->m_maxPlayers,
-                type, str198, s->m_ping);   // GB-02: the host's preset / type indices clamped to the 4- and 2-entry tables
+    if (!s->m_bBadDesc) {
+        int i198 = s_198Str[STAB_SEL((unsigned int)s->m_nRealism < 4 ? s->m_nRealism : 0, s->m_nRealism)]; char* str198 = g_MenuStrings.GetString(i198);
+        int it = s_gameTypeStr[STAB_SEL((unsigned int)s->m_nSessionType < 2 ? s->m_nSessionType : 0, s->m_nSessionType)]; char* type = g_MenuStrings.GetString(it);
+        sprintf(buf, "%s `T300`%d/%d `T400`%s/%s `T650`%d", s->m_szName, s->m_nPlayers, s->m_nMaxPlayers,
+                type, str198, s->m_nPing);   // GB-02: the host's preset / type indices clamped to the 4- and 2-entry tables
     } else
-        sprintf(buf, "%s(Session Info Error!)  `T200`%d/%d  `T650`%d", s->m_name, s->m_players,
-                s->m_maxPlayers, s->m_ping);
+        sprintf(buf, "%s(Session Info Error!)  `T200`%d/%d  `T650`%d", s->m_szName, s->m_nPlayers,
+                s->m_nMaxPlayers, s->m_nPing);
     text = buf;
 }
 

@@ -168,7 +168,7 @@ intptr_t CPageReplay::Message(int msg, uintptr_t id, uintptr_t p)
         case 0x1b000002:
             if (m_listBox->m_numItems) {
                 CReplayEntry* e = m_entries.Get(m_listBox->m_sel);
-                IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) break)   // SH3A-15: no Multiplayer.Master (act not loaded): no replay, as a failed play
+                IMaster* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) break)   // SH3A-15: no Multiplayer.Master (act not loaded): no replay, as a failed play
                 SLoadArgsR args;
                 args.dir = e->m_dir;
                 args.name = e->m_name;
@@ -176,8 +176,8 @@ intptr_t CPageReplay::Message(int msg, uintptr_t id, uintptr_t p)
                 // SH3B-04: a failed Play left the master in replay host mode 2 and g_gameMode at 4 / 5; the previous
                 // values are put back on the three failure paths.  A Play that starts: unchanged.
                 int stabHost = StabOn() ? mp->GetMode() : 0, stabGameMode = g_gameMode;
-                mp->SetHost(2);
-                INetState* st = mp->GetState();
+                mp->SetMode(2);
+                IPage* st = mp->GetCurrentPage();
                 char path[0x800];
                 // SH3B-03 (B, CareerReplayPlayback): a replay of <data>/Replays without <name>.msf but with a
                 // <name>.dte next to it was saved during a career (PageSaveInGame): play it as a career replay
@@ -195,7 +195,7 @@ intptr_t CPageReplay::Message(int msg, uintptr_t id, uintptr_t p)
                     SSaveDate date;
                     sprintf(path, "%s/%s.dte", args.dir, args.name);
                     if (!date.Load(path)) {
-                        STAB_DO(mp->SetHost(stabHost))   // SH3B-04
+                        STAB_DO(mp->SetMode(stabHost))   // SH3B-04
                         break;
                     }
                     g_startYear = date.m_year;
@@ -206,18 +206,18 @@ intptr_t CPageReplay::Message(int msg, uintptr_t id, uintptr_t p)
                     g_gameMode = 5;
                 } else {
                     sprintf(path, "%s/%s.msf", args.dir, args.name);
-                    IMissionWriter* w = st->GetWriter();
+                    IReplayConverter* w = st->GetConverter();
                     sprintf(g_LastMission, "%s/mission.mis", GetDataPath());
-                    if (w->Write(path, g_LastMission)) {
-                        STAB_DO(mp->SetHost(stabHost))   // SH3B-04
+                    if (w->ConvertFile(path, g_LastMission)) {
+                        STAB_DO(mp->SetMode(stabHost))   // SH3B-04
                         break;
                     }
                     g_gameMode = 4;
                 }
-                if (StabOn() && !st->Command(0x65, &args)) {   // SH3B-04: the load command failed
-                    mp->SetHost(stabHost);
+                if (StabOn() && !st->Command(0x65, (intptr_t)&args)) {   // SH3B-04: the load command failed
+                    mp->SetMode(stabHost);
                     g_gameMode = stabGameMode;
-                } else if (StabOn() || st->Command(0x65, &args)) {
+                } else if (StabOn() || st->Command(0x65, (intptr_t)&args)) {
                     if (type != 1) {   // SH3B-03: type (e->m_type unless a career replay)
                         CMission mission;
                         mission.Deserialize(g_LastMission);

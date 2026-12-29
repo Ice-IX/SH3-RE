@@ -337,7 +337,7 @@ acase('CPageIngameOptions::ResetAlpha (GB-14, GB-15)', 'sh3exe', 0x004731e0, '?R
                     _master_silent(True), [_pio_ra(1, 1, 1), _pio_ra(1, 1, 0), _pio_ra(1, 1, 2)])[2], _pio_ra_on,
       'Enabled=1: no master or a layout without the switches opens the page without them', module=MOD,
       pops={obj(4) + 0x800 + 16 * 13: 12, obj(6) + 0x800 + 16 * 5: 12, obj(8) + 0x800 + 16 * 3: 12},
-      follow=[(None, '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')])
+      follow=[(None, '?GetMultiplayerMaster@@YAPAVIMaster@@XZ')])
 
 
 # --------------------------------------------------------------------------- sh3.exe: CPageBinocular::ResetAlpha (GA-15)
@@ -742,7 +742,7 @@ def _nlr_on(pair, f):
 
 
 acase('CNetLobbyModel::FormatRow (GB-02)', 'sh3exe', 0x00482220,
-      '?FormatRow@CNetLobbyModel@@UAEXPAUCNetSessionInfo@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
+      '?FormatRow@CNetLobbyModel@@UAEXPAVCPageRecord@@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z',
       'void', 'GB-02', lambda pair: (name_func(pair, 0x004ca800, GETSTR), _nlr_assign(True),
                                      [_nlr(r_, t_) for r_ in range(4) for t_ in range(2)] + [_nlr(9, 9, 1)])[2],
       _nlr_on, 'Enabled=1: a session row from a host with unknown preset / type indices shows the first names',
@@ -1262,7 +1262,7 @@ def _sset(type_, player=True):
         ov.update(fake_vtable(obj(v), 34))
     r = {GRC: obj(0x20), slot(obj(0x21), 5): obj(0x22), slot(obj(0x23), 3): SS_SESS, slot(obj(0x25), 15): SS_STATE,
          slot(obj(0x27), 14): SS_PLAYER if player else 0, SS_MSGR: obj(0x2a),
-         '?GetMultiplayerState@@YAPAUINetState@@XZ': SS_STATE}     # (our out-of-line GetNetState; 1.4b inlines it)
+         '?GetMultiplayerState@@YAPAVIPage@@XZ': SS_STATE}     # (our out-of-line GetNetState; 1.4b inlines it)
     return regs(ecx=obj(0)), [type_] + [0] * 11, ov, r
 
 
@@ -1344,7 +1344,7 @@ def _gsm(name, writing=False):
 GSM_ORIG = (0x483890, 0x4838d0, 0x409510, 0x409550, 0x429230, 0x409430, 0x409660, 0x4096f0)
 GSM_OURS = ('?Serialize@CNetStream@@QAE_NPAUSIDNet@MsgNet@@@Z', '?SerializeByte@CNetStream@@QAE_NPAX@Z',
             '?WriteInt@CNetStream@@QAE_NI@Z', '?ReadInt@CNetStream@@QAE_NPAX@Z', '?WriteString@CNetStream@@QAE_NPBD@Z',
-            '?ReadString@CNetStream@@QAE_NPAD@Z', '?GetMultiplayerState@@YAPAUINetState@@XZ',
+            '?ReadString@CNetStream@@QAE_NPAD@Z', '?GetMultiplayerState@@YAPAVIPage@@XZ',
             '?WriteByte@CNetStream@@QAE_NE@Z', '?ReadByte@CNetStream@@QAE_NPAX@Z')
 
 

@@ -276,7 +276,7 @@ void Master::Action(float dt)
     g_PageModeCObj.Poll(*(int *)&dt);
     g_PageModeBMain.Poll(*(int *)&dt);
     if (m_pClient && m_pClient->m_nReason)
-        g_PageNetSession.SetB(m_pClient->m_nReason);
+        g_PageNetSession.SetError(m_pClient->m_nReason);
     STAB_DO(if (m_pClient) StabMpPoll())    // MP-20: log the messages MessageNet had to drop (a session: the messenger exists)
     if (STAB_SEL(m_hMutex != 0, true))   // MP-120
         ReleaseMutex(m_hMutex);
@@ -576,7 +576,7 @@ inline void *QueryClientInterface(CClient *client)
         IMaster *m = (IMaster *)inst->Message(IID_MASTER, 0, 0);
         if (!m)
             return 0;
-        client = m->GetClient();
+        client = (CClient *)m->GetClient();
         if (!client)
             return 0;
     }

@@ -70,9 +70,9 @@ intptr_t CPageNetMain::Message(int msg, uintptr_t a, uintptr_t b)
     TraceMenuMessage("sPageNetMain", msg, a, b);
     if (!GetMultiplayerMaster())
         return 0;
-    INetState* state = (INetState*)GetSessionState(GetMultiplayerMaster());
+    IPage* state = (IPage*)GetSessionState(GetMultiplayerMaster());
     switch (msg) { case BUTTON_RELEASED: {
-        if (!state || state->GetStatus()) {
+        if (!state || state->GetState()) {
             char* t = g_MenuStrings.GetString(0xbc2); g_pExitPrompt_r3->ShowOK(t, g_MenuStrings.GetString(0xcb7));
             return 0;
         }
@@ -123,7 +123,7 @@ void CPageNetMain::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    IMultiplayerSession* master = GetMultiplayerMaster(); STAB_RET(!master)   // GB-14
+    IMaster* master = GetMultiplayerMaster(); STAB_RET(!master)   // GB-14
     switch (m_connect) {
     case 1:
         g_pGame->m_page2a->SetStatusTextID(0xcb8);
@@ -132,22 +132,22 @@ void CPageNetMain::Action(float dt)
     case 2: {
         m_connect = 0;
         g_pGame->m_page2a->Close();
-        short r = master->Connect(g_MainCfg.m_szFileName);
+        short r = master->CreateRemoteLobby(g_MainCfg.m_szFileName);
         if (r < 0) { STAB_DO(m_shutdown = true)   // GB-13: a failed connect: Back shuts the session down again
             if (r != (short)0xfbb3)
                 ShowNetError(GetNetGame(master)->GetError());
             else {
                 g_pExitPrompt_r3->ShowOK("", GetNetErrorText(GetNetGame(master)->GetError()));
-                if (master->Connect(g_MainCfg.m_szFileName) >= 0)
+                if (master->CreateRemoteLobby(g_MainCfg.m_szFileName) >= 0)
                     { STAB_DO(m_shutdown = false) Open(0x29000000, 0); }   // GB-13: the retry connected
             }
             return;
         }
-        INetGame* game = GetNetGame(master);
-        if (game->GetStatus() != 2) {
+        IRemoteLobby* game = GetNetGame(master);
+        if (game->GetState() != 2) {
             int code = game->GetError() + 0x2041;
             char* t = g_MenuStrings.GetString(0xbc2); g_pExitPrompt_r3->ShowOK(t, g_MenuStrings.GetString(code));
-            master->Shutdown(); STAB_DO(m_shutdown = true)   // GB-13
+            master->ReleaseRemoteLobby(); STAB_DO(m_shutdown = true)   // GB-13
         } else
             Open(0x29000000, 0);
 
@@ -162,12 +162,12 @@ void CPageNetMain::Action(float dt)
 void CPageNetMain::ResetAlpha()
 {
     g_pGame->m_net.Load();
-    IMultiplayerSession* master = GetMultiplayerMaster();
+    IMaster* master = GetMultiplayerMaster();
     if (master) {
-        master->_v02();
-        master->Shutdown();
+        master->ReleaseLobby();
+        master->ReleaseRemoteLobby();
     }
-    STAB_DO(if (master) master->SetHost(1)) STAB_ORIG(master->SetHost(1))   // GB-14: tested just above
+    STAB_DO(if (master) master->SetMode(1)) STAB_ORIG(master->SetMode(1))   // GB-14: tested just above
     if (!s_listener)
         s_listener = new CNetListener;
     m_connect = 0;
@@ -184,7 +184,7 @@ void CPageNetMain::ResetAlpha()
 void CPageNetMain::Refresh()
 {
     if (m_shutdown) {
-        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->Shutdown()) STAB_ORIG(GetMultiplayerMaster()->Shutdown())   // GB-14
+        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->ReleaseRemoteLobby()) STAB_ORIG(GetMultiplayerMaster()->ReleaseRemoteLobby())   // GB-14
         if (s_listener) {
             delete s_listener;
             s_listener = 0;

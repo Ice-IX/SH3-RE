@@ -1769,7 +1769,7 @@ def _nsa_normal(pair):
 
 
 NSA_OWN = []
-NSA_OURS = ('?GetNetState@@YAPAUINetState@@XZ', '?GetMultiplayerMaster@@YAPAUIMultiplayerSession@@XZ')
+NSA_OURS = ('?GetNetState@@YAPAVIPage@@XZ', '?GetMultiplayerMaster@@YAPAVIMaster@@XZ')
 # (StabSLen and the unnamed StabFmtCut: UI-12's announcement text, only on the triggers' announce path)
 NSA_SKIP = NSA_OURS + ('?StabSLen@@YAIPBD000@Z', None)
 acase2('CPageNetSync::Action', 'sh3exe', 0x00485ec0, NSA_SYM, 'void', 'SH3B-45', _nsa_normal,
@@ -2004,7 +2004,7 @@ acase2('CPageBarracks::MoveToCategory', 'sh3exe', 0x00428140, MTC_SYM, 'bool', '
 
 
 # --------------------------------------------------------------------------- sh3.exe: CNetSettings::FillSession (SH3A-04)
-FS_SYM = '?FillSession@CNetSettings@@QAEXPAUCNetSessionDesc@@@Z'
+FS_SYM = '?FillSession@CNetSettings@@QAEXPAVCPageRecord@@@Z'
 
 
 def _fs(mission, m25=b'Srv', lan=b'Host'):
@@ -2259,7 +2259,7 @@ def _nma(r1, r2=0, status=2, connect=2):
     ov = {obj(0) + 0x8c: P(1), obj(0) + 0x114: P(connect) + b'\x55', obj(13) + 0x108: P(obj(14)),
           obj(14): P(obj(15)), obj(10): P(obj(11))}
     rets = {GET_RTC: obj(4), slot(obj(9), 10): r1 & M, slot(obj(11), 16): status, slot(obj(11), 17): 5,
-            '?GetNetGame@@YAPAUINetGame@@PAUIMultiplayerSession@@@Z': obj(10)}
+            '?GetNetGame@@YAPAVIRemoteLobby@@PAVIMaster@@@Z': obj(10)}
     for o, vt, s, val in ((4, 5, 5, obj(6)), (6, 7, 3, obj(8))):
         ov[obj(o)] = P(obj(vt))
         rets[slot(obj(vt), s)] = val

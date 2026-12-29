@@ -20,7 +20,7 @@ sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigne
 
 void TransformPoint(float* out, Transform3D* tr, float* v);     // 0x44c080
 
-// (IMultiplayerSession slot 9 GetLocal: MPMaster.h)
+// (IMaster slot 9 GetLocal: MPMaster.h)
 intptr_t GetMultiplayerValue(sVirtual* obj);
 
 class CPageGame : public MenuPage {

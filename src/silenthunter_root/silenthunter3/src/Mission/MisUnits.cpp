@@ -816,7 +816,7 @@ bool CUnitAttackerISMsg::OnReceive(IMessenger* m)
 {
     if (!StabOn() || !m_bValid)
         return true;
-    IMultiplayerSession* master = GetMultiplayerMaster();
+    IMaster* master = GetMultiplayerMaster();
     if (!master || master->GetMode() != 3)
         return true;
     if (s_nLastAttackers == s_nLastAttackersCap) {

@@ -368,8 +368,33 @@ def select_reports(image):
             continue
         if not p.lower().endswith('.ltcg.json') and (p[:-len('.json')] + '.ltcg.json').lower() in have:
             continue
+        _add_renames(rep, image)
         out.append((p, rep))
     return out
+
+
+_RENAMES = {}
+
+
+def _add_renames(rep, image):
+    """data/symbol_renames.json: a symbol renamed in the source after the report was written gets its new name as
+    an alias, and an inferred callee name the new one beside it."""
+    if image not in _RENAMES:
+        try:
+            _RENAMES[image] = json.load(open(os.path.join(HERE, 'data', 'symbol_renames.json'))).get(image) or {}
+        except (OSError, ValueError):
+            _RENAMES[image] = {}
+    ren = _RENAMES[image]
+    if not ren:
+        return
+    for f in rep['functions']:
+        names = [f.get('symbol')] + list(f.get('aliases') or [])
+        extra = [ren[n] for n in names if n in ren and ren[n] not in names]
+        if extra:
+            f['aliases'] = list(f.get('aliases') or []) + extra
+        inf = f.get('inferred') or {}
+        for n in [n for n in inf if n in ren and ren[n] not in inf]:
+            inf[ren[n]] = inf[n]
 
 
 def name_original(img, image):

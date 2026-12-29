@@ -28,7 +28,7 @@ typedef char size_check_CPageComMain[sizeof(void *) != 4 || sizeof(CPageComMain)
 
 // ---------------------------------------------------------------- page
 
-// The Ubi.com game object of the session: INetGame (NetSettings.h).
+// The Ubi.com game object of the session: IRemoteLobby (NetSettings.h).
 
 #define ComGame() GetSessionGame()
 
@@ -98,7 +98,7 @@ inline float RandomUnitL();         // defined after EncodeField
 void CPageComMain::Refresh()
 {
     g_pGame->m_page2a->Close();
-    INetGame* game = ComGame();
+    IRemoteLobby* game = ComGame();
     if (m_disconnect && game)
         game->Logout(0);
     if (m_state == 7 || m_state == 3) {
@@ -106,7 +106,7 @@ void CPageComMain::Refresh()
         return;
     }
     if (m_disconnect && game)
-        GetMultiplayerMaster()->Shutdown();
+        GetMultiplayerMaster()->ReleaseRemoteLobby();
     MenuPage::Refresh(); (void)&RandomUnitL;   // `(void)&RandomUnitL': no code
     Show(false, 0.001f, true);
 }
@@ -144,22 +144,22 @@ void CPageComMain::SaveScrollOrigin()
     LoadSave(false);
     MenuEditBox* edit = (MenuEditBox*)FindByID(0x29020004, 0, 0);
     if (edit)
-        edit->SetBuffer(m_acc.m_name, 0x10);
+        edit->SetBuffer(m_acc.m_szName, 0x10);
     edit = (MenuEditBox*)FindByID(0x29020003, 0, 0);
     if (edit)
-        edit->SetBuffer(m_acc.m_password, 0x11);
+        edit->SetBuffer(m_acc.m_szPassword, 0x11);
     edit = (MenuEditBox*)FindByID(0x29010004, 0, 0);
     if (edit)
-        edit->SetBuffer(m_newAcc.m_name, 0x10);
+        edit->SetBuffer(m_newAcc.m_szName, 0x10);
     edit = (MenuEditBox*)FindByID(0x29010003, 0, 0);
     if (edit)
-        edit->SetBuffer(m_newAcc.m_password, 0x11);
+        edit->SetBuffer(m_newAcc.m_szPassword, 0x11);
     edit = (MenuEditBox*)FindByID(0x29010006, 0, 0);
     if (edit)
         edit->SetBuffer(m_confirm, 0x11);
     edit = (MenuEditBox*)FindByID(0x29010008, 0, 0);
     if (edit)
-        edit->SetBuffer(m_newAcc.m_email, 0x81);
+        edit->SetBuffer(m_newAcc.m_szEmail, 0x81);
     edit = (MenuEditBox*)FindByID(0x29010003, 0, 0);
     if (edit)
         edit->m_password = true;
@@ -199,10 +199,10 @@ void CPageComMain::Action(float dt)
         create->m_focusable = 1;
     }
     edit->m_focusable = 1;
-    INetGame* game = ComGame();
+    IRemoteLobby* game = ComGame();
     if (!game)
         return;
-    switch (game->GetStatus()) {
+    switch (game->GetState()) {
     case 0:
         m_disconnect = true;
         Open(m_escPage, 0);
@@ -244,7 +244,7 @@ void CPageComMain::Action(float dt)
         } else if (m_state == 6) {
             m_loginGroup->m_state = 0;
             m_accountGroup->m_state = 1;
-            strcpy(m_confirm, m_acc.m_password);
+            strcpy(m_confirm, m_acc.m_szPassword);
             m_state = 7;
         } else if (m_state == 8) {
             if (game->GetError() == 666) {
@@ -279,12 +279,12 @@ void CPageComMain::LoadSave(bool save)
     char path[1284];
     sprintf(path, "%s/%s", GetDataPath(), s_szUserFile);
     if (save) {
-        EncodeField(name.c, m_acc.m_name);
+        EncodeField(name.c, m_acc.m_szName);
         WriteBinaryFile(path, name.c, 0x11, false);
         if (m_remember)
-            EncodeField(password.c, m_acc.m_password);
+            EncodeField(password.c, m_acc.m_szPassword);
         else {
-            m_acc.m_password[0] = 0;
+            m_acc.m_szPassword[0] = 0;
             password.c[0] = 0;
         }
         WriteBinaryFile(path, password.c, 0x12, true);
@@ -293,9 +293,9 @@ void CPageComMain::LoadSave(bool save)
         if (data) {
             if (size == 0x23) {
                 name = *(CCryptName*)data;
-                STAB_DO(name.c[sizeof(name.c) - 1] = 0) DecodeField(m_acc.m_name, name.c);   // SH3A-29: the record terminated (16 bytes of text at most: m_name[0x10])
+                STAB_DO(name.c[sizeof(name.c) - 1] = 0) DecodeField(m_acc.m_szName, name.c);   // SH3A-29: the record terminated (16 bytes of text at most: m_name[0x10])
                 password = *(CCryptPassword*)(data + 0x11);
-                STAB_DO(password.c[sizeof(password.c) - 1] = 0) DecodeField(m_acc.m_password, password.c);   // SH3A-29: (17 bytes: m_password[0x11])
+                STAB_DO(password.c[sizeof(password.c) - 1] = 0) DecodeField(m_acc.m_szPassword, password.c);   // SH3A-29: (17 bytes: m_password[0x11])
             }
             EngFree(data);
         }
@@ -354,23 +354,23 @@ int CM_NameLenW(wchar_t *d, const wchar_t *w) { wcscpy(d, w); _resetstkoflw(); r
 #include "ComAccountRules.h"   // ATL patterns of the VC7.1 version below (differential test: src/tests/SH3/run_com_rules.py)
 bool CPageComMain::Validate()
 {
-    if (!ComNameRule(m_newAcc.m_name) || strlen(m_newAcc.m_name) >= 0x10) {
+    if (!ComNameRule(m_newAcc.m_szName) || strlen(m_newAcc.m_szName) >= 0x10) {
         g_pExitPrompt_r3->ShowOK("", GetNetErrorText(2));
         return false;
     }
-    if (!ComPasswordRule(m_newAcc.m_password) || strlen(m_newAcc.m_password) >= 0x11 || strlen(m_newAcc.m_password) < 6) {
+    if (!ComPasswordRule(m_newAcc.m_szPassword) || strlen(m_newAcc.m_szPassword) >= 0x11 || strlen(m_newAcc.m_szPassword) < 6) {
         g_pExitPrompt_r3->ShowOK("", GetNetErrorText(11));
         return false;
     }
-    if (strstr(m_newAcc.m_password, m_newAcc.m_name)) {
+    if (strstr(m_newAcc.m_szPassword, m_newAcc.m_szName)) {
         g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xca1));
         return false;
     }
-    if (!ComEmailRule(m_newAcc.m_email)) {
+    if (!ComEmailRule(m_newAcc.m_szEmail)) {
         g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xcb4));
         return false;
     }
-    if (strcmp(m_newAcc.m_password, m_confirm)) {
+    if (strcmp(m_newAcc.m_szPassword, m_confirm)) {
         ShowNetError(0x1392);
         m_confirm[0] = 0;
         return false;
@@ -387,17 +387,17 @@ bool CPageComMain::Validate()
         pattern += "[a-zA-Z0-9_\\.\\-]";
     pattern += "+}$";
     regexp.Parse(pattern);
-    if (!regexp.Match(m_newAcc.m_name, &mc) || strlen(m_newAcc.m_name) >= 0x10) {
+    if (!regexp.Match(m_newAcc.m_szName, &mc) || strlen(m_newAcc.m_szName) >= 0x10) {
         g_pExitPrompt_r3->ShowOK("", GetNetErrorText(2));
         return false;
     }
     pattern = "^{[_\\.\\-]*(([0-9][0-9_\\.\\-]*[a-zA-Z])|([a-zA-Z][a-zA-Z_\\.\\-]*[0-9]))[a-zA-Z0-9_\\.\\-]*}$";
     regexp.Parse(pattern);
-    if (!regexp.Match(m_newAcc.m_password, &mc) || strlen(m_newAcc.m_password) >= 0x11 || strlen(m_newAcc.m_password) < 6) {
+    if (!regexp.Match(m_newAcc.m_szPassword, &mc) || strlen(m_newAcc.m_szPassword) >= 0x11 || strlen(m_newAcc.m_szPassword) < 6) {
         g_pExitPrompt_r3->ShowOK("", GetNetErrorText(11));
         return false;
     }
-    if (strstr(m_newAcc.m_password, m_newAcc.m_name)) {
+    if (strstr(m_newAcc.m_szPassword, m_newAcc.m_szName)) {
         g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xca1));
         return false;
     }
@@ -405,11 +405,11 @@ bool CPageComMain::Validate()
     pattern += "@{[a-zA-Z0-9]+((\\.|-)[a-zA-Z0-9]+)*}";
     pattern += "\\.{[a-zA-Z0-9]+}$";
     regexp.Parse(pattern);
-    if (!regexp.Match(m_newAcc.m_email, &mc)) {
+    if (!regexp.Match(m_newAcc.m_szEmail, &mc)) {
         g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xcb4));
         return false;
     }
-    if (strcmp(m_newAcc.m_password, m_confirm)) {
+    if (strcmp(m_newAcc.m_szPassword, m_confirm)) {
         ShowNetError(0x1392);
         m_confirm[0] = 0;
         return false;
@@ -425,7 +425,7 @@ bool CPageComMain::Validate()
 // FUNCTION: SH3 0x0048b240
 intptr_t CPageComMain::Message(int msg, uintptr_t a, uintptr_t b)
 {
-    INetGame* game = ComGame();
+    IRemoteLobby* game = ComGame();
     switch (msg) {
     case BUTTON_CHECKED:
         if (a == 0x29020005)
@@ -440,8 +440,8 @@ intptr_t CPageComMain::Message(int msg, uintptr_t a, uintptr_t b)
             if (m_state == 1 || m_state == 5) {
                 g_pGame->m_page2a->SetStatusTextID(0xcbc);
                 m_state = m_state != 1 ? 6 : 2;
-                if (game->GetStatus() == 2)
-                    game->Login(m_acc.m_name, m_acc.m_password);
+                if (game->GetState() == 2)
+                    game->Login(m_acc.m_szName, m_acc.m_szPassword);
             }
             if (m_state == 7 && Validate()) {
                 m_state = 8;
@@ -470,15 +470,15 @@ intptr_t CPageComMain::Message(int msg, uintptr_t a, uintptr_t b)
             break;
         case 0x29000003:
             if (m_state == 1 || m_state == 3) {
-                if (strcmp(m_newAcc.m_name, m_acc.m_name))
-                    m_acc.m_email[0] = 0;
+                if (strcmp(m_newAcc.m_szName, m_acc.m_szName))
+                    m_acc.m_szEmail[0] = 0;
                 m_newAcc = m_acc;
-                strcpy(m_confirm, m_acc.m_password);
+                strcpy(m_confirm, m_acc.m_szPassword);
                 m_loginGroup->m_state = 1;
                 m_accountGroup->m_state = 0;
-                if (game->GetStatus() == 2) {
+                if (game->GetState() == 2) {
                     g_pGame->m_page2a->SetStatusTextID(0xcbc);
-                    game->Login(m_acc.m_name, m_acc.m_password);
+                    game->Login(m_acc.m_szName, m_acc.m_szPassword);
                 }
                 m_state = 6;
             }

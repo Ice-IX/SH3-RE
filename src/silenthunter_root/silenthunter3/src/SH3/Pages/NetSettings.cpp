@@ -73,14 +73,14 @@ bool DeleteSaveFiles(const char* dir, const char* name)
 
 // The Ubi.com game object of `session` (the current session if NULL); NULL when there is none.
 // FUNCTION: SH3 0x00409920
-INetGame* GetNetGame(INetSession* session)
+IRemoteLobby* GetNetGame(IMaster* session)
 {
     if (!session) {
         session = GetNetSession();
         if (!session)
             return NULL;
     }
-    return session->GetGame();
+    return session->GetRemoteLobby();
 }
 
 // FUNCTION: SH3 0x00409970
@@ -110,21 +110,21 @@ void CNetListener::Broadcast(MenuItem* root, int a, int b, int c)
     }
 }
 
-// Copies the settings into the session description the host announces (see CNetSessionDesc);
+// Copies the settings into the session description the host announces (see CPageRecord);
 // also draws the session's random seed.
 // FUNCTION: SH3 0x00409ab0
-void CNetSettings::FillSession(CNetSessionDesc* desc)
+void CNetSettings::FillSession(CPageRecord* desc)
 {
-    desc->m_realism = m_options[0];
-    desc->m_sessionType = m_sessionType;
-    STAB_DO(StabCopy(desc->m_lastMission, g_LastMission, sizeof(desc->m_lastMission))) STAB_ORIG(strcpy(desc->m_lastMission, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_sessionType / m_realism and past the description)
-    STAB_DO(StabCopy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name, sizeof(desc->m_hostName))) STAB_ORIG(strcpy(desc->m_hostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name))   // SH3A-04
-    strcpy(desc->name, m_serverName);
-    STAB_DO(StabCopy(desc->m_password, m_password, sizeof(desc->m_password))) STAB_ORIG(strcpy(desc->m_password, m_password))   // SH3A-04: m_password holds up to 18 characters, the description's 17 bytes
-    desc->m_maxPlayers = atoi(m_maxPlayers) < 1 ? 1 : atoi(m_maxPlayers);
-    desc->m_flags = 0;
-    desc->m_port = m_port;
-    desc->m_seed = Random32();
+    desc->m_nRealism = m_options[0];
+    desc->m_nSessionType = m_sessionType;
+    STAB_DO(StabCopy(desc->m_szMission, g_LastMission, sizeof(desc->m_szMission))) STAB_ORIG(strcpy(desc->m_szMission, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_sessionType / m_realism and past the description)
+    STAB_DO(StabCopy(desc->m_szHostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetConnectInfo()->m_szUser, sizeof(desc->m_szHostName) + 1)) STAB_ORIG(strcpy(desc->m_szHostName, !GetSessionGame() ? m_lanName : GetSessionGame()->GetConnectInfo()->m_szUser))   // SH3A-04: the limit is 0x11 (the field is 0x10: a 16-character name's terminator lands on m_bBadDesc)
+    strcpy(desc->m_szName, m_serverName);
+    STAB_DO(StabCopy(desc->m_szPassword, m_password, sizeof(desc->m_szPassword))) STAB_ORIG(strcpy(desc->m_szPassword, m_password))   // SH3A-04: m_password holds up to 18 characters, the description's 17 bytes
+    desc->m_nMaxPlayers = atoi(m_maxPlayers) < 1 ? 1 : atoi(m_maxPlayers);
+    desc->m_nPlayers = 0;
+    desc->m_nPort = m_port;
+    desc->m_nSeed = Random32();
 }
 
 // Reads the persistent options from main.cfg; the LAN name defaults to menu string 0x60.
@@ -231,11 +231,11 @@ char* GetNetErrorText(int code)
         case 5003: id = 0xccc; break;
         case 5002:
             if (StabOn()) {   // UI-12
-                char* n_ = GetNetGame(NULL) ? GetNetGame(NULL)->GetLocalPlayer()->GetName() : (char*)"";
+                const char* n_ = GetNetGame(NULL) ? GetNetGame(NULL)->GetConnectInfo()->GetURL() : "";
                 return StabFmtCut(s_textFix, sizeof(s_textFix), g_MenuStrings.GetString(0xcba), "s", StabSLen(n_), n_);
             }
             sprintf(s_text, g_MenuStrings.GetString(0xcba),
-                    GetNetGame(NULL) ? GetNetGame(NULL)->GetLocalPlayer()->GetName() : "");
+                    GetNetGame(NULL) ? GetNetGame(NULL)->GetConnectInfo()->GetURL() : "");
             return s_text;
         case 5001: id = 0xcbb; break;
         case 5004: id = 0xccd; break;
@@ -271,8 +271,8 @@ void ShowNetError(int code)
 // FUNCTION: SH3 0x0040a480
 int StartNetGame()
 {
-    INetSession* session = GetNetSession();
-    INetState* state = STAB_SEL(session ? session->GetState() : 0, session->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (0x29b, as without a state)
+    IMaster* session = GetNetSession();
+    IPage* state = STAB_SEL(session ? session->GetCurrentPage() : 0, session->GetCurrentPage());   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (0x29b, as without a state)
     if (!state)
         return 0x29b;
     if (atoi(NetCfg().m_maxPlayers) > 8) {
@@ -282,21 +282,21 @@ int StartNetGame()
         }
         return 5008;
     }
-    session->SetHost(1);
-    CNetSessionDesc* desc = state->GetDesc();
+    session->SetMode(1);
+    CPageRecord* desc = state->NewRecord();
     NetCfg().FillSession(desc);
     int mode;
-    if (GetSessionGame() && GetSessionGame()->GetStatus())
+    if (GetSessionGame() && GetSessionGame()->GetState())
         mode = 5;
     else {
         mode = 4;
-        desc->m_port = 0x4970;
+        desc->m_nPort = 0x4970;
     }
-    if (!state->Command(mode, desc)) {     // SetDesc in each branch
-        state->SetDesc(desc);
+    if (!state->Command(mode, (intptr_t)desc)) {     // DeleteRecord in each branch
+        state->DeleteRecord(desc);
         return state->GetError();
     }
-    state->SetDesc(desc);
+    state->DeleteRecord(desc);
     NetCfg().Save();
     return 0x29a;
 }

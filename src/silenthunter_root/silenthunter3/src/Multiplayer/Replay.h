@@ -175,14 +175,8 @@ public:
     virtual void StabCapture(int op);                       // 15 A2-MP-04
 };
 
-// The replay file converter (.CRT$XCU slot 13).
-class IReplayConverter
-{
-public:
-    virtual ~IReplayConverter() {}
-    virtual int Convert(FILE *in, FILE *out) = 0;           // 1
-    virtual int ConvertFile(char *src, char *dst) = 0;      // 2
-};
+// The replay file converter (.CRT$XCU slot 13): IReplayConverter.h, shared with sh3.exe.
+#include "IReplayConverter.h"
 
 class CReplayConverter : public IReplayConverter
 {

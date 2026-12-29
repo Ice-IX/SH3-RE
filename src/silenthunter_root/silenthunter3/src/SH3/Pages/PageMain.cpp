@@ -139,25 +139,25 @@ extern char g_LastMission[];            // 0x5fce08
 intptr_t CPageMain::Message(int msg, uintptr_t id, uintptr_t p)
 {
     TraceMenuMessage("Main", msg, id, p);
-    IMultiplayerSession* mp = GetMultiplayerMaster();
+    IMaster* mp = GetMultiplayerMaster();
     if (msg == 0xaaaa0004) {
         switch (id) {
         case 0x63000003:
-            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (mp) mp->SetMode(0)) STAB_ORIG(mp->SetMode(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 1;
             Open(0x65000000, 0);
             break;
         case 0x63000002:
-            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (mp) mp->SetMode(0)) STAB_ORIG(mp->SetMode(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             Open(0xb000000, 0);
             break;
         case 0x63000005:
-            STAB_DO(if (mp) mp->SetHost(1)) STAB_ORIG(mp->SetHost(1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (mp) mp->SetMode(1)) STAB_ORIG(mp->SetMode(1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 0;
             Open(0x50000000, 0);
             break;
         case 0x63000006:
-            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (mp) mp->SetMode(0)) STAB_ORIG(mp->SetMode(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 3;
             Open(0xc000000, 0);
             break;
@@ -199,7 +199,7 @@ intptr_t CPageMain::Message(int msg, uintptr_t id, uintptr_t p)
                 g_startYear = year;
             }
             SetCampaignDate(0);
-            STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->SetHost(0)) STAB_ORIG(GetMultiplayerMaster()->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->SetMode(0)) STAB_ORIG(GetMultiplayerMaster()->SetMode(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_pGame->m_sim->m_gameInfo->SetCrewConfig(GetYearPeriod());
             PrepareCareerStart();
             if (CheckCareerStart()) {
@@ -221,7 +221,7 @@ intptr_t CPageMain::Message(int msg, uintptr_t id, uintptr_t p)
             Open(0x1b000000, 0);
             break;
         case 0x63000004:
-            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+            STAB_DO(if (mp) mp->SetMode(0)) STAB_ORIG(mp->SetMode(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 0;
             Open(0x1f000000, 0);
             ((CPageSingleMission*)g_pGame->m_children->sRuntimeInstance::FindByID(0x66000000, 0, 0))->m_units->m_state = 1;

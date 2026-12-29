@@ -44,12 +44,12 @@ SGameResult::~SGameResult()
 
 // Two getters the original folded with other one-instruction bodies, so they have no copy of their own
 // either:
-// CPageBase::GetC (Pages.h; folded with SByteFifo::GetCount 0x1003eb00, `mov eax, [ecx+0xc]`) and
-// SByteFifo::GetBuffer (GameService.h / GSLink.h; folded with CPageBase::GetId 0x1000c090, `mov eax, [ecx+4]`).
+// CPageBase::GetState (Pages.h; folded with SByteFifo::GetCount 0x1003eb00, `mov eax, [ecx+0xc]`) and
+// SByteFifo::GetBuffer (GameService.h / GSLink.h; folded with CPageBase::GetVersion 0x1000c090, `mov eax, [ecx+4]`).
 
-int CPageBase::GetC()
+int CPageBase::GetState()
 {
-    return m_nC;
+    return m_nState;
 }
 
 #include "GameService/Source/GSByteFifo.h"   // SByteFifo

@@ -14,8 +14,8 @@
 #include "../../SimData/SimData.h"
 #include "ListModel.h"
 
-// ---- a player of the session (PageNetSession.cpp CNetPlayerInfo).
-// ---- the session state (NetSettings.h INetState)
+// ---- a player of the session (PageNetSession.cpp SPagePlayer).
+// ---- the session state (NetSettings.h IPage)
 // with the player lookup slot.
 #define NetStateM() GetNetState()
 
