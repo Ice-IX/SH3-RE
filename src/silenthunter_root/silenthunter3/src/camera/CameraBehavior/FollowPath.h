@@ -10,12 +10,12 @@
 #define FOLLOWPATH_INTERFACE 0xDA6D6757 // Message: -> IFollowPath *;  FOLLOWPATH_FINDNAME (p1 = object): p1 if named as the start waypoint
 #define FOLLOWPATH_FINDNAME 0x7534D237
 #define FOLLOWPATH_EVENT 0xC1525E07     // sent to the object's controllers: (event name, IFollowPath *);  BEZIERWP_INTERFACE: -> IBezierWP *
-#define BEZIERWP_INTERFACE 0xDBCD5934
+// (BEZIERWP_INTERFACE comes from BezierWaypoint.h below; this line keeps the line numbering)
 
-// BezierWaypoint.act's curve and waypoint interface (BezierWaypoint.h there: sBezier and
-// IBezierWaypoint; CameraBehavior's exports spell the waypoint "class IBezierWP").
-struct sBezier
-{ virtual void Init(float (&p0)[3], float (&p1)[3], float (&t0)[3], float (&t1)[3]); virtual void GetPoint(float (&p)[3], float t); virtual void GetTangent(float (&p)[3], float t); };
+// BezierWaypoint.act's curve (sBezier) and waypoint interface.  The interface stays declared here as IBezierWP, with
+// IBezierWaypoint's slots up to GetEventName: CameraBehavior's exports spell it "class IBezierWP" (BezierWaypoint.h's
+// IBezierWaypoint is a struct), so the class name is part of the exported members' names.
+#include "../../BezierWaypoint/BezierWaypoint.h"   // sBezier, BEZIERWP_INTERFACE
 class IBezierWP
 {   public:
     virtual float GetSpeed() = 0; virtual void SetSpeed(float speed) = 0; virtual int IsLinInterpSpeed() = 0;

@@ -8,13 +8,6 @@
 #include "UtilsMisc.h"
 #include "UtilsInterfaces.h"
 
-// sh3.exe's CSceneEngLoader (scene.h): [0] Load [1] LoadQuiet.
-struct IEngLoaderCallbacks
-{
-    virtual bool Load(char *file) = 0;
-    virtual void LoadQuiet(char *file) = 0;
-};
-
 // Language codes 0..2 (GetLanguageStr; out-of-range codes give "en").
 static char const s_szLanguage[3][4] = { "en", "de", "fr" };
 static bool s_bLanguageReload = true;      // forces the first SetLanguage(1, ..) to load
@@ -57,7 +50,7 @@ void IEngLoader::MergeDatFiles(char *dir)
         if (h != -1)
         {
             do
-                ((IEngLoaderCallbacks *)s_pEngLoader)->LoadQuiet(fd.name);
+                s_pEngLoader->LoadQuiet(fd.name);
             while (!_findnext(h, &fd));
             _findclose(h);
         }

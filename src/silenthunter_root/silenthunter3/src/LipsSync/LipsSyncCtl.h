@@ -33,12 +33,8 @@ public:
     virtual bool ChangeSet(char *name) = 0;
 };
 
-// The object's "Speech" controller (another plugin): slot 14 plays a phrase.
-class CSpeechCtl : public sController
-{
-public:
-    virtual void Speak(char *phrase) = 0;
-};
+// The object's "Speech" controller is SH3Sound.act's SdSpeechCtl (SPEECH_ID1 = SDSPEECHCTL_CLASSID): Speak plays a phrase.
+#include "../SH3Sound/SdSpeechCtl.h"
 
 // One "Phrases" entry (CListProp element, 0x2C bytes).
 struct SPhraseKey
@@ -89,9 +85,9 @@ public:
     char       **m_ppSetNames;      // +0x5C  "MorphSetNames"
     int          m_nSetNames;       // +0x60
     bool         m_bInit;           // +0x64
-    CSpeechCtl  *m_pSpeech;         // +0x68
+    SdSpeechCtl *m_pSpeech;         // +0x68
     CMorph     **m_ppMorphs;        // +0x6C  one per set name
-    MorphCtl    *m_pCurrent;        // +0x70  the played controller (the first set's clone)
+    sFloatArrayController    *m_pCurrent;        // +0x70  the played controller (the first set's clone)
     int          m_nNeutral;        // +0x74
     bool         m_bFinished;       // +0x78  the played phrase ran to its end
 };

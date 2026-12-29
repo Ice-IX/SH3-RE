@@ -30,16 +30,7 @@ sObject *GetSelectedTargetObject();                               // 0x4b8620
 #define GPS_NO_EXTERNAL_CAMS(gs) ((gs)->m_bSwitch[13])      // GameplaySettings NoExternalView (+0x34, as in MenuCmd_decls.h)
 #define CONTACT_HEADING(c)  ((c)->m_samples[0].m_fHeading)  // sUnitContact +0x64: the newest sample's heading
 
-// The CAMMSG_SET_TARGET record (CameraCmd::SelectTarget builds the same one).
-struct CamTargetMsg {
-    int id;                 // camera / station id, -1: none
-    sRefTarget *target;
-    bool flag;
-    bool b9;
-    bool bA;
-    // Sets id, target and flag.
-    void Set(int i, sRefTarget *t, bool f) { id = i; target = t; flag = f; }
-};
+// The CAMMSG_SET_TARGET record is the camera manager's sActivateParams (camera/CameraManager.h, through SH3/Game.h).
 
 // Messages understood by the camera manager object (sCamera::camlist child 0x2e3ddbb1).
 // The names of e004 and e02b are guesses from the commands that send them.

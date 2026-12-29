@@ -1495,11 +1495,11 @@ ENG_ASSERT_SIZE(sController, 0x40);
 struct KERNEL_API sKeyController : public sController
 {
     intptr_t source;           // +0x40  (DLL view: sKeyController *, the controller whose keys are shared; X3: pointer-sized)
-    int   time;                // +0x44  (DLL view: float, the current time)
+    float time;                // +0x44  current time (as the DLL view)
     int   lastKey;             // +0x48  -1
     int   keyCount;            // +0x4C
     float *keyTimes;           // +0x50
-    float *keyValues;          // +0x54
+    float *keyValues;          // +0x54  (the derived class's key type: LipsSync's morph keys are short)
     unsigned char flags;       // +0x58  bits 0-1 interpolation, bit 7 Reset takes key 0 from the target
     unsigned char priority;    // +0x59  0xFF
     char  _pad_0x5a[2];
@@ -1999,5 +1999,24 @@ ENG_ASSERT_SIZE(cEngAnswer, 0x2250);
 
 // x87float: x86's x87 float chains on x64 (X3 round 4; here, at the end, so that no line of a source moves)
 #include "../Modernization/X87Float.h"
+
+// sBind (here, at the end, so that no line of a source moves).  A pending reference by ID: sRuntimeInstance::Bind() records one, SolveLateBindings()
+// resolves it (property.dll reads the pending ones through bindlist).  Size 0x2C (EngAlloc'd in Bind); vftable 0x1005681c; it keeps the inherited
+// sRuntimeInstance class ID (4).  Its scalar/vector deleting dtor is 0x10007440 (Load.cpp).
+struct sBind : public sRuntimeInstance
+{
+    sRuntimeInstance  *owner;       // +0x18  the instance that asked (key of the hash entry, with target)
+    sRuntimeInstance **target;      // +0x1C  where the resolved pointer is written
+    sRuntimeInstance **list;        // +0x20  list to search (FindByID), 0: GlobalFind
+    intptr_t           user;        // +0x24  (X3: pointer-sized, Bind's last argument)
+    void (__cdecl *callback)(sBind *);   // +0x28
+
+    sBind(unsigned int *id) : sRuntimeInstance((sRuntimeInstance **)&sRuntimeInstance::bindlist)
+    {
+        ID[0] = id[0];
+        ID[1] = id[1];
+    }
+    sBind() : sRuntimeInstance(NULL) {}  // property.dll: a record of its own on the stack, in no list (CInstanceProp)
+};
 
 #endif // KERNEL_KERNEL_H

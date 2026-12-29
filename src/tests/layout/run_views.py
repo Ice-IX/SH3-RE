@@ -66,7 +66,9 @@ PRELUDE = {
 }
 OPAQUE = 1      # the size of a client stand-in (an empty struct)
 # Foreign views: (name, the view's TU includes, view class, the real class's TU includes, real class,
-# [(view member, real member)]); includes below GAME, '<x>' a system header.
+# [(view member, real member)]); includes below GAME, '<x>' a system header.  (The header cleanup replaced the other
+# views by the classes themselves.  EffectManagers keeps its view of the ship's damage state: 1.4b's EffectManagers
+# reads slots 18 / 19 as bool, SH3Collisions returns them as int, and one declaration cannot give both.)
 FOREIGN = [
     ('EffectManagers IDamageState / CShipDamageState', ['<map>', '<string>', r'EffectManagers\EffectManagers.h'],
      'IDamageState', [r'SH3Collisions\ShipDamageState.h'], 'CShipDamageState',
@@ -74,35 +76,6 @@ FOREIGN = [
     ('EffectManagers SHullState / ColisionableObject', ['<map>', '<string>', r'EffectManagers\EffectManagers.h'],
      'SHullState', [r'SH3Collisions\ColisionableObject.h'], 'ColisionableObject',
      [('m_fMax', 'm_fHitPoints'), ('m_fCurrent', 'm_fHitPointsLeft')]),
-    ('EffectManagers SParticleCtl / ParticleGeneratorBase', [r'EffectManagers\InteriorEffectsManager.cpp'],
-     'SParticleCtl', [r'Particles\ParticleGenerator.h'], 'ParticleGeneratorBase',
-     [('m_nTime', 'm_fAge'), ('m_bStopping', 'm_bStopped')]),
-    ('EffectManagers ISoundCtl / SoundSourceCtl', [r'EffectManagers\InteriorEffectsManager.cpp'],
-     'ISoundCtl', [r'Sound\SSource.h'], 'SoundSourceCtl', [('m_bLoop', 'loop')]),
-    ('LipsSync MorphCtl / sFloatArrayController', [r'LipsSync\LipsSync.h'], 'MorphCtl', [r'Kernel\Kernel.h'],
-     'sFloatArrayController',
-     [('m_pSource', 'source'), ('m_fTime', 'time'), ('m_nLastKey', 'lastKey'), ('m_nKeys', 'keyCount'),
-      ('m_pTimes', 'keyTimes'), ('m_pValues', 'keyValues'), ('m_nFlags', 'flags'), ('m_pTargets', 'frameInfo'),
-      ('m_unused_60', 'frameInfo+1p'), ('m_unused_64', 'frameInfo+2p'), ('m_nTargets', 'frameInfo+3p')]),
-    ('LipsSync MorphSetData / AnimationObject', [r'LipsSync\EyeBall.cpp'], 'MorphSetData', [r'anim\anim.h'],
-     'AnimationObject', [('m_pData', 'm_pData'), ('m_nSize', 'm_nSize')]),
-    # X3 round 3: sh3.exe's views of other modules' objects (Sensors.cpp's views of CGameSim / CGameInfo / sObject, and
-    # the net pages' views of Multiplayer's records: replaced by the classes themselves, header cleanup)
-    ('sh3 PageNetSync CSyncUnit / CUnit', [r'SH3\Pages\PageNetSync.cpp'], 'CSyncUnit', [r'SimData\SimData.h'], 'CUnit',
-     [('m_pObject', 'm_pObject')]),
-    ('sh3 PageNetSync CSyncMission / CMisUnitsConfig', [r'SH3\Pages\PageNetSync.cpp'], 'CSyncMission',
-     [r'Mission\MisUnitsConfig.h'], 'CMisUnitsConfig', [('m_units', 'm_pPlayers')]),
-    # X3 round 6 (STAGE3C_WORKPLAN section 13: vs/view_structs.py's inventory, docs/modernization/X64_VIEW_STRUCTS.tsv)
-    ('sh3 scene SFogUserData / FogParameters', [r'game\scene.cpp'], 'SFogUserData', [r'SH3Controllers\Fog.h'],
-     'FogParameters', [('fog', 'm_Params'), ('(size)', '(size)')]),
-    ('property sBind / Kernel sBind', [r'property\property.cpp'], 'sBind', [r'Kernel\Kernel.h', r'Kernel\KernelImpl.h'],
-     'sBind', [('target', 'target'), ('userData', 'user'), ('(size)', '(size)')]),
-    ('sh3commands CamTargetMsg / CameraManager sActivateParams', [r'sh3commands\InOutCmd\CameraCmd_decls.h'],
-     'CamTargetMsg', ['#define CAMERAMANAGER_EXPORTS', r'camera\CameraManager.cpp'], 'sActivateParams',
-     [('id', 'type'), ('target', 'target'), ('flag', 'keepPosition')]),
-    ('sh3 GameInfoSensor STorpA0 / sh3commands STorpedoTarget', [r'game\GameInfoSensor_decls.h'], 'STorpA0',
-     [r'sh3commands\InOutCmd\SubCmd_decls.h'], 'STorpedoTarget',
-     [('m_zoneCategory', 'part'), ('m_targetIdLo', 'id'), ('m_targetIdHi', 'id+4b')]),
 ]
 FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'StateMachine', 'SH3', 'Menubase', 'Menu']
 # Foreign virtual views (X3 round 5, STAGE3C_WORKPLAN section 11): a module that calls another module's virtual
@@ -111,67 +84,11 @@ FOREIGN_INC = ['MessageNet', 'FileManager', 'Utils', 'property', 'SimData', 'Sta
 # (name, the view's TU includes, view class, view function, the real class's TU includes, real class, function, the
 # return type both must have ('view type|real type': two that return alike, e.g. two pointers)[, the parameters'
 # calling-convention classes, ABI above: X3 round 6, a 0 passed as int for an int * or an int for a float lands in
-# another register or half a stack slot on x64])
-_CFONT = [r'Kernel\Kernel.h', r'game\font.h']
-_SME = [r'Kernel\Kernel.h', r'StateMachine\StateMachine.h']
+# another register or half a stack slot on x64].  SH3Sim keeps its view of the sea: called through CGameSim's
+# member, CWaterObject::GetHeight would bind directly to sh3.exe's function; 1.4b calls slot 17 through the vftable.)
 FOREIGN_VIRTUAL = [
     ('SH3Sim CSimSea::Height / CWaterObject', [r'Kernel\Kernel.h', r'SH3Sim\SimMessages.h', r'SH3Sim\SimCalls.h'],
      'CSimSea', 'Height', [r'game\GameSim.h'], 'CWaterObject', 'GetHeight', 'x87float'),
-    # X3 round 6 (STAGE3C_WORKPLAN section 13: the virtual views of X64_CLASSID_CASTS.tsv / X64_VIEW_STRUCTS.tsv)
-    ('EffectManagers ISoundCtl::Enable / SoundSourceCtl::Play', [r'EffectManagers\InteriorEffectsManager.cpp'],
-     'ISoundCtl', 'Enable', [r'Sound\SSource.h'], 'SoundSourceCtl', 'Play', 'void', 'i i'),
-    ('LipsSync CSpeechCtl::Speak / SdSpeechCtl::Speak', [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'CSpeechCtl',
-     'Speak', [r'SH3Sound\SdSpeechCtl.cpp'], 'SdSpeechCtl', 'Speak', 'void', 'p'),
-    ('sh3 SoundSM ISpeechCtl::Play / SMActionInst::PlayPhrase', [r'Menu\SoundSM.cpp'], 'ISpeechCtl', 'Play',
-     [r'StateMachineCtl\StateMachineCtl.h'], 'SMActionInst', 'PlayPhrase', 'bool', 'p'),
-    ('sh3 SoundSM ISpeechCtl::PlayNumber / SMActionInst::SayNumber', [r'Menu\SoundSM.cpp'], 'ISpeechCtl', 'PlayNumber',
-     [r'StateMachineCtl\StateMachineCtl.h'], 'SMActionInst', 'SayNumber', 'bool', 'i p'),
-    ('sh3 Game ICameraManager::Query / CCameraManager::Message', [r'SH3\Game.h'], 'ICameraManager', 'Query',
-     [r'camera\CameraManager.h'], 'CCameraManager', 'Message', 'intptr_t', 'i p p'),
-    ('sh3 Game ICameraManager::Activate / CCameraManager::Reset', [r'SH3\Game.h'], 'ICameraManager', 'Activate',
-     [r'camera\CameraManager.h'], 'CCameraManager', 'Reset', 'void', ''),
-    ('sh3 Game ICameraManager::Release / CCameraManager::Stop', [r'SH3\Game.h'], 'ICameraManager', 'Release',
-     [r'camera\CameraManager.h'], 'CCameraManager', 'Stop', 'void', ''),
-    ('sh3 Game ICameraManager::SetFreeCamera / CCameraManager::SetSettings', [r'SH3\Game.h'], 'ICameraManager',
-     'SetFreeCamera', [r'camera\CameraManager.h'], 'CCameraManager', 'SetSettings', 'void', 'i'),
-    ('StateMachineCtl IAnimationControl::Play / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
-     'IAnimationControl', 'Play', [r'anim\anim.h'], 'AnimationControl', 'Play', 'int', 'p i f'),
-    ('StateMachineCtl IAnimationControl::SetSpeed / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
-     'IAnimationControl', 'SetSpeed', [r'anim\anim.h'], 'AnimationControl', 'SetSpeed', 'bool', 'p f'),
-    ('StateMachineCtl IAnimationControl::IsPlaying / AnimationControl', [r'StateMachineCtl\StateMachineCtl.h'],
-     'IAnimationControl', 'IsPlaying', [r'anim\anim.h'], 'AnimationControl', 'IsPlaying', 'bool', ''),
-    ('StateMachineCtl ILipsSync::Say / LipsSync ILipsSync', [r'StateMachineCtl\StateMachineCtl.h'], 'ILipsSync', 'Say',
-     [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'ILipsSync', 'Say', 'bool', 'p'),
-    ('StateMachineCtl ILipsSync::ChangeSet / LipsSync ILipsSync', [r'StateMachineCtl\StateMachineCtl.h'], 'ILipsSync',
-     'ChangeSet', [r'Kernel\Kernel.h', r'LipsSync\LipsSyncCtl.h'], 'ILipsSync', 'ChangeSet', 'bool', 'p'),
-    ('StateMachineCtl IFacial::ChangeSet / LipsSync IFacial', [r'StateMachineCtl\StateMachineCtl.h'], 'IFacial',
-     'ChangeSet', [r'Kernel\Kernel.h', r'LipsSync\FacialExpression.h'], 'IFacial', 'ChangeSet', 'bool', 'p'),
-    ('StateMachineCtl IEyeball::SetTarget / LipsSync IEyeball', [r'StateMachineCtl\StateMachineCtl.h'], 'IEyeball',
-     'SetTarget', [r'Kernel\Kernel.h', r'LipsSync\EyeBall.h'], 'IEyeball', 'SetTarget', 'void', 'p i'),
-    ('DrawLib IFontDraw::Draw / CFontBase::Render', ['#define DRAWLIB_EXPORTS', r'Kernel\Kernel.h', r'DrawLib\DrawLib.h',
-     r'DrawLib\DrawingObjects.h'], 'IFontDraw', 'Draw', _CFONT, 'CFontBase', 'Render', 'void|int',
-     'p f f f f p i i f f i p p i'),
-    ('SH3Controllers IRadarFont::Print / CFontBase::Render', [r'SH3Controllers\RadarView.cpp'],
-     'IRadarFont', 'Print', _CFONT, 'CFontBase', 'Render', 'void|int', 'p f f f f p i i f f i p p i'),
-    ('SH3Controllers IRadarFont::GetHeight / CFontBase::GetLineHeight', [r'SH3Controllers\RadarView.cpp'],
-     'IRadarFont', 'GetHeight', _CFONT, 'CFontBase', 'GetLineHeight', 'int', 'f'),
-    ('Utils IEngLoaderCallbacks::LoadQuiet / CSceneEngLoader', [r'Utils\Language.cpp'], 'IEngLoaderCallbacks',
-     'LoadQuiet', [r'game\scene.h'], 'CSceneEngLoader', 'LoadQuiet', 'void', 'p'),
-    ('sh3commands CSMOwner::GetUnit / SME::IStateMachine::GetUserData', [r'Kernel\Kernel.h', r'StateMachine\StateMachine.h',
-     r'sh3commands\InOutCmd\SMOwner.h'], 'CSMOwner', 'GetUnit', _SME, 'SME::IStateMachine', 'GetUserData',
-     'sRefTarget *|void *', ''),
-    ('SH3Controllers SMOwner::GetUnit / SME::IStateMachine::GetUserData', [r'SH3Controllers\SM_WatchMan.cpp'], 'SMOwner',
-     'GetUnit', _SME, 'SME::IStateMachine', 'GetUserData', 'sRefTarget *|void *', ''),
-    ('sh3 SM_Mission ISMOwner::GetObject / SME::IStateMachine::GetUserData', [r'Mission\SM_Mission.cpp'], 'ISMOwner',
-     'GetObjectA', _SME, 'SME::IStateMachine', 'GetUserData', 'sRefTarget *|void *', ''),     # (windows.h's GetObject macro)
-    ('sh3 PageEventCamera CEventViewCam::Update / sCamera::ComputeCurrentSector', [r'SH3\Pages\PageEventCamera.cpp'],
-     'CEventViewCam', 'Update', [r'Kernel\Kernel.h'], 'sCamera', 'ComputeCurrentSector', 'void', 'p'),
-    ('sh3 PageEventCamera CEventViewCam::SetActive / sCamera', [r'SH3\Pages\PageEventCamera.cpp'], 'CEventViewCam',
-     'SetActive', [r'Kernel\Kernel.h'], 'sCamera', 'SetActive', 'void', ''),
-    ('sh3 PagesF ISelection::GetData / CSimController::GetSimMan', [r'SH3\Pages\PagesF_ext.h'], 'ISelection', 'GetData',
-     [r'Kernel\Kernel.h', r'Sim\Sim.h'], 'CSimController', 'GetSimMan', 'char *|_SimMan *', ''),
-    ('camera FollowPath sBezier::GetPoint / BezierWaypoint sBezier', [r'Kernel\Kernel.h', r'camera\CameraBehavior\FollowPath.h'],
-     'sBezier', 'GetPoint', [r'Kernel\Kernel.h', r'BezierWaypoint\BezierWaypoint.h'], 'sBezier', 'GetPoint', 'void', 'p f'),
 ]
 
 

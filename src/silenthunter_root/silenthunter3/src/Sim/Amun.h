@@ -60,6 +60,17 @@ inline sObject *SimSpawn(sObject *proto, sObject *parent, const float *p)
 // The base of the shells, depth charges, bombs and torpedoes (0xa8 bytes, vftable 0x10036e68,
 // 27 slots).  Every live instance has a slot in CSimController::s_ap44988 (its index at +0xA4).
 // Its out-of-line members open TU 21 (Bold.cpp).
+// Target record of a launched torpedo (CSimAmmo::m_pTargetInfo, EngAlloc'd by sh3.exe's SubCmd::FireTorpedo): the
+// selected part (g_nSelPart or -1), the runtime ID of the target's 3-D object, the tube (our names; layout from
+// 0x511e8f-0x511eb7).  GameInfoSensor's TargetRange tests id; SH3Collisions' hit code compares part with the zone's
+// category and id with the hit unit's ID.
+struct STorpedoTarget
+{
+    int part;                   // +0x00
+    unsigned int id[2];         // +0x04 sRuntimeInstance::ID of the target object
+    int tube;                   // +0x0c
+};
+
 class CSimAmmo : public CSimController
 {
 public:

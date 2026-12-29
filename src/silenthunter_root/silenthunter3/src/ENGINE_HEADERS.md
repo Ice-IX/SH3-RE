@@ -449,7 +449,7 @@ Measured with sh3match over every TU (181) before/after and the relink tests; ch
   Only the implicit dtor reproduces it byte for byte. scene 37 -> 38/47. No other image or TU uses the class.
 - **Utils.h (UtilsMisc.h) `IEngLoader`**: declares its two pure virtuals `bool Load(char *)` [0] and
   `void LoadQuiet(char *)` [1]. These are the declarations the Utils.dll reconstruction uses
-  (Language.cpp's IEngLoaderCallbacks view; MergeDatFiles calls slot 1) and the layout of sh3.exe's
+  (MergeDatFiles in Language.cpp calls slot 1; its IEngLoaderCallbacks view is gone since the header cleanup) and the layout of sh3.exe's
   CSceneEngLoader (vtable 0x52d7dc, vptr at +0, one vptr store in 0x4daba0). Utils.dll neither defines
   nor exports them, so no `UTILS_EXPORTS` split is needed. Utils TUs and relink are unchanged. scene.cpp
   dropped its `(IEngLoader *)(void *)` workaround.

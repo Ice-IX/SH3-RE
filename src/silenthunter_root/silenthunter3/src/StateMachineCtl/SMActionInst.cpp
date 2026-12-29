@@ -6,14 +6,12 @@
 #include <string.h>
 #include <windows.h>
 #include "StateMachineCtl.h"
+#include "../anim/anim.h"
+#include "../LipsSync/LipsSyncCtl.h"
+#include "../LipsSync/FacialExpression.h"
+#include "../LipsSync/EyeBall.h"
 #include "../Stability/Stability.h"
 #define MSG_FIND_EYES   0x30775A24  // Sweep message: collect the eyeball interfaces
-#define MSG_GET_EYEBALL 0xC7E9CE64
-#define MSG_GET_LIPS    0x41456409
-#define MSG_GET_FACIAL  0xD4872CF4
-#define LIPS_CLASSID    0x7BE57436
-#define FACIAL_CLASSID  0x3F9F5A74
-#define ANIMCONTROL_CLASSID 2001
 
 // An animation queued behind the playing one.
 class CQueuedAnim : public sAutoList
@@ -98,7 +96,7 @@ sRuntimeClass *SMActionInst::GetRuntimeClass() { return &g_SMActionInstClass; }
 // FUNCTION: STATEMACHINECTL 0x10002e80
 bool SMActionInst::IsAnimating()
 {
-    IAnimationControl *ctl = GetAnimCtl();
+    AnimationControl *ctl = GetAnimCtl();
     if (!ctl)
         return false;
     return ctl->IsPlaying();
@@ -128,7 +126,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
 {
     if (TimeStopped())
         return true;
-    IAnimationControl *ctl = GetAnimCtl();
+    AnimationControl *ctl = GetAnimCtl();
     if (!name || !m_pObj || !ctl || !m_pMachine)
         return false;
     SPlayArgs args;
@@ -161,7 +159,7 @@ bool SMActionInst::PlayAnimIntr(char *name)
 {
     if (TimeStopped())
         return true;
-    IAnimationControl *ctl = GetAnimCtl();
+    AnimationControl *ctl = GetAnimCtl();
     if (!ctl)
         return false;
     if (m_bInterruptible) {
@@ -182,7 +180,7 @@ bool SMActionInst::PlayAnimIntr(char *name)
 // FUNCTION: STATEMACHINECTL 0x100030d0
 bool SMActionInst::StopAnim(int)
 {
-    IAnimationControl *ctl = GetAnimCtl();
+    AnimationControl *ctl = GetAnimCtl();
     if (!ctl)
         return false;
     SPlayArgs args;
@@ -197,7 +195,7 @@ bool SMActionInst::StopAnim(int)
 // FUNCTION: STATEMACHINECTL 0x10003130
 bool SMActionInst::ChangeAnimSpeed(char *name, float speed)
 {
-    IAnimationControl *ctl = GetAnimCtl();
+    AnimationControl *ctl = GetAnimCtl();
     if (!ctl)
         return false;
     ctl->SetSpeed(name, speed);
@@ -323,15 +321,15 @@ bool SMActionInst::WaitUntilElapsed(char *seconds)
 }
 
 // FUNCTION: STATEMACHINECTL 0x10003470
-void SMActionInst::StopFacial() { if (m_pFacial) m_pFacial->Stop(); }
+void SMActionInst::StopFacial() { if (m_pFacial) m_pFacial->Disable(); }
 // FUNCTION: STATEMACHINECTL 0x10003480
-void SMActionInst::StopLips() { if (m_pLips) m_pLips->Stop(); }
+void SMActionInst::StopLips() { if (m_pLips) m_pLips->StopTalking(); }
 
 // FUNCTION: STATEMACHINECTL 0x10003490
-IAnimationControl *SMActionInst::GetAnimCtl()
+AnimationControl *SMActionInst::GetAnimCtl()
 {
     if (m_pObj && m_pObj->child)
-        return (IAnimationControl *)m_pObj->child->controllers->FindByID(0, ANIMCONTROL_CLASSID, 0);
+        return (AnimationControl *)m_pObj->child->controllers->FindByID(0, ANIMCONTROL_CLASSID, 0);
     return 0;
 }
 
@@ -359,14 +357,14 @@ bool SMActionInst::Init()
             ctl->Assign(child, 0, 0);
         }
     }
-    sRuntimeInstance *inst = FindInHierarchy(m_pObj, LIPS_CLASSID, true);
+    sRuntimeInstance *inst = FindInHierarchy(m_pObj, LIPSSYNC_CLASSID, true);
     if (inst)
-        m_pLips = (ILipsSync *)inst->Message(MSG_GET_LIPS, 0, 0);
+        m_pLips = (ILipsSync *)inst->Message(LIPSSYNC_INTERFACE, 0, 0);
     else
         m_pLips = 0;
     inst = FindInHierarchy(m_pObj, FACIAL_CLASSID, true);
     if (inst)
-        m_pFacial = (IFacial *)inst->Message(MSG_GET_FACIAL, 0, 0);
+        m_pFacial = (IFacial *)inst->Message(FACIAL_INTERFACE, 0, 0);
     else
         m_pFacial = 0;
     m_pEye1 = 0;
@@ -383,7 +381,7 @@ intptr_t SMActionInst::Message(int msg, uintptr_t p1, uintptr_t p2)
         return 0;
     sVirtual *inst = (sVirtual *)p1;
     if (inst) {
-        IEyeball *eye = (IEyeball *)inst->Message(MSG_GET_EYEBALL, 0, 0);
+        IEyeball *eye = (IEyeball *)inst->Message(EYEBALL_INTERFACE, 0, 0);
         if (eye) {
             if (!m_pEye1)
                 m_pEye1 = eye;

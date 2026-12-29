@@ -5,23 +5,14 @@
 #include "DrawingBase.h"
 
 namespace font { class CFont; }   // defined by sh3.exe (font.cpp)
+#ifdef DRAWLIB_EXPORTS
+#include "../game/font.h"       // sh3.exe's font class: CDrawingText draws through CFontBase::Render (slot 2)
+#endif
 
 // sPoint (the 0x3c-byte vertex of CDrawingPrimitive) is defined in Kernel.h
 // (included through DrawingBase.h).
 
 class CLinePoint;                // DrawingObjects.cpp: one MoveTo/LineTo of a CDrawingLines
-
-#ifdef DRAWLIB_EXPORTS
-// font::CFont as DrawLib.dll calls it (the class is sh3.exe's, game/font.h: slot 0 the destructor, 1 Reload(char *),
-// 2 draws a string).
-struct IFontDraw
-{
-    virtual void vf00();
-    virtual void Reload();
-    virtual void Draw(sCamera *cam, float x, float y, float w, float h, char *text, unsigned short flags,
-                      unsigned int color, float sx, float sy, int additive, int *lines, int *drawn, int firstLine);   // x64: lines / drawn were int (CFontBase::Render writes through them when not 0: a 0 passed as int left the upper half of the 8-byte slot undefined)
-};
-#endif
 
 // Base drawable.  vtable: sAutoList + [5] GetObjectType [6] Render
 //                         [7] SetPosition [8] SetColor

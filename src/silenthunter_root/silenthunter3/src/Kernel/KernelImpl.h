@@ -8,23 +8,7 @@
 
 #include "Kernel.h"
 
-// A pending reference by ID: sRuntimeInstance::Bind() records one, SolveLateBindings()
-// resolves it.  Size 0x2C (EngAlloc'd in Bind); vftable 0x1005681c; it keeps the inherited
-// sRuntimeInstance class ID (4).  Its scalar/vector deleting dtor is 0x10007440 (Load.cpp).
-struct sBind : public sRuntimeInstance
-{
-    sRuntimeInstance  *owner;       // +0x18  the instance that asked (key of the hash entry, with target)
-    sRuntimeInstance **target;      // +0x1C  where the resolved pointer is written
-    sRuntimeInstance **list;        // +0x20  list to search (FindByID), 0: GlobalFind
-    intptr_t           user;        // +0x24  (X3: pointer-sized, Bind's last argument)
-    void (__cdecl *callback)(sBind *);   // +0x28
-
-    sBind(unsigned int *id) : sRuntimeInstance((sRuntimeInstance **)&sRuntimeInstance::bindlist)
-    {
-        ID[0] = id[0];
-        ID[1] = id[1];
-    }
-};
+// sBind (the late binding records) is declared in Kernel.h: property.dll walks bindlist and makes records of its own.
 
 // The lights object's light-state table (0x100776a0; its dynamic initializer 0x100069c0 is the
 // first one of the image).  Used by Object.cpp (sCamera::UpdateLights) and Load.cpp.

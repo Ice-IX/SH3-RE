@@ -1,16 +1,12 @@
-// CameraManager.h - the camera manager of CameraManager.act (name attested by __FILE__
-// "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\CameraManager.h").
-//
-// CCameraManager is a render controller (one instance, CCameraManager::g_pCameraManager) that
-// owns the camera behaviours of the game: one cloned object per camera type ("cameras.dat"
-// library objects tagged with a CCamUserData controller, GameCameras.h), activates one of
-// them on request (Message) and moves the scene camera with it every frame (Action).
+// CameraManager.h - the camera manager of CameraManager.act (name attested by __FILE__ "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\CameraManager.h").
+// CCameraManager is a render controller (one instance, CCameraManager::g_pCameraManager) that owns the camera behaviours of the game: one cloned
+// object per camera type ("cameras.dat" library objects tagged with a CCamUserData controller, GameCameras.h), activates one of them on request
+// (Message) and moves the scene camera with it every frame (Action).  (This block and the next keep the line numbering of CreateInstance below.)
 #ifndef CAMERA_CAMERAMANAGER_H
 #define CAMERA_CAMERAMANAGER_H
 
-// sRenderController's pure slot 14 is called Render: CCameraManager::Render overrides it (its
-// export ?Render@CCameraManager@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z is that slot).  Kernel.h
-// calls it BeforeRender (a reconstruction); renamed for this project only.
+// sRenderController's pure slot 14 is called Render: CCameraManager::Render overrides it (its export ?Render@CCameraManager@@UAE_NPAUsCamera@@
+// PAUTransform3D@@_N@Z is that slot).  Kernel.h calls it BeforeRender (a reconstruction); renamed for this project only.
 #define BeforeRender Render
 #include "../Kernel/Kernel.h"
 #undef BeforeRender
@@ -58,7 +54,11 @@ public:
     virtual void Action(float dt);
     virtual void Reset();
     virtual void Stop();
+#ifdef CAMERAMANAGER_EXPORTS
     virtual bool Render(sCamera *cam, Transform3D *tr, bool);
+#else
+    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);   // slot 14, the export's Render (top): a client that included Kernel.h first
+#endif
     virtual void Initialize(sObject *library);
     virtual void InitCameraBehaviors(sObject *library);
     virtual sObject *MakeVirtualCamera(sObject &obj);
@@ -94,5 +94,17 @@ public:
     }
 };
 #endif
+
+// p1 of Message(0xCE48E005): activate camera type `type` (index of the cameras.dat behaviour) on `target` (NULL: on
+// the scene root, starting from the current camera position).  sh3commands' CameraCmd builds it.
+struct sActivateParams
+{
+    int      type;                  // +0x00  -1: none
+    sObject *target;                // +0x04
+    bool     keepPosition;          // +0x08
+    bool     m_unused_9;            // +0x09  CameraCmd clears the two pad bytes; the manager never reads them
+    bool     m_unused_a;            // +0x0A
+    void Set(int t, sRefTarget *o, bool keep) { type = t; target = (sObject *)o; keepPosition = keep; }   // CameraCmd
+};
 
 #endif // CAMERA_CAMERAMANAGER_H

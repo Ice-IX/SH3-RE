@@ -98,17 +98,6 @@ void CPageEventCamera::Action(float dt)
     STAB_DO(if (m_eventCamGroup) m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_eventCamGroup->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15
 }
 
-// The camera slots used by the draw (sObject/sCamera virtuals 13 and 17).
-struct CEventViewCam {
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
-    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual void _v8(); virtual void _v9(); virtual void _v10(); virtual void _v11();
-    virtual void _v12();
-    virtual void Update(CGameSim* world);               // slot 13 (+0x34)
-    virtual void _v14(); virtual void _v15(); virtual void _v16();
-    virtual void SetActive();                           // slot 17 (+0x44)
-};
-
 // Draws the event camera's view into the page's viewport (and its debug text).
 // FUNCTION: SH3 0x0044d8d0 -- the -0x5f message fills three target pointers; sh3.exe prints [1] and [2] or "0" (0x52149c); the saved parameters read x0, x1, y0, y1, zNear, e4, zFar
 void CPageEventCamera::Draw(void* cam)
@@ -138,15 +127,15 @@ void CPageEventCamera::Draw(void* cam)
             if (m_camera)
                 m_camera->Message(-0x64, 0, 0);
             view->SetParameters(m_view[0], m_view[1], m_view[2], m_view[3], view->zFar, 0.08f, 0.5f, 1.0f, 0, 0);
-            ((CEventViewCam*)view)->Update(g_pGame->m_sim);
+            view->ComputeCurrentSector((sObject*)g_pGame->m_sim);
             sObject::sFrame++;
             g_pGame->m_sim->DrawMuseum();
             if (m_debug)
                 view->WriteText(8, 0x1a, -1, text, 0xffffffff, -1);
             view->world = world;
             view->SetParameters(x0, y0, x1, y1, zFar, zNear, e4, 1.0f, 0, 0);
-            ((CEventViewCam*)view)->Update(g_pGame->m_sim);
-            ((CEventViewCam*)view)->SetActive();
+            view->ComputeCurrentSector((sObject*)g_pGame->m_sim);
+            view->SetActive();
         }
         MenuGroup::Draw(cam);
     }

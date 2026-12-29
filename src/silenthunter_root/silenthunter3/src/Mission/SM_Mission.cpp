@@ -27,15 +27,6 @@ public:
 };
 
 // Owner of a running state machine; slot 14 returns the controlled object.
-class ISMOwner {
-public:
-    virtual void _v00() = 0; virtual void _v01() = 0; virtual void _v02() = 0; virtual void _v03() = 0;
-    virtual void _v04() = 0; virtual void _v05() = 0; virtual void _v06() = 0; virtual void _v07() = 0;
-    virtual void _v08() = 0; virtual void _v09() = 0; virtual void _v10() = 0; virtual void _v11() = 0;
-    virtual void _v12() = 0; virtual void _v13() = 0;
-    virtual sRefTarget* GetObject() = 0;                         // +38
-};
-
 bool __cdecl IsSeaUnitClass(int type);                         // 0x490920
 bool __cdecl IsLandType(int type);                           // 0x467340 (types 300-306)
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
@@ -104,7 +95,7 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
 // FUNCTION: SH3 0x004c9e90
 bool CIsContactTarget::Execute(void* owner, char* args)
 {
-    float lo, hi; sRefTarget* obj = ((ISMOwner*)owner)->GetObject();
+    float lo, hi; sRefTarget* obj = (sRefTarget*)((SME::IStateMachine*)owner)->GetUserData();
     if (!obj)
         return false;
     for (sController* r = obj->controllers; r; r = (sController*)r->next) {

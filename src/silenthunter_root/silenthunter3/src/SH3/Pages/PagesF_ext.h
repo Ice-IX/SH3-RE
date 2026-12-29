@@ -40,14 +40,8 @@ bool SendCommand(int cmd, intptr_t p1, intptr_t p2, intptr_t p3);               
 #include "../../Sim/Torpedo.h"  // amun_Torpedo (m_nType)
 #include "../../Mission/SubTargeting.h"
 
-// Something reached through g_pSubWeapon->GetSelectionB() (slot 16 gives its data).
-struct ISelection {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual char* GetData();                                                    // slot 16 (+0x40)
-};
+// g_pSubWeapon->GetSelectionB() is a sim controller (Sim/Sim.h CSimController: slot 16 GetSimMan).
+#include "../../Sim/Sim.h"
 
 // ---- PageGame.cpp: sweep callback, vtable 0x52122c.  The constructor is
 // inlined at these call sites.  Shared with Mission/MisUnits.cpp (ShowUnitObject).

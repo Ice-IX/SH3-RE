@@ -8,21 +8,11 @@
 #include "../Utils/TRuntime.h"
 #include <stdio.h>
 #include "../Utils/UtilsDefs.h"
+#include "../game/font.h"           // sh3.exe's font class (CFontBase): the radar writes its range labels with it
 float GetTimeCompr(E_TimeCompr which);   // Utils.dll (called through its import thunk)
 
 float DialLog(float x, float k);    // Dial.cpp (0x10005960)
 float DialExp(float x, float k);    // Dial.cpp (0x100059e0)
-
-// The text renderer the radar writes its range labels with (set by SetFont; our view)
-struct IRadarFont
-{
-    virtual void _v0() = 0;
-    virtual void _v1() = 0;
-    virtual void Print(sCamera *cam, float x, float y, float w, float h, char *text, int align,
-                          unsigned int color, float sx, float sy, int additive, int *lines, int *drawn, int firstLine) = 0;    // 2 (CFontBase::Render; x64: lines / drawn were int, as in DrawLib's IFontDraw)
-    virtual void _v3() = 0;
-    virtual int  GetHeight(float scale) = 0;                                                    // 4
-};
 
 struct RadarRange { int Min; int Step; };           // "Range"
 struct RadarContact { float dist; float val; };     // sorted by distance
@@ -49,7 +39,7 @@ public:
     int   m_nMode;                  // +0x1C8
     int   m_nProfile;               // +0x1CC  profile length (pixels)
     float *m_pProfile;              // +0x1D0
-    IRadarFont *m_pFont;            // +0x1D4
+    CFontBase  *m_pFont;            // +0x1D4 (SetFont)
 
     CRadarView(sRuntimeInstance **list, sObject *owner);
     CRadarView(CRadarView &other);
@@ -69,7 +59,7 @@ public:
                            unsigned int color);                             // 18
     virtual void DrawProfile(sCamera *cam, float x, float y, unsigned int color, unsigned int color2); // 19
     virtual void SetMode(bool on) { m_nMode = on ? 1 : 0; }                 // 20
-    virtual void SetFont(IRadarFont *f) { m_pFont = f; }                    // 21
+    virtual void SetFont(CFontBase *f) { m_pFont = f; }                    // 21
     virtual int  InRange(float dist)                                        // 22
     { STAB_RETV(!m_pRanges || m_nRange < 0 || m_nRange >= m_nRanges, 0)   // COL-64
         if (m_pRanges[m_nRange].Min <= dist

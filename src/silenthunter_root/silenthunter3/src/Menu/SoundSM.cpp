@@ -14,21 +14,9 @@
 #include "MenuStub.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixCrewSoundVariant6, 1)   // A3-G2-25
-// The speech controller of a unit (sub-object 0x375d0e3e).
-class ISpeechCtl {
-public:
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16();
-    virtual bool Play(char *file);                  // +0x44
-    virtual bool PlayNumber(int n, char *file);     // +0x48
-};
-#define SPEECH_CTL_ID 0x375d0e3e
-
-#include "../sh3commands/InOutCmd/SMOwner.h"   // CSMOwner: the owner of a running state machine
-#define SM_OWNER(owner) ((CSMOwner *)(owner))
+// The speech controller of a unit: StateMachineCtl.act's SMActionInst (sub-object SMACTIONINST_CLASSID).
+#include "../StateMachineCtl/StateMachineCtl.h"
+#define SM_OWNER(owner) ((SME::IStateMachine *)(owner))   // the owner of a running state machine (CAction::Execute's first argument); its user data is the unit
 
 inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
 
@@ -152,7 +140,7 @@ void SetSoundVariant(char *name)
 // prefix + the sound file chosen by the parameter's value, or (file name "0...") the value read out
 // as a number with the `suffix' sound set; then the message is removed from the list.
 // FUNCTION: SH3 0x004945c0
-void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
+void PlayExtMsg(sRefTarget *unit, SMActionInst *ctl, char *prefix, char *suffix)
 {
     static char s_file[MAX_PATH];
     int cat = -1;
@@ -170,9 +158,9 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
         if (rec->m_param[i]) {
             if (rec->m_ogg[i][0][0] != '0') {
                 STAB_DO(if ((unsigned)(rec->m_val[i] + 7 * i) >= 49) continue) strcat(s_file, rec->m_ogg[i][rec->m_val[i]]);   // UI-27: m_ogg[7][7], read flat as [m_val[i] + 7i]
-                ctl->Play(s_file);
+                ctl->PlayPhrase(s_file);
             } else
-                { STAB_DO(if (strlen(suffix) > 58) continue) ctl->PlayNumber(rec->m_val[i], suffix); }   // MIS-49: as PlayNumber below
+                { STAB_DO(if (strlen(suffix) > 58) continue) ctl->SayNumber(rec->m_val[i], suffix); }   // MIS-49: as PlayNumber below
         }
     }
     GameInfo()->m_msgLists[cat].RemoveAt(0);
@@ -180,13 +168,13 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
 
 // Plays prefix (with the boat variant letter) + suffix through the unit's speech controller.
 // FUNCTION: SH3 0x00494750
-void PlayMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
+void PlayMsg(sRefTarget *unit, SMActionInst *ctl, char *prefix, char *suffix)
 {
     static char s_file[MAX_PATH];
     STAB_RET(!ctl || !prefix || !suffix) SetSoundVariant(prefix);   // UI-27
     strcpy(s_file, prefix);
     strcat(s_file, suffix);
-    ctl->Play(s_file);
+    ctl->PlayPhrase(s_file);
 }
 
 // FUNCTION: SH3 0x004947b0
@@ -211,7 +199,7 @@ bool HasExtMsg(sRefTarget *unit)
 // FUNCTION: SH3 0x00494810
 bool CHasExtMsgAction::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = SM_OWNER(owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     return HasExtMsg(unit);
@@ -222,14 +210,14 @@ bool CPlayExtMsgAction::Execute(void *owner, char *args)
 {
     if (!args)
         return false;
-    sRefTarget *unit = SM_OWNER(owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     SME::CArgsParser parser(0);
     parser.Assign(args);
     char *prefix = parser.GetStringParam(1);
     char *suffix = parser.GetStringParam(2);
-    ISpeechCtl *ctl = (ISpeechCtl *)unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0);
+    SMActionInst *ctl = (SMActionInst *)unit->subObjects->FindByID(0, SMACTIONINST_CLASSID, 0);
     PlayExtMsg(unit, ctl, prefix, suffix);
     return true;
 }
@@ -239,14 +227,14 @@ bool CPlayMsgAction::Execute(void *owner, char *args)
 {
     if (!args)
         return false;
-    sRefTarget *unit = SM_OWNER(owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     SME::CArgsParser parser(0);
     parser.Assign(args);
     char *prefix = parser.GetStringParam(1);
     char *suffix = parser.GetStringParam(2);
-    ISpeechCtl *ctl = (ISpeechCtl *)unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0);
+    SMActionInst *ctl = (SMActionInst *)unit->subObjects->FindByID(0, SMACTIONINST_CLASSID, 0);
     PlayMsg(unit, ctl, prefix, suffix);
     return true;
 }
@@ -254,7 +242,7 @@ bool CPlayMsgAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x00494970
 bool CPlayNumberAction::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = SM_OWNER(owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     SME::CArgsParser parser(0);
@@ -273,7 +261,7 @@ bool CPlayNumberAction::Execute(void *owner, char *args)
     if (!vars)
         return false;
     int n = (int)vars->GetFloat(var);
-    STAB_RETV(!file || strlen(file) > 58 || !unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0), false) return ((ISpeechCtl *)unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0))->PlayNumber(n, file);   /// UI-27: no speech controller or file name; MIS-49: a prefix of 59+ chars overflows SayNumber name[64]; MIS-49: SayNumber builds prefix + digit + "_end" in name[64]
+    STAB_RETV(!file || strlen(file) > 58 || !unit->subObjects->FindByID(0, SMACTIONINST_CLASSID, 0), false) return ((SMActionInst *)unit->subObjects->FindByID(0, SMACTIONINST_CLASSID, 0))->SayNumber(n, file);   /// UI-27: no speech controller or file name; MIS-49: a prefix of 59+ chars overflows SayNumber name[64]; MIS-49: SayNumber builds prefix + digit + "_end" in name[64]
 }
 
 // FUNCTION: SH3 0x00494a40

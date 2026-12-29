@@ -57,15 +57,7 @@ struct MsgParams
 
 // The torpedo data computer (Mission's CTDC / CTargetPtr).
 #include "../../Mission/TDC.h"
-// Target record of a launched torpedo (EngAlloc'd by SubCmd::FireTorpedo into the torpedo's +0xa0):
-// the selected part (g_nSelPart or -1), the runtime ID of the target's 3-D object, the tube.
-// our names (layout from 0x511e8f-0x511eb7).
-struct STorpedoTarget
-{
-    int part;                   // +0x00
-    unsigned int id[2];         // +0x04 sRuntimeInstance::ID of the target object
-    int tube;                   // +0x0c
-};
+// The target record of a launched torpedo is Sim/Amun.h's STorpedoTarget (through Sim/Torpedo.h below).
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
 #include "../../Mission/RadarStation.h"
 #include "../../Mission/SonarStation.h"

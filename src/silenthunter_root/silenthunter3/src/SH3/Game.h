@@ -8,6 +8,7 @@
 #include <windows.h>
 #include "../Kernel/Kernel.h"
 #include "../FileManager/FileManager.h"
+#include "../camera/CameraManager.h"   // CCameraManager: CGame::m_cameraManager
 #include "menucontrols.h"         // MenuItem (../Menubase/, found through /I)
 
 // Objects the game holds that sh3.exe only calls through their vtables.  Slot numbers
@@ -25,17 +26,6 @@ struct ISoundList {             // "Sound.SoundList" runtime instance
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
     virtual void Pause();                               // slot 16 (+0x40)
     virtual void Resume();                              // slot 17 (+0x44)
-};
-struct ICameraManager {         // "CameraManager" runtime instance, CGame::m_cameraManager
-    virtual void _v00(); virtual void _v01(); virtual void _v02();
-    virtual intptr_t Query(unsigned id, intptr_t a, intptr_t b);       // slot 3 (+0x0c)  0xce48e025: float bits
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual void Activate();                            // slot 11 (+0x2c)
-    virtual void Release();                             // slot 12 (+0x30)
-    virtual void _v13(); virtual void _v14(); virtual void _v15(); virtual void _v16();
-    virtual void _v17(); virtual void _v18();
-    virtual void SetFreeCamera(int);                    // slot 19 (+0x4c)
 };
 
 class CGameSim;                 // CGame::m_sim (+0xd8): the simulation front end
@@ -134,7 +124,7 @@ public:
     CGameSim* m_sim;                    // +0xd8  (0x94c bytes) the simulation: scene, camera, career/game info
     SH3Commands* m_panel;               // +0xdc  the command dispatcher (a controller of m_sim)
     struct CSubTargeting* m_targeting;  // +0xe0 (Mission/MisTargeting.cpp; Pages/PagesG_ext.h)
-    ICameraManager* m_cameraManager;    // +0xe4
+    CCameraManager* m_cameraManager;    // +0xe4  (Message 0xce48e0xx queries; 0xce48e025: float bits)
     class CPlatformsInfo* m_platforms;  // +0xe8  (Mission/PlatformsInfo.h's class key)
     class CRadioReports* m_radioReports;       // +0xec
     sRuntimeInstance* m_pageGame;       // +0xf0  0x6b000000

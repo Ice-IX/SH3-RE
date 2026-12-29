@@ -1,18 +1,18 @@
 // SdSpeechCtl.cpp - "Speech": crew voices on two alternating sources (SH3Sound.act).
 #include "SdCommon.h"
 #include "../Utils/Utils.h"
+#include "SdSpeechCtl.h"   // the class (it was declared here: the blank lines below keep the line numbering of the rtClass constructor)
 sRuntimeClass *g_pSoundSourceClass;
-class SdSpeechCtl : public TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>
-{
-public:
-    char         m_szBaseFolder[0x100]; // +0x48  "BaseFolder"
-    bool m_bInit; int m_nCur;       // +0x148, +0x14C
-    SoundSourceCtl *m_pVoice[2];       // +0x150
-    SdSpeechCtl(sRuntimeInstance **list, sObject *owner);
-    SdSpeechCtl(SdSpeechCtl &other); virtual ~SdSpeechCtl();
-    virtual void Action(float dt); virtual void Speak(char *file);
-    virtual bool IsSpeaking() { return m_pVoice[0] || m_pVoice[1]; }
-};
+
+
+
+
+
+
+
+
+
+
 // FUNCTION: SH3SOUND 0x10006260
 template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass::RuntimeClass() { ExportClass("Speech", "Speech Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CStrProp("BaseFolder", "Folder used as a base for voices", (void *)offsetof(SdSpeechCtl, m_szBaseFolder), 0x100, NULL)); }
 ENG_ASSERT_OFFSET(SdSpeechCtl, m_szBaseFolder, 0x48);

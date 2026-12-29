@@ -2035,7 +2035,7 @@ bool GetSeaFrame(bool drawing, SeaFrame *f)
     const CWaterObject &w = g_pSim->m_water;
     float zoom = 1.0f;
     if (drawing && g_pGame && g_pGame->m_cameraManager) {
-        int bits = (int)g_pGame->m_cameraManager->Query(0xCE48E01E, 0, 0);
+        int bits = (int)g_pGame->m_cameraManager->Message(0xCE48E01E, 0, 0);
         float z;
         memcpy(&z, &bits, sizeof(z));
         if (z > 0.0f && z < 1000.0f)
@@ -2114,7 +2114,7 @@ int CameraType()
 {
     if (!g_pGame || !g_pGame->m_cameraManager)
         return SH3CAM_NONE;
-    return (int)g_pGame->m_cameraManager->Query(0xCE48E00A, 0, 0);
+    return (int)g_pGame->m_cameraManager->Message(0xCE48E00A, 0, 0);
 }
 
 // MOD_API_STEP5_WORKPLAN.md C1's run log: communitypatches.ini [Debug] SkyRenderLog=1 writes SkyRenderLog.txt next to
@@ -2230,7 +2230,7 @@ int Optics(SH3Optics *out)
     out->camera = CameraType();
     out->zoom = 1.0f;
     if (g_pGame && g_pGame->m_cameraManager) {
-        int bits = (int)g_pGame->m_cameraManager->Query(0xCE48E01E, 0, 0);
+        int bits = (int)g_pGame->m_cameraManager->Message(0xCE48E01E, 0, 0);
         float z;
         memcpy(&z, &bits, sizeof(z));
         if (z > 0.0f && z < 1000.0f)

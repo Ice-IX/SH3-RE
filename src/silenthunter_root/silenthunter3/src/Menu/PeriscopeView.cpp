@@ -324,13 +324,13 @@ void CPeriscopeView::SetRecognition(bool on)
 // FUNCTION: SH3 0x004b0ae0
 void CPeriscopeView::UpdateViewport(void* cam)
 {
-    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the scope view in UI layout pixels)
+    g_pGame->m_cameraManager->Message(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the scope view in UI layout pixels)
 
     m_cx = (((sCamera*)cam)->viewportRight + ((sCamera*)cam)->viewportLeft) * 0.5f;
     m_cy = (((sCamera*)cam)->viewportBottom + ((sCamera*)cam)->viewportTop) * 0.5f;
     m_hw = (((sCamera*)cam)->viewportRight - ((sCamera*)cam)->viewportLeft) * 0.5f;
     m_hh = (((sCamera*)cam)->viewportBottom - ((sCamera*)cam)->viewportTop) * 0.5f;
-    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
+    g_pGame->m_cameraManager->Message(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
 }
 
 inline float WrapAngle2Pi(float a)      // 0 .. 2 pi (NavMap's WrapAngle 0x4a3530 is the -pi .. pi one: the two names clashed in a link from the objects)
@@ -462,7 +462,7 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
         return;
     float heading; const char* dash = s_dash;
     if (g_pGame->m_cameraManager) {
-        int r = g_pGame->m_cameraManager->Query(0xce48e025, 2, 0);
+        int r = g_pGame->m_cameraManager->Message(0xce48e025, 2, 0);
         heading = -(*(float*)&r * 57.295784f);
     } else
         heading = 0.0f;
@@ -561,7 +561,7 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
         && g_pSourceContact->m_pSubObj) {
         CUnitInstance* view = g_pSourceContact->m_pSubObj;
         sCamera* c = (sCamera*)cam;
-        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
+        g_pGame->m_cameraManager->Message(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
         float out[2];
         float v[3];
         VectorInverseTransform(v, c->world,
@@ -584,7 +584,7 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
             out[0] = 1.0f;
             out[1] = 0; offView = true;
         }
-        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
+        g_pGame->m_cameraManager->Message(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
         float x = out[0] + m_cx - m_hw;
         if (fixPtr && offView && !(out[0] < 0.0f))
             x = m_cx + m_hw + 1.0f;
@@ -655,14 +655,14 @@ bool CPeriscopeView::CanRaise()
         m_dragStart = __max(__min(m_dragStart, __max(m_hw, m_hh)), 0.0f);
         m_dragY = (float)g_MenuInput.m_mouseY;
         sCamera* c = sCamera::camlist;
-        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
+        g_pGame->m_cameraManager->Message(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
         float v[3];
         v[0] = m_cx - c->viewportLeft;
         v[1] = m_cy - c->viewportTop + m_dragStart;
         v[2] = 1.0f;
         c->ViewportTo3D(v, v);
         m_stadiAngle = (float)(atan(v[1]) * 57.295784f);
-        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
+        g_pGame->m_cameraManager->Message(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
     }
     if (!m_zoomDrag) {
         g_pSubWeapon->m_pTDC->m_fEditValue = -1e10f;
@@ -739,7 +739,7 @@ bool CPeriscopeView::CanZoomOut()
 void CPeriscopeView::UpdateTicks(void* cam, float scale)
 {
     sCamera* c = (sCamera*)cam;
-    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
+    g_pGame->m_cameraManager->Message(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
     scale = 1.0f / scale;
     float out[2];
     float v[3];
@@ -750,7 +750,7 @@ void CPeriscopeView::UpdateTicks(void* cam, float scale)
         c->ProjectToViewport(out, v);
         m_ticks[i - 1] = (int)((out[1] - m_hh) * scale);
     }
-    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
+    g_pGame->m_cameraManager->Message(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
 }
 
 // The reticle: centre cross, the stadimeter line, and degree ticks along both axes (every 5th tick
@@ -926,13 +926,13 @@ void CPeriscopeView::Action(float dt, bool active)
         *m_lockState = g_pAimedContact != 0;
     if (g_pGame->m_cameraManager) {
         if (!active)
-            g_pGame->m_cameraManager->Query(0xce48e026, 0, 0);
+            g_pGame->m_cameraManager->Message(0xce48e026, 0, 0);
         else if (g_pAimedContact) {
             CUnitInstance* a = g_pAimedContact->m_pSubObj;
             if (a) {
                 SelTarget* b = a->m_selTarget;
                 if (b)
-                    g_pGame->m_cameraManager->Query(0xce48e026, (intptr_t)b->m_pObject, 0);
+                    g_pGame->m_cameraManager->Message(0xce48e026, (intptr_t)b->m_pObject, 0);
             }
         }
     }

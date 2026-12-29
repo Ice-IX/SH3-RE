@@ -9,26 +9,12 @@
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixInteriorTextureEffects, 0)
-// The effect controllers PlayEffect drives (other plugins; names reconstructed).
-#define PARTICLES_CLASSID   0xB056FA34
-#define SOUNDCTL_CLASSID    0xAB65A3D0
-// A particle generator of Particles.act (ParticleGeneratorBase): +0x80 is its age m_fAge (0..1,
-// zeroed through an int here), +0x8D its m_bStopped flag (no more emission; live particles finish).
-struct SParticleCtl : public sController
-{
-    char  _pad_0x40[0x40];
-    int   m_nTime;              // +0x80
-    char  _pad_0x84[9];
-    bool  m_bStopping;          // +0x8D
-};
-class ISoundCtl : public sController
-{
-public:
-    char  _pad_0x40[0x202];
-    bool  m_bLoop;              // +0x242
-    virtual void Create(const char *name, bool reset) = 0;  // [14] (Sound.act SoundSourceCtl; not called here)
-    virtual void Enable(bool on, bool loop) = 0;    // [15] SoundSourceCtl::Play
-};
+// The effect controllers PlayEffect drives: Particles.act's particle generators (ParticleGeneratorBase: m_fAge
+// 0..1, m_bStopped: no more emission, live particles finish) and Sound.act's sound sources (SoundSourceCtl).
+#include "../Particles/ParticleGenerator.h"
+#define New CreateInstance      // Sound.act's name of sRuntimeClass's slot 5 (Sound/SoundCommon.h), mapped back as SH3Sound's SdCommon.h does
+#include "../Sound/SSource.h"
+#undef New
 
 static sObject *s_pPlaying;     // the root of the PlayEffect recursion
 
@@ -150,16 +136,16 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
         Trace("WARNING: Trying to play invalid effect %s\n", obj->name);
         return false;
     } STAB_DO(if (!s_pPlaying) s_pPlaying = obj)   // COL-56
-    for (SParticleCtl *p = (SParticleCtl *)obj->renderControllers; p; p = (SParticleCtl *)p->next) {
-        if (p->IsKindOf(PARTICLES_CLASSID)) {
+    for (ParticleGeneratorBase *p = (ParticleGeneratorBase *)obj->renderControllers; p; p = (ParticleGeneratorBase *)p->next) {
+        if (p->IsKindOf(PARTICLEGENERATORBASE_CLASSID)) {
             switch (mode) {
             case 0:
-                p->m_bStopping = false;
-                p->m_nTime = 0;
+                p->m_bStopped = false;
+                p->m_fAge = 0;
                 p->Reset();
                 break;
             case 1:
-                p->m_bStopping = true;
+                p->m_bStopped = true;
                 break;
             case 2:
                 p->Stop();
@@ -169,8 +155,8 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
     }
     bool changer = false;
     for (sController *c = obj->controllers; c; c = (sController *)c->next) {
-        if (c->IsKindOf(SOUNDCTL_CLASSID))
-            ((ISoundCtl *)c)->Enable(mode == 0, ((ISoundCtl *)c)->m_bLoop);
+        if (c->IsKindOf(SOUNDSOURCE_CLASSID))
+            ((SoundSourceCtl *)c)->Play(mode == 0, ((SoundSourceCtl *)c)->loop);
         bool hit = c->IsKindOf(0x17);
         if (!hit) {
             // COL-91: the original assigns `changer` here, so every later non-0x17 controller resets it

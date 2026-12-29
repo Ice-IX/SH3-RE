@@ -273,14 +273,7 @@ void CCameraManager::ResetSettings()
     m_nSettings = -1;
 }
 
-// p1 of 0xCE48E005: activate camera type `type` (index of the cameras.dat behaviour) on
-// `target` (NULL: on the scene root, starting from the current camera position).
-struct sActivateParams
-{
-    int      type;
-    sObject *target;
-    bool     keepPosition;
-};
+// p1 of 0xCE48E005: sActivateParams (CameraManager.h).
 
 // The manager's message interface (used e.g. by sh3commands' CameraCmd and sh3.exe's pages):
 //   0xCE48E005  activate a camera (p1 = sActivateParams *); ignored if that type is already

@@ -3,14 +3,10 @@
 #include <string.h>
 #include <math.h>
 #include "../Kernel/Kernel.h"
+#include "../anim/anim.h"
 
-// A named data block of the scene (class 2000): name\0, 4 bytes, the ID of the morph controller
-// (8 bytes), then the name of the target set.
-struct MorphSetData : public sRefTarget
-{
-    char *m_pData;              // +0x28
-    int   m_nSize;              // +0x2C
-};
+// The morph sets are named data blocks of the scene: anim.act's AnimationObject (class ANIMOBJECT_CLASSID), whose
+// record buffer holds name\0, 4 bytes, the ID of the morph controller (8 bytes), then the name of the target set.
 
 // Scans every scene data block of class 2000 called `name` for the one whose target-set name
 // equals the "<set>" part of obj's name (e.g. an object "Head<A>" uses set "A") and returns the
@@ -19,9 +15,9 @@ struct MorphSetData : public sRefTarget
 sRuntimeInstance *FindMorphCtl(char *name, sObject *obj)
 {
     for (sRuntimeInstance *i = sRuntimeInstance::globallist; i; i = (sRuntimeInstance *)i->next) {
-        if (!i->IsKindOf(2000))
+        if (!i->IsKindOf(ANIMOBJECT_CLASSID))
             continue;
-        MorphSetData *d = (MorphSetData *)i;
+        AnimationObject *d = (AnimationObject *)i;
         if (strcmp(d->name, name))
             continue;
         char *p = d->m_pData + strlen(d->name) + 5;

@@ -99,7 +99,7 @@ void CRadarView::DrawScale(sCamera *cam, float x, float y, float w, float h, int
         char text[32];
         x += 2.0f;                      // the labels start 2 right of the scale
         int align = 4;
-        float fh = (float)m_pFont->GetHeight(1.0f) + 4.0f;
+        float fh = (float)m_pFont->GetLineHeight(1.0f) + 4.0f;
         if (w > 0.0f) {
             align = 6;
             x -= 68.0f;
@@ -109,7 +109,7 @@ void CRadarView::DrawScale(sCamera *cam, float x, float y, float w, float h, int
             if (draw) {
                 float ty = h * m_pSteps[i] + fh * 0.5f + y;
                 sprintf(text, "%d", min / 100);
-                m_pFont->Print(cam, x, ty, 64.0f, fh, text, align, color, 1.0f, 1.0f, 0, 0, 0, 0u);
+                m_pFont->Render(cam, x, ty, 64.0f, fh, text, align, color, 1.0f, 1.0f, false, 0, 0, 0u);
                 draw = i == 0 || fh - 2.0f < (m_pSteps[i] - m_pSteps[i - 1]) * h;
             } else
                 draw = true;
@@ -132,7 +132,7 @@ void CRadarView::DrawProfile(sCamera *cam, float x, float y, unsigned int color,
         cam->LineTo2D(x + m_pProfile[i + 1], (float)i + y, 0u);
     cam->EndLines();
     if (m_pFont)
-        m_pFont->Print(cam, x - 15.0f, y, 30.0f, 20.0f, "hm", 1, color, 1.0f, 1.0f, 0, 0, 0, 0u);
+        m_pFont->Render(cam, x - 15.0f, y, 30.0f, 20.0f, "hm", 1, color, 1.0f, 1.0f, false, 0, 0, 0u);
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000c9c0

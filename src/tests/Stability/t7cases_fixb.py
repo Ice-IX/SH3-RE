@@ -3490,7 +3490,7 @@ XM_NORMAL = [[(1, XM_FILES, 0), (1, XM_FILES, 2)], [(1, XM_FILES, 3), (0, XM_FIL
 
 
 def _xm_normal(pair):
-    _xm_names(pair, 0x4945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 0x5541b0, 'FIXB_S_EXTMSG_FILE')
+    _xm_names(pair, 0x4945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z', 0x5541b0, 'FIXB_S_EXTMSG_FILE')
     return [_xm(p) for p in XM_NORMAL] + [_xm(XM_NORMAL[0], cat=-1), _xm(XM_NORMAL[0], rec=False)]
 
 
@@ -3502,7 +3502,7 @@ def _xm_removed(r):
     return _xm_count(r, '?RemoveAt@CMsgList@@QAEXH@Z') == 1
 
 
-acase('PlayExtMsg', 'sh3exe', 0x004945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 'void', 'UI-27',
+acase('PlayExtMsg', 'sh3exe', 0x004945c0, '?PlayExtMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z', 'void', 'UI-27',
       _xm_normal,
       _cleanup(trig([
           ('no speech controller (a unit without one): nothing spoken, the message still removed',
@@ -3532,13 +3532,13 @@ def _pm(ctl=True, prefix=b'Pre_', suffix=b'_Suf'):
 
 def _pm_normal(pair):
     name_func(pair, 0x494300, '?SetSoundVariant@@YAXPAD@Z')
-    nva = pair.new.by_name['?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z']
+    nva = pair.new.by_name['?PlayMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z']
     if 'FIXB_S_MSG_FILE' not in pair.new.by_name:
         name_static(pair, 'FIXB_S_MSG_FILE', 0x5542b8, (0x494750, None, nva, pair.new.extent(nva)))
     return [_pm(), _pm(prefix=b''), _pm(suffix=b'x' * 40)]
 
 
-acase('PlayMsg', 'sh3exe', 0x00494750, '?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z', 'void', 'UI-27',
+acase('PlayMsg', 'sh3exe', 0x00494750, '?PlayMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z', 'void', 'UI-27',
       _pm_normal,
       trig([('no speech controller: returns, nothing played', _pm(ctl=False),
              lambda r, o: returned(r) and not r['calls'] and not r['writes']),

@@ -52,7 +52,7 @@ bool FacialExpression::ChangeSet(char *name)
         SelectExpression(name);
         if (m_ppMorphs[0]->m_nKeys != 7)
             m_ppMorphs[0]->Resize(7);
-        m_ppMorphs[0]->SetValue(0, m_ppMorphs[0]->m_nNeutral < m_ppMorphs[0]->m_pCtl->m_nTargets ? m_ppMorphs[0]->m_pCtl->m_nTargets - 1 : 0);
+        m_ppMorphs[0]->SetValue(0, m_ppMorphs[0]->m_nNeutral < m_ppMorphs[0]->m_pCtl->frameInfo[3] ? m_ppMorphs[0]->m_pCtl->frameInfo[3] - 1 : 0);
         m_ppMorphs[0]->SetValue(1, 0);
         m_ppMorphs[0]->SetValue(2, 0);
         m_ppMorphs[0]->SetValue(3, 1);
@@ -67,11 +67,11 @@ bool FacialExpression::ChangeSet(char *name)
         m_ppMorphs[0]->SetTime(0, 0);
         m_ppMorphs[0]->SetTime(1, m_fInterpTime);
         t *= 0.5f;
-        m_ppMorphs[0]->SetTime(2, t + m_ppMorphs[0]->m_pCtl->m_pTimes[1] - m_fInterpTime);
-        m_ppMorphs[0]->SetTime(3, m_ppMorphs[0]->m_pCtl->m_pTimes[2] + m_fSpeedDown);
-        m_ppMorphs[0]->SetTime(4, m_ppMorphs[0]->m_pCtl->m_pTimes[3] + m_fStayDown);
-        m_ppMorphs[0]->SetTime(5, m_ppMorphs[0]->m_pCtl->m_pTimes[4] + m_fSpeedUp);
-        m_ppMorphs[0]->SetTime(6, t + m_ppMorphs[0]->m_pCtl->m_pTimes[5]);
+        m_ppMorphs[0]->SetTime(2, t + m_ppMorphs[0]->m_pCtl->keyTimes[1] - m_fInterpTime);
+        m_ppMorphs[0]->SetTime(3, m_ppMorphs[0]->m_pCtl->keyTimes[2] + m_fSpeedDown);
+        m_ppMorphs[0]->SetTime(4, m_ppMorphs[0]->m_pCtl->keyTimes[3] + m_fStayDown);
+        m_ppMorphs[0]->SetTime(5, m_ppMorphs[0]->m_pCtl->keyTimes[4] + m_fSpeedUp);
+        m_ppMorphs[0]->SetTime(6, t + m_ppMorphs[0]->m_pCtl->keyTimes[5]);
         m_ppMorphs[0]->m_pCtl->Reset();
     }
     return false;
@@ -237,7 +237,7 @@ void FacialExpression::Action(float dt)
                 if (!ctl || !ctl->IsKindOf(24))
                     continue;
                 m_ppMorphs[i] = new CMorph(ctl, i != 0);
-                MorphCtl *c = m_ppMorphs[i]->m_pCtl;
+                sFloatArrayController *c = m_ppMorphs[i]->m_pCtl;
                 if (!c)
                     continue;
                 if (i == 0) {
@@ -262,11 +262,11 @@ void FacialExpression::Action(float dt)
         ChangeSet(0);
         m_bActive = true;
     } else {
-        MorphCtl *c = m_pCurrent;
-        float *times = c->m_pTimes;
-        if (c->m_fTime > times[4])
+        sFloatArrayController *c = m_pCurrent;
+        float *times = c->keyTimes;
+        if (c->time > times[4])
             m_bBlink = true;
-        else if (m_bBlink && c->m_fTime < times[1]) {   // back before the eyes-open key (1.4b's compare)
+        else if (m_bBlink && c->time < times[1]) {   // back before the eyes-open key (1.4b's compare)
             m_bBlink = false;
             ChangeSet(0);
         }

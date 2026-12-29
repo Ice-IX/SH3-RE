@@ -110,13 +110,13 @@ struct SGunViewPart {
 void CPageDeckgun::Action(float dt)
 {   (void)&MenuStr;   // `(void)&MenuStr': no code
     if (m_state == 1) {
-        ICameraManager* cm = g_pGame->m_cameraManager;
+        CCameraManager* cm = g_pGame->m_cameraManager;
         if (cm) {
             if (m_reset) {
                 m_zoom = 1.0f;
-                cm->Query(0xce48e01f, *(int*)&m_zoom, 0);
+                cm->Message(0xce48e01f, *(int*)&m_zoom, 0);
             }
-            int z = cm->Query(0xce48e01e, 0, 0);
+            int z = cm->Message(0xce48e01e, 0, 0);
             float zoom = *(float*)&z;
             if (m_zoom != zoom) {
                 SGunViewPart part;
@@ -128,14 +128,14 @@ void CPageDeckgun::Action(float dt)
                     part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 0x11);
                     part.m_id = 0x11;
                     part.m_8 = false;
-                    cm->Query(0xce48e005, (intptr_t)&part, 0);
+                    cm->Message(0xce48e005, (intptr_t)&part, 0);
                 } else if (zoom < s_fTwo && m_zoom >= s_fTwo) {
                     part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 7);
                     part.m_id = 7;
                     part.m_8 = false;
-                    cm->Query(0xce48e005, (intptr_t)&part, 0);
+                    cm->Message(0xce48e005, (intptr_t)&part, 0);
                 }
-                cm->Query(0xce48e01f, z, 0);
+                cm->Message(0xce48e01f, z, 0);
                 m_zoom = zoom;
             }
         }

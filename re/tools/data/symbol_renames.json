@@ -1,5 +1,5 @@
 {
- "comment": "Symbols renamed in the source after the re/progress match reports were written (the reports are local and frozen).  check_dll.select_reports adds the new name as an alias of the old, so the tools that name the original from the reports (check_dll, emucheck / T7) know both.  Per image: {old mangled symbol: new}.  Header cleanup 3 (the shared Multiplayer headers).",
+ "comment": "Symbols renamed in the source after the re/progress match reports were written (the reports are local and frozen).  check_dll.select_reports adds the new name as an alias of the old, so the tools that name the original from the reports (check_dll, emucheck / T7) know both.  Per image: {old mangled symbol: new}.  Header cleanup 3 (the shared Multiplayer headers), header cleanup 4 (the remaining views).",
  "multiplayer": {
   "?Connect@CLobbyRemote@@UAEXPAD@Z": "?CreateAccount@CLobbyRemote@@UAEXPAUSUbiAccount@@@Z",
   "?GetId@CPageBase@@UAEHXZ": "?GetVersion@CPageBase@@UAEHXZ",
@@ -70,6 +70,16 @@
   "?insert@?$vector@URow@?$TListModel@PAUCUbiSession@@@@V?$allocator@URow@?$TListModel@PAUCUbiSession@@@@@std@@@std@@QAE?AViterator@12@V312@ABURow@?$TListModel@PAUCUbiSession@@@@@Z": "?insert@?$vector@URow@?$TListModel@PAUSRemoteSession@@@@V?$allocator@URow@?$TListModel@PAUSRemoteSession@@@@@std@@@std@@QAE?AViterator@12@V312@ABURow@?$TListModel@PAUSRemoteSession@@@@@Z",
   "?push_back@?$vector@URow@?$TListModel@PAUCNetPlayerInfo@@@@V?$allocator@URow@?$TListModel@PAUCNetPlayerInfo@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUCNetPlayerInfo@@@@@Z": "?push_back@?$vector@URow@?$TListModel@PAUSPagePlayer@@@@V?$allocator@URow@?$TListModel@PAUSPagePlayer@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUSPagePlayer@@@@@Z",
   "?push_back@?$vector@URow@?$TListModel@PAUCNetSessionInfo@@@@V?$allocator@URow@?$TListModel@PAUCNetSessionInfo@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUCNetSessionInfo@@@@@Z": "?push_back@?$vector@URow@?$TListModel@PAVCPageRecord@@@@V?$allocator@URow@?$TListModel@PAVCPageRecord@@@@@std@@@std@@QAEXABURow@?$TListModel@PAVCPageRecord@@@@@Z",
-  "?push_back@?$vector@URow@?$TListModel@PAUCUbiSession@@@@V?$allocator@URow@?$TListModel@PAUCUbiSession@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUCUbiSession@@@@@Z": "?push_back@?$vector@URow@?$TListModel@PAUSRemoteSession@@@@V?$allocator@URow@?$TListModel@PAUSRemoteSession@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUSRemoteSession@@@@@Z"
+  "?push_back@?$vector@URow@?$TListModel@PAUCUbiSession@@@@V?$allocator@URow@?$TListModel@PAUCUbiSession@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUCUbiSession@@@@@Z": "?push_back@?$vector@URow@?$TListModel@PAUSRemoteSession@@@@V?$allocator@URow@?$TListModel@PAUSRemoteSession@@@@@std@@@std@@QAEXABURow@?$TListModel@PAUSRemoteSession@@@@@Z",
+  "?PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z": "?PlayExtMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z",
+  "?PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z": "?PlayMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z",
+  "?s_file@?1??PlayExtMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z@4PADA": "?s_file@?1??PlayExtMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z@4PADA",
+  "?s_file@?1??PlayMsg@@YAXPAUsRefTarget@@PAVISpeechCtl@@PAD2@Z@4PADA": "?s_file@?1??PlayMsg@@YAXPAUsRefTarget@@PAVSMActionInst@@PAD2@Z@4PADA"
+ },
+ "sh3controllers": {
+  "?SetFont@CRadarView@@UAEXPAUIRadarFont@@@Z": "?SetFont@CRadarView@@UAEXPAVCFontBase@@@Z"
+ },
+ "statemachinectl": {
+  "?GetAnimCtl@SMActionInst@@UAEPAVIAnimationControl@@XZ": "?GetAnimCtl@SMActionInst@@UAEPAVAnimationControl@@XZ"
  }
 }

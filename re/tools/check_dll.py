@@ -330,8 +330,9 @@ def original_names(img, image):
     ref = reference_data(image)
     if ref:
         n = 0
+        ren = _renames(image)
         for va, names in ref['names'].items():
-            for name in names:
+            for name in names + [ren[x] for x in names if x in ren and ren[x] not in names]:
                 img.add_name(int(va, 16), name)
                 n += 1
         return n, 'data/dll_check/%s.json' % image, ref
@@ -376,15 +377,21 @@ def select_reports(image):
 _RENAMES = {}
 
 
-def _add_renames(rep, image):
-    """data/symbol_renames.json: a symbol renamed in the source after the report was written gets its new name as
-    an alias, and an inferred callee name the new one beside it."""
+def _renames(image):
+    """{old mangled symbol: new} of `image` (data/symbol_renames.json; the committed reference data and the reports
+    both know the old names)."""
     if image not in _RENAMES:
         try:
             _RENAMES[image] = json.load(open(os.path.join(HERE, 'data', 'symbol_renames.json'))).get(image) or {}
         except (OSError, ValueError):
             _RENAMES[image] = {}
-    ren = _RENAMES[image]
+    return _RENAMES[image]
+
+
+def _add_renames(rep, image):
+    """data/symbol_renames.json: a symbol renamed in the source after the report was written gets its new name as
+    an alias, and an inferred callee name the new one beside it."""
+    ren = _renames(image)
     if not ren:
         return
     for f in rep['functions']:

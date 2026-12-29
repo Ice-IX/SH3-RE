@@ -5,7 +5,7 @@
 #include "../StateMachine/StateMachine.h"
 
 // the owner of a running state machine (CAction::Execute's first argument): slot 14 is the unit
-class SMOwner { public: virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03(); virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07(); virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual sRefTarget *GetUnit(); };
+// The owner (CAction::Execute's first argument) is the running SME::IStateMachine: its user data is the unit.
 #define WATCH_ACTION(name) class SM_##name : public SME::CAction { public: virtual bool Execute(void *owner, char *args); };
 WATCH_ACTION(SetSector) WATCH_ACTION(StartRotate) WATCH_ACTION(StopRotate) WATCH_ACTION(RotateToTarget)
 WATCH_ACTION(RotateToRest) WATCH_ACTION(IsAtMargin) WATCH_ACTION(IsWatchNotActive) WATCH_ACTION(IsWatchActive)
@@ -45,7 +45,7 @@ static inline sRuntimeInstance *FindWatchMan(sRefTarget *unit)
 // FUNCTION: SH3CONTROLLERS 0x10010f10
 bool SM_SetSector::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         g_WatchArgs.Assign(args);
         float from = g_WatchArgs.GetFloatParam(1);
@@ -62,7 +62,7 @@ bool SM_SetSector::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10010f90
 bool SM_StartRotate::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         g_WatchArgs.Assign(args);
         float speed = g_WatchArgs.GetFloatParam(1);
@@ -79,7 +79,7 @@ bool SM_StartRotate::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10011010
 bool SM_StopRotate::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         sRuntimeInstance *wm = FindWatchMan(unit);
         if (wm) {
@@ -93,7 +93,7 @@ bool SM_StopRotate::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10011050
 bool SM_IsAtMargin::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         sRuntimeInstance *wm = FindWatchMan(unit);
         if (wm)
@@ -105,7 +105,7 @@ bool SM_IsAtMargin::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10011090
 bool SM_RotateToTarget::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         sRuntimeInstance *wm = FindWatchMan(unit);
         if (wm) {
@@ -119,7 +119,7 @@ bool SM_RotateToTarget::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x100110d0
 bool SM_RotateToRest::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         sRuntimeInstance *wm = FindWatchMan(unit);
         if (wm) {
@@ -133,7 +133,7 @@ bool SM_RotateToRest::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10011110
 bool SM_IsWatchActive::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (unit) {
         sRuntimeInstance *wm = FindWatchMan(unit);
         if (wm)
@@ -145,7 +145,7 @@ bool SM_IsWatchActive::Execute(void *owner, char *args)
 // FUNCTION: SH3CONTROLLERS 0x10011150
 bool SM_IsWatchNotActive::Execute(void *owner, char *args)
 {
-    sRefTarget *unit = ((SMOwner *)owner)->GetUnit();
+    sRefTarget *unit = (sRefTarget *)((SME::IStateMachine *)owner)->GetUserData();
     if (!unit)
         return false;
     sRuntimeInstance *wm = FindWatchMan(unit);

@@ -55,7 +55,7 @@ bool LipsSync::Play(char *phrase)
     STAB_DO(if (!m_ppMorphs || !m_ppMorphs[0]) { if (m_pSpeech && strcmp(phrase, "sil")) m_pSpeech->Speak(phrase); return true; }) m_ppMorphs[0]->Resize(n);     // KRN-50: set 0 was dropped (< 2 neutral targets): the voice without the lips
     for (int i = 0; i < n; i++) {
         if (i == 0)
-            m_ppMorphs[0]->SetValue(0, m_ppMorphs[0]->m_nNeutral < m_ppMorphs[0]->m_pCtl->m_nTargets ? m_ppMorphs[0]->m_pCtl->m_nTargets - 1 : ((keys[0].m_nTarget > 0 && keys[0].m_nTarget <= m_ppMorphs[0]->m_nNeutral) ? keys[0].m_nTarget - 1 : 0));
+            m_ppMorphs[0]->SetValue(0, m_ppMorphs[0]->m_nNeutral < m_ppMorphs[0]->m_pCtl->frameInfo[3] ? m_ppMorphs[0]->m_pCtl->frameInfo[3] - 1 : ((keys[0].m_nTarget > 0 && keys[0].m_nTarget <= m_ppMorphs[0]->m_nNeutral) ? keys[0].m_nTarget - 1 : 0));
         else
             m_ppMorphs[0]->SetValue(i, (keys[i].m_nTarget > 0 && keys[i].m_nTarget <= m_ppMorphs[0]->m_nNeutral) ? keys[i].m_nTarget - 1 : 0);
         m_ppMorphs[0]->SetTime(i, keys[i].m_fTime);
@@ -233,7 +233,7 @@ void LipsSync::Action(float dt)
                 if (!ctl || !ctl->IsKindOf(24))
                     continue;
                 m_ppMorphs[i] = new CMorph(ctl, i != 0);
-                MorphCtl *c = m_ppMorphs[i]->m_pCtl;
+                sFloatArrayController *c = m_ppMorphs[i]->m_pCtl;
                 if (!c)
                     continue;
                 if (i == 0) {
@@ -259,9 +259,9 @@ void LipsSync::Action(float dt)
         sObject *o = (sObject *)target;
         sRuntimeInstance **ctls = (sRuntimeInstance **)&o->controllers;
         if (*ctls) {
-            m_pSpeech = (CSpeechCtl *)(*ctls)->FindByID(0, SPEECH_ID1, 0);
+            m_pSpeech = (SdSpeechCtl *)(*ctls)->FindByID(0, SPEECH_ID1, 0);
             if (!m_pSpeech) {
-                m_pSpeech = (CSpeechCtl *)sRuntimeClass::Create("Speech", ctls, 0, 0);
+                m_pSpeech = (SdSpeechCtl *)sRuntimeClass::Create("Speech", ctls, 0, 0);
                 if (m_pSpeech) {
                     m_pSpeech->Assign(o, 0, 0);
                     m_pSpeech->Reset();
@@ -279,11 +279,11 @@ void LipsSync::Action(float dt)
         if (running && m_pCurrent->enableFlag && !*(bool *)m_pCurrent->enableFlag)
             m_bFinished = true;
         if (!m_pCurrent->running && m_pCurrent->enableFlag && *(bool *)m_pCurrent->enableFlag && m_bFinished
-            && m_pCurrent->m_nKeys > 0) {
+            && m_pCurrent->keyCount > 0) {
             bool *done = m_pCurrent->enableFlag;
             m_pCurrent->enableFlag = 0;
             m_pCurrent->Reset();
-            m_pCurrent->Action(m_pCurrent->m_pTimes[m_pCurrent->m_nKeys - 1]);
+            m_pCurrent->Action(m_pCurrent->keyTimes[m_pCurrent->keyCount - 1]);
             m_pCurrent->enableFlag = done;
             m_bFinished = false;
         }

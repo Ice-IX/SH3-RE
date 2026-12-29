@@ -198,7 +198,7 @@ CASES = [
     C('CMissionEngine::GetInGameTime', 'MissionEngine!CMissionEngine::GetInGameTime', '?GetInGameTime@CMissionEngine@@AAENJJJJNAA_N00@Z', 0x10001320, 'name'),
     C('CClient::GetTime', 'Multiplayer!CClient::GetTime', '?GetTime@CClient@@UAEMXZ', 0x10001400, 'name'),
     C('CLobbyRemote::Action', 'Multiplayer!CLobbyRemote::Action', '?Action@CLobbyRemote@@UAEXM@Z', 0x10005eb0, 'name'),
-    C('CPageNetSession::OnMessage', 'Multiplayer!CPageNetSession::OnMessage', '?OnMessage@CPageNetSession@@UAE_NHH@Z', 0x1000eb40, 'name'),
+    C('CPageNetSession::OnMessage', 'Multiplayer!CPageNetSession::OnMessage', '?Command@CPageNetSession@@UAE_NHH@Z', 0x1000eb40, 'name'),
     C('CReplayReader::Advance', 'Multiplayer!CReplayReader::Advance', '?Advance@CReplayReader@@UAEXM@Z', 0x1000b0b0, 'name'),
     C('CReplayReader::GetTime', 'Multiplayer!CReplayReader::GetTime', '?GetTime@CReplayReader@@UAEMXZ', 0x1000b140, 'name'),
     C('CReplayWriter::Advance', 'Multiplayer!CReplayWriter::Advance', '?Advance@CReplayWriter@@UAEXM@Z', 0x1000b840, 'name'),

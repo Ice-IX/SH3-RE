@@ -60,7 +60,7 @@ public:
     char     **m_ppNames;           // +0x64  "ExpressionNames"
     int        m_nNames;            // +0x68
     CMorph   **m_ppMorphs;          // +0x6C  one per name
-    MorphCtl  *m_pCurrent;          // +0x70  the played controller (the first set's clone)
+    sFloatArrayController  *m_pCurrent;          // +0x70  the played controller (the first set's clone)
     int        m_nNeutral;          // +0x74
 };
 

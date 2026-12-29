@@ -221,7 +221,7 @@ bool CUnitPicker::IsSelectable(Focusable3DObj* u)
 {
     if (!u->m_nCameras)
         return true;
-    int cur = g_pGame->m_cameraManager->Query(0xce48e00a, 0, 0);
+    int cur = g_pGame->m_cameraManager->Message(0xce48e00a, 0, 0);
     for (int i = 0; i < u->m_nCameras; i++)
         if (cur == u->m_pCameras[i])
             return true;
@@ -266,7 +266,7 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
     // object (0xce48e009) differs from the one that got the zoom-in, no zoom-out is pending any more
     // A2-EXE-19: the camera is queried only while a zoom-out is pending, or below just before a zoom-in
-    void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)g_pGame->m_cameraManager->Query(0xce48e009, 0, 0) : 0;
+    void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)g_pGame->m_cameraManager->Message(0xce48e009, 0, 0) : 0;
     if (s_stabZoomCam && camNow != s_stabZoomCam)
         s_stabZoomCam = 0;
     if (u != m_hovered) {
@@ -274,14 +274,14 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         bool is = u && u->m_bAllowSelection && IsSelectable(u);
         if (was != is) {
             if (!STAB_FIX(FixCrewHoverZoom))
-                g_pGame->m_cameraManager->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
+                g_pGame->m_cameraManager->Message(is ? 0xce48e023 : 0xce48e024, 0, 0);
             else if (is) {
                 if (!camNow)    // A2-EXE-19
-                    camNow = (void*)g_pGame->m_cameraManager->Query(0xce48e009, 0, 0);
-                g_pGame->m_cameraManager->Query(0xce48e023, 0, 0);
+                    camNow = (void*)g_pGame->m_cameraManager->Message(0xce48e009, 0, 0);
+                g_pGame->m_cameraManager->Message(0xce48e023, 0, 0);
                 s_stabZoomCam = camNow;
             } else if (s_stabZoomCam) {     // GD-13: only to the camera that got the zoom-in
-                g_pGame->m_cameraManager->Query(0xce48e024, 0, 0);
+                g_pGame->m_cameraManager->Message(0xce48e024, 0, 0);
                 s_stabZoomCam = 0;
             }
         }
@@ -296,7 +296,7 @@ Focusable3DObj* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         if (cmd)
             SH3Commands::PostCommand(cmd, m_selected->m_nParam, 1, 0);
     }
-    g_pGame->m_cameraManager->Query(0xce48e007, m_hovered ? (intptr_t)m_hovered->target : 0, 0);
+    g_pGame->m_cameraManager->Message(0xce48e007, m_hovered ? (intptr_t)m_hovered->target : 0, 0);
     return u;
 }
 

@@ -160,7 +160,7 @@ void CPeriscopePage::OnButton(unsigned int id)
         } else {
             float bearing;
             if (g_pGame->m_cameraManager) {
-                int r = g_pGame->m_cameraManager->Query(0xce48e025, 2, 0);
+                int r = g_pGame->m_cameraManager->Message(0xce48e025, 2, 0);
                 bearing = -(*(float*)&r * 57.295784f);
             } else {
                 bearing = 0;
@@ -233,7 +233,7 @@ void CPeriscopePage::DrawView(void* cam, bool active)
 {
     float zoom = 0;
     if (g_pGame->m_cameraManager)
-        *(int*)&zoom = g_pGame->m_cameraManager->Query(0xce48e025, 0, 0);
+        *(int*)&zoom = g_pGame->m_cameraManager->Message(0xce48e025, 0, 0);
     m_view->Draw(cam, zoom, active);
 }
 
@@ -364,7 +364,7 @@ void CPeriscopePage::DrawBack(void* cam)
         m_keys->Draw(cam);
     float zoom = 1.0f;
     if (g_pGame->m_cameraManager) {
-        int r = g_pGame->m_cameraManager->Query(0xce48e01e, 0, 0);
+        int r = g_pGame->m_cameraManager->Message(0xce48e01e, 0, 0);
         zoom = *(float*)&r;
         sprintf(m_zoomText, "X%g", RoundToUInt(zoom * 10.0f) * 0.1f);
     }

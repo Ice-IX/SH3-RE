@@ -419,15 +419,15 @@ unsigned int CAllocStrProp::StoreValue(sRuntimeInstance *inst, void *base, char 
     if (out) strcpy(out, *addr);
     return strlen(*addr) + 1;
 }
-// Late binding record of Kernel.dll (only the members used here).
-struct sBind : public sRuntimeInstance {
-    void *owner;                 // +0x18 (Kernel's sBind: the instance that asked; not used here)
-    sRuntimeInstance **target;   // +0x1C slot that receives the bound instance
-    void *list;                  // +0x20 (Kernel's sBind: the list to search; not used here)
-    void *userData;              // +0x24 last argument of Bind
-    void *callback;              // +0x28 (Kernel's sBind: the callback; not used here)
-    sBind() : sRuntimeInstance(NULL) {}
-};
+// Kernel.dll's late binding record, sBind (Kernel.h): its user member carries the sInstRef below.  (The record was
+// declared here; the lines below keep the line numbering.)
+
+
+
+
+
+
+
 // User data of the CInstanceProp binds.
 struct sInstRef {
     CInstanceProp *prop;         // +0x00
@@ -492,7 +492,7 @@ void CInstanceProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, un
     bind.ID[0] = 0;
     bind.ID[1] = 0;
     bind.target = m_nSize ? addr : &ref->target;
-    bind.userData = ref;
+    bind.user = (intptr_t)ref;
     SolvedReference(&bind);
 }
 // FUNCTION: PROPERTY 0x10002370
@@ -522,12 +522,12 @@ unsigned int CInstanceProp::StoreValue(sRuntimeInstance *inst, void *base, char 
 }
 // FUNCTION: PROPERTY 0x10002430
 void CInstanceProp::SolvedReference(sBind *bind) {
-    sInstRef *ref = (sInstRef *)bind->userData;
+    sInstRef *ref = (sInstRef *)bind->user;
     if (ref->prop->m_pfnResolved)
         ref->prop->m_pfnResolved(ref->inst, bind->target);
     if (ref->prop->m_pChild)
         ref->prop->m_pChild->LoadValue(ref->inst, ref->base, (char *)bind, sizeof(sBind));   // the nested CRuntimeProp/CPropertyProp gets the bind record
-    if (bind->userData) {
+    if (bind->user) {
         if (ref->data)
             EngFree(ref->data);
         EngFree(ref);
@@ -565,7 +565,7 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
     if (size != sizeof(sBind))
         return;
     sBind *b = (sBind *)data;
-    sInstRef *ref = (sInstRef *)b->userData;
+    sInstRef *ref = (sInstRef *)b->user;
     sRuntimeInstance **addr = m_nSize ? (sRuntimeInstance **)GetAddr(inst, base) : (sRuntimeInstance **)&size;
     *addr = NULL;
     unsigned int *id = (unsigned int *)ref->cur;
@@ -579,7 +579,7 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
                 if (!*addr)
                     *addr = (*b->target)->FindSubObjectByID(id[0], id[1], 0);
             } else {
-                b->userData = NULL;
+                b->user = 0;
                 ref->prop = this;
                 ref->target = NULL;
                 if (!m_nSize)
@@ -595,9 +595,9 @@ void CRuntimeProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, uns
     sBind bind;
     bind.ID[0] = 0;
     bind.ID[1] = 0;
-    b->userData = NULL;
+    b->user = 0;
     bind.target = addr;
-    bind.userData = ref;
+    bind.user = (intptr_t)ref;
     ref->target = NULL;
     ref->prop = this;
     SolvedReference(&bind);
@@ -637,7 +637,7 @@ void CPropertyProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, un
     *id = 0;
     sBind *b = (sBind *)data;
     if (*b->target) {
-        sInstRef *ref = (sInstRef *)b->userData;
+        sInstRef *ref = (sInstRef *)b->user;
         if (ref->cur && ref->size > 4) {
             *id = *(unsigned int *)ref->cur;
             char *name = ref->cur + 4; STAB_DO(unsigned int k = 4; while (k < ref->size && ref->cur[k]) k++; if (k >= ref->size) ref->cur[ref->size - 1] = 0)   // COL-72: an unterminated name is cut at the end of the copied block

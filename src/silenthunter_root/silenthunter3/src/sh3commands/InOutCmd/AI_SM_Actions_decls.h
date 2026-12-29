@@ -18,8 +18,7 @@
 #define SME_ACTION_PLAIN  // SME::CAction without a DeleteMe of its own (StateMachine.h); DECLARE_SM_ACTION declares it per class
 #include "../../StateMachine/StateMachine.h"
 
-#include "SMOwner.h"   // CSMOwner: the owner of a running state machine
-#define SM_OWNER(owner) ((CSMOwner *)(owner))
+#define SM_OWNER(owner) ((SME::IStateMachine *)(owner))   // the owner of a running state machine (CAction::Execute's first argument); its user data is the unit
 
 // IVariables / GetDefaultSet (Utils.dll thunk) come from Utils.h.
 

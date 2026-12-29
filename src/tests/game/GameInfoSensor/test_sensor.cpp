@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
-#include "GameInfoSensor_decls.h"     // amun_Torpedo, STorpA0 (as GameInfoSensor.cpp)
+#include "GameInfoSensor_decls.h"     // amun_Torpedo, STorpedoTarget (Sim/Amun.h, as GameInfoSensor.cpp)
 #include "GameInfoSensor.h"
 
 static int s_failed, s_run;
@@ -18,7 +18,7 @@ static int s_failed, s_run;
         }                                                                    \
     } while (0)
 
-static STorpA0 s_valid = { 0, 0x1234, 0x5678 };   // the target block: both id words set (unsigned ids since fd417819)
+static STorpedoTarget s_valid = { 0, { 0x1234, 0x5678 } };   // the target block: both id words set (unsigned ids since fd417819)
 
 static CGameInfoTorpedo *MakeTorpedo(float range, float time, bool hasTarget)
 {
@@ -27,7 +27,7 @@ static CGameInfoTorpedo *MakeTorpedo(float range, float time, bool hasTarget)
     {
         // the target torpedo (amun_Torpedo): only the fields TargetRange reads, at their offsets (x86 +0xA0 / +0xF8)
         char *u = (char *)calloc(1, sizeof(amun_Torpedo));
-        *(STorpA0 **)(u + offsetof(amun_Torpedo, m_pTargetInfo)) = &s_valid;      // the target block
+        *(STorpedoTarget **)(u + offsetof(amun_Torpedo, m_pTargetInfo)) = &s_valid;      // the target block
         *(float *)(u + offsetof(amun_Torpedo, m_fRunTimeLeft)) = range;           // the range to the target
         t->target = u;
     }

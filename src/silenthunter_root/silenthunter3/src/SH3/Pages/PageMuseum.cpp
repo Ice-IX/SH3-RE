@@ -88,9 +88,9 @@ void CPageMuseum::Draw(void* cam)
     if (m_state == 1) {
         MenuGroup::Draw(cam);
         if (g_pGame->m_cameraManager) {
-            g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
+            g_pGame->m_cameraManager->Message(0xce48e02a, 1, 0);
             g_pGame->m_sim->DrawMuseum();
-            g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
+            g_pGame->m_cameraManager->Message(0xce48e02a, 0, 0);
             ((sCamera*)cam)->SetActive();
         }
     }

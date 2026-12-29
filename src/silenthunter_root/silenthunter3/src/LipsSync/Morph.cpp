@@ -14,8 +14,8 @@ CMorph::CMorph(sRuntimeInstance *ctl, bool owned)
     m_pTimes = 0;
     m_pValues = 0;
     m_pSaved = 0;
-    m_pCtl = ctl ? (MorphCtl *)ctl->Clone() : 0;
-    m_nNeutral = ctl ? (m_pCtl->m_nFlags ? m_pCtl->m_nTargets - 1 : m_pCtl->m_nTargets) : 0;
+    m_pCtl = ctl ? (sFloatArrayController *)ctl->Clone() : 0;
+    m_nNeutral = ctl ? (m_pCtl->flags ? m_pCtl->frameInfo[3] - 1 : m_pCtl->frameInfo[3]) : 0;
     m_nKeys = m_nNeutral;
 }
 
@@ -23,14 +23,14 @@ CMorph::CMorph(sRuntimeInstance *ctl, bool owned)
 void CMorph::SetTime(int key, float t)
 {
     if (m_pCtl)
-        m_pCtl->m_pTimes[key] = t;
+        m_pCtl->keyTimes[key] = t;
 }
 
 // FUNCTION: LIPSSYNC 0x10003bf0
 void CMorph::SetValue(int key, short v)
 {
     if (m_pCtl)
-        m_pCtl->m_pValues[key] = v;
+        ((short *)m_pCtl->keyValues)[key] = v;
 }
 
 // FUNCTION: LIPSSYNC 0x10003c0a
@@ -38,7 +38,7 @@ void *CMorph::GetTargets()
 {
     if (!m_pCtl)
         return 0;
-    return m_pSaved ? m_pSaved : m_pCtl->m_pTargets;
+    return m_pSaved ? m_pSaved : (void *)m_pCtl->frameInfo[0];
 }
 
 // FUNCTION: LIPSSYNC 0x10003c20
@@ -59,8 +59,8 @@ void CMorph::Attach(CMorph *set)
 {
     if (set && m_pCtl) {
         if (!m_pSaved)
-            m_pSaved = m_pCtl->m_pTargets;
-        m_pCtl->m_pTargets = set->GetTargets();
+            m_pSaved = (void *)m_pCtl->frameInfo[0];
+        m_pCtl->frameInfo[0] = (intptr_t)set->GetTargets();
     }
 }
 
@@ -70,7 +70,7 @@ void CMorph::Release()
     FreeKeys();
     if (m_pCtl) {
         if (m_pSaved)
-            m_pCtl->m_pTargets = m_pSaved;
+            m_pCtl->frameInfo[0] = (intptr_t)m_pSaved;
         if (m_bOwned)
             m_pCtl->DeleteMe();
     }
@@ -84,16 +84,16 @@ void CMorph::Resize(int keys)
     if (m_pCtl) {
         m_nKeys = keys;
         FreeKeys();
-        if (!m_pCtl->m_pSource) {
-            delete[] m_pCtl->m_pValues;
-            delete[] m_pCtl->m_pTimes;
+        if (!m_pCtl->source) {
+            delete[] (short *)m_pCtl->keyValues;
+            delete[] m_pCtl->keyTimes;
         }
-        m_pCtl->m_pValues = new short[keys];
-        m_pCtl->m_nKeys = keys;
-        m_pCtl->m_pTimes = new float[keys];
-        if (m_pCtl->m_pSource) {
-            m_pValues = m_pCtl->m_pValues;
-            m_pTimes = m_pCtl->m_pTimes;
+        m_pCtl->keyValues = (float *)new short[keys];
+        m_pCtl->keyCount = keys;
+        m_pCtl->keyTimes = new float[keys];
+        if (m_pCtl->source) {
+            m_pValues = (short *)m_pCtl->keyValues;
+            m_pTimes = m_pCtl->keyTimes;
         }
     }
 }

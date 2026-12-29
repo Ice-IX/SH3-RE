@@ -434,7 +434,7 @@ void CGame::EnterGame()
     ShowCursor(FALSE);
     m_targeting = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, m_sim->m_terrain);
     if (g_pMenuFonts && m_targeting->m_pRadarStation)
-        m_targeting->m_pRadarStation->m_pFont = (IRadarFont*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
+        m_targeting->m_pRadarStation->m_pFont = (CFontBase*)g_pMenuFonts->GetFont(15);   // the radar screen's font (RadarStation.h)
     CreateCameraManager();
     ReturnToGame("Game");
     new CContactsManager((sRuntimeInstance**)&m_sim->controllers, &m_sim->m_time, m_platforms);
@@ -472,7 +472,7 @@ void CGame::LeaveGame()
     if (m_panel && m_panel->running)
         m_panel->Stop();
     if (m_cameraManager)
-        m_cameraManager->Release();
+        m_cameraManager->Stop();
     m_cameraManager = NULL;
     delete m_targeting;
     m_targeting = NULL;
@@ -608,7 +608,7 @@ void CGame::RenderMenus()
     if (CmdTraceOn()) {     // [Debug] CommandLog: the pages shown this frame
         char line[1024];
         int n = _snprintf(line, sizeof(line) - 1, "render overlay=%d cam=%d pages:", g_pOverlay_e2 ? (int)g_pOverlay_e2->running : -1,
-                          m_cameraManager ? m_cameraManager->Query(0xce48e00a, 0, 0) : -9);
+                          m_cameraManager ? m_cameraManager->Message(0xce48e00a, 0, 0) : -9);
         for (MenuItem* c = m_children; c && n > 0 && n < (int)sizeof(line) - 40; c = (MenuItem*)c->next)
             if (c->m_state)
                 n += _snprintf(line + n, sizeof(line) - 1 - n, " %08x/%d/%.2f/%.2f", c->ID[0], c->m_state, c->m_alpha, ((MenuPage*)c)->m_delay);
@@ -1233,14 +1233,14 @@ void CGame::SetScrollSpeed(int value)
 // FUNCTION: SH3 0x00403c70
 void CGame::CreateCameraManager()
 {
-    m_cameraManager = (ICameraManager*)sCamera::camlist->FindSubObjectByID(0, 0x2e3ddbb1, 0);
+    m_cameraManager = (CCameraManager*)sCamera::camlist->FindSubObjectByID(0, 0x2e3ddbb1, 0);
     if (!m_cameraManager)
-        m_cameraManager = (ICameraManager*)sRuntimeClass::Create("CameraManager", NULL, (uintptr_t)m_sim,
+        m_cameraManager = (CCameraManager*)sRuntimeClass::Create("CameraManager", NULL, (uintptr_t)m_sim,
                                                                  (uintptr_t)m_sim->m_equipmentLib);
     if (m_cameraManager) {
-        m_cameraManager->Activate();
+        m_cameraManager->Reset();
         if (GetGameplaySettings()->m_bSwitch[14] == 0)          // NoStabilizeView
-            m_cameraManager->SetFreeCamera(1);
+            m_cameraManager->SetSettings(1);
     }
 }
 
@@ -1248,7 +1248,7 @@ void CGame::CreateCameraManager()
 void CGame::ReleaseCameraManager()
 {
     if (m_cameraManager)
-        m_cameraManager->Release();
+        m_cameraManager->Stop();
     m_cameraManager = NULL;
 }
 

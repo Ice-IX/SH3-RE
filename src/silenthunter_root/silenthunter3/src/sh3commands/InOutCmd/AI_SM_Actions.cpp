@@ -86,7 +86,7 @@ int OrdersQueue::GetStation(int member)
 bool CCameraAction::Execute(void *owner, char *args)
 {
     static bool s_cameraFollowing;
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     bool on = strcmpi(args, "on") == 0;
@@ -104,7 +104,7 @@ bool CCameraAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x00516870
 bool COrderMngInitAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     InitUnitOrders(unit);
@@ -310,7 +310,7 @@ bool OrdersQueue::PeekOrder(char *name, void *unit, int *p1, int *p2, int *p3)
 // FUNCTION: SH3 0x005172c0
 bool COrderAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     if (!unit)
         return false;
     return OrdersQueue::PeekOrder(args, unit, 0, 0, 0) ? true : false;
@@ -319,7 +319,7 @@ bool COrderAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x005172f0
 bool CEndOrderAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     if (!unit || !SH3Commands::s_pSH3Commands)
         return false;
     int cmd, state;
@@ -339,7 +339,7 @@ bool CEndOrderAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x005173b0
 bool COrderPositiveValAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     float value;
     if (!unit)
         return false;
@@ -351,7 +351,7 @@ bool COrderPositiveValAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x00517400
 bool COrderNegativeValAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     float value;
     if (!unit)
         return false;
@@ -363,7 +363,7 @@ bool COrderNegativeValAction::Execute(void *owner, char *args)
 // FUNCTION: SH3 0x00517450
 bool CEndOrderDebugAction::Execute(void *owner, char *args)
 {
-    void *unit = SM_OWNER(owner)->GetUnit();
+    void *unit = SM_OWNER(owner)->GetUserData();
     if (!unit || !SH3Commands::s_pSH3Commands)
         return false;
     int cmd, state;
@@ -372,7 +372,7 @@ bool CEndOrderDebugAction::Execute(void *owner, char *args)
         if (OrdersQueue::PopOrder(GetCrewMemberOfCommand(cmd), params)) {
             char text[256] = "";
             sprintf(text, "The graph %s doesn't know this command. The source state was: %s",
-                    SM_OWNER(owner)->GetGraph()->GetName(), args);
+                    SM_OWNER(owner)->GetClass()->GetName(), args);
         }
     }
     return true;

@@ -133,11 +133,11 @@ inline sObject *CamFindTaggedObject(sObject *obj, int id)
 int CameraCmd::DoCommand(int cmd, intptr_t p1)
 {
     CGameSim *sim = (CGameSim *)SH3Commands::s_pSH3Commands->target;
-    CamTargetMsg msg;
-    msg.id = -1;
+    sActivateParams msg;
+    msg.type = -1;
     msg.target = 0;
-    msg.bA = false;
-    msg.b9 = false;
+    msg.m_unused_a = false;
+    msg.m_unused_9 = false;
     bool next = false;              // CycleTarget's `backwards` argument (set by Camera_on_next_unit)
     unsigned int fast = 0;          // SendZoomed p2 of the move / strafe commands
     float angles[3];

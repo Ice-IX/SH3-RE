@@ -106,7 +106,7 @@ intptr_t CPageExterior::Message(int msg, uintptr_t a, uintptr_t b)
                 break;
         case 0x46:
         case 0x48:
-            if (g_pGame->m_cameraManager && g_pGame->m_cameraManager->Query(0xce48e00a, 0, 0) == 5)
+            if (g_pGame->m_cameraManager && g_pGame->m_cameraManager->Message(0xce48e00a, 0, 0) == 5)
                 SendCommand(0x15, 0, 0, 0);
             break;
         }

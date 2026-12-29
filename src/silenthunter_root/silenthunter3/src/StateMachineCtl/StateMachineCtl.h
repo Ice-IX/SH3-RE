@@ -19,34 +19,14 @@
 #define STATEMACHINEWRAPPER_CLASSID 0x40CEC094
 #define STATEMACHINECLASS_CLASSID   0x36EC7441
 
-// Interfaces of other plugins, reached through Message() (names reconstructed).
-class ILipsSync                     // LipsSync.act, Message(0x41456409) of the object's 0x7BE57436 instance
-{
-public:
-    virtual void Stop() = 0;
-    virtual bool Say(char *phrase) = 0;
-    virtual bool IsTalking() = 0;
-    virtual bool ChangeSet(char *set) = 0;
-};
-class IFacial                       // Message(0xD4872CF4) of the object's 0x3F9F5A74 instance
-{
-public:
-    virtual void Stop() = 0;
-    virtual bool ChangeSet(char *set) = 0;
-};
-class IEyeball                      // answers Message(0xC7E9CE64) during SMActionInst::Init's sweep
-{
-public:
-    virtual void SetTarget(sObject *target, int mode) = 0;
-};
-// anim.act's AnimationControl (class 2001), slots 14..16 (see src/anim/anim.h).
-class IAnimationControl : public sController
-{
-public:
-    virtual int Play(char *name, int flags, float speed) = 0;   // 14
-    virtual bool SetSpeed(char *animName, float speed) = 0;     // 15
-    virtual bool IsPlaying() = 0;                               // 16
-};
+// Classes of other plugins (SMActionInst.cpp includes their headers): LipsSync.act's ILipsSync (Message(LIPSSYNC_INTERFACE)
+// of the object's LIPSSYNC_CLASSID instance, LipsSync/LipsSyncCtl.h), IFacial (Message(FACIAL_INTERFACE) of its
+// FACIAL_CLASSID instance, LipsSync/FacialExpression.h) and IEyeball (answers Message(EYEBALL_INTERFACE) during
+// SMActionInst::Init's sweep, LipsSync/EyeBall.h); anim.act's AnimationControl (class ANIMCONTROL_CLASSID, anim/anim.h).
+class ILipsSync;
+class IFacial;
+class IEyeball;
+class AnimationControl;
 
 // The per-object animation/talk state that the scripted actions drive (SMActionInst.cpp):
 // a sub-object of the character (class "SMActionInst").  Slot names are reconstructions.
@@ -92,7 +72,7 @@ public:
     virtual bool WaitUntilElapsed(char *seconds);               // 25
     virtual void StopFacial();                                  // 26
     virtual void StopLips();                                    // 27
-    virtual IAnimationControl *GetAnimCtl();                    // 28
+    virtual AnimationControl *GetAnimCtl();                    // 28
 };
 
 // The render controller that owns an object's state machine (StateMachineWrapper.cpp).

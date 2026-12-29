@@ -253,14 +253,14 @@ CDrawingText::CDrawingText(char *name) : CDrawingObject(name) { m_pText = 0; m_p
 
 // FUNCTION: DRAWLIB 0x10002cc0
 CDrawingText::~CDrawingText() { if (m_bOwnText) delete[] m_pText; }
-// Draws the string through sh3.exe's font class (IFontDraw slot 2), scale 1.
+// Draws the string through sh3.exe's font class (CFontBase::Render, slot 2; font::CFont, SetFont's type, is sh3.exe's CFont), scale 1.
 // FUNCTION: DRAWLIB 0x10001e40
 void CDrawingText::Render(sCamera *cam, float x, float y)
 {
     if (!m_bVisible || !m_pText || !m_pFont)
         return;
-    ((IFontDraw *)m_pFont)->Draw(cam, x + m_fRect[0], y + m_fRect[1], m_fRect[2] - m_fRect[0], m_fRect[1] - m_fRect[3],
-                                  m_pText, m_wFlags, m_dwColor, 1.0f, 1.0f, 0, 0, 0, 0);
+    ((CFontBase *)m_pFont)->Render(cam, x + m_fRect[0], y + m_fRect[1], m_fRect[2] - m_fRect[0], m_fRect[1] - m_fRect[3],
+                                   m_pText, m_wFlags, m_dwColor, 1.0f, 1.0f, false, 0, 0, 0);
     CDrawingObject::Render(cam, x, y);
 }
 // copy = true: keep a private heap copy (freed by the next SetText / destructor); else borrow.

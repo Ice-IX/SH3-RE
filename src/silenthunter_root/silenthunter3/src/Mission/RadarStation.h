@@ -9,7 +9,7 @@
 struct CSensorsCtl;             // Sensors/SensorsCtl.h: the boat's sensors controller (0x3b180ecd)
 class CRadarView;               // SH3Controllers/RadarView.h: the radar screen (0xb16688c7)
 class CSensorData;              // SH3Controllers/SensorData.h: a sensor
-struct IRadarFont;              // SH3Controllers/RadarView.h: the screen's font
+class CFontBase;               // game/font.h: the screen's font
 struct sUnitContact;            // MisContacts.h
 class CUnit;
 
@@ -24,7 +24,7 @@ public:
     float m_fObjHeading;                       // +18 the ship controller's heading (Update)
     float m_fNearest;                          // +1c the nearest contact's range (ScanContacts)
     CRadarView* m_pScreen;                     // +20 the radar screen
-    IRadarFont* m_pFont;                       // +24 the screen's font (Update: SetFont); 0 from the ctor, SH3 Game.cpp
+    CFontBase* m_pFont;                        // +24 the screen's font (Update: SetFont); 0 from the ctor, SH3 Game.cpp
                                                //     stores menu font 15 here after creating the object
     float m_fDirection;                        // +28
     bool m_unused_2c;                          // +2c only set false (the constructor, Operate with the radar off); never read
