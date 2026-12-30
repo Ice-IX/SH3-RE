@@ -50,7 +50,7 @@ const FilterDef kFilters[] = {
     { SH3F_PRECIP_RENDER, "PRECIP_RENDER", SH3FR_CHAIN, true, "SH3PrecipRender", "SH3CtxPrecipRender" },   // EnvSim Rain::BeforeRender (step 3)
     { SH3F_REPORT_TEXT, "REPORT_TEXT", SH3FR_CHAIN, true, "char[4096]", "SH3CtxReport" },   // sh3.exe CRadioReports::Report, SendPatrolReport, FormatContactReport (step 3)
     { SH3F_AMBIENT_VOLUME, "AMBIENT_VOLUME", SH3FR_MULTIPLY, true, "float", "SH3CtxAmbientVolume" },   // SH3Sound SdAmbient::SetVolume, Action
-    { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, 0, 0 },
+    { SH3F_TEXTURE_LOAD, "TEXTURE_LOAD", SH3FR_CHAIN, true, "sh3u32", "SH3CtxTextureLoad" },   // Kernel sTexture::Load (0.13)
     { SH3F_FILE_OPEN, "FILE_OPEN", SH3FR_CHAIN, true, 0, 0 },
     { SH3F_WAVE_PARAMS, "WAVE_PARAMS", SH3FR_CHAIN, false, "SH3WaveParams", "SH3CtxWaveParams" },   // EnvSim SEnvMgr::UpdateWaves (5B)
     { SH3F_GAME_LENS_EFFECT, "GAME_LENS_EFFECT", SH3FR_CHAIN, true, "SH3LensEffect", "SH3CtxLensEffect" },   // sh3.exe CGameSim::DrawMuseum (5B)
@@ -89,6 +89,7 @@ const FilterDef kFilters[] = {
     { SH3F_CREW_SENSOR_PARAMS, "CREW_SENSOR_PARAMS", SH3FR_CHAIN, false, "SH3CrewSensorParams", "SH3CtxSensor" },   // sh3.exe CSensorsCtl::Detect (0.13)
     { SH3F_UNIT_STEP, "UNIT_STEP", SH3FR_CHAIN, false, "SH3UnitStep", "SH3CtxUnitStep" },   // SH3Sim CSimUnitBase::Update (0.13)
     { SH3F_CRUSH_DEPTH, "CRUSH_DEPTH", SH3FR_CHAIN, false, "float", "SH3CtxCrushDepth" },   // SH3Collisions ColisionableObject::CrashDamage (0.13)
+    { SH3F_RAIN_FALL_SPEED, "RAIN_FALL_SPEED", SH3FR_CHAIN, true, "float", "SH3CtxRainFallSpeed" },   // EnvSim Rain::Action (0.13)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

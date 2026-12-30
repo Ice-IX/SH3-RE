@@ -148,8 +148,8 @@ bool Rain::Wrap(RainDrop *drop, float *move)
     }
     return inside;
 }
-
-struct RainVec { float v[3]; };     // a vector copied as a block (device: no member names attested)
+#include "../ModApi/ModFilterHooks.h"    // SH3F_RAIN_FALL_SPEED (0.13), SH3F_PRECIP_RENDER (the mod API; nothing without it)
+struct RainVec { float v[3]; }; static float SH3ModRainFallSpeed(float intensity, float speed);   // a vector copied as a block (device: no member names attested); the mod API's fall speed
 
 // FUNCTION: ENVSIM 0x10005a20
 void Rain::Action(float dt)
@@ -238,6 +238,7 @@ void Rain::Action(float dt)
     m_vCamPos[0] = pos[0];
     m_vCamPos[1] = pos[1];
     m_vCamPos[2] = pos[2];
+    SH3MOD_RAIN_FALL_BEGIN(m_fIntensity, m_fFallSpeed)
     for (unsigned short i = 0; i < m_nDrops && (!StabOn() || i < RAIN_MAXDROPS); i++) {   // COL-30: DropsNumber > 2000 bounded by the 2000-drop array (and the unsigned short counter); negative runs no drop, as the original
         RainDrop *drop = &m_drops[i];
         *(RainVec *)drop->vel = *(RainVec *)wind;
@@ -247,7 +248,7 @@ void Rain::Action(float dt)
         drop->pos[1] -= (int)(drop->pos[1] / m_fHeight) * m_fHeight;
         if (!Wrap(drop, move)) {
             drop->size = RandomRange(m_fMinSize, m_fMaxSize);
-            drop->speed = FastSqrt(drop->size * 12.810457f) * m_fFallSpeed;
+            drop->speed = FastSqrt(drop->size * 12.810457f) * SH3MOD_RAIN_FALL(m_fFallSpeed);
         }
     }
 }
@@ -374,3 +375,13 @@ void Rain::InitDrops()
 // sMaterial::`scalar deleting destructor' (the `new sMaterial` of Action)
 // FUNCTION: ENVSIM 0x10005ff0
 // sGeometry::`scalar deleting destructor'
+
+#if defined(SH3MOD_DLL)
+// SH3F_RAIN_FALL_SPEED (the mod API, step 8 WP7): the fall speed of the drops that start again this frame.
+static float SH3ModRainFallSpeed(float intensity, float speed)
+{
+    SH3CtxRainFallSpeed ctx = { sizeof(ctx), intensity };
+    float v = SH3MOD_FILTER_F32(SH3F_RAIN_FALL_SPEED, &ctx, speed);
+    return v > 0.0f && v - v == 0.0f ? v : speed;
+}
+#endif

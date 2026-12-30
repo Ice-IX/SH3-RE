@@ -1993,6 +1993,37 @@ void GameSceneOrigin(float o[3])
     }
 }
 
+// (step 8 WP7) Kernel.dll's texture write (TEXMGR_dx.CPP; 0, or 1 no texture, 2 not a 32-bit 2D one or not locked,
+// 3 another size), and EnvSim's colour tables (SEnvMgr's EnvColors)
+extern "C" __declspec(dllimport) int SH3ModKernelWriteTexture(const char *name, const unsigned int *argb, int w, int h);
+int GameWriteTexture(const char *name, const sh3u32 *argb, int width, int height)
+{
+    switch (SH3ModKernelWriteTexture(name, argb, width, height)) {
+    case 0: return SH3MOD_OK;
+    case 1: return SH3MOD_E_NOTFOUND;
+    case 3: return SH3MOD_E_INVALID;
+    default: return SH3MOD_E_STATE;
+    }
+}
+typedef char EnvColorSetSize[sizeof(SH3EnvColorSet) == sizeof(EnvColorSet) ? 1 : -1];
+int GameEnvColorTable(int w, SH3EnvColorSet *sets, int max, int *count, bool write)
+{
+    const EnvSim *env = g_pSim ? (const EnvSim *)g_pSim->HFindByID(0, ENVSIM_CLASSID, 3, 1) : 0;
+    EnvColors *c = env ? env->m_mgr.m_pColors : 0;
+    if (!c || !c->m_pWeatherTypes)
+        return SH3MOD_E_STATE;
+    if (w >= c->m_nWeatherTypes)
+        return SH3MOD_E_NOTFOUND;
+    EnvWeatherType &t = c->m_pWeatherTypes[w];
+    *count = t.count;
+    if (write) {
+        if (max != t.count || !t.colors)
+            return SH3MOD_E_INVALID;
+        memcpy(t.colors, sets, t.count * sizeof(EnvColorSet));
+    } else if (t.colors && max > 0)
+        memcpy(sets, t.colors, (max < t.count ? max : t.count) * sizeof(EnvColorSet));
+    return SH3MOD_OK;
+}
 bool GameEventView(SH3EventView *v, float rotation[9], float position[3])
 {
     CPageEventCamera *page = (CPageEventCamera *)(g_pGame && g_pGame->m_children ?
@@ -2435,7 +2466,8 @@ const GameAdapter s_adapter = {
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
     GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
-    GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView, SubCmdBoatState, MenuStringOf, CrewOrderQueue
+    GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView, SubCmdBoatState, MenuStringOf, CrewOrderQueue,
+    GameWriteTexture, GameEnvColorTable
 };
 } // namespace
 

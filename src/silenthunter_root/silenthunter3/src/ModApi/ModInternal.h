@@ -248,6 +248,9 @@ struct GameAdapter {
     bool (*BoatState)(SH3BoatState *out);
     const char *(*MenuString)(int id);
     bool (*CrewOrder)(int command, sh3iptr p1, sh3iptr p2, sh3iptr p3, bool head);
+    // (8 WP7) a texture's pixels (an SH3MOD_* code), a weather type's colour table (read, or written: count = max)
+    int (*WriteTexture)(const char *name, const sh3u32 *argb, int width, int height);
+    int (*EnvColorTable)(int weatherType, SH3EnvColorSet *sets, int max, int *count, bool write);
 };
 const GameAdapter &Game();
 
@@ -400,6 +403,9 @@ int SH3MOD_CALL Api_GetEventView(SH3EventView *out);
 int SH3MOD_CALL Api_GetBoatState(SH3BoatState *out);   // (step 8 WP6, ModActions.cpp)
 int SH3MOD_CALL Api_GetMenuString(sh3i32 id, char *buffer, sh3u32 size);
 int SH3MOD_CALL Api_QueueCrewOrder(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3, sh3u32 flags);
+int SH3MOD_CALL Api_UpdateTexture(const char *name, const sh3u32 *argb, sh3i32 width, sh3i32 height);   // (8 WP7)
+int SH3MOD_CALL Api_GetEnvColorTable(sh3i32 weatherType, SH3EnvColorSet *sets, sh3i32 max, sh3i32 *count);
+int SH3MOD_CALL Api_SetEnvColorTable(sh3i32 weatherType, const SH3EnvColorSet *sets, sh3i32 count);
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
 int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
 int SH3MOD_CALL Api_ReportContact(SH3Unit unit);

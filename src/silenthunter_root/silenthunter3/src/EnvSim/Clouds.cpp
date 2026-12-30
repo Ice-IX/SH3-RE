@@ -246,19 +246,73 @@ static void ModCloudLight(sObject *obj, float (*v)[4], const float *dir, int wea
 
 // SH3F_CLOUD_TEXTURE: the file a cloud texture is loaded from (weather 0..2, 3 the transition texture); true when a
 // mod changed it (path then holds the new file, at most 0x7f characters).
-static bool ModCloudTexture(int weather, const char *gameName, char *path)
+// (the mod API's helpers copy and compare with these bounded loops, not the CRT's: run_passthrough's emulator stubs
+// the CRT string functions)
+static void ModStrCopy(char *d, const char *s, int size)
 {
-    SH3CtxCloudTexture ctx = { sizeof(ctx), weather, gameName };
-    char file[128];
-    strncpy(file, path, sizeof(file) - 1);
-    file[sizeof(file) - 1] = 0;
-    SH3MOD_FILTER_VALUE(SH3F_CLOUD_TEXTURE, &ctx, file, sizeof(file));
-    file[sizeof(file) - 1] = 0;
-    if (!file[0] || !strcmp(file, path))
-        return false;
-    strcpy(path, file);
+    int i = 0;
+    for (; i < size - 1 && s[i]; i++)
+        d[i] = s[i];
+    d[i] = 0;
+}
+static bool ModStrEq(const char *a, const char *b)
+{
+    for (int i = 0; i < 0x80; i++) {
+        if (a[i] != b[i])
+            return false;
+        if (!a[i])
+            break;
+    }
     return true;
 }
+static bool ModCloudTexture(int weather, const char *gameName, char *path, int reason)
+{
+    SH3CtxCloudTexture ctx = { sizeof(ctx), weather, gameName, reason };
+    char file[128];
+    ModStrCopy(file, path, sizeof(file));
+    SH3MOD_FILTER_VALUE(SH3F_CLOUD_TEXTURE, &ctx, file, sizeof(file));
+    file[sizeof(file) - 1] = 0;
+    if (!file[0] || ModStrEq(file, path))
+        return false;
+    ModStrCopy(path, file, 0x80);
+    return true;
+}
+#if defined(SH3MOD_DLL)
+// SH3F_CLOUD_TEXTURE at a weather transition's end (0.13): the two types not shown are asked again, the value the
+// texture they have now (the game's file while it is the game's own); the result is a texture already loaded under
+// that name (one of a library .dat, say) or a file, the game's file its own texture.  An unchanged result keeps it;
+// else the type's texture is swapped (its reference moves to the new one).
+static void ModCloudsRepick(Clouds *c)
+{
+    char path[0x80];
+    for (int i = 0; i < 3; i++) {
+        if (i == c->m_nCurrentWeather || !c->m_pTextures[i] || !c->m_szTextures[i][0])
+            continue;
+        char game[0x80];
+        ModStrCopy(game, "data/Misc/", sizeof(game));
+        ModStrCopy(game + 10, c->m_szTextures[i], sizeof(game) - 10);
+        const char *now = c->m_pTextures[i]->name;
+        bool own = !now || ModStrEq(now, c->m_szTextures[i]);    // (the load caches the game's under its scene name)
+        ModStrCopy(path, own ? game : now, sizeof(path));
+        if (!ModCloudTexture(i, c->m_szTextures[i], path, 1))
+            continue;
+        sTexture *t;
+        if (ModStrEq(path, game))
+            t = LoadTgaTexture(game, 0xd, 9, c->m_szTextures[i]);   // (the game's own, as the load named it)
+        else if (!(t = Tex.GetTexture(path)))
+            t = LoadTgaTexture(path, 0xd, 9, path);
+        if (!t || t == c->m_pTextures[i])
+            continue;
+        t->refcount++;
+        t->matFlags &= ~1;
+        c->m_pTextures[i]->DeleteMe();
+        c->m_pTextures[i] = t;
+    }
+}
+#define CLOUDMOD_REPICK(c) if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE)) ModCloudsRepick(c);
+#else
+#define CLOUDMOD_REPICK(c)
+#endif
 
 // Per tick: on the first tick load the textures; then scroll the clouds with the wind (1.4b: upwind, GC-17) by
 // time compression * wind speed (m/s) * 0.0005 texture widths per second, and run the weather
@@ -275,7 +329,7 @@ void Clouds::Action(float dt)
             if (strlen(m_szTextures[i])) {
                 strcpy(path, "data/Misc/");
                 strcat(path, m_szTextures[i]);
-                if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(i, m_szTextures[i], path))
+                if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(i, m_szTextures[i], path, 0))
                     m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, path);   // (cached under the new file's name)
                 else
                     m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
@@ -288,7 +342,7 @@ void Clouds::Action(float dt)
         }
         strcpy(path, "data/Misc/");
         strcat(path, m_szTransitionTexture);
-        if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(3, m_szTransitionTexture, path))
+        if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(3, m_szTransitionTexture, path, 0))
             m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, path);
         else
             m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, m_szTransitionTexture);
@@ -355,6 +409,7 @@ void Clouds::Action(float dt)
         if (t >= 1.5f) {
             m_bChanging = false;
             m_nCurrentWeather = m_nToWeather;
+            CLOUDMOD_REPICK(this)
         }
         if (m_nChangeToWeather == 2) {
             if (t < 0)

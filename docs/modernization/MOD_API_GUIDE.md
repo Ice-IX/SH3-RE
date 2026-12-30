@@ -1314,6 +1314,25 @@ an order into the crew's order queue, as an order the player gave to the crew me
 command system's context checks that `PostCommand` has; `SH3CO_HEAD` writes the queue's first entry instead (what
 a voice-command bridge of an older mod did). It is a simulation action.
 
+### Textures, colour tables, clouds, rain
+
+`SH3F_TEXTURE_LOAD` (chain, presentation, `sh3u32` Direct3D format with `SH3CtxTextureLoad`) is asked for every
+texture loaded from an image, after the game chose its format: a mod can keep a texture uncompressed
+(A8R8G8B8, 21) so that `UpdateTexture(name, argb, width, height)` can write its pixels later, or compress one. A
+format the device cannot make keeps the game's. `UpdateTexture` writes level 0 at once (rows top down, the
+texture's own size) and makes the smaller levels again; it fails with `SH3MOD_E_STATE` on a compressed texture.
+
+`GetEnvColorTable` and `SetEnvColorTable` read and replace a weather type's environment colour table, every
+field of every set (`SH3EnvColorSet`, the sun altitude keys and the intensities too), where `SH3F_ENV_COLOR`
+only changes the colour read. Setting it is a simulation action; the table stays until the mission ends.
+
+`SH3F_CLOUD_TEXTURE` is asked again at the end of each weather transition for the two weather types not shown
+then (`reason` 1): the result may name a texture already loaded (one of a library `.dat`) as well as a file.
+Mods built before 0.13 are asked too, and see the context they know.
+
+`SH3F_RAIN_FALL_SPEED` (chain, presentation, `float`): the rain's fall speed for the drops that start again this
+frame (snow falls slower, for one).
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):

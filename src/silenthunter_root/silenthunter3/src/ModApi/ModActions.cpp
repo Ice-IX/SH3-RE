@@ -1320,3 +1320,51 @@ int SH3MOD_CALL Api_QueueCrewOrder(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3ip
     return Game().CrewOrder(command, p1, p2, p3, (flags & SH3CO_HEAD) != 0) ? SH3MOD_OK : SH3MOD_E_REFUSED;
 }
 }
+
+// ---- step 8 WP7: a texture's pixels, the environment colour tables
+namespace sh3mod
+{
+int SH3MOD_CALL Api_UpdateTexture(const char *name, const sh3u32 *argb, sh3i32 width, sh3i32 height)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!name || !argb || width <= 0 || height <= 0)
+        return ApiError(mod, "UpdateTexture", SH3MOD_E_INVALID);
+    return Game().WriteTexture(name, argb, width, height);
+}
+
+int SH3MOD_CALL Api_GetEnvColorTable(sh3i32 weatherType, SH3EnvColorSet *sets, sh3i32 max, sh3i32 *count)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (weatherType < 0 || !count || max < 0 || (max && !sets))
+        return ApiError(mod, "GetEnvColorTable", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    int n = 0;
+    int r = Game().EnvColorTable(weatherType, sets, max, &n, false);
+    *count = n;
+    return r;
+}
+
+int SH3MOD_CALL Api_SetEnvColorTable(sh3i32 weatherType, const SH3EnvColorSet *sets, sh3i32 count)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (weatherType < 0 || !sets || count <= 0)
+        return ApiError(mod, "SetEnvColorTable", SH3MOD_E_INVALID);
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "SetEnvColorTable", SH3MOD_E_PRESENTATION);
+    int n = 0;
+    int r = Game().EnvColorTable(weatherType, (SH3EnvColorSet *)sets, count, &n, true);
+    return r == SH3MOD_E_INVALID ? ApiError(mod, "SetEnvColorTable", r) : r;
+}
+}

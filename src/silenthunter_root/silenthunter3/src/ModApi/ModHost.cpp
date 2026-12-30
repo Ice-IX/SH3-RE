@@ -36,7 +36,7 @@ SH3MOD_LAYOUT(SH3Environment, 160, 160)   // 0.5: the azimuths and directions; 0
 SH3MOD_LAYOUT(SH3EvWeatherChanged, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWeather, 40, 40)
 SH3MOD_LAYOUT(SH3CtxLightning, 12, 12)
-SH3MOD_LAYOUT(SH3CtxCloudTexture, 12, 16)
+SH3MOD_LAYOUT(SH3CtxCloudTexture, 16, 24)
 SH3MOD_LAYOUT(SH3CtxEnvProfile, 40, 40)
 SH3MOD_LAYOUT(SH3CtxAmbientVolume, 28, 28)
 SH3MOD_LAYOUT(SH3EvEnvInit, 56, 56)         // 0.2 (step 3)
@@ -170,6 +170,9 @@ SH3MOD_LAYOUT(SH3UnitStep, 12, 12)
 SH3MOD_LAYOUT(SH3CtxUnitStep, 20, 20)
 SH3MOD_LAYOUT(SH3CtxCrushDepth, 8, 8)
 SH3MOD_LAYOUT(SH3BoatState, 40, 40)
+SH3MOD_LAYOUT(SH3CtxTextureLoad, 24, 32)
+SH3MOD_LAYOUT(SH3CtxRainFallSpeed, 8, 8)
+SH3MOD_LAYOUT(SH3EnvColorSet, 72, 72)
 SH3MOD_LAYOUT(SH3RandomGroupInfo, 144, 144)
 SH3MOD_LAYOUT(SH3CtxSpawn, 20, 24)
 SH3MOD_LAYOUT(SH3ModOverrideMatch, 24, 32)
@@ -223,7 +226,7 @@ SH3MOD_LAYOUT(SH3SensorResult, 8, 8)
 SH3MOD_LAYOUT(SH3SensorProvider, 20, 40)
 SH3MOD_LAYOUT(SH3WaveParams, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWaveParams, 20, 20)
-SH3MOD_LAYOUT(SH3ModApi, 496, 984)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G); 0.11: the radio, time compression (5H); 0.12: the situation, the event view (5I); 0.13: the boat's state, the menu strings, the crew orders (step 8)
+SH3MOD_LAYOUT(SH3ModApi, 508, 1008)      // 0.1: 41 functions after size and version (step 2: GetEnvironment); 0.2: SetWeather, the 3D drawing; 0.3: 15 (step 7); 0.4: GetRandom, the rounds, the career, the AI queries (5A); 0.5: the sea, the optics (5B); 0.7: the scene's picture, the shaders, the sky's visibility (5C), GetSensor, SpawnAirStrike (5D); 0.8: the AI actions and orders, the damage zones (5E); 0.9: the campaign's units (5F); 0.10: the crew, the career (5G); 0.11: the radio, time compression (5H); 0.12: the situation, the event view (5I); 0.13: the boat's state, the menu strings, the crew orders, the textures, the colour tables (step 8)
 
 namespace sh3mod
 {
@@ -714,6 +717,7 @@ const SH3ModApi g_api = {
     Api_GetSituation,                       // (5I I1, ModMusic.cpp)
     Api_GetEventView,                       // (5I I2, ModCamera.cpp)
     Api_GetBoatState, Api_GetMenuString, Api_QueueCrewOrder,   // (step 8 WP6, ModActions.cpp)
+    Api_UpdateTexture, Api_GetEnvColorTable, Api_SetEnvColorTable,   // (step 8 WP7, ModActions.cpp)
 };
 
 CurrentScope::CurrentScope(ModRecord *mod) : saved(s_current) { s_current = mod; }

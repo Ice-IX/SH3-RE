@@ -183,7 +183,8 @@ EFFECTS = [
     (10, 'GROUP_SLOT', 'val', struct.pack('<2d', 123.25, 456.5), 'changed'),
     (11, 'WEATHER_TRANSITION', 'val', struct.pack('<3i2f', 1, 0, 1, 7.25, 123.5), 'seen'),
     (12, 'LIGHTNING', 'flip', None, 'changed'),
-    (13, 'CLOUD_TEXTURE', 'val', b'data/Misc/zz_demo.tga\0', 'seen'),
+    (13, 'CLOUD_TEXTURE', 'val', b'data/Misc/zz_demo.tga\0', 'changed'),   # (0.13: the transition's end reaches it; the
+    #  file goes to Kernel's GetTexture / FileManager's loader, other images: the texture swap changes the outcome)
     (14, 'ENV_PROFILE', 'i32', 90, 'args'),
     # (step 3) the rain off: the random inputs draw no streaks, so the colours reach no call; the drawing's end does
     (15, 'PRECIP_RENDER', 'val', struct.pack('<iIIf', 0, 0x13572468, 0x24681357, 0.375), 'changed'),
@@ -226,6 +227,8 @@ EFFECTS = [
     (53, 'PARTICLE_OPACITY', 'f32', 0.375, 'changed'),
     # (8 WP4) the detection parameter rows: every term on, with other values
     (54, 'DETECTION_PARAMS', 'val', struct.pack('<11f', 0.03125, 0.0625, 0.375, 0.5, 0.25, 0.75, 0.125, 0.5, 0.25, 0.125, 0.875), 'changed'),
+    (18, 'TEXTURE_LOAD', 'val', struct.pack('<I', 0x35545844), 'seen'),
+    (58, 'RAIN_FALL_SPEED', 'f32', 2.5, 'changed'),
     (56, 'UNIT_STEP', 'val', struct.pack('<3f', 0.25, 0.0, -0.5), 'changed'),
     (57, 'CRUSH_DEPTH', 'f32', 37.5, 'changed'),
     (55, 'CREW_SENSOR_PARAMS', 'val', struct.pack('<11f', 0.5, 0.25, 0.75, 0.125, 0.0625, 0.375, 0.25, 0.5, 0.125, 0.75, 2.5), 'changed'),

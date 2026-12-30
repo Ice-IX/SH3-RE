@@ -24,5 +24,5 @@ only, no mod is reproduced in the repository.
 | 4 | `SH3F_DETECTION_PARAMS` (54, SH3Sim `cmdr_AIFight::Detect`) and `SH3F_CREW_SENSOR_PARAMS` (55, sh3.exe `CSensorsCtl::Detect`): the parameter rows a detection check uses, per sensor and target | done |
 | 5 | `SH3F_UNIT_STEP` (56, SH3Sim `CSimUnitBase::Update`; `obj_Hydro::Update` names the record) and `SH3F_CRUSH_DEPTH` (57, SH3Collisions `ColisionableObject::CrashDamage`) | done |
 | 6 | `GetBoatState`, `GetMenuString`, `QueueCrewOrder` (the crew's order queue, `SH3CO_HEAD` for v1.43's first-entry write). The seconds counter needs no query: v1.43 stores `CCrewAI::Update`'s seconds since the career's start date, which `GetTime`'s date gives; `PostCommand` goes through the command system's context rules, so the crew queue gets its own function (G27) | done |
-| 7 | textures: a hook for `SH3F_TEXTURE_LOAD`, writing a loaded texture's pixels, the environment colour table, the cloud texture at a weather change; the rain's fall speed | |
+| 7 | `SH3F_TEXTURE_LOAD` hooked (Kernel `sTexture::Load`, after `ChooseFormat`), `UpdateTexture` (Kernel's `SH3ModKernelWriteTexture`), `GetEnvColorTable` / `SetEnvColorTable`, `SH3F_CLOUD_TEXTURE` asked again at a transition's end (`reason`, loaded textures by name), `SH3F_RAIN_FALL_SPEED` (58, EnvSim `Rain::Action`) | done |
 | 8 | full checks, the guide, the hook table | |

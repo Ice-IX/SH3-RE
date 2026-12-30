@@ -649,6 +649,30 @@ bool FakeCrewOrder(int command, sh3iptr p1, sh3iptr, sh3iptr, bool head)
     s_fakeOrder[2] = head ? 1 : 0;
     return head || command != 13;
 }
+static sh3u32 s_fakeTex[4];                // (step 8 WP7: a 2 x 2 texture, three weather types of two sets)
+int FakeWriteTexture(const char *name, const sh3u32 *argb, int w, int h)
+{
+    if (strcmp(name, "tex/Sky_atl1.tga"))
+        return SH3MOD_E_NOTFOUND;
+    if (w != 2 || h != 2)
+        return SH3MOD_E_INVALID;
+    memcpy(s_fakeTex, argb, sizeof(s_fakeTex));
+    return SH3MOD_OK;
+}
+static SH3EnvColorSet s_fakeEnv[3][2];
+int FakeEnvColorTable(int w, SH3EnvColorSet *sets, int max, int *count, bool write)
+{
+    if (w > 2)
+        return SH3MOD_E_NOTFOUND;
+    *count = 2;
+    if (write) {
+        if (max != 2)
+            return SH3MOD_E_INVALID;
+        memcpy(s_fakeEnv[w], sets, sizeof(s_fakeEnv[w]));
+    } else if (max > 0)
+        memcpy(sets, s_fakeEnv[w], (max < 2 ? max : 2) * sizeof(SH3EnvColorSet));
+    return SH3MOD_OK;
+}
 bool FakeEventView(SH3EventView *v, float rotation[9], float position[3])   // (a ship sinking, in the corner)
 {
     v->active = 1;
@@ -854,7 +878,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
                                      FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
                                      FakeTcFrameState, FakeSituation, FakeSceneOrigin, FakeEventView,
-                                     FakeBoatState, FakeMenuString, FakeCrewOrder };
+                                     FakeBoatState, FakeMenuString, FakeCrewOrder, FakeWriteTexture,
+                                     FakeEnvColorTable };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -3491,6 +3516,37 @@ int main(int argc, char **argv)
                       && s_fakeOrder[2] == 1 && o3 == SH3MOD_E_INVALID && o4 == SH3MOD_E_STATE,
                   "step 8 WP6: GetBoatState %d %g %g, %d; GetMenuString %d %d %d; QueueCrewOrder %d %d %d %d", qb,
                   b.keelDepth, b.seaFloorDepth, qb2, qm, qn, qt, o1, o2, o3, o4);
+        }
+        {   // step 8 WP7: UpdateTexture, GetEnvColorTable / SetEnvColorTable (zeta: a simulation mod)
+            bool inM = sh3mod::g_inMission;
+            sh3mod::g_inMission = true;
+            const sh3u32 px[4] = { 0xff102030, 0xff405060, 0x80000000, 0xffffffff };
+            int t1 = sh3mod::g_api.UpdateTexture("tex/Sky_atl1.tga", px, 2, 2);
+            int t2 = sh3mod::g_api.UpdateTexture("tex/none.tga", px, 2, 2);
+            int t3 = sh3mod::g_api.UpdateTexture("tex/Sky_atl1.tga", px, 1, 4);
+            int t4 = sh3mod::g_api.UpdateTexture("tex/Sky_atl1.tga", 0, 2, 2);
+            SH3EnvColorSet sets[2];
+            memset(sets, 0, sizeof(sets));
+            sets[1].sunAltitude = 30.0f;
+            sets[1].fog = 0xff8090a0;
+            sets[1].sunLightMultiplication = 1.25f;
+            int e1 = sh3mod::g_api.SetEnvColorTable(1, sets, 2);
+            int e2 = sh3mod::g_api.SetEnvColorTable(1, sets, 1);
+            SH3EnvColorSet back[2];
+            memset(back, 0, sizeof(back));
+            sh3i32 n = 0, n2 = -1, n3 = -1;
+            int e3 = sh3mod::g_api.GetEnvColorTable(1, back, 2, &n);
+            int e4 = sh3mod::g_api.GetEnvColorTable(0, 0, 0, &n2);
+            int e5 = sh3mod::g_api.GetEnvColorTable(5, 0, 0, &n3);
+            sh3mod::g_inMission = false;
+            int e6 = sh3mod::g_api.SetEnvColorTable(1, sets, 2);
+            sh3mod::g_inMission = inM;
+            CHECK(t1 == SH3MOD_OK && s_fakeTex[1] == 0xff405060 && t2 == SH3MOD_E_NOTFOUND && t3 == SH3MOD_E_INVALID
+                      && t4 == SH3MOD_E_INVALID && e1 == SH3MOD_OK && e2 == SH3MOD_E_INVALID && e3 == SH3MOD_OK && n == 2
+                      && back[1].fog == 0xff8090a0 && back[1].sunLightMultiplication == 1.25f && e4 == SH3MOD_OK && n2 == 2
+                      && e5 == SH3MOD_E_NOTFOUND && e6 == SH3MOD_E_STATE,
+                  "step 8 WP7: UpdateTexture %d %d %d %d; SetEnvColorTable %d %d; GetEnvColorTable %d %d %d %d %d; out of a "
+                  "mission %d", t1, t2, t3, t4, e1, e2, e3, n, e4, n2, e5, e6);
         }
         sh3mod::MissionLoading(true);
         bool mpOwned = SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR);

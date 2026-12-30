@@ -596,6 +596,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_CREW_SENSOR_PARAMS = 55,   /* chain (0.13): a crew sensor's detection parameters (sensors.cfg) in one check */
     SH3F_UNIT_STEP = 56,            /* chain (0.13): how far a unit moves in one step of the simulation's integrator */
     SH3F_CRUSH_DEPTH = 57,          /* chain (0.13): the depth at which a ship's hull fails (float, metres) */
+    SH3F_RAIN_FALL_SPEED = 58,      /* chain, pres. (0.13): the fall speed of the rain's drops (float) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -732,6 +733,9 @@ typedef struct SH3CtxCloudTexture { /* SH3F_CLOUD_TEXTURE (presentation; value: 
     sh3u32 size;
     sh3i32 weather;                 /* the cloud type the texture is for (0..2), 3: the transition texture */
     const char *gameName;           /* the name in the scene's data; valid during the call */
+    sh3i32 reason;                  /* 0.13: 0 the clouds' load; 1 a weather transition's end, asked for the two
+                                     * weather types not shown then (0..2; the value is the file or loaded texture
+                                     * of the type now, the game's own when unchanged since the load) */
 } SH3CtxCloudTexture;
 typedef struct SH3CtxEnvProfile {   /* SH3F_ENV_PROFILE (value: sh3i32, the sea type 0..255 whose sea and sky colour
                                      * tables load: Data/Env/Env.cfg [EnvColors] / [SkyColors] SeaTypeNN, sparse ids
@@ -2685,6 +2689,37 @@ typedef struct SH3BoatState {       /* GetBoatState (0.13): the player's submari
     float torpedoLaunchMaxDepth;
 } SH3BoatState;
 enum SH3CrewOrderFlags { SH3CO_HEAD = 1 };   /* QueueCrewOrder (0.13) */
+typedef struct SH3CtxTextureLoad {  /* SH3F_TEXTURE_LOAD (value: sh3u32, the Direct3D 9 format the texture is made
+                                     * with: 21 A8R8G8B8, 22 X8R8G8B8, 0x31545844 DXT1, 0x35545844 DXT5 ...;
+                                     * presentation, 0.13): once per texture loaded from an image (TGA, DDS, ...;
+                                     * not render targets), after the game chose the format.  A result the device
+                                     * cannot make (or a DXT format for a size not a multiple of 4) keeps the game's;
+                                     * 0 keeps it too.  An uncompressed format lets UpdateTexture write it */
+    sh3u32 size;
+    const char *name;               /* the texture's name as the game knows it (e.g. "tex/Sky_atl1.tga"); valid
+                                     * during the call */
+    sh3i32 width, height;           /* the size it is made with (after the game's power-of-two rounding) */
+    sh3u32 gameFormat;              /* the game's choice */
+    sh3i32 cube;                    /* 1: a cube texture */
+} SH3CtxTextureLoad;
+typedef struct SH3CtxRainFallSpeed { /* SH3F_RAIN_FALL_SPEED (value: float, the rain's FallSpeed, 0.8 in the game's
+                                     * data; presentation, 0.13): once per frame the rain moves; a drop that starts
+                                     * again at the top falls at sqrt(size * 12.81) times the result (drops already
+                                     * falling keep theirs).  A result not above 0 or not finite keeps the game's */
+    sh3u32 size;
+    float intensity;                /* the rain's intensity now, 0..1 */
+} SH3CtxRainFallSpeed;
+typedef struct SH3EnvColorSet {     /* GetEnvColorTable / SetEnvColorTable (0.13): one set of a weather type's colour
+                                     * table (data/Env/EnvColors*.dat), the colours as 0xAARRGGBB */
+    float  sunAltitude;             /* SunAltitudeAngle, degrees: the set applies at this sun height */
+    sh3u32 clouds, fog, underwaterFog, waterLight, waterDark;
+    sh3u32 underwaterUp;            /* UnderwaterUpColor */
+    float  underwaterUpIntensity;
+    sh3u32 underwaterDown;
+    float  underwaterDownIntensity;
+    sh3u32 sunLight, sunReflect, ambientLight, sun, sunHalo, shipWakeAbove, shipWakeUnder;
+    float  sunLightMultiplication;
+} SH3EnvColorSet;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -3319,6 +3354,19 @@ typedef struct SH3ModApi {
      * one the player gave.  As the game's queue: SH3MOD_E_REFUSED when it is full or its last order is the same.
      * flags SH3CO_HEAD: into the queue's first entry, replacing the order there, without those checks */
     int  (SH3MOD_CALL *QueueCrewOrder)(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3, sh3u32 flags);
+    /* (0.13) writes a loaded texture's pixels (level 0; the smaller levels made again from it): width x height
+     * pixels 0xAARRGGBB, rows top down, the texture's own size; at once (call it from a frame or render event).
+     * SH3MOD_E_NOTFOUND: no texture of that name; SH3MOD_E_STATE: not an uncompressed 32-bit 2D texture (see
+     * SH3F_TEXTURE_LOAD) or it cannot be locked; SH3MOD_E_INVALID: another size.  Presentation; the texture keeps
+     * the pixels until it is loaded again */
+    int  (SH3MOD_CALL *UpdateTexture)(const char *name, const sh3u32 *argb, sh3i32 width, sh3i32 height);
+    /* (0.13) a weather type's environment colour table (0 clear, 1 overcast, 2 rain), in a mission: copies up to
+     * max sets, *count is the table's number of sets (sets may be 0 with max 0) */
+    int  (SH3MOD_CALL *GetEnvColorTable)(sh3i32 weatherType, SH3EnvColorSet *sets, sh3i32 max, sh3i32 *count);
+    /* (0.13) replaces a weather type's table (count must be its number of sets; SH3MOD_E_INVALID otherwise): the
+     * colours read from the next frame on, until the mission ends.  A simulation action (in a mission, not in a
+     * multiplayer mission or a save's replay; SH3F_ENV_COLOR still filters the colours read) */
+    int  (SH3MOD_CALL *SetEnvColorTable)(sh3i32 weatherType, const SH3EnvColorSet *sets, sh3i32 count);
     /* new functions are appended here */
 } SH3ModApi;
 

@@ -9,12 +9,12 @@
 #include "KernelImpl_D3D.h"
 #include "LoadTimes.h"                // [Debug] LoadTimeLog: the time of each TGA texture
 
-// statics and data tables: at the end of the file
+#include "../ModApi/ModFilterHooks.h"   // SH3F_TEXTURE_LOAD (the mod API, 0.13; nothing without it). Statics, data tables: at the end of the file
 extern PixelFormat DefPixelFormat; extern D3DFORMAT TexFormatTable[45];
 void GrabScreen(IDirect3DSurface9 *dst, int dx, int dy, int x, int y, int w, int h);
 void UploadSurface(IDirect3DSurface9 *s, int x, int y, int w, int h, int fmt, unsigned char *src, int stride);
 int ScaleImage(int fmt, int w, int h, unsigned char *src, int nw, int nh, unsigned char *dst);
-D3DFORMAT ChooseFormat(D3DFORMAT fmt, DWORD usage, bool uncompressed, D3DRESOURCETYPE rtype);
+D3DFORMAT ChooseFormat(D3DFORMAT fmt, DWORD usage, bool uncompressed, D3DRESOURCETYPE rtype); static D3DFORMAT SH3ModTextureFormat(sTexture *t, D3DFORMAT f, int type);
 // bits per pixel of a device format (1.4b inlines it in Load/ReadSurface/WriteSurface)
 static __forceinline int BitsPerPixel(D3DFORMAT f) { for (unsigned int i = 0; i < 39; i++) if (TexFormats[i] == f) return FormatColorBits[i]; return 0; }
 // FUNCTION: KERNEL 0x10019530
@@ -299,7 +299,7 @@ bool sTexture::Load()
             usage = D3DUSAGE_RENDERTARGET;
             pool = D3DPOOL_DEFAULT;
         } else
-            f = ChooseFormat(fmt, 0, width < 4 || height < 4, D3DRTYPE_TEXTURE);
+            f = ChooseFormat(fmt, 0, width < 4 || height < 4, D3DRTYPE_TEXTURE); SH3MOD_TEXTURE_FORMAT(this, f, type)
         if ((flags & 0x104) == 0x104) {
             if (pD3D->CheckDeviceFormat(0, D3DDEVTYPE_HAL, DesktopMode.Format, D3DUSAGE_AUTOGENMIPMAP,
                                         type == 2 ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE, f) == D3D_OK)
@@ -1149,3 +1149,51 @@ sTexData TextureStages[4];
 //   0x100568f4 in 1.4b, after sTexture's vftable.
 // * FirstSupported (0x1001afc0): 1.4b inlines it at the ten `if ((f = ...) != 0)` sites and
 //   calls it at the nine `return FirstSupported(...)` sites.
+
+#if defined(SH3MOD_DLL)
+// The mod API (step 8 WP7).  SH3F_TEXTURE_LOAD: the format of a texture loaded from an image, after ChooseFormat; a
+// format the device cannot make keeps the game's.
+static D3DFORMAT SH3ModTextureFormat(sTexture *t, D3DFORMAT f, int type)
+{
+    SH3CtxTextureLoad ctx = { sizeof(ctx), t->name, t->width, t->height, (sh3u32)f, type == 2 ? 1 : 0 };
+    sh3u32 v = (sh3u32)f;
+    SH3MOD_FILTER_VALUE(SH3F_TEXTURE_LOAD, &ctx, &v, sizeof(v));
+    if (v == (sh3u32)f || !v || !pD3D)
+        return f;
+    bool dxt = v >= 0x31545844u && v <= 0x35545844u && (v & 0x00ffffffu) == 0x00545844u;   // 'DXT1'..'DXT5'
+    if (dxt && ((t->width & 3) || (t->height & 3)))
+        return f;
+    if (pD3D->CheckDeviceFormat(0, D3DDEVTYPE_HAL, DesktopMode.Format, 0, type == 2 ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE,
+                                (D3DFORMAT)v) != D3D_OK)
+        return f;
+    return (D3DFORMAT)v;
+}
+
+// UpdateTexture (sh3.exe's ModGame.cpp): a loaded 2D texture's level 0 written from 0xAARRGGBB rows (top down), the
+// smaller levels made again.  0; 1 no such texture; 2 not an A8R8G8B8 / X8R8G8B8 2D texture or not locked; 3 another
+// size.
+extern "C" __declspec(dllexport) int SH3ModKernelWriteTexture(const char *name, const unsigned int *argb, int w, int h)
+{
+    sTexture *t = Tex.GetTexture((char *)name);
+    if (!t)
+        return 1;
+    sTexData *d = (sTexData *)t->data;
+    if (!d || !d->tex || t->type != 0 || t->dataFormat == 3)
+        return 2;
+    IDirect3DTexture9 *tx = (IDirect3DTexture9 *)d->tex;
+    D3DSURFACE_DESC desc;
+    if (tx->GetLevelDesc(0, &desc) != D3D_OK || (desc.Format != D3DFMT_A8R8G8B8 && desc.Format != D3DFMT_X8R8G8B8))
+        return 2;
+    if ((int)desc.Width != w || (int)desc.Height != h)
+        return 3;
+    D3DLOCKED_RECT lr;
+    if (tx->LockRect(0, &lr, 0, 0) != D3D_OK)
+        return 2;
+    for (int y = 0; y < h; y++)
+        memcpy((unsigned char *)lr.pBits + y * lr.Pitch, argb + y * w, w * 4);
+    tx->UnlockRect(0);
+    if (tx->GetLevelCount() > 1)
+        D3DXFilterTexture(tx, 0, 0, D3DX_FILTER_BOX);
+    return 0;
+}
+#endif
