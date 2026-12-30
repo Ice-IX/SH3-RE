@@ -1304,6 +1304,16 @@ compression is high, for one: their courses stay, they only cover less ground pe
 zones, the depth in metres at which its hull fails (the unit's CrashDepth), before the damage taken shortens it.
 Unlike `SH3F_DAMAGE`'s pressure factor it moves where the damage starts. A value not above 0 keeps the game's.
 
+### The boat, the menu strings, the crew's orders
+
+`GetBoatState` (in a mission) gives the player's submarine: the keel depth, the sea floor under it, the depth
+gauge's value and the depths of the boat's settings (periscope, snorkel, surface, maximum, crash dive, torpedo
+launch). `GetMenuString(id, buffer, size)` copies one of the game's menu strings (the language's `menu.txt`), so a
+mod speaks the player's language with the game's own messages. `QueueCrewOrder(command, p1, p2, p3, flags)` puts
+an order into the crew's order queue, as an order the player gave to the crew member it belongs to, without the
+command system's context checks that `PostCommand` has; `SH3CO_HEAD` writes the queue's first entry instead (what
+a voice-command bridge of an older mod did). It is a simulation action.
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):

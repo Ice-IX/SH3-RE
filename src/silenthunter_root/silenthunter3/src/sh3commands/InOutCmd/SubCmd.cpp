@@ -1236,3 +1236,31 @@ bool StabCrashDiveRefused()
         depth = ModCrashDepth(sub, depth);
     return !(depth > sub->m_fGCHeight - sub->m_Frame.t[1]);
 }
+
+#if defined(SH3MOD_ENABLED)
+#include "../../Menu/Gui/GuiDials.h"   // g_pGuiDials (the depth gauge)
+// GetBoatState (the mod API, step 8 WP6): the player's submarine as ModCrashDepth and StabCrashDiveRefused see it.
+bool SubCmdBoatState(SH3BoatState *out)
+{
+    unit_Submarine *sub = g_pSubWeapon ? (unit_Submarine *)g_pSubWeapon->GetSelectionB() : 0;
+    CGameSim *game = GetGame();
+    if (!sub || !game || !game->m_loader || !game->m_player || !game->m_terrain || !game->m_terrain->m_tiles)
+        return false;
+    sObject *a = (sObject *)game->m_loader->root;
+    sObject *b = (sObject *)game->m_player;
+    double x, z;
+    WrapMapPosition(b->local.t[0], b->local.t[2], a->local.t[0], a->local.t[2], &x, &z);
+    out->keelDepth = sub->m_fGCHeight - sub->m_Frame.t[1];
+    out->seaFloorDepth = -game->m_terrain->m_tiles->GetHeight(x, z);
+    out->gaugeDepth = g_pGuiDials ? g_pGuiDials->m_values[0] : 0.0f;
+    if (CSubmarine *s = GetOwnSubmarine()) {
+        out->periscopeDepth = s->m_fPeriscopeDepth;
+        out->snorkelDepth = s->m_fSnorkelDepth;
+        out->surfaceDepth = s->m_fSurfaceDepth;
+        out->maxDepth = s->m_fMaxDepth;
+        out->crashDepth = s->m_fCrashDepth;
+        out->torpedoLaunchMaxDepth = s->m_fTorpLaunchMaxDepth;
+    }
+    return true;
+}
+#endif

@@ -68,7 +68,7 @@ int ModGroupSpawn(const SH3SpawnGroup *g, bool create, CUnit **leader, int *unit
 int ModGroupRemove(CUnit *u, bool apply, int *units);
 int ModGroupRoute(CUnit *u, const SH3RoutePoint *p, int n, unsigned flags, bool apply, int *units);
 // SH3/Pages/PageBarracks.cpp (5G G1): the crew's side of the adapter
-int ModCrewGetMember(int member, SH3CrewMemberInfo *out);
+int ModCrewGetMember(int member, SH3CrewMemberInfo *out); bool SubCmdBoatState(SH3BoatState *out); const char *MenuStringOf(int id); bool CrewOrderQueue(int command, sh3iptr p1, sh3iptr p2, sh3iptr p3, bool head);   // (+ step 8 WP6: SubCmd.cpp, menumanagers.cpp, AI_SM_Actions.cpp)
 int ModCrewGetCompartment(int category, SH3CrewCompartmentInfo *out);
 int ModCrewGetItem(int item, SH3CrewItemInfo *out);
 int ModCrewSetState(int member, float fatigue, float morale);
@@ -2435,7 +2435,7 @@ const GameAdapter s_adapter = {
     ModCrewGetMember, ModCrewGetCompartment, ModCrewGetItem, ModCrewSetState, ModCrewSetHealth, ModCrewSetOxygen,
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
     GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
-    GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView
+    GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView, SubCmdBoatState, MenuStringOf, CrewOrderQueue
 };
 } // namespace
 

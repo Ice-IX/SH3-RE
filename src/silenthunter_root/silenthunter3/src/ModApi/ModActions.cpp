@@ -1264,3 +1264,59 @@ void ShutdownActions()
     s_layer = 0;
 }
 }
+
+// ---- step 8 WP6: the boat's state, the menu strings, the crew orders
+namespace sh3mod
+{
+int SH3MOD_CALL Api_GetBoatState(SH3BoatState *out)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!out || out->size < sizeof(SH3BoatState))
+        return ApiError(mod, "GetBoatState", SH3MOD_E_INVALID);
+    if (!g_inMission)
+        return SH3MOD_E_STATE;
+    SH3BoatState v;
+    memset(&v, 0, sizeof(v));
+    if (!Game().BoatState(&v))
+        return SH3MOD_E_NOTFOUND;
+    v.size = out->size;
+    memcpy(out, &v, sizeof(v));
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_GetMenuString(sh3i32 id, char *buffer, sh3u32 size)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (!buffer || !size)
+        return ApiError(mod, "GetMenuString", SH3MOD_E_INVALID);
+    const char *s = Game().MenuString(id);
+    if (!s)
+        return SH3MOD_E_NOTFOUND;
+    size_t n = strlen(s);
+    if (n + 1 > size)
+        return SH3MOD_E_INVALID;
+    memcpy(buffer, s, n + 1);
+    return SH3MOD_OK;
+}
+
+int SH3MOD_CALL Api_QueueCrewOrder(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3, sh3u32 flags)
+{
+    int err;
+    ModRecord *mod = Caller(&err);
+    if (!mod)
+        return err;
+    if (command <= 0 || (flags & ~(sh3u32)SH3CO_HEAD))
+        return ApiError(mod, "QueueCrewOrder", SH3MOD_E_INVALID);
+    if (!g_inMission || g_replaying || g_multiplayer)
+        return SH3MOD_E_STATE;
+    if (!(mod->info.flags & SH3MOD_AFFECTS_SIM))
+        return ApiError(mod, "QueueCrewOrder", SH3MOD_E_PRESENTATION);
+    return Game().CrewOrder(command, p1, p2, p3, (flags & SH3CO_HEAD) != 0) ? SH3MOD_OK : SH3MOD_E_REFUSED;
+}
+}

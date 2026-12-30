@@ -545,3 +545,7 @@ int CMenuStrings::GetMaxStrings()
 {
     return m_ini.GetPrivateProfileIntA("STRINGS", "MaxStrings", 0);
 }
+
+#if defined(SH3MOD_ENABLED)
+const char *MenuStringOf(int id) { return g_MenuStrings.GetString(id); }   // GetMenuString (the mod API, step 8 WP6)
+#endif

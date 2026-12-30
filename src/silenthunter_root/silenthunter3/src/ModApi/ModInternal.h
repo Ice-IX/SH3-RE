@@ -244,6 +244,10 @@ struct GameAdapter {
     // time left, blur, the page's main / corner view, its world transform (false: no event camera page)
     void (*SceneOrigin)(float origin[3]);
     bool (*EventView)(SH3EventView *out, float rotation[9], float position[3]);
+    // (8 WP6) the player's submarine (false: no boat), a menu string (0: none), a crew order (false: refused)
+    bool (*BoatState)(SH3BoatState *out);
+    const char *(*MenuString)(int id);
+    bool (*CrewOrder)(int command, sh3iptr p1, sh3iptr p2, sh3iptr p3, bool head);
 };
 const GameAdapter &Game();
 
@@ -393,6 +397,9 @@ int SH3MOD_CALL Api_GetSituation(SH3Situation *out);
 int CameraCall(const OverrideClaim &owner, int call, const void *context, void *out);   // SH3MOD_CAMDIR_* (ModCamera.cpp)
 void CameraClaimEnded(const OverrideClaim &claim);
 int SH3MOD_CALL Api_GetEventView(SH3EventView *out);
+int SH3MOD_CALL Api_GetBoatState(SH3BoatState *out);   // (step 8 WP6, ModActions.cpp)
+int SH3MOD_CALL Api_GetMenuString(sh3i32 id, char *buffer, sh3u32 size);
+int SH3MOD_CALL Api_QueueCrewOrder(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3, sh3u32 flags);
 int SH3MOD_CALL Api_GetRadioState(SH3RadioState *out);   // (5H H1 part 3, ModRadio.cpp)
 int SH3MOD_CALL Api_GetRadioLog(sh3i32 index, SH3RadioLogEntry *out);
 int SH3MOD_CALL Api_ReportContact(SH3Unit unit);

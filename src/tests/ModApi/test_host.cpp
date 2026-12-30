@@ -631,6 +631,24 @@ void FakeSceneOrigin(float o[3])            // (5I I2: the floating origin at 10
     o[1] = 0.0f;
     o[2] = 200.0f;
 }
+bool FakeBoatState(SH3BoatState *v)         // (step 8 WP6: a boat at 20 m over 85 m of water)
+{
+    v->keelDepth = 20.0f;
+    v->seaFloorDepth = 85.0f;
+    v->gaugeDepth = 19.5f;
+    v->periscopeDepth = 11.0f;
+    v->crashDepth = 70.0f;
+    return true;
+}
+const char *FakeMenuString(int id) { return id == 4409 ? "We're in shallow waters, sir!" : 0; }
+static int s_fakeOrder[3];
+bool FakeCrewOrder(int command, sh3iptr p1, sh3iptr, sh3iptr, bool head)
+{
+    s_fakeOrder[0] = command;
+    s_fakeOrder[1] = (int)p1;
+    s_fakeOrder[2] = head ? 1 : 0;
+    return head || command != 13;
+}
 bool FakeEventView(SH3EventView *v, float rotation[9], float position[3])   // (a ship sinking, in the corner)
 {
     v->active = 1;
@@ -835,7 +853,8 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeCareerPatrol, FakeSunkShip, FakeDestroyedUnit, FakeCareerRenown,
                                      FakeCaptainMedal, FakePatrolGrid, FakeFlotilla, FakeRadioCanReceive,
                                      FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
-                                     FakeTcFrameState, FakeSituation, FakeSceneOrigin, FakeEventView };
+                                     FakeTcFrameState, FakeSituation, FakeSceneOrigin, FakeEventView,
+                                     FakeBoatState, FakeMenuString, FakeCrewOrder };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 
@@ -3448,6 +3467,31 @@ int main(int argc, char **argv)
               "GetEventView %d: %d %d %d %d %d %g %s, %g %g %g; out of a mission %d", q, v.active, v.event, v.directed,
               v.shown, v.mainView, v.timeLeft, v.name, v.pose.x, v.pose.y, v.pose.z, q2);
         CHECK(sh3mod::g_api.OnEvent(SH3EV_CAMERA_EVENT, OnCameraEvent, 0) == SH3MOD_OK, "OnEvent(CAMERA_EVENT)");
+        {   // step 8 WP6: GetBoatState, GetMenuString (any time); QueueCrewOrder (zeta: a simulation mod)
+            bool inM = sh3mod::g_inMission;
+            sh3mod::g_inMission = true;
+            SH3BoatState b;
+            b.size = sizeof(b);
+            int qb = sh3mod::g_api.GetBoatState(&b);
+            char m[64], tiny[4];
+            int qm = sh3mod::g_api.GetMenuString(4409, m, sizeof(m));
+            int qn = sh3mod::g_api.GetMenuString(1, m + 40, 8);
+            int qt = sh3mod::g_api.GetMenuString(4409, tiny, sizeof(tiny));
+            int o1 = sh3mod::g_api.QueueCrewOrder(13, 0, 0, 0, 0);
+            int o2 = sh3mod::g_api.QueueCrewOrder(14, 0x40a00000, 0, 0, SH3CO_HEAD);
+            int o3 = sh3mod::g_api.QueueCrewOrder(14, 0, 0, 0, 2);
+            sh3mod::g_inMission = false;
+            int qb2 = sh3mod::g_api.GetBoatState(&b);
+            int o4 = sh3mod::g_api.QueueCrewOrder(14, 0, 0, 0, 0);
+            sh3mod::g_inMission = inM;
+            CHECK(qb == SH3MOD_OK && b.keelDepth == 20.0f && b.seaFloorDepth == 85.0f && b.periscopeDepth == 11.0f
+                      && b.crashDepth == 70.0f && qb2 == SH3MOD_E_STATE && qm == SH3MOD_OK
+                      && !strcmp(m, "We're in shallow waters, sir!") && qn == SH3MOD_E_NOTFOUND && qt == SH3MOD_E_INVALID
+                      && o1 == SH3MOD_E_REFUSED && o2 == SH3MOD_OK && s_fakeOrder[0] == 14 && s_fakeOrder[1] == 0x40a00000
+                      && s_fakeOrder[2] == 1 && o3 == SH3MOD_E_INVALID && o4 == SH3MOD_E_STATE,
+                  "step 8 WP6: GetBoatState %d %g %g, %d; GetMenuString %d %d %d; QueueCrewOrder %d %d %d %d", qb,
+                  b.keelDepth, b.seaFloorDepth, qb2, qm, qn, qt, o1, o2, o3, o4);
+        }
         sh3mod::MissionLoading(true);
         bool mpOwned = SH3MOD_OWNED(SH3OV_CAMERA_DIRECTOR);
         sh3mod::MissionLoading(false);

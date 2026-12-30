@@ -378,3 +378,17 @@ bool CEndOrderDebugAction::Execute(void *owner, char *args)
     return true;
 }
 // (The InOutCmd base class 0x517500-0x51758f is in InOutCmd.cpp.)
+
+#if defined(SH3MOD_ENABLED)
+// QueueCrewOrder (the mod API, step 8 WP6): the game's QueueOrder, or the queue's first entry replaced.
+bool CrewOrderQueue(int command, intptr_t p1, intptr_t p2, intptr_t p3, bool head)
+{
+    if (!head)
+        return OrdersQueue::QueueOrder(command, p1, p2, p3);
+    OrdersQueue::s_orders[0] = command;
+    OrdersQueue::s_params[0].p[0] = p1;
+    OrdersQueue::s_params[0].p[1] = p2;
+    OrdersQueue::s_params[0].p[2] = p3;
+    return true;
+}
+#endif

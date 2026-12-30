@@ -2672,6 +2672,19 @@ typedef struct SH3CtxCrushDepth {   /* SH3F_CRUSH_DEPTH (value: float, metres: t
     sh3u32 size;
     SH3Unit unit;
 } SH3CtxCrushDepth;
+typedef struct SH3BoatState {       /* GetBoatState (0.13): the player's submarine now */
+    sh3u32 size;                    /* in: sizeof(SH3BoatState) */
+    float keelDepth;                /* the keel's depth, metres (as SH3CtxCrashDive's) */
+    float seaFloorDepth;            /* the sea floor's depth under the boat, metres */
+    float gaugeDepth;               /* the depth gauge's value (the interface's dial), metres */
+    float periscopeDepth;           /* the boat's settings (Data/Submarine/<class>.cfg), metres; 0 without them */
+    float snorkelDepth;
+    float surfaceDepth;
+    float maxDepth;
+    float crashDepth;               /* the crash dive's (CrashDepth), before SH3F_CRASH_DIVE_DEPTH */
+    float torpedoLaunchMaxDepth;
+} SH3BoatState;
+enum SH3CrewOrderFlags { SH3CO_HEAD = 1 };   /* QueueCrewOrder (0.13) */
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
@@ -3296,6 +3309,16 @@ typedef struct SH3ModApi {
     int  (SH3MOD_CALL *GetSituation)(SH3Situation *out);
     /* the event camera's view (0.12), in a mission (else SH3MOD_E_STATE) */
     int  (SH3MOD_CALL *GetEventView)(SH3EventView *out);
+    /* the player's submarine (0.13), in a mission (else SH3MOD_E_STATE; SH3MOD_E_NOTFOUND without the boat) */
+    int  (SH3MOD_CALL *GetBoatState)(SH3BoatState *out);
+    /* one of the game's menu strings (0.13; the language's menu text file, by its id), any time: SH3MOD_E_NOTFOUND
+     * for a missing id, SH3MOD_E_INVALID when the buffer cannot take the text and its 0 */
+    int  (SH3MOD_CALL *GetMenuString)(sh3i32 id, char *buffer, sh3u32 size);
+    /* an order into the crew's order queue (0.13; a simulation mod, in a mission, not in a multiplayer mission or a
+     * save's replay): command is the game's command id (CommandId), carried out by the crew member it belongs to as
+     * one the player gave.  As the game's queue: SH3MOD_E_REFUSED when it is full or its last order is the same.
+     * flags SH3CO_HEAD: into the queue's first entry, replacing the order there, without those checks */
+    int  (SH3MOD_CALL *QueueCrewOrder)(sh3i32 command, sh3iptr p1, sh3iptr p2, sh3iptr p3, sh3u32 flags);
     /* new functions are appended here */
 } SH3ModApi;
 
