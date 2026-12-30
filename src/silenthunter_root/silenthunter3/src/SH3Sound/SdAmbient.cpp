@@ -35,7 +35,7 @@ static void ModAmbientReset()
 static float ModAmbientVolume(SdAmbient *a, int sound, float volume)
 {
     SH3CtxAmbientVolume ctx = { sizeof(ctx), sound, g_nAmbientEnv, a->m_bInterior ? 1 : 0,
-                                sCamera::camlist ? sCamera::camlist->world.t[1] : 0.0f, g_fWindSpeed };
+                                sCamera::camlist ? sCamera::camlist->world.t[1] : 0.0f, g_fWindSpeed, sound > 0 && sound < 8 && a->m_Snd.m_pSound[sound] ? a->m_Snd.m_pSound[sound]->volume : 0.0f };
     float v = SH3MOD_FILTER_F32(SH3F_AMBIENT_VOLUME, &ctx, volume);
     return !_finite(v) ? volume : v < 0.0f ? 0.0f : v;
 }

@@ -183,7 +183,7 @@ static float ModCrashDepth(unit_Submarine *sub, float depth)
     sObject *b = (sObject *)game->m_player;
     double x, z;
     WrapMapPosition(b->local.t[0], b->local.t[2], a->local.t[0], a->local.t[2], &x, &z);
-    SH3CtxCrashDive ctx = { sizeof(ctx), sub->m_fGCHeight - sub->m_Frame.t[1], -game->m_terrain->m_tiles->GetHeight(x, z) };
+    CSubmarine *settings = GetOwnSubmarine(); SH3CtxCrashDive ctx = { sizeof(ctx), sub->m_fGCHeight - sub->m_Frame.t[1], -game->m_terrain->m_tiles->GetHeight(x, z), settings ? settings->m_fPeriscopeDepth : 12.0f };
     return SH3MOD_FILTER_F32(SH3F_CRASH_DIVE_DEPTH, &ctx, depth);
 }
 

@@ -666,9 +666,19 @@ void CUnitGroup::AddUnit(CUnit *unit)
 //  - ModGroupSlot: SH3F_GROUP_SLOT, one placed unit's offset from the leader in the north-up formation; the unit is
 //    moved only when a mod changed the offset (so a pass-through keeps every bit of its position);
 //  - ModGroupArranged: SH3EV_GROUP_ARRANGED with every unit's role and final position.
+//  - (0.13) gameDefault: set while AutoArrangeGroupUnits arranges (the game's default formation); only the API's
+//    build has the variable.
+#if defined(SH3MOD_DLL)
+static int s_modGameDefault;
+#define SH3MOD_GROUP_DEFAULT(v) s_modGameDefault = (v);
+#else
+static const int s_modGameDefault = 0;
+#define SH3MOD_GROUP_DEFAULT(v)
+#endif
 static int ModGroupSpacing(CUnitGroup *g, int cols, int spacing)
 {
-    SH3CtxGroup ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), (sh3i32)g->m_nCategory, cols, (sh3i32)g->m_units.size() };
+    SH3CtxGroup ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), (sh3i32)g->m_nCategory, cols, (sh3i32)g->m_units.size(),
+                        s_modGameDefault };
     float s = SH3MOD_FILTER_F32(SH3F_GROUP_SPACING, &ctx, (float)spacing);
     if (s == (float)spacing)
         return spacing;
@@ -676,10 +686,10 @@ static int ModGroupSpacing(CUnitGroup *g, int cols, int spacing)
 }
 
 static void ModGroupSlot(CUnitGroup *g, CUnit *u, int role, int col, int row, int cols, int rows, int spacing,
-                         double lx, double lz)
+                         double lx, double lz, int listIndex, int listSize, int type)
 {
     SH3CtxGroupSlot ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), SH3MOD_UNIT_HANDLE(u), (sh3i32)g->m_nCategory,
-                            role, col, row, cols, rows, (float)spacing };
+                            role, col, row, cols, rows, (float)spacing, listIndex, listSize, type, s_modGameDefault };
     SH3GroupSlot slot = { u->m_dX - lx, u->m_dZ - lz };
     SH3GroupSlot before = slot;
     SH3MOD_FILTER_VALUE(SH3F_GROUP_SLOT, &ctx, &slot, sizeof(slot));
@@ -749,7 +759,7 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
             u->m_dZ = lz - (i / cols) * spacing;
             if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
                 ModGroupSlot(this, u, SH3GR_COLUMN, col, i / cols, cols, cols > 0 ? (m_units.size() + cols - 1) / cols : 0,
-                             spacing, lx, lz);
+                             spacing, lx, lz, i, m_units.size(), u->m_eType);
         }
     }
 
@@ -795,7 +805,7 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
                         u->m_dX = (col - col / 2) * spacing + lx;
                 }
                 if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
-                    ModGroupSlot(this, u, SH3GR_CONVOY, col, row, cols, rows, spacing, lx, lz);
+                    ModGroupSlot(this, u, SH3GR_CONVOY, col, row, cols, rows, spacing, lx, lz, i, convoy.m_names.size(), convoy.m_names[i]->m_eType);
             }
         }
 
@@ -829,7 +839,7 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
                 u->m_dX = sin(kAir * airStep) * (radius + 2000.0f) + lx;
                 u->m_dZ = lz - (rows / 2) * spacing + cos(kAir * airStep) * (radius + 2000.0f);
                 if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
-                    ModGroupSlot(this, u, SH3GR_AIR, kAir, -1, cols, rows, spacing, lx, lz);
+                    ModGroupSlot(this, u, SH3GR_AIR, kAir, -1, cols, rows, spacing, lx, lz, i, special.m_names.size(), special.m_names[i]->m_eType);
                 kAir++;
             }
             if (type >= 0 && type <= 105)
@@ -837,7 +847,7 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
                 u->m_dX = sin(kShip * shipStep) * (radius + 1000.0f) + lx;
                 u->m_dZ = lz - (rows / 2) * spacing + cos(kShip * shipStep) * (radius + 1000.0f);
                 if (SH3MOD_FILTERING(SH3F_GROUP_SLOT))
-                    ModGroupSlot(this, u, SH3GR_ESCORT, kShip, -1, cols, rows, spacing, lx, lz);
+                    ModGroupSlot(this, u, SH3GR_ESCORT, kShip, -1, cols, rows, spacing, lx, lz, i, special.m_names.size(), special.m_names[i]->m_eType);
                 kShip++;
             }
         }
@@ -885,8 +895,8 @@ void CUnitGroup::AutoArrangeGroupUnits()
                 n++;
         if (n == 0)
             n = 1;
-        ArrangeGroupUnits((int)((int)sqrt((float)n) * 1.5f), 500);
+        SH3MOD_GROUP_DEFAULT(1) ArrangeGroupUnits((int)((int)sqrt((float)n) * 1.5f), 500); SH3MOD_GROUP_DEFAULT(0)
     }
     else if (m_nCategory == 1)
-        ArrangeGroupUnits(m_units.size() / 2, 300);
+        { SH3MOD_GROUP_DEFAULT(1) ArrangeGroupUnits(m_units.size() / 2, 300); SH3MOD_GROUP_DEFAULT(0) }
 }

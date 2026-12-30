@@ -18,8 +18,8 @@ only, no mod is reproduced in the repository.
 
 | WP | Elements | State |
 |---|---|---|
-| 1 | `SH3F_SEA_TILE_SCALE` (51): the sea's wave tile size for a frame, in `CWaterObject::RenderReflection` | done |
-| 2 | small appends: the fog type in `SH3CtxFog`; `moonRadius` in `SH3Environment`; `gameDefault` in `SH3CtxGroup` and `listSize` in `SH3CtxGroupSlot`; the interior ambient loop's data volume in `SH3CtxAmbientVolume`; `periscopeDepth` in `SH3CtxCrashDive`; the true sun height at night | |
+| 1 | `SH3F_SEA_TILE_SCALE` (51): the sea's wave tile size for a frame, in `CWaterObject::RenderReflection` | done (34275ff1) |
+| 2 | small appends: the fog type in `SH3CtxFog`; `moonRadius` in `SH3Environment`; `gameDefault` in `SH3CtxGroup` and `listSize` in `SH3CtxGroupSlot`; the interior ambient loop's data volume in `SH3CtxAmbientVolume`; `periscopeDepth` in `SH3CtxCrashDive`; the sky positions and the sun light's height in `SH3Environment` (the API's sun direction is held at night exactly as the scene's sun light is) | done |
 | 3 | scene lights by object ID (`SH3F_LIGHT_COLOR` for any light, specular too) and a scene material's opacity by object ID | |
 | 4 | the sensor parameters a detection check uses (the AI's sim.cfg values, the crew's sensors.cfg values), every check | |
 | 5 | a unit's position step in the rigid-body integrator; the crush depth | |

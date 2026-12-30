@@ -29,9 +29,9 @@ static float ModMoonPhase(const EnvDate &d, float phase)
 }
 
 // A fog distance (the full-fog end); the start stays at most the new end.
-static void ModFogEnd(int filter, float *start, float *end, float metresPerUnit)
+static void ModFogEnd(int filter, float *start, float *end, float metresPerUnit, int fogType)
 {
-    SH3CtxFog ctx = { sizeof(ctx), *start, metresPerUnit };
+    SH3CtxFog ctx = { sizeof(ctx), *start, metresPerUnit, fogType };
     float v = SH3MOD_FILTER_F32(filter, &ctx, *end);
     if (v != *end) {
         *end = v;
@@ -2813,12 +2813,12 @@ void SEnvMgr::Update()
         m_fog.GetRange(&EnvGameRoot(m_pRoot)->m_fogAbove.start, &EnvGameRoot(m_pRoot)->m_fogAbove.end);
         if (SH3MOD_FILTERING(SH3F_CREW_FOG_DISTANCE_OBJECT))    // (after H.sie's night vision in GetRange)
             ModFogEnd(SH3F_CREW_FOG_DISTANCE_OBJECT, &EnvGameRoot(m_pRoot)->m_fogAbove.start,
-                      &EnvGameRoot(m_pRoot)->m_fogAbove.end, EnvGameRoot(m_pRoot)->m_fogDistance * 10.0f);
+                      &EnvGameRoot(m_pRoot)->m_fogAbove.end, EnvGameRoot(m_pRoot)->m_fogDistance * 10.0f, m_fog.m_nCurrent);
         m_fog.GetEF(&EnvGameRoot(m_pRoot)->m_water.m_fogStart, &EnvGameRoot(m_pRoot)->m_water.m_fogEnd);
         if (SH3MOD_FILTERING(SH3F_CREW_FOG_DISTANCE_SEA))       // (fractions of the camera's far plane)
             ModFogEnd(SH3F_CREW_FOG_DISTANCE_SEA, &EnvGameRoot(m_pRoot)->m_water.m_fogStart,
                       &EnvGameRoot(m_pRoot)->m_water.m_fogEnd,
-                      sCamera::activeCamera ? sCamera::activeCamera->zFar * 10.0f : 0.0f);
+                      sCamera::activeCamera ? sCamera::activeCamera->zFar * 10.0f : 0.0f, m_fog.m_nCurrent);
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_dayColor = g_dwShipWakeColor;
         EnvGameRoot(m_pRoot)->m_water.m_foam->m_nightColor = g_dwShipWakeColor2;
     }

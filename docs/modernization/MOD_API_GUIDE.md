@@ -1268,6 +1268,19 @@ reflection, the sea and its foam; the game's own come back at the frame's end. T
 is under water and gives the y of the reflection camera's up axis. A value that is not finite or not above 0 keeps
 the game's. Example: small tiles show seams under water; a mod can raise them to 5 there.
 
+### Fields added in 0.13
+
+A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):
+
+- `SH3Environment`: `sunPosition` and `moonPosition` (the sky positions in scene units; the directions are these
+  normalised) and `sunLightHeight` (the y of the sun light's direction, the game's own "sun height").
+- `SH3CtxFog`: `fogType`, the fog type the fog table blends from at this update.
+- `SH3CtxCrashDive`: `periscopeDepth`, the boat's PeriscopeDepth setting.
+- `SH3CtxGroup`: `gameDefault`, 1 for the game's own default formation (a convoy's 500 m, a column group's 300 m).
+- `SH3CtxGroupSlot`: `listIndex` and `listSize` (the unit's place in the list the game places from), `unitType`,
+  `gameDefault`.
+- `SH3CtxAmbientVolume`: `dataVolume`, the loop's Volume in the sound data; the game's level is a factor on it.
+
 ## 20. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.

@@ -361,6 +361,13 @@ typedef struct SH3Environment {
     float sunDirection[3];          /* unit vector towards the drawn sun (x east, y up, z north): the direction the sun
                                      * light comes from (at night held at the environment's lowest underwater angle) */
     float moonDirection[3];         /* unit vector towards the moon */
+    /* ---- 0.13 (step 8); a mod built for 0.5 to 0.12 gets the fields above */
+    float sunPosition[3];           /* the sky positions the environment places the sun and the moon at (scene units,
+                                     * relative to the camera; their lengths are the environment's SunRadius and
+                                     * MoonRadius): sunDirection and moonDirection are these normalised */
+    float moonPosition[3];
+    float sunLightHeight;           /* the y of the sun light's direction as the scene has it (the game's own "sun
+                                     * height": the terrain copies it each frame), 1 without the light */
 } SH3Environment;
 
 typedef struct SH3CameraState {
@@ -622,6 +629,8 @@ typedef struct SH3CtxFog {          /* SH3F_CREW_FOG_DISTANCE_OBJECT / _SEA (val
     sh3u32 size;
     float start;                    /* where the fog begins, same units; kept at most the distance a mod returns */
     float metresPerUnit;            /* 0 when not known (SEA without a camera) */
+    sh3i32 fogType;                 /* (0.13) the fog type the environment's fog table blends from (0..3, as
+                                     * SH3Environment.fog), read at this update */
 } SH3CtxFog;
 enum SH3SensorKind { SH3SK_VISUAL = 1, SH3SK_RADAR = 2, SH3SK_HYDROPHONE = 3, SH3SK_SONAR = 4, SH3SK_RADAR_WARNING = 5,
                      SH3SK_RADIO_DF = 6 /* (0.7: GetSensor only; the player's radio direction finder detects nothing) */ };
@@ -661,6 +670,7 @@ typedef struct SH3CtxCrashDive {    /* SH3F_CRASH_DIVE_DEPTH (value: float, the 
     sh3u32 size;
     float keelDepth;                /* the keel's depth now, metres */
     float seaFloorDepth;            /* the sea floor's depth under the boat, metres */
+    float periscopeDepth;           /* (0.13) the boat's PeriscopeDepth setting, metres (the game's 12 without one) */
 } SH3CtxCrashDive;
 typedef struct SH3CtxGroup {        /* SH3F_GROUP_SPACING (value: float, metres between the formation's columns and rows;
                                      * the game's default formations use 500 for a convoy and 300 for a column group, a
@@ -670,6 +680,8 @@ typedef struct SH3CtxGroup {        /* SH3F_GROUP_SPACING (value: float, metres 
     sh3i32 formation;               /* as SH3EvGroupArranged */
     sh3i32 columns;
     sh3i32 units;                   /* units in the group */
+    sh3i32 gameDefault;             /* (0.13) 1: the game's own default formation (a convoy's 500 m, a column group's
+                                     * 300 m), 0: a mission's or a random group's spacing */
 } SH3CtxGroup;
 typedef struct SH3GroupSlot {       /* SH3F_GROUP_SLOT's value: metres from the leader, x to starboard, z ahead (the
                                      * formation before the game turns it to the leader's heading) */
@@ -685,6 +697,12 @@ typedef struct SH3CtxGroupSlot {    /* SH3F_GROUP_SLOT: once per unit the format
                                      * ring (0..) and -1 */
     sh3i32 columns, rows;           /* the grid */
     float spacing;                  /* metres, after SH3F_GROUP_SPACING */
+    /* ---- 0.13 */
+    sh3i32 listIndex;               /* the unit's index in the list the game places from: CONVOY the merchants (the
+                                     * leader first), COLUMN the group's units */
+    sh3i32 listSize;                /* that list's size */
+    sh3i32 unitType;                /* the unit's type as the mission lists it (SH3UnitInfo.type) */
+    sh3i32 gameDefault;             /* as SH3CtxGroup */
 } SH3CtxGroupSlot;
 typedef struct SH3CtxWeather {      /* SH3F_WEATHER_TRANSITION (value: SH3Weather, the new targets after the game's random
                                      * step and our native weather options): once per weather period, on the machine
@@ -1075,6 +1093,8 @@ typedef struct SH3CtxAmbientVolume {    /* SH3F_AMBIENT_VOLUME (value: float, th
     sh3i32 interior;                /* the camera is not an outside camera */
     float cameraHeight;             /* the camera's height above the sea's mean surface, metres (below 0: under water) */
     float depth;                    /* the player submarine's depth as the sound system has it, metres */
+    float dataVolume;               /* (0.13) the loop's Volume in the sound data (percent; 0 without the loop): the
+                                     * game's level is a factor on it */
 } SH3CtxAmbientVolume;
 /* SH3F_AMBIENT_LIGHT (value: float, the light level of SH3Environment; no context): once per frame.  It changes what
  * the AI's night rules see; the visual sensors read the scene's lights themselves (SH3F_LIGHT_COLOR). */

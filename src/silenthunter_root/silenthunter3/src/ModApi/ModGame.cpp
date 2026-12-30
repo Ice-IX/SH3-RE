@@ -402,7 +402,7 @@ int GetEnvironment(SH3Environment *out)
         double l = sqrt((double)pos[i][0] * pos[i][0] + (double)pos[i][1] * pos[i][1] + (double)pos[i][2] * pos[i][2]);
         for (int k = 0; k < 3; k++)
             dir[i][k] = l > 0.0 ? (float)(pos[i][k] / l) : 0.0f;
-    }
+    } for (int k = 0; k < 3; k++) { out->sunPosition[k] = m.m_vSunPos[k]; out->moonPosition[k] = m.m_vMoonPos[k]; } out->sunLightHeight = m.m_pSunLight ? m.m_pSunLight->world.m[1][1] : 1.0f;   // 0.13
     return SH3MOD_OK;
 }
 
