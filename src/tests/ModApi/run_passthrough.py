@@ -224,6 +224,9 @@ EFFECTS = [
     # (8 WP3) a scene light's values and a particle kind's opacity
     (52, 'SCENE_LIGHT', 'val', struct.pack('<7f', 0.25, 0.5, 0.75, 0.125, 0.375, 0.625, 2.5), 'changed'),
     (53, 'PARTICLE_OPACITY', 'f32', 0.375, 'changed'),
+    # (8 WP4) the detection parameter rows: every term on, with other values
+    (54, 'DETECTION_PARAMS', 'val', struct.pack('<11f', 0.03125, 0.0625, 0.375, 0.5, 0.25, 0.75, 0.125, 0.5, 0.25, 0.125, 0.875), 'changed'),
+    (55, 'CREW_SENSOR_PARAMS', 'val', struct.pack('<11f', 0.5, 0.25, 0.75, 0.125, 0.0625, 0.375, 0.25, 0.5, 0.125, 0.75, 2.5), 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

@@ -592,6 +592,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_SEA_TILE_SCALE = 51,       /* chain, pres. (0.13): the size of the sea's wave tiles for the rest of a frame */
     SH3F_SCENE_LIGHT = 52,          /* chain, pres. (0.13): a scene light's colour and intensity as it is drawn */
     SH3F_PARTICLE_OPACITY = 53,     /* chain, pres. (0.13): the opacity a particle generator gives its new particles */
+    SH3F_DETECTION_PARAMS = 54,     /* chain (0.13): an AI sensor's detection parameters (sim.cfg) in one check */
+    SH3F_CREW_SENSOR_PARAMS = 55,   /* chain (0.13): a crew sensor's detection parameters (sensors.cfg) in one check */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2608,6 +2610,43 @@ typedef struct SH3CtxParticleOpacity {  /* SH3F_PARTICLE_OPACITY (value: float, 
     sh3i32 count;                   /* the generator's bitmap particle kinds */
     char name[32];                  /* the object's name ("" when none) */
 } SH3CtxParticleOpacity;
+typedef struct SH3DetectionParams { /* SH3F_DETECTION_PARAMS's value (0.13): the sim.cfg [Detection] row of the sensor's
+                                     * kind (Visual, Radar, Hydrophone, Sonar) as the game keeps it: the fields marked
+                                     * "1/" hold 1 / the file's value, the speed factors 1.94175 / the file's value (knots
+                                     * to m/s); 0 switches a term off.  Context: SH3CtxSensor (player 0).  Asked once per
+                                     * sensor and target in each AI detection check, after SH3F_SENSOR_RANGE; the check
+                                     * uses the result (the table itself is not changed).  A result with a value that
+                                     * is not finite keeps the game's */
+    float detectionTime;            /* 1/ Detection time */
+    float loseTime;                 /* 1/ Lose time */
+    float sensitivity;              /* used by a sensor whose own Sensitivity is 0 */
+    float heightFactor;             /* 1/ */
+    float fogFactor;                /* 1/ */
+    float lightFactor;              /* 1/ */
+    float wavesFactor;              /* 1/ */
+    float enemySurfaceFactor;       /* 1/ */
+    float enemySpeedFactor;         /* 1.94175 / */
+    float speedFactor;              /* 1.94175 / */
+    float noiseFactor;              /* 1/ */
+} SH3DetectionParams;
+typedef struct SH3CrewSensorParams {    /* SH3F_CREW_SENSOR_PARAMS's value (0.13): the sensors.cfg
+                                     * [SensorParameters] entry of one of the player's sensors as the game reads it.
+                                     * Context: SH3CtxSensor (player 1).  Asked once per sensor and target in each of
+                                     * the crew's detection checks, after SH3F_SENSOR_RANGE; the check uses the result.
+                                     * A result with a value that is not finite keeps the game's; decayTime is at least
+                                     * 0.001, as the game's reader keeps it */
+    float rangeFactor;
+    float fogFactor;
+    float lightFactor;
+    float wavesFactor;
+    float speedFactor;
+    float aspect;
+    float enemySpeed;
+    float noiseFactor;
+    float sensorHeightFactor;
+    float trackingModifier;
+    float decayTime;
+} SH3CrewSensorParams;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

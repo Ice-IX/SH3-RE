@@ -354,6 +354,31 @@ static bool ModSensorCheck(cmdr_AIFight *f, CAIPoint *p, cmdr_AIUnit *u, int typ
         p->m_nFlags &= ~(1 << type);
     return r.detected != 0;
 }
+// The mods' detection parameters for one AI sensor and target (SH3F_DETECTION_PARAMS, MOD_API_STEP8_WORKPLAN.md
+// WP4): the table's row, or a copy with the mods' values (the table stays).
+static __declspec(noinline) SSimDetection *ModDetection(SSimDetection *det, SSimDetection *copy, int type, CUnit *own,
+                                                       CUnit *target, float dist)
+{
+    static const sh3i32 kKind[4] = { SH3SK_VISUAL, SH3SK_RADAR, SH3SK_HYDROPHONE, SH3SK_SONAR };
+    SH3CtxSensor ctx = { sizeof(ctx), type >= 0 && type < 4 ? kKind[type] : 0, 0, SH3MOD_UNIT_HANDLE(own),
+                         SH3MOD_UNIT_HANDLE(target), dist };
+    SH3DetectionParams v;
+    memcpy(&v, det, sizeof(v));
+    SH3MOD_FILTER_VALUE(SH3F_DETECTION_PARAMS, &ctx, &v, sizeof(v));
+    if (!memcmp(&v, det, sizeof(v)))
+        return det;
+    float k = 0.0f;
+    const float *f = (const float *)&v;
+    for (int i = 0; i < 11; i++)
+        k += f[i];
+    if (!(k - k == 0.0f))
+        return det;
+    memcpy(copy, &v, sizeof(v));
+    return copy;
+}
+#define AIFIGHT_DET(det, type, own, target, dist) SSimDetection modDet_; if (SH3MOD_FILTERING(SH3F_DETECTION_PARAMS)) det = ModDetection(det, &modDet_, type, own, target, dist);
+#else
+#define AIFIGHT_DET(det, type, own, target, dist)
 #endif
 // A dot product.
 inline float AIDot(const float *a, const float *b) { return a[2] * b[2] + a[1] * b[1] + a[0] * b[0]; }
@@ -412,7 +437,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         h = (s->m_fMinHeight < 0 || s->m_fMaxHeight < 0) ? -h : h + me->m_vBoxSize[1];
         if (h <= 0.001f)
             continue;
-        SSimDetection *det = &g_SimDetection[s->m_nType];
+        SSimDetection *det = &g_SimDetection[s->m_nType]; AIFIGHT_DET(det, s->m_nType, m_pRecord, u->m_pRecord, dist)
         float sens = s->m_fSensitivity != 0 ? s->m_fSensitivity : det->fSensitivity;
         float f = (dist - s->m_fMinRange) / (maxRange - s->m_fMinRange);
         float pr = 1.0f / ((1.0f / sens - 1.0f) * f * f + 1.0f);

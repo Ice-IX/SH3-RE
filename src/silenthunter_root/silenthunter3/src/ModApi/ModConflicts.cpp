@@ -85,6 +85,8 @@ const FilterDef kFilters[] = {
     { SH3F_SEA_TILE_SCALE, "SEA_TILE_SCALE", SH3FR_CHAIN, true, "SH3SeaTileScale", "SH3CtxSeaTileScale" },   // sh3.exe CWaterObject::RenderReflection (0.13)
     { SH3F_SCENE_LIGHT, "SCENE_LIGHT", SH3FR_CHAIN, true, "SH3SceneLight", "SH3CtxSceneLight" },   // Kernel ActivateLight (0.13)
     { SH3F_PARTICLE_OPACITY, "PARTICLE_OPACITY", SH3FR_CHAIN, true, "float", "SH3CtxParticleOpacity" },   // Particles ParticleGenerator::Action (0.13)
+    { SH3F_DETECTION_PARAMS, "DETECTION_PARAMS", SH3FR_CHAIN, false, "SH3DetectionParams", "SH3CtxSensor" },   // SH3Sim cmdr_AIFight::Detect (0.13)
+    { SH3F_CREW_SENSOR_PARAMS, "CREW_SENSOR_PARAMS", SH3FR_CHAIN, false, "SH3CrewSensorParams", "SH3CtxSensor" },   // sh3.exe CSensorsCtl::Detect (0.13)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

@@ -118,6 +118,34 @@ static float ModSensorRange(int type, CUnit *own, CUnit *target, float dist, flo
     SH3CtxSensor ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist };
     return SH3MOD_FILTER_F32(SH3F_SENSOR_RANGE, &ctx, range);
 }
+#if defined(SH3MOD_ENABLED)
+#include <string.h>
+// The mods' detection parameters for one of the player's sensors and a target (SH3F_CREW_SENSOR_PARAMS,
+// MOD_API_STEP8_WORKPLAN.md WP4): the table's entry, or a copy with the mods' values (the table stays).
+static SSensorParams *ModCrewSensorParams(SSensorParams *prm, SSensorParams *copy, int type, CUnit *own, CUnit *target,
+                                         float dist)
+{
+    int kind = type == SENSOR_VISUAL ? SH3SK_VISUAL : type == SENSOR_RADAR ? SH3SK_RADAR : type == SENSOR_SONAR
+        ? SH3SK_SONAR : type == SENSOR_HYDROPHONE ? SH3SK_HYDROPHONE : type == SENSOR_RADAR_WARNING ? SH3SK_RADAR_WARNING : 0;
+    SH3CtxSensor ctx = { sizeof(ctx), kind, 1, SH3MOD_UNIT_HANDLE(own), SH3MOD_UNIT_HANDLE(target), dist };
+    SH3CrewSensorParams v;
+    memcpy(&v, prm, sizeof(v));
+    SH3MOD_FILTER_VALUE(SH3F_CREW_SENSOR_PARAMS, &ctx, &v, sizeof(v));
+    if (!memcmp(&v, prm, sizeof(v)))
+        return prm;
+    float k = 0.0f;
+    const float *f = (const float *)&v;
+    for (int i = 0; i < 11; i++)
+        k += f[i];
+    if (!(k - k == 0.0f))
+        return prm;
+    *copy = *prm;
+    memcpy(copy, &v, sizeof(v));
+    if (!(copy->m_fDecayTime >= 0.001f))
+        copy->m_fDecayTime = 0.001f;
+    return copy;
+}
+#endif
 // The mods' answer whether one of the player's sensors works where it is (SH3F_SENSOR_AVAILABLE,
 // MOD_API_STEP5_WORKPLAN.md D1): `on` is the game's (in or out of the water, the mounting height window).
 static bool ModSensorAvailable(int type, CUnit *own, int slot, float height, bool aboveWater, bool on)
@@ -374,6 +402,11 @@ void CSensorsCtl::Detect(CSimUnit* obj, sUnitContact* contact, CUnit* target, cm
             maxRange = ModSensorRange(s->m_nSensorType, own, target, dist, maxRange);
         if (dist > maxRange)
             continue;
+#if defined(SH3MOD_ENABLED)
+        SSensorParams modPrm;
+        if (SH3MOD_FILTERING(SH3F_CREW_SENSOR_PARAMS))
+            prm = ModCrewSensorParams(prm, &modPrm, s->m_nSensorType, own, target, dist);
+#endif
         if (s->m_fSweepArc > 0.0f && RealisticSensors()) {
             bool full;
             float from, to;

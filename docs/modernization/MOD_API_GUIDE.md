@@ -1283,6 +1283,16 @@ particle kind of a particle generator, the opacity its new particles start from 
 and their fade over their life). The context gives the ID and the name of the generator's object and the kind's
 index. The result is written into the generator: the particles created from then on take it.
 
+### Detection parameters
+
+`SH3F_DETECTION_PARAMS` (chain, simulation, `SH3DetectionParams` with `SH3CtxSensor`): in each AI detection check,
+once per sensor and target after `SH3F_SENSOR_RANGE`, the sim.cfg row of the sensor's kind as the game keeps it
+(most factors inverted: the struct's comments say which). The check uses the result; the table stays. A mod that
+makes the enemy's sonar slower to find the boat in shallow water, say, returns the detection time divided by its
+factor. `SH3F_CREW_SENSOR_PARAMS` (chain, simulation, `SH3CrewSensorParams` with `SH3CtxSensor`) is the same for the
+crew's sensors and the sensors.cfg [SensorParameters] entry: the visual fog factor, for one, sets how far the
+lookouts see into the fog. A value that is not finite keeps the game's.
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):
