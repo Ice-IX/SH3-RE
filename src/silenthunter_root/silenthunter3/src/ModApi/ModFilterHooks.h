@@ -292,6 +292,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_TUNED(index, def)                (sh3mod_dll::Link() && *sh3mod_dll::Link()->tunablesSet ? \
                                                  sh3mod_dll::Link()->Tunable(index, def) : (def))
 #define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)  if ((drawn) && SH3MOD_DLL_LISTENING(SH3EV_RENDER)) sh3mod_dll::Link()->SkyLayer(cam, dome, tr);
+#define SH3MOD_PARTICLE_OPACITY(g, obj)         if (SH3MOD_FILTERING(SH3F_PARTICLE_OPACITY)) SH3ModParticleOpacity(g, obj);   // (Particles.act, 0.13)
 #define SH3MOD_UNIT_COMMANDS                    (sh3mod_dll::Link() && *sh3mod_dll::Link()->unitCommands != 0)
 #define SH3MOD_UNIT_COMMAND(h, out)             sh3mod_dll::Link()->UnitCommand(h, out)
 
@@ -317,6 +318,7 @@ inline const SH3ModHostLink *Link()
 #define SH3MOD_ROUND_GONE(p)
 #define SH3MOD_TUNED(index, def)                (def)
 #define SH3MOD_SKY_LAYER(drawn, cam, dome, tr)
+#define SH3MOD_PARTICLE_OPACITY(g, obj)
 #define SH3MOD_UNIT_COMMANDS                    false
 #define SH3MOD_UNIT_COMMAND(h, out)             SH3MOD_E_NOTFOUND
 #endif

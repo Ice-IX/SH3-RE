@@ -83,6 +83,8 @@ const FilterDef kFilters[] = {
     { SH3F_TC_CAUSE, "TC_CAUSE", SH3FR_MIN, false, "float", "SH3CtxTcCause" },   // sh3.exe ModTcCause (Game.cpp), every SetTimeCompr cause (5H H2)
     { SH3F_CAMERA, "CAMERA", SH3FR_CHAIN, true, "SH3CameraParams", "SH3CtxCamera" },   // CameraBehavior CCameraParams::Apply (5I I2)
     { SH3F_SEA_TILE_SCALE, "SEA_TILE_SCALE", SH3FR_CHAIN, true, "SH3SeaTileScale", "SH3CtxSeaTileScale" },   // sh3.exe CWaterObject::RenderReflection (0.13)
+    { SH3F_SCENE_LIGHT, "SCENE_LIGHT", SH3FR_CHAIN, true, "SH3SceneLight", "SH3CtxSceneLight" },   // Kernel ActivateLight (0.13)
+    { SH3F_PARTICLE_OPACITY, "PARTICLE_OPACITY", SH3FR_CHAIN, true, "float", "SH3CtxParticleOpacity" },   // Particles ParticleGenerator::Action (0.13)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

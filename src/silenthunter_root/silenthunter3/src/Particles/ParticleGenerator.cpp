@@ -1,7 +1,7 @@
 // ParticleGenerator.cpp - Particles.act (__FILE__ .\ParticleGenerator.cpp): the generator base
 // class and the "ParticleGenerator" render controller (bitmap and object particles).
-// See ParticleGenerator.h and re/archive/docs/particles.md.  EngAlloc lines 75-218 (the property tree),
-// 241, 245, 320, 435, 438: keep them.
+// See ParticleGenerator.h and re/archive/docs/particles.md.  EngAlloc lines 75-218 (the property tree), 241, 245, 320, 435, 438: keep them.
+#include "../ModApi/ModFilterHooks.h"   // SH3F_PARTICLE_OPACITY (the mod API, 0.13; nothing without it)
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -402,7 +402,7 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
 // interpolated inside the frame (m_Pos) and gets its first update for the time left.  Action
 // (below): wind, smoothed velocity, setup, emission, bounds, generator life (RunMode), removal.
 inline void MatVec(float (&out)[3], float (&m)[3][3], float (&v)[3]);
-static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, ParticleGenerator *g, float dt);
+static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, ParticleGenerator *g, float dt); static void SH3ModParticleOpacity(ParticleGenerator *g, sObject *obj);
 static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, ParticleGenerator *g, float dt);
 struct BBox { float min[3], max[3]; };
 #include "../Kernel/Vec3Inline.h"   // VecAdd, VecCopy, VecScale
@@ -412,7 +412,7 @@ inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[
 void ParticleGenerator::Action(float dt)
 {
     static sMaterial TransparentMaterial(0, 0, 0, 0, 0, 0, 0, 0); static sMaterial OpaqueMaterial(0xff, 0, 0, 0, 0, 0, 0, 0);
-    sObject *obj = (sObject *)target; float v[3]; float k;
+    sObject *obj = (sObject *)target; float v[3]; float k; SH3MOD_PARTICLE_OPACITY(this, obj)
     if (!obj->visible)
         return;
     if (!(m_bHidden = STAB_SEL(m_pOwner && m_pOwner->Message(0xc, 0, 0) != 0, m_pOwner->Message(0xc, 0, 0) != 0)) || m_bDead) {   // COL-68: no owner = not hidden
@@ -1141,3 +1141,32 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 //   dynamic initializer of the ParticleGeneratorClass global ($E1)
 // FUNCTION: PARTICLES 0x10009f30
 //   atexit thunk
+
+// SH3F_PARTICLE_OPACITY (the mod API, MOD_API_STEP8_WORKPLAN.md WP3): each bitmap particle kind's opacity, as a mod
+// wants it, written into the kind (the particles created from now on take it).  Only the API's build has it.
+#if defined(SH3MOD_DLL)
+static void SH3ModParticleOpacity(ParticleGenerator *g, sObject *obj)
+{
+    SH3CtxParticleOpacity ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.size = sizeof(ctx);
+    if (obj) {
+        ctx.id[0] = obj->ID[0];
+        ctx.id[1] = obj->ID[1];
+        if (obj->name) {
+            size_t n = strlen(obj->name);
+            if (n >= sizeof(ctx.name))
+                n = sizeof(ctx.name) - 1;
+            memcpy(ctx.name, obj->name, n);
+        }
+    }
+    ctx.count = g->m_nBitmapParticles;
+    for (int i = 0; i < g->m_nBitmapParticles && g->m_pBitmapParticles; i++) {
+        ctx.index = i;
+        float game = g->m_pBitmapParticles[i].m_Opacity.Value;
+        float v = SH3MOD_FILTER_F32(SH3F_PARTICLE_OPACITY, &ctx, game);
+        if (v != game && v - v == 0.0f)
+            g->m_pBitmapParticles[i].m_Opacity.Value = v;
+    }
+}
+#endif

@@ -241,6 +241,48 @@ void __stdcall TouchLight(sLightTable *t, int i)
     }
 }
 
+// SH3F_SCENE_LIGHT (the mod API, MOD_API_STEP8_WORKPLAN.md WP3): once per drawing pass for each light switched on,
+// the light's values as a mod wants them; a changed result goes into the light and to the device (UpdateLightColor).
+// Only the API's build has it (SH3MOD_DLL); without a mod with the filter: one test.
+#if defined(SH3MOD_DLL)
+#include <string.h>
+#include "../ModApi/ModFilterHooks.h"
+static void ModSceneLight(sLight *l, sLightSlot *s)
+{
+    SH3CtxSceneLight ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    ctx.size = sizeof(ctx);
+    ctx.id[0] = l->ID[0];
+    ctx.id[1] = l->ID[1];
+    ctx.kind = (sh3i32)l->GetClassID();
+    VectorCopy(ctx.color, l->color);
+    if (l->name) {
+        size_t n = strlen(l->name);
+        if (n >= sizeof(ctx.name))
+            n = sizeof(ctx.name) - 1;
+        memcpy(ctx.name, l->name, n);
+    }
+    SH3SceneLight v, game;
+    VectorCopy(v.lit, l->lit);
+    VectorCopy(v.specular, l->diffuse);
+    v.intensity = l->intensity;
+    game = v;
+    SH3MOD_FILTER_VALUE(SH3F_SCENE_LIGHT, &ctx, &v, sizeof(v));
+    if (!memcmp(&v, &game, sizeof(v)))
+        return;
+    float k = v.lit[0] + v.lit[1] + v.lit[2] + v.specular[0] + v.specular[1] + v.specular[2] + v.intensity;
+    if (!(k - k == 0.0f))
+        return;
+    VectorCopy(l->lit, v.lit);
+    VectorCopy(l->diffuse, v.specular);
+    l->intensity = v.intensity;
+    UpdateLightColor(s);
+}
+#define SH3MOD_SCENE_LIGHT(l, s) if (SH3MOD_FILTERING(SH3F_SCENE_LIGHT)) ModSceneLight(l, s);
+#else
+#define SH3MOD_SCENE_LIGHT(l, s)
+#endif
+
 // Switches a light on (in a device slot, set up in the frame of tr) or off.
 // FUNCTION: KERNEL 0x10006c80
 void __stdcall ActivateLight(sLight *l, bool on, sLightTable *t, Transform3D *tr, int frame)
@@ -316,6 +358,7 @@ void __stdcall ActivateLight(sLight *l, bool on, sLightTable *t, Transform3D *tr
         s->enabled = true;
     }
     if (s->frame != frame) {
+        SH3MOD_SCENE_LIGHT(l, s)
         switch (l->GetClassID()) {
         case 0x10: {
             l->world.GetColumn(*(float (*)[3])&Lights[i].Direction, 1);

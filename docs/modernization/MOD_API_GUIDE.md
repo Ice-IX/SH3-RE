@@ -1268,6 +1268,21 @@ reflection, the sea and its foam; the game's own come back at the frame's end. T
 is under water and gives the y of the reflection camera's up axis. A value that is not finite or not above 0 keeps
 the game's. Example: small tiles show seams under water; a mod can raise them to 5 there.
 
+### Scene lights and particle opacity
+
+`SH3F_SCENE_LIGHT` (chain, presentation, `SH3SceneLight` with `SH3CtxSceneLight`): once per drawing pass for each
+light the engine switches on, the light's colour (`lit`, the colour times the intensity), its specular colour and
+its intensity. The context names the light: its object ID from the scene file, its kind (ambient, parallel, point,
+spot), its scene colour and its name. A changed result is written into the light and sent to the device at once;
+it stays in the light until the game sets the light again (the environment's colour table sets the ambient and the
+sun lights every update; a light only a scene file defines keeps it). It comes after `SH3F_LIGHT_COLOR`. A light
+a mod's scene file adds can be driven this way every frame.
+
+`SH3F_PARTICLE_OPACITY` (chain, presentation, `float` with `SH3CtxParticleOpacity`): once per frame for each bitmap
+particle kind of a particle generator, the opacity its new particles start from (before their random variation
+and their fade over their life). The context gives the ID and the name of the generator's object and the kind's
+index. The result is written into the generator: the particles created from then on take it.
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):

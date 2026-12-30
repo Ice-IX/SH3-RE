@@ -221,6 +221,9 @@ EFFECTS = [
     (50, 'CAMERA', 'val', struct.pack('<3f', 37.5, 2.5, 7777.0), 'changed'),
     # (8 WP1) the sea's tile size for the frame: 7.5 by 2.5
     (51, 'SEA_TILE_SCALE', 'val', struct.pack('<2f', 7.5, 2.5), 'changed'),
+    # (8 WP3) a scene light's values and a particle kind's opacity
+    (52, 'SCENE_LIGHT', 'val', struct.pack('<7f', 0.25, 0.5, 0.75, 0.125, 0.375, 0.625, 2.5), 'changed'),
+    (53, 'PARTICLE_OPACITY', 'f32', 0.375, 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

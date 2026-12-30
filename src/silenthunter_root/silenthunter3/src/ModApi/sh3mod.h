@@ -590,6 +590,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_TC_CAUSE = 49,             /* min (0.11): the limit one of the game's causes puts on time compression (float) */
     SH3F_CAMERA = 50,               /* chain, pres. (0.12): a camera's field of view and depth when it is activated */
     SH3F_SEA_TILE_SCALE = 51,       /* chain, pres. (0.13): the size of the sea's wave tiles for the rest of a frame */
+    SH3F_SCENE_LIGHT = 52,          /* chain, pres. (0.13): a scene light's colour and intensity as it is drawn */
+    SH3F_PARTICLE_OPACITY = 53,     /* chain, pres. (0.13): the opacity a particle generator gives its new particles */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2575,6 +2577,37 @@ typedef struct SH3CtxSeaTileScale { /* SH3F_SEA_TILE_SCALE (presentation, 0.13):
                                      * (the mirror image), the camera's own under water; at or above 0 for a camera
                                      * under water that is not pitched past the vertical */
 } SH3CtxSeaTileScale;
+typedef struct SH3SceneLight {      /* SH3F_SCENE_LIGHT's value (0.13): the light's own values, as the engine keeps them */
+    float lit[3];                   /* the colour the light shines with (the engine's colour x intensity), 0..1 */
+    float specular[3];              /* the specular colour (the engine's "diffuse", the light's own colour) */
+    float intensity;                /* the light's intensity */
+} SH3SceneLight;
+enum SH3SceneLightKind { SH3SL_AMBIENT = 0xd, SH3SL_PARALLEL = 0xe, SH3SL_POINT = 0xf, SH3SL_SPOT = 0x10 };
+typedef struct SH3CtxSceneLight {   /* SH3F_SCENE_LIGHT (presentation, 0.13): once per drawing pass for each light that
+                                     * lights something (Kernel's light table; the sea's reflection is a pass of its
+                                     * own), after the environment's colours (SH3F_LIGHT_COLOR).  The value starts from
+                                     * the light's values now: a mod's earlier result stays in the light until the game
+                                     * sets it again.  A changed result is written to the light and sent to the device
+                                     * at once; one with a value that is not finite keeps the light's */
+    sh3u32 size;
+    sh3u32 id[2];                   /* the light object's ID as the scene file gives it (the second word is drawn anew
+                                     * for a copy) */
+    sh3i32 kind;                    /* SH3SceneLightKind */
+    float color[3];                 /* the light's colour from the scene file (or the environment's) */
+    char name[32];                  /* the light object's name ("" when none) */
+} SH3CtxSceneLight;
+typedef struct SH3CtxParticleOpacity {  /* SH3F_PARTICLE_OPACITY (value: float, the opacity 0..1 of the particles
+                                     * the generator creates from now on, before their random variation and their
+                                     * fade over their life; presentation, 0.13): once per frame for each bitmap
+                                     * particle kind of a particle generator, at its update.  The value starts from
+                                     * the generator's now (a mod's earlier result stays); a result that is not
+                                     * finite keeps it */
+    sh3u32 size;
+    sh3u32 id[2];                   /* the ID of the object the generator belongs to, as the scene file gives it */
+    sh3i32 index;                   /* the particle kind (the generator's BitmapParticles entry, 0..) */
+    sh3i32 count;                   /* the generator's bitmap particle kinds */
+    char name[32];                  /* the object's name ("" when none) */
+} SH3CtxParticleOpacity;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */
