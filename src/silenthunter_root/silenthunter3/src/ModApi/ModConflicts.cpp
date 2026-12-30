@@ -87,6 +87,8 @@ const FilterDef kFilters[] = {
     { SH3F_PARTICLE_OPACITY, "PARTICLE_OPACITY", SH3FR_CHAIN, true, "float", "SH3CtxParticleOpacity" },   // Particles ParticleGenerator::Action (0.13)
     { SH3F_DETECTION_PARAMS, "DETECTION_PARAMS", SH3FR_CHAIN, false, "SH3DetectionParams", "SH3CtxSensor" },   // SH3Sim cmdr_AIFight::Detect (0.13)
     { SH3F_CREW_SENSOR_PARAMS, "CREW_SENSOR_PARAMS", SH3FR_CHAIN, false, "SH3CrewSensorParams", "SH3CtxSensor" },   // sh3.exe CSensorsCtl::Detect (0.13)
+    { SH3F_UNIT_STEP, "UNIT_STEP", SH3FR_CHAIN, false, "SH3UnitStep", "SH3CtxUnitStep" },   // SH3Sim CSimUnitBase::Update (0.13)
+    { SH3F_CRUSH_DEPTH, "CRUSH_DEPTH", SH3FR_CHAIN, false, "float", "SH3CtxCrushDepth" },   // SH3Collisions ColisionableObject::CrashDamage (0.13)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };

@@ -594,6 +594,8 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_PARTICLE_OPACITY = 53,     /* chain, pres. (0.13): the opacity a particle generator gives its new particles */
     SH3F_DETECTION_PARAMS = 54,     /* chain (0.13): an AI sensor's detection parameters (sim.cfg) in one check */
     SH3F_CREW_SENSOR_PARAMS = 55,   /* chain (0.13): a crew sensor's detection parameters (sensors.cfg) in one check */
+    SH3F_UNIT_STEP = 56,            /* chain (0.13): how far a unit moves in one step of the simulation's integrator */
+    SH3F_CRUSH_DEPTH = 57,          /* chain (0.13): the depth at which a ship's hull fails (float, metres) */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2647,6 +2649,29 @@ typedef struct SH3CrewSensorParams {    /* SH3F_CREW_SENSOR_PARAMS's value (0.13
     float trackingModifier;
     float decayTime;
 } SH3CrewSensorParams;
+typedef struct SH3UnitStep {        /* SH3F_UNIT_STEP's value (0.13): the unit's move in this sub-step, metres (x east, y
+                                     * up, z north): its velocity times the sub-step's time */
+    float x, y, z;
+} SH3UnitStep;
+typedef struct SH3CtxUnitStep {     /* SH3F_UNIT_STEP (simulation, 0.13): once per sub-step of the rigid-body integrator
+                                     * (at most 1/30 s of game time) for every unit with a mission record (ships,
+                                     * submarines, aircraft), the player's boat too.  The unit's position moves by the
+                                     * result; its velocity and momentum stay (so the next sub-step moves it as fast
+                                     * again).  A result with a value that is not finite keeps the game's */
+    sh3u32 size;
+    SH3Unit unit;
+    float dt;                       /* the sub-step, seconds of game time */
+    float speed;                    /* the unit's speed as its record has it (knots; SH3UnitInfo.speed) */
+    sh3i32 player;                  /* 1: the player's unit */
+} SH3CtxUnitStep;
+typedef struct SH3CtxCrushDepth {   /* SH3F_CRUSH_DEPTH (value: float, metres: the hull's CrashDepth from the unit's
+                                     * data, the depth at which its hull fails; simulation, 0.13): in each pressure check
+                                     * of a ship with damage zones (every frame), before the damage already taken
+                                     * shortens it.  The hull's own damage starts at 70% of the result; the zones keep
+                                     * their own depths.  A result not above 0 or not finite keeps the game's */
+    sh3u32 size;
+    SH3Unit unit;
+} SH3CtxCrushDepth;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

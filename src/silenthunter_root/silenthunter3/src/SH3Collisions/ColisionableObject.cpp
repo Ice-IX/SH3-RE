@@ -624,6 +624,15 @@ static __declspec(noinline) bool ModDamageSinks(CSimUnit *body, int type)   // t
 #define COLMOD_ZONES_END        if (modK != 1.0f) s_modDamage = 1.0f;
 #define COLMOD_HIT_END(type)    if (modListen) ModDamageEvent(m_pBody, type, modBefore, m_fHitPointsLeft, m_fHitPoints);
 #define COLMOD_PRESSURE_BEGIN   float modK = -1.0f;     // (asked at the first damage)
+static __declspec(noinline) float ModCrushDepth(CSimUnit *body, float crash)    // SH3F_CRUSH_DEPTH (0.13): scene units
+{
+    SH3CtxCrushDepth c = { sizeof(c), ColModUnit(body) };
+    float game = crash * 10.0f;
+    float v = SH3MOD_FILTER_F32(SH3F_CRUSH_DEPTH, &c, game);
+    return v == game || !(v > 0.0f) || !(v - v == 0.0f) ? crash : v * 0.1f;
+}
+#define COLMOD_CRUSH_BEGIN      float modCrash = m_fCrashDepth; if (SH3MOD_FILTERING(SH3F_CRUSH_DEPTH)) modCrash = ModCrushDepth(m_pBody, modCrash);
+#define COLMOD_CRASH            modCrash
 #define COLMOD_PRESSURE(d)      if (SH3MOD_FILTERING(SH3F_DAMAGE)) { if (modK < 0.0f) \
                                     modK = ModDamageFactor(m_pBody, 4, m_fHitPointsLeft, m_fHitPoints, d); \
                                     if (modK != 1.0f) d *= modK; }
@@ -639,6 +648,8 @@ static __declspec(noinline) bool ModDamageSinks(CSimUnit *body, int type)   // t
 #define COLMOD_HIT_END(type)
 #define COLMOD_PRESSURE_BEGIN
 #define COLMOD_PRESSURE(d)
+#define COLMOD_CRUSH_BEGIN
+#define COLMOD_CRASH            m_fCrashDepth
 #endif
 
 // Every zone in splash range takes AmmoDamageInfo::GetDamage(distance, zone armor) scaled by its
@@ -725,11 +736,11 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
                 }
             }
         }
-        float k;
-        if (m_fCrashDepth > 1.0f)
-            k = (m_fCrashDepth - 1.0f) * ratio + 1.0f;
+        float k; COLMOD_CRUSH_BEGIN
+        if (COLMOD_CRASH > 1.0f)
+            k = (COLMOD_CRASH - 1.0f) * ratio + 1.0f;
         else
-            k = ratio * m_fCrashDepth;
+            k = ratio * COLMOD_CRASH;
         float k7 = k * 0.7f;
         float x, yz;
         if (m_pBody) {

@@ -1293,6 +1293,17 @@ factor. `SH3F_CREW_SENSOR_PARAMS` (chain, simulation, `SH3CrewSensorParams` with
 crew's sensors and the sensors.cfg [SensorParameters] entry: the visual fog factor, for one, sets how far the
 lookouts see into the fog. A value that is not finite keeps the game's.
 
+### A unit's move and the crush depth
+
+`SH3F_UNIT_STEP` (chain, simulation, `SH3UnitStep` with `SH3CtxUnitStep`): once per sub-step of the rigid-body
+integrator (at most 1/30 s of game time) for every unit with a mission record, how far the unit moves (metres).
+The position moves by the result; the velocity stays. A mod can slow fast units down near the player while the time
+compression is high, for one: their courses stay, they only cover less ground per step.
+
+`SH3F_CRUSH_DEPTH` (chain, simulation, `float` with `SH3CtxCrushDepth`): in each pressure check of a ship with damage
+zones, the depth in metres at which its hull fails (the unit's CrashDepth), before the damage taken shortens it.
+Unlike `SH3F_DAMAGE`'s pressure factor it moves where the damage starts. A value not above 0 keeps the game's.
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):

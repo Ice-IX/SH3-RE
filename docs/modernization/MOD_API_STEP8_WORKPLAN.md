@@ -22,7 +22,7 @@ only, no mod is reproduced in the repository.
 | 2 | small appends: the fog type in `SH3CtxFog`; `moonRadius` in `SH3Environment`; `gameDefault` in `SH3CtxGroup` and `listSize` in `SH3CtxGroupSlot`; the interior ambient loop's data volume in `SH3CtxAmbientVolume`; `periscopeDepth` in `SH3CtxCrashDive`; the sky positions and the sun light's height in `SH3Environment` (the API's sun direction is held at night exactly as the scene's sun light is) | done |
 | 3 | `SH3F_SCENE_LIGHT` (52, Kernel `ActivateLight`, once per drawing pass per light) and `SH3F_PARTICLE_OPACITY` (53, Particles `ParticleGenerator::Action`); the "material opacity" the analysis found is a particle generator's bitmap particle opacity | done |
 | 4 | `SH3F_DETECTION_PARAMS` (54, SH3Sim `cmdr_AIFight::Detect`) and `SH3F_CREW_SENSOR_PARAMS` (55, sh3.exe `CSensorsCtl::Detect`): the parameter rows a detection check uses, per sensor and target | done |
-| 5 | a unit's position step in the rigid-body integrator; the crush depth | |
+| 5 | `SH3F_UNIT_STEP` (56, SH3Sim `CSimUnitBase::Update`; `obj_Hydro::Update` names the record) and `SH3F_CRUSH_DEPTH` (57, SH3Collisions `ColisionableObject::CrashDamage`) | done |
 | 6 | queries: the player boat's state (keel depth, sea floor, the boat's depths), the game's menu strings, the game's seconds counter; check that `PostCommand` reaches a crew order | |
 | 7 | textures: a hook for `SH3F_TEXTURE_LOAD`, writing a loaded texture's pixels, the environment colour table, the cloud texture at a weather change; the rain's fall speed | |
 | 8 | full checks, the guide, the hook table | |

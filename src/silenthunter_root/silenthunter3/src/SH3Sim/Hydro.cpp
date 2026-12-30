@@ -313,9 +313,15 @@ int obj_Hydro::Init()
 // inlined, and its heading in degrees); a master unit sunk below 500 m is destroyed.
 // (Heading = 180 deg - atan2(R[0][2], -R[2][2]), i.e. compass degrees from the body's forward axis.)
 // FUNCTION: SH3SIM 0x10005a50
+#if defined(SH3MOD_DLL)
+extern CUnit *g_modStepUnit;     // SimUnit.cpp: the record whose body integrates now (SH3F_UNIT_STEP)
+#define SH3MOD_STEP_UNIT(u) g_modStepUnit = (u);
+#else
+#define SH3MOD_STEP_UNIT(u)
+#endif
 void obj_Hydro::Update(float dt)
 {
-    CSimUnit::Update(dt);
+    SH3MOD_STEP_UNIT(m_p) CSimUnit::Update(dt); SH3MOD_STEP_UNIT(0)
     if (m_p) {
         FromScene(m_p, m_Frame.t);
         m_p->m_fHeading = (float)((3.1415925f - (x87float)(float)atan2(m_Frame.r.m[0][2], -m_Frame.r.m[2][2])) * 57.295784f);

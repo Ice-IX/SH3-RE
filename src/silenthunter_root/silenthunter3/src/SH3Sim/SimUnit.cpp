@@ -257,6 +257,29 @@ int CSimUnitBase::Init()
 // Explicit (semi-implicit) Euler: p += F dt, v = p m^-1, L += T dt, w = R I^-1 R^T L m^-1,
 // x += v dt, R += (w dt) x R (rows y and x, then z = y x x, all renormalised).  A remainder
 // below 0.5 ms is dropped.
+// SH3F_UNIT_STEP (the mod API, MOD_API_STEP8_WORKPLAN.md WP5): the position step of a unit with a mission record.
+// obj_Hydro::Update names the record around its call (g_modStepUnit); other bodies have none.  API build only.
+#if defined(SH3MOD_DLL)
+#include "../ModApi/ModFilterHooks.h"
+#include <string.h>
+#include "AICmdr.h"      // CUnit
+CUnit *g_modStepUnit;
+static __declspec(noinline) void ModUnitStep(float *r, float dt)
+{
+    CUnit *u = g_modStepUnit;
+    SH3CtxUnitStep ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(u), dt, u->m_fSpeed, u->m_nCommander == 1 ? 1 : 0 };
+    SH3UnitStep v = { r[0], r[1], r[2] }, game = v;
+    SH3MOD_FILTER_VALUE(SH3F_UNIT_STEP, &ctx, &v, sizeof(v));
+    if (!memcmp(&v, &game, sizeof(v)) || !(v.x + v.y + v.z - (v.x + v.y + v.z) == 0.0f))
+        return;
+    r[0] = v.x;
+    r[1] = v.y;
+    r[2] = v.z;
+}
+#define SH3MOD_UNIT_STEP(r, dt) if (g_modStepUnit && SH3MOD_FILTERING(SH3F_UNIT_STEP)) ModUnitStep(r, dt);
+#else
+#define SH3MOD_UNIT_STEP(r, dt)
+#endif
 // FUNCTION: SH3SIM 0x10030b50
 void CSimUnitBase::Update(float dt)
 {
@@ -292,6 +315,7 @@ void CSimUnitBase::Update(float dt)
         r[0] = dt * m_vV[0];
         r[1] = dt * m_vV[1];
         r[2] = dt * m_vV[2];
+        SH3MOD_UNIT_STEP(r, dt)
         SimAdd(m_Frame.t, r);
         MatrixTranspose(m);
         r[0] = dt * m_vW[0];
