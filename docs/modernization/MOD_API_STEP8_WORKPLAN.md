@@ -1,0 +1,28 @@
+# Mod API step 8: work plan
+
+Branch SH3-Modding-API. Started 2026-12-30. API 0.13.
+
+Step 8 adds the elements that a large binary-patch mod (one that rewrites the game's memory every step from its own
+code) needs to run on the API instead. The list comes from the analysis of such a mod, made outside this
+repository; here only the interface is added, as general elements any mod can use. Scope as before: the interface
+only, no mod is reproduced in the repository.
+
+## 1. Ground rules (in addition to steps 1 to 7)
+
+- **Pass-through stays identical by construction**: a hook is one test of a count; a result equal to the game's
+  changes nothing; appended struct fields are given only to mods built for 0.13 and above.
+- **sh3mod.h is append-only** (new ids, new structs, fields appended after the last one with a version comment).
+- **Checks**: per part the builds, the ModApi tests and a targeted pass-through; the full checks once at the end.
+
+## 2. Parts
+
+| WP | Elements | State |
+|---|---|---|
+| 1 | `SH3F_SEA_TILE_SCALE` (51): the sea's wave tile size for a frame, in `CWaterObject::RenderReflection` | done |
+| 2 | small appends: the fog type in `SH3CtxFog`; `moonRadius` in `SH3Environment`; `gameDefault` in `SH3CtxGroup` and `listSize` in `SH3CtxGroupSlot`; the interior ambient loop's data volume in `SH3CtxAmbientVolume`; `periscopeDepth` in `SH3CtxCrashDive`; the true sun height at night | |
+| 3 | scene lights by object ID (`SH3F_LIGHT_COLOR` for any light, specular too) and a scene material's opacity by object ID | |
+| 4 | the sensor parameters a detection check uses (the AI's sim.cfg values, the crew's sensors.cfg values), every check | |
+| 5 | a unit's position step in the rigid-body integrator; the crush depth | |
+| 6 | queries: the player boat's state (keel depth, sea floor, the boat's depths), the game's menu strings, the game's seconds counter; check that `PostCommand` reaches a crew order | |
+| 7 | textures: a hook for `SH3F_TEXTURE_LOAD`, writing a loaded texture's pixels, the environment colour table, the cloud texture at a weather change; the rain's fall speed | |
+| 8 | full checks, the guide, the hook table | |

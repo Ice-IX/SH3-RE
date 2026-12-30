@@ -54,7 +54,7 @@ typedef intptr_t sh3iptr;           /* pointer-sized: 32 bits in the x86 game, 6
 
 /* ------------------------------------------------------------------------------------------------ versions */
 #define SH3MOD_API_VERSION_MAJOR 0
-#define SH3MOD_API_VERSION_MINOR 12
+#define SH3MOD_API_VERSION_MINOR 13
 #define SH3MOD_API_VERSION ((SH3MOD_API_VERSION_MAJOR << 16) | SH3MOD_API_VERSION_MINOR)
 
 /* ------------------------------------------------------------------------------------------------ results */
@@ -582,6 +582,7 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_PLAYER_REPORT = 48,        /* chain (0.11): the BdU's answer to the player's patrol report (sh3i32) */
     SH3F_TC_CAUSE = 49,             /* min (0.11): the limit one of the game's causes puts on time compression (float) */
     SH3F_CAMERA = 50,               /* chain, pres. (0.12): a camera's field of view and depth when it is activated */
+    SH3F_SEA_TILE_SCALE = 51,       /* chain, pres. (0.13): the size of the sea's wave tiles for the rest of a frame */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2539,6 +2540,21 @@ typedef struct SH3CtxCamera {       /* SH3F_CAMERA (presentation, 0.12): when on
     sh3i32 freeMode;                /* 1: the camera keeps running while the game is paused */
     char   name[64];                /* the camera object's name ("" when unknown) */
 } SH3CtxCamera;
+typedef struct SH3SeaTileScale {    /* SH3F_SEA_TILE_SCALE's value (0.13) */
+    float x, z;                     /* the size factors of one tile of the sea's wave grid (a tile is 3 x this scene
+                                     * units, 30 x this metres, across and along): the environment's ScaleX and ScaleZ
+                                     * times the optical zoom (the periscope's and the binoculars' magnification) */
+} SH3SeaTileScale;
+typedef struct SH3CtxSeaTileScale { /* SH3F_SEA_TILE_SCALE (presentation, 0.13): once per frame the sea is drawn, when
+                                     * its reflection is drawn (before the sea itself); the result holds for the rest
+                                     * of the frame (the reflection, the sea, the foam).  A result that is not finite or
+                                     * not above 0 keeps the game's */
+    sh3u32 size;
+    sh3i32 underwater;              /* 1: the camera is under water (the reflection is not mirrored) */
+    float cameraUpY;                /* the y of the reflection camera's up axis: the camera's own above water negated
+                                     * (the mirror image), the camera's own under water; at or above 0 for a camera
+                                     * under water that is not pitched past the vertical */
+} SH3CtxSeaTileScale;
 /* SH3EV_SHELL_IMPACT (0.3): a shell or a bomb entered the water, or struck a unit or an object (raised after the
  * game dealt the hit's damage).  A shell whose fuse runs out in the air raises SH3EV_EXPLOSION only; a hit raises
  * both, SH3EV_EXPLOSION first. */

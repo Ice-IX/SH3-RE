@@ -1254,7 +1254,21 @@ name>.wav` instead of the game's tracks of that state), a state of `DeepState` w
 raised by up to `Rise` metres, the exterior cameras' field of view (`ExteriorFov`), and Ctrl+Shift+M for
 `GetSituation` and `GetEventView`. MOD_API_STEP5I_INGAME_CHECK.md checks it in the game.
 
-## 19. Testing a mod
+## 19. Step 8 (API 0.13): the places binary-patch mods change
+
+Step 8 ([MOD_API_STEP8_WORKPLAN.md](MOD_API_STEP8_WORKPLAN.md)) adds the elements that the larger binary-patch mods
+need: values they rewrite in the game's memory every step, now given to a mod at the place the game uses them.
+
+### The sea's tile size
+
+`SH3F_SEA_TILE_SCALE` (chain, presentation, `SH3SeaTileScale` with `SH3CtxSeaTileScale`): once per frame the sea is
+drawn, when its reflection is drawn, the size factors of one tile of the wave grid (the environment's ScaleX and
+ScaleZ times the optical zoom; a tile is 30 times this in metres). The result holds for the rest of the frame: the
+reflection, the sea and its foam; the game's own come back at the frame's end. The context says whether the camera
+is under water and gives the y of the reflection camera's up axis. A value that is not finite or not above 0 keeps
+the game's. Example: small tiles show seams under water; a mod can raise them to 5 there.
+
+## 20. Testing a mod
 
 * Read `SH3Mods.log` after each run. A line `API error` means a wrong call. Look up the code in the header.
 * `LogFile` writes to the mod's own log, which is handy for per-step traces.

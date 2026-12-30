@@ -88,6 +88,7 @@ __declspec(noinline) int ModTcCause(int cause, int site, sh3u32 unit, float *lim
 #define SH3MOD_SCENE_SUN_END()                      if (sh3mod::g_sunHidden) sh3mod::SceneSunEnd();
 #define SH3MOD_SUN_HALO(halo)                       if (sh3mod::g_filterCount[SH3F_SUN_VISIBILITY] && (halo)) sh3mod::SunHaloScale(&(halo)->m_intensity);
 #define SH3MOD_SUN_HALO_END()                       if (sh3mod::g_sunHaloScaled) sh3mod::SunHaloBack();
+#define SH3MOD_SEA_TILE_SCALE(sea, upY, uw)         if (sh3mod::g_filterCount[SH3F_SEA_TILE_SCALE]) sh3mod::SeaTileScale(&(sea).m_heightScale, &(sea).m_scaleZ, upY, uw);
 #else
 #define SH3MOD_STARTUP(exeDir)
 #define SH3MOD_SHUTDOWN()
@@ -119,6 +120,7 @@ __declspec(noinline) int ModTcCause(int cause, int site, sh3u32 unit, float *lim
 #define SH3MOD_SCENE_SUN_END()
 #define SH3MOD_SUN_HALO(halo)
 #define SH3MOD_SUN_HALO_END()
+#define SH3MOD_SEA_TILE_SCALE(sea, upY, uw)
 #endif
 
 #endif // MODHOOKS_H

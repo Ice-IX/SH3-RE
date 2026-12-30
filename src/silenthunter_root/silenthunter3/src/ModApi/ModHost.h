@@ -43,6 +43,9 @@ void SceneSunEnd();
 void SunHaloScale(float *intensity);
 void SunHaloBack();
 extern bool g_sunHidden, g_sunHaloScaled;
+// The sea's tile size (0.13, SH3F_SEA_TILE_SCALE): CWaterObject::RenderReflection, after the mirroring; the result
+// stays in the sea until DrawMuseum puts its own back at the frame's end.
+void SeaTileScale(float *x, float *z, float cameraUpY, bool underwater);
 extern bool g_timeCapActive;                // a mod's time compression cap stands (WP4)
 void ApplyTimeCaps();                       // CGame::Action, next to the game's own causes
 

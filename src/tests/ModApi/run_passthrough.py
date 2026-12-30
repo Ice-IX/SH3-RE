@@ -219,6 +219,8 @@ EFFECTS = [
     # (5I I2) a camera's projection at its activation: 37.5 degrees, 2.5 m, 7777 m (the engine takes a tenth and the
     # half angle's tangent, so the outcome changes)
     (50, 'CAMERA', 'val', struct.pack('<3f', 37.5, 2.5, 7777.0), 'changed'),
+    # (8 WP1) the sea's tile size for the frame: 7.5 by 2.5
+    (51, 'SEA_TILE_SCALE', 'val', struct.pack('<2f', 7.5, 2.5), 'changed'),
     (23, 'CLOUD_LIGHT', 'val', struct.pack('<10f', 0.3125, 0.4375, 0.5625, 0.0625, 0.125, 0.1875, 0.75, 0.0, 1.0, 0.0), 'controls'),
 ]
 EFFECT_BY_ID = dict((e[0], e) for e in EFFECTS)

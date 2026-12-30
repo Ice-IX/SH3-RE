@@ -706,6 +706,17 @@ void SunHaloScale(float *intensity)
     g_sunHaloScaled = true;
 }
 
+void SeaTileScale(float *x, float *z, float cameraUpY, bool underwater)
+{
+    SH3SeaTileScale v = { *x, *z }, game = v;
+    SH3CtxSeaTileScale ctx = { sizeof(ctx), underwater ? 1 : 0, cameraUpY };
+    FilterValue(SH3F_SEA_TILE_SCALE, &ctx, &v, sizeof(v));
+    if (!memcmp(&v, &game, sizeof(v)) || !_finite(v.x) || !_finite(v.z) || !(v.x > 0.0f) || !(v.z > 0.0f))
+        return;
+    *x = v.x;
+    *z = v.z;
+}
+
 void SunHaloBack()
 {
     g_sunHaloScaled = false;

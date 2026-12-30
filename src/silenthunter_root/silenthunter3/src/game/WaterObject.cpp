@@ -19,7 +19,7 @@
 
 // sCamera fields read here, named in Kernel.h: +0xe8 (aspect, a SetParameters argument) and
 // +0xf0..+0xfc (projX..projZOffset, the projection).
-
+#include "../ModApi/ModHooks.h"   // SH3F_SEA_TILE_SCALE (the mod API, 0.13; nothing without it)
 inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !w->m_program->errorText) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 // Shader sources (.rdata 0x52ffe8-0x5306ff; pointers in .data 0x541c74-0x541c80).
@@ -254,7 +254,7 @@ void CWaterObject::RenderReflection(sTexture *target, sCamera *cam)
         rc->world.m[1][2] = -rc->world.m[1][2];
         rc->world.t[1] = -rc->world.t[1];
     }
-    sObject::sFrame++;
+    SH3MOD_SEA_TILE_SCALE(m_sea, rc->world.m[1][1], g_bUnderwater) sObject::sFrame++;
     sMaterial::SetGlobalPixelShader((PixelShaderMode)1, 0);
     rc->SetRenderTarget(target, 0, 0, 0.0f, 0.0f, 1.0f, 1.0f,
                         ((float)cam->viewportRight - cam->viewportLeft) /
