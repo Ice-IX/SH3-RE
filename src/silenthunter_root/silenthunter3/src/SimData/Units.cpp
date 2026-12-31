@@ -689,7 +689,7 @@ static void ModGroupSlot(CUnitGroup *g, CUnit *u, int role, int col, int row, in
                          double lx, double lz, int listIndex, int listSize, int type)
 {
     SH3CtxGroupSlot ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(g->m_pLeader), SH3MOD_UNIT_HANDLE(u), (sh3i32)g->m_nCategory,
-                            role, col, row, cols, rows, (float)spacing, listIndex, listSize, type, s_modGameDefault };
+                            role, col, row, cols, rows, (float)spacing, listIndex, listSize, type, s_modGameDefault, u->m_pszName ? u->m_pszName : "" };
     SH3GroupSlot slot = { u->m_dX - lx, u->m_dZ - lz };
     SH3GroupSlot before = slot;
     SH3MOD_FILTER_VALUE(SH3F_GROUP_SLOT, &ctx, &slot, sizeof(slot));

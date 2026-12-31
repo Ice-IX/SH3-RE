@@ -1346,7 +1346,8 @@ A mod built for 0.13 gets these at the end of the structs (one built for an olde
 - `SH3CtxCrashDive`: `periscopeDepth`, the boat's PeriscopeDepth setting.
 - `SH3CtxGroup`: `gameDefault`, 1 for the game's own default formation (a convoy's 500 m, a column group's 300 m).
 - `SH3CtxGroupSlot`: `listIndex` and `listSize` (the unit's place in the list the game places from), `unitType`,
-  `gameDefault`.
+  `gameDefault`, `unitName` (the unit's whole name: `GetUnit` does not answer while the mission loads, when most
+  formations are built).
 - `SH3CtxAmbientVolume`: `dataVolume`, the loop's Volume in the sound data; the game's level is a factor on it.
 
 ## 20. Testing a mod

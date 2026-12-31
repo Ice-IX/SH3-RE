@@ -715,6 +715,8 @@ typedef struct SH3CtxGroupSlot {    /* SH3F_GROUP_SLOT: once per unit the format
     sh3i32 listSize;                /* that list's size */
     sh3i32 unitType;                /* the unit's type as the mission lists it (SH3UnitInfo.type) */
     sh3i32 gameDefault;             /* as SH3CtxGroup */
+    const char *unitName;           /* the unit's name in the mission (SH3UnitInfo.name, whole): valid during the
+                                     * call, also while the mission loads, when GetUnit does not answer yet */
 } SH3CtxGroupSlot;
 typedef struct SH3CtxWeather {      /* SH3F_WEATHER_TRANSITION (value: SH3Weather, the new targets after the game's random
                                      * step and our native weather options): once per weather period, on the machine
