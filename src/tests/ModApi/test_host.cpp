@@ -681,6 +681,8 @@ int FakeForceSwitchOff(const char *section, const char *key)
         return -2;
     if (!_stricmp(section, "General"))
         return -3;
+    if (!_stricmp(section, "HSie") && !_stricmp(key, "NightVisionInExe"))
+        return -4;
     return -1;
 }
 static SH3EnvColorSet s_fakeEnv[3][2];

@@ -172,7 +172,9 @@ namespace CommunityPatches
     // A mod's requiresOff entry (the mod API's host, once every mod is loaded, before the plugins read their
     // options): an on/off switch of the table turned off in g_cp for this session; communitypatches.ini is not
     // changed.  1 = turned off, 0 = it was off, -1 = not an option of the table (a [Stability] switch: each
-    // image reads those itself), -2 = not an on/off switch, -3 = a [General] option (not a mod's to change).
+    // image reads those itself), -2 = not an on/off switch, -3 = a [General] option (not a mod's to change),
+    // -4 = a switch that chooses where another one runs ([HSie] NightVisionInExe: off would move the night
+    // vision fix to EnvSim.act, not turn it off).
     // The caller refreshes the plugins' options (RefreshPluginOptions) after turning switches off.
     int  ForceOff(const char* section, const char* key);
 }

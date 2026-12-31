@@ -813,7 +813,8 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
         static const char *const zetaAfter[] = { "good", 0 };
         static const char *const clashConflicts[] = { "zeta", 0 };
         static const char *const goodOff[] = { "[Stiebler] FoggyStorms", "[Stiebler] DefaultOn", "[HSie] AlreadyOff",
-                                               "[Stiebler] MinWind", "[General] Enabled", "[Stability] SetOn",
+                                               "[Stiebler] MinWind", "[General] Enabled", "[HSie] NightVisionInExe",
+                                               "[HSie] NoSuchKey", "[Stability] SetOn",
                                                "[Stability] NotSet", "garbage", 0 };
         if (!strcmp(TM_ID, "zeta"))
             info->after = zetaAfter;

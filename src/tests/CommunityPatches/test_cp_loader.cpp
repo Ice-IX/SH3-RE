@@ -399,6 +399,10 @@ static void TestForceOff()
     CHECK(ForceOff("Misc", "UserFolderName") == -2 && ForceOff("GWX", "UserFolderName") == -2);   // (the old name)
     CHECK(ForceOff("General", "Enabled") == -3 && g_cp.general.enabled);
     CHECK(ForceOff("Stability", "Enabled") == -1 && ForceOff("Stiebler", "NoSuchKey") == -1);
+    {
+        bool nvx = g_cp.hsie.nightVisionInExe;                      // (chooses where NightVisionFix runs: kept)
+        CHECK(ForceOff("HSie", "NightVisionInExe") == -4 && g_cp.hsie.nightVisionInExe == nvx);
+    }
     CHECK(ForceOff(0, "Enabled") == -1 && ForceOff("General", 0) == -1);
     CHECK(cp->options->foggyStormsWeather == 1);                    // the plugins' copy until it is refreshed
     RefreshPluginOptions();

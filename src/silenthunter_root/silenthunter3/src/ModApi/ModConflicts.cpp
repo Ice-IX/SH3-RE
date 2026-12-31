@@ -706,11 +706,19 @@ void CheckDeclarations(const char *ini)
             }
             GetPrivateProfileStringA(section, key, "", value, sizeof(value), ini);
             // a switch of the community patches' table is turned off for the session (the player is told; the
-            // file stays as it is); the [Stability] switches are read by each image itself, so those only warn
+            // file stays as it is); the [Stability] switches are read by each image itself, so those only warn.
+            // (The message does not say whether the file or the default had it on: a [Misc] key may stand under
+            // the old section name, and a value the loader could not read falls back to the default.)
             int r = Game().ForceSwitchOff(section, key);
             if (r == 1)
-                StartupWarning("'%s' turned [%s] %s off for this session (%s; the file is not changed)", m.id,
-                               section, key, value[0] ? "on in communitypatches.ini" : "on by default");
+                StartupWarning("'%s' turned [%s] %s off for this session (communitypatches.ini is not changed)",
+                               m.id, section, key);
+            else if (r == -4)
+                StartupWarning("'%s' needs [%s] %s off, but that switch only chooses where another one runs: not "
+                               "changed", m.id, section, key);
+            else if (r == -1 && _stricmp(section, "Stability"))
+                StartupWarning("'%s' needs [%s] %s off, but there is no such switch (the mod's mistake): ignored",
+                               m.id, section, key);
             else if (r == -2)
                 StartupWarning("'%s' needs [%s] %s off, but it is not an on/off switch: not changed", m.id, section,
                                key);

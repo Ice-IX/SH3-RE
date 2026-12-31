@@ -197,10 +197,12 @@ plain bytes with a version field, never pointers.
   startup report in `SH3Mods.log` and in one message box at startup.
 * **`requiresOff` overrides the player's setting.** Once every mod is loaded, the host turns each listed on/off
   switch of `communitypatches.ini`'s option table ([HSie], [Stiebler], [Misc], ...) off for the session, before
-  the plugins read their options, and tells the player in the startup message which mod turned which switch off
-  (set in the file or on by default). The file is not changed, so the setting is back when the mod is removed.
-  Not changed, with a warning: an option that is not an on/off switch, a `[General]` option, and the `[Stability]`
-  switches (each game file reads those itself as it loads; the warning asks the player to set it to 0). A mod
+  the plugins read their options, and tells the player in the startup message which mod turned which switch off.
+  The file is not changed, so the setting is back when the mod is removed. Not changed, with a warning: an option
+  that is not an on/off switch, a `[General]` option, `[HSie] NightVisionInExe` (it only chooses where
+  NightVisionFix runs; list `[HSie] NightVisionFix` to turn the fix off), a key that is not in the table (a typo
+  is shown to the player too), and the `[Stability]` switches (each game file reads those itself as it loads; the
+  warning asks the player to set it to 0). A mod
   reads the file with `ReadConfig`, so in `SH3Mod_Init` it still sees the player's value: a mod that lists a
   switch in `requiresOff` can count on it being off and needs no check of its own.
 
@@ -1353,7 +1355,8 @@ provider owns it), for a mod that changes the game's rules rather than replacing
   lasting rain fog here with a calm wind.
 - `SH3F_WIND_TARGET` (`float` with `SH3CtxWindTarget`): the change's wind target after the maximum clamp; the
   context has the target before it, so a mod can roll a new one when the draw went above the maximum.
-- The tunable `Weather.PolarMinWind` (7.5 m/s) is the minimum wind beyond 60 degrees latitude.
+- The tunable `Weather.PolarMinWind` (7.5 m/s) is the minimum wind beyond 60 degrees latitude. While
+  `[Stiebler] FoggyStormsWeather` is on with `FoggyStormsMinWind` above 0, that minimum replaces it everywhere.
 
 With `[Stiebler] FoggyStormsWeather` on, Stiebler's own rule decides the wind target and the filter sees its
 result. The Night Surface Attack Project's port uses all three with FoggyStormsWeather off.

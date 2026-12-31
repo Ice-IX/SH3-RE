@@ -619,6 +619,10 @@ int ForceOff(const char* section, const char* key)
             return -3;
         if (d.type != kBool)
             return -2;
+        // [HSie] NightVisionInExe chooses where NightVisionFix runs (the exe or EnvSim.act): off moves the fix to
+        // the plugin rather than turning it off (CPInterface.cpp, PluginOptionsOf)
+        if (EqualNoCase(d.key, "NightVisionInExe"))
+            return -4;
         bool* field = (bool*)((char*)&g_cp + d.offset);
         if (!*field)
             return 0;

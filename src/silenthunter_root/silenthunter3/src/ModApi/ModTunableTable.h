@@ -237,7 +237,7 @@
     X("Campaign.DaysBefore", sh3mod::kTunableInt, 180.0, 0.0, 3650.0, false, "a campaign loads the layers' units from this many days before the date") \
     X("Campaign.DaysAfter", sh3mod::kTunableInt, 120.0, 0.0, 3650.0, false, "to this many days after it (SH3OV_CAMPAIGN's Load may change both)") \
     X("Crew.TickSeconds", sh3mod::kTunableFloat, 600.0, 60.0, 3600.0, false, "game seconds between the crew's watch ticks (fatigue, oxygen, healing per tick; also at each hour) (5G)") \
-    X("Weather.PolarMinWind", sh3mod::kTunableFloat, 7.5, 0.0, 15.0, false, "the random weather's minimum wind beyond 60 degrees latitude, m/s (0.13)")
+    X("Weather.PolarMinWind", sh3mod::kTunableFloat, 7.5, 0.0, 15.0, false, "the random weather's minimum wind beyond 60 degrees latitude, m/s; [Stiebler] FoggyStormsMinWind above 0 replaces it while FoggyStormsWeather is on (0.13)")
 
 // (5E E2: the AI's night, group times, depth charges and the priority tables of AIShip.cpp / AIFight.cpp, the kinds
 // SimAIKind's, AIUnit.cpp)

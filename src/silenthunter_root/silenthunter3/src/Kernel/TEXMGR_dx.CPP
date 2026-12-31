@@ -298,8 +298,8 @@ bool sTexture::Load()
             f = PresentParams.BackBufferFormat;
             usage = D3DUSAGE_RENDERTARGET;
             pool = D3DPOOL_DEFAULT;
-        } else
-            f = ChooseFormat(fmt, 0, width < 4 || height < 4, D3DRTYPE_TEXTURE); SH3MOD_TEXTURE_FORMAT(this, f, type)
+        } else {    // (the mod API's SH3F_TEXTURE_LOAD: not for render targets)
+            f = ChooseFormat(fmt, 0, width < 4 || height < 4, D3DRTYPE_TEXTURE); SH3MOD_TEXTURE_FORMAT(this, f, type) }
         if ((flags & 0x104) == 0x104) {
             if (pD3D->CheckDeviceFormat(0, D3DDEVTYPE_HAL, DesktopMode.Format, D3DUSAGE_AUTOGENMIPMAP,
                                         type == 2 ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE, f) == D3D_OK)

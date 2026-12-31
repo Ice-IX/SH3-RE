@@ -285,6 +285,8 @@ static bool ModCloudTexture(int weather, const char *gameName, char *path, int r
 static void ModCloudsRepick(Clouds *c)
 {
     char path[0x80];
+    sObject *obj = (sObject *)c->target;
+    sMaterial *mat = obj && obj->geometry ? obj->geometry->materials[0] : 0;
     for (int i = 0; i < 3; i++) {
         if (i == c->m_nCurrentWeather || !c->m_pTextures[i] || !c->m_szTextures[i][0])
             continue;
@@ -305,6 +307,8 @@ static void ModCloudsRepick(Clouds *c)
             continue;
         t->refcount++;
         t->matFlags &= ~1;
+        if (mat && mat->textures[0] == c->m_pTextures[i])  // (no pointer to the released texture stays behind)
+            mat->textures[0] = t;
         c->m_pTextures[i]->DeleteMe();
         c->m_pTextures[i] = t;
     }
@@ -329,9 +333,14 @@ void Clouds::Action(float dt)
             if (strlen(m_szTextures[i])) {
                 strcpy(path, "data/Misc/");
                 strcat(path, m_szTextures[i]);
-                if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(i, m_szTextures[i], path, 0))
+                if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(i, m_szTextures[i], path, 0)) {
                     m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, path);   // (cached under the new file's name)
-                else
+                    if (!m_pTextures[i]) {                                 // (a mod's file that does not load: the game's)
+                        strcpy(path, "data/Misc/");
+                        strcat(path, m_szTextures[i]);
+                        m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
+                    }
+                } else
                     m_pTextures[i] = LoadTgaTexture(path, 0xd, 9, m_szTextures[i]);
                 if (m_pTextures[i]) {
                     m_pTextures[i]->refcount++;
@@ -342,9 +351,14 @@ void Clouds::Action(float dt)
         }
         strcpy(path, "data/Misc/");
         strcat(path, m_szTransitionTexture);
-        if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(3, m_szTransitionTexture, path, 0))
+        if (SH3MOD_FILTERING(SH3F_CLOUD_TEXTURE) && ModCloudTexture(3, m_szTransitionTexture, path, 0)) {
             m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, path);
-        else
+            if (!m_pTransitionTexture) {
+                strcpy(path, "data/Misc/");
+                strcat(path, m_szTransitionTexture);
+                m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, m_szTransitionTexture);
+            }
+        } else
             m_pTransitionTexture = LoadTgaTexture(path, 0x29, 9, m_szTransitionTexture);
         if (m_pTransitionTexture)
             m_pTransitionTexture->refcount++;

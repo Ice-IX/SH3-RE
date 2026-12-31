@@ -32,8 +32,10 @@ A mod of the mod API can list switches it needs off (`SH3ModInfo.requiresOff`). 
 after this file is read, before the plugins read their options), the host turns each listed on/off switch of the
 option table off in `g_cp` for the session (`CommunityPatches::ForceOff`, then `RefreshPluginOptions`) and tells
 the player in the startup message and in `SH3Mods.log`. The file is not changed. Not changed (a warning only):
-`[General]` options, options that are not on/off switches, and the `[Stability]` switches, which each image
-reads itself as it loads (MOD_API_GUIDE.md "Declarations").
+`[General]` options, options that are not on/off switches, `[HSie] NightVisionInExe` (it only chooses whether the
+exe or EnvSim.act applies NightVisionFix: off would move the fix, not end it), a key that does not exist, and the
+`[Stability]` switches, which each image reads itself as it loads (MOD_API_GUIDE.md "Declarations"). With
+`[Debug] StateDump=1`, statedump_ini.txt is written after this, so it shows the switches as the session runs them.
 
 ### Implementation (phase A, done)
 - `src/silenthunter_root/silenthunter3/src/CommunityPatches/` (its own project, image `sh3exe_cp`, so the
@@ -306,7 +308,7 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixFidoMidnightWindow | the Fido torpedo's 10-minute window test wraps at midnight, so a torpedo dropped 23:51-00:09 expires at once |
 | Stiebler | FixSpeechRepeat | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechRepeat) the crew's line after a smoke-on-horizon / incoming-torpedo report is replaced by "WaO_K_Repeat", a file GWX does not ship, so it is silent. Fixed: the line plays normally |
 | Stiebler | FixSpeechVoicePrefix | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechVoicePrefix; BUG_AUDIT KRN-61) the smoke / torpedo speech replacement looks for the role and phrase at a fixed offset, so crew voice folders 10 and above never match. Fixed: found after the first backslash |
-| Stiebler | FixFoggyStormsMonthWrap | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsMonthWrap; BUG_AUDIT COL-29) the 72-hour rain-fog window of the foggy-storms weather is measured with the day of the month, so it breaks across a month or year end. Fixed: measured across the end. The same stamp times the `FoggyStormsChangeHours` cycle (2026-11-28): with 0, as in OneAlex's EnvSim, a new month starts a weather change at once |
+| Stiebler | FixFoggyStormsMonthWrap | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsMonthWrap; BUG_AUDIT COL-29) the 72-hour rain-fog window of the foggy-storms weather is measured with the day of the month, so it breaks across a month or year end. Fixed: measured across the end. (Until 2026-12-31 the same stamp also timed OneAlex's change cycle, now the Night Surface Attack Project port's.) |
 | Stiebler | FixFoggyStormsRainTime | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsRainTime, added 2026-11-27 at the end of the block, which is now 0x44 bytes; BUG_AUDIT COL-29 second part) the rain-fog start of the foggy-storms weather is stamped with the time of the last over-maximum wind check instead of the current game time, so the 72-hour window is often used up already. Fixed: the current game time. Changes how often long foggy storms happen. bool, default 0 (GWX 0, vanilla 0); needs FoggyStormsWeather=1 and [Stability] Enabled=1 |
 Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 

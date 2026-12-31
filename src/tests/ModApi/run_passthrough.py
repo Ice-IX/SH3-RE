@@ -100,7 +100,18 @@ HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModE
                                              'ModRadio', 'ModTime', 'ModMusic', 'ModCamera'))   # sh3.exe's host
 HELPER = re.compile(r'\?(Sim|Col|SH3)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision,
                                                   # SH3ModRainFallSpeed, ...)
-COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
+COUNTS = 64                 # handler counts set: one per filter and event id (below 64; checked by CheckCounts)
+
+
+def CheckCounts():
+    """Every SH3F_ and SH3EV_ id of sh3mod.h has a handler count among the COUNTS set (a filter id of 64 or more
+    would silently never run here)."""
+    path = os.path.join(REPO, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'ModApi', 'sh3mod.h')
+    with open(path, encoding='cp1252') as f:
+        text = f.read()
+    ids = [int(n) for name, n in re.findall(r'\b(SH3(?:F|EV)_\w+)\s*=\s*(\d+)', text) if not name.endswith('COUNT_')]
+    if max(ids) >= COUNTS:
+        raise SystemExit('run_passthrough: an id of sh3mod.h is %d: raise COUNTS above it' % max(ids))
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
 # events (frame, render, commands, ...) do work of their own with a listener (the widescreen code's state around a
 # HUD layer, ...): step 1's in-game check covers them, and their raisers are no test targets.
@@ -874,6 +885,7 @@ def run_image(path, ncases, fn_filter, listing):
 
 
 def main(argv=None):
+    CheckCounts()
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--bin', default=DEFAULT_BIN, help='the VS2022 x86 images and their maps')
     ap.add_argument('--cases', type=int, default=12)
