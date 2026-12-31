@@ -710,6 +710,9 @@ by reordering the list; nothing has to be uninstalled.
 - `conflicts`: mods that must not run together with this one (the host refuses the later one and shows the reason
   once on screen);
 - `requiresOff`: our switches that must be off (`[Stiebler] FoggyStormsWeather`); the host warns if one is on.
+  (2026-12-31, user decision: the host turns a listed on/off switch of the community patches' option table off
+  for the session and tells the player; `[Stability]` switches, `[General]` and non-switch options only warn.
+  MOD_API_GUIDE.md "Declarations".)
 
 ### 10.6 The conflict report
 

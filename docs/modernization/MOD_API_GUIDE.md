@@ -195,6 +195,14 @@ plain bytes with a version field, never pointers.
   refused), `after` (ids this mod must load after; a wrong order is reported with the `Order=` line that fixes it)
   and `requiresOff` (game switches, `"[Section] Key"`, that must be off). Refusals and warnings appear in the
   startup report in `SH3Mods.log` and in one message box at startup.
+* **`requiresOff` overrides the player's setting.** Once every mod is loaded, the host turns each listed on/off
+  switch of `communitypatches.ini`'s option table ([HSie], [Stiebler], [Misc], ...) off for the session, before
+  the plugins read their options, and tells the player in the startup message which mod turned which switch off
+  (set in the file or on by default). The file is not changed, so the setting is back when the mod is removed.
+  Not changed, with a warning: an option that is not an on/off switch, a `[General]` option, and the `[Stability]`
+  switches (each game file reads those itself as it loads; the warning asks the player to set it to 0). A mod
+  reads the file with `ReadConfig`, so in `SH3Mod_Init` it still sees the player's value: a mod that lists a
+  switch in `requiresOff` can count on it being off and needs no check of its own.
 
 The hook table lists which filters and roles exist, their rules and scopes, and (as hooks are added) which ones
 the game build has.

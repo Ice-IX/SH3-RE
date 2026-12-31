@@ -27,6 +27,14 @@ SquareSteelBar), Tycho, and the GWX team.
   startup). The log goes to the debugger output (OutputDebugString) and, with `[General] LogFile`, to that
   file in the game folder.
 
+### Mods that need a switch off
+A mod of the mod API can list switches it needs off (`SH3ModInfo.requiresOff`). Once every mod is loaded (right
+after this file is read, before the plugins read their options), the host turns each listed on/off switch of the
+option table off in `g_cp` for the session (`CommunityPatches::ForceOff`, then `RefreshPluginOptions`) and tells
+the player in the startup message and in `SH3Mods.log`. The file is not changed. Not changed (a warning only):
+`[General]` options, options that are not on/off switches, and the `[Stability]` switches, which each image
+reads itself as it loads (MOD_API_GUIDE.md "Declarations").
+
 ### Implementation (phase A, done)
 - `src/silenthunter_root/silenthunter3/src/CommunityPatches/` (its own project, image `sh3exe_cp`, so the
   byte-identical build of the v1.3 line and the sh3exe matching tools never see it): `CommunityPatches.h/.cpp` (the option

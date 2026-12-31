@@ -9,6 +9,8 @@
 #include <stddef.h>
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CommunityPatches.h"
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPShared.h"
+#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h"
+extern "C" const CPInterface* __cdecl CP_GetInterface();
 
 using namespace CommunityPatches;
 
@@ -376,6 +378,39 @@ static void TestLiveStateCleared()
     CHECK(CP_SHARED.asdicMinSurface == 0.0f && CP_SHARED.periscopeVibration == 0);
 }
 
+// ForceOff (a mod's requiresOff, the mod API's host): an on/off switch of the table turned off in g_cp, the
+// file unchanged; the plugins see it after RefreshPluginOptions.  Not a switch, [General] and unknown keys are
+// left alone.
+static void TestForceOff()
+{
+    CommunityPatchOptions save = g_cp;
+    InterfaceStartup();
+    CHECK(Load(TempIni("cp_forceoff.ini", "[Stiebler]\nFoggyStormsWeather=1\nShallowWaterAsdic=1\n"
+                                           "[HSie]\nNightVisionFix=0\n"), g_cp) == kLoaded);
+    RefreshPluginOptions();
+    const CPInterface* cp = CP_GetInterface();
+    CHECK(cp && cp->options->foggyStormsWeather == 1);
+    CHECK(ForceOff("Stiebler", "FoggyStormsWeather") == 1 && !g_cp.stiebler.foggyStormsWeather);
+    CHECK(ForceOff("stiebler", "foggystormsweather") == 0);        // (already off; names as the ini: any case)
+    CHECK(ForceOff("Stiebler", "ShallowWaterAsdic") == 1 && !g_cp.stiebler.shallowWaterAsdic);
+    CHECK(ForceOff("HSie", "NightVisionFix") == 0);
+    CHECK(ForceOff("HSie", "BadWeatherFix") == 0);                  // (its default: off)
+    CHECK(ForceOff("Stiebler", "FoggyStormsMinWind") == -2);        // a number
+    CHECK(ForceOff("Misc", "UserFolderName") == -2 && ForceOff("GWX", "UserFolderName") == -2);   // (the old name)
+    CHECK(ForceOff("General", "Enabled") == -3 && g_cp.general.enabled);
+    CHECK(ForceOff("Stability", "Enabled") == -1 && ForceOff("Stiebler", "NoSuchKey") == -1);
+    CHECK(ForceOff(0, "Enabled") == -1 && ForceOff("General", 0) == -1);
+    CHECK(cp->options->foggyStormsWeather == 1);                    // the plugins' copy until it is refreshed
+    RefreshPluginOptions();
+    CHECK(cp->options->foggyStormsWeather == 0);
+    CHECK(cp->size == sizeof(CPInterface) && cp->options->size == sizeof(CPPluginOptions));
+    // a missing key whose default is on: FoggyStormsWeather's GWX default is 1
+    CHECK(Load(TempIni("cp_forceoff2.ini", "[Stiebler]\nFoggyStormsMinWind=0\n"), g_cp) == kLoaded);
+    CHECK(g_cp.stiebler.foggyStormsWeather && ForceOff("Stiebler", "FoggyStormsWeather") == 1);
+    g_cp = save;
+    InterfaceStartup();
+}
+
 // [Misc] UserFolderName: one folder inside My Documents, else the vanilla "SH3" with a warning.
 static void TestUserFolderName()
 {
@@ -428,6 +463,7 @@ int main(int argc, char** argv)
     TestUserFolderName();
     TestMiscSection();
     TestLiveStateCleared();
+    TestForceOff();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);
     else

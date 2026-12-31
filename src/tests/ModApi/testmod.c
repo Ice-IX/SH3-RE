@@ -812,7 +812,9 @@ SH3MOD_EXPORT int SH3MOD_CALL SH3Mod_Init(const SH3ModApi *api, SH3ModInfo *info
     {   /* WP6: the declarations */
         static const char *const zetaAfter[] = { "good", 0 };
         static const char *const clashConflicts[] = { "zeta", 0 };
-        static const char *const goodOff[] = { "[Stiebler] FoggyStorms", "[Stability] NotSet", "garbage", 0 };
+        static const char *const goodOff[] = { "[Stiebler] FoggyStorms", "[Stiebler] DefaultOn", "[HSie] AlreadyOff",
+                                               "[Stiebler] MinWind", "[General] Enabled", "[Stability] SetOn",
+                                               "[Stability] NotSet", "garbage", 0 };
         if (!strcmp(TM_ID, "zeta"))
             info->after = zetaAfter;
         else if (!strcmp(TM_ID, "clash"))

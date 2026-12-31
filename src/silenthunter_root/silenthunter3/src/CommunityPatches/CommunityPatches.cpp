@@ -604,5 +604,29 @@ void Startup(const char* exeDir)
                                 // (CPInterface.cpp)
 }
 
+int ForceOff(const char* section, const char* key)
+{
+    if (!section || !key)
+        return -1;
+    for (int i = 0; i < (int)(sizeof(s_options) / sizeof(s_options[0])); i++) {
+        const OptionDesc& d = s_options[i];
+        if (!EqualNoCase(d.key, key))
+            continue;
+        if (!EqualNoCase(d.section, section)
+            && !(EqualNoCase(d.section, "Misc") && EqualNoCase(section, kOldMiscSection)))
+            continue;
+        if (EqualNoCase(d.section, "General"))
+            return -3;
+        if (d.type != kBool)
+            return -2;
+        bool* field = (bool*)((char*)&g_cp + d.offset);
+        if (!*field)
+            return 0;
+        *field = false;
+        return 1;
+    }
+    return -1;
+}
+
 }   // namespace CommunityPatches
 #endif  // CP_ENABLED

@@ -181,7 +181,7 @@ def main():
     with open(os.path.join(game, 'communitypatches.ini'), 'w') as f:
         f.write('[Mods]\nOrder=zeta\nDisable=disabled\n\n[ModKeys]\ngood.map=Shift+M\n\n'
                 '[ModTunables]\nTest.Player=20 ; the player\nUnknown.Thing=1\nTest.Count=abc\n\n'
-                '[Stiebler]\nFoggyStorms=1\n')
+                '[Stiebler]\nFoggyStorms=1\n\n[Stability]\nSetOn=1\n')
     open(os.path.join(game, 'Scripts', 'luamod', 'mod.lua'), 'w').write('-- a script mod\n')
     os.makedirs(os.path.join(game, 'good'))
     with open(os.path.join(game, 'good', 'settings.ini'), 'w') as f:
@@ -528,13 +528,23 @@ def main():
         "[host]   'clash' was not loaded: it declares a conflict with 'zeta'",
         "[host]   key toggle of 'good' (Ctrl+F9) stays with 'zeta': rebind it in [ModKeys] good.toggle=",
         "[host]   'zeta' must run after 'good': put 'good' before 'zeta' in [Mods] Order",
-        "[host]   'good' needs [Stiebler] FoggyStorms off, but it is on in communitypatches.ini",
-        "[host]   'good' needs [Stability] NotSet off: not set in communitypatches.ini (its default applies)",
+        "[host]   'good' turned [Stiebler] FoggyStorms off for this session (on in communitypatches.ini; the file is not changed)",
+        "[host]   'good' turned [Stiebler] DefaultOn off for this session (on by default; the file is not changed)",
+        "[host]   'good' needs [Stiebler] MinWind off, but it is not an on/off switch: not changed",
+        "[host]   'good' needs [General] Enabled off, but a mod may not change it: not changed",
+        "[host]   'good' needs [Stability] SetOn off, but it is on in communitypatches.ini (a mod cannot turn this one off: set it to 0)",
+        "[host]   'good' needs [Stability] NotSet off: not set in communitypatches.ini (its default applies; a mod cannot turn this one off)",
         "[host] ---- end of the conflict report",
-        "[host] fake startup message Silent Hunter III mods: |  | - 'clash' was not loaded: it declares a conflict with "
-        "'zeta' | - key toggle of 'good' (Ctrl+F9) stays with 'zeta': rebind it in [ModKeys] good.toggle= | - 'zeta' "
-        "must run after 'good': put 'good' before 'zeta' in [Mods] Order | - 'good' needs [Stiebler] FoggyStorms off, "
-        "but it is on in communitypatches.ini |  | SH3Mods.log in the game folder has the details.",
+        "[host] fake startup message Silent Hunter III mods:",
+        "[host] fake startup line - 'clash' was not loaded: it declares a conflict with 'zeta'",
+        "[host] fake startup line - key toggle of 'good' (Ctrl+F9) stays with 'zeta': rebind it in [ModKeys] good.toggle=",
+        "[host] fake startup line - 'zeta' must run after 'good': put 'good' before 'zeta' in [Mods] Order",
+        "[host] fake startup line - 'good' turned [Stiebler] FoggyStorms off for this session (on in communitypatches.ini; the file is not changed)",
+        "[host] fake startup line - 'good' turned [Stiebler] DefaultOn off for this session (on by default; the file is not changed)",
+        "[host] fake startup line - 'good' needs [Stiebler] MinWind off, but it is not an on/off switch: not changed",
+        "[host] fake startup line - 'good' needs [General] Enabled off, but a mod may not change it: not changed",
+        "[host] fake startup line - 'good' needs [Stability] SetOn off, but it is on in communitypatches.ini (a mod cannot turn this one off: set it to 0)",
+        "[host] fake startup line SH3Mods.log in the game folder has the details.",
         # in a mission: simulation changes refused outside SH3EV_MISSION_START
         "[zeta] mission start tunable 0 0",
         "[zeta] in mission: tunable -3 filter -3 release -3",

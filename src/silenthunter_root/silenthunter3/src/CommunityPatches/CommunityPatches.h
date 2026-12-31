@@ -167,6 +167,14 @@ namespace CommunityPatches
     // fills them from g_cp and makes the exported CP_GetInterface return the interface.
     void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p);
     void InterfaceStartup();
+    void RefreshPluginOptions();                    // the plugins' options again from g_cp (after ForceOff)
+
+    // A mod's requiresOff entry (the mod API's host, once every mod is loaded, before the plugins read their
+    // options): an on/off switch of the table turned off in g_cp for this session; communitypatches.ini is not
+    // changed.  1 = turned off, 0 = it was off, -1 = not an option of the table (a [Stability] switch: each
+    // image reads those itself), -2 = not an on/off switch, -3 = a [General] option (not a mod's to change).
+    // The caller refreshes the plugins' options (RefreshPluginOptions) after turning switches off.
+    int  ForceOff(const char* section, const char* key);
 }
 
 // The CActLoader / WinMain hooks (SH3/input.h maps CP_STARTUP / CP_LOAD_ACT to these).

@@ -7,6 +7,12 @@
 #include <stdio.h>
 #include "ModHost.h"
 
+namespace CommunityPatches                  // (CommunityPatches.h: ModGame.cpp's ForceSwitchOff)
+{
+int  ForceOff(const char* section, const char* key);
+void RefreshPluginOptions();
+}
+
 namespace sh3mod
 {
 enum { kMaxMods = 64, kIdLen = 64, kTextLen = 96 };
@@ -251,6 +257,10 @@ struct GameAdapter {
     // (8 WP7) a texture's pixels (an SH3MOD_* code), a weather type's colour table (read, or written: count = max)
     int (*WriteTexture)(const char *name, const sh3u32 *argb, int width, int height);
     int (*EnvColorTable)(int weatherType, SH3EnvColorSet *sets, int max, int *count, bool write);
+    // (requiresOff) a communitypatches.ini on/off switch turned off for this session, the plugins' options
+    // refreshed: CommunityPatches::ForceOff's codes (1 turned off, 0 was off, -1 not an option of the table, -2 not
+    // an on/off switch, -3 not a mod's to change)
+    int (*ForceSwitchOff)(const char *section, const char *key);
 };
 const GameAdapter &Game();
 

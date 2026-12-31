@@ -660,6 +660,29 @@ int FakeWriteTexture(const char *name, const sh3u32 *argb, int w, int h)
     memcpy(s_fakeTex, argb, sizeof(s_fakeTex));
     return SH3MOD_OK;
 }
+// (requiresOff) the game's switches as CommunityPatches::ForceOff sees them: two on (one set in the test ini, one
+// by its default), one off, one a number, one of [General]; anything else is not in the table
+static bool s_fakeFoggy = true, s_fakeDefaultOn = true;
+int FakeForceSwitchOff(const char *section, const char *key)
+{
+    if (!_stricmp(section, "Stiebler") && !_stricmp(key, "FoggyStorms")) {
+        bool was = s_fakeFoggy;
+        s_fakeFoggy = false;
+        return was ? 1 : 0;
+    }
+    if (!_stricmp(section, "Stiebler") && !_stricmp(key, "DefaultOn")) {
+        bool was = s_fakeDefaultOn;
+        s_fakeDefaultOn = false;
+        return was ? 1 : 0;
+    }
+    if (!_stricmp(section, "HSie") && !_stricmp(key, "AlreadyOff"))
+        return 0;
+    if (!_stricmp(section, "Stiebler") && !_stricmp(key, "MinWind"))
+        return -2;
+    if (!_stricmp(section, "General"))
+        return -3;
+    return -1;
+}
 static SH3EnvColorSet s_fakeEnv[3][2];
 int FakeEnvColorTable(int w, SH3EnvColorSet *sets, int max, int *count, bool write)
 {
@@ -834,10 +857,22 @@ int FakeLocked(SH3Contact *o) { o->unit = kUnits[1]; o->kind = SH3CK_GROUP_MEMBE
 void FakeMessage(const char *text) { sh3mod::HostLog("fake message %s", text); }
 void FakeStartupMessage(const char *text)
 {
-    std::string t = text;                   // one log line: the line breaks as " | "
-    for (size_t i; (i = t.find('\n')) != std::string::npos;)
-        t.replace(i, 1, " | ");
-    sh3mod::HostLog("fake startup message %s", t.c_str());
+    // one log line per line of the box (the host's log lines stop at 700 characters): the first as "fake startup
+    // message", the others (not the empty ones) as "fake startup line"
+    std::string t = text;
+    bool first = true;
+    for (size_t s = 0; s <= t.size();) {
+        size_t e = t.find('\n', s);
+        if (e == std::string::npos)
+            e = t.size();
+        std::string line = t.substr(s, e - s);
+        if (first)
+            sh3mod::HostLog("fake startup message %s", line.c_str());
+        else if (!line.empty())
+            sh3mod::HostLog("fake startup line %s", line.c_str());
+        first = false;
+        s = e + 1;
+    }
 }
 // the game's tunables (WP6): index 0..3, as SH3MOD_TUNABLE reads them
 const sh3mod::TunableDef kTunables[] = {
@@ -880,7 +915,7 @@ const sh3mod::GameAdapter s_fake = { FakeTime, FakePlayer, FakeFirst, FakeNext, 
                                      FakeRadioState, FakeRadioLog, FakeRadioReport, FakeTcState,
                                      FakeTcFrameState, FakeSituation, FakeSceneOrigin, FakeEventView,
                                      FakeBoatState, FakeMenuString, FakeCrewOrder, FakeWriteTexture,
-                                     FakeEnvColorTable };
+                                     FakeEnvColorTable, FakeForceSwitchOff };
 }
 const sh3mod::GameAdapter &sh3mod::Game() { return s_fake; }
 

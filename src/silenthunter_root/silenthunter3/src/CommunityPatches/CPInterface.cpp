@@ -80,6 +80,11 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
         strcpy(p->userFolderName, name);
 }
 
+void RefreshPluginOptions()
+{
+    PluginOptionsOf(g_cp, &s_pluginOptions);
+}
+
 void InterfaceStartup()
 {
     PluginOptionsOf(g_cp, &s_pluginOptions);

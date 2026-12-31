@@ -705,11 +705,24 @@ void CheckDeclarations(const char *ini)
                 continue;
             }
             GetPrivateProfileStringA(section, key, "", value, sizeof(value), ini);
-            if (!value[0])
-                ReportNote("'%s' needs [%s] %s off: not set in communitypatches.ini (its default applies)", m.id,
-                           section, key);
-            else if (StabSwitchValue(value, 0))
-                StartupWarning("'%s' needs [%s] %s off, but it is on in communitypatches.ini", m.id, section, key);
+            // a switch of the community patches' table is turned off for the session (the player is told; the
+            // file stays as it is); the [Stability] switches are read by each image itself, so those only warn
+            int r = Game().ForceSwitchOff(section, key);
+            if (r == 1)
+                StartupWarning("'%s' turned [%s] %s off for this session (%s; the file is not changed)", m.id,
+                               section, key, value[0] ? "on in communitypatches.ini" : "on by default");
+            else if (r == -2)
+                StartupWarning("'%s' needs [%s] %s off, but it is not an on/off switch: not changed", m.id, section,
+                               key);
+            else if (r == -3)
+                StartupWarning("'%s' needs [%s] %s off, but a mod may not change it: not changed", m.id, section,
+                               key);
+            else if (r != 0 && !value[0])
+                ReportNote("'%s' needs [%s] %s off: not set in communitypatches.ini (its default applies; a mod "
+                           "cannot turn this one off)", m.id, section, key);
+            else if (r != 0 && StabSwitchValue(value, 0))
+                StartupWarning("'%s' needs [%s] %s off, but it is on in communitypatches.ini (a mod cannot turn this "
+                               "one off: set it to 0)", m.id, section, key);
         }
     }
 }

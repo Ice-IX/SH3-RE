@@ -2494,6 +2494,15 @@ void CachePut(SH3Unit h, const Cursor &c)
     s[0].c = c;
 }
 
+// (requiresOff) the community patches' options: the mod API is built only with CP_ENABLED (sh3.vcxproj)
+static int ForceSwitchOff(const char *section, const char *key)
+{
+    int r = ::CommunityPatches::ForceOff(section, key);
+    if (r == 1)
+        ::CommunityPatches::RefreshPluginOptions();
+    return r;
+}
+
 const GameAdapter s_adapter = {
     GetTime, PlayerUnit, UnitFirst, UnitNext, GetUnit, GetContact, GetCamera, GridName, UserFolder, ProfileFolder,
     PostCommand, CommandId, CapTimeCompression, RadioMessage, CrewMessage, FontCount, DrawString, DrawRect, DrawLine,
@@ -2507,7 +2516,7 @@ const GameAdapter s_adapter = {
     ModCrewMoveTo, CareerArea, GameCareerPatrol, GameSunkShip, GameDestroyedUnit, GameCareerRenown, GameCaptainMedal,
     GamePatrolGrid, GameFlotilla, GameRadioCanReceive, GameRadioState, GameRadioLog, GameRadioReport, GameTcState,
     GameTcFrameState, GameSituation, GameSceneOrigin, GameEventView, SubCmdBoatState, MenuStringOf, CrewOrderQueue,
-    GameWriteTexture, GameEnvColorTable
+    GameWriteTexture, GameEnvColorTable, ForceSwitchOff
 };
 } // namespace
 
