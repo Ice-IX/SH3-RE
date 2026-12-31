@@ -150,24 +150,24 @@ bool Advance(Cursor &c, bool inclusive)
 Cursor s_last = { -1, 0 };
 SH3Unit s_lastHandle = SH3_NO_UNIT;
 
+bool CacheGet(SH3Unit h, Cursor &out);      // the handle table (at the end of the file, after the line-tied allocations)
+void CachePut(SH3Unit h, const Cursor &c);
 bool Find(SH3Unit h, Cursor &out)
 {
-    if (h == s_lastHandle && s_lastHandle != SH3_NO_UNIT) {
-        CUnit *u = At(s_last);
-        if (u && HandleOf(u) == h) {
-            out = s_last;
-            return true;
-        }
+    if (h == s_lastHandle && h != SH3_NO_UNIT && At(s_last) && HandleOf(At(s_last)) == h) {
+        out = s_last;
+        return true;
     }
+    if (h == SH3_NO_UNIT || CacheGet(h, out))   // (checked against the live lists: a stale entry only misses)
+        return h != SH3_NO_UNIT;
+    bool found = false;                     // the walk enters every unit it passes, so one walk serves them all
     Cursor c = { -1, 0 };
     for (bool ok = Advance(c, true); ok; ok = Advance(c, false)) {
         CUnit *u = At(c);
-        if (u && HandleOf(u) == h) {
-            out = c;
-            return true;
-        }
+        if (u) CachePut(HandleOf(u), c);
+        if (u && !found && HandleOf(u) == h) { out = c; found = true; }
     }
-    return false;
+    return found;
 }
 
 CUnit *UnitOf(SH3Unit h)
@@ -2452,6 +2452,46 @@ int RandomGroup(int index, SH3RandomGroupInfo *out)
     out->heading = g->m_fHeading;
     out->speed = g->m_fSpeed;
     return SH3MOD_OK;
+}
+
+// The unit handle table (Find): handle -> cursor, two ways per set, 8192 entries.  An entry is used only when the live
+// lists still hold a unit with that handle there (At + HandleOf), so a spawned, removed or moved unit, a new mission
+// or a load only make it miss, and Find walks again; the answers are the walk's.  Most units are found at once after
+// one walk; a handle no unit has costs a walk each time, as before.
+struct HandleSlot {
+    SH3Unit h;
+    Cursor c;
+};
+HandleSlot s_handles[4096][2];
+
+static unsigned HandleSet(SH3Unit h)
+{
+    return (unsigned)((h * 2654435761u) >> 20) & 4095u;
+}
+
+bool CacheGet(SH3Unit h, Cursor &out)
+{
+    HandleSlot *s = s_handles[HandleSet(h)];
+    for (int w = 0; w < 2; w++) {
+        if (s[w].h != h || h == SH3_NO_UNIT)
+            continue;
+        CUnit *u = At(s[w].c);
+        if (u && HandleOf(u) == h) {
+            out = s[w].c;
+            return true;
+        }
+    }
+    return false;
+}
+
+void CachePut(SH3Unit h, const Cursor &c)
+{
+    HandleSlot *s = s_handles[HandleSet(h)];
+    if (s[0].h != h) {
+        s[1] = s[0];                        // (the newer one first; the older one stays in the second way)
+        s[0].h = h;
+    }
+    s[0].c = c;
 }
 
 const GameAdapter s_adapter = {

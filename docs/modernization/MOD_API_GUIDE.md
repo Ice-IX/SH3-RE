@@ -1350,8 +1350,9 @@ A mod built for 0.13 gets these at the end of the structs (one built for an olde
   formations are built).
 - `SH3CtxUnitStep`: `x` and `z`, the unit's position (as `SH3UnitInfo`). This filter is asked for every unit
   about 30 times per game second (thousands of times per real second at high time compression), so a handler
-  should not call `GetUnit` for the unit itself. `GetUnit` on the player's unit is quick; on other units it searches
-  the mission's unit list.
+  should not call `GetUnit` for the unit itself. The calls that take a unit find it through a table of the
+  mission's units (the player's at once), so they are quick; after a unit is spawned or removed the next miss walks
+  the mission's list once, and a handle no unit has costs a walk each time.
 - `SH3CtxAmbientVolume`: `dataVolume`, the loop's Volume in the sound data; the game's level is a factor on it.
 
 ## 20. Testing a mod
