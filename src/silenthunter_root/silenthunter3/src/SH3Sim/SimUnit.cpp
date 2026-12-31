@@ -267,7 +267,7 @@ CUnit *g_modStepUnit;
 static __declspec(noinline) void ModUnitStep(float *r, float dt)
 {
     CUnit *u = g_modStepUnit;
-    SH3CtxUnitStep ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(u), dt, u->m_fSpeed, u->m_nCommander == 1 ? 1 : 0 };
+    SH3CtxUnitStep ctx = { sizeof(ctx), SH3MOD_UNIT_HANDLE(u), dt, u->m_fSpeed, u->m_nCommander == 1 ? 1 : 0, u->m_dX, u->m_dZ };
     SH3UnitStep v = { r[0], r[1], r[2] }, game = v;
     SH3MOD_FILTER_VALUE(SH3F_UNIT_STEP, &ctx, &v, sizeof(v));
     if (!memcmp(&v, &game, sizeof(v)) || !(v.x + v.y + v.z - (v.x + v.y + v.z) == 0.0f))

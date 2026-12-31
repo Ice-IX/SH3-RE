@@ -172,8 +172,8 @@ bool Find(SH3Unit h, Cursor &out)
 
 CUnit *UnitOf(SH3Unit h)
 {
-    Cursor c;
-    return Find(h, c) ? At(c) : 0;
+    Cursor c; CMisUnitsConfig *cfg = g_pSim ? g_pSim->m_units : 0;    // the player's unit at once (Find walks every mission unit)
+    return h != SH3_NO_UNIT && cfg && cfg->m_pPlayerUnit && HandleOf(cfg->m_pPlayerUnit) == h ? cfg->m_pPlayerUnit : Find(h, c) ? At(c) : 0;
 }
 
 // ------------------------------------------------------------------------------------------- the adapter

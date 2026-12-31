@@ -2674,6 +2674,8 @@ typedef struct SH3CtxUnitStep {     /* SH3F_UNIT_STEP (simulation, 0.13): once p
     float dt;                       /* the sub-step, seconds of game time */
     float speed;                    /* the unit's speed as its record has it (knots; SH3UnitInfo.speed) */
     sh3i32 player;                  /* 1: the player's unit */
+    double x, z;                    /* (0.13) the unit's position as SH3UnitInfo has it, so a handler need not call
+                                     * GetUnit in this, the most frequent filter */
 } SH3CtxUnitStep;
 typedef struct SH3CtxCrushDepth {   /* SH3F_CRUSH_DEPTH (value: float, metres: the hull's CrashDepth from the unit's
                                      * data, the depth at which its hull fails; simulation, 0.13): in each pressure check
