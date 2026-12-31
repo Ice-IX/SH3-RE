@@ -1154,14 +1154,15 @@ static void SH3ModParticleOpacity(ParticleGenerator *g, sObject *obj)
         ctx.id[0] = obj->ID[0];
         ctx.id[1] = obj->ID[1];
         if (obj->name) {
-            size_t n = strlen(obj->name);
-            if (n >= sizeof(ctx.name))
-                n = sizeof(ctx.name) - 1;
-            memcpy(ctx.name, obj->name, n);
+            // (a bounded copy: no CRT string call on the game's data)
+            for (size_t n = 0; n + 1 < sizeof(ctx.name) && obj->name[n]; n++)
+                ctx.name[n] = obj->name[n];
         }
     }
     ctx.count = g->m_nBitmapParticles;
-    for (int i = 0; i < g->m_nBitmapParticles && g->m_pBitmapParticles; i++) {
+    // At most the first 256 kinds are asked (a generator's .dat has a handful; no unbounded loop on game data)
+    int kinds = g->m_nBitmapParticles < 256 ? g->m_nBitmapParticles : 256;
+    for (int i = 0; i < kinds && g->m_pBitmapParticles; i++) {
         ctx.index = i;
         float game = g->m_pBitmapParticles[i].m_Opacity.Value;
         float v = SH3MOD_FILTER_F32(SH3F_PARTICLE_OPACITY, &ctx, game);

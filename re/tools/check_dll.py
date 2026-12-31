@@ -56,6 +56,9 @@ ALLOWED_NEW_EXPORTS = {
         # Kernel/LoadTimes.cpp: communitypatches.ini [Debug] LoadTimeLog / LateBindingCheck, the table sh3.exe and
         # FileManager.dll look up with GetProcAddress (docs/stability/LOAD_TIMES.md)
         'Sh3LoadTimeApi': 'the load-time log table (Kernel/LoadTimes.cpp)',
+        # Kernel/TEXMGR_dx.CPP (mod API builds, SH3MOD_DLL): the mod API's UpdateTexture writes a loaded texture's
+        # pixels through it (sh3.exe ModGame.cpp GameWriteTexture; docs/modding/MOD_API_GUIDE.md "Textures")
+        'SH3ModKernelWriteTexture': 'the mod API texture write (Kernel/TEXMGR_dx.CPP)',
     },
 }
 

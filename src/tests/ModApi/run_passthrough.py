@@ -98,7 +98,8 @@ HOST_OBJS = set(n.lower() + '.obj' for n in ('ModActions', 'ModConflicts', 'ModE
                                              'ModPresent', 'ModSensor', 'ModGuidance', 'ModAirStrike', 'ModUnitAI',
                                              'ModDamage', 'ModCampaign', 'ModCrew', 'ModCareer',
                                              'ModRadio', 'ModTime', 'ModMusic', 'ModCamera'))   # sh3.exe's host
-HELPER = re.compile(r'\?(Sim|Col)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision, ...)
+HELPER = re.compile(r'\?(Sim|Col|SH3)?Mod[A-Z]')   # a hook's helper (ModFogEnd, SimModWeaponFired, ColModCollision,
+                                                  # SH3ModRainFallSpeed, ...)
 COUNTS = 64                 # handler counts set (more than SH3F_COUNT_ and SH3EV_COUNT_)
 # step 2's events (SH3EV_WEAPON_FIRED .. SH3EV_WEATHER_CHANGED): the only events with a listener here.  Step 1's
 # events (frame, render, commands, ...) do work of their own with a listener (the widescreen code's state around a

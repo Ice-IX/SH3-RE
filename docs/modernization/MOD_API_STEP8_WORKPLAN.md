@@ -25,4 +25,21 @@ only, no mod is reproduced in the repository.
 | 5 | `SH3F_UNIT_STEP` (56, SH3Sim `CSimUnitBase::Update`; `obj_Hydro::Update` names the record) and `SH3F_CRUSH_DEPTH` (57, SH3Collisions `ColisionableObject::CrashDamage`) | done |
 | 6 | `GetBoatState`, `GetMenuString`, `QueueCrewOrder` (the crew's order queue, `SH3CO_HEAD` for v1.43's first-entry write). The seconds counter needs no query: v1.43 stores `CCrewAI::Update`'s seconds since the career's start date, which `GetTime`'s date gives; `PostCommand` goes through the command system's context rules, so the crew queue gets its own function (G27) | done |
 | 7 | `SH3F_TEXTURE_LOAD` hooked (Kernel `sTexture::Load`, after `ChooseFormat`), `UpdateTexture` (Kernel's `SH3ModKernelWriteTexture`), `GetEnvColorTable` / `SetEnvColorTable`, `SH3F_CLOUD_TEXTURE` asked again at a transition's end (`reason`, loaded textures by name), `SH3F_RAIN_FALL_SPEED` (58, EnvSim `Rain::Action`) | done |
-| 8 | full checks, the guide, the hook table | |
+| 8 | full checks, the guide, the hook table | done |
+
+## 3. Full checks (WP8)
+
+- run_all (both toolchains): 105 runs. The first run had 6 failures, five in the tests and one in a hook's helper:
+  - `formats` (both): `test_fmt_gameplay` looked for "-3" in the log, and the log's date 2026-12-30 has it; it now
+    looks for ",-3,";
+  - `Kernel K7` and `Replay T2` (VS2022): Kernel's new export `SH3ModKernelWriteTexture` was not in
+    `check_dll.ALLOWED_NEW_EXPORTS`;
+  - `ModApi passthrough` and `--provider` (VS2022): run_passthrough did not know the `SH3Mod...` helper names, so
+    it tested `SH3ModRainFallSpeed` and `SH3ModParticleOpacity` as game functions. Once they were followed as
+    helpers, `ParticleGenerator::Action` timed out in 2 inputs: the helper looped over every particle kind of a
+    random count and called `strlen`. It now asks at most the first 256 kinds and copies the name in a bounded
+    loop.
+- After the fixes: the failed suites again on both toolchains, all PASS. run_passthrough: 133 hooked functions,
+  0 differ; `--provider` 0 differ; `--teeth` 40 differ; `--effects` 135 hooked functions, 0 filter results not
+  applied.
+- VC7.1 (build.ps1 -NoIcon): sh3.exe, Kernel.dll and the 26 other images built; every check_dll check PASS.

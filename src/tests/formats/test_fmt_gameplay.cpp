@@ -311,7 +311,7 @@ static void Corrupted()
     WriteText(USER, "[MiscSettings]\nAlwaysAutotargeting= 4 ,-3,\t2,1 , 0\n");
     LoadMisc(a);
     CHECK(Auto(a, 4, -3, 2, 1, 0));
-    CHECK(FmtLogLines("-3") == 0);
+    CHECK(FmtLogLines(",-3,") == 0);                                    // (not "-3": the date "2026-12-30")
     // an invalid default list, no player list: logged with the fix, read as 1.4b reads it (no better default)
     WriteText(DEF, "[MiscSettings]\nAlwaysAutotargeting=6,6\n");
     WriteText(USER, "[Current]\n");

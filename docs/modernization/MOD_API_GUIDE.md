@@ -220,7 +220,7 @@ case you leave alone: the game's own value is then used bit for bit.
 | `SH3F_WEATHER_TRANSITION` (sim., chain) | once per weather period on the machine that runs the weather, after the game's step and the native weather options | a changed result keeps the game's rules (rain only under rain clouds, the fog in the cloud type's range); `SH3EV_WEATHER_CHANGED` follows |
 | `SH3F_LIGHTNING` (sim., chain) | each environment update, after the game's storm rule | 1 on, 0 off |
 | `SH3F_ENV_PROFILE` (sim., replace) | when a scene loads (a new mission, a save, the museum) | the sea type whose sea and sky colour tables load (`Data/Env/Env.cfg` `[EnvColors]` / `[SkyColors]` `SeaTypeNN`, sparse: GWX and OneAlex have 00, 80 and 150); a type without both files is refused (logged) and the game's kept; takes effect at the next load |
-| `SH3F_CLOUD_TEXTURE` (presentation, chain) | when the clouds load their textures (once per mission) | the file (at most 127 characters); a changed file is cached under its own name |
+| `SH3F_CLOUD_TEXTURE` (presentation, chain) | when the clouds load their textures (once per mission), and (0.13) at the end of each weather transition for the two types not shown (`reason` 1) | the file (at most 127 characters); a changed file is cached under its own name |
 | `SH3F_AMBIENT_VOLUME` (presentation, multiply) | when the game sets an ambient loop's level, and each update while it stands | the loop, where the player listens, the camera height and the boat's depth are in the context |
 
 Events of step 2: `SH3EV_WEAPON_FIRED` (racks, K-guns, hedgehogs, guns, torpedo tubes, bombs; also an order with
@@ -1281,7 +1281,8 @@ a mod's scene file adds can be driven this way every frame.
 `SH3F_PARTICLE_OPACITY` (chain, presentation, `float` with `SH3CtxParticleOpacity`): once per frame for each bitmap
 particle kind of a particle generator, the opacity its new particles start from (before their random variation
 and their fade over their life). The context gives the ID and the name of the generator's object and the kind's
-index. The result is written into the generator: the particles created from then on take it.
+index. The result is written into the generator: the particles created from then on take it. At most the first
+256 kinds of a generator are asked (`count` gives the generator's own number).
 
 ### Detection parameters
 
