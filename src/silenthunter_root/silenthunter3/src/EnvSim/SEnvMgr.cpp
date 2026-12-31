@@ -16,6 +16,7 @@
 #include "../Stability/Stability.h"
 #include "../Kernel/ArgLog.h"
 #include "../ModApi/ModFilterHooks.h"    // SH3F_MOON_PHASE, SH3F_LIGHT_COLOR (the mod API; the plain value without it)
+#include "../ModApi/ModTunableTable.h"   // Weather.PolarMinWind (0.13)
 
 // ---- the mod API's hooks here (MOD_API_STEP2_WORKPLAN.md WP2); each runs only when a mod has the filter
 // The lunation the sky uses: a mod's value is wrapped into 0..1 (UpdateMoonPhase picks a tile of 16 from it).
@@ -123,6 +124,49 @@ static void ModWeatherStep(SEnvMgr *m, const SH3Weather &previous, int period)
         m->m_fEndWindSpeed = w.windSpeed < 0.0f ? 0.0f : w.windSpeed;
     if (_finite(w.windHeading))
         m->m_fEndWindHeading = w.windHeading - (float)floor(w.windHeading / 360.0f) * 360.0f;
+}
+
+// SH3F_WEATHER_DUE (0.13), every frame on the master: whether a weather change starts (the game's timer test first).
+static bool ModWeatherDue(SEnvMgr *m, bool due, float dt, int period)
+{
+    SH3CtxWeatherDue ctx = { sizeof(ctx), m->m_fWeatherTimer, (float)period, dt };
+    sh3i32 v = due ? 1 : 0;
+    SH3MOD_FILTER_VALUE(SH3F_WEATHER_DUE, &ctx, &v, sizeof(v));
+    return v != 0;
+}
+
+// SH3F_WEATHER_START (0.13): the targets the master's weather change starts from, before its draws.  Only what the
+// result changes is written: the cloud type (m_nCloudsType; the cloud roll starts from the cloud object's own state),
+// the precipitation, the fog target, the wind target and heading, each in the game's range.
+static void ModWeatherStart(SEnvMgr *m, int period)
+{
+    SH3Weather game, w;
+    ModWeatherGet(m, &game);
+    SH3CtxWeather ctx = { sizeof(ctx), game, m->m_fMinWindSpeed, m->m_fMaxWindSpeed, m->m_fStormFactor,
+                          (float)period / 3600.0f };
+    w = game;
+    SH3MOD_FILTER_VALUE(SH3F_WEATHER_START, &ctx, &w, sizeof(w));
+    if (w.clouds != game.clouds)
+        m->m_nCloudsType = w.clouds < 0 ? 0 : w.clouds > 2 ? 2 : w.clouds;
+    if (w.precipitation != game.precipitation)
+        m->m_nPrecipitation = w.precipitation < 0 ? 0 : w.precipitation > 2 ? 2 : w.precipitation;
+    if (w.fog != game.fog)
+        m->m_fog.m_nTarget = w.fog < 0 ? 0 : w.fog > 3 ? 3 : w.fog;
+    if (_finite(w.windSpeed) && w.windSpeed != game.windSpeed)
+        m->m_fEndWindSpeed = w.windSpeed < 0.0f ? 0.0f : w.windSpeed;
+    if (_finite(w.windHeading) && w.windHeading != game.windHeading)
+        m->m_fEndWindHeading = w.windHeading - (float)floor(w.windHeading / 360.0f) * 360.0f;
+}
+
+// SH3F_WIND_TARGET (0.13): the change's wind target after the game's maximum clamp (or Stiebler's rule); rolled is
+// the target before it.  The result is used as it is (at least 0).
+static void ModWindTarget(SEnvMgr *m, float rolled)
+{
+    SH3CtxWindTarget ctx = { sizeof(ctx), rolled, m->m_fMinWindSpeed, m->m_fMaxWindSpeed };
+    float v = m->m_fEndWindSpeed;
+    SH3MOD_FILTER_VALUE(SH3F_WIND_TARGET, &ctx, &v, sizeof(v));
+    if (_finite(v) && v != m->m_fEndWindSpeed)
+        m->m_fEndWindSpeed = v < 0.0f ? 0.0f : v;
 }
 
 // SH3EV_WEATHER_CHANGED: the targets before and after (received: from the multiplayer host or a save being loaded).
@@ -2267,7 +2311,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     ENV_MISSION(m_nWeatherInterval) = (int)h;
     m_fMinWindSpeed = 0.45f;
     if (lat > 60.0 || lat < -60.0)
-        m_fMinWindSpeed = 7.5f;
+        m_fMinWindSpeed = (float)SH3MOD_TUNED(SH3TUN_WEATHER_POLAR_MIN_WIND, 7.5);    // (mod API 0.13: Weather.PolarMinWind)
     m_fStormFactor = (float)w;
     m_fMaxWindSpeed = 15.0f;
 }
@@ -3201,6 +3245,8 @@ void SEnvMgr::Animate(float dt)
 #ifdef ENVSIM_CP
             }
 #endif
+            if (SH3MOD_FILTERING(SH3F_WEATHER_DUE) && !SH3MOD_OWNED(SH3OV_WEATHER))    // (0.13: not with a provider)
+                net = ModWeatherDue(this, net, dt, period);
         } else {
             if (m_bNetWeather) {
                 net = true;
@@ -3218,6 +3264,8 @@ void SEnvMgr::Animate(float dt)
                 || SH3MOD_OWNED(SH3OV_WEATHER))
                 ModWeatherGet(this, &modPrevious);
             if (m_bMaster) {
+                if (SH3MOD_FILTERING(SH3F_WEATHER_START) && !SH3MOD_OWNED(SH3OV_WEATHER))    // (0.13)
+                    ModWeatherStart(this, period);
                 float var = (float)ENV_MISSION(m_nWindRand) * 0.5f;
 #ifdef ENVSIM_CP
                 float hi = 1.0f;
@@ -3238,6 +3286,7 @@ void SEnvMgr::Animate(float dt)
                 m_fEndWindSpeed += d;
                 if (m_fEndWindSpeed < m_fMinWindSpeed)
                     m_fEndWindSpeed = m_fMinWindSpeed;
+                float modRolled = m_fEndWindSpeed;  // (SH3F_WIND_TARGET's context)
 #ifdef ENVSIM_CP
                 if (g_cpEnvSim.foggyStorms)         // community patch stiebler.envsim_weather (GWX: +0x4fe)
                     CPEnvSim_StieblerWind(this);
@@ -3245,6 +3294,8 @@ void SEnvMgr::Animate(float dt)
 #endif
                 if (m_fEndWindSpeed > m_fMaxWindSpeed)
                     m_fEndWindSpeed = m_fMaxWindSpeed;
+                if (SH3MOD_FILTERING(SH3F_WIND_TARGET) && !SH3MOD_OWNED(SH3OV_WEATHER))    // (0.13)
+                    ModWindTarget(this, modRolled);
                 m_fEndWindHeading +=(float)((x87float)RandomRange(-1.0f, 1.0f) * var * 180.0f);
                 if (m_fEndWindHeading < 0.0f)
                     m_fEndWindHeading += 360.0f;

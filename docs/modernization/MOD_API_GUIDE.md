@@ -1334,6 +1334,22 @@ Mods built before 0.13 are asked too, and see the context they know.
 `SH3F_RAIN_FALL_SPEED` (chain, presentation, `float`): the rain's fall speed for the drops that start again this
 frame (snow falls slower, for one).
 
+The weather step's inner places (chain, simulation; on the machine that runs the weather, and not while a weather
+provider owns it), for a mod that changes the game's rules rather than replacing the weather:
+
+- `SH3F_WEATHER_DUE` (`sh3i32` with `SH3CtxWeatherDue`): every frame, whether a weather change starts. The game's
+  answer is its timer test; a mod may time the changes by the game clock instead. The game's timer runs on either
+  way.
+- `SH3F_WEATHER_START` (`SH3Weather` with `SH3CtxWeather`): at the start of a change, the targets the game's random
+  draws start from (the wind and fog changes are added to them). OneAlex's rework of Stiebler's weather clears a
+  lasting rain fog here with a calm wind.
+- `SH3F_WIND_TARGET` (`float` with `SH3CtxWindTarget`): the change's wind target after the maximum clamp; the
+  context has the target before it, so a mod can roll a new one when the draw went above the maximum.
+- The tunable `Weather.PolarMinWind` (7.5 m/s) is the minimum wind beyond 60 degrees latitude.
+
+With `[Stiebler] FoggyStormsWeather` on, Stiebler's own rule decides the wind target and the filter sees its
+result. The Night Surface Attack Project's port uses all three with FoggyStormsWeather off.
+
 ### Fields added in 0.13
 
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):

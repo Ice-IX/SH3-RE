@@ -236,7 +236,8 @@
     X("Campaign.RandomGroupRange", sh3mod::kTunableFloat, 45000.0, 5000.0, 200000.0, false, "a random group's instance becomes a group within this of a player, m") \
     X("Campaign.DaysBefore", sh3mod::kTunableInt, 180.0, 0.0, 3650.0, false, "a campaign loads the layers' units from this many days before the date") \
     X("Campaign.DaysAfter", sh3mod::kTunableInt, 120.0, 0.0, 3650.0, false, "to this many days after it (SH3OV_CAMPAIGN's Load may change both)") \
-    X("Crew.TickSeconds", sh3mod::kTunableFloat, 600.0, 60.0, 3600.0, false, "game seconds between the crew's watch ticks (fatigue, oxygen, healing per tick; also at each hour) (5G)")
+    X("Crew.TickSeconds", sh3mod::kTunableFloat, 600.0, 60.0, 3600.0, false, "game seconds between the crew's watch ticks (fatigue, oxygen, healing per tick; also at each hour) (5G)") \
+    X("Weather.PolarMinWind", sh3mod::kTunableFloat, 7.5, 0.0, 15.0, false, "the random weather's minimum wind beyond 60 degrees latitude, m/s (0.13)")
 
 // (5E E2: the AI's night, group times, depth charges and the priority tables of AIShip.cpp / AIFight.cpp, the kinds
 // SimAIKind's, AIUnit.cpp)
@@ -254,6 +255,7 @@ enum SH3ModTunableIndex {
     SH3TUN_CAMPAIGN_SPAWN_RANGE = SH3TUN_AI_LIGHT_PRIORITY + 7, SH3TUN_CAMPAIGN_RELEASE_RANGE,
     SH3TUN_CAMPAIGN_RANDOM_GROUP_RANGE, SH3TUN_CAMPAIGN_DAYS_BEFORE, SH3TUN_CAMPAIGN_DAYS_AFTER,     // (5F F2)
     SH3TUN_CREW_TICK_SECONDS,                                   // (5G G1)
+    SH3TUN_WEATHER_POLAR_MIN_WIND,                              // (0.13)
     SH3TUN_COUNT_
 };
 

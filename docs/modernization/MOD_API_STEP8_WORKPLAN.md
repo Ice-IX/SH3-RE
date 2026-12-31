@@ -26,6 +26,7 @@ only, no mod is reproduced in the repository.
 | 6 | `GetBoatState`, `GetMenuString`, `QueueCrewOrder` (the crew's order queue, `SH3CO_HEAD` for v1.43's first-entry write). The seconds counter needs no query: v1.43 stores `CCrewAI::Update`'s seconds since the career's start date, which `GetTime`'s date gives; `PostCommand` goes through the command system's context rules, so the crew queue gets its own function (G27) | done |
 | 7 | `SH3F_TEXTURE_LOAD` hooked (Kernel `sTexture::Load`, after `ChooseFormat`), `UpdateTexture` (Kernel's `SH3ModKernelWriteTexture`), `GetEnvColorTable` / `SetEnvColorTable`, `SH3F_CLOUD_TEXTURE` asked again at a transition's end (`reason`, loaded textures by name), `SH3F_RAIN_FALL_SPEED` (58, EnvSim `Rain::Action`) | done |
 | 8 | full checks, the guide, the hook table | done |
+| 9 | (2026-12-31, for the Night Surface Attack port's weather: OneAlex's rework of Stiebler's weather left the native options) `SH3F_WEATHER_DUE` (59), `SH3F_WEATHER_START` (60), `SH3F_WIND_TARGET` (61), all in EnvSim `SEnvMgr::Animate`, and the tunable `Weather.PolarMinWind` (`SEnvMgr::RandomWeather`) | done |
 
 ## 3. Full checks (WP8)
 

@@ -602,6 +602,9 @@ enum SH3FilterId {                  /* rule; "pres." = presentation (any mod may
     SH3F_UNIT_STEP = 56,            /* chain (0.13): how far a unit moves in one step of the simulation's integrator */
     SH3F_CRUSH_DEPTH = 57,          /* chain (0.13): the depth at which a ship's hull fails (float, metres) */
     SH3F_RAIN_FALL_SPEED = 58,      /* chain, pres. (0.13): the fall speed of the rain's drops (float) */
+    SH3F_WEATHER_DUE = 59,          /* chain (0.13): whether a weather change starts this frame (sh3i32 0 / 1) */
+    SH3F_WEATHER_START = 60,        /* chain (0.13): the targets a weather change starts from (SH3Weather) */
+    SH3F_WIND_TARGET = 61,          /* chain (0.13): a weather change's wind target at the game's maximum clamp */
     SH3F_COUNT_ = 256               /* ids below this are reserved for filters */
 };
 /* The value and context types of the hooked filters (the hook table lists them per filter). */
@@ -2718,6 +2721,34 @@ typedef struct SH3CtxRainFallSpeed { /* SH3F_RAIN_FALL_SPEED (value: float, the 
     sh3u32 size;
     float intensity;                /* the rain's intensity now, 0..1 */
 } SH3CtxRainFallSpeed;
+/* The weather step's inner places (0.13), on the machine that runs the weather (in multiplayer the host), only while
+ * no weather provider (SH3OV_WEATHER) owns it.  Simulation.  Order in a frame: SH3F_WEATHER_DUE; when it starts a
+ * change: SH3F_WEATHER_START, the game's draws (the wind change, then SH3F_WIND_TARGET at the maximum clamp, the
+ * heading, the clouds, the rain, the fog), SH3F_WEATHER_TRANSITION, SH3EV_WEATHER_CHANGED. */
+typedef struct SH3CtxWeatherDue {   /* SH3F_WEATHER_DUE (value: sh3i32, 1 = a weather change starts this frame): every
+                                     * frame.  The game's answer is its weather timer test (timer above the period;
+                                     * with [HSie] RandomFirstWeatherPeriod a timer of exactly 0 starts at a random part
+                                     * of it).  The timer is the game's either way: it loses one period when the
+                                     * game's own test passes, whatever the result */
+    sh3u32 size;
+    float timer;                    /* the weather timer after this frame's step, s */
+    float periodSeconds;            /* the mission's weather period, s */
+    float dt;                       /* this frame's game time, s */
+} SH3CtxWeatherDue;
+/* SH3F_WEATHER_START (value: SH3Weather, the current targets; context: SH3CtxWeather): at the start of a weather
+ * change, before the game's draws, which start from the result: the wind change is added to windSpeed, the heading
+ * change to windHeading, the fog change to fog.  clouds sets the environment's cloud type, which the game's cloud
+ * roll replaces when the scene has a cloud object (it rolls from the clouds' own state); precipitation is the game's
+ * start value when the scene has no rain object.  Clouds and precipitation 0..2, fog 0..3, a wind speed of at least
+ * 0 and a heading in 0..360; a value that is not finite keeps the game's.  An unchanged result changes nothing. */
+typedef struct SH3CtxWindTarget {   /* SH3F_WIND_TARGET (value: float, m/s: the wind target after the game's maximum
+                                     * clamp, or after [Stiebler] FoggyStormsWeather's rule): once per weather change.
+                                     * The result is used as it is (at least 0; not finite keeps the game's); the rain
+                                     * of the change may still add to it and clamp it at the maximum */
+    sh3u32 size;
+    float rolled;                   /* the target the wind change gave, after the minimum clamp, before the maximum */
+    float minWindSpeed, maxWindSpeed;   /* the game's limits, m/s */
+} SH3CtxWindTarget;
 typedef struct SH3EnvColorSet {     /* GetEnvColorTable / SetEnvColorTable (0.13): one set of a weather type's colour
                                      * table (data/Env/EnvColors*.dat), the colours as 0xAARRGGBB */
     float  sunAltitude;             /* SunAltitudeAngle, degrees: the set applies at this sun height */

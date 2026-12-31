@@ -90,6 +90,9 @@ const FilterDef kFilters[] = {
     { SH3F_UNIT_STEP, "UNIT_STEP", SH3FR_CHAIN, false, "SH3UnitStep", "SH3CtxUnitStep" },   // SH3Sim CSimUnitBase::Update (0.13)
     { SH3F_CRUSH_DEPTH, "CRUSH_DEPTH", SH3FR_CHAIN, false, "float", "SH3CtxCrushDepth" },   // SH3Collisions ColisionableObject::CrashDamage (0.13)
     { SH3F_RAIN_FALL_SPEED, "RAIN_FALL_SPEED", SH3FR_CHAIN, true, "float", "SH3CtxRainFallSpeed" },   // EnvSim Rain::Action (0.13)
+    { SH3F_WEATHER_DUE, "WEATHER_DUE", SH3FR_CHAIN, false, "sh3i32", "SH3CtxWeatherDue" },   // EnvSim SEnvMgr::Animate (0.13)
+    { SH3F_WEATHER_START, "WEATHER_START", SH3FR_CHAIN, false, "SH3Weather", "SH3CtxWeather" },   // EnvSim SEnvMgr::Animate (0.13)
+    { SH3F_WIND_TARGET, "WIND_TARGET", SH3FR_CHAIN, false, "float", "SH3CtxWindTarget" },   // EnvSim SEnvMgr::Animate (0.13)
     { SH3F_AIRSTRIKE_SIZE, "AIRSTRIKE_SIZE", SH3FR_CHAIN, false, "sh3i32", "SH3AirPair" },   // SH3Sim SubTorpedoSys::Reload, Cannon, KGun, Hedgehog (5D D2)   // sh3.exe AddContact, ReportContact, CTDC::Observe (5D D1)   // sh3.exe CSensorsCtl::UpdateSensorStates, SH3Sim cmdr_AIFight::Detect (5D D1)
 };
 const char *const kRuleNames[] = { "", "multiply", "min", "max", "chain", "replace" };
