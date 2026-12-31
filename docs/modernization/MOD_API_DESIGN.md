@@ -713,6 +713,17 @@ by reordering the list; nothing has to be uninstalled.
   (2026-12-31, user decision: the host turns a listed on/off switch of the community patches' option table off
   for the session and tells the player; `[Stability]` switches, `[General]` and non-switch options only warn.
   MOD_API_GUIDE.md "Declarations".)
+- `requiresOn` (not built; may be needed later, 2026-12-31): the counterpart for a mod that needs a switch on. No mod
+  needs it yet, so it waits for the first one that does. Points decided in discussion so far:
+  - a new `SH3ModInfo` field after `requiresOff` (sh3mod.h stays append-only; a mod built without it has none);
+  - the host turns the switch on for the session through the same path as `requiresOff` (`ForceSwitchOff`'s
+    counterpart in CommunityPatches) and tells the player; the switch's own parameters keep the player's values,
+    or their defaults;
+  - nothing is turned on while the community patches are off (no `communitypatches.ini`, or `[General]
+    Enabled=0`: the player chose the plain game), only a warning; `[General]` stays off-limits;
+  - one mod's `requiresOff` against another's `requiresOn` for the same switch: the later mod in `[Mods] Order`
+    is refused, as with `conflicts`, and the startup message says why;
+  - `[Stability]` switches: a warning only, as for `requiresOff` (each image reads them as it loads).
 
 ### 10.6 The conflict report
 
