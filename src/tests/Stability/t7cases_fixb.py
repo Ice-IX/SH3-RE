@@ -3072,15 +3072,15 @@ CASES.append({'name': 'CPageBarracks::PoolPageUp', 'image': 'sh3exe', 'ova': 0x0
 # On-only cases ('ova': None, run_t7_fixb.run_case): Stiebler's weather rules are our community-patch code (the GWX
 # EnvSim.act caves re-implemented), with no 1.4b function; the option off is Stiebler's packed stamp, on the fix.
 CPENV_GATE = '?g_cpEnvSim@@3UCPEnvSimGate@@A'          # +8 foggyStormsMonthWrap, +9 foggyStormsRainTime, +4 options
-CPENV_STATE = '?g_cpStiebler@@3UCPStieblerState@@A'    # count, -, now +8, rainStart +0xc, prevFog +0x10, lastChange +0x14
+CPENV_STATE = '?g_cpStiebler@@3UCPStieblerState@@A'    # count, -, now +8, rainStart +0xc, prevFog +0x10, unused +0x14
 CPENV_FOLLOW = [(None, '?WeatherStamp@@YAHPAVSEnvMgr@@@Z'), (None, '?GameHourStamp@@YAHPAVSEnvMgr@@@Z'),
                 (None, '?GameHourCount@@YAHPAVSEnvMgr@@@Z')]
 
 
 def _cpenv(pair, month_wrap, rain_time, date, state, opts, mgr_extra=None):
     """the manager obj(0) (m_pRoot +0x394 = obj(1): the game time SYSTEMTIME at +0x82c = date (y, m, d, h)); the
-    gate g_cpEnvSim (foggyStorms variant 0, options obj(2): ChangeHours +0x44, RainFogHours +0x50, ResetWind +0x54)
-    and Stiebler's state (count, unused, now, rainStart, prevFog, lastChange)."""
+    gate g_cpEnvSim (foggyStorms, options obj(2): RainFogHours +0x50, ResetWind +0x54)
+    and Stiebler's state (count, unused, now, rainStart, prevFog, unused)."""
     y, m, d, h = date
     gate = bytearray(0x18)
     gate[3] = 1
@@ -3108,34 +3108,36 @@ def _packed(y, m, d, h):
     return ((y - 1938) & 0xff) << 24 | (m & 0xff) << 16 | (d * 24 + h) & 0xffff
 
 
-def _cycle_on(pair, f):
+def _wrap72_on(pair, f):
     out = []
-    last = (1942, 1, 31, 20)
-    for now, what in (((1942, 2, 1, 10), '14 hours later, across the month end'),
-                      ((1942, 2, 1, 15), '19 hours later, across the month end'),
-                      ((1943, 1, 1, 2), '6 hours later, across the year end')):
-        if now[0] == 1943:
-            last = (1942, 12, 31, 20)
+    # a wind target of 20 above the maximum 15, rain fog that began at `start`: within FoggyStormsRainFogHours (72) the
+    # storm goes on (it wraps to the excess, 5); older, it is reset to FoggyStormsResetWind (3.0)
+    for start, now, what in (((1942, 1, 31, 20), (1942, 2, 1, 10), '14 hours later, across the month end'),
+                             ((1942, 12, 31, 20), (1943, 1, 1, 2), '6 hours later, across the year end'),
+                             ((1942, 3, 10, 0), (1942, 3, 12, 0), '48 hours later, inside a month')):
         for wrap in (0, 1):
             stamp = _hours if wrap else _packed
-            ov = _cpenv(pair, wrap, 0, now, (0, 2, 0, 0, 0, stamp(*last)), {0x44: 18})
+            extra = {obj(0) + 0x2bc: b'\x01', obj(0) + 0x3d4: struct.pack('<f', 20.0),
+                     obj(0) + 0x3dc: struct.pack('<2f', 1.0, 15.0)}
+            ov = _cpenv(pair, wrap, 0, now, (0, 2, 0, stamp(*start), 1, 0), {0x50: 72, 0x54: 3.0}, extra)
             try:
-                r = pair.run_new(f, regs(), [obj(0), f32_(1.0), 3600] + [0] * 9, ov)
+                r = pair.run_new(f, regs(), [obj(0)] + [0] * 11, ov)
             finally:
                 pair.data = []
-            due = r['regs'].get('eax', 0) & 0xff if returned(r) else None
-            hrs = _hours(*now) - _hours(*last)
-            want = int(hrs > 18) if wrap else 1        # (packed: a new month / year is a jump of 2^16 / 2^24)
-            out.append(('FixFoggyStormsMonthWrap=%d, ChangeHours 18, the last change %s, now %s (%s): weather change '
-                        'due = %s (%s)' % (wrap, last, now, what, due, 'real hours: due only after 18 h' if wrap else
-                                           "Stiebler's packed stamp: due at once in a new month"), due == want))
+            got = wfloat(r, obj(0) + 0x3d4) if returned(r) else None
+            inside = start[1] == now[1]
+            want = 5.0 if (wrap or inside) else 3.0     # (packed: a new month / year is a jump of 2^16 / 2^24)
+            out.append(('FixFoggyStormsMonthWrap=%d, rain fog from %s, a storm at %s (%s): wind target %s (%s)' % (
+                wrap, start, now, what, got, 'real hours: within 72 h, the storm goes on' if wrap else
+                "Stiebler's packed stamp: a new month counts as old, reset" if not inside else 'within 72 h'),
+                got == want))
     return out
 
 
-CASES.append({'name': 'CPEnvSim_WeatherCycle', 'image': 'envsim', 'ova': None,
-              'sym': '?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z', 'ret': 'bool',
-              'switches': ['FixFoggyStormsMonthWrap'], 'entry': 'COL-29', 'on': _cycle_on, 'follow': CPENV_FOLLOW,
-              'spec': "the weather stamps of Stiebler's rules count real game hours, so the hour tests also work "
+CASES.append({'name': 'CPEnvSim_StieblerWind (72 h window)', 'image': 'envsim', 'ova': None,
+              'sym': '?CPEnvSim_StieblerWind@@YAXPAVSEnvMgr@@@Z', 'ret': 'void',
+              'switches': ['FixFoggyStormsMonthWrap'], 'entry': 'COL-29', 'on': _wrap72_on, 'follow': CPENV_FOLLOW,
+              'spec': "the weather stamps of Stiebler's rules count real game hours, so the 72-hour test also works "
                       'across a month or year end (GAMEPLAY_FIXES.md FixFoggyStormsMonthWrap)'})
 
 

@@ -22,20 +22,17 @@ struct CPEnvSimGate
     const CPPluginOptions *options;     // +4 the exe's options (NULL: no interface, all gates 0)
     unsigned char foggyStormsMonthWrap; // +8 CPPluginOptions::fixFoggyStormsMonthWrap (COL-29; stage 2)
     unsigned char foggyStormsRainTime;  // +9 CPPluginOptions::fixFoggyStormsRainTime (COL-29 part 2; stage 2)
-    // the parameters of foggyStorms ([Stiebler] FoggyStorms..., docs/community-patches/N3.md "Weather variants"), all
-    // 0 while foggyStorms is 0.  Multiplayer: the host makes the weather, but the minimum wind is applied on every
-    // machine, so all players need the same [Stiebler] FoggyStorms... values.
-    unsigned char foggyStormsVariant;   // +A  1 = OneAlex's rules (FoggyStormsVariant=1), 0 = Stiebler's
-    unsigned char foggyStormsCycle;     // +B  1 = FoggyStormsChangeHours > 0: the game-hour cycle times the changes
+    // the minimum wind of foggyStorms ([Stiebler] FoggyStormsMinWind, docs/community-patches/N3.md "Bad weather and
+    // Stiebler's weather"), 0 while foggyStorms is 0.  Multiplayer: the host makes the weather, but the minimum
+    // wind is applied on every machine, so all players need the same value.  (+A, +B, +10, +14: OneAlex's removed
+    // variant, 2026-12-31; kept as 0 so the layout the test harnesses read stays.)
+    unsigned char _reservedA, _reservedB;
     float foggyStormsMinWind;           // +C  FoggyStormsMinWind: forced every frame when > 0
-    float foggyStormsPolarMinWind;      // +10 FoggyStormsPolarMinWind (RandomWeather, beyond 60 degrees)
-    unsigned char foggyStormsCycleRewind; // +14 CPPluginOptions::fixFoggyStormsCycleRewind (stage 2, [Stability] Enabled)
+    float _reserved10;
+    unsigned char _reserved14;
 };
 extern CPEnvSimGate g_cpEnvSim;
 
-// [Stiebler] FixFoggyStormsCycleRewind: an in-mission load has just ended (SEnvMgr::ConfigObject(0), which only
-// CPageModeB::Run calls); the weather cycle then starts its clock at the loaded time instead of changing
-void CPEnvSim_LoadDone();
 // hsie.night_vision: the fog far value times the night factor of the sun height (GetRange's *b)
 float CPEnvSim_NightFar(FogTable *fog, double farValue);
 // hsie.weather_timer_random: the master's weather timer step; true = a weather change is due
@@ -44,14 +41,7 @@ bool CPEnvSim_WeatherTimer(SEnvMgr *mgr, float dt, int period);
 float CPEnvSim_BadWeatherWindHigh(SEnvMgr *mgr);
 // hsie.bad_weather: a long fog forces the new cloud type down (before m_nCloudsType is set)
 void CPEnvSim_BadWeatherClouds(Clouds *clouds);
-// stiebler.envsim_weather: the wind target after the minimum clamp (replaces the maximum clamp); Stiebler's
-// rule or, with foggyStormsVariant, OneAlex's
+// stiebler.envsim_weather: the wind target after the minimum clamp (replaces the maximum clamp)
 void CPEnvSim_StieblerWind(SEnvMgr *mgr);
-// stiebler.envsim_weather with foggyStormsCycle: the master's weather timer step and the game-hour cycle that
-// replaces the timer test; true = a weather change is due
-bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period);
-// stiebler.envsim_weather with foggyStormsVariant: at the start of the master's weather change, rain fog that
-// is still there is cleared with a calm wind
-void CPEnvSim_OneAlexRainFog(SEnvMgr *mgr);
 
 #endif

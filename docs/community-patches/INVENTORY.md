@@ -3718,10 +3718,10 @@ meaning.
 - as built (2026-11-28): the constants are keys, `FoggyStormsMinWind` (3.0; 0 = not forced), `FoggyStormsRainFogHours`
   (72), `FoggyStormsResetWind` (3.0); the two wraps stay fixed. OneAlex Extended 1.5.2's EnvSim.act is this patch
   reworked (no forced minimum wind, an 18-game-hour cycle in place of the weather timer test, rain fog cleared
-  with a calm wind, a wind above the maximum re-rolled, 5.0 instead of 7.5 at 0x10009c17): the same
-  implementation runs it with `FoggyStormsVariant=1`, `FoggyStormsChangeHours=18`, `FoggyStormsMinWind=0`,
-  `FoggyStormsPolarMinWind=5.0` (+ `FoggyStormsRainFogChanges`, `FoggyStormsCalmWindMax`,
-  `FoggyStormsRerollWindMax`). Addresses, logic and the evidence: N3.md "Weather variants".
+  with a calm wind, a wind above the maximum re-rolled, 5.0 instead of 7.5 at 0x10009c17). From 2026-11-28 to
+  2026-12-31 the same implementation also ran it (`FoggyStormsVariant=1` and its keys); that rework is part of
+  the Night Surface Attack Project and was moved to its port. Addresses, logic and the evidence: N3.md "Weather
+  variants".
 - test idea: pure state machine function (D, windTarget, min, max, fogTarget, stamp) -> (D', wind, fog), tested
   over the branches above.
 - open questions: Stiebler's intent (the 72 h rain test reads backwards at first sight); the readme was not

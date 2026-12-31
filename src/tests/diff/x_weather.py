@@ -4,8 +4,8 @@ drv_weather.cpp (built once by VS2022) runs against both builds' images: SEnvMgr
 positions / dates / seeds, and the frame loop of EnvSim::Action (SEnvMgr::UpdateTime + SEnvMgr::Animate: the
 master's weather timer, the weather change and its draws, the wind turning to its target, UpdateWaves, the fog
 blend, GlobalWind::SetWind) at dt 1/30 s (12 h), 1 s (3 days) and 10 s (20 days) under the vanilla rules and the
-three community-patch weather variants (H.sie bad weather + random first period, Stiebler's foggy storms,
-OneAlex's 18-hour cycle), plus one vanilla run from 1 October, with Kernel's RandomSeed set to the same seed in
+two community-patch weather variants (H.sie bad weather + random first period, Stiebler's foggy storms;
+OneAlex's 18-hour cycle was removed with its variant on 2026-12-31), plus one vanilla run from 1 October, with Kernel's RandomSeed set to the same seed in
 both builds.  Tables:
   weather.RandomWeather     one call per row (inputs x, z, seed, month, day)
   weather.cycle <run>       iterated, every 1/1500 of the run: clock, weather, wind (degrees, m/s), timer
@@ -19,8 +19,7 @@ SIDE = 'env'
 R_TEMP = ('VC7.1 keeps float temporaries in x87 registers, VS2022 /fp:precise rounds each named float '
           '(STAGE3A_WORKPLAN 6.3)')
 RUNS = ['vanilla 30Hz 12h', 'vanilla 1s 3d', 'vanilla 10s 20d', 'hsie 30Hz 12h', 'hsie 1s 3d', 'hsie 10s 20d',
-        'stiebler 30Hz 12h', 'stiebler 1s 3d', 'stiebler 10s 20d', 'onealex 30Hz 12h', 'onealex 1s 3d',
-        'onealex 10s 20d', 'vanilla 10s 1 Oct']
+        'stiebler 30Hz 12h', 'stiebler 1s 3d', 'stiebler 10s 20d', 'vanilla 10s 1 Oct']
 R_HOURS = ('RandomWeather: the weather period (int)(max(0.1, 1 - w) * 96) hours on 1 April / 1 October (latitude '
            '>= 20) and 1 July (south): the year position (month - 1) * 30.5 + day - 1 = 91.5 / 274.5 / 183 times '
            '0.0054644807f is exactly 0.5 / 1.5 / 1.0 when rounded to float (VS2022), 1 ulp off in the 64-bit x87 '

@@ -140,17 +140,12 @@ static const OptionDesc s_options[] = {
     CP_OPTN("Stiebler", "RadarOnTurms", kBool, 1, stiebler.radarOnTurms, "0", "0"),
     CP_OPTN("Stiebler", "ShipSpeedWind", kBool, 1, stiebler.shipSpeedWind, "1", "0"),
     CP_OPTN("Stiebler", "FoggyStormsWeather", kBool, 1, stiebler.foggyStormsWeather, "1", "0"),
-    // the parameters of FoggyStormsWeather (EnvSim.act; N3.md "Weather variants"): the defaults = Stiebler's / GWX's
-    // weather, unused in vanilla (the feature is off there)
-    CP_OPT("Stiebler", "FoggyStormsVariant", kInt, 1, stiebler.foggyStormsVariant, "0", "0", 0.0f, 1.0f),
-    CP_OPT("Stiebler", "FoggyStormsChangeHours", kInt, 1, stiebler.foggyStormsChangeHours, "0", "0", 0.0f, 240.0f),
+    // the numbers of Stiebler's weather (EnvSim.act; N3.md "Bad weather and Stiebler's weather"): the defaults = Stiebler's / GWX's,
+    // unused in vanilla (the feature is off there).  (OneAlex Extended's rework of it, the former FoggyStormsVariant=1
+    // and its keys, was removed on 2026-12-31: it is part of the Night Surface Attack Project and lives in its port.)
     CP_OPT("Stiebler", "FoggyStormsMinWind", kFloat, 1, stiebler.foggyStormsMinWind, "3.0", "3.0", 0.0f, 15.0f),
-    CP_OPT("Stiebler", "FoggyStormsPolarMinWind", kFloat, 1, stiebler.foggyStormsPolarMinWind, "7.5", "7.5", 0.0f, 15.0f),
     CP_OPT("Stiebler", "FoggyStormsRainFogHours", kInt, 1, stiebler.foggyStormsRainFogHours, "72", "72", 0.0f, 720.0f),
     CP_OPT("Stiebler", "FoggyStormsResetWind", kFloat, 1, stiebler.foggyStormsResetWind, "3.0", "3.0", 0.0f, 15.0f),
-    CP_OPT("Stiebler", "FoggyStormsRainFogChanges", kInt, 1, stiebler.foggyStormsRainFogChanges, "2", "2", 1.0f, 100.0f),
-    CP_OPT("Stiebler", "FoggyStormsCalmWindMax", kInt, 1, stiebler.foggyStormsCalmWindMax, "3", "3", 0.0f, 15.0f),
-    CP_OPT("Stiebler", "FoggyStormsRerollWindMax", kInt, 1, stiebler.foggyStormsRerollWindMax, "15", "15", 0.0f, 15.0f),
     CP_OPTN("Stiebler", "FixPatrolGridReplyTiming", kBool, 1, stiebler.fixPatrolGridReplyTiming, "1", "0"),
     CP_OPTN("Stiebler", "FixPatrolGridOncePerPatrol", kBool, 1, stiebler.fixPatrolGridOncePerPatrol, "1", "0"),
     CP_OPTN("Stiebler", "FixPatrolGridDialogTitle", kBool, 1, stiebler.fixPatrolGridDialogTitle, "1", "0"),
@@ -167,7 +162,6 @@ static const OptionDesc s_options[] = {
     CP_OPTN("Stiebler", "FixSpeechVoicePrefix", kBool, 1, stiebler.fixSpeechVoicePrefix, "1", "0"),   // KRN-61
     CP_OPTN("Stiebler", "FixFoggyStormsMonthWrap", kBool, 1, stiebler.fixFoggyStormsMonthWrap, "1", "0"),   // COL-29
     CP_OPTN("Stiebler", "FixFoggyStormsRainTime", kBool, 1, stiebler.fixFoggyStormsRainTime, "0", "0"),   // COL-29 part 2 (default off: changes how often foggy storms last)
-    CP_OPTN("Stiebler", "FixFoggyStormsCycleRewind", kBool, 1, stiebler.fixFoggyStormsCycleRewind, "1", "0"),   // the FoggyStormsChangeHours cycle after loading an older save
 
     CP_OPTN("Tycho", "MapBorderColor", kColor, 1, tycho.mapBorderColor, "0x222222f0", "0x222222f0"),
     CP_OPTN("Tycho", "MapScaleLineColors", kColors, 4, tycho.mapScaleLineColors,

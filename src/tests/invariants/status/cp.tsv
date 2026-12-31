@@ -248,15 +248,9 @@ Stiebler.AirTorpedoFido	test	src/tests/CommunityPatches/run_ini_fallback.py, src
 Stiebler.RadarOnTurms	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
 Stiebler.ShipSpeedWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FoggyStormsWeather	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsVariant	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsChangeHours	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FoggyStormsMinWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsPolarMinWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FoggyStormsRainFogHours	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FoggyStormsResetWind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsRainFogChanges	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsCalmWindMax	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FoggyStormsRerollWindMax	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FixPatrolGridReplyTiming	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_patrolgrid.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FixPatrolGridOncePerPatrol	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
 Stiebler.FixPatrolGridDialogTitle	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
@@ -273,7 +267,6 @@ Stiebler.FixSpeechRepeat	test	src/tests/CommunityPatches/run_ini_fallback.py, sr
 Stiebler.FixSpeechVoicePrefix	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FixFoggyStormsMonthWrap	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Stiebler.FixFoggyStormsRainTime	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
-Stiebler.FixFoggyStormsCycleRewind	test	src/tests/CommunityPatches/run_ini_fallback.py, src/tests/CommunityPatches/test_cp_interface.cpp	missing / empty / invalid / out of range fall back as documented
 Tycho.MapBorderColor	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
 Tycho.MapScaleLineColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented
 Tycho.MapScaleTextColors	test	src/tests/CommunityPatches/run_ini_fallback.py	missing / empty / invalid / out of range fall back as documented

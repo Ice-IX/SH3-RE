@@ -2267,13 +2267,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     ENV_MISSION(m_nWeatherInterval) = (int)h;
     m_fMinWindSpeed = 0.45f;
     if (lat > 60.0 || lat < -60.0)
-#ifdef ENVSIM_CP
-        // community patch stiebler.envsim_weather, [Stiebler] FoggyStormsPolarMinWind (OneAlex's EnvSim has 5.0
-        // here, 0x10009c17; with FoggyStormsMinWind > 0 the value is replaced in the same frame, Animate)
-        m_fMinWindSpeed = g_cpEnvSim.foggyStorms ? g_cpEnvSim.foggyStormsPolarMinWind : 7.5f;
-#else
         m_fMinWindSpeed = 7.5f;
-#endif
     m_fStormFactor = (float)w;
     m_fMaxWindSpeed = 15.0f;
 }
@@ -2304,12 +2298,8 @@ void SEnvMgr::SetTime(float dt, int scale)
 // FUNCTION: ENVSIM 0x10009d50
 void SEnvMgr::ConfigObject(unsigned int cfg)
 {
-    if (!cfg) {
+    if (!cfg)
         m_bMaster = true;
-#ifdef ENVSIM_CP
-        CPEnvSim_LoadDone();    // FixFoggyStormsCycleRewind: ConfigObject(0) comes only at the end of an in-mission load
-#endif
-    }
     else if (cfg & 1)
         m_bMaster = false;
 }
@@ -3180,7 +3170,7 @@ void SEnvMgr::Animate(float dt)
     }
 #ifdef ENVSIM_CP
     // community patch stiebler.envsim_weather (GWX: cave at +0x356, 3.0): every frame, on every machine;
-    // [Stiebler] FoggyStormsMinWind, 0 = not forced (OneAlex's EnvSim has no such hook)
+    // [Stiebler] FoggyStormsMinWind, 0 = not forced
     if (g_cpEnvSim.foggyStorms && g_cpEnvSim.foggyStormsMinWind > 0.0f)
         m_fMinWindSpeed = g_cpEnvSim.foggyStormsMinWind;
 #endif
@@ -3197,10 +3187,7 @@ void SEnvMgr::Animate(float dt)
                 MsgNet::GetDefaultMessenger()->Post(m_pTimeMsg, 0, 0);
             }
 #ifdef ENVSIM_CP
-            if (g_cpEnvSim.foggyStormsCycle) {      // [Stiebler] FoggyStormsChangeHours > 0 (OneAlex: +0x3fa)
-                if (CPEnvSim_WeatherCycle(this, dt, period))
-                    net = true;
-            } else if (g_cpEnvSim.randomFirstPeriod) {     // community patch hsie.weather_timer_random (GWX: +0x3de)
+            if (g_cpEnvSim.randomFirstPeriod) {     // community patch hsie.weather_timer_random (GWX: +0x3de)
                 if (CPEnvSim_WeatherTimer(this, dt, period))
                     net = true;
             } else {
@@ -3231,10 +3218,6 @@ void SEnvMgr::Animate(float dt)
                 || SH3MOD_OWNED(SH3OV_WEATHER))
                 ModWeatherGet(this, &modPrevious);
             if (m_bMaster) {
-#ifdef ENVSIM_CP
-                if (g_cpEnvSim.foggyStormsVariant)  // [Stiebler] FoggyStormsVariant=1 (OneAlex: cave 0x10014a36)
-                    CPEnvSim_OneAlexRainFog(this);
-#endif
                 float var = (float)ENV_MISSION(m_nWindRand) * 0.5f;
 #ifdef ENVSIM_CP
                 float hi = 1.0f;

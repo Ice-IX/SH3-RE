@@ -29,7 +29,7 @@ struct CPStieblerState
     int now;
     int rainStart;
     unsigned char prevFog;
-    int lastChange;
+    int unused14;
 };
 extern CPStieblerState g_cpStiebler;
 
@@ -103,7 +103,6 @@ int main()
     s_opt.foggyStormsResetWind = 3.0f;
     g_cpEnvSim.options = &s_opt;
     g_cpEnvSim.foggyStorms = 1;
-    g_cpEnvSim.foggyStormsVariant = 0;
 
     // both switches on: real hours, the start stamped now
     Check(WrapsLater(1, 1, 1941, 5, 10, 23, 1941, 5, 11, 2), "on/on: 3 hours inside a month: wraps");

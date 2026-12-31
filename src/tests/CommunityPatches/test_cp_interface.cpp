@@ -58,7 +58,6 @@ static const Map kSwitches[] = {
     { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
     { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
     { "Stiebler", "FixFoggyStormsRainTime", PO(fixFoggyStormsRainTime) },     // COL-29 part 2
-    { "Stiebler", "FixFoggyStormsCycleRewind", PO(fixFoggyStormsCycleRewind) },   // the cycle after an older save
     { "HSie", "FixReloadDepthOwnBoat", PO(fixReloadDepthOwnBoat) },
 };
 static const Map kNumbers[] = {
@@ -69,16 +68,11 @@ static const Map kNumbers[] = {
     { "HSie", "InternalReloadMinDepth", PO(internalReloadMinDepth) },
     { "HSie", "BatteryMinDrainW", PO(batteryMinDrainW) },
     { "Stiebler", "FoggyStormsMinWind", PO(foggyStormsMinWind) },
-    { "Stiebler", "FoggyStormsPolarMinWind", PO(foggyStormsPolarMinWind) },
     { "Stiebler", "FoggyStormsResetWind", PO(foggyStormsResetWind) },
 };
-// the whole-number parameters of [Stiebler] FoggyStormsWeather (FoggyStormsVariant is a byte: TestWeatherParams)
+// the whole-number parameters of [Stiebler] FoggyStormsWeather
 static const Map kWholeNumbers[] = {
-    { "Stiebler", "FoggyStormsChangeHours", PO(foggyStormsChangeHours) },
     { "Stiebler", "FoggyStormsRainFogHours", PO(foggyStormsRainFogHours) },
-    { "Stiebler", "FoggyStormsRainFogChanges", PO(foggyStormsRainFogChanges) },
-    { "Stiebler", "FoggyStormsCalmWindMax", PO(foggyStormsCalmWindMax) },
-    { "Stiebler", "FoggyStormsRerollWindMax", PO(foggyStormsRerollWindMax) },
 };
 
 static const OptionDesc* Find(const char* section, const char* key)
@@ -148,11 +142,11 @@ static void TestShipped(const char* dist)
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
     CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && p.fixSpeechVoicePrefix == 1 && p.fixFoggyStormsMonthWrap == 1);
-    CHECK(p.fixFoggyStormsRainTime == 0 && p.fixFoggyStormsCycleRewind == 1 && p._padEnd[0] == 0);   // COL-29 part 2: off as shipped
-    // the parameters of FoggyStormsWeather as shipped: Stiebler's / GWX's weather
-    CHECK(p.foggyStormsVariant == 0 && p.foggyStormsChangeHours == 0 && p.foggyStormsMinWind == 3.0f);
-    CHECK(p.foggyStormsPolarMinWind == 7.5f && p.foggyStormsRainFogHours == 72 && p.foggyStormsResetWind == 3.0f);
-    CHECK(p.foggyStormsRainFogChanges == 2 && p.foggyStormsCalmWindMax == 3 && p.foggyStormsRerollWindMax == 15);
+    CHECK(p.fixFoggyStormsRainTime == 0 && p._reservedRewind == 0 && p._padEnd[0] == 0);   // COL-29 part 2: off as shipped
+    // the parameters of FoggyStormsWeather as shipped: Stiebler's / GWX's weather; OneAlex's former fields stay 0
+    CHECK(p._reservedVariant == 0 && p._reservedChangeHours == 0 && p.foggyStormsMinWind == 3.0f);
+    CHECK(p._reservedPolarMinWind == 0.0f && p.foggyStormsRainFogHours == 72 && p.foggyStormsResetWind == 3.0f);
+    CHECK(p._reservedOneAlex[0] == 0 && p._reservedOneAlex[1] == 0 && p._reservedOneAlex[2] == 0);
     CHECK(p._padSim[0] == 0 && p._padSim[1] == 0 && p._padFm == 0);
 }
 
@@ -232,7 +226,7 @@ static void TestNumbers()
 }
 
 // The parameters of [Stiebler] FoggyStormsWeather reach EnvSim as parsed: every whole-number key with a value of
-// its own, the variant byte, OneAlex's documented set, and the block with the switch off (numbers unchanged)
+// its own, the keys of OneAlex's removed variant ignored, and the block with the switch off (numbers unchanged)
 static void TestWeatherParams()
 {
     CommunityPatchOptions o;
@@ -251,27 +245,17 @@ static void TestWeatherParams()
         *(int*)((char*)&p + kWholeNumbers[i].offset) = *(int*)((char*)&pb + kWholeNumbers[i].offset);
         CHECK(memcmp(&p, &pb, sizeof(p)) == 0);         // nothing else changed
     }
-    CommunityPatchOptions c = o;
-    c.stiebler.foggyStormsVariant = 1;
-    PluginOptionsOf(c, &p);
-    CHECK(p.foggyStormsVariant == 1);
-    p.foggyStormsVariant = 0;
-    CHECK(memcmp(&p, &pb, sizeof(p)) == 0);
-    c.stiebler.foggyStormsVariant = 7;                  // not from Load (it clamps to 0..1): Stiebler's rules
-    PluginOptionsOf(c, &p);
-    CHECK(p.foggyStormsVariant == 0);
-    // OneAlex Extended's set (dist/communitypatches_onealex.ini)
+    // the keys of OneAlex's removed variant (2026-12-31, now the Night Surface Attack port's) change nothing
     CHECK(Load(TempIni("cpi_wx.ini",
-        "[Stiebler]\nFoggyStormsVariant=1\nFoggyStormsChangeHours=18\nFoggyStormsMinWind=0\n"
-        "FoggyStormsPolarMinWind=5.0\n"), o) == kLoaded);
+        "[Stiebler]\nFoggyStormsVariant=1\nFoggyStormsChangeHours=18\nFoggyStormsPolarMinWind=5.0\n"
+        "FoggyStormsRainFogChanges=3\nFoggyStormsCalmWindMax=2\nFoggyStormsRerollWindMax=9\n"
+        "FixFoggyStormsCycleRewind=0\n"), o) == kLoaded);
     PluginOptionsOf(o, &p);
-    CHECK(p.foggyStormsWeather == 1 && p.foggyStormsVariant == 1 && p.foggyStormsChangeHours == 18);
-    CHECK(p.foggyStormsMinWind == 0.0f && p.foggyStormsPolarMinWind == 5.0f);
-    CHECK(p.foggyStormsRainFogChanges == 2 && p.foggyStormsCalmWindMax == 3 && p.foggyStormsRerollWindMax == 15);
+    CHECK(memcmp(&p, &pb, sizeof(p)) == 0);
     // the switch off: the numbers are passed on all the same (EnvSim ignores them)
-    CHECK(Load(TempIni("cpi_wx.ini", "[Stiebler]\nFoggyStormsWeather=0\nFoggyStormsChangeHours=18\n"), o) == kLoaded);
+    CHECK(Load(TempIni("cpi_wx.ini", "[Stiebler]\nFoggyStormsWeather=0\nFoggyStormsRainFogHours=18\n"), o) == kLoaded);
     PluginOptionsOf(o, &p);
-    CHECK(p.foggyStormsWeather == 0 && p.foggyStormsChangeHours == 18 && p.foggyStormsMinWind == 3.0f);
+    CHECK(p.foggyStormsWeather == 0 && p.foggyStormsRainFogHours == 18 && p.foggyStormsMinWind == 3.0f);
 }
 
 static void TestNightVisionInExe()
@@ -410,12 +394,11 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == LIVE_AT(0x008));
-    CHECK(offsetof(CPPluginOptions, fixFoggyStormsRainTime) == 0x40 && offsetof(CPPluginOptions, foggyStormsVariant) == 0x41);
-    CHECK(offsetof(CPPluginOptions, fixFoggyStormsCycleRewind) == 0x42);
-    CHECK(offsetof(CPPluginOptions, foggyStormsChangeHours) == 0x44 && offsetof(CPPluginOptions, foggyStormsMinWind) == 0x48);
-    CHECK(offsetof(CPPluginOptions, foggyStormsPolarMinWind) == 0x4c && offsetof(CPPluginOptions, foggyStormsRainFogHours) == 0x50);
-    CHECK(offsetof(CPPluginOptions, foggyStormsResetWind) == 0x54 && offsetof(CPPluginOptions, foggyStormsRainFogChanges) == 0x58);
-    CHECK(offsetof(CPPluginOptions, foggyStormsCalmWindMax) == 0x5c && offsetof(CPPluginOptions, foggyStormsRerollWindMax) == 0x60);
+    CHECK(offsetof(CPPluginOptions, fixFoggyStormsRainTime) == 0x40 && offsetof(CPPluginOptions, _reservedVariant) == 0x41);
+    CHECK(offsetof(CPPluginOptions, _reservedRewind) == 0x42);   // (OneAlex's removed variant: the layout stays)
+    CHECK(offsetof(CPPluginOptions, _reservedChangeHours) == 0x44 && offsetof(CPPluginOptions, foggyStormsMinWind) == 0x48);
+    CHECK(offsetof(CPPluginOptions, _reservedPolarMinWind) == 0x4c && offsetof(CPPluginOptions, foggyStormsRainFogHours) == 0x50);
+    CHECK(offsetof(CPPluginOptions, foggyStormsResetWind) == 0x54 && offsetof(CPPluginOptions, _reservedOneAlex) == 0x58);
     CHECK(sizeof(CPPluginOptions) == 0x64 && sizeof(CPInterface) == (sizeof(void*) == 4 ? 16 : 24));
 }
 

@@ -85,21 +85,18 @@ struct CPPluginOptions {
                                             //   rain-fog start is stamped with the current game time)
     // ---- added 2026-11-28 (the block grows to 0x64): the parameters of [Stiebler] FoggyStormsWeather (EnvSim;
     // docs/community-patches/N3.md "Weather variants").  The exe passes them on as parsed (clamped to the ini ranges);
-    // the defaults are Stiebler's / GWX's weather.  Unused while foggyStormsWeather is 0.
-    unsigned char foggyStormsVariant;       // [Stiebler] FoggyStormsVariant: 0 = Stiebler's rules, 1 = OneAlex's
-                                            //   (in the first of the three pad bytes)
-    unsigned char fixFoggyStormsCycleRewind; // [Stiebler] FixFoggyStormsCycleRewind (EnvSim: a game time earlier than
-                                            //   the cycle's last change, i.e. an older save loaded, makes a change due;
-                                            //   added 2026-11-28 in the second pad byte, so the size stays 0x64)
+    // the defaults are Stiebler's / GWX's weather.  Unused while foggyStormsWeather is 0.  2026-12-31: OneAlex
+    // Extended's rework (FoggyStormsVariant=1 and its keys, FixFoggyStormsCycleRewind) was removed, it belongs to the
+    // Night Surface Attack Project's port; its fields are kept as reserved (0) so the layout and the size stay.
+    unsigned char _reservedVariant;         // (was foggyStormsVariant)
+    unsigned char _reservedRewind;          // (was fixFoggyStormsCycleRewind)
     unsigned char _padEnd[1];
-    int   foggyStormsChangeHours;           // [Stiebler] FoggyStormsChangeHours (0 = the mission's weather period)
+    int   _reservedChangeHours;             // (was foggyStormsChangeHours)
     float foggyStormsMinWind;               // [Stiebler] FoggyStormsMinWind (m/s; 0 = not forced)
-    float foggyStormsPolarMinWind;          // [Stiebler] FoggyStormsPolarMinWind (m/s)
-    int   foggyStormsRainFogHours;          // [Stiebler] FoggyStormsRainFogHours (variant 0)
-    float foggyStormsResetWind;             // [Stiebler] FoggyStormsResetWind (m/s; variant 0)
-    int   foggyStormsRainFogChanges;        // [Stiebler] FoggyStormsRainFogChanges (variant 1; 1..100)
-    int   foggyStormsCalmWindMax;           // [Stiebler] FoggyStormsCalmWindMax (m/s; variant 1; 0..15)
-    int   foggyStormsRerollWindMax;         // [Stiebler] FoggyStormsRerollWindMax (m/s; variant 1; 0..15)
+    float _reservedPolarMinWind;            // (was foggyStormsPolarMinWind)
+    int   foggyStormsRainFogHours;          // [Stiebler] FoggyStormsRainFogHours
+    float foggyStormsResetWind;             // [Stiebler] FoggyStormsResetWind (m/s)
+    int   _reservedOneAlex[3];              // (were foggyStormsRainFogChanges, CalmWindMax, RerollWindMax)
 };
 ENG_ASSERT_ARCH(sizeof(CPPluginOptions), 0x64, 0x64);   // (ints and floats: the same on both architectures)
 #pragma pack(pop)

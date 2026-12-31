@@ -83,16 +83,10 @@ struct CommunityPatchOptions
         bool  shipSpeedWind;
         bool  foggyStormsWeather;
         // EnvSim.act only (CPPluginOptions, CPEnvSim.cpp): the parameters of FoggyStormsWeather.  The defaults
-        // are Stiebler's / GWX's weather; docs/community-patches/N3.md "Weather variants" has OneAlex's set
-        int   foggyStormsVariant;           // 0 = Stiebler's rules, 1 = OneAlex's
-        int   foggyStormsChangeHours;       // 0 = the mission's weather period; N = more than N game hours apart
+        // are Stiebler's / GWX's weather (docs/community-patches/N3.md "Bad weather and Stiebler's weather")
         float foggyStormsMinWind;           // forced every frame (0 = not forced)
-        float foggyStormsPolarMinWind;      // the random weather's minimum beyond 60 degrees latitude
-        int   foggyStormsRainFogHours;      // variant 0: a storm may go on while rain fog began within this
-        float foggyStormsResetWind;         // variant 0: the wind target when a storm is ended
-        int   foggyStormsRainFogChanges;    // variant 1: rain fog is cleared from this many changes on
-        int   foggyStormsCalmWindMax;       // variant 1: the wind target after clearing, 0..this
-        int   foggyStormsRerollWindMax;     // variant 1: a wind above the maximum is re-rolled to 0..this
+        int   foggyStormsRainFogHours;      // a storm may go on while rain fog began within this
+        float foggyStormsResetWind;         // the wind target when a storm is ended
         bool  fixPatrolGridReplyTiming, fixPatrolGridOncePerPatrol, fixPatrolGridDialogTitle, fixMinimumTCGate,
               fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
         bool  fixPatrolGridTableTypo, fixNullGridPatrolData, fixSurrenderTimer, fixFidoMidnightWindow;
@@ -100,7 +94,6 @@ struct CommunityPatchOptions
         bool  fixSpeechVoicePrefix; // SH3Sound.act only (CPPluginOptions::fixSpeechVoicePrefix, KRN-61)
         bool  fixFoggyStormsMonthWrap;  // EnvSim.act only (CPPluginOptions::fixFoggyStormsMonthWrap, COL-29)
         bool  fixFoggyStormsRainTime;   // EnvSim.act only (CPPluginOptions::fixFoggyStormsRainTime, COL-29 part 2)
-        bool  fixFoggyStormsCycleRewind; // EnvSim.act only (CPPluginOptions::fixFoggyStormsCycleRewind)
     } stiebler;
 
     struct Tycho {                  // [Tycho] Tycho Sh3 Patch v3 (colours are 0xRRGGBBAA, stored unchanged)

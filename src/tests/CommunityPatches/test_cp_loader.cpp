@@ -72,7 +72,7 @@ static void TestTable()
 {
     int n;
     const OptionDesc* d = Options(&n);
-    CHECK(n == 158);              // every key of communitypatches.ini.md plus the fix keys
+    CHECK(n == 151);              // every key of communitypatches.ini.md plus the fix keys (2026-12-31: OneAlex's seven gone)
     for (int i = 0; i < n; i++) {
         CHECK(d[i].offset + d[i].size <= sizeof(CommunityPatchOptions));
         for (int j = 0; j < i; j++)
@@ -120,12 +120,9 @@ static void CheckGwx(const CommunityPatchOptions& o)
     CHECK(o.stiebler.minimumTC && o.stiebler.minimumTCValue == 128.0f && o.stiebler.nullGridFix);
     CHECK(o.stiebler.weatherMeter && !o.stiebler.airTorpedoFido && !o.stiebler.radarOnTurms);
     CHECK(o.stiebler.asdicMinSurface[3] == 300.0f && o.stiebler.fixPatrolGridReplyTiming);
-    // the parameters of FoggyStormsWeather: Stiebler's / GWX's weather (N3.md "Weather variants")
-    CHECK(o.stiebler.foggyStormsWeather && o.stiebler.foggyStormsVariant == 0 && o.stiebler.foggyStormsChangeHours == 0);
-    CHECK(o.stiebler.foggyStormsMinWind == 3.0f && o.stiebler.foggyStormsPolarMinWind == 7.5f);
+    // the parameters of FoggyStormsWeather: Stiebler's / GWX's weather (N3.md "Bad weather and Stiebler's weather")
+    CHECK(o.stiebler.foggyStormsWeather && o.stiebler.foggyStormsMinWind == 3.0f);
     CHECK(o.stiebler.foggyStormsRainFogHours == 72 && o.stiebler.foggyStormsResetWind == 3.0f);
-    CHECK(o.stiebler.foggyStormsRainFogChanges == 2 && o.stiebler.foggyStormsCalmWindMax == 3);
-    CHECK(o.stiebler.foggyStormsRerollWindMax == 15);
     CHECK(o.tycho.equatorColor == 0xbf1c1cffu && o.tycho.greenwichColor == 0x1c1cbfffu);
     CHECK(o.tycho.longLabelColor == 0x1c1cbfffu && o.tycho.latLabelSetup == 9 && o.tycho.latLabelPos == 63.0f);
     CHECK(o.tycho.mapRenderLimit == 2048 && !o.tycho.navMapNeedlessElement && o.tycho.seaFoamMinWind == 5.0f);
@@ -222,45 +219,32 @@ static void TestBadValues()
         CHECK(strstr(Warning(i), "communitypatches.ini [") == Warning(i));
 }
 
-// [Stiebler] FoggyStorms...: OneAlex's set as documented (N3.md "Weather variants", dist/communitypatches_onealex.ini),
-// then malformed values (the default stays) and values out of range (clamped)
+// [Stiebler] FoggyStorms...: Stiebler's numbers set, then malformed values (the default stays) and values out of
+// range (clamped).  The keys of OneAlex's removed variant are not options any more.
 static void TestWeatherKeys()
 {
     CommunityPatchOptions o;
     CHECK(Load(TempIni("cp_wx.ini",
-        "[Stiebler]\nFoggyStormsWeather=1\nFoggyStormsVariant=1\nFoggyStormsChangeHours=18\nFoggyStormsMinWind=0\n"
-        "FoggyStormsPolarMinWind=5.0\nFoggyStormsRainFogChanges=2\nFoggyStormsCalmWindMax=3\n"
-        "FoggyStormsRerollWindMax=15\n"), o) == kLoaded);
+        "[Stiebler]\nFoggyStormsWeather=1\nFoggyStormsMinWind=0\nFoggyStormsRainFogHours=48\n"
+        "FoggyStormsResetWind=4.5\n"), o) == kLoaded);
     CHECK(WarningCount() == 0);
-    CHECK(o.stiebler.foggyStormsWeather && o.stiebler.foggyStormsVariant == 1 && o.stiebler.foggyStormsChangeHours == 18);
-    CHECK(o.stiebler.foggyStormsMinWind == 0.0f && o.stiebler.foggyStormsPolarMinWind == 5.0f);
-    CHECK(o.stiebler.foggyStormsRainFogChanges == 2 && o.stiebler.foggyStormsCalmWindMax == 3);
-    CHECK(o.stiebler.foggyStormsRerollWindMax == 15);
-    CHECK(o.stiebler.foggyStormsRainFogHours == 72 && o.stiebler.foggyStormsResetWind == 3.0f);   // missing: GWX
+    CHECK(o.stiebler.foggyStormsWeather && o.stiebler.foggyStormsMinWind == 0.0f);
+    CHECK(o.stiebler.foggyStormsRainFogHours == 48 && o.stiebler.foggyStormsResetWind == 4.5f);
     CHECK(Load(TempIni("cp_wx.ini",
-        "[Stiebler]\nFoggyStormsVariant=OneAlex\nFoggyStormsChangeHours=1.5\nFoggyStormsMinWind=calm\n"
-        "FoggyStormsPolarMinWind=\nFoggyStormsRainFogHours=x\nFoggyStormsResetWind=3,0\n"
-        "FoggyStormsRainFogChanges=two\nFoggyStormsCalmWindMax=0x\nFoggyStormsRerollWindMax=15m\n"), o) == kLoaded);
-    CHECK(WarningCount() == 9);         // nine malformed values: the defaults
-    CHECK(o.stiebler.foggyStormsVariant == 0 && o.stiebler.foggyStormsChangeHours == 0);
-    CHECK(o.stiebler.foggyStormsMinWind == 3.0f && o.stiebler.foggyStormsPolarMinWind == 7.5f);
+        "[Stiebler]\nFoggyStormsMinWind=calm\nFoggyStormsRainFogHours=x\nFoggyStormsResetWind=3,0\n"), o) == kLoaded);
+    CHECK(WarningCount() == 3);         // three malformed values: the defaults
+    CHECK(o.stiebler.foggyStormsMinWind == 3.0f);
     CHECK(o.stiebler.foggyStormsRainFogHours == 72 && o.stiebler.foggyStormsResetWind == 3.0f);
-    CHECK(o.stiebler.foggyStormsRainFogChanges == 2 && o.stiebler.foggyStormsCalmWindMax == 3);
-    CHECK(o.stiebler.foggyStormsRerollWindMax == 15);
     CHECK(Load(TempIni("cp_wx.ini",
-        "[Stiebler]\nFoggyStormsVariant=2\nFoggyStormsChangeHours=-1\nFoggyStormsMinWind=-1\n"
-        "FoggyStormsPolarMinWind=20\nFoggyStormsRainFogHours=100000\nFoggyStormsResetWind=99\n"
-        "FoggyStormsRainFogChanges=0\nFoggyStormsCalmWindMax=16\nFoggyStormsRerollWindMax=-3\n"), o) == kLoaded);
-    CHECK(WarningCount() == 9);         // nine values out of range: clamped
-    CHECK(o.stiebler.foggyStormsVariant == 1 && o.stiebler.foggyStormsChangeHours == 0);
-    CHECK(o.stiebler.foggyStormsMinWind == 0.0f && o.stiebler.foggyStormsPolarMinWind == 15.0f);
+        "[Stiebler]\nFoggyStormsMinWind=-1\nFoggyStormsRainFogHours=100000\nFoggyStormsResetWind=99\n"), o) == kLoaded);
+    CHECK(WarningCount() == 3);         // three values out of range: clamped
+    CHECK(o.stiebler.foggyStormsMinWind == 0.0f);
     CHECK(o.stiebler.foggyStormsRainFogHours == 720 && o.stiebler.foggyStormsResetWind == 15.0f);
-    CHECK(o.stiebler.foggyStormsRainFogChanges == 1 && o.stiebler.foggyStormsCalmWindMax == 15);
-    CHECK(o.stiebler.foggyStormsRerollWindMax == 0);
 }
 
-// dist/communitypatches_onealex.ini (next to the shipped file): no warning, every key of the table, and the
-// weather parameters = OneAlex's set (N3.md "Weather variants")
+// dist/communitypatches_onealex.ini (next to the shipped file): no warning, every key of the table, and the weather
+// as OneAlex's EnvSim without its rework (that is the Night Surface Attack port's): no Stiebler weather, no H.sie
+// bad-weather fix, H.sie's random first period
 static void TestOneAlexProfile(const char* dist)
 {
     char path[MAX_PATH + 32];
@@ -289,11 +273,7 @@ static void TestOneAlexProfile(const char* dist)
             g_failures++;
         }
     }
-    CHECK(o.stiebler.foggyStormsWeather && !o.hsie.badWeatherFix && o.hsie.randomFirstWeatherPeriod);
-    CHECK(o.stiebler.foggyStormsVariant == 1 && o.stiebler.foggyStormsChangeHours == 18);
-    CHECK(o.stiebler.foggyStormsMinWind == 0.0f && o.stiebler.foggyStormsPolarMinWind == 5.0f);
-    CHECK(o.stiebler.foggyStormsRainFogChanges == 2 && o.stiebler.foggyStormsCalmWindMax == 3);
-    CHECK(o.stiebler.foggyStormsRerollWindMax == 15);
+    CHECK(!o.stiebler.foggyStormsWeather && !o.hsie.badWeatherFix && o.hsie.randomFirstWeatherPeriod);
 }
 
 static void TestDisabled()

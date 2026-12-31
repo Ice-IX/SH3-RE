@@ -2,7 +2,7 @@
 // geometry and dates, and the frame loop of EnvSim::Action (SEnvMgr::UpdateTime + SEnvMgr::Animate, the master's
 // weather timer, the weather change with its random draws, the wind turning towards its target, the waves of the
 // wind, the fog blend, GlobalWind::SetWind) iterated at fixed dt, in the vanilla rules and the three community-
-// patch weather variants (H.sie bad weather + random first period, Stiebler's foggy storms, OneAlex's cycle).
+// patch weather variants (H.sie bad weather + random first period, Stiebler's foggy storms).
 // usage: drv_weather <image dir> <syms.txt> <out dir> [quick]
 // Built once by VS2022 (run_diff.py build_imgdrv) and run against both builds; see drvcore.h.
 //
@@ -65,7 +65,7 @@ static World *W;
 
 struct Run {
     const char *name;
-    int variant;          // 0 vanilla, 1 H.sie bad weather + random first period, 2 Stiebler, 3 OneAlex
+    int variant;          // 0 vanilla, 1 H.sie bad weather + random first period, 2 Stiebler
     float dt;
     double seconds;
     unsigned seed;
@@ -86,14 +86,9 @@ static void SetGate(int variant)
     g_opt.badWeatherMaxStormPeriods = 5.0f;
     g_opt.fixFoggyStormsMonthWrap = 1;
     g_opt.fixFoggyStormsRainTime = 0;
-    g_opt.fixFoggyStormsCycleRewind = 1;
     g_opt.foggyStormsMinWind = 3.0f;
-    g_opt.foggyStormsPolarMinWind = 7.5f;
     g_opt.foggyStormsRainFogHours = 72;
     g_opt.foggyStormsResetWind = 3.0f;
-    g_opt.foggyStormsRainFogChanges = 2;
-    g_opt.foggyStormsCalmWindMax = 3;
-    g_opt.foggyStormsRerollWindMax = 15;
     unsigned char *g = g_gate;
     memset(g, 0, 0x18);
     if (variant == 0)
@@ -107,19 +102,6 @@ static void SetGate(int variant)
         g[3] = 1;
         g[8] = 1;                          // FixFoggyStormsMonthWrap
         AT(float, g, 0xC) = 3.0f;
-        AT(float, g, 0x10) = 7.5f;
-        g[0x14] = 1;
-    } else {                               // OneAlex: FoggyStormsVariant=1, ChangeHours=18, MinWind 0, Polar 5
-        g_opt.foggyStormsVariant = 1;
-        g_opt.foggyStormsChangeHours = 18;
-        g_opt.foggyStormsMinWind = 0.0f;
-        g_opt.foggyStormsPolarMinWind = 5.0f;
-        g[3] = 1;
-        g[0xA] = 1;
-        g[0xB] = 1;
-        AT(float, g, 0xC) = 0.0f;
-        AT(float, g, 0x10) = 5.0f;
-        g[0x14] = 1;
     }
 }
 
@@ -451,9 +433,6 @@ int main(int argc, char **argv)
         { "stiebler 30Hz 12h",       2, 1.0f / 30,   43200, 0x3001, { 1942, 6, 25 },  3.0f, -200000,  720000, 15, 15, 45, 0 },
         { "stiebler 1s 3d",          2, 1.0f,       259200, 0x3002, { 1943, 7, 15 },  9.0f,   50000,  610000, 6, 12, 200, 0 },
         { "stiebler 10s 20d",        2, 10.0f,     1728000, 0x3003, { 1941, 6, 10 }, 14.0f, -500000,  800000, 10, 10, 330, 0 },
-        { "onealex 30Hz 12h",        3, 1.0f / 30,   43200, 0x4001, { 1942, 8, 8 },  20.0f, -100000,  650000, 3, 3, 120, 0 },
-        { "onealex 1s 3d",           3, 1.0f,       259200, 0x4002, { 1939, 10, 12 }, 1.0f,  250000,  580000, 7, 9, 270, 0 },
-        { "onealex 10s 20d",         3, 10.0f,     1728000, 0x4003, { 1944, 1, 5 },  16.0f, -350000,  300000, 11, 5, 5, 0 },
         { "vanilla 10s 1 Oct",       0, 10.0f,      345600, 0x5001, { 1942, 10, 1 },  0.0f,  120000,  576000, 6, 8, 60, 167400 },
     };
     for (size_t i = 0; i < sizeof runs / sizeof runs[0]; i++)

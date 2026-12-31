@@ -95,7 +95,7 @@ comparison: where it says "always on" or "no effect", GWX's plugin ignores the k
 | night vision (EnvSim form) | EnvSim.act | switch 20 + factor from the block (with NightVisionInExe=0) | NightVisionFix, NightVisionFactor |
 | bad weather fix | EnvSim.act | **not available** (GWX's EnvSim lacks it) | BadWeatherFix, BadWeatherMax* |
 | random first weather period | EnvSim.act | always on | RandomFirstWeatherPeriod |
-| Stiebler's weather (no foggy storms) | EnvSim.act | always on | FoggyStormsWeather; its numbers and rules are the nine FoggyStorms... keys (defaults = GWX's weather; OneAlex Extended's reworked weather = FoggyStormsVariant 1, FoggyStormsChangeHours 18, FoggyStormsMinWind 0, FoggyStormsPolarMinWind 5.0; N3.md "Weather variants") |
+| Stiebler's weather (no foggy storms) | EnvSim.act | always on | FoggyStormsWeather; its numbers are the three FoggyStorms... keys (defaults = GWX's weather). OneAlex Extended's reworked weather (the former FoggyStormsVariant=1 and its keys) was removed on 2026-12-31: it is part of the Night Surface Attack Project's port (N3.md "Weather variants", kept as the record) |
 | internal / external torpedo reload (DLL halves) | SH3Sim.act | block switches 8 / 9, reload depth; states through CP_SHARED | (the exe keys) |
 | wolfpack sensor | SH3Sim.act | always on | (WolfpackMod data) |
 | battery minimum drain | SH3Sim.act | always on | BatteryFullDrain, BatteryMinDrainW |

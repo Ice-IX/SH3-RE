@@ -77,7 +77,6 @@ EnvSim!Clouds::SetWindHeading	EnvSim	7	2	-	?SetWindHeading@Clouds@@QAEXM@Z
 EnvSim!ColorToRGB	EnvSim	6	7	-	?ColorToRGB@@YAXPAMI@Z
 EnvSim!CPEnvSim_NightFar	EnvSim	8	1	-	?CPEnvSim_NightFar@@YAMPAVFogTable@@N@Z
 EnvSim!CPEnvSim_StieblerWind	EnvSim	1	1	-	?CPEnvSim_StieblerWind@@YAXPAVSEnvMgr@@@Z
-EnvSim!CPEnvSim_WeatherCycle	EnvSim	3	1	-	?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z
 EnvSim!CPEnvSim_WeatherTimer	EnvSim	3	1	-	?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z
 EnvSim!DayFraction	EnvSim	3	2	-	?DayFraction@@YANPAUEnvDate@@@Z
 EnvSim!DeltaT	EnvSim	11	4	-	?DeltaT@@YANN@Z

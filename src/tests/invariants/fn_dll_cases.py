@@ -135,11 +135,11 @@ def ops(pair, sym):
 
 # --------------------------------------------------------------------------- EnvSim: the community-patch weather
 # (our additions: the spec is the comment of each function in CPEnvSim.cpp, the ports of H.sie's / Stiebler's /
-# OneAlex's EnvSim.act caves).  Layouts: SEnvMgr m_fog.m_nTarget +0x2bc (byte), m_pSunLight +0xec (fog-relative:
+# EnvSim.act caves).  Layouts: SEnvMgr m_fog.m_nTarget +0x2bc (byte), m_pSunLight +0xec (fog-relative:
 # CPEnvSim_NightFar gets &m_fog), m_fWeatherTimer +0x3b8, m_fEndWindSpeed +0x3d4, m_fMinWindSpeed +0x3dc,
 # m_fMaxWindSpeed +0x3e0; sObject world.m[1][1] +0x7c; CPEnvSimGate (CPEnvSim.h); CPPluginOptions (CPInterface.h):
-# nightVisionFactor +0x08, foggyStormsChangeHours +0x44, foggyStormsRainFogHours +0x50, foggyStormsResetWind +0x54;
-# CPStieblerState: count +0, now +8, rainStart +0xc, prevFog +0x10 (byte), lastChange +0x14.
+# nightVisionFactor +0x08, foggyStormsRainFogHours +0x50, foggyStormsResetWind +0x54;
+# CPStieblerState: count +0, now +8, rainStart +0xc, prevFog +0x10 (byte), unused +0x14.
 GATE = '?g_cpEnvSim@@3UCPEnvSimGate@@A'
 STIEB = '?g_cpStiebler@@3UCPStieblerState@@A'
 OPTS = obj(9)
@@ -150,12 +150,12 @@ def _gate(pair, **kw):
     g = bytearray(0x18)
     struct.pack_into('<I', g, 4, OPTS)
     for k, v in kw.items():
-        g[{'randomFirstPeriod': 2, 'monthWrap': 8, 'rainTime': 9, 'variant': 0xa, 'rewind': 0x14}[k]] = v
+        g[{'randomFirstPeriod': 2, 'monthWrap': 8, 'rainTime': 9}[k]] = v
     return (pair.new.by_name[GATE], bytes(g))
 
 
-def _stieb(pair, count=0, now=0, rain=0, prev=0, last=0):
-    return (pair.new.by_name[STIEB], struct.pack('<iiiiBxxxi', count, 0, now, rain, prev, last))
+def _stieb(pair, count=0, now=0, rain=0, prev=0):
+    return (pair.new.by_name[STIEB], struct.pack('<iiiiBxxxi', count, 0, now, rain, prev, 0))
 
 
 def nightfar_checks(pair, f):
@@ -190,32 +190,6 @@ def weathertimer_checks(pair, f):
     return out
 
 
-def weathercycle_checks(pair, f):
-    out = []
-    mgr = obj(0)
-    st = pair.new.by_name[STIEB]
-    sym = '?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z'
-    loaded = pair.mem_operands(sym)[4]      # s_cpCycleLoaded (the 5th absolute operand)
-    rr = fn_range(pair, '?RandomRange@@YAMMM@Z')
-    stamp = {'?WeatherStamp@@YAHPAVSEnvMgr@@@Z': 1000}
-    for desc, kw, last, ld, timer, want_r, want_t, want_last in (
-            ('18 h after the last change: a change, the timer loses a period', {}, 900, 0, 100.0, 1, 51.0, 1000),
-            ('within 18 h: no change', {}, 990, 0, 100.0, 0, 101.0, None),
-            ('rewind on, after a load: no change, the clock restarts now', {'rewind': 1}, 900, 1, 100.0, 0, 101.0, 1000),
-            ('rewind on, game time before the last change: no change, restart', {'rewind': 1}, 2000, 0, 100.0, 0, 101.0,
-             1000),
-            ('random first period: timer 0 starts at RandomRange(0, 0.95) * period', {'randomFirstPeriod': 1}, 990, 0, 0.0,
-             0, 0.475 * 50, None)):
-        r = ours(pair, sym, [mgr, f32(1.0), 50], ov={mgr + 0x3b8: F(timer), OPTS + 0x44: P(18)},
-                 data=[_gate(pair, **kw), _stieb(pair, last=last), (loaded, bytes([ld]))], rets=dict(stamp, **{R32: 0x80000000}),
-                 follow=[rr])
-        ok = returned(r) and al(r) == want_r and near(wf(r, mgr + 0x3b8), want_t, 1e-6)
-        if want_last is not None:
-            ok = ok and wi(r, st + 0x14) == want_last
-        out.append(('CPEnvSim_WeatherCycle: ' + desc, ok))
-    return out
-
-
 def stieblerwind_checks(pair, f):
     out = []
     mgr = obj(0)
@@ -229,7 +203,7 @@ def stieblerwind_checks(pair, f):
             ('at most the maximum, rain fog begins: stamped with the last check', 0, 10.0, 3, 1, 0, 777, 10.0, 0, 3, 777)):
         ov = {mgr + 0x2bc: bytes([fog]), mgr + 0x3d4: F(end), mgr + 0x3dc: F(2.0), mgr + 0x3e0: F(15.0),
               OPTS + 0x50: P(72), OPTS + 0x54: F(3.0)}
-        r = ours(pair, sym, [mgr], ov=ov, data=[_gate(pair), _stieb(pair, count, now, rain, prev, 0)], rets=stamp)
+        r = ours(pair, sym, [mgr], ov=ov, data=[_gate(pair), _stieb(pair, count, now, rain, prev)], rets=stamp)
         e = wf(r, mgr + 0x3d4)
         ok = returned(r) and (e if e is not None else end) == w_end and \
             (wi(r, st) if wi(r, st) is not None else count) == w_count and \
@@ -917,7 +891,6 @@ CASES = [
       off=activatelight_off, dev=True),
     A('EnvSim!CPEnvSim_NightFar', 'envsim', '?CPEnvSim_NightFar@@YAMPAVFogTable@@N@Z', nightfar_checks),
     A('EnvSim!CPEnvSim_WeatherTimer', 'envsim', '?CPEnvSim_WeatherTimer@@YA_NPAVSEnvMgr@@MH@Z', weathertimer_checks),
-    A('EnvSim!CPEnvSim_WeatherCycle', 'envsim', '?CPEnvSim_WeatherCycle@@YA_NPAVSEnvMgr@@MH@Z', weathercycle_checks),
     A('EnvSim!CPEnvSim_StieblerWind', 'envsim', '?CPEnvSim_StieblerWind@@YAXPAVSEnvMgr@@@Z', stieblerwind_checks),
     A('EnvSim!StabAnyFaceInRange', 'envsim', '?StabAnyFaceInRange@@YA_NPAUsGeometry@@PAMM@Z', anyface_checks),
     A('SH3Controllers!Sqr', 'sh3controllers', '?Sqr@@YAMM@Z', sqr_inv_checks),
