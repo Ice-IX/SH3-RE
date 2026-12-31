@@ -368,6 +368,11 @@ typedef struct SH3Environment {
     float moonPosition[3];
     float sunLightHeight;           /* the y of the sun light's direction as the scene has it (the game's own "sun
                                      * height": the terrain copies it each frame), 1 without the light */
+    sh3i32 cloudsFrom;              /* the cloud type the last cloud change started from (0 before the first; `clouds`
+                                     * and target.clouds name the others) */
+    float cloudTransition;          /* the cloud change's own progress, unclamped: -0.5 when a change starts, 1.5 and
+                                     * above when it ends; it keeps its last value between changes (0 before the first
+                                     * change of the mission).  cloudWeather is this clamped to 0..1, blended */
 } SH3Environment;
 
 typedef struct SH3CameraState {

@@ -81,6 +81,7 @@ int FakeEnvironment(SH3Environment *o)
     o->moonIllumination = 1.0f;
     o->sunAzimuth = 270.0f; o->moonAzimuth = 90.0f;     // (0.5, step 5B)
     o->moonDirection[0] = 0.866f; o->moonDirection[1] = 0.5f;
+    o->cloudsFrom = 2; o->cloudTransition = -0.5f;    // (0.13)
     return SH3MOD_OK;
 }
 int FakeCamera(SH3CameraState *o) { o->y = 15.0f; o->viewportWidth = 1920; o->viewportHeight = 1080; return SH3MOD_OK; }
@@ -2789,7 +2790,8 @@ int main(int argc, char **argv)
             memset(&env, 0, sizeof(env));
             env.size = sizeof(env);
             CHECK(sh3mod::g_api.GetEnvironment(&env) == SH3MOD_OK && env.sunAzimuth == 270.0f && env.moonAzimuth == 90.0f
-                      && env.moonDirection[1] == 0.5f, "GetEnvironment 0.5: %g %g", env.sunAzimuth, env.moonAzimuth);
+                      && env.moonDirection[1] == 0.5f && env.cloudsFrom == 2 && env.cloudTransition == -0.5f,
+                  "GetEnvironment 0.5 / 0.13: %g %g %d %g", env.sunAzimuth, env.moonAzimuth, env.cloudsFrom, env.cloudTransition);
             env.size = offsetof(SH3Environment, sunAzimuth);    // a mod built for 0.2: the fields after stay as set
             env.sunAzimuth = -1.0f;
             CHECK(sh3mod::g_api.GetEnvironment(&env) == SH3MOD_OK && env.sunAzimuth == -1.0f, "GetEnvironment 0.2 size");

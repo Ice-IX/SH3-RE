@@ -32,7 +32,7 @@ SH3MOD_LAYOUT(SH3EvKey, 20, 24)
 SH3MOD_LAYOUT(SH3FilterArgs, 24, 40)
 SH3MOD_LAYOUT(SH3Scope, 32, 48)
 SH3MOD_LAYOUT(SH3Weather, 20, 20)
-SH3MOD_LAYOUT(SH3Environment, 160, 160)   // 0.5: the azimuths and directions; 0.13: the positions, the sun light's height
+SH3MOD_LAYOUT(SH3Environment, 168, 168)   // 0.5: the azimuths and directions; 0.13: the positions, the sun light's height, the cloud change
 SH3MOD_LAYOUT(SH3EvWeatherChanged, 48, 48)
 SH3MOD_LAYOUT(SH3CtxWeather, 40, 40)
 SH3MOD_LAYOUT(SH3CtxLightning, 12, 12)

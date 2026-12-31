@@ -43,3 +43,11 @@ only, no mod is reproduced in the repository.
   0 differ; `--provider` 0 differ; `--teeth` 40 differ; `--effects` 135 hooked functions, 0 filter results not
   applied.
 - VC7.1 (build.ps1 -NoIcon): sh3.exe, Kernel.dll and the 26 other images built; every check_dll check PASS.
+
+## 4. Additions after WP8
+
+- `SH3Environment.cloudsFrom` and `cloudTransition` (still 0.13; layout 168/168): the cloud change as `Clouds` keeps
+  it (`m_nFromWeather`, `m_fTransition` unclamped). The night light blend of the analysed mod reads these two and
+  the target type (`target.clouds`), and blends with `(cloudTransition + 0.5) / 2` whenever the transition value is
+  at most 1.5, which includes the time before the mission's first cloud change (the value starts at 0); `clouds` and
+  `cloudWeather` cannot give that. Checks: builds, ModApi x86 and x64 (test_host checks the two fields).

@@ -1339,7 +1339,9 @@ frame (snow falls slower, for one).
 A mod built for 0.13 gets these at the end of the structs (one built for an older version gets the shorter struct):
 
 - `SH3Environment`: `sunPosition` and `moonPosition` (the sky positions in scene units; the directions are these
-  normalised) and `sunLightHeight` (the y of the sun light's direction, the game's own "sun height").
+  normalised) and `sunLightHeight` (the y of the sun light's direction, the game's own "sun height"); `cloudsFrom`
+  and `cloudTransition`, the cloud change as the clouds keep it (the type it started from, its unclamped progress
+  from -0.5 to 1.5, kept between changes), for a mod that blends its own values the way the clouds do.
 - `SH3CtxFog`: `fogType`, the fog type the fog table blends from at this update.
 - `SH3CtxCrashDive`: `periscopeDepth`, the boat's PeriscopeDepth setting.
 - `SH3CtxGroup`: `gameDefault`, 1 for the game's own default formation (a convoy's 500 m, a column group's 300 m).
