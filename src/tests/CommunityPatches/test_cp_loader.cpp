@@ -278,6 +278,42 @@ static void TestOneAlexProfile(const char* dist)
     CHECK(!o.stiebler.foggyStormsWeather && !o.hsie.badWeatherFix && o.hsie.randomFirstWeatherPeriod);
 }
 
+// dist/communitypatches_nygm.ini (next to the shipped file): no warning, every key of the table, and a few of
+// NYGM's values that differ from GWX's (its exe's switches and sliders, its hsie.ini, its plugins).
+static void TestNygmProfile(const char* dist)
+{
+    char path[MAX_PATH + 32];
+    strncpy(path, dist, MAX_PATH);
+    path[MAX_PATH] = 0;
+    char* ext = strrchr(path, '.');
+    if (!ext || _stricmp(ext, ".ini") != 0)
+        return;
+    strcpy(ext, "_nygm.ini");
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
+        printf("note: %s not found, the NYGM profile is not checked\n", path);
+        return;
+    }
+    CommunityPatchOptions o;
+    CHECK(Load(path, o) == kLoaded);
+    for (int i = 0; i < WarningCount(); i++)
+        printf("warning: %s\n", Warning(i));
+    CHECK(WarningCount() == 0);
+    int n;
+    const OptionDesc* d = Options(&n);
+    for (int k = 0; k < n; k++) {
+        char buf[16];
+        GetPrivateProfileStringA(d[k].section, d[k].key, "\x01", buf, sizeof(buf), path);
+        if (strcmp(buf, "\x01") == 0) {
+            printf("FAIL: the NYGM profile lacks [%s] %s\n", d[k].section, d[k].key);
+            g_failures++;
+        }
+    }
+    CHECK(!o.hsie.realisticRepair && !o.hsie.internalTorpedoReload && o.hsie.nightVisionFix);
+    CHECK(o.hsie.nightVisionFactor == 0.35f && o.hsie.collisionDamageFactor == 1.0f);
+    CHECK(o.stiebler.shallowWaterAsdic && o.stiebler.minimumTCValue == 64.0f);
+    CHECK(!o.stiebler.foggyStormsWeather && !o.hsie.badWeatherFix && !o.hsie.randomFirstWeatherPeriod);
+}
+
 static void TestDisabled()
 {
     CommunityPatchOptions o, v;
@@ -459,6 +495,7 @@ int main(int argc, char** argv)
     TestEmptyFile();
     TestShippedFile(argc > 1 ? argv[1] : "communitypatches.ini");
     TestOneAlexProfile(argc > 1 ? argv[1] : "communitypatches.ini");
+    TestNygmProfile(argc > 1 ? argv[1] : "communitypatches.ini");
     TestPartialFile();
     TestBadValues();
     TestWeatherKeys();

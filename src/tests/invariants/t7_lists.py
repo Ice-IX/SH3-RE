@@ -154,6 +154,7 @@ DATA_FILES = {
     'communitypatches.ini': (T, FB, 'every key missing / empty / invalid / out of range; F1-F5 decided 2026-12-16 '
                                     'and checked'),
     'communitypatches_onealex.ini': (T, CP + 'test_cp_loader.cpp', 'TestOneAlexProfile'),
+    'communitypatches_nygm.ini': (T, CP + 'test_cp_loader.cpp', 'TestNygmProfile'),
     'hsie.ini': (T, DATA, 'GWX, OneAlex: Val1..24 without fallback, equal to the profiles'),
     r'data\Menu\en_menu.txt': (T, DATA, 'every string id the patches use, IniParserFix 1 and 0; 4834 missing as '
                                'documented; IniParserFix=0 keeps trailing blanks in 5 strings'),

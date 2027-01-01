@@ -93,7 +93,8 @@ port carry over is not checked yet. Keep your old game folder for your running c
      apply to this build; their settings go into `communitypatches.ini` instead.
 3. **Configure** with `communitypatches.ini` next to `sh3.exe`. The shipped file
    ([dist/communitypatches.ini](dist/communitypatches.ini)) has GWX's settings, and every key's comment
-   gives its GWX and vanilla value; `dist/communitypatches_onealex.ini` is the profile for OneAlex Extended.
+   gives its GWX and vanilla value; `dist/communitypatches_onealex.ini` is the profile for OneAlex Extended,
+   `dist/communitypatches_nygm.ini` the one for NYGM Steel Coffin Origins Edition.
    Without the file, or with `[General] Enabled=0`, the community patches are off (the stage-2 fixes stay on
    unless `[Stability] Enabled=0`). Every key:
    [docs/community-patches/communitypatches.ini.md](docs/community-patches/communitypatches.ini.md).
